@@ -24,7 +24,7 @@ public sealed class MainForm : Form
     private bool busy;
     private readonly NotifyIcon tray = new();
     private Label digitalClock = new();
-    private System.Windows.Forms.Timer clockTimer = new();
+    private System.Windows.Forms.Timer clockTimer = new();\n    private System.Windows.Forms.Timer reminderTimer = new();
     private Color themeBase = Color.FromArgb(246,249,253), themePanel = Color.White, themeSoft = Color.FromArgb(255,246,232), themeText = Color.FromArgb(45,60,75), themeAccent = Color.FromArgb(255,163,54), themeGreen = Color.FromArgb(44,195,160), themeBlue = Color.FromArgb(68,157,225);
 
     public MainForm()
@@ -42,7 +42,7 @@ public sealed class MainForm : Form
         menu.Items.Add("خروج", null, (_, _) => { tray.Visible = false; Application.Exit(); });
         tray.ContextMenuStrip = menu; tray.DoubleClick += (_, _) => RestoreFromTray();
         Resize += (_, _) => { if (WindowState == FormWindowState.Minimized) { ShowInTaskbar = false; tray.Visible = true; tray.ShowBalloonTip(900, "صبا ظرف آسیا", "سامانه پشتیبان‌گیری در پس‌زمینه فعال است.", ToolTipIcon.Info); } };
-        Load += (_, _) => { settings = LoadConfig(); ApplyTheme(settings.ThemeName); RefreshJobs(); RefreshLogs(); UpdateStorage(); UpdateClock(); clockTimer.Interval = 1000; clockTimer.Tick += (_, _) => UpdateClock(); clockTimer.Start(); };
+        Load += (_, _) => { settings = LoadConfig(); ApplyTheme(settings.ThemeName); RefreshJobs(); RefreshLogs(); UpdateStorage(); UpdateClock(); clockTimer.Interval = 60000; clockTimer.Tick += (_, _) => UpdateClock(); clockTimer.Start(); reminderTimer.Interval=30000; reminderTimer.Tick+=(_,_)=>CheckReminders(); reminderTimer.Start(); };
         FormClosing += (_, _) => tray.Dispose();
     }
 
@@ -89,10 +89,10 @@ public sealed class MainForm : Form
         var refresh = Btn("⟳  بررسی فضای دیسک"); refresh.Height = 42; refresh.Click += (_, _) => UpdateStorage();
         var open = Btn("▤  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
         var email = Btn("✉  تنظیم ایمیل"); email.Height = 42; email.Click += (_, _) => EditEmailSettings();
-        var themes = Btn("🎨  پوسته"); themes.Height = 42; themes.Click += (_, _) => ShowThemePicker(themes);
+        var workcenter = Btn("🗒  دفتر کار"); workcenter.Height=42; workcenter.Click+=(_,_)=>OpenWorkCenter();\n        var themes = Btn("🎨  پوسته"); themes.Height = 42; themes.Click += (_, _) => ShowThemePicker(themes);
         var restore = Btn("🔓  بازگردانی بکاپ رمزنگاری‌شده"); restore.Height=42; restore.Click += (_,_) => RestoreEncryptedBackup();
         var actionFlow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 940, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0) };
-        actionFlow.Controls.AddRange(new Control[] { run, refresh, open, email, themes, restore }); actionsBar.Controls.Add(actionFlow);
+        actionFlow.Controls.AddRange(new Control[] { run, refresh, open, email, workcenter, themes, restore }); actionsBar.Controls.Add(actionFlow);
         var section = new Label { Text = "نمای کلی سیستم", Dock = DockStyle.Left, Width = 250, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.FromArgb(255, 167, 61), TextAlign = ContentAlignment.MiddleLeft };
         actionsBar.Controls.Add(section); layout.Controls.Add(actionsBar, 0, 3);
 
@@ -201,10 +201,23 @@ public sealed class MainForm : Form
         }catch(Exception ex){MessageBox.Show("بازگردانی ناموفق: "+ex.Message);}
     }
 
-    private void UpdateClock() {
+
+    private void OpenWorkCenter(){if(!settings.WorkCenter.AdminEnabled){MessageBox.Show("این بخش در تنظیمات مدیر غیرفعال است.");return;}using var f=new WorkCenterForm(settings.WorkCenter,Save);f.ShowDialog(this);RefreshJobs();}
+    private void CheckReminders(){
+      var wc=settings.WorkCenter;if(!wc.RemindersEnabled)return;var now=DateTime.Now;
+      foreach(var note in wc.Notes.Where(n=>n.ReminderEnabled&&!n.Completed&&n.ReminderAt<=now&&(n.LastReminderDate==null||n.LastReminderDate.Value.Date!=now.Date)).ToList()){
+       note.LastReminderDate=now;
+       if(!note.RepeatDaily)note.ReminderEnabled=false;
+       Save();
+       WorkCenterForm.Play(note.Sound);
+       try{tray.Visible=true;tray.ShowBalloonTip(10000,"یادآوری: "+note.Title,note.Body,ToolTipIcon.Info);}catch{}
+       if(WindowState!=FormWindowState.Minimized)MessageBox.Show(this,note.Body,"یادآوری: "+note.Title,MessageBoxButtons.OK,MessageBoxIcon.Information);
+      }
+    }
+\n    private void UpdateClock() {
         if (digitalClock == null || digitalClock.IsDisposed) return;
         var now = DateTime.Now;
-        try { var culture = new System.Globalization.CultureInfo("fa-IR"); digitalClock.Text = now.ToString("HH:mm:ss") + "\\n" + now.ToString("dddd، dd MMMM yyyy", culture); }
+        try { var culture = new System.Globalization.CultureInfo("fa-IR"); digitalClock.Text = now.ToString("HH:mm") + "  |  " + now.ToString("ddd، dd MMMM", culture); }
         catch { digitalClock.Text = now.ToString("HH:mm:ss\\ndd MMM yyyy"); }
     }
     private void ShowThemePicker(Control anchor) {
