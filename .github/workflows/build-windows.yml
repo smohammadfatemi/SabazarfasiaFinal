@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - upgrade-v2-persian-multisource
 
 jobs:
   build:
