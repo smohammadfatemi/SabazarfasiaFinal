@@ -1,0 +1,21 @@
+name: Portal build validation
+on:
+  push:
+    branches: [upgrade-v2-persian-multisource]
+    paths:
+      - 'portal/SabaWorkPortal/**'
+  pull_request:
+    paths:
+      - 'portal/SabaWorkPortal/**'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore
+        run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
+      - name: Build
+        run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
