@@ -52,7 +52,7 @@ public sealed class MainForm : Form
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, BackColor = shell.BackColor, Margin = new Padding(0), Padding = new Padding(0) };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));   // header
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 190));  // storage
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 208));  // storage
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));  // statistics
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));   // actions
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));   // work area
@@ -60,13 +60,13 @@ public sealed class MainForm : Form
 
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(18, 8, 18, 8), Margin = new Padding(0, 0, 0, 8) };
         header.Paint += (_, e) => { using var brush = new LinearGradientBrush(header.ClientRectangle, Color.FromArgb(28, 47, 72), Color.FromArgb(15, 25, 40), 0f); e.Graphics.FillRectangle(brush, header.ClientRectangle); using var pen = new Pen(Color.FromArgb(255, 158, 58), 3); e.Graphics.DrawLine(pen, 0, header.Height - 2, header.Width, header.Height - 2); };
-        var logo = new PictureBox { Dock = DockStyle.Right, Width = 220, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(255, 255, 255), Image = LoadBrandLogo(), Padding = new Padding(12), BorderStyle = BorderStyle.FixedSingle };
+        var logo = new PictureBox { Dock = DockStyle.Right, Width = 250, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent, Image = LoadBrandLogo(), Padding = new Padding(4), BorderStyle = BorderStyle.None };
         var titleStack = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
         titleStack.Controls.Add(new Label { Text = "داشبورد مدیریت پشتیبان‌گیری", Dock = DockStyle.Top, Height = 48, Font = PersianFont(24, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight });
         titleStack.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  مرکز کنترل و پایش نسخه‌های پشتیبان", Dock = DockStyle.Top, Height = 30, Font = PersianFont(14), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight });
         header.Controls.Add(titleStack); header.Controls.Add(logo); layout.Controls.Add(header, 0, 0);
 
-        var diskPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 31, 47), Margin = new Padding(0, 0, 0, 8), Padding = new Padding(10) };
+        var diskPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 31, 48), Margin = new Padding(0, 0, 0, 8), Padding = new Padding(10, 6, 10, 8) };
         var diskHeader = new Label { Text = "فضای ذخیره‌سازی  |  ظرفیت، فضای مصرف‌شده و فضای آزاد", Dock = DockStyle.Top, Height = 32, Font = PersianFont(15, FontStyle.Bold), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight };
         storageCards.Dock = DockStyle.Fill; storageCards.AutoScroll = false; storageCards.FlowDirection = FlowDirection.RightToLeft; storageCards.WrapContents = false; storageCards.Padding = new Padding(2); storageCards.BackColor = diskPanel.BackColor;
         diskPanel.Controls.Add(storageCards); diskPanel.Controls.Add(diskHeader); layout.Controls.Add(diskPanel, 0, 1);
@@ -180,29 +180,33 @@ public sealed class DiskCard : Panel {
     private readonly long total, used, free; private readonly string drive, type;
     public DiskCard(string drive, string type, long total, long used, long free) {
         this.drive=drive; this.type=type; this.total=total; this.used=used; this.free=free;
-        BackColor=Color.FromArgb(28,43,62); DoubleBuffered=true;
+        BackColor=Color.FromArgb(30,47,68); DoubleBuffered=true; Padding=new Padding(6);
     }
     protected override void OnPaint(PaintEventArgs e) {
         base.OnPaint(e); var g=e.Graphics; g.SmoothingMode=SmoothingMode.AntiAlias;
-        var pct=total>0?Math.Clamp((double)used/total,0,1):0; var percent=(int)Math.Round(pct*100);
-        using var accent=new SolidBrush(Color.FromArgb(255,160,54));
-        using var aqua=new SolidBrush(Color.FromArgb(55,198,183));
-        using var track=new SolidBrush(Color.FromArgb(47,64,83));
-        using var textMain=new SolidBrush(Color.FromArgb(245,248,252));
-        using var textSoft=new SolidBrush(Color.FromArgb(183,204,220));
-        using var fTitle=new Font("B Nazanin",14,FontStyle.Bold);
-        using var fBody=new Font("B Nazanin",11);
-        using var fPct=new Font("Segoe UI",16,FontStyle.Bold);
-        g.DrawString(drive.TrimEnd('\\'),fTitle,accent,10,5);
-        g.DrawString(type,fBody,textSoft,Width-72,7);
-        g.DrawString($"{percent}%",fPct,textMain,10,29);
-        g.DrawString($"استفاده‌شده: {Format(used)}",fBody,textMain,82,31);
-        g.DrawString($"فضای آزاد: {Format(free)}",fBody,textSoft,10,56);
-        g.DrawString($"کل ظرفیت: {Format(total)}",fBody,textSoft,Width-125,56);
-        var bar=new Rectangle(10,83,Math.Max(10,Width-20),18); g.FillRoundedRect(track,bar,8);
-        if(bar.Width>0 && pct>0) g.FillRoundedRect(accent,new Rectangle(bar.X,bar.Y,Math.Max(1,(int)(bar.Width*pct)),bar.Height),8);
-        // small free-space marker segment at right end, scaled to the remaining share
-        if(pct<1) g.FillRoundedRect(aqua,new Rectangle(bar.X+(int)(bar.Width*pct),bar.Y,Math.Max(0,(int)(bar.Width*(1-pct))),bar.Height),8);
+        float ratio=total>0?(float)Math.Clamp((double)used/total,0,1):0f; int pct=(int)Math.Round(ratio*100);
+        using var usedBrush=new SolidBrush(Color.FromArgb(255,166,57));
+        using var freeBrush=new SolidBrush(Color.FromArgb(50,205,183));
+        using var ringBack=new SolidBrush(Color.FromArgb(48,65,85));
+        using var inner=new SolidBrush(Color.FromArgb(30,47,68));
+        using var titleBrush=new SolidBrush(Color.FromArgb(255,188,105));
+        using var mainBrush=new SolidBrush(Color.FromArgb(242,247,252));
+        using var softBrush=new SolidBrush(Color.FromArgb(186,207,224));
+        using var titleFont=new Font("Segoe UI",11,FontStyle.Bold);
+        using var bodyFont=new Font("B Nazanin",11);
+        using var percentFont=new Font("Segoe UI",12,FontStyle.Bold);
+        int d=Math.Min(70,Math.Max(58,Height-24)); var circle=new Rectangle(Width-d-10,Math.Max(5,(Height-d)/2),d,d);
+        g.FillEllipse(ringBack,circle);
+        if(ratio>0)g.FillPie(usedBrush,circle,-90,360*ratio);
+        if(ratio<1)g.FillPie(freeBrush,circle,-90+360*ratio,360*(1-ratio));
+        int inset=12; var hole=new Rectangle(circle.X+inset,circle.Y+inset,circle.Width-inset*2,circle.Height-inset*2);g.FillEllipse(inner,hole);
+        var sf=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center};
+        g.DrawString(pct+"%",percentFont,mainBrush,hole,sf);
+        int tx=10,tw=Math.Max(90,circle.X-tx-10);
+        g.DrawString(drive.TrimEnd('\\')+"  "+type,titleFont,titleBrush,new RectangleF(tx,8,tw,24));
+        g.DrawString("مصرف‌شده  "+Format(used),bodyFont,mainBrush,new RectangleF(tx,35,tw,22));
+        g.DrawString("فضای آزاد  "+Format(free),bodyFont,freeBrush,new RectangleF(tx,58,tw,22));
+        g.DrawString("ظرفیت کل  "+Format(total),bodyFont,softBrush,new RectangleF(tx,81,tw,22));
     }
     private static string Format(long b) { string[] units={"B","KB","MB","GB","TB"}; double v=b; int i=0; while(v>=1024&&i<units.Length-1){v/=1024;i++;}return $"{v:N1} {units[i]}"; }
 }
