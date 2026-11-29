@@ -215,7 +215,8 @@ public sealed class MainForm : Form
         if(c is Button b && b.Text.Contains("شروع")) { b.BackColor=themeAccent; b.ForeColor=Color.White; }
         foreach(Control child in c.Controls) ApplyThemeTo(child);
     }
-\n    private void UpdateStorage() {
+
+    private void UpdateStorage() {
         storageCards.Controls.Clear();
         try {
             foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady)) {
