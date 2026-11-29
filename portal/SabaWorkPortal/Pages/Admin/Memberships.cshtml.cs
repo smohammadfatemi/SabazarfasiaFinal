@@ -1,0 +1,120 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
+
+namespace SabaWorkPortal.Pages.Admin;
+
+[Authorize]
+public sealed class MembershipsModel(
+    PortalDbContext db,
+    UserManager<PortalUser> userManager,
+    ICompanyScope companyScope) : PageModel
+{
+    public sealed record MemberRow(string DisplayName, string Email, string RoleTitle, bool IsActive);
+    public IReadOnlyList<MemberRow> Members { get; private set; } = [];
+    public bool CanAssignCompanyAdmin { get; private set; }
+    public string? Message { get; private set; }
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        if (!await CanManageAsync()) return Forbid();
+        await LoadMembersAsync();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync(string email, string role)
+    {
+        if (!await CanManageAsync()) return Forbid();
+
+        var allowedRoles = CanAssignCompanyAdmin
+            ? new[] { "Employee", "Technician", "CompanyAdmin" }
+            : new[] { "Employee", "Technician" };
+
+        if (string.IsNullOrWhiteSpace(email) || !allowedRoles.Contains(role, StringComparer.Ordinal))
+        {
+            ModelState.AddModelError(string.Empty, "اطلاعات ورودی یا نقش انتخاب‌شده معتبر نیست.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        var user = await userManager.FindByEmailAsync(email.Trim());
+        if (user is null)
+        {
+            ModelState.AddModelError(nameof(email), "حساب کاربری با این ایمیل پیدا نشد. ابتدا حساب کاربری را ایجاد کنید.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        var companyId = companyScope.CompanyId!.Value;
+        var existing = await db.CompanyMemberships.IgnoreQueryFilters()
+            .SingleOrDefaultAsync(m => m.UserId == user.Id && m.CompanyId == companyId);
+
+        if (existing is null)
+        {
+            db.CompanyMemberships.Add(new UserCompanyMembership
+            {
+                UserId = user.Id,
+                CompanyId = companyId,
+                Role = role,
+                IsActive = true
+            });
+        }
+        else
+        {
+            existing.Role = role;
+            existing.IsActive = true;
+        }
+
+        await db.SaveChangesAsync();
+        Message = "عضویت با موفقیت ثبت یا به‌روزرسانی شد.";
+        await LoadMembersAsync();
+        return Page();
+    }
+
+    private async Task<bool> CanManageAsync()
+    {
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return false;
+        if (User.IsInRole("SuperAdmin"))
+        {
+            CanAssignCompanyAdmin = true;
+            return true;
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return false;
+
+        var isCompanyAdmin = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .AnyAsync(m => m.UserId == userId
+                && m.CompanyId == companyId
+                && m.IsActive
+                && m.Role == "CompanyAdmin");
+
+        CanAssignCompanyAdmin = false;
+        return isCompanyAdmin;
+    }
+
+    private async Task LoadMembersAsync()
+    {
+        var companyId = companyScope.CompanyId;
+        if (companyId is null) return;
+
+        Members = await (
+            from membership in db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+            where membership.CompanyId == companyId.Value
+            orderby user.DisplayName, user.Email
+            select new MemberRow(
+                user.DisplayName,
+                user.Email ?? "",
+                membership.Role == "CompanyAdmin" ? "مدیر شرکت"
+                    : membership.Role == "Technician" ? "کارشناس فناوری اطلاعات" : "کارمند",
+                membership.IsActive))
+            .ToListAsync();
+    }
+}
