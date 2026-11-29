@@ -3,14 +3,16 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
-    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <EnableWindowsTargeting>true</EnableWindowsTargets>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SabaZarfAsiaBackup</AssemblyName>
     <RootNamespace>SabaZarfAsiaBackup</RootNamespace>
-    <Version>1.0.0</Version>
-    <Authors>Sayed Mohammad Fatemi</Authors>
-    <Company>SABA ZARF ASIA</Company>
-    <Description>SABA ZARF ASIA Backup Utility - Created by Sayed Mohammad Fatemi</Description>
+    <Version>2.0.0</Version>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Authors>سید محمد فاطمی</Authors>
+    <Company>صبا ظرف آسیا</Company>
+    <Description>سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا - مدیریت پشتیبان‌گیری</Description>
   </PropertyGroup>
 </Project>
