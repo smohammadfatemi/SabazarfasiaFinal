@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Mail;
+using System.Security.Cryptography;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Text.Json;
@@ -80,9 +83,9 @@ public sealed class MainForm : Form
         var actionsBar = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, 6) };
         run = Btn("▶  شروع پشتیبان‌گیری"); run.BackColor = Color.FromArgb(255, 164, 56); run.ForeColor = Color.FromArgb(20, 25, 30); run.Font = PersianFont(14, FontStyle.Bold); run.Height = 42; run.Click += async (_, _) => await RunAll();
         var refresh = Btn("⟳  بررسی فضای دیسک"); refresh.Height = 42; refresh.Click += (_, _) => UpdateStorage();
-        var open = Btn("▤  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
-        var actionFlow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 570, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0) };
-        actionFlow.Controls.AddRange(new Control[] { run, refresh, open }); actionsBar.Controls.Add(actionFlow);
+        var open = Btn("▤  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };\n        var email = Btn("✉  تنظیم ایمیل"); email.Height = 42; email.Click += (_, _) => EditEmailSettings();
+        var actionFlow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 760, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0) };
+        actionFlow.Controls.AddRange(new Control[] { run, refresh, open, email }); actionsBar.Controls.Add(actionFlow);
         var section = new Label { Text = "نمای کلی سیستم", Dock = DockStyle.Left, Width = 250, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.FromArgb(255, 167, 61), TextAlign = ContentAlignment.MiddleLeft };
         actionsBar.Controls.Add(section); layout.Controls.Add(actionsBar, 0, 3);
 
@@ -142,12 +145,34 @@ public sealed class MainForm : Form
                     if (!IsHandleCreated || IsDisposed) return;
                     try { BeginInvoke(new Action(() => status.Text = $"{j.Name} | {message}")); } catch { }
                 }));
-                Write($"{r.JobName} | {(r.Success ? "موفق" : "ناموفق")} | {r.FilesCopied:N0} فایل | {r.Duration} | {r.Message}");
+                Write($"{r.JobName} | {(r.Success ? "موفق" : "ناموفق")} | {r.FilesCopied:N0} فایل | {r.Duration} | {r.Message}");\n                if ((r.Success && settings.Email.NotifySuccess) || (!r.Success && settings.Email.NotifyFailure)) await SendBackupNotice(r);
             }
             status.Text = "اجرای تمام وظایف به پایان رسید.";
         } finally { busy = false; run.Enabled = true; UpdateStorage(); RefreshLogs(); }
     }
-    private void UpdateStorage() {
+
+    private void EditEmailSettings() {
+        using var editor = new EmailSettingsEditor(settings.Email);
+        if (editor.ShowDialog(this) == DialogResult.OK) { settings.Email = editor.Result; Save(); Write("تنظیمات اعلان ایمیلی ذخیره شد."); }
+    }
+    private static byte[] ProtectPassword(string password) => ProtectedData.Protect(System.Text.Encoding.UTF8.GetBytes(password), null, DataProtectionScope.CurrentUser);
+    private static string UnprotectPassword(string encrypted) {
+        if (string.IsNullOrWhiteSpace(encrypted)) return "";
+        try { return System.Text.Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(encrypted), null, DataProtectionScope.CurrentUser)); } catch { return ""; }
+    }
+    private async Task SendBackupNotice(RunResult r) {
+        try { await SendMail(settings.Email, $"بکاپ {(r.Success ? "موفق" : "ناموفق")} - {r.JobName}", $"وظیفه: {r.JobName}\nوضعیت: {(r.Success ? "موفق" : "ناموفق")}\nتعداد فایل: {r.FilesCopied:N0}\nمدت: {r.Duration}\nپیام: {r.Message}\nمسیر: {r.TargetFolder}\nزمان: {DateTime.Now}"); Write("اعلان ایمیلی ارسال شد."); }
+        catch (Exception ex) { Write("ارسال اعلان ایمیلی ناموفق: " + ex.Message); }
+    }
+    private static async Task SendMail(EmailSettings cfg, string subject, string body) {
+        if (string.IsNullOrWhiteSpace(cfg.SmtpHost) || string.IsNullOrWhiteSpace(cfg.FromAddress) || string.IsNullOrWhiteSpace(cfg.ToAddress)) throw new InvalidOperationException("تنظیمات SMTP یا آدرس فرستنده/گیرنده کامل نیست.");
+        using var message = new MailMessage { From = new MailAddress(cfg.FromAddress, cfg.FromName), Subject = subject, Body = body, IsBodyHtml = false };
+        message.To.Add(cfg.ToAddress);
+        using var client = new SmtpClient(cfg.SmtpHost, cfg.SmtpPort) { EnableSsl = cfg.EnableSsl, DeliveryMethod = SmtpDeliveryMethod.Network, Timeout = 15000 };
+        if (!string.IsNullOrWhiteSpace(cfg.Username)) client.Credentials = new NetworkCredential(cfg.Username, UnprotectPassword(cfg.ProtectedPassword));
+        await client.SendMailAsync(message);
+    }
+\n    private void UpdateStorage() {
         storageCards.Controls.Clear();
         try {
             foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady)) {
