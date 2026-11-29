@@ -49,10 +49,13 @@ public sealed class MainForm : Form
     private void Build()
     {
         var shell = new Panel { Dock = DockStyle.Fill, Padding = new Padding(18), BackColor = Color.FromArgb(14, 24, 39) };
-        var header = new Panel { Dock = DockStyle.Top, Height = 112, BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(18) };
-        header.Controls.Add(new BrandMark { Dock = DockStyle.Right, Width = 82 });
-        header.Controls.Add(new Label { Text = "داشبورد مدیریت پشتیبان‌گیری", Dock = DockStyle.Top, Height = 48, Font = PersianFont(25, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight });
-        header.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  مرکز کنترل و پایش نسخه‌های پشتیبان", Dock = DockStyle.Top, Height = 32, Font = PersianFont(14), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight });
+        var header = new Panel { Dock = DockStyle.Top, Height = 126, BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(18) };
+        var logoPlate = new Panel { Dock = DockStyle.Right, Width = 255, BackColor = Color.White, Padding = new Padding(8), Margin = new Padding(8) };
+        var logoPicture = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White, Image = LoadBrandLogo() };
+        logoPlate.Controls.Add(logoPicture);
+        header.Controls.Add(logoPlate);
+        header.Controls.Add(new Label { Text = "داشبورد مدیریت پشتیبان‌گیری", Dock = DockStyle.Top, Height = 54, Font = PersianFont(26, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight });
+        header.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  مرکز کنترل و پایش نسخه‌های پشتیبان", Dock = DockStyle.Top, Height = 36, Font = PersianFont(15), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight });
         shell.Controls.Add(header);
 
         var footer = new Panel { Dock = DockStyle.Bottom, Height = 36, BackColor = Color.FromArgb(21, 38, 58) };
@@ -114,7 +117,7 @@ public sealed class MainForm : Form
         return card;
     }
 
-    private Button Btn(string text) => new Button { Text = text, AutoSize = true, Height = 40, Padding = new Padding(10, 3, 10, 3), BackColor = Color.FromArgb(40, 58, 82), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = PersianFont(12), Margin = new Padding(4) };
+    private Button Btn(string text) { var b = new Button { Text = text, AutoSize = true, Height = 42, Padding = new Padding(12, 4, 12, 4), BackColor = Color.FromArgb(40, 58, 82), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = PersianFont(13), Margin = new Padding(4), Cursor = Cursors.Hand }; b.FlatAppearance.BorderSize = 0; b.FlatAppearance.MouseOverBackColor = Color.FromArgb(55, 76, 102); b.FlatAppearance.MouseDownBackColor = Color.FromArgb(255, 145, 35); return b; }
     private AppSettings LoadConfig() { try { if (File.Exists(ConfigFile)) return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(ConfigFile)) ?? new(); } catch { } return new(); }
     private void Save() { Directory.CreateDirectory(configDir); File.WriteAllText(ConfigFile, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true })); }
     private BackupJob? Selected() => jobs.SelectedIndex >= 0 && jobs.SelectedIndex < settings.Jobs.Count ? settings.Jobs[jobs.SelectedIndex] : null;
@@ -139,11 +142,11 @@ public sealed class MainForm : Form
     private void Write(string message) { string entry = "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + message + Environment.NewLine; try { Directory.CreateDirectory(configDir); File.AppendAllText(LogFile, entry); } catch { } if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => logs.AppendText("[" + DateTime.Now.ToString("HH:mm:ss") + "] " + message + Environment.NewLine))); }
     private void RefreshLogs() { try { logs.Text = File.Exists(LogFile) ? string.Join(Environment.NewLine, File.ReadLines(LogFile).TakeLast(400)) : "گزارشی ثبت نشده است."; } catch { } }
 
+    private static Image? LoadBrandLogo() { try { using var s = typeof(MainForm).Assembly.GetManifestResourceStream("SabaZarfAsiaBackup.assets.vipchef-logo.png"); if (s == null) return null; using var m = new MemoryStream(); s.CopyTo(m); m.Position = 0; return Image.FromStream(m); } catch { return null; } }
     private static Icon CreateBrandIcon() {
-        using var bmp = new Bitmap(64, 64); using var g = Graphics.FromImage(bmp); g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.FromArgb(18, 30, 47));
-        using var orange = new SolidBrush(Color.FromArgb(255, 163, 54)); using var white = new SolidBrush(Color.White);
-        g.FillRoundedRect(orange, new Rectangle(5, 5, 54, 54), 13); g.FillRoundedRect(new SolidBrush(Color.FromArgb(18, 30, 47)), new Rectangle(13, 23, 38, 24), 6);
-        g.FillRectangle(white, 20, 18, 24, 4); g.FillRoundedRect(white, new Rectangle(24, 12, 16, 4), 2); g.DrawString("SA", new Font("Arial", 10, FontStyle.Bold), white, 18, 29);
+        using var bmp = new Bitmap(64, 64); using var g = Graphics.FromImage(bmp); g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.White);
+        using var logo = LoadBrandLogo(); if (logo != null) { var fit = new Rectangle(3, 17, 58, 30); g.DrawImage(logo, fit); }
+        else { using var orange = new SolidBrush(Color.FromArgb(255, 163, 54)); g.FillEllipse(orange, 5, 5, 54, 54); using var white = new SolidBrush(Color.White); g.DrawString("SA", new Font("Arial", 13, FontStyle.Bold), white, 17, 25); }
         return Icon.FromHandle(bmp.GetHicon());
     }
 }
