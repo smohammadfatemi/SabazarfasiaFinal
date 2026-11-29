@@ -1,62 +1,157 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Text.Json;
 using System.Windows.Forms;
+
 namespace SabaZarfAsiaBackup;
-public sealed class MainForm:Form
+
+public sealed class MainForm : Form
 {
- string configDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"SabaZarfAsiaBackup");
- string ConfigFile=>Path.Combine(configDir,"settings.json"); string LogFile=>Path.Combine(configDir,"backup-log.txt");
- AppSettings settings=new(); ListBox jobs=new(); TextBox logs=new(); Label storage=new(),status=new(); Button run=new(); bool busy; NotifyIcon tray=new();
- public MainForm(){Text="صبا ظرف آسیا | پشتیبان‌گیری";Width=1050;Height=700;MinimumSize=new Size(900,580);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(18,29,47);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;Font=new Font("B Nazanin",12);Build();tray.Icon=SystemIcons.Application;tray.Text="صبا ظرف آسیا";var menu=new ContextMenuStrip();menu.Items.Add("نمایش برنامه",null,(_,_)=>RestoreFromTray());menu.Items.Add("خروج",null,(_,_)=>{tray.Visible=false;Application.Exit();});tray.ContextMenuStrip=menu;tray.DoubleClick+=(_,_)=>RestoreFromTray();Resize+=(_,_)=>{if(WindowState==FormWindowState.Minimized){ShowInTaskbar=false;tray.Visible=true;tray.ShowBalloonTip(800,"صبا ظرف آسیا","برنامه در نوار اعلان فعال است.",ToolTipIcon.Info);}};Load+=(_,_)=>{settings=LoadConfig();RefreshJobs();RefreshLogs();UpdateStorage();};FormClosing+=(_,_)=>tray.Dispose();}
- void RestoreFromTray(){ShowInTaskbar=true;tray.Visible=false;WindowState=FormWindowState.Normal;Show();Activate();}
- void Build(){
- var head=new Panel{Dock=DockStyle.Top,Height=100,BackColor=Color.FromArgb(26,44,66)};
- head.Controls.Add(new Label{Text="صبا ظرف آسیا | مدیریت پشتیبان‌گیری",Font=new Font("B Nazanin",22,FontStyle.Bold),ForeColor=Color.FromArgb(255,155,42),AutoSize=true,Location=new Point(18,10)});
- head.Controls.Add(new Label{Text="نسخه ۲.۰.۰ | پشتیبان‌گیری چندمبدأ | زمان‌بندی خودکار",ForeColor=Color.Gainsboro,AutoSize=true,Location=new Point(22,60)});Controls.Add(head);
- var side=new Panel{Dock=DockStyle.Right,Width=340,Padding=new Padding(12)};
- jobs.Dock=DockStyle.Fill;jobs.BackColor=Color.FromArgb(28,43,63);jobs.ForeColor=Color.White;
- var bpanel=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=140};
- var add=Btn("وظیفه جدید");var edit=Btn("ویرایش");var del=Btn("حذف");var sched=Btn("زمان‌بندی");
- add.Click+=(_,_)=>Add();edit.Click+=(_,_)=>Edit();del.Click+=(_,_)=>Delete();sched.Click+=(_,_)=>Schedule();
- bpanel.Controls.AddRange(new Control[]{add,edit,del,sched});side.Controls.Add(jobs);side.Controls.Add(bpanel);Controls.Add(side);
- var body=new Panel{Dock=DockStyle.Fill,Padding=new Padding(12)};
- var actions=new FlowLayoutPanel{Dock=DockStyle.Top,Height=50};run=Btn("اجرای همه وظایف");run.BackColor=Color.FromArgb(255,155,42);run.ForeColor=Color.Black;run.Click+=async(_,_)=>await RunAll();
- var refresh=Btn("تازه‌سازی فضای دیسک");refresh.Click+=(_,_)=>UpdateStorage();var open=Btn("بازکردن گزارش");open.Click+=(_,_)=>{Directory.CreateDirectory(configDir);Process.Start("explorer.exe",configDir);};actions.Controls.AddRange(new Control[]{run,refresh,open});
- storage.Dock=DockStyle.Top;storage.Height=65;storage.ForeColor=Color.LightSkyBlue;storage.Font=new Font("B Nazanin",13);
- status.Dock=DockStyle.Top;status.Height=32;
- logs.Dock=DockStyle.Fill;logs.Multiline=true;logs.ReadOnly=true;logs.ScrollBars=ScrollBars.Vertical;logs.BackColor=Color.FromArgb(10,17,29);logs.ForeColor=Color.Gainsboro;logs.Font=new Font("Consolas",9);
- body.Controls.Add(logs);body.Controls.Add(status);body.Controls.Add(storage);body.Controls.Add(actions);Controls.Add(body);
- var foot=new Label{Dock=DockStyle.Bottom,Height=32,Text="توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا | سید محمد فاطمی | www.vip-chef.com",TextAlign=ContentAlignment.MiddleCenter,ForeColor=Color.Silver,Cursor=Cursors.Hand};
- foot.Click+=(_,_)=>Process.Start(new ProcessStartInfo("https://www.vip-chef.com"){UseShellExecute=true});Controls.Add(foot);
- }
- Button Btn(string t)=>new(){Text=t,AutoSize=true,Height=36,Padding=new Padding(9),BackColor=Color.FromArgb(40,58,82),ForeColor=Color.White,FlatStyle=FlatStyle.Flat,Font=new Font("B Nazanin",11)};
- AppSettings LoadConfig(){try{if(File.Exists(ConfigFile))return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(ConfigFile))??new();}catch{}return new();}
- void Save(){Directory.CreateDirectory(configDir);File.WriteAllText(ConfigFile,JsonSerializer.Serialize(settings,new JsonSerializerOptions{WriteIndented=true}));}
- BackupJob? Selected()=>jobs.SelectedIndex>=0&&jobs.SelectedIndex<settings.Jobs.Count?settings.Jobs[jobs.SelectedIndex]:null;
- void RefreshJobs(){jobs.Items.Clear();foreach(var j in settings.Jobs)jobs.Items.Add($"{(j.Enabled?"●":"○")} {j.Name} ({j.Sources.Count} مبدأ)");if(jobs.Items.Count>0)jobs.SelectedIndex=0;}
- void Add(){using var d=new JobEditor();if(d.ShowDialog(this)==DialogResult.OK){settings.Jobs.Add(d.Result);Save();RefreshJobs();}}
- void Edit(){var j=Selected();if(j==null)return;using var d=new JobEditor(j);if(d.ShowDialog(this)==DialogResult.OK){settings.Jobs[jobs.SelectedIndex]=d.Result;Save();try{TaskSchedule.Apply(d.Result);}catch(Exception ex){MessageBox.Show(ex.Message);}RefreshJobs();}}
- void Delete(){var j=Selected();if(j!=null&&MessageBox.Show($"حذف وظیفه {j.Name}؟","تأیید",MessageBoxButtons.YesNo)==DialogResult.Yes){TaskSchedule.Remove(j);settings.Jobs.Remove(j);Save();RefreshJobs();}}
- void Schedule(){var j=Selected();if(j==null)return;using var d=new ScheduleEditor(j);if(d.ShowDialog(this)==DialogResult.OK){j.ScheduleEnabled=d.ScheduleOn;j.ScheduleTime=d.At;Save();try{TaskSchedule.Apply(j);Write($"زمان‌بندی ثبت شد: {j.Name}");}catch(Exception ex){MessageBox.Show(ex.Message);}}}
- async Task RunAll(){if(busy)return;busy=true;run.Enabled=false;try{foreach(var j in settings.Jobs.Where(x=>x.Enabled)){status.Text="در حال پشتیبان‌گیری: "+j.Name;var r=await Task.Run(()=>BackupEngine.Run(j,Write));Write($"{r.JobName} | {(r.Success?"موفق":"ناموفق")} | {r.FilesCopied} فایل | {r.Duration}");}status.Text="پایان اجرای وظایف";}finally{busy=false;run.Enabled=true;UpdateStorage();RefreshLogs();}}
- void UpdateStorage(){try{storage.Text=string.Join("     ",DriveInfo.GetDrives().Where(x=>x.IsReady).Select(d=>d.Name+" | آزاد "+(d.AvailableFreeSpace/1024/1024).ToString("N0")+" MB | کل "+(d.TotalSize/1024/1024).ToString("N0")+" MB"));}catch{storage.Text="دریافت ظرفیت درایوها ناموفق";}}
- void Write(string s){string entry="["+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"] "+s+Environment.NewLine;try{Directory.CreateDirectory(configDir);File.AppendAllText(LogFile,entry);}catch{}if(IsHandleCreated&&!IsDisposed)BeginInvoke(new Action(()=>logs.AppendText("["+DateTime.Now.ToString("HH:mm:ss")+"] "+s+Environment.NewLine)));}
- void RefreshLogs(){try{logs.Text=File.Exists(LogFile)?string.Join(Environment.NewLine,File.ReadLines(LogFile).TakeLast(400)):"هنوز گزارشی ثبت نشده";}catch{}}
+    private readonly string configDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SabaZarfAsiaBackup");
+    private string ConfigFile => Path.Combine(configDir, "settings.json");
+    private string LogFile => Path.Combine(configDir, "backup-log.txt");
+    private AppSettings settings = new();
+    private readonly ListBox jobs = new();
+    private readonly TextBox logs = new();
+    private readonly Label status = new();
+    private readonly FlowLayoutPanel storageCards = new();
+    private readonly Button run = new();
+    private bool busy;
+    private readonly NotifyIcon tray = new();
+
+    public MainForm()
+    {
+        Text = "صبا ظرف آسیا | سامانه مدیریت پشتیبان‌گیری";
+        Width = 1180; Height = 780; MinimumSize = new Size(1000, 650);
+        StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.FromArgb(14, 24, 39); ForeColor = Color.White;
+        RightToLeft = RightToLeft.Yes; Font = PersianFont(12);
+        Icon = CreateBrandIcon();
+        Build();
+        tray.Icon = CreateBrandIcon(); tray.Text = "سامانه پشتیبان‌گیری صبا ظرف آسیا";
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("نمایش پنجره", null, (_, _) => RestoreFromTray());
+        menu.Items.Add("خروج", null, (_, _) => { tray.Visible = false; Application.Exit(); });
+        tray.ContextMenuStrip = menu; tray.DoubleClick += (_, _) => RestoreFromTray();
+        Resize += (_, _) => { if (WindowState == FormWindowState.Minimized) { ShowInTaskbar = false; tray.Visible = true; tray.ShowBalloonTip(900, "صبا ظرف آسیا", "سامانه پشتیبان‌گیری در پس‌زمینه فعال است.", ToolTipIcon.Info); } };
+        Load += (_, _) => { settings = LoadConfig(); RefreshJobs(); RefreshLogs(); UpdateStorage(); };
+        FormClosing += (_, _) => tray.Dispose();
+    }
+
+    private static Font PersianFont(float size, FontStyle style = FontStyle.Regular)
+    {
+        try { return new Font("B Nazanin", size, style); } catch { return new Font("Tahoma", size, style); }
+    }
+    private void RestoreFromTray() { ShowInTaskbar = true; tray.Visible = false; WindowState = FormWindowState.Normal; Show(); Activate(); }
+
+    private void Build()
+    {
+        var header = new Panel { Dock = DockStyle.Top, Height = 116, BackColor = Color.FromArgb(22, 39, 60) };
+        var brand = new BrandMark { Location = new Point(18, 18), Size = new Size(74, 74) };
+        header.Controls.Add(brand);
+        header.Controls.Add(new Label { Text = "سامانه مدیریت پشتیبان‌گیری", Font = PersianFont(25, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(110, 16) });
+        header.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  نسخه ۲.۰.۰", Font = PersianFont(14), ForeColor = Color.FromArgb(255, 166, 62), AutoSize = true, Location = new Point(114, 66) });
+        Controls.Add(header);
+
+        var footer = new Panel { Dock = DockStyle.Bottom, Height = 38, BackColor = Color.FromArgb(22, 39, 60) };
+        var foot = new LinkLabel { Text = "توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا  |  سید محمد فاطمی  |  www.vip-chef.com", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, LinkColor = Color.FromArgb(255, 176, 70), Font = PersianFont(12), BackColor = footer.BackColor };
+        foot.LinkClicked += (_, _) => Process.Start(new ProcessStartInfo("https://www.vip-chef.com") { UseShellExecute = true });
+        footer.Controls.Add(foot); Controls.Add(footer);
+
+        var content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12) };
+        var left = new Panel { Dock = DockStyle.Left, Width = 360, Padding = new Padding(8), BackColor = Color.FromArgb(20, 34, 52) };
+        left.Controls.Add(new Label { Text = "وظایف پشتیبان‌گیری", Dock = DockStyle.Top, Height = 42, Font = PersianFont(18, FontStyle.Bold), ForeColor = Color.FromArgb(255, 166, 62), TextAlign = ContentAlignment.MiddleRight });
+        jobs.Dock = DockStyle.Fill; jobs.BackColor = Color.FromArgb(27, 43, 62); jobs.ForeColor = Color.White; jobs.Font = PersianFont(13); jobs.BorderStyle = BorderStyle.FixedSingle;
+        left.Controls.Add(jobs);
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 112, Padding = new Padding(4), FlowDirection = FlowDirection.RightToLeft, WrapContents = true };
+        var add = Btn("＋  وظیفه جدید"); var edit = Btn("✎  ویرایش"); var delete = Btn("🗑  حذف"); var sched = Btn("◷  زمان‌بندی");
+        add.Click += (_, _) => AddJob(); edit.Click += (_, _) => EditJob(); delete.Click += (_, _) => DeleteJob(); sched.Click += (_, _) => EditSchedule();
+        buttons.Controls.AddRange(new Control[] { add, edit, delete, sched }); left.Controls.Add(buttons); content.Controls.Add(left);
+
+        var main = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 0, 0, 0) };
+        var topActions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 54, FlowDirection = FlowDirection.RightToLeft };
+        run = Btn("▶  اجرای وظایف فعال"); run.BackColor = Color.FromArgb(255, 159, 48); run.ForeColor = Color.FromArgb(20, 25, 30); run.Font = PersianFont(14, FontStyle.Bold); run.Click += async (_, _) => await RunAll();
+        var refresh = Btn("⟳  به‌روزرسانی فضای دیسک"); refresh.Click += (_, _) => UpdateStorage();
+        var open = Btn("📁  گزارش‌ها"); open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
+        topActions.Controls.AddRange(new Control[] { run, refresh, open }); main.Controls.Add(topActions);
+
+        var diskPanel = new Panel { Dock = DockStyle.Top, Height = 176, BackColor = Color.FromArgb(20, 34, 52), Padding = new Padding(12) };
+        diskPanel.Controls.Add(new Label { Text = "فضای ذخیره‌سازی و ظرفیت دیسک‌ها", Dock = DockStyle.Top, Height = 34, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.FromArgb(255, 166, 62), TextAlign = ContentAlignment.MiddleRight });
+        storageCards.Dock = DockStyle.Fill; storageCards.AutoScroll = true; storageCards.FlowDirection = FlowDirection.RightToLeft; storageCards.WrapContents = true; storageCards.Padding = new Padding(2); diskPanel.Controls.Add(storageCards);
+        main.Controls.Add(diskPanel);
+
+        status.Dock = DockStyle.Top; status.Height = 34; status.Font = PersianFont(13); status.ForeColor = Color.LightSkyBlue; status.TextAlign = ContentAlignment.MiddleRight;
+        logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.Vertical; logs.BackColor = Color.FromArgb(9, 15, 25); logs.ForeColor = Color.Gainsboro; logs.Font = new Font("Consolas", 9);
+        main.Controls.Add(logs); main.Controls.Add(status); content.Controls.Add(main); Controls.Add(content);
+    }
+
+    private Button Btn(string text) => new Button { Text = text, AutoSize = true, Height = 40, Padding = new Padding(10, 3, 10, 3), BackColor = Color.FromArgb(40, 58, 82), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = PersianFont(12), Margin = new Padding(4) };
+    private AppSettings LoadConfig() { try { if (File.Exists(ConfigFile)) return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(ConfigFile)) ?? new(); } catch { } return new(); }
+    private void Save() { Directory.CreateDirectory(configDir); File.WriteAllText(ConfigFile, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true })); }
+    private BackupJob? Selected() => jobs.SelectedIndex >= 0 && jobs.SelectedIndex < settings.Jobs.Count ? settings.Jobs[jobs.SelectedIndex] : null;
+    private void RefreshJobs() { jobs.Items.Clear(); foreach (var j in settings.Jobs) jobs.Items.Add($"{(j.Enabled ? "●" : "○")}  {j.Name}  |  {j.Sources.Count} پوشه"); if (jobs.Items.Count > 0) jobs.SelectedIndex = 0; }
+    private void AddJob() { using var d = new JobEditor(); if (d.ShowDialog(this) == DialogResult.OK) { settings.Jobs.Add(d.Result); Save(); RefreshJobs(); } }
+    private void EditJob() { var j = Selected(); if (j == null) { MessageBox.Show("ابتدا یک وظیفه را انتخاب کنید."); return; } using var d = new JobEditor(j); if (d.ShowDialog(this) == DialogResult.OK) { settings.Jobs[jobs.SelectedIndex] = d.Result; Save(); try { TaskSchedule.Apply(d.Result); } catch (Exception ex) { MessageBox.Show(ex.Message); } RefreshJobs(); } }
+    private void DeleteJob() { var j = Selected(); if (j == null) { MessageBox.Show("ابتدا وظیفه‌ای را برای حذف انتخاب کنید."); return; } if (MessageBox.Show($"وظیفه «{j.Name}» حذف شود؟\nتنها تنظیمات این وظیفه حذف می‌شود؛ فایل‌های بکاپ قبلی دست‌نخورده باقی می‌مانند.", "تأیید حذف", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) { TaskSchedule.Remove(j); settings.Jobs.Remove(j); Save(); RefreshJobs(); Write("وظیفه حذف شد: " + j.Name); } }
+    private void EditSchedule() { var j = Selected(); if (j == null) return; using var d = new ScheduleEditor(j); if (d.ShowDialog(this) == DialogResult.OK) { j.ScheduleEnabled = d.ScheduleOn; j.ScheduleTime = d.At; Save(); try { TaskSchedule.Apply(j); Write("زمان‌بندی ثبت شد: " + j.Name); } catch (Exception ex) { MessageBox.Show(ex.Message); } } }
+
+    private async Task RunAll() { if (busy) return; busy = true; run.Enabled = false; try { foreach (var j in settings.Jobs.Where(x => x.Enabled)) { status.Text = "در حال پشتیبان‌گیری: " + j.Name; var r = await Task.Run(() => BackupEngine.Run(j, Write)); Write($"{r.JobName} | {(r.Success ? "موفق" : "ناموفق")} | {r.FilesCopied:N0} فایل | {r.Duration} | {r.Message}"); } status.Text = "اجرای وظایف به پایان رسید."; } finally { busy = false; run.Enabled = true; UpdateStorage(); RefreshLogs(); } }
+    private void UpdateStorage() {
+        storageCards.Controls.Clear();
+        try {
+            foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady)) {
+                long total = drive.TotalSize, free = drive.AvailableFreeSpace, used = total - free;
+                var card = new DiskCard(drive.Name, drive.DriveType.ToString(), total, used, free) { Width = 300, Height = 102, Margin = new Padding(4) };
+                storageCards.Controls.Add(card);
+            }
+            if (storageCards.Controls.Count == 0) storageCards.Controls.Add(new Label { Text = "درایو آماده‌ای برای نمایش پیدا نشد.", ForeColor = Color.Silver, AutoSize = true });
+        } catch (Exception ex) { storageCards.Controls.Add(new Label { Text = "خواندن ظرفیت دیسک ناموفق: " + ex.Message, ForeColor = Color.Salmon, AutoSize = true }); }
+    }
+    private void Write(string message) { string entry = "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + message + Environment.NewLine; try { Directory.CreateDirectory(configDir); File.AppendAllText(LogFile, entry); } catch { } if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => logs.AppendText("[" + DateTime.Now.ToString("HH:mm:ss") + "] " + message + Environment.NewLine))); }
+    private void RefreshLogs() { try { logs.Text = File.Exists(LogFile) ? string.Join(Environment.NewLine, File.ReadLines(LogFile).TakeLast(400)) : "گزارشی ثبت نشده است."; } catch { } }
+
+    private static Icon CreateBrandIcon() {
+        using var bmp = new Bitmap(64, 64); using var g = Graphics.FromImage(bmp); g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.FromArgb(18, 30, 47));
+        using var orange = new SolidBrush(Color.FromArgb(255, 163, 54)); using var white = new SolidBrush(Color.White);
+        g.FillRoundedRect(orange, new Rectangle(5, 5, 54, 54), 13); g.FillRoundedRect(new SolidBrush(Color.FromArgb(18, 30, 47)), new Rectangle(13, 23, 38, 24), 6);
+        g.FillRectangle(white, 20, 18, 24, 4); g.FillRoundedRect(white, new Rectangle(24, 12, 16, 4), 2); g.DrawString("SA", new Font("Arial", 10, FontStyle.Bold), white, 18, 29);
+        return Icon.FromHandle(bmp.GetHicon());
+    }
 }
-public sealed class JobEditor:Form
-{
- public BackupJob Result;TextBox nm=new(),src=new(),dst=new();CheckBox enabled=new(){Text="وظیفه فعال باشد",Checked=true,AutoSize=true};
- public JobEditor(BackupJob? job=null){Result=job==null?new BackupJob():new BackupJob{Id=job.Id,Name=job.Name,Sources=new(job.Sources),Destination=job.Destination,Enabled=job.Enabled,ScheduleEnabled=job.ScheduleEnabled,ScheduleTime=job.ScheduleTime,ScheduleDays=job.ScheduleDays};Text="تعریف وظیفه";Width=720;Height=460;StartPosition=FormStartPosition.CenterParent;BackColor=Color.FromArgb(18,29,47);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;
- var g=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(15),ColumnCount=2,RowCount=5};g.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,130));g.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
- nm.Text=Result.Name;src.Multiline=true;src.ScrollBars=ScrollBars.Vertical;src.Text=string.Join(Environment.NewLine,Result.Sources);dst.Text=Result.Destination;enabled.Checked=Result.Enabled;Row(g,0,"نام",nm);Row(g,1,"مبدأها (هر خط)",src);Row(g,2,"مقصد",dst);g.Controls.Add(enabled,1,3);
- var pick=new Button{Text="انتخاب پوشه مقصد"};pick.Click+=(_,_)=>{using var f=new FolderBrowserDialog();if(f.ShowDialog()==DialogResult.OK)dst.Text=f.SelectedPath;};g.Controls.Add(pick,0,3);
- var ok=new Button{Text="ذخیره",Dock=DockStyle.Right};ok.Click+=(_,_)=>{var paths=src.Text.Split(new[]{Environment.NewLine},StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).ToList();if(string.IsNullOrWhiteSpace(nm.Text)||paths.Count==0||string.IsNullOrWhiteSpace(dst.Text)){MessageBox.Show("نام، مبدأ و مقصد لازم است.");return;}Result.Name=nm.Text.Trim();Result.Sources=paths;Result.Destination=dst.Text.Trim();Result.Enabled=enabled.Checked;DialogResult=DialogResult.OK;Close();};g.Controls.Add(ok,1,4);Controls.Add(g);}
- void Row(TableLayoutPanel g,int r,string t,Control c){g.Controls.Add(new Label{Text=t,AutoSize=true,ForeColor=Color.White,Anchor=AnchorStyles.Left},0,r);c.Dock=DockStyle.Fill;g.Controls.Add(c,1,r);}
+
+public sealed class BrandMark : Panel {
+    public BrandMark() { DoubleBuffered = true; }
+    protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; var r = ClientRectangle; using var o = new SolidBrush(Color.FromArgb(255, 163, 54)); e.Graphics.FillRoundedRect(o, new Rectangle(2, 2, r.Width - 4, r.Height - 4), 16); using var dark = new SolidBrush(Color.FromArgb(18, 30, 47)); e.Graphics.FillRoundedRect(dark, new Rectangle(15, 29, r.Width - 30, 29), 8); using var white = new SolidBrush(Color.White); e.Graphics.FillRectangle(white, 20, 24, r.Width - 40, 4); e.Graphics.FillRoundedRect(white, new Rectangle(25, 15, r.Width - 50, 6), 3); using var f = new Font("Arial", 12, FontStyle.Bold); e.Graphics.DrawString("SA", f, white, new PointF(19, 35)); }
 }
-public sealed class ScheduleEditor:Form
-{
- public bool ScheduleOn;public string At;
- public ScheduleEditor(BackupJob j){ScheduleOn=j.ScheduleEnabled;At=j.ScheduleTime;Text="زمان‌بندی روزانه";Width=370;Height=220;StartPosition=FormStartPosition.CenterParent;BackColor=Color.FromArgb(18,29,47);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;
- var c=new CheckBox{Text="زمان‌بندی فعال",Checked=ScheduleOn,AutoSize=true,Location=new Point(20,20)};var t=new TextBox{Text=At,Location=new Point(20,60),Width=120};var ok=new Button{Text="ذخیره",Location=new Point(230,110)};ok.Click+=(_,_)=>{if(!TimeOnly.TryParse(t.Text,out _)){MessageBox.Show("زمان را HH:mm وارد کنید.");return;}ScheduleOn=c.Checked;At=t.Text;DialogResult=DialogResult.OK;Close();};Controls.AddRange(new Control[]{c,t,ok});}
+public sealed class DiskCard : Panel {
+    private readonly long total, used, free; private readonly string drive, type;
+    public DiskCard(string drive, string type, long total, long used, long free) { this.drive=drive; this.type=type; this.total=total; this.used=used; this.free=free; BackColor=Color.FromArgb(29,46,66); }
+    protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); e.Graphics.SmoothingMode=SmoothingMode.AntiAlias; var f=new Font("B Nazanin",11); using var white=new SolidBrush(Color.White); using var gray=new SolidBrush(Color.Silver); using var orange=new SolidBrush(Color.FromArgb(255,163,54)); using var track=new SolidBrush(Color.FromArgb(48,64,83)); e.Graphics.DrawString($"{drive}   {type}", new Font("B Nazanin",13,FontStyle.Bold), orange, 8, 6); e.Graphics.DrawString($"اشغال: {Format(used)}   آزاد: {Format(free)}", f, white, 8, 31); e.Graphics.DrawString($"کل ظرفیت: {Format(total)}", f, gray, 8, 52); var bar=new Rectangle(8,78,Width-16,14); e.Graphics.FillRoundedRect(track,bar,6); if(total>0){int w=(int)Math.Max(0,Math.Min(bar.Width,(double)used/total*bar.Width)); if(w>0)e.Graphics.FillRoundedRect(orange,new Rectangle(bar.X,bar.Y,w,bar.Height),6);}}
+    private static string Format(long b) { string[] units={"B","KB","MB","GB","TB"}; double v=b; int i=0; while(v>=1024&&i<units.Length-1){v/=1024;i++;}return $"{v:N1} {units[i]}"; }
+}
+internal static class GraphicsRoundedExtensions {
+    public static void FillRoundedRect(this Graphics g, Brush brush, Rectangle r, int radius) { using var p=new GraphicsPath(); int d=radius*2; p.AddArc(r.X,r.Y,d,d,180,90);p.AddArc(r.Right-d,r.Y,d,d,270,90);p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);p.AddArc(r.X,r.Bottom-d,d,d,90,90);p.CloseFigure();g.FillPath(brush,p); }
+}
+
+public sealed class JobEditor : Form {
+    public BackupJob Result; private readonly TextBox name=new(); private readonly TextBox destination=new(); private readonly ListBox sourceList=new(); private readonly CheckBox enabled=new(){Text="این وظیفه فعال باشد",Checked=true,AutoSize=true};
+    public JobEditor(BackupJob? job=null) {
+        Result=job==null?new BackupJob():new BackupJob{Id=job.Id,Name=job.Name,Sources=new(job.Sources),Destination=job.Destination,Enabled=job.Enabled,ScheduleEnabled=job.ScheduleEnabled,ScheduleTime=job.ScheduleTime,ScheduleDays=job.ScheduleDays};
+        Text="تنظیم وظیفه پشتیبان‌گیری"; Width=760;Height=560;MinimumSize=new Size(680,500);StartPosition=FormStartPosition.CenterParent;BackColor=Color.FromArgb(14,24,39);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;Font=new Font("B Nazanin",12);
+        var layout=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(14),ColumnCount=2,RowCount=5};layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,150));layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,46));layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,52));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,42));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,54));
+        name.Text=Result.Name; AddRow(layout,0,"نام وظیفه",name);
+        var sourcePanel=new Panel{Dock=DockStyle.Fill}; sourceList.Dock=DockStyle.Fill; sourceList.BackColor=Color.FromArgb(27,43,62);sourceList.ForeColor=Color.White;sourceList.Font=new Font("B Nazanin",12);sourceList.Items.AddRange(Result.Sources.ToArray()); sourcePanel.Controls.Add(sourceList);
+        var sourceBtns=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=48,FlowDirection=FlowDirection.RightToLeft};var choose=Btn("📂 انتخاب پوشه");var remove=Btn("− حذف پوشه انتخاب‌شده");choose.Click+=(_,_)=>PickSource();remove.Click+=(_,_)=>{if(sourceList.SelectedIndex>=0)sourceList.Items.RemoveAt(sourceList.SelectedIndex);};sourceBtns.Controls.AddRange(new Control[]{choose,remove});sourcePanel.Controls.Add(sourceBtns);layout.Controls.Add(new Label{Text="پوشه‌های مورد پشتیبان",AutoSize=true,ForeColor=Color.White,Anchor=AnchorStyles.Left},0,1);layout.Controls.Add(sourcePanel,1,1);
+        var destPanel=new Panel{Dock=DockStyle.Fill};destination.Text=Result.Destination;destination.Dock=DockStyle.Fill;destination.ReadOnly=true;destPanel.Controls.Add(destination);var pickDest=Btn("📁 انتخاب محل ذخیره بکاپ");pickDest.Dock=DockStyle.Left;pickDest.Click+=(_,_)=>{using var dlg=new FolderBrowserDialog{Description="محل ذخیره نسخه‌های پشتیبان را انتخاب کنید"};if(dlg.ShowDialog()==DialogResult.OK)destination.Text=dlg.SelectedPath;};destPanel.Controls.Add(pickDest);AddRow(layout,2,"محل ذخیره بکاپ",destPanel);
+        layout.Controls.Add(enabled,1,3);
+        var buttons=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.LeftToRight};var save=Btn("ذخیره تنظیمات");var cancel=Btn("انصراف");save.Click+=(_,_)=>{var sources=sourceList.Items.Cast<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();if(string.IsNullOrWhiteSpace(name.Text)||sources.Count==0||string.IsNullOrWhiteSpace(destination.Text)){MessageBox.Show("نام وظیفه، حداقل یک پوشه و محل ذخیره لازم است.");return;}Result.Name=name.Text.Trim();Result.Sources=sources;Result.Destination=destination.Text.Trim();Result.Enabled=enabled.Checked;DialogResult=DialogResult.OK;Close();};cancel.Click+=(_,_)=>{DialogResult=DialogResult.Cancel;Close();};buttons.Controls.AddRange(new Control[]{save,cancel});layout.Controls.Add(buttons,1,4);Controls.Add(layout);
+    }
+    private void PickSource(){using var dlg=new FolderBrowserDialog{Description="پوشه‌ای را برای پشتیبان‌گیری انتخاب کنید"};if(dlg.ShowDialog()==DialogResult.OK&&!sourceList.Items.Cast<string>().Any(x=>string.Equals(x,dlg.SelectedPath,StringComparison.OrdinalIgnoreCase)))sourceList.Items.Add(dlg.SelectedPath);}
+    private void AddRow(TableLayoutPanel g,int row,string title,Control c){g.Controls.Add(new Label{Text=title,AutoSize=true,ForeColor=Color.White,Anchor=AnchorStyles.Left},0,row);c.Dock=DockStyle.Fill;g.Controls.Add(c,1,row);}
+    private Button Btn(string t)=>new(){Text=t,AutoSize=true,Height=38,Padding=new Padding(10),BackColor=Color.FromArgb(40,58,82),ForeColor=Color.White,FlatStyle=FlatStyle.Flat,Font=new Font("B Nazanin",11)};
+}
+public sealed class ScheduleEditor : Form {
+    public bool ScheduleOn; public string At;
+    public ScheduleEditor(BackupJob j){ScheduleOn=j.ScheduleEnabled;At=j.ScheduleTime;Text="زمان‌بندی روزانه";Width=380;Height=230;StartPosition=FormStartPosition.CenterParent;BackColor=Color.FromArgb(14,24,39);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;var c=new CheckBox{Text="زمان‌بندی فعال",Checked=ScheduleOn,AutoSize=true,Location=new Point(22,20)};var t=new TextBox{Text=At,Location=new Point(22,62),Width=120};var ok=new Button{Text="ذخیره",Location=new Point(235,120)};ok.Click+=(_,_)=>{if(!TimeOnly.TryParse(t.Text,out _)){MessageBox.Show("زمان را به شکل HH:mm وارد کنید.");return;}ScheduleOn=c.Checked;At=t.Text;DialogResult=DialogResult.OK;Close();};Controls.AddRange(new Control[]{c,t,ok});}
 }
