@@ -1,0 +1,29 @@
+using System.Text.Json;
+
+namespace SabaZarfAsiaBackup;
+
+public sealed class AppSettings
+{
+    public List<BackupJob> Jobs { get; set; } = new();
+}
+public sealed class BackupJob
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "پشتیبان جدید";
+    public List<string> Sources { get; set; } = new();
+    public string Destination { get; set; } = "";
+    public bool Enabled { get; set; } = true;
+    public bool ScheduleEnabled { get; set; }
+    public string ScheduleTime { get; set; } = "22:00";
+    public string ScheduleDays { get; set; } = "MON,TUE,WED,THU,FRI,SAT,SUN";
+}
+public sealed class RunResult
+{
+    public string JobName { get; set; } = "";
+    public bool Success { get; set; }
+    public int FilesCopied { get; set; }
+    public long BytesCopied { get; set; }
+    public string TargetFolder { get; set; } = "";
+    public string Message { get; set; } = "";
+    public TimeSpan Duration { get; set; }
+}
