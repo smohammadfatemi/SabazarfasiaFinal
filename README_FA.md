@@ -28,3 +28,8 @@
 dotnet publish .\SabaZarfAsiaBackup.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 EXE در `publish` قرار می‌گیرد.
+
+
+## خروجی‌های ویندوز
+
+فرایند CI نسخه قابل حمل (Portable) و نصب‌کننده ویندوز (Setup) را جداگانه می‌سازد. نصب‌کننده با Inno Setup در مسیر Program Files نصب می‌شود، میانبر Start Menu ایجاد می‌کند، گزینه میانبر دسکتاپ دارد و حذف نرم‌افزار را از Windows Uninstall ثبت می‌کند.
