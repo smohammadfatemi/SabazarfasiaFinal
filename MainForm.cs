@@ -284,6 +284,7 @@ internal static class GraphicsRoundedExtensions {
 }
 
 public sealed class JobEditor : Form {
+    private static string UnprotectPasswordSafe(string protectedValue){try{return EncryptedBackup.UnprotectPassword(protectedValue);}catch{return "";}}
     public BackupJob Result; private readonly TextBox name=new(); private readonly TextBox destination=new(); private readonly ListBox sourceList=new(); private readonly CheckBox enabled=new(){Text="این وظیفه فعال باشد",Checked=true,AutoSize=true}; private readonly CheckBox encrypt=new(){Text="رمزنگاری فایل‌های بکاپ با AES-256-GCM",AutoSize=true}; private readonly TextBox encryptionPassword=new(){UseSystemPasswordChar=true,Width=260};
     public JobEditor(BackupJob? job=null) {
         Result=job==null?new BackupJob():new BackupJob{Id=job.Id,Name=job.Name,Sources=new(job.Sources),Destination=job.Destination,Enabled=job.Enabled,ScheduleEnabled=job.ScheduleEnabled,ScheduleTime=job.ScheduleTime,ScheduleDays=job.ScheduleDays,RetentionDays=job.RetentionDays,EncryptionEnabled=job.EncryptionEnabled,EncryptedPassword=job.EncryptedPassword};
