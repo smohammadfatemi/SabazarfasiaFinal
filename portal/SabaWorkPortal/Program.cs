@@ -44,6 +44,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
+app.UseMiddleware<SabaWorkPortal.Services.CompanyContextMiddleware>();
 app.UseAuthorization();
 app.MapRazorPages();
 app.Run();
