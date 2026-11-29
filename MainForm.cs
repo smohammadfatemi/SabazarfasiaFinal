@@ -1,495 +1,61 @@
-using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.IO;
-using System.Linq;
-using System.Security.Cryptography;
 using System.Text.Json;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-
 namespace SabaZarfAsiaBackup;
-
-
-public sealed class MainForm : Form
+public sealed class MainForm:Form
 {
-    private const string AppTitle = "SABA ZARF ASIA | BACKUP OPERATIONS";
-    private readonly string configDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SabaZarfAsiaBackup");
-    private string ConfigFile => Path.Combine(configDir, "settings.json");
-    private string LogFile => Path.Combine(configDir, "backup-log.txt");
-    private BackupSettings settings = new();
-    private readonly Label statusLabel = new();
-    private readonly ProgressBar progress = new();
-    private readonly TextBox logBox = new();
-    private readonly Button runButton = new();
-    private readonly Button settingsButton = new();
-    private readonly Button openButton = new();
-    private bool running;
-
-
-    public MainForm()
-    {
-        Text = AppTitle;
-        Width = 900;
-        Height = 620;
-        MinimumSize = new Size(760, 500);
-        StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(17, 26, 43);
-        ForeColor = Color.White;
-        Font = new Font("Segoe UI", 10);
-        BuildUi();
-
-        Load += async (_, _) =>
-        {
-            settings = LoadSettings();
-            if (!settings.IsConfigured)
-            {
-                using var dlg = new SettingsForm(settings);
-                if (dlg.ShowDialog(this) != DialogResult.OK)
-                {
-                    Close();
-                    return;
-                }
-                settings = dlg.Result;
-                SaveSettings(settings);
-            }
-            RefreshLog();
-            if (settings.AutoRunOnLaunch)
-                await RunBackupAsync();
-        };
-    }
-
-    private void BuildUi()
-    {
-        var header = new Panel { Dock = DockStyle.Top, Height = 95, BackColor = Color.FromArgb(24, 38, 59) };
-        var title = new Label
-        {
-            Text = "SABA ZARF ASIA",
-            Font = new Font("Segoe UI", 22, FontStyle.Bold),
-            ForeColor = Color.FromArgb(255, 153, 40),
-            AutoSize = true,
-            Location = new Point(24, 14)
-        };
-        var sub = new Label
-        {
-            Text = "BACKUP OPERATIONS  •  Created by Sayed Mohammad Fatemi",
-            AutoSize = true,
-            ForeColor = Color.Gainsboro,
-            Location = new Point(28, 57)
-        };
-        header.Controls.Add(title);
-        header.Controls.Add(sub);
-        Controls.Add(header);
-
-        statusLabel.Text = "Ready";
-        statusLabel.Dock = DockStyle.Top;
-        statusLabel.Height = 40;
-        statusLabel.Padding = new Padding(24, 12, 0, 0);
-        statusLabel.ForeColor = Color.White;
-
-        progress.Dock = DockStyle.Top;
-        progress.Height = 24;
-        progress.Style = ProgressBarStyle.Continuous;
-        progress.Margin = new Padding(20);
-
-        var actions = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 58,
-            Padding = new Padding(18, 8, 8, 8),
-            BackColor = BackColor
-        };
-        runButton.Text = "RUN BACKUP NOW";
-        settingsButton.Text = "SETTINGS";
-        openButton.Text = "OPEN DESTINATION";
-        StyleButton(runButton, true);
-        StyleButton(settingsButton);
-        StyleButton(openButton);
-        runButton.Click += async (_, _) => await RunBackupAsync();
-        settingsButton.Click += (_, _) => OpenSettings();
-        openButton.Click += (_, _) => OpenDestination();
-        actions.Controls.Add(runButton);
-        actions.Controls.Add(settingsButton);
-        actions.Controls.Add(openButton);
-
-        logBox.Dock = DockStyle.Fill;
-        logBox.Multiline = true;
-        logBox.ReadOnly = true;
-        logBox.ScrollBars = ScrollBars.Vertical;
-        logBox.BackColor = Color.FromArgb(10, 17, 29);
-        logBox.ForeColor = Color.FromArgb(210, 220, 232);
-        logBox.Font = new Font("Consolas", 9.5f);
-
-        Controls.Add(logBox);
-        Controls.Add(actions);
-        Controls.Add(progress);
-        Controls.Add(statusLabel);
-
-        var footer = new Label
-        {
-            Text = "Backup utility • Existing backups are never deleted",
-            Dock = DockStyle.Bottom,
-            Height = 28,
-            ForeColor = Color.Silver,
-            TextAlign = ContentAlignment.MiddleCenter
-        };
-        Controls.Add(footer);
-    }
-
-
-    private static void StyleButton(Button b, bool primary = false)
-    {
-        b.AutoSize = true;
-        b.Height = 36;
-        b.Padding = new Padding(12, 0, 12, 0);
-        b.FlatStyle = FlatStyle.Flat;
-        b.FlatAppearance.BorderSize = 0;
-        b.BackColor = primary ? Color.FromArgb(255, 153, 40) : Color.FromArgb(39, 57, 82);
-        b.ForeColor = primary ? Color.FromArgb(18, 25, 38) : Color.White;
-        b.Font = new Font("Segoe UI", 9, FontStyle.Bold);
-    }
-
-    private BackupSettings LoadSettings()
-    {
-        try
-        {
-            if (File.Exists(ConfigFile))
-                return JsonSerializer.Deserialize<BackupSettings>(File.ReadAllText(ConfigFile)) ?? new BackupSettings();
-        }
-        catch
-        {
-            Log("Settings file was unreadable; default settings loaded.");
-        }
-        return new BackupSettings();
-    }
-
-    private void SaveSettings(BackupSettings s)
-    {
-        Directory.CreateDirectory(configDir);
-        var temp = ConfigFile + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(s, new JsonSerializerOptions { WriteIndented = true }));
-        if (File.Exists(ConfigFile))
-            File.Move(temp, ConfigFile, true);
-        else
-            File.Move(temp, ConfigFile);
-    }
-
-    private void OpenSettings()
-    {
-        using var dlg = new SettingsForm(settings);
-        if (dlg.ShowDialog(this) == DialogResult.OK)
-        {
-            settings = dlg.Result;
-            SaveSettings(settings);
-            Log("Settings saved.");
-        }
-    }
-
-    private void OpenDestination()
-    {
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(settings.Destination) && Directory.Exists(settings.Destination))
-                Process.Start(new ProcessStartInfo(settings.Destination) { UseShellExecute = true });
-            else
-                MessageBox.Show(this, "Destination folder is not configured or does not exist.");
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, ex.Message, "Open destination error");
-        }
-    }
-
-    private async Task RunBackupAsync()
-    {
-        if (running)
-        {
-            MessageBox.Show(this, "A backup operation is already running.");
-            return;
-        }
-        if (!settings.IsConfigured)
-        {
-            OpenSettings();
-            if (!settings.IsConfigured) return;
-        }
-
-        running = true;
-        runButton.Enabled = settingsButton.Enabled = false;
-        progress.Value = 0;
-        progress.Style = ProgressBarStyle.Marquee;
-        progress.MarqueeAnimationSpeed = 25;
-        statusLabel.Text = "Backup running…";
-        bool tadbirOk = false;
-        bool sqlOk = false;
-
-        try
-        {
-            await Task.Run(() =>
-            {
-                Directory.CreateDirectory(settings.Destination);
-                tadbirOk = CopyLatest(settings.TadbirSource, Path.Combine(settings.Destination, "Tadbir-Backup"), "Tadbir");
-                sqlOk = CopyLatest(settings.SqlSource, Path.Combine(settings.Destination, "Sql-Backup"), "SQL");
-            });
-
-            progress.Style = ProgressBarStyle.Continuous;
-            progress.Value = 100;
-            if (tadbirOk && sqlOk)
-            {
-                statusLabel.Text = "Backup completed successfully.";
-                Log("Backup run completed successfully.");
-            }
-            else
-            {
-                statusLabel.Text = "Backup completed with warnings. Review the log.";
-                Log("Backup run finished with warnings; one or more source copy operations did not complete.");
-            }
-        }
-        catch (Exception ex)
-        {
-            statusLabel.Text = "Backup failed.";
-            Log("BACKUP ERROR: " + ex);
-            MessageBox.Show(this, ex.Message, "Backup failed");
-        }
-        finally
-        {
-            progress.Style = ProgressBarStyle.Continuous;
-            progress.Value = 0;
-            running = false;
-            runButton.Enabled = settingsButton.Enabled = true;
-            RefreshLog();
-        }
-    }
-
-    private bool CopyLatest(string source, string destination, string label)
-    {
-        if (string.IsNullOrWhiteSpace(source) || !Directory.Exists(source))
-        {
-            Log($"[{label}] Source missing/unavailable: {source}");
-            return false;
-        }
-
-        Directory.CreateDirectory(destination);
-        FileInfo? file;
-        try
-        {
-            file = new DirectoryInfo(source)
-                .EnumerateFiles("*", SearchOption.TopDirectoryOnly)
-                .OrderByDescending(f => f.LastWriteTimeUtc)
-                .FirstOrDefault();
-        }
-        catch (Exception ex)
-        {
-            Log($"[{label}] Source scan failed: {ex.Message}");
-            return false;
-        }
-
-        if (file == null)
-        {
-            Log($"[{label}] No files found in source.");
-            return false;
-        }
-
-        string target = Path.Combine(destination, file.Name);
-        if (File.Exists(target))
-        {
-            if (FilesEqualByHash(file.FullName, target))
-            {
-                Log($"[{label}] Identical file already exists; skipped: {file.Name}");
-                return true;
-            }
-            target = Path.Combine(destination,
-                Path.GetFileNameWithoutExtension(file.Name) + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + Path.GetExtension(file.Name));
-        }
-
-        string tempTarget = target + ".partial_" + Guid.NewGuid().ToString("N");
-        try
-        {
-            Log($"[{label}] Copying {file.Name} ({file.Length:N0} bytes)…");
-            using (var src = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (var dst = new FileStream(tempTarget, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                src.CopyTo(dst);
-                dst.Flush(true);
-            }
-
-            var copiedInfo = new FileInfo(tempTarget);
-            if (copiedInfo.Length != file.Length)
-                throw new IOException($"Verification failed for {file.Name}: size mismatch.");
-            if (!FilesEqualByHash(file.FullName, tempTarget))
-                throw new IOException($"Verification failed for {file.Name}: SHA-256 mismatch.");
-
-            File.Move(tempTarget, target);
-            Log($"[{label}] VERIFIED: {Path.GetFileName(target)}");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            try { if (File.Exists(tempTarget)) File.Delete(tempTarget); } catch { }
-            Log($"[{label}] Copy/verification error for {file.Name}: {ex.Message}");
-            return false;
-        }
-    }
-
-    private static bool FilesEqualByHash(string a, string b)
-    {
-        using var sha = SHA256.Create();
-        using var fa = File.OpenRead(a);
-        using var fb = File.OpenRead(b);
-        byte[] hashA = sha.ComputeHash(fa);
-        byte[] hashB = sha.ComputeHash(fb);
-        return hashA.SequenceEqual(hashB);
-    }
-
-    private void Log(string message)
-    {
-        string entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}";
-        try
-        {
-            Directory.CreateDirectory(configDir);
-            File.AppendAllText(LogFile, entry);
-        }
-        catch { /* Logging should not crash the backup UI. */ }
-
-        if (IsHandleCreated && !IsDisposed)
-        {
-            try
-            {
-                if (InvokeRequired)
-                    BeginInvoke(new Action(() => logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}")));
-                else
-                    logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
-            }
-            catch { /* The form may be closing. */ }
-        }
-    }
-
-    private void RefreshLog()
-    {
-        try
-        {
-            logBox.Text = File.Exists(LogFile)
-                ? string.Join(Environment.NewLine, File.ReadLines(LogFile).TakeLast(500))
-                : "No log entries yet.";
-            logBox.SelectionStart = logBox.Text.Length;
-            logBox.ScrollToCaret();
-        }
-        catch { }
-    }
+ string configDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"SabaZarfAsiaBackup");
+ string ConfigFile=>Path.Combine(configDir,"settings.json"); string LogFile=>Path.Combine(configDir,"backup-log.txt");
+ AppSettings settings=new(); ListBox jobs=new(); TextBox logs=new(); Label storage=new(),status=new(); Button run=new(); bool busy;
+ public MainForm(){Text="صبا ظرف آسیا | پشتیبان‌گیری";Width=1050;Height=700;MinimumSize=new Size(900,580);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(18,29,47);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;Font=new Font("B Nazanin",12);Build();Load+=(_,_)=>{settings=Load();RefreshJobs();RefreshLogs();UpdateStorage();};}
+ void Build(){
+ var head=new Panel{Dock=DockStyle.Top,Height=100,BackColor=Color.FromArgb(26,44,66)};
+ head.Controls.Add(new Label{Text="صبا ظرف آسیا | مدیریت پشتیبان‌گیری",Font=new Font("B Nazanin",22,FontStyle.Bold),ForeColor=Color.FromArgb(255,155,42),AutoSize=true,Location=new Point(18,10)});
+ head.Controls.Add(new Label{Text="نسخه ۲.۰.۰ | پشتیبان‌گیری چندمبدأ | زمان‌بندی خودکار",ForeColor=Color.Gainsboro,AutoSize=true,Location=new Point(22,60)});Controls.Add(head);
+ var side=new Panel{Dock=DockStyle.Right,Width=340,Padding=new Padding(12)};
+ jobs.Dock=DockStyle.Fill;jobs.BackColor=Color.FromArgb(28,43,63);jobs.ForeColor=Color.White;
+ var bpanel=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=140};
+ var add=Btn("وظیفه جدید");var edit=Btn("ویرایش");var del=Btn("حذف");var sched=Btn("زمان‌بندی");
+ add.Click+=(_,_)=>Add();edit.Click+=(_,_)=>Edit();del.Click+=(_,_)=>Delete();sched.Click+=(_,_)=>Schedule();
+ bpanel.Controls.AddRange(new Control[]{add,edit,del,sched});side.Controls.Add(jobs);side.Controls.Add(bpanel);Controls.Add(side);
+ var body=new Panel{Dock=DockStyle.Fill,Padding=new Padding(12)};
+ var actions=new FlowLayoutPanel{Dock=DockStyle.Top,Height=50};run=Btn("اجرای همه وظایف");run.BackColor=Color.FromArgb(255,155,42);run.ForeColor=Color.Black;run.Click+=async(_,_)=>await RunAll();
+ var refresh=Btn("تازه‌سازی فضای دیسک");refresh.Click+=(_,_)=>UpdateStorage();var open=Btn("بازکردن گزارش");open.Click+=(_,_)=>{Directory.CreateDirectory(configDir);Process.Start("explorer.exe",configDir);};actions.Controls.AddRange(new Control[]{run,refresh,open});
+ storage.Dock=DockStyle.Top;storage.Height=65;storage.ForeColor=Color.LightSkyBlue;storage.Font=new Font("B Nazanin",13);
+ status.Dock=DockStyle.Top;status.Height=32;
+ logs.Dock=DockStyle.Fill;logs.Multiline=true;logs.ReadOnly=true;logs.ScrollBars=ScrollBars.Vertical;logs.BackColor=Color.FromArgb(10,17,29);logs.ForeColor=Color.Gainsboro;logs.Font=new Font("Consolas",9);
+ body.Controls.Add(logs);body.Controls.Add(status);body.Controls.Add(storage);body.Controls.Add(actions);Controls.Add(body);
+ var foot=new Label{Dock=DockStyle.Bottom,Height=32,Text="توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا | سید محمد فاطمی | www.vip-chef.com",TextAlign=ContentAlignment.MiddleCenter,ForeColor=Color.Silver,Cursor=Cursors.Hand};
+ foot.Click+=(_,_)=>Process.Start(new ProcessStartInfo("https://www.vip-chef.com"){UseShellExecute=true});Controls.Add(foot);
+ }
+ Button Btn(string t)=>new(){Text=t,AutoSize=true,Height=36,Padding=new Padding(9),BackColor=Color.FromArgb(40,58,82),ForeColor=Color.White,FlatStyle=FlatStyle.Flat,Font=new Font("B Nazanin",11)};
+ AppSettings Load(){try{if(File.Exists(ConfigFile))return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(ConfigFile))??new();}catch{}return new();}
+ void Save(){Directory.CreateDirectory(configDir);File.WriteAllText(ConfigFile,JsonSerializer.Serialize(settings,new JsonSerializerOptions{WriteIndented=true}));}
+ BackupJob? Selected()=>jobs.SelectedIndex>=0&&jobs.SelectedIndex<settings.Jobs.Count?settings.Jobs[jobs.SelectedIndex]:null;
+ void RefreshJobs(){jobs.Items.Clear();foreach(var j in settings.Jobs)jobs.Items.Add($"{(j.Enabled?"●":"○")} {j.Name} ({j.Sources.Count} مبدأ)");if(jobs.Items.Count>0)jobs.SelectedIndex=0;}
+ void Add(){using var d=new JobEditor();if(d.ShowDialog(this)==DialogResult.OK){settings.Jobs.Add(d.Result);Save();RefreshJobs();}}
+ void Edit(){var j=Selected();if(j==null)return;using var d=new JobEditor(j);if(d.ShowDialog(this)==DialogResult.OK){settings.Jobs[jobs.SelectedIndex]=d.Result;Save();RefreshJobs();}}
+ void Delete(){var j=Selected();if(j!=null&&MessageBox.Show($"حذف وظیفه {j.Name}؟","تأیید",MessageBoxButtons.YesNo)==DialogResult.Yes){TaskSchedule.Remove(j);settings.Jobs.Remove(j);Save();RefreshJobs();}}
+ void Schedule(){var j=Selected();if(j==null)return;using var d=new ScheduleEditor(j);if(d.ShowDialog(this)==DialogResult.OK){j.ScheduleEnabled=d.ScheduleOn;j.ScheduleTime=d.At;Save();try{TaskSchedule.Apply(j);Write($"زمان‌بندی ثبت شد: {j.Name}");}catch(Exception ex){MessageBox.Show(ex.Message);}}}
+ async Task RunAll(){if(busy)return;busy=true;run.Enabled=false;try{foreach(var j in settings.Jobs.Where(x=>x.Enabled)){status.Text="در حال پشتیبان‌گیری: "+j.Name;var r=await Task.Run(()=>BackupEngine.Run(j,Write));Write($"{r.JobName} | {(r.Success?"موفق":"ناموفق")} | {r.FilesCopied} فایل | {r.Duration}");}status.Text="پایان اجرای وظایف";}finally{busy=false;run.Enabled=true;UpdateStorage();RefreshLogs();}}
+ void UpdateStorage(){try{storage.Text=string.Join("     ",DriveInfo.GetDrives().Where(x=>x.IsReady).Select(d=>$"{d.Name} | آزاد {d.AvailableFreeSpace/1024/1024:N0} MB | کل {d.TotalSize/1024/1024:N0} MB"));}catch{storage.Text="دریافت ظرفیت درایوها ناموفق";}}
+ void Write(string s){try{Directory.CreateDirectory(configDir);File.AppendAllText(LogFile,$"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {s}{Environment.NewLine);}catch{}if(IsHandleCreated&&!IsDisposed)BeginInvoke(new Action(()=>logs.AppendText($"[{DateTime.Now:HH:mm:ss}] {s}{Environment.NewLine}")));}
+ void RefreshLogs(){try{logs.Text=File.Exists(LogFile)?string.Join(Environment.NewLine,File.ReadLines(LogFile).TakeLast(400)):"هنوز گزارشی ثبت نشده";}catch{}}
 }
-
-
-public sealed class BackupSettings
+public sealed class JobEditor:Form
 {
-    public string TadbirSource { get; set; } = "";
-    public string SqlSource { get; set; } = "";
-    public string Destination { get; set; } = "";
-    public bool AutoRunOnLaunch { get; set; } = true;
-    public bool IsConfigured => Directory.Exists(TadbirSource) && Directory.Exists(SqlSource) && !string.IsNullOrWhiteSpace(Destination);
+ public BackupJob Result;TextBox nm=new(),src=new(),dst=new();CheckBox enabled=new(){Text="وظیفه فعال باشد",Checked=true,AutoSize=true};
+ public JobEditor(BackupJob? job=null){Result=job==null?new BackupJob():new BackupJob{Id=job.Id,Name=job.Name,Sources=new(job.Sources),Destination=job.Destination,Enabled=job.Enabled,ScheduleEnabled=job.ScheduleEnabled,ScheduleTime=job.ScheduleTime,ScheduleDays=job.ScheduleDays};Text="تعریف وظیفه";Width=720;Height=460;StartPosition=FormStartPosition.CenterParent;BackColor=Color.FromArgb(18,29,47);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;
+ var g=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(15),ColumnCount=2,RowCount=5};g.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,130));g.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+ nm.Text=Result.Name;src.Multiline=true;src.ScrollBars=ScrollBars.Vertical;src.Text=string.Join(Environment.NewLine,Result.Sources);dst.Text=Result.Destination;enabled.Checked=Result.Enabled;Row(g,0,"نام",nm);Row(g,1,"مبدأها (هر خط)",src);Row(g,2,"مقصد",dst);g.Controls.Add(enabled,1,3);
+ var pick=new Button{Text="انتخاب پوشه مقصد"};pick.Click+=(_,_)=>{using var f=new FolderBrowserDialog();if(f.ShowDialog()==DialogResult.OK)dst.Text=f.SelectedPath;};g.Controls.Add(pick,0,3);
+ var ok=new Button{Text="ذخیره",Dock=DockStyle.Right};ok.Click+=(_,_)=>{var paths=src.Text.Split(new[]{Environment.NewLine},StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).ToList();if(string.IsNullOrWhiteSpace(nm.Text)||paths.Count==0||string.IsNullOrWhiteSpace(dst.Text)){MessageBox.Show("نام، مبدأ و مقصد لازم است.");return;}Result.Name=nm.Text.Trim();Result.Sources=paths;Result.Destination=dst.Text.Trim();Result.Enabled=enabled.Checked;DialogResult=DialogResult.OK;Close();};g.Controls.Add(ok,1,4);Controls.Add(g);}
+ void Row(TableLayoutPanel g,int r,string t,Control c){g.Controls.Add(new Label{Text=t,AutoSize=true,ForeColor=Color.White,Anchor=AnchorStyles.Left},0,r);c.Dock=DockStyle.Fill;g.Controls.Add(c,1,r);}
 }
-
-
-public sealed class SettingsForm : Form
+public sealed class ScheduleEditor:Form
 {
-    public BackupSettings Result { get; private set; }
-    private readonly TextBox tadbir = new();
-    private readonly TextBox sql = new();
-    private readonly TextBox dest = new();
-    private readonly CheckBox auto = new()
-    {
-        Text = "Run backup automatically when application starts",
-        Checked = true,
-        AutoSize = true,
-        ForeColor = Color.White
-    };
-
-    public SettingsForm(BackupSettings current)
-    {
-        Result = new BackupSettings
-        {
-            TadbirSource = current.TadbirSource,
-            SqlSource = current.SqlSource,
-            Destination = current.Destination,
-            AutoRunOnLaunch = current.AutoRunOnLaunch
-        };
-        Text = "Backup Settings";
-        Width = 680;
-        Height = 360;
-        StartPosition = FormStartPosition.CenterParent;
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
-        BackColor = Color.FromArgb(17, 26, 43);
-        ForeColor = Color.White;
-
-        var layout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 3,
-            RowCount = 5,
-            Padding = new Padding(16),
-            BackColor = BackColor
-        };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 92));
-
-        AddPathRow(layout, 0, "Tadbir source", tadbir, current.TadbirSource);
-        AddPathRow(layout, 1, "SQL source", sql, current.SqlSource);
-        AddPathRow(layout, 2, "Backup destination", dest, current.Destination);
-        layout.Controls.Add(auto, 1, 3);
-        auto.Checked = current.AutoRunOnLaunch;
-
-        var save = new Button
-        {
-            Text = "SAVE SETTINGS",
-            Dock = DockStyle.Right,
-            Width = 150,
-            BackColor = Color.FromArgb(255, 153, 40),
-            FlatStyle = FlatStyle.Flat,
-            ForeColor = Color.Black
-        };
-        save.Click += (_, _) =>
-        {
-            if (!Directory.Exists(tadbir.Text) || !Directory.Exists(sql.Text) || string.IsNullOrWhiteSpace(dest.Text))
-            {
-                MessageBox.Show(this, "Select valid source folders and a destination path.");
-                return;
-            }
-            Result = new BackupSettings
-            {
-                TadbirSource = tadbir.Text.Trim(),
-                SqlSource = sql.Text.Trim(),
-                Destination = dest.Text.Trim(),
-                AutoRunOnLaunch = auto.Checked
-            };
-            DialogResult = DialogResult.OK;
-            Close();
-        };
-        layout.Controls.Add(save, 2, 4);
-        Controls.Add(layout);
-    }
-
-    private void AddPathRow(TableLayoutPanel layout, int row, string label, TextBox box, string value)
-    {
-        box.Dock = DockStyle.Fill;
-        box.Text = value;
-        box.BackColor = Color.FromArgb(29, 43, 62);
-        box.ForeColor = Color.White;
-        var lbl = new Label { Text = label, AutoSize = true, ForeColor = Color.White, Anchor = AnchorStyles.Left };
-        var browse = new Button { Text = "Browse…", Dock = DockStyle.Fill };
-        browse.Click += (_, _) =>
-        {
-            using var f = new FolderBrowserDialog
-            {
-                Description = "Select " + label,
-                UseDescriptionForTitle = true,
-                SelectedPath = Directory.Exists(box.Text) ? box.Text : Environment.GetFolderPath(Environment.SpecialFolder.MyComputer)
-            };
-            if (f.ShowDialog(this) == DialogResult.OK)
-                box.Text = f.SelectedPath;
-        };
-        layout.Controls.Add(lbl, 0, row);
-        layout.Controls.Add(box, 1, row);
-        layout.Controls.Add(browse, 2, row);
-    }
+ public bool ScheduleOn;public string At;
+ public ScheduleEditor(BackupJob j){ScheduleOn=j.ScheduleEnabled;At=j.ScheduleTime;Text="زمان‌بندی روزانه";Width=370;Height=220;StartPosition=FormStartPosition.CenterParent;BackColor=Color.FromArgb(18,29,47);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;
+ var c=new CheckBox{Text="زمان‌بندی فعال",Checked=ScheduleOn,AutoSize=true,Location=new Point(20,20)};var t=new TextBox{Text=At,Location=new Point(20,60),Width=120};var ok=new Button{Text="ذخیره",Location=new Point(230,110)};ok.Click+=(_,_)=>{if(!TimeOnly.TryParse(t.Text,out _)){MessageBox.Show("زمان را HH:mm وارد کنید.");return;}ScheduleOn=c.Checked;At=t.Text;DialogResult=DialogResult.OK;Close();};Controls.AddRange(new Control[]{c,t,ok});}
 }
