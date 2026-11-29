@@ -215,7 +215,7 @@ public sealed class ScheduleEditor : Form {
         all.Click+=(_,_)=>{foreach(var cb in checks.Values)cb.Checked=true;};
         var none=new Button{Text="پاک کردن انتخاب",Location=new Point(115,234),AutoSize=true,BackColor=Color.FromArgb(40,58,82),ForeColor=Color.White,FlatStyle=Flat};
         none.Click+=(_,_)=>{foreach(var cb in checks.Values)cb.Checked=false;};
-        var ok=new Button{Text="ذخیره برنامه",Location=new Point(330,234),AutoSize=true,BackColor=Color.FromArgb(255,163,54),ForeColor=Color.FromArgb(18,24,39),FlatStyle=Flat,Font=new Font("B Nazanin",12,FontStyle.Bold)};
+        var ok=new Button{Text="ذخیره برنامه",Location=new Point(330,234),AutoSize=true,BackColor=Color.FromArgb(255,163,54),ForeColor=Color.FromArgb(18,24,39),FlatStyle=FlatStyle.Flat,Font=new Font("B Nazanin",12,FontStyle.Bold)};
         ok.Click+=(_,_)=>{if(!TimeOnly.TryParse(t.Text,out _)){MessageBox.Show("ساعت را به شکل HH:mm وارد کنید.");return;}var selected=DayChoices.Where(d=>checks[d.code].Checked).Select(d=>d.code).ToList();if(enable.Checked&&selected.Count==0){MessageBox.Show("برای زمان‌بندی فعال، حداقل یک روز انتخاب کنید.");return;}ScheduleOn=enable.Checked;At=TimeOnly.Parse(t.Text).ToString("HH:mm");Days=string.Join(",",selected);DialogResult=DialogResult.OK;Close();};
         Controls.AddRange(new Control[]{enable,timeLabel,t,daysLabel,dayPanel,all,none,ok});
     }
