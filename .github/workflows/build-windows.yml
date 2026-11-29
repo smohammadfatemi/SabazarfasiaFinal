@@ -17,6 +17,10 @@ on:
       - 'installer/**'
       - '.github/workflows/build-windows.yml'
 
+concurrency:
+  group: backup-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
