@@ -52,3 +52,27 @@ public class PortalModule
     public string PersianTitle { get; set; } = "";
     public bool Enabled { get; set; } = true;
 }
+public class Company
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Code { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+    public ICollection<UserCompanyMembership> Memberships { get; set; } = new List<UserCompanyMembership>();
+}
+public class UserCompanyMembership
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = "";
+    public int CompanyId { get; set; }
+    public string Role { get; set; } = "Employee";
+    public bool IsActive { get; set; } = true;
+    public Company? Company { get; set; }
+}
+public class CompanyModuleSetting
+{
+    public int Id { get; set; }
+    public int CompanyId { get; set; }
+    public string ModuleKey { get; set; } = "";
+    public bool Enabled { get; set; }
+}
