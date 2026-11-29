@@ -127,7 +127,23 @@ public sealed class MainForm : Form
     private void DeleteJob() { var j = Selected(); if (j == null) { MessageBox.Show("ابتدا وظیفه‌ای را برای حذف انتخاب کنید."); return; } if (MessageBox.Show($"وظیفه «{j.Name}» حذف شود؟\nتنها تنظیمات این وظیفه حذف می‌شود؛ فایل‌های بکاپ قبلی دست‌نخورده باقی می‌مانند.", "تأیید حذف", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) { TaskSchedule.Remove(j); settings.Jobs.Remove(j); Save(); RefreshJobs(); Write("وظیفه حذف شد: " + j.Name); } }
     private void EditSchedule() { var j = Selected(); if (j == null) return; using var d = new ScheduleEditor(j); if (d.ShowDialog(this) == DialogResult.OK) { j.ScheduleEnabled = d.ScheduleOn; j.ScheduleTime = d.At; Save(); try { TaskSchedule.Apply(j); Write("زمان‌بندی ثبت شد: " + j.Name); } catch (Exception ex) { MessageBox.Show(ex.Message); } } }
 
-    private async Task RunAll() { if (busy) return; busy = true; run.Enabled = false; try { foreach (var j in settings.Jobs.Where(x => x.Enabled)) { status.Text = "در حال پشتیبان‌گیری: " + j.Name; var r = await Task.Run(() => BackupEngine.Run(j, Write)); Write($"{r.JobName} | {(r.Success ? "موفق" : "ناموفق")} | {r.FilesCopied:N0} فایل | {r.Duration} | {r.Message}"); } status.Text = "اجرای وظایف به پایان رسید."; } finally { busy = false; run.Enabled = true; UpdateStorage(); RefreshLogs(); } }
+    private async Task RunAll() {
+        if (busy) return; busy = true; run.Enabled = false;
+        try {
+            var enabledJobs = settings.Jobs.Where(x => x.Enabled).ToList();
+            if (enabledJobs.Count == 0) { status.Text = "هیچ وظیفه فعالی برای اجرا وجود ندارد."; return; }
+            int jobIndex = 0;
+            foreach (var j in enabledJobs) {
+                jobIndex++; status.Text = $"وظیفه {jobIndex} از {enabledJobs.Count} | آماده‌سازی: {j.Name}";
+                var r = await Task.Run(() => BackupEngine.Run(j, Write, message => {
+                    if (!IsHandleCreated || IsDisposed) return;
+                    try { BeginInvoke(new Action(() => status.Text = $"{j.Name} | {message}")); } catch { }
+                }));
+                Write($"{r.JobName} | {(r.Success ? "موفق" : "ناموفق")} | {r.FilesCopied:N0} فایل | {r.Duration} | {r.Message}");
+            }
+            status.Text = "اجرای تمام وظایف به پایان رسید.";
+        } finally { busy = false; run.Enabled = true; UpdateStorage(); RefreshLogs(); }
+    }
     private void UpdateStorage() {
         storageCards.Controls.Clear();
         try {
