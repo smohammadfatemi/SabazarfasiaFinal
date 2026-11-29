@@ -40,6 +40,7 @@ public sealed class WorkNote {
  public string Body {get;set;}="";
  public DateTime ReminderAt {get;set;}=DateTime.Now.AddHours(1);
  public bool ReminderEnabled {get;set;}
+ public bool RepeatDaily {get;set;}
  public string Sound {get;set;}="Asterisk";
  public bool Completed {get;set;}
  public DateTime? LastReminderDate {get;set;}
