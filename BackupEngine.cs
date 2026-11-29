@@ -35,7 +35,8 @@ public static class BackupEngine
    }
    if(count==0)throw new IOException("فایل قابل کپی پیدا نشد.");
    Directory.Move(stage,final);stage="";
-   int deletedOld=CleanupOldSnapshots(baseDir,job.RetentionDays,final,log);
+   int deletedOld=skipped==0?CleanupOldSnapshots(baseDir,job.RetentionDays,final,log):0;
+   if(skipped>0)log?.Invoke("پاکسازی بکاپ‌های قدیمی انجام نشد؛ حداقل یک مبدأ در دسترس نبود.");
    result.Success=skipped==0;result.FilesCopied=count;result.BytesCopied=bytes;result.TargetFolder=final;
    result.Message=skipped==0?$"موفق: {count:N0} فایل با SHA-256 بررسی شد؛ حذف بکاپ قدیمی: {deletedOld}":$"هشدار: {count:N0} فایل؛ {skipped} مبدأ ناموفق؛ حذف بکاپ قدیمی: {deletedOld}";
    log?.Invoke(result.Message);
