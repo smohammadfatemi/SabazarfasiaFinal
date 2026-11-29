@@ -5,36 +5,37 @@ namespace SabaZarfAsiaBackup;
 public static class BackupEngine
 {
  public static RunResult Run(BackupJob job,Action<string>? log=null){
-  var watch=Stopwatch.StartNew();var result=new RunResult{JobName=job.Name};
-  string target="";
+  var watch=Stopwatch.StartNew();var result=new RunResult{JobName=job.Name};string stage="";
   try{
    if(job.Sources.Count==0)throw new InvalidOperationException("هیچ مبدأیی تنظیم نشده است.");
    if(string.IsNullOrWhiteSpace(job.Destination))throw new InvalidOperationException("مقصد تعیین نشده است.");
-   target=Path.Combine(job.Destination,SafeName(job.Name),DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));Directory.CreateDirectory(target);
-   int count=0;long bytes=0;int skipped=0;
+   string baseDir=Path.Combine(job.Destination,SafeName(job.Name));Directory.CreateDirectory(baseDir);
+   string stamp=DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+   string final=Path.Combine(baseDir,stamp);stage=final+".inprogress";Directory.CreateDirectory(stage);
+   int count=0;long bytes=0;int skipped=0;int sourceIndex=0;
    foreach(string source in job.Sources){
+    sourceIndex++;
     if(!Directory.Exists(source)){skipped++;log?.Invoke("مبدأ در دسترس نیست: "+source);continue;}
-    string sourceLabel=SafeName(new DirectoryInfo(source).Name);
-    string destRoot=Path.Combine(target,sourceLabel);Directory.CreateDirectory(destRoot);
+    string sourceLabel=$"{sourceIndex:00}_{SafeName(new DirectoryInfo(source).Name)}";string destRoot=Path.Combine(stage,sourceLabel);
     foreach(string file in Directory.EnumerateFiles(source,"*",SearchOption.AllDirectories)){
-     if(IsInside(file,job.Destination)){continue;}
+     if(IsInside(file,job.Destination))continue;
      string relative=Path.GetRelativePath(source,file);string dest=Path.Combine(destRoot,relative);Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
      using(var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read))
      using(var output=new FileStream(dest,FileMode.CreateNew,FileAccess.Write,FileShare.None)){input.CopyTo(output);output.Flush(true);}
-     var sourceInfo=new FileInfo(file);var copyInfo=new FileInfo(dest);
-     if(sourceInfo.Length!=copyInfo.Length)throw new IOException("عدم تطابق اندازه فایل: "+relative);
+     var si=new FileInfo(file);var di=new FileInfo(dest);if(si.Length!=di.Length)throw new IOException("عدم تطابق اندازه فایل: "+relative);
      if(!HashEqual(file,dest))throw new IOException("تطبیق SHA-256 ناموفق: "+relative);
-     count++;bytes+=copyInfo.Length;
+     count++;bytes+=di.Length;
     }
    }
    if(count==0)throw new IOException("فایل قابل کپی پیدا نشد.");
-   result.Success=skipped==0;result.FilesCopied=count;result.BytesCopied=bytes;result.TargetFolder=target;
-   result.Message=skipped==0?$"موفق: {count:N0} فایل بررسی SHA-256 شد":$"با هشدار: {count:N0} فایل؛ {skipped} مبدأ در دسترس نبود";
+   Directory.Move(stage,final);stage="";
+   result.Success=skipped==0;result.FilesCopied=count;result.BytesCopied=bytes;result.TargetFolder=final;
+   result.Message=skipped==0?$"موفق: {count:N0} فایل با SHA-256 بررسی شد":$"هشدار: {count:N0} فایل؛ {skipped} مبدأ ناموفق";
    log?.Invoke(result.Message);
-  }catch(Exception ex){result.Success=false;result.Message=ex.Message;log?.Invoke("خطا: "+ex.Message);}
+  }catch(Exception ex){result.Success=false;result.Message=ex.Message;log?.Invoke("خطا: "+ex.Message);try{if(stage.Length>0&&Directory.Exists(stage))Directory.Delete(stage,true);}catch{}}
   watch.Stop();result.Duration=watch.Elapsed;return result;
  }
  static bool HashEqual(string a,string b){using var sha=SHA256.Create();using var fa=File.OpenRead(a);using var fb=File.OpenRead(b);return sha.ComputeHash(fa).SequenceEqual(sha.ComputeHash(fb));}
- static bool IsInside(string file,string path){try{var fullPath=Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;return Path.GetFullPath(file).StartsWith(fullPath,StringComparison.OrdinalIgnoreCase);}catch{return false;}}
+ static bool IsInside(string file,string path){try{var root=Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;return Path.GetFullPath(file).StartsWith(root,StringComparison.OrdinalIgnoreCase);}catch{return false;}}
  static string SafeName(string name){foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');return string.IsNullOrWhiteSpace(name)?"Backup":name.Trim();}
 }
