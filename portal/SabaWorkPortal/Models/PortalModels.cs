@@ -1,0 +1,54 @@
+using Microsoft.AspNetCore.Identity;
+namespace SabaWorkPortal.Models;
+public class PortalUser : IdentityUser
+{
+    public string DisplayName { get; set; } = "";
+    public string Department { get; set; } = "";
+}
+public enum TicketStatus { ثبت_شده, بررسی, ارجاع_شده, در_حال_انجام, منتظر_کاربر, حل_شده, بسته }
+public enum TicketPriority { کم, معمولی, زیاد, فوری }
+public class ServiceRequest
+{
+    public int Id { get; set; }
+    public string TicketCode { get; set; } = "";
+    public string RequesterId { get; set; } = "";
+    public string Category { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Department { get; set; } = "";
+    public string DeviceOrAsset { get; set; } = "";
+    public TicketPriority Priority { get; set; } = TicketPriority.معمولی;
+    public TicketStatus Status { get; set; } = TicketStatus.ثبت_شده;
+    public string? AssignedTechnicianId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ClosedAt { get; set; }
+}
+public class WorkProject
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Summary { get; set; } = "";
+    public string OwnerId { get; set; } = "";
+    public Date DateStart { get; set; }
+    public DateTime? DateEnd { get; set; }
+    public int ProgressPercent { get; set; }
+    public string Status { get; set; } = "تعریف‌شده";
+}
+public class ProjectTask
+{
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string AssigneeId { get; set; } = "";
+    public DateTime? DueAt { get; set; }
+    public string Status { get; set; } = "برای انجام";
+    public TicketPriority Priority { get; set; } = TicketPriority.معمولی;
+}
+public class PortalModule
+{
+    public int Id { get; set; }
+    public string ModuleKey { get; set; } = "";
+    public string PersianTitle { get; set; } = "";
+    public bool Enabled { get; set; } = true;
+}
