@@ -52,8 +52,18 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force installer | Out-Null
-          $iscc = Get-Command ISCC.exe -ErrorAction Stop
-          & $iscc.Source installer\SabaZarfAsiaBackup.iss
+          $candidates = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe",
+            "C:\ProgramData\chocolatey\lib\innosetup\tools\ISCC.exe"
+          )
+          $isccPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $isccPath) {
+            $found = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($found) { $isccPath = $found.Source }
+          }
+          if (-not $isccPath) { throw "Could not locate Inno Setup compiler (ISCC.exe)." }
+          & $isccPath installer\SabaZarfAsiaBackup.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
           if (-not (Test-Path "installer\SabaZarfAsiaBackup-Setup-v2.0.exe")) { throw "Installer EXE was not generated." }
 
