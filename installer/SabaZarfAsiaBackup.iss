@@ -1,7 +1,7 @@
 ; Inno Setup installer for Saba Zarf Asia Backup v2.0
 #define AppName "Saba Zarf Asia Backup"
 #define AppVersion "2.0.0"
-#define AppPublisher "صبا ظرف آسیا"
+#define AppPublisher "Saba Zarf Asia"
 #define AppExeName "SabaZarfAsiaBackup.exe"
 
 [Setup]
@@ -24,18 +24,18 @@ CloseApplications=yes
 RestartApplications=no
 
 [Tasks]
-Name: "desktopicon"; Description: "ایجاد میانبر روی دسکتاپ"; GroupDescription: "میانبرها:"; Flags: unchecked
+Name: "desktopicon"; Description: "Create desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
 
 [Files]
 Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
-Name: "{group}\حذف {#AppName}"; Filename: "{uninstallexe}"
+Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "اجرای نرم‌افزار بکاپ صبا ظرف آسیا"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\{#AppExeName}"; Description: "Launch Saba Zarf Asia Backup"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
