@@ -25,10 +25,11 @@ public static class BackupEngine
      progress?.Invoke("در حال انتقال: "+Path.GetFileName(file));
      if(IsInside(file,job.Destination))continue;
      string relative=Path.GetRelativePath(source,file);string dest=Path.Combine(destRoot,relative);Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-     using(var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read))
-     using(var output=new FileStream(dest,FileMode.CreateNew,FileAccess.Write,FileShare.None)){input.CopyTo(output);output.Flush(true);}
-     var si=new FileInfo(file);var di=new FileInfo(dest);if(si.Length!=di.Length)throw new IOException("عدم تطابق اندازه فایل: "+relative);
-     if(!HashEqual(file,dest))throw new IOException("تطبیق SHA-256 ناموفق: "+relative);
+     string outputPath=dest;
+     if(job.EncryptionEnabled){outputPath=dest+".szaenc";EncryptedBackup.EncryptFile(file,outputPath,EncryptedBackup.UnprotectPassword(job.EncryptedPassword));}
+     else {using(var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read)) using(var output=new FileStream(dest,FileMode.CreateNew,FileAccess.Write,FileShare.None)){input.CopyTo(output);output.Flush(true);}}
+     var si=new FileInfo(file);var di=new FileInfo(outputPath);
+     if(!job.EncryptionEnabled){if(si.Length!=di.Length)throw new IOException("عدم تطابق اندازه فایل: "+relative);if(!HashEqual(file,outputPath))throw new IOException("تطبیق SHA-256 ناموفق: "+relative);}
      count++;bytes+=di.Length;
      if(count%25==0)progress?.Invoke($"انتقال {count:N0} فایل | {FormatBytes(bytes)}");
     }
