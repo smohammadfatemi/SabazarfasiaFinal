@@ -48,8 +48,8 @@ public sealed class MainForm : Form
 
     private void Build()
     {
-        var shell = new Panel { Dock = DockStyle.Fill, Padding = new Padding(18), BackColor = Color.FromArgb(14, 24, 39) };
-        var header = new Panel { Dock = DockStyle.Top, Height = 126, BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(18) };
+        var shell = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20), BackColor = Color.FromArgb(11, 18, 32) };
+        var header = new Panel { Dock = DockStyle.Top, Height = 112, BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(18) };\n        header.Paint += (_, e) => { using var brush = new LinearGradientBrush(header.ClientRectangle, Color.FromArgb(28, 47, 72), Color.FromArgb(15, 25, 40), 0f); e.Graphics.FillRectangle(brush, header.ClientRectangle); using var pen = new Pen(Color.FromArgb(255, 158, 58), 3); e.Graphics.DrawLine(pen, 0, header.Height - 2, header.Width, header.Height - 2); };
         var logoPlate = new Panel { Dock = DockStyle.Right, Width = 255, BackColor = Color.White, Padding = new Padding(8), Margin = new Padding(8) };
         var logoPicture = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White, Image = LoadBrandLogo() };
         logoPlate.Controls.Add(logoPicture);
@@ -58,13 +58,13 @@ public sealed class MainForm : Form
         header.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  مرکز کنترل و پایش نسخه‌های پشتیبان", Dock = DockStyle.Top, Height = 36, Font = PersianFont(15), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight });
         shell.Controls.Add(header);
 
-        var footer = new Panel { Dock = DockStyle.Bottom, Height = 36, BackColor = Color.FromArgb(21, 38, 58) };
+        var footer = new Panel { Dock = DockStyle.Bottom, Height = 38, BackColor = Color.FromArgb(17, 29, 45) };
         var foot = new LinkLabel { Text = "توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا  •  سید محمد فاطمی  •  www.vip-chef.com", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, LinkColor = Color.FromArgb(255, 177, 75), Font = PersianFont(12), BackColor = footer.BackColor };
         foot.LinkClicked += (_, _) => Process.Start(new ProcessStartInfo("https://www.vip-chef.com") { UseShellExecute = true });
         footer.Controls.Add(foot); shell.Controls.Add(footer);
 
-        var dashboard = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 14, 0, 0) };
-        var topBar = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Color.Transparent };
+        var dashboard = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 12, 0, 0), BackColor = Color.FromArgb(11, 18, 32) };
+        var topBar = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.Transparent };
         run = Btn("▶  شروع پشتیبان‌گیری"); run.BackColor = Color.FromArgb(255, 164, 56); run.ForeColor = Color.FromArgb(20, 25, 30); run.Font = PersianFont(14, FontStyle.Bold); run.Height = 42; run.Click += async (_, _) => await RunAll(); run.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         var refresh = Btn("⟳  بررسی فضای دیسک"); refresh.Height = 42; refresh.Click += (_, _) => UpdateStorage();
         var open = Btn("📄  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
@@ -73,34 +73,34 @@ public sealed class MainForm : Form
         topBar.Controls.Add(new Label { Text = "نمای کلی سیستم", Dock = DockStyle.Right, Width = 250, Font = PersianFont(18, FontStyle.Bold), ForeColor = Color.FromArgb(255, 167, 61), TextAlign = ContentAlignment.MiddleRight });
         dashboard.Controls.Add(topBar);
 
-        var stats = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 112, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(0, 2, 0, 6) };
+        var stats = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 112, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(0, 3, 0, 8), BackColor = Color.Transparent };
         stats.Controls.Add(StatCard("وظایف تعریف‌شده", () => settings.Jobs.Count.ToString(), "پیکربندی شده", Color.FromArgb(69, 159, 222)));
         stats.Controls.Add(StatCard("وظایف فعال", () => settings.Jobs.Count(x => x.Enabled).ToString(), "آماده اجرا", Color.FromArgb(68, 193, 142)));
         stats.Controls.Add(StatCard("زمان‌بندی خودکار", () => settings.Jobs.Count(x => x.ScheduleEnabled).ToString(), "دارای برنامه زمانی", Color.FromArgb(255, 170, 68)));
         dashboard.Controls.Add(stats);
 
-        var diskHeader = new Panel { Dock = DockStyle.Top, Height = 42, BackColor = Color.FromArgb(21, 38, 58) };
+        var diskHeader = new Panel { Dock = DockStyle.Top, Height = 42, BackColor = Color.FromArgb(23, 36, 56) };
         diskHeader.Controls.Add(new Label { Text = "فضای ذخیره‌سازی", Dock = DockStyle.Right, Width = 260, TextAlign = ContentAlignment.MiddleRight, Font = PersianFont(16, FontStyle.Bold), ForeColor = Color.White });
         diskHeader.Controls.Add(new Label { Text = "نمایش ظرفیت، فضای اشغال‌شده و فضای آزاد", Dock = DockStyle.Left, Width = 420, TextAlign = ContentAlignment.MiddleLeft, Font = PersianFont(11), ForeColor = Color.Silver });
-        storageCards.Dock = DockStyle.Fill; storageCards.AutoScroll = true; storageCards.FlowDirection = FlowDirection.RightToLeft; storageCards.WrapContents = true; storageCards.Padding = new Padding(8); storageCards.BackColor = Color.FromArgb(18, 31, 48);
-        var diskPanel = new Panel { Dock = DockStyle.Top, Height = 168, BackColor = Color.FromArgb(18, 31, 48), Padding = new Padding(1) };
+        storageCards.Dock = DockStyle.Fill; storageCards.AutoScroll = true; storageCards.FlowDirection = FlowDirection.RightToLeft; storageCards.WrapContents = true; storageCards.Padding = new Padding(8); storageCards.BackColor = Color.FromArgb(14, 23, 37);
+        var diskPanel = new Panel { Dock = DockStyle.Top, Height = 152, BackColor = Color.FromArgb(14, 23, 37), Padding = new Padding(1) };
         diskPanel.Controls.Add(storageCards); diskPanel.Controls.Add(diskHeader);
         dashboard.Controls.Add(diskPanel);
 
-        var lower = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 12, 0, 0) };
-        var jobPanel = new Panel { Dock = DockStyle.Right, Width = 420, BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(12) };
+        var lower = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 10, 0, 0), BackColor = Color.FromArgb(11, 18, 32) };
+        var jobPanel = new Panel { Dock = DockStyle.Right, Width = 392, BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(14) };
         var jobTitle = new Label { Text = "مدیریت وظایف", Dock = DockStyle.Top, Height = 42, Font = PersianFont(18, FontStyle.Bold), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight };
-        jobs.Dock = DockStyle.Fill; jobs.BackColor = Color.FromArgb(27, 43, 62); jobs.ForeColor = Color.White; jobs.Font = PersianFont(13); jobs.BorderStyle = BorderStyle.None;
+        jobs.Dock = DockStyle.Fill; jobs.BackColor = Color.FromArgb(17, 28, 43); jobs.ForeColor = Color.FromArgb(231, 239, 248); jobs.Font = PersianFont(14); jobs.BorderStyle = BorderStyle.FixedSingle;
         var jobButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 102, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(2), WrapContents = true };
         var add = Btn("＋  وظیفه جدید"); var edit = Btn("✎  ویرایش"); var delete = Btn("🗑  حذف"); var sched = Btn("◷  زمان‌بندی");
         add.Click += (_, _) => AddJob(); edit.Click += (_, _) => EditJob(); delete.Click += (_, _) => DeleteJob(); sched.Click += (_, _) => EditSchedule();
         jobButtons.Controls.AddRange(new Control[] { add, edit, delete, sched });
         jobPanel.Controls.Add(jobs); jobPanel.Controls.Add(jobButtons); jobPanel.Controls.Add(jobTitle); lower.Controls.Add(jobPanel);
 
-        var logPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(12) };
+        var logPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(14) };
         logPanel.Controls.Add(new Label { Text = "گزارش اجرای عملیات", Dock = DockStyle.Top, Height = 40, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight });
         status.Dock = DockStyle.Top; status.Height = 32; status.Font = PersianFont(12); status.ForeColor = Color.LightSkyBlue; status.TextAlign = ContentAlignment.MiddleRight;
-        logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.Vertical; logs.BackColor = Color.FromArgb(9, 15, 25); logs.ForeColor = Color.Gainsboro; logs.Font = new Font("Consolas", 9);
+        logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.Vertical; logs.BackColor = Color.FromArgb(10, 17, 29); logs.ForeColor = Color.FromArgb(193, 213, 230); logs.BorderStyle = BorderStyle.FixedSingle; logs.Font = new Font("Consolas", 9);
         logPanel.Controls.Add(logs); logPanel.Controls.Add(status); lower.Controls.Add(logPanel);
         dashboard.Controls.Add(lower);
         shell.Controls.Add(dashboard);
@@ -109,7 +109,7 @@ public sealed class MainForm : Form
 
     private Panel StatCard(string title, Func<string> value, string caption, Color accent)
     {
-        var card = new Panel { Width = 220, Height = 92, Margin = new Padding(5), BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(10) };
+        var card = new Panel { Width = 236, Height = 96, Margin = new Padding(6), BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(12) };
         card.Paint += (_, e) => { using var p = new Pen(accent, 3); e.Graphics.DrawLine(p, 0, 0, 0, card.Height - 1); };
         card.Controls.Add(new Label { Text = title, Dock = DockStyle.Top, Height = 25, Font = PersianFont(12), ForeColor = Color.Silver, TextAlign = ContentAlignment.MiddleRight });
         var valueLabel = new Label { Text = value(), Dock = DockStyle.Top, Height = 35, Font = PersianFont(24, FontStyle.Bold), ForeColor = accent, TextAlign = ContentAlignment.MiddleRight }; card.Controls.Add(valueLabel); if (title == "وظایف تعریف‌شده") jobsCountLabel = valueLabel; else if (title == "وظایف فعال") activeCountLabel = valueLabel; else if (title == "زمان‌بندی خودکار") scheduledCountLabel = valueLabel;
@@ -117,7 +117,7 @@ public sealed class MainForm : Form
         return card;
     }
 
-    private Button Btn(string text) { var b = new Button { Text = text, AutoSize = true, Height = 42, Padding = new Padding(12, 4, 12, 4), BackColor = Color.FromArgb(40, 58, 82), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = PersianFont(13), Margin = new Padding(4), Cursor = Cursors.Hand }; b.FlatAppearance.BorderSize = 0; b.FlatAppearance.MouseOverBackColor = Color.FromArgb(55, 76, 102); b.FlatAppearance.MouseDownBackColor = Color.FromArgb(255, 145, 35); return b; }
+    private Button Btn(string text) { var b = new Button { Text = text, AutoSize = true, Height = 42, Padding = new Padding(14, 5, 14, 5), BackColor = Color.FromArgb(34, 51, 72), ForeColor = Color.FromArgb(239, 245, 252), FlatStyle = FlatStyle.Flat, Font = PersianFont(13), Margin = new Padding(5), Cursor = Cursors.Hand }; b.FlatAppearance.BorderSize = 0; b.FlatAppearance.MouseOverBackColor = Color.FromArgb(49, 72, 98); b.FlatAppearance.MouseDownBackColor = Color.FromArgb(255, 145, 35); return b; }
     private AppSettings LoadConfig() { try { if (File.Exists(ConfigFile)) return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(ConfigFile)) ?? new(); } catch { } return new(); }
     private void Save() { Directory.CreateDirectory(configDir); File.WriteAllText(ConfigFile, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true })); }
     private BackupJob? Selected() => jobs.SelectedIndex >= 0 && jobs.SelectedIndex < settings.Jobs.Count ? settings.Jobs[jobs.SelectedIndex] : null;
@@ -173,8 +173,8 @@ public sealed class BrandMark : Panel {
 }
 public sealed class DiskCard : Panel {
     private readonly long total, used, free; private readonly string drive, type;
-    public DiskCard(string drive, string type, long total, long used, long free) { this.drive=drive; this.type=type; this.total=total; this.used=used; this.free=free; BackColor=Color.FromArgb(29,46,66); }
-    protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); e.Graphics.SmoothingMode=SmoothingMode.AntiAlias; var f=new Font("B Nazanin",11); using var white=new SolidBrush(Color.White); using var gray=new SolidBrush(Color.Silver); using var orange=new SolidBrush(Color.FromArgb(255,163,54)); using var track=new SolidBrush(Color.FromArgb(48,64,83)); e.Graphics.DrawString($"{drive}   {type}", new Font("B Nazanin",13,FontStyle.Bold), orange, 8, 6); e.Graphics.DrawString($"اشغال: {Format(used)}   آزاد: {Format(free)}", f, white, 8, 31); e.Graphics.DrawString($"کل ظرفیت: {Format(total)}", f, gray, 8, 52); var bar=new Rectangle(8,78,Width-16,14); e.Graphics.FillRoundedRect(track,bar,6); if(total>0){int w=(int)Math.Max(0,Math.Min(bar.Width,(double)used/total*bar.Width)); if(w>0)e.Graphics.FillRoundedRect(orange,new Rectangle(bar.X,bar.Y,w,bar.Height),6);}}
+    public DiskCard(string drive, string type, long total, long used, long free) { this.drive=drive; this.type=type; this.total=total; this.used=used; this.free=free; BackColor=Color.FromArgb(23,36,56); }
+    protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); e.Graphics.SmoothingMode=SmoothingMode.AntiAlias; var f=new Font("B Nazanin",11); using var white=new SolidBrush(Color.White); using var gray=new SolidBrush(Color.Silver); using var orange=new SolidBrush(Color.FromArgb(255,158,58)); using var track=new SolidBrush(Color.FromArgb(48,64,83)); e.Graphics.DrawString($"{drive}   {type}", new Font("B Nazanin",13,FontStyle.Bold), orange, 8, 6); e.Graphics.DrawString($"اشغال: {Format(used)}   آزاد: {Format(free)}", f, white, 8, 31); e.Graphics.DrawString($"کل ظرفیت: {Format(total)}", f, gray, 8, 52); var bar=new Rectangle(8,78,Width-16,14); e.Graphics.FillRoundedRect(track,bar,6); if(total>0){int w=(int)Math.Max(0,Math.Min(bar.Width,(double)used/total*bar.Width)); if(w>0)e.Graphics.FillRoundedRect(orange,new Rectangle(bar.X,bar.Y,w,bar.Height),6);}}
     private static string Format(long b) { string[] units={"B","KB","MB","GB","TB"}; double v=b; int i=0; while(v>=1024&&i<units.Length-1){v/=1024;i++;}return $"{v:N1} {units[i]}"; }
 }
 internal static class GraphicsRoundedExtensions {
