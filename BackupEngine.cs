@@ -1,57 +1,40 @@
 using System.Diagnostics;
 using System.IO;
-
+using System.Security.Cryptography;
 namespace SabaZarfAsiaBackup;
-
 public static class BackupEngine
 {
-    public static RunResult Run(BackupJob job, Action<string>? log = null)
-    {
-        var sw = Stopwatch.StartNew();
-        var result = new RunResult { JobName = job.Name };
-        try
-        {
-            if (job.Sources.Count == 0) throw new InvalidOperationException("هیچ مسیر مبدأ تنظیم نشده است.");
-            if (string.IsNullOrWhiteSpace(job.Destination)) throw new InvalidOperationException("مسیر مقصد تعیین نشده است.");
-            var stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-            var target = Path.Combine(job.Destination, SafeName(job.Name), stamp);
-            Directory.CreateDirectory(target);
-            int count = 0; long bytes = 0;
-            foreach (var source in job.Sources)
-            {
-                if (!Directory.Exists(source)) { log?.Invoke($"مسیر مبدأ در دسترس نیست: {source}"); continue; }
-                var sourceName = SafeName(new DirectoryInfo(source).Name);
-                var destRoot = Path.Combine(target, sourceName);
-                foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
-                {
-                    var relative = Path.GetRelativePath(source, file);
-                    var dest = Path.Combine(destRoot, relative);
-                    Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                    using var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    using var output = new FileStream(dest, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                    input.CopyTo(output);
-                    output.Flush(true);
-                    var sourceInfo = new FileInfo(file); var copiedInfo = new FileInfo(dest);
-                    if (sourceInfo.Length != copiedInfo.Length) throw new IOException("بررسی اندازه فایل ناموفق: " + relative);
-                    count++; bytes += copiedInfo.Length;
-                }
-            }
-            if (count == 0) throw new IOException("هیچ فایلی برای پشتیبان‌گیری پیدا نشد.");
-            result.Success = true; result.FilesCopied = count; result.BytesCopied = bytes; result.TargetFolder = target;
-            result.Message = $"پشتیبان موفق: {count:N0} فایل، {bytes:N0} بایت";
-            log?.Invoke(result.Message);
-        }
-        catch (Exception ex)
-        {
-            result.Success = false; result.Message = ex.Message;
-            log?.Invoke("خطا: " + ex.Message);
-        }
-        sw.Stop(); result.Duration = sw.Elapsed;
-        return result;
+ public static RunResult Run(BackupJob job,Action<string>? log=null){
+  var watch=Stopwatch.StartNew();var result=new RunResult{JobName=job.Name};
+  string target="";
+  try{
+   if(job.Sources.Count==0)throw new InvalidOperationException("هیچ مبدأیی تنظیم نشده است.");
+   if(string.IsNullOrWhiteSpace(job.Destination))throw new InvalidOperationException("مقصد تعیین نشده است.");
+   target=Path.Combine(job.Destination,SafeName(job.Name),DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));Directory.CreateDirectory(target);
+   int count=0;long bytes=0;int skipped=0;
+   foreach(string source in job.Sources){
+    if(!Directory.Exists(source)){skipped++;log?.Invoke("مبدأ در دسترس نیست: "+source);continue;}
+    string sourceLabel=SafeName(new DirectoryInfo(source).Name);
+    string destRoot=Path.Combine(target,sourceLabel);Directory.CreateDirectory(destRoot);
+    foreach(string file in Directory.EnumerateFiles(source,"*",SearchOption.AllDirectories)){
+     if(IsInside(file,job.Destination)){continue;}
+     string relative=Path.GetRelativePath(source,file);string dest=Path.Combine(destRoot,relative);Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+     using(var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read))
+     using(var output=new FileStream(dest,FileMode.CreateNew,FileAccess.Write,FileShare.None)){input.CopyTo(output);output.Flush(true);}
+     var sourceInfo=new FileInfo(file);var copyInfo=new FileInfo(dest);
+     if(sourceInfo.Length!=copyInfo.Length)throw new IOException("عدم تطابق اندازه فایل: "+relative);
+     if(!HashEqual(file,dest))throw new IOException("تطبیق SHA-256 ناموفق: "+relative);
+     count++;bytes+=copyInfo.Length;
     }
-    private static string SafeName(string value)
-    {
-        foreach (var c in Path.GetInvalidFileNameChars()) value = value.Replace(c, '_');
-        return string.IsNullOrWhiteSpace(value) ? "Backup" : value.Trim();
-    }
+   }
+   if(count==0)throw new IOException("فایل قابل کپی پیدا نشد.");
+   result.Success=skipped==0;result.FilesCopied=count;result.BytesCopied=bytes;result.TargetFolder=target;
+   result.Message=skipped==0?$"موفق: {count:N0} فایل بررسی SHA-256 شد":$"با هشدار: {count:N0} فایل؛ {skipped} مبدأ در دسترس نبود";
+   log?.Invoke(result.Message);
+  }catch(Exception ex){result.Success=false;result.Message=ex.Message;log?.Invoke("خطا: "+ex.Message);}
+  watch.Stop();result.Duration=watch.Elapsed;return result;
+ }
+ static bool HashEqual(string a,string b){using var sha=SHA256.Create();using var fa=File.OpenRead(a);using var fb=File.OpenRead(b);return sha.ComputeHash(fa).SequenceEqual(sha.ComputeHash(fb));}
+ static bool IsInside(string file,string path){try{var fullPath=Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;return Path.GetFullPath(file).StartsWith(fullPath,StringComparison.OrdinalIgnoreCase);}catch{return false;}}
+ static string SafeName(string name){foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');return string.IsNullOrWhiteSpace(name)?"Backup":name.Trim();}
 }
