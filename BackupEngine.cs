@@ -9,7 +9,11 @@ public static class BackupEngine
   try{
    if(job.Sources.Count==0)throw new InvalidOperationException("هیچ مبدأیی تنظیم نشده است.");
    if(string.IsNullOrWhiteSpace(job.Destination))throw new InvalidOperationException("مقصد تعیین نشده است.");
-   string baseDir=Path.Combine(job.Destination,SafeName(job.Name));Directory.CreateDirectory(baseDir);
+   string baseDir=Path.Combine(job.Destination,SafeName(job.Name));
+   foreach(string sourcePath in job.Sources.Where(Directory.Exists)) {
+    if(IsDirectoryInside(baseDir,sourcePath))throw new InvalidOperationException("محل ذخیره بکاپ نباید داخل یکی از پوشه‌های مبدأ باشد؛ برای جلوگیری از بکاپ گرفتن از بکاپ، مقصد را بیرون از مبدأ انتخاب کنید.");
+   }
+   Directory.CreateDirectory(baseDir);
    string stamp=DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
    string final=Path.Combine(baseDir,stamp);stage=final+".inprogress";Directory.CreateDirectory(stage);
    int count=0;long bytes=0;int skipped=0;int sourceIndex=0;
@@ -39,6 +43,7 @@ public static class BackupEngine
   watch.Stop();result.Duration=watch.Elapsed;return result;
  }
  static bool HashEqual(string a,string b){using var sha=SHA256.Create();using var fa=File.OpenRead(a);using var fb=File.OpenRead(b);return sha.ComputeHash(fa).SequenceEqual(sha.ComputeHash(fb));}
+ static bool IsDirectoryInside(string candidate,string parent){try{string p=Path.GetFullPath(parent).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;string c=Path.GetFullPath(candidate).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;return c.StartsWith(p,StringComparison.OrdinalIgnoreCase);}catch{return false;}}
  static bool IsInside(string file,string path){try{var root=Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;return Path.GetFullPath(file).StartsWith(root,StringComparison.OrdinalIgnoreCase);}catch{return false;}}
  static string FormatBytes(long b){string[] u={"B","KB","MB","GB","TB"};double v=b;int i=0;while(v>=1024&&i<u.Length-1){v/=1024;i++;}return $"{v:N1} {u[i]}";}
  static string SafeName(string name){foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');return string.IsNullOrWhiteSpace(name)?"Backup":name.Trim();}
