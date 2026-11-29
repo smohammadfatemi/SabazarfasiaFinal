@@ -200,7 +200,8 @@ public sealed class MainForm : Form
           if(failures.Count>0)File.AppendAllLines(LogFile,failures.Select(x=>DateTime.Now+" | RESTORE | "+x));
         }catch(Exception ex){MessageBox.Show("بازگردانی ناموفق: "+ex.Message);}
     }
-\n    private void UpdateClock() {
+
+    private void UpdateClock() {
         if (digitalClock == null || digitalClock.IsDisposed) return;
         var now = DateTime.Now;
         try { var culture = new System.Globalization.CultureInfo("fa-IR"); digitalClock.Text = now.ToString("HH:mm:ss") + "\\n" + now.ToString("dddd، dd MMMM yyyy", culture); }
@@ -331,7 +332,8 @@ public sealed class EncryptionPasswordDialog:Form{
  private readonly TextBox field=new(){UseSystemPasswordChar=true,Width=280};
  public EncryptionPasswordDialog(){Text="رمز بازگردانی بکاپ";Width=400;Height=160;StartPosition=FormStartPosition.CenterParent;RightToLeft=RightToLeft.Yes;BackColor=Color.White;var label=new Label{Text="رمز فایل‌های بکاپ را وارد کنید",AutoSize=true,Location=new Point(18,18)};field.Location=new Point(18,48);var ok=new Button{Text="بازگردانی",Location=new Point(210,88),DialogResult=DialogResult.OK};var cancel=new Button{Text="انصراف",Location=new Point(290,88),DialogResult=DialogResult.Cancel};Controls.AddRange(new Control[]{label,field,ok,cancel});AcceptButton=ok;CancelButton=cancel;}
 }
-\npublic sealed class ScheduleEditor : Form {
+
+public sealed class ScheduleEditor : Form {
     public bool ScheduleOn; public string At; public string Days;
     private static readonly (string code,string label)[] DayChoices={("SAT","شنبه"),("SUN","یکشنبه"),("MON","دوشنبه"),("TUE","سه‌شنبه"),("WED","چهارشنبه"),("THU","پنجشنبه"),("FRI","جمعه")};
     public ScheduleEditor(BackupJob j){
