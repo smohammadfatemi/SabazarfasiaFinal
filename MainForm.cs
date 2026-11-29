@@ -52,7 +52,7 @@ public sealed class MainForm : Form
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, BackColor = shell.BackColor, Margin = new Padding(0), Padding = new Padding(0) };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));   // header
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 160));  // storage
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 190));  // storage
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));  // statistics
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));   // actions
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));   // work area
@@ -66,7 +66,7 @@ public sealed class MainForm : Form
         titleStack.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  مرکز کنترل و پایش نسخه‌های پشتیبان", Dock = DockStyle.Top, Height = 30, Font = PersianFont(14), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight });
         header.Controls.Add(titleStack); header.Controls.Add(logo); layout.Controls.Add(header, 0, 0);
 
-        var diskPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(14, 23, 37), Margin = new Padding(0, 0, 0, 8), Padding = new Padding(10) };
+        var diskPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 31, 47), Margin = new Padding(0, 0, 0, 8), Padding = new Padding(10) };
         var diskHeader = new Label { Text = "فضای ذخیره‌سازی  |  ظرفیت، فضای مصرف‌شده و فضای آزاد", Dock = DockStyle.Top, Height = 32, Font = PersianFont(15, FontStyle.Bold), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight };
         storageCards.Dock = DockStyle.Fill; storageCards.AutoScroll = false; storageCards.FlowDirection = FlowDirection.RightToLeft; storageCards.WrapContents = false; storageCards.Padding = new Padding(2); storageCards.BackColor = diskPanel.BackColor;
         diskPanel.Controls.Add(storageCards); diskPanel.Controls.Add(diskHeader); layout.Controls.Add(diskPanel, 0, 1);
@@ -91,7 +91,7 @@ public sealed class MainForm : Form
         var logPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(10), Margin = new Padding(0, 0, 8, 0) };
         logPanel.Controls.Add(new Label { Text = "گزارش اجرای عملیات", Dock = DockStyle.Top, Height = 36, Font = PersianFont(16, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight });
         status.Dock = DockStyle.Top; status.Height = 30; status.Font = PersianFont(12); status.ForeColor = Color.LightSkyBlue; status.TextAlign = ContentAlignment.MiddleRight;
-        logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.Vertical; logs.HideSelection = true; logs.BackColor = Color.FromArgb(10, 17, 29); logs.ForeColor = Color.FromArgb(224, 236, 247); logs.BorderStyle = BorderStyle.FixedSingle; logs.Font = new Font("Consolas", 9); logs.HideSelection = true;
+        logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.Vertical; logs.HideSelection = true; logs.BackColor = Color.FromArgb(17, 27, 41); logs.ForeColor = Color.FromArgb(224, 236, 247); logs.BorderStyle = BorderStyle.None; logs.Font = new Font("Consolas", 9); logs.HideSelection = true;
         logPanel.Controls.Add(logs); logPanel.Controls.Add(status); workArea.Controls.Add(logPanel, 0, 0);
 
         var jobPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(10), Margin = new Padding(0) };
@@ -152,7 +152,7 @@ public sealed class MainForm : Form
         try {
             foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady)) {
                 long total = drive.TotalSize, free = drive.AvailableFreeSpace, used = total - free;
-                var card = new DiskCard(drive.Name, drive.DriveType.ToString(), total, used, free) { Height = 122, Margin = new Padding(4) };
+                var card = new DiskCard(drive.Name, drive.DriveType.ToString(), total, used, free) { Height = 140, Margin = new Padding(4) };
                 storageCards.Controls.Add(card);
                 card.Width = Math.Max(220, (storageCards.ClientSize.Width - 24) / Math.Min(4, Math.Max(1, DriveInfo.GetDrives().Count(d => d.IsReady))));
             }
@@ -161,7 +161,7 @@ public sealed class MainForm : Form
         storageCards.PerformLayout();
     }
     private void Write(string message) { string entry = "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + message + Environment.NewLine; try { Directory.CreateDirectory(configDir); File.AppendAllText(LogFile, entry); } catch { } if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => logs.AppendText("[" + DateTime.Now.ToString("HH:mm:ss") + "] " + message + Environment.NewLine))); }
-    private void RefreshLogs() { try { logs.Text = File.Exists(LogFile) ? string.Join(Environment.NewLine, File.ReadLines(LogFile).TakeLast(400)) : "گزارشی ثبت نشده است."; } catch { } }
+    private void RefreshLogs() { try { logs.Text = File.Exists(LogFile) ? string.Join(Environment.NewLine, File.ReadLines(LogFile).TakeLast(400)) : "گزارشی ثبت نشده است."; logs.SelectionStart = logs.TextLength; logs.SelectionLength = 0; } catch { } }
 
     private static Image? LoadBrandLogo() { try { using var s = typeof(MainForm).Assembly.GetManifestResourceStream("SabaZarfAsiaBackup.assets.vipchef-logo.png"); if (s == null) return null; using var temporary = new Bitmap(s); return new Bitmap(temporary); } catch { return null; } }
     private static Icon CreateBrandIcon() {
