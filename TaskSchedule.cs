@@ -8,7 +8,9 @@ public static class TaskSchedule
   Remove(j);if(!j.ScheduleEnabled||!j.Enabled)return;
   string exe=Environment.ProcessPath??Application.ExecutablePath;
   string tr=$"\"{exe}\" --scheduled {j.Id}";
-  Run($"/Create /TN \"SabaZarfAsia_{j.Id}\" /TR \"{tr}\" /SC DAILY /ST {j.ScheduleTime} /F",false);
+  var days=(j.ScheduleDays??"MON,TUE,WED,THU,FRI,SAT,SUN").Split(',',StringSplitOptions.RemoveEmptyEntries).Select(x=>x.Trim().ToUpperInvariant()).Where(x=>new[]{"MON","TUE","WED","THU","FRI","SAT","SUN"}.Contains(x)).Distinct().ToArray();
+  string schedule=days.Length==7?"/SC DAILY":days.Length>0?"/SC WEEKLY /D "+string.Join(",",days):"/SC DAILY";
+  Run($"/Create /TN \"SabaZarfAsia_{j.Id}\" /TR \"{tr}\" {schedule} /ST {j.ScheduleTime} /F",false);
  }
  static void Run(string args,bool ignore){using var p=Process.Start(new ProcessStartInfo("schtasks.exe",args){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true});p?.WaitForExit();if(!ignore&&p?.ExitCode!=0)throw new InvalidOperationException("خطای schtasks: "+p?.StandardError.ReadToEnd());}
 }
