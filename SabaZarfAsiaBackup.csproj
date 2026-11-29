@@ -15,4 +15,7 @@
     <Company>صبا ظرف آسیا</Company>
     <Description>سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا - مدیریت پشتیبان‌گیری</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="assets\vipchef-logo.png" />
+  </ItemGroup>
 </Project>
