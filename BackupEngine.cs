@@ -35,12 +35,27 @@ public static class BackupEngine
    }
    if(count==0)throw new IOException("فایل قابل کپی پیدا نشد.");
    Directory.Move(stage,final);stage="";
+   int deletedOld=CleanupOldSnapshots(baseDir,job.RetentionDays,final,log);
    result.Success=skipped==0;result.FilesCopied=count;result.BytesCopied=bytes;result.TargetFolder=final;
-   result.Message=skipped==0?$"موفق: {count:N0} فایل با SHA-256 بررسی شد":$"هشدار: {count:N0} فایل؛ {skipped} مبدأ ناموفق";
+   result.Message=skipped==0?$"موفق: {count:N0} فایل با SHA-256 بررسی شد؛ حذف بکاپ قدیمی: {deletedOld}":$"هشدار: {count:N0} فایل؛ {skipped} مبدأ ناموفق؛ حذف بکاپ قدیمی: {deletedOld}";
    log?.Invoke(result.Message);
    progress?.Invoke($"تأیید صحت {count:N0} فایل با SHA-256 تکمیل شد.");
   }catch(Exception ex){result.Success=false;result.Message=ex.Message;log?.Invoke("خطا: "+ex.Message);try{if(stage.Length>0&&Directory.Exists(stage))Directory.Delete(stage,true);}catch{}}
   watch.Stop();result.Duration=watch.Elapsed;return result;
+ }
+ static int CleanupOldSnapshots(string baseDir,int retentionDays,string currentBackup,Action<string>? log){
+  if(retentionDays<=0)return 0;
+  int deleted=0;DateTime cutoff=DateTime.Now.Date.AddDays(-retentionDays);
+  try{
+   foreach(string dir in Directory.EnumerateDirectories(baseDir)){
+    if(string.Equals(dir,currentBackup,StringComparison.OrdinalIgnoreCase)||dir.EndsWith(".inprogress",StringComparison.OrdinalIgnoreCase))continue;
+    string name=Path.GetFileName(dir);
+    if(DateTime.TryParseExact(name,"yyyy-MM-dd_HH-mm-ss",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out var stamp)&&stamp<cutoff){
+     try{Directory.Delete(dir,true);deleted++;log?.Invoke("بکاپ قدیمی حذف شد: "+name);}catch(Exception ex){log?.Invoke("حذف بکاپ قدیمی ناموفق: "+name+" | "+ex.Message);}
+    }
+   }
+  }catch(Exception ex){log?.Invoke("پاکسازی بکاپ‌های قدیمی با خطا مواجه شد: "+ex.Message);}
+  return deleted;
  }
  static bool HashEqual(string a,string b){using var sha=SHA256.Create();using var fa=File.OpenRead(a);using var fb=File.OpenRead(b);return sha.ComputeHash(fa).SequenceEqual(sha.ComputeHash(fb));}
  static bool IsDirectoryInside(string candidate,string parent){try{string p=Path.GetFullPath(parent).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;string c=Path.GetFullPath(candidate).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;return c.StartsWith(p,StringComparison.OrdinalIgnoreCase);}catch{return false;}}
