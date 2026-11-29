@@ -1,5 +1,4 @@
-
-name: Build SABA ZARF ASIA Backup EXE
+name: Build SABA ZARF ASIA Backup EXE and Installer
 
 on:
   workflow_dispatch:
@@ -29,7 +28,7 @@ jobs:
       - name: Restore project
         run: dotnet restore SabaZarfAsiaBackup.csproj
 
-      - name: Build Windows EXE
+      - name: Publish self-contained Windows application
         run: >
           dotnet publish SabaZarfAsiaBackup.csproj
           -c Release
@@ -39,9 +38,28 @@ jobs:
           -p:EnableCompressionInSingleFile=true
           -o ./publish
 
-      - name: Upload EXE artifact
+      - name: Upload portable EXE package
         uses: actions/upload-artifact@v4
         with:
-          name: SABA-ZARF-ASIA-Backup-Windows
+          name: SABA-ZARF-ASIA-Backup-Portable
           path: publish/
+          retention-days: 30
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Compile Windows installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer | Out-Null
+          $iscc = Get-Command ISCC.exe -ErrorAction Stop
+          & $iscc.Source installer\SabaZarfAsiaBackup.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path "installer\SabaZarfAsiaBackup-Setup-v2.0.exe")) { throw "Installer EXE was not generated." }
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: SABA-ZARF-ASIA-Backup-Installer
+          path: installer/SabaZarfAsiaBackup-Setup-v2.0.exe
           retention-days: 30
