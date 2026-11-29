@@ -9,6 +9,7 @@ public enum TicketStatus { ثبت_شده, بررسی, ارجاع_شده, در_ح
 public enum TicketPriority { کم, معمولی, زیاد, فوری }
 public class ServiceRequest
 {
+    public int CompanyId { get; set; }
     public int Id { get; set; }
     public string TicketCode { get; set; } = "";
     public string RequesterId { get; set; } = "";
@@ -25,6 +26,7 @@ public class ServiceRequest
 }
 public class WorkProject
 {
+    public int CompanyId { get; set; }
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public string Summary { get; set; } = "";
@@ -36,6 +38,7 @@ public class WorkProject
 }
 public class ProjectTask
 {
+    public int CompanyId { get; set; }
     public int Id { get; set; }
     public int ProjectId { get; set; }
     public string Title { get; set; } = "";
