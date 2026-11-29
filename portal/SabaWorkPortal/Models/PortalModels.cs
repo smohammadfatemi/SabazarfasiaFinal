@@ -47,6 +47,7 @@ public class ProjectTask
     public DateTime? DueAt { get; set; }
     public string Status { get; set; } = "برای انجام";
     public TicketPriority Priority { get; set; } = TicketPriority.معمولی;
+    public WorkProject? Project { get; set; }
 }
 public class PortalModule
 {
