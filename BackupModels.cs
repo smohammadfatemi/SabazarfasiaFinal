@@ -22,6 +22,36 @@ public sealed class BackupJob
     public bool EncryptionEnabled { get; set; }
     public string EncryptedPassword { get; set; } = "";
 }
+
+public sealed class WorkCenterSettings {
+ public bool NotesEnabled {get;set;}=true;
+ public bool RemindersEnabled {get;set;}=true;
+ public bool CalendarEnabled {get;set;}=true;
+ public bool ContactsEnabled {get;set;}=false;
+ public bool AdminEnabled {get;set;}=true;
+ public string DefaultReminderSound {get;set;}="Asterisk";
+ public List<WorkNote> Notes {get;set;}=new();
+ public List<WorkContact> Contacts {get;set;}=new();
+}
+public sealed class WorkNote {
+ public string Id {get;set;}=Guid.NewGuid().ToString("N");
+ public string Title {get;set;}="";
+ public string Body {get;set;}="";
+ public DateTime ReminderAt {get;set;}=DateTime.Now.AddHours(1);
+ public bool ReminderEnabled {get;set;}
+ public string Sound {get;set;}="Asterisk";
+ public bool Completed {get;set;}
+ public DateTime? LastReminderDate {get;set;}
+}
+public sealed class WorkContact {
+ public string Id {get;set;}=Guid.NewGuid().ToString("N");
+ public string Name {get;set;}="";
+ public string Department {get;set;}="";
+ public string Phone {get;set;}="";
+ public string Email {get;set;}="";
+ public string Notes {get;set;}="";
+}
+
 public sealed class RunResult
 {
     public string JobName { get; set; } = "";
