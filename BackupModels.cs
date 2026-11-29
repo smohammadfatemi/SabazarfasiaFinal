@@ -7,6 +7,7 @@ public sealed class AppSettings
     public List<BackupJob> Jobs { get; set; } = new();
     public EmailSettings Email { get; set; } = new();
     public string ThemeName { get; set; } = "Bright";
+    public WorkCenterSettings WorkCenter { get; set; } = new();
 }
 public sealed class BackupJob
 {
