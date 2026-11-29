@@ -29,7 +29,7 @@ public class WorkProject
     public string Name { get; set; } = "";
     public string Summary { get; set; } = "";
     public string OwnerId { get; set; } = "";
-    public Date DateStart { get; set; }
+    public DateTime DateStart { get; set; }
     public DateTime? DateEnd { get; set; }
     public int ProgressPercent { get; set; }
     public string Status { get; set; } = "تعریف‌شده";
