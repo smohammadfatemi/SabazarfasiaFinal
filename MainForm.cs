@@ -83,7 +83,8 @@ public sealed class MainForm : Form
         var actionsBar = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, 6) };
         run = Btn("▶  شروع پشتیبان‌گیری"); run.BackColor = Color.FromArgb(255, 164, 56); run.ForeColor = Color.FromArgb(20, 25, 30); run.Font = PersianFont(14, FontStyle.Bold); run.Height = 42; run.Click += async (_, _) => await RunAll();
         var refresh = Btn("⟳  بررسی فضای دیسک"); refresh.Height = 42; refresh.Click += (_, _) => UpdateStorage();
-        var open = Btn("▤  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };\n        var email = Btn("✉  تنظیم ایمیل"); email.Height = 42; email.Click += (_, _) => EditEmailSettings();
+        var open = Btn("▤  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
+        var email = Btn("✉  تنظیم ایمیل"); email.Height = 42; email.Click += (_, _) => EditEmailSettings();
         var actionFlow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 760, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0) };
         actionFlow.Controls.AddRange(new Control[] { run, refresh, open, email }); actionsBar.Controls.Add(actionFlow);
         var section = new Label { Text = "نمای کلی سیستم", Dock = DockStyle.Left, Width = 250, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.FromArgb(255, 167, 61), TextAlign = ContentAlignment.MiddleLeft };
@@ -145,7 +146,8 @@ public sealed class MainForm : Form
                     if (!IsHandleCreated || IsDisposed) return;
                     try { BeginInvoke(new Action(() => status.Text = $"{j.Name} | {message}")); } catch { }
                 }));
-                Write($"{r.JobName} | {(r.Success ? "موفق" : "ناموفق")} | {r.FilesCopied:N0} فایل | {r.Duration} | {r.Message}");\n                if ((r.Success && settings.Email.NotifySuccess) || (!r.Success && settings.Email.NotifyFailure)) await SendBackupNotice(r);
+                Write($"{r.JobName} | {(r.Success ? "موفق" : "ناموفق")} | {r.FilesCopied:N0} فایل | {r.Duration} | {r.Message}");
+                if ((r.Success && settings.Email.NotifySuccess) || (!r.Success && settings.Email.NotifyFailure)) await SendBackupNotice(r);
             }
             status.Text = "اجرای تمام وظایف به پایان رسید.";
         } finally { busy = false; run.Enabled = true; UpdateStorage(); RefreshLogs(); }
