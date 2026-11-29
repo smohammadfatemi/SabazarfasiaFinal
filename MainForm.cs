@@ -47,43 +47,70 @@ public sealed class MainForm : Form
 
     private void Build()
     {
-        var header = new Panel { Dock = DockStyle.Top, Height = 116, BackColor = Color.FromArgb(22, 39, 60) };
-        var brand = new BrandMark { Location = new Point(18, 18), Size = new Size(74, 74) };
-        header.Controls.Add(brand);
-        header.Controls.Add(new Label { Text = "سامانه مدیریت پشتیبان‌گیری", Font = PersianFont(25, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(110, 16) });
-        header.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  نسخه ۲.۰.۰", Font = PersianFont(14), ForeColor = Color.FromArgb(255, 166, 62), AutoSize = true, Location = new Point(114, 66) });
-        Controls.Add(header);
+        var shell = new Panel { Dock = DockStyle.Fill, Padding = new Padding(18), BackColor = Color.FromArgb(14, 24, 39) };
+        var header = new Panel { Dock = DockStyle.Top, Height = 112, BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(18) };
+        header.Controls.Add(new BrandMark { Dock = DockStyle.Right, Width = 82 });
+        header.Controls.Add(new Label { Text = "داشبورد مدیریت پشتیبان‌گیری", Dock = DockStyle.Top, Height = 48, Font = PersianFont(25, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight });
+        header.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  مرکز کنترل و پایش نسخه‌های پشتیبان", Dock = DockStyle.Top, Height = 32, Font = PersianFont(14), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight });
+        shell.Controls.Add(header);
 
-        var footer = new Panel { Dock = DockStyle.Bottom, Height = 38, BackColor = Color.FromArgb(22, 39, 60) };
-        var foot = new LinkLabel { Text = "توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا  |  سید محمد فاطمی  |  www.vip-chef.com", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, LinkColor = Color.FromArgb(255, 176, 70), Font = PersianFont(12), BackColor = footer.BackColor };
+        var footer = new Panel { Dock = DockStyle.Bottom, Height = 36, BackColor = Color.FromArgb(21, 38, 58) };
+        var foot = new LinkLabel { Text = "توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا  •  سید محمد فاطمی  •  www.vip-chef.com", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, LinkColor = Color.FromArgb(255, 177, 75), Font = PersianFont(12), BackColor = footer.BackColor };
         foot.LinkClicked += (_, _) => Process.Start(new ProcessStartInfo("https://www.vip-chef.com") { UseShellExecute = true });
-        footer.Controls.Add(foot); Controls.Add(footer);
+        footer.Controls.Add(foot); shell.Controls.Add(footer);
 
-        var content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12) };
-        var left = new Panel { Dock = DockStyle.Left, Width = 360, Padding = new Padding(8), BackColor = Color.FromArgb(20, 34, 52) };
-        left.Controls.Add(new Label { Text = "وظایف پشتیبان‌گیری", Dock = DockStyle.Top, Height = 42, Font = PersianFont(18, FontStyle.Bold), ForeColor = Color.FromArgb(255, 166, 62), TextAlign = ContentAlignment.MiddleRight });
-        jobs.Dock = DockStyle.Fill; jobs.BackColor = Color.FromArgb(27, 43, 62); jobs.ForeColor = Color.White; jobs.Font = PersianFont(13); jobs.BorderStyle = BorderStyle.FixedSingle;
-        left.Controls.Add(jobs);
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 112, Padding = new Padding(4), FlowDirection = FlowDirection.RightToLeft, WrapContents = true };
+        var dashboard = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 14, 0, 0) };
+        var topBar = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Color.Transparent };
+        run = Btn("▶  شروع پشتیبان‌گیری"); run.BackColor = Color.FromArgb(255, 164, 56); run.ForeColor = Color.FromArgb(20, 25, 30); run.Font = PersianFont(14, FontStyle.Bold); run.Height = 42; run.Click += async (_, _) => await RunAll(); run.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        var refresh = Btn("⟳  بررسی فضای دیسک"); refresh.Height = 42; refresh.Click += (_, _) => UpdateStorage();
+        var open = Btn("📄  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Left, Width = 470, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
+        actions.Controls.AddRange(new Control[] { run, refresh, open }); topBar.Controls.Add(actions);
+        topBar.Controls.Add(new Label { Text = "نمای کلی سیستم", Dock = DockStyle.Right, Width = 250, Font = PersianFont(18, FontStyle.Bold), ForeColor = Color.FromArgb(255, 167, 61), TextAlign = ContentAlignment.MiddleRight });
+        dashboard.Controls.Add(topBar);
+
+        var stats = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 112, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(0, 2, 0, 6) };
+        stats.Controls.Add(StatCard("وظایف تعریف‌شده", () => settings.Jobs.Count.ToString(), "پیکربندی شده", Color.FromArgb(69, 159, 222)));
+        stats.Controls.Add(StatCard("وظایف فعال", () => settings.Jobs.Count(x => x.Enabled).ToString(), "آماده اجرا", Color.FromArgb(68, 193, 142)));
+        stats.Controls.Add(StatCard("زمان‌بندی خودکار", () => settings.Jobs.Count(x => x.ScheduleEnabled).ToString(), "دارای برنامه زمانی", Color.FromArgb(255, 170, 68)));
+        dashboard.Controls.Add(stats);
+
+        var diskHeader = new Panel { Dock = DockStyle.Top, Height = 42, BackColor = Color.FromArgb(21, 38, 58) };
+        diskHeader.Controls.Add(new Label { Text = "فضای ذخیره‌سازی", Dock = DockStyle.Right, Width = 260, TextAlign = ContentAlignment.MiddleRight, Font = PersianFont(16, FontStyle.Bold), ForeColor = Color.White });
+        diskHeader.Controls.Add(new Label { Text = "نمایش ظرفیت، فضای اشغال‌شده و فضای آزاد", Dock = DockStyle.Left, Width = 420, TextAlign = ContentAlignment.MiddleLeft, Font = PersianFont(11), ForeColor = Color.Silver });
+        storageCards.Dock = DockStyle.Fill; storageCards.AutoScroll = true; storageCards.FlowDirection = FlowDirection.RightToLeft; storageCards.WrapContents = true; storageCards.Padding = new Padding(8); storageCards.BackColor = Color.FromArgb(18, 31, 48);
+        var diskPanel = new Panel { Dock = DockStyle.Top, Height = 168, BackColor = Color.FromArgb(18, 31, 48), Padding = new Padding(1) };
+        diskPanel.Controls.Add(storageCards); diskPanel.Controls.Add(diskHeader);
+        dashboard.Controls.Add(diskPanel);
+
+        var lower = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 12, 0, 0) };
+        var jobPanel = new Panel { Dock = DockStyle.Right, Width = 420, BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(12) };
+        var jobTitle = new Label { Text = "مدیریت وظایف", Dock = DockStyle.Top, Height = 42, Font = PersianFont(18, FontStyle.Bold), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight };
+        jobs.Dock = DockStyle.Fill; jobs.BackColor = Color.FromArgb(27, 43, 62); jobs.ForeColor = Color.White; jobs.Font = PersianFont(13); jobs.BorderStyle = BorderStyle.None;
+        var jobButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 102, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(2), WrapContents = true };
         var add = Btn("＋  وظیفه جدید"); var edit = Btn("✎  ویرایش"); var delete = Btn("🗑  حذف"); var sched = Btn("◷  زمان‌بندی");
         add.Click += (_, _) => AddJob(); edit.Click += (_, _) => EditJob(); delete.Click += (_, _) => DeleteJob(); sched.Click += (_, _) => EditSchedule();
-        buttons.Controls.AddRange(new Control[] { add, edit, delete, sched }); left.Controls.Add(buttons); content.Controls.Add(left);
+        jobButtons.Controls.AddRange(new Control[] { add, edit, delete, sched });
+        jobPanel.Controls.Add(jobs); jobPanel.Controls.Add(jobButtons); jobPanel.Controls.Add(jobTitle); lower.Controls.Add(jobPanel);
 
-        var main = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 0, 0, 0) };
-        var topActions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 54, FlowDirection = FlowDirection.RightToLeft };
-        run = Btn("▶  اجرای وظایف فعال"); run.BackColor = Color.FromArgb(255, 159, 48); run.ForeColor = Color.FromArgb(20, 25, 30); run.Font = PersianFont(14, FontStyle.Bold); run.Click += async (_, _) => await RunAll();
-        var refresh = Btn("⟳  به‌روزرسانی فضای دیسک"); refresh.Click += (_, _) => UpdateStorage();
-        var open = Btn("📁  گزارش‌ها"); open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
-        topActions.Controls.AddRange(new Control[] { run, refresh, open }); main.Controls.Add(topActions);
-
-        var diskPanel = new Panel { Dock = DockStyle.Top, Height = 176, BackColor = Color.FromArgb(20, 34, 52), Padding = new Padding(12) };
-        diskPanel.Controls.Add(new Label { Text = "فضای ذخیره‌سازی و ظرفیت دیسک‌ها", Dock = DockStyle.Top, Height = 34, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.FromArgb(255, 166, 62), TextAlign = ContentAlignment.MiddleRight });
-        storageCards.Dock = DockStyle.Fill; storageCards.AutoScroll = true; storageCards.FlowDirection = FlowDirection.RightToLeft; storageCards.WrapContents = true; storageCards.Padding = new Padding(2); diskPanel.Controls.Add(storageCards);
-        main.Controls.Add(diskPanel);
-
-        status.Dock = DockStyle.Top; status.Height = 34; status.Font = PersianFont(13); status.ForeColor = Color.LightSkyBlue; status.TextAlign = ContentAlignment.MiddleRight;
+        var logPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(12) };
+        logPanel.Controls.Add(new Label { Text = "گزارش اجرای عملیات", Dock = DockStyle.Top, Height = 40, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight });
+        status.Dock = DockStyle.Top; status.Height = 32; status.Font = PersianFont(12); status.ForeColor = Color.LightSkyBlue; status.TextAlign = ContentAlignment.MiddleRight;
         logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.Vertical; logs.BackColor = Color.FromArgb(9, 15, 25); logs.ForeColor = Color.Gainsboro; logs.Font = new Font("Consolas", 9);
-        main.Controls.Add(logs); main.Controls.Add(status); content.Controls.Add(main); Controls.Add(content);
+        logPanel.Controls.Add(logs); logPanel.Controls.Add(status); lower.Controls.Add(logPanel);
+        dashboard.Controls.Add(lower);
+        shell.Controls.Add(dashboard);
+        Controls.Add(shell);
+    }
+
+    private Panel StatCard(string title, Func<string> value, string caption, Color accent)
+    {
+        var card = new Panel { Width = 220, Height = 92, Margin = new Padding(5), BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(10) };
+        card.Paint += (_, e) => { using var p = new Pen(accent, 3); e.Graphics.DrawLine(p, 0, 0, 0, card.Height - 1); };
+        card.Controls.Add(new Label { Text = title, Dock = DockStyle.Top, Height = 25, Font = PersianFont(12), ForeColor = Color.Silver, TextAlign = ContentAlignment.MiddleRight });
+        card.Controls.Add(new Label { Text = value(), Dock = DockStyle.Top, Height = 35, Font = PersianFont(24, FontStyle.Bold), ForeColor = accent, TextAlign = ContentAlignment.MiddleRight });
+        card.Controls.Add(new Label { Text = caption, Dock = DockStyle.Bottom, Height = 20, Font = PersianFont(10), ForeColor = Color.Silver, TextAlign = ContentAlignment.MiddleRight });
+        return card;
     }
 
     private Button Btn(string text) => new Button { Text = text, AutoSize = true, Height = 40, Padding = new Padding(10, 3, 10, 3), BackColor = Color.FromArgb(40, 58, 82), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = PersianFont(12), Margin = new Padding(4) };
