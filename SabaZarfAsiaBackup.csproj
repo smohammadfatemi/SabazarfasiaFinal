@@ -17,5 +17,6 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="assets\vipchef-logo.png" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />\n  </ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
 </Project>
