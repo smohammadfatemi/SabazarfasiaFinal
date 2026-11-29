@@ -5,6 +5,7 @@ namespace SabaZarfAsiaBackup;
 public sealed class AppSettings
 {
     public List<BackupJob> Jobs { get; set; } = new();
+    public EmailSettings Email { get; set; } = new();
 }
 public sealed class BackupJob
 {
@@ -27,4 +28,17 @@ public sealed class RunResult
     public string TargetFolder { get; set; } = "";
     public string Message { get; set; } = "";
     public TimeSpan Duration { get; set; }
+}
+public sealed class EmailSettings
+{
+    public string SmtpHost { get; set; } = "";
+    public int SmtpPort { get; set; } = 587;
+    public bool EnableSsl { get; set; } = true;
+    public string Username { get; set; } = "";
+    public string ProtectedPassword { get; set; } = "";
+    public string FromAddress { get; set; } = "";
+    public string FromName { get; set; } = "صبا ظرف آسیا | گزارش بکاپ";
+    public string ToAddress { get; set; } = "";
+    public bool NotifySuccess { get; set; }
+    public bool NotifyFailure { get; set; } = true;
 }
