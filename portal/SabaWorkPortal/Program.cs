@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddLocalization();
+builder.Services.AddScoped<ISmsSender, LoggingSmsSender>();
 builder.Services.AddRazorPages();
 builder.Services.AddDbContext<PortalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Portal")));
