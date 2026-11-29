@@ -16,6 +16,11 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Download official VIPChef logo
+        run: |
+          New-Item -ItemType Directory -Force assets | Out-Null
+          Invoke-WebRequest -Uri 'https://vip-chef.com/wp-content/uploads/2026/10/logo-vipchef66.png' -OutFile 'assets/vipchef-logo.png'
+
       - name: Install .NET 8
         uses: actions/setup-dotnet@v4
         with:
