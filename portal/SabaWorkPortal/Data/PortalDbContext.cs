@@ -25,6 +25,12 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.UserId, x.CompanyId }).IsUnique();
         builder.Entity<CompanyModuleSetting>().HasIndex(x => new { x.CompanyId, x.ModuleKey }).IsUnique();
+        // Composite alternate key makes task-to-project links tenant-bound at the database level.
+        builder.Entity<WorkProject>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ProjectTask>().HasOne(x => x.Project).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProjectId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Fail-closed: tenant-owned records are invisible without a validated active company.
         builder.Entity<ServiceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
