@@ -23,7 +23,11 @@ SetupLogging=yes
 CloseApplications=yes
 RestartApplications=no
 
-[Languages]\nName: "english"; MessagesFile: "compiler:Default.isl"\nName: "persian"; MessagesFile: "Farsi.isl"\n\n[Tasks]
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "persian"; MessagesFile: "Farsi.isl"
+
+[Tasks]
 Name: "desktopicon"; Description: "Create desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
 
 [Files]
