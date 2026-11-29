@@ -142,7 +142,7 @@ public sealed class MainForm : Form
     private void Write(string message) { string entry = "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + message + Environment.NewLine; try { Directory.CreateDirectory(configDir); File.AppendAllText(LogFile, entry); } catch { } if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => logs.AppendText("[" + DateTime.Now.ToString("HH:mm:ss") + "] " + message + Environment.NewLine))); }
     private void RefreshLogs() { try { logs.Text = File.Exists(LogFile) ? string.Join(Environment.NewLine, File.ReadLines(LogFile).TakeLast(400)) : "گزارشی ثبت نشده است."; } catch { } }
 
-    private static Image? LoadBrandLogo() { try { using var s = typeof(MainForm).Assembly.GetManifestResourceStream("SabaZarfAsiaBackup.assets.vipchef-logo.png"); if (s == null) return null; using var m = new MemoryStream(); s.CopyTo(m); m.Position = 0; return Image.FromStream(m); } catch { return null; } }
+    private static Image? LoadBrandLogo() { try { using var s = typeof(MainForm).Assembly.GetManifestResourceStream("SabaZarfAsiaBackup.assets.vipchef-logo.png"); if (s == null) return null; using var temporary = new Bitmap(s); return new Bitmap(temporary); } catch { return null; } }
     private static Icon CreateBrandIcon() {
         using var bmp = new Bitmap(64, 64); using var g = Graphics.FromImage(bmp); g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.White);
         using var logo = LoadBrandLogo(); if (logo != null) { var fit = new Rectangle(3, 17, 58, 30); g.DrawImage(logo, fit); }
