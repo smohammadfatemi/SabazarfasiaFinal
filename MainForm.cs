@@ -127,7 +127,8 @@ public sealed class MainForm : Form
     private void RefreshJobs() { jobs.Items.Clear(); foreach (var j in settings.Jobs) jobs.Items.Add($"{(j.Enabled ? "●" : "○")}  {j.Name}  |  {j.Sources.Count} پوشه  |  نگهداری: {(j.RetentionDays<=0?"نامحدود":j.RetentionDays+" روز")}"); if (jobs.Items.Count > 0) jobs.SelectedIndex = 0; if (jobsCountLabel != null) jobsCountLabel.Text = settings.Jobs.Count.ToString(); if (activeCountLabel != null) activeCountLabel.Text = settings.Jobs.Count(x => x.Enabled).ToString(); if (scheduledCountLabel != null) scheduledCountLabel.Text = settings.Jobs.Count(x => x.ScheduleEnabled).ToString(); }
     private void AddJob() { using var d = new JobEditor(); if (d.ShowDialog(this) == DialogResult.OK) { settings.Jobs.Add(d.Result); Save(); RefreshJobs(); } }
     private void EditJob() { var j = Selected(); if (j == null) { MessageBox.Show("ابتدا یک وظیفه را انتخاب کنید."); return; } using var d = new JobEditor(j); if (d.ShowDialog(this) == DialogResult.OK) { settings.Jobs[jobs.SelectedIndex] = d.Result; Save(); try { TaskSchedule.Apply(d.Result); } catch (Exception ex) { MessageBox.Show(ex.Message); } RefreshJobs(); } }
-    private void DeleteJob() { var j = Selected(); if (j == null) { MessageBox.Show("ابتدا وظیفه‌ای را برای حذف انتخاب کنید."); return; } if (MessageBox.Show($"وظیفه «{j.Name}» حذف شود؟\nتنها تنظیمات این وظیفه حذف می‌شود؛ فایل‌های بکاپ قبلی دست‌نخورده باقی می‌مانند.", "تأیید حذف", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) { TaskSchedule.Remove(j); settings.Jobs.Remove(j); Save(); RefreshJobs(); Write("وظیفه حذف شد: " + j.Name); } }
+    private void DeleteJob() { var j = Selected(); if (j == null) { MessageBox.Show("ابتدا وظیفه‌ای را برای حذف انتخاب کنید."); return; } if (MessageBox.Show($"وظیفه «{j.Name}» حذف شود؟
+تنها تنظیمات این وظیفه حذف می‌شود؛ فایل‌های بکاپ قبلی دست‌نخورده باقی می‌مانند.", "تأیید حذف", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) { TaskSchedule.Remove(j); settings.Jobs.Remove(j); Save(); RefreshJobs(); Write("وظیفه حذف شد: " + j.Name); } }
     private void EditSchedule() { var j = Selected(); if (j == null) return; using var d = new ScheduleEditor(j); if (d.ShowDialog(this) == DialogResult.OK) { j.ScheduleEnabled = d.ScheduleOn; j.ScheduleTime = d.At; j.ScheduleDays = d.Days; Save(); try { TaskSchedule.Apply(j); Write("زمان‌بندی ثبت شد: " + j.Name); } catch (Exception ex) { MessageBox.Show(ex.Message); } } }
 
     private async Task RunAll() {
@@ -153,10 +154,12 @@ public sealed class MainForm : Form
             foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady)) {
                 long total = drive.TotalSize, free = drive.AvailableFreeSpace, used = total - free;
                 var card = new DiskCard(drive.Name, drive.DriveType.ToString(), total, used, free) { Height = 86, Margin = new Padding(4) };
-                storageCards.Controls.Add(card);\n                card.Width = Math.Max(220, (storageCards.ClientSize.Width - 24) / Math.Min(4, Math.Max(1, DriveInfo.GetDrives().Count(d => d.IsReady))));
+                storageCards.Controls.Add(card);
+                card.Width = Math.Max(220, (storageCards.ClientSize.Width - 24) / Math.Min(4, Math.Max(1, DriveInfo.GetDrives().Count(d => d.IsReady))));
             }
             if (storageCards.Controls.Count == 0) storageCards.Controls.Add(new Label { Text = "درایو آماده‌ای برای نمایش پیدا نشد.", ForeColor = Color.Silver, AutoSize = true });
-        } catch (Exception ex) { storageCards.Controls.Add(new Label { Text = "خواندن ظرفیت دیسک ناموفق: " + ex.Message, ForeColor = Color.Salmon, AutoSize = true }); }\n        storageCards.PerformLayout();
+        } catch (Exception ex) { storageCards.Controls.Add(new Label { Text = "خواندن ظرفیت دیسک ناموفق: " + ex.Message, ForeColor = Color.Salmon, AutoSize = true }); }
+        storageCards.PerformLayout();
     }
     private void Write(string message) { string entry = "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + message + Environment.NewLine; try { Directory.CreateDirectory(configDir); File.AppendAllText(LogFile, entry); } catch { } if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => logs.AppendText("[" + DateTime.Now.ToString("HH:mm:ss") + "] " + message + Environment.NewLine))); }
     private void RefreshLogs() { try { logs.Text = File.Exists(LogFile) ? string.Join(Environment.NewLine, File.ReadLines(LogFile).TakeLast(400)) : "گزارشی ثبت نشده است."; } catch { } }
