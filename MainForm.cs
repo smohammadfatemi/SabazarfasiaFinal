@@ -16,7 +16,8 @@ public sealed class MainForm : Form
     private readonly TextBox logs = new();
     private readonly Label status = new();
     private readonly FlowLayoutPanel storageCards = new();
-    private readonly Button run = new();
+    private Button run = new();
+    private Label jobsCountLabel = new(); private Label activeCountLabel = new(); private Label scheduledCountLabel = new();
     private bool busy;
     private readonly NotifyIcon tray = new();
 
@@ -108,7 +109,7 @@ public sealed class MainForm : Form
         var card = new Panel { Width = 220, Height = 92, Margin = new Padding(5), BackColor = Color.FromArgb(21, 38, 58), Padding = new Padding(10) };
         card.Paint += (_, e) => { using var p = new Pen(accent, 3); e.Graphics.DrawLine(p, 0, 0, 0, card.Height - 1); };
         card.Controls.Add(new Label { Text = title, Dock = DockStyle.Top, Height = 25, Font = PersianFont(12), ForeColor = Color.Silver, TextAlign = ContentAlignment.MiddleRight });
-        card.Controls.Add(new Label { Text = value(), Dock = DockStyle.Top, Height = 35, Font = PersianFont(24, FontStyle.Bold), ForeColor = accent, TextAlign = ContentAlignment.MiddleRight });
+        var valueLabel = new Label { Text = value(), Dock = DockStyle.Top, Height = 35, Font = PersianFont(24, FontStyle.Bold), ForeColor = accent, TextAlign = ContentAlignment.MiddleRight }; card.Controls.Add(valueLabel); if (title == "وظایف تعریف‌شده") jobsCountLabel = valueLabel; else if (title == "وظایف فعال") activeCountLabel = valueLabel; else if (title == "زمان‌بندی خودکار") scheduledCountLabel = valueLabel;
         card.Controls.Add(new Label { Text = caption, Dock = DockStyle.Bottom, Height = 20, Font = PersianFont(10), ForeColor = Color.Silver, TextAlign = ContentAlignment.MiddleRight });
         return card;
     }
@@ -117,7 +118,7 @@ public sealed class MainForm : Form
     private AppSettings LoadConfig() { try { if (File.Exists(ConfigFile)) return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(ConfigFile)) ?? new(); } catch { } return new(); }
     private void Save() { Directory.CreateDirectory(configDir); File.WriteAllText(ConfigFile, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true })); }
     private BackupJob? Selected() => jobs.SelectedIndex >= 0 && jobs.SelectedIndex < settings.Jobs.Count ? settings.Jobs[jobs.SelectedIndex] : null;
-    private void RefreshJobs() { jobs.Items.Clear(); foreach (var j in settings.Jobs) jobs.Items.Add($"{(j.Enabled ? "●" : "○")}  {j.Name}  |  {j.Sources.Count} پوشه"); if (jobs.Items.Count > 0) jobs.SelectedIndex = 0; }
+    private void RefreshJobs() { jobs.Items.Clear(); foreach (var j in settings.Jobs) jobs.Items.Add($"{(j.Enabled ? "●" : "○")}  {j.Name}  |  {j.Sources.Count} پوشه"); if (jobs.Items.Count > 0) jobs.SelectedIndex = 0; if (jobsCountLabel != null) jobsCountLabel.Text = settings.Jobs.Count.ToString(); if (activeCountLabel != null) activeCountLabel.Text = settings.Jobs.Count(x => x.Enabled).ToString(); if (scheduledCountLabel != null) scheduledCountLabel.Text = settings.Jobs.Count(x => x.ScheduleEnabled).ToString(); }
     private void AddJob() { using var d = new JobEditor(); if (d.ShowDialog(this) == DialogResult.OK) { settings.Jobs.Add(d.Result); Save(); RefreshJobs(); } }
     private void EditJob() { var j = Selected(); if (j == null) { MessageBox.Show("ابتدا یک وظیفه را انتخاب کنید."); return; } using var d = new JobEditor(j); if (d.ShowDialog(this) == DialogResult.OK) { settings.Jobs[jobs.SelectedIndex] = d.Result; Save(); try { TaskSchedule.Apply(d.Result); } catch (Exception ex) { MessageBox.Show(ex.Message); } RefreshJobs(); } }
     private void DeleteJob() { var j = Selected(); if (j == null) { MessageBox.Show("ابتدا وظیفه‌ای را برای حذف انتخاب کنید."); return; } if (MessageBox.Show($"وظیفه «{j.Name}» حذف شود؟\nتنها تنظیمات این وظیفه حذف می‌شود؛ فایل‌های بکاپ قبلی دست‌نخورده باقی می‌مانند.", "تأیید حذف", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) { TaskSchedule.Remove(j); settings.Jobs.Remove(j); Save(); RefreshJobs(); Write("وظیفه حذف شد: " + j.Name); } }
