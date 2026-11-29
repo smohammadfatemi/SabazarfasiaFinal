@@ -172,7 +172,8 @@ public sealed class MainForm : Form
         if (!string.IsNullOrWhiteSpace(cfg.Username)) client.Credentials = new NetworkCredential(cfg.Username, UnprotectPassword(cfg.ProtectedPassword));
         await client.SendMailAsync(message);
     }
-\n    private void UpdateStorage() {
+
+    private void UpdateStorage() {
         storageCards.Controls.Clear();
         try {
             foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady)) {
