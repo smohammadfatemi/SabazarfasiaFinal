@@ -199,6 +199,24 @@ public sealed class JobEditor : Form {
     private Button Btn(string t)=>new(){Text=t,AutoSize=true,Height=38,Padding=new Padding(10),BackColor=Color.FromArgb(40,58,82),ForeColor=Color.White,FlatStyle=FlatStyle.Flat,Font=new Font("B Nazanin",11)};
 }
 public sealed class ScheduleEditor : Form {
-    public bool ScheduleOn; public string At;
-    public ScheduleEditor(BackupJob j){ScheduleOn=j.ScheduleEnabled;At=j.ScheduleTime;Text="زمان‌بندی روزانه";Width=380;Height=230;StartPosition=FormStartPosition.CenterParent;BackColor=Color.FromArgb(14,24,39);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;var c=new CheckBox{Text="زمان‌بندی فعال",Checked=ScheduleOn,AutoSize=true,Location=new Point(22,20)};var t=new TextBox{Text=At,Location=new Point(22,62),Width=120};var ok=new Button{Text="ذخیره",Location=new Point(235,120)};ok.Click+=(_,_)=>{if(!TimeOnly.TryParse(t.Text,out _)){MessageBox.Show("زمان را به شکل HH:mm وارد کنید.");return;}ScheduleOn=c.Checked;At=t.Text;DialogResult=DialogResult.OK;Close();};Controls.AddRange(new Control[]{c,t,ok});}
+    public bool ScheduleOn; public string At; public string Days;
+    private static readonly (string code,string label)[] DayChoices={("SAT","شنبه"),("SUN","یکشنبه"),("MON","دوشنبه"),("TUE","سه‌شنبه"),("WED","چهارشنبه"),("THU","پنجشنبه"),("FRI","جمعه")};
+    public ScheduleEditor(BackupJob j){
+        ScheduleOn=j.ScheduleEnabled;At=j.ScheduleTime;Days=j.ScheduleDays;
+        Text="تنظیم زمان‌بندی بکاپ";Width=500;Height=330;MinimumSize=new Size(480,310);StartPosition=FormStartPosition.CenterParent;BackColor=Color.FromArgb(14,24,39);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;
+        var enable=new CheckBox{Text="زمان‌بندی خودکار فعال باشد",Checked=ScheduleOn,AutoSize=true,Location=new Point(24,22),ForeColor=Color.White,Font=new Font("B Nazanin",14)};
+        var timeLabel=new Label{Text="ساعت اجرا (۲۴ ساعته)",AutoSize=true,Location=new Point(24,68),ForeColor=Color.White,Font=new Font("B Nazanin",12)};
+        var t=new TextBox{Text=At,Location=new Point(24,98),Width=120,Font=new Font("Tahoma",11)};
+        var daysLabel=new Label{Text="روزهای اجرای بکاپ",AutoSize=true,Location=new Point(24,144),ForeColor=Color.White,Font=new Font("B Nazanin",12)};
+        var dayPanel=new FlowLayoutPanel{Location=new Point(20,174),Width=440,Height=54,FlowDirection=FlowDirection.RightToLeft,WrapContents=false};
+        var checks=new Dictionary<string,CheckBox>();
+        foreach(var d in DayChoices){var cb=new CheckBox{Text=d.label,Tag=d.code,AutoSize=true,Checked=(Days??"").Split(',').Contains(d.code),ForeColor=Color.White,Font=new Font("B Nazanin",11)};checks[d.code]=cb;dayPanel.Controls.Add(cb);}
+        var all=new Button{Text="هر روز",Location=new Point(24,234),AutoSize=true,BackColor=Color.FromArgb(40,58,82),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
+        all.Click+=(_,_)=>{foreach(var cb in checks.Values)cb.Checked=true;};
+        var none=new Button{Text="پاک کردن انتخاب",Location=new Point(115,234),AutoSize=true,BackColor=Color.FromArgb(40,58,82),ForeColor=Color.White,FlatStyle=Flat};
+        none.Click+=(_,_)=>{foreach(var cb in checks.Values)cb.Checked=false;};
+        var ok=new Button{Text="ذخیره برنامه",Location=new Point(330,234),AutoSize=true,BackColor=Color.FromArgb(255,163,54),ForeColor=Color.FromArgb(18,24,39),FlatStyle=Flat,Font=new Font("B Nazanin",12,FontStyle.Bold)};
+        ok.Click+=(_,_)=>{if(!TimeOnly.TryParse(t.Text,out _)){MessageBox.Show("ساعت را به شکل HH:mm وارد کنید.");return;}var selected=DayChoices.Where(d=>checks[d.code].Checked).Select(d=>d.code).ToList();if(enable.Checked&&selected.Count==0){MessageBox.Show("برای زمان‌بندی فعال، حداقل یک روز انتخاب کنید.");return;}ScheduleOn=enable.Checked;At=TimeOnly.Parse(t.Text).ToString("HH:mm");Days=string.Join(",",selected);DialogResult=DialogResult.OK;Close();};
+        Controls.AddRange(new Control[]{enable,timeLabel,t,daysLabel,dayPanel,all,none,ok});
+    }
 }
