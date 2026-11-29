@@ -65,11 +65,11 @@ jobs:
           if (-not $isccPath) { throw "Could not locate Inno Setup compiler (ISCC.exe)." }
           & $isccPath installer\SabaZarfAsiaBackup.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
-          if (-not (Test-Path "installer\installer\SabaZarfAsiaBackup-Setup-v2.2.exe")) { throw "Installer EXE was not generated." }
+          if (-not (Test-Path "installer\installer\SabaZarfAsiaBackup-Setup-v2.3.exe")) { throw "Installer EXE was not generated." }
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: SABA-ZARF-ASIA-Backup-Installer
-          path: installer/installer/SabaZarfAsiaBackup-Setup-v2.2.exe
+          path: installer/installer/SabaZarfAsiaBackup-Setup-v2.3.exe
           retention-days: 30
