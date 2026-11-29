@@ -350,7 +350,7 @@ public sealed class EncryptionPasswordDialog:Form{
 }
 
 public sealed class ScheduleEditor : Form {
-    public bool ScheduleOn; public string At; public string Days;
+    public bool ScheduleOn; public string At = string.Empty; public string Days = string.Empty;
     private static readonly (string code,string label)[] DayChoices={("SAT","شنبه"),("SUN","یکشنبه"),("MON","دوشنبه"),("TUE","سه‌شنبه"),("WED","چهارشنبه"),("THU","پنجشنبه"),("FRI","جمعه")};
     public ScheduleEditor(BackupJob j){
         ScheduleOn=j.ScheduleEnabled;At=j.ScheduleTime;Days=j.ScheduleDays;
