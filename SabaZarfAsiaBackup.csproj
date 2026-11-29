@@ -16,6 +16,8 @@
     <Description>سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا - مدیریت پشتیبان‌گیری</Description>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The backup app is a separate WinForms project; never compile portal sources into it. -->
+    <Compile Remove="portal/**/*.cs" />
     <EmbeddedResource Include="assets\vipchef-logo.png" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>

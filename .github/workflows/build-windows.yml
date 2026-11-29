@@ -6,6 +6,16 @@ on:
     branches:
       - main
       - upgrade-v2-persian-multisource
+    paths:
+      - '*.cs'
+      - '*.csproj'
+      - '*.resx'
+      - '*.json'
+      - '*.config'
+      - '*.ico'
+      - 'assets/**'
+      - 'installer/**'
+      - '.github/workflows/build-windows.yml'
 
 jobs:
   build:
