@@ -1,6 +1,6 @@
-; Inno Setup installer for Saba Zarf Asia Backup v2.0
+; Inno Setup installer for Saba Zarf Asia Backup v2.3
 #define AppName "Saba Zarf Asia Backup"
-#define AppVersion "2.2.0"
+#define AppVersion "2.3.0"
 #define AppPublisher "Saba Zarf Asia"
 #define AppExeName "SabaZarfAsiaBackup.exe"
 
@@ -12,7 +12,7 @@ AppPublisher={#AppPublisher}
 DefaultDirName={autopf}\Saba Zarf Asia\Backup
 DefaultGroupName={#AppName}
 OutputDir=installer
-OutputBaseFilename=SabaZarfAsiaBackup-Setup-v2.2
+OutputBaseFilename=SabaZarfAsiaBackup-Setup-v2.3
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64
@@ -23,7 +23,7 @@ SetupLogging=yes
 CloseApplications=yes
 RestartApplications=no
 
-[Tasks]
+[Languages]\nName: "english"; MessagesFile: "compiler:Default.isl"\nName: "persian"; MessagesFile: "Farsi.isl"\n\n[Tasks]
 Name: "desktopicon"; Description: "Create desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
 
 [Files]
