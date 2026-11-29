@@ -14,5 +14,5 @@ public static class ScheduledRunner
    Log($"اجرای زمان‌بندی {job.Name}: {(result.Success?"موفق":"ناموفق")} - {result.Message}");
   }catch(Exception ex){Log("Scheduled error: "+ex);}
  }
- static void Log(string s){try{var d=Path.GetDirectoryName(ConfigPath)!;Directory.CreateDirectory(d);File.AppendAllText(Path.Combine(d,"backup-log.txt"),$"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {s}{Environment.NewLine});}catch{}}
+ static void Log(string s){try{var d=Path.GetDirectoryName(ConfigPath)!;Directory.CreateDirectory(d);File.AppendAllText(Path.Combine(d,"backup-log.txt"),"["+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"] "+s+Environment.NewLine);}catch{}}
 }
