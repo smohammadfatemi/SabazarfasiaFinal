@@ -1,0 +1,58 @@
+@page
+@model SabaWorkPortal.Pages.Admin.MembershipsModel
+<section class="page-head">
+    <p class="eyebrow">مدیریت دسترسی‌ها</p>
+    <h1>مدیریت اعضای شرکت</h1>
+    <p>افزودن همکاران به شرکت فعال و تعیین نقش سازمانی آن‌ها.</p>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="form-panel"><p>@Model.Message</p></div>
+}
+<div class="form-panel">
+    <h2>افزودن عضو جدید</h2>
+    <form method="post">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label for="email">ایمیل حساب کاربری</label>
+        <input id="email" name="email" type="email" autocomplete="email" required />
+        <label for="role">نقش در این شرکت</label>
+        <select id="role" name="role" required>
+            <option value="Employee">کارمند</option>
+            <option value="Technician">کارشناس فناوری اطلاعات</option>
+            @if (Model.CanAssignCompanyAdmin)
+            {
+                <option value="CompanyAdmin">مدیر شرکت</option>
+            }
+        </select>
+        <button class="btn primary" type="submit">ثبت عضویت</button>
+    </form>
+    <p class="hint">ابتدا باید حساب کاربری فرد در پورتال ایجاد شده باشد. نقش مدیرکل سامانه از این صفحه قابل واگذاری نیست.</p>
+</div>
+
+<div class="form-panel">
+    <h2>اعضای شرکت فعال</h2>
+    @if (Model.Members.Count == 0)
+    {
+        <p>هنوز عضوی برای این شرکت ثبت نشده است.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th></tr></thead>
+                <tbody>
+                @foreach (var member in Model.Members)
+                {
+                    <tr>
+                        <td>@member.DisplayName</td>
+                        <td>@member.Email</td>
+                        <td>@member.RoleTitle</td>
+                        <td>@(member.IsActive ? "فعال" : "غیرفعال")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
