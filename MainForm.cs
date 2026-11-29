@@ -90,8 +90,9 @@ public sealed class MainForm : Form
         var open = Btn("▤  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
         var email = Btn("✉  تنظیم ایمیل"); email.Height = 42; email.Click += (_, _) => EditEmailSettings();
         var themes = Btn("🎨  پوسته"); themes.Height = 42; themes.Click += (_, _) => ShowThemePicker(themes);
+        var restore = Btn("🔓  بازگردانی بکاپ رمزنگاری‌شده"); restore.Height=42; restore.Click += (_,_) => RestoreEncryptedBackup();
         var actionFlow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 940, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0) };
-        actionFlow.Controls.AddRange(new Control[] { run, refresh, open, email, themes }); actionsBar.Controls.Add(actionFlow);
+        actionFlow.Controls.AddRange(new Control[] { run, refresh, open, email, themes, restore }); actionsBar.Controls.Add(actionFlow);
         var section = new Label { Text = "نمای کلی سیستم", Dock = DockStyle.Left, Width = 250, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.FromArgb(255, 167, 61), TextAlign = ContentAlignment.MiddleLeft };
         actionsBar.Controls.Add(section); layout.Controls.Add(actionsBar, 0, 3);
 
@@ -181,7 +182,25 @@ public sealed class MainForm : Form
     }
 
 
-    private void UpdateClock() {
+
+    private void RestoreEncryptedBackup(){
+        using var sourceDlg=new FolderBrowserDialog{Description="پوشه بکاپ رمزنگاری‌شده را انتخاب کنید"};
+        if(sourceDlg.ShowDialog()!=DialogResult.OK)return;
+        using var destDlg=new FolderBrowserDialog{Description="پوشه مقصد بازگردانی را انتخاب کنید"};
+        if(destDlg.ShowDialog()!=DialogResult.OK)return;
+        using var passDlg=new EncryptionPasswordDialog();
+        if(passDlg.ShowDialog()!=DialogResult.OK)return;
+        string password=passDlg.Password;int restored=0;var failures=new List<string>();
+        try{
+          foreach(string file in Directory.EnumerateFiles(sourceDlg.SelectedPath,"*.szaenc",SearchOption.AllDirectories)){
+            string rel=Path.GetRelativePath(sourceDlg.SelectedPath,file);string relOut=rel[..^".szaenc".Length];string output=Path.Combine(destDlg.SelectedPath,relOut);Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+            try{EncryptedBackup.DecryptFile(file,output,password);restored++;}catch(Exception ex){failures.Add(rel+": "+ex.Message);}
+          }
+          MessageBox.Show($"بازگردانی {restored:N0} فایل انجام شد.\nخطاها: {failures.Count:N0}","بازگردانی بکاپ",MessageBoxButtons.OK,failures.Count>0?MessageBoxIcon.Warning:MessageBoxIcon.Information);
+          if(failures.Count>0)File.AppendAllLines(LogFile,failures.Select(x=>DateTime.Now+" | RESTORE | "+x));
+        }catch(Exception ex){MessageBox.Show("بازگردانی ناموفق: "+ex.Message);}
+    }
+\n    private void UpdateClock() {
         if (digitalClock == null || digitalClock.IsDisposed) return;
         var now = DateTime.Now;
         try { var culture = new System.Globalization.CultureInfo("fa-IR"); digitalClock.Text = now.ToString("HH:mm:ss") + "\\n" + now.ToString("dddd، dd MMMM yyyy", culture); }
@@ -306,7 +325,13 @@ public sealed class JobEditor : Form {
     private void AddRow(TableLayoutPanel g,int row,string title,Control c){g.Controls.Add(new Label{Text=title,AutoSize=true,ForeColor=Color.FromArgb(45,60,75),Anchor=AnchorStyles.Left},0,row);c.Dock=DockStyle.Fill;g.Controls.Add(c,1,row);}
     private Button Btn(string t)=>new(){Text=t,AutoSize=true,Height=38,Padding=new Padding(10),BackColor=Color.FromArgb(255,237,217),ForeColor=Color.FromArgb(45,60,75),FlatStyle=FlatStyle.Flat,Font=new Font("B Nazanin",11)};
 }
-public sealed class ScheduleEditor : Form {
+
+public sealed class EncryptionPasswordDialog:Form{
+ public string Password=>field.Text;
+ private readonly TextBox field=new(){UseSystemPasswordChar=true,Width=280};
+ public EncryptionPasswordDialog(){Text="رمز بازگردانی بکاپ";Width=400;Height=160;StartPosition=FormStartPosition.CenterParent;RightToLeft=RightToLeft.Yes;BackColor=Color.White;var label=new Label{Text="رمز فایل‌های بکاپ را وارد کنید",AutoSize=true,Location=new Point(18,18)};field.Location=new Point(18,48);var ok=new Button{Text="بازگردانی",Location=new Point(210,88),DialogResult=DialogResult.OK};var cancel=new Button{Text="انصراف",Location=new Point(290,88),DialogResult=DialogResult.Cancel};Controls.AddRange(new Control[]{label,field,ok,cancel});AcceptButton=ok;CancelButton=cancel;}
+}
+\npublic sealed class ScheduleEditor : Form {
     public bool ScheduleOn; public string At; public string Days;
     private static readonly (string code,string label)[] DayChoices={("SAT","شنبه"),("SUN","یکشنبه"),("MON","دوشنبه"),("TUE","سه‌شنبه"),("WED","چهارشنبه"),("THU","پنجشنبه"),("FRI","جمعه")};
     public ScheduleEditor(BackupJob j){
