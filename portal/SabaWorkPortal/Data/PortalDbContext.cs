@@ -2,10 +2,14 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
+
 namespace SabaWorkPortal.Data;
-public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompanyScope scope) : IdentityDbContext<PortalUser>(options)
+
+public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompanyScope scope)
+    : IdentityDbContext<PortalUser>(options)
 {
     public int? CurrentCompanyId => scope.CompanyId;
+
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
     public DbSet<WorkProject> Projects => Set<WorkProject>();
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
@@ -13,15 +17,60 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<UserCompanyMembership> CompanyMemberships => Set<UserCompanyMembership>();
     public DbSet<CompanyModuleSetting> CompanyModuleSettings => Set<CompanyModuleSetting>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
-        builder.Entity<Company>().HasIndex(x=>x.Code).IsUnique();
-        builder.Entity<UserCompanyMembership>().HasIndex(x=>new{x.UserId,x.CompanyId}).IsUnique();
-        builder.Entity<CompanyModuleSetting>().HasIndex(x=>new{x.CompanyId,x.ModuleKey}).IsUnique();
-        builder.Entity<ServiceRequest>().HasQueryFilter(x=>CurrentCompanyId!=null && x.CompanyId==CurrentCompanyId);
-        builder.Entity<WorkProject>().HasQueryFilter(x=>CurrentCompanyId!=null && x.CompanyId==CurrentCompanyId);
-        builder.Entity<ProjectTask>().HasQueryFilter(x=>CurrentCompanyId!=null && x.CompanyId==CurrentCompanyId);
-        builder.Entity<CompanyModuleSetting>().HasQueryFilter(x=>CurrentCompanyId!=null && x.CompanyId==CurrentCompanyId);
+
+        builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
+        builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.UserId, x.CompanyId }).IsUnique();
+        builder.Entity<CompanyModuleSetting>().HasIndex(x => new { x.CompanyId, x.ModuleKey }).IsUnique();
+
+        // Fail-closed: tenant-owned records are invisible without a validated active company.
+        builder.Entity<ServiceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<WorkProject>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProjectTask>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CompanyModuleSetting>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+    }
+
+    // Assign tenant ownership on inserts and prevent changing or deleting records outside the active tenant.
+    public override int SaveChanges()
+    {
+        EnforceTenantWriteBoundary();
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        EnforceTenantWriteBoundary();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void EnforceTenantWriteBoundary()
+    {
+        var tenantId = CurrentCompanyId;
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not CompanyModuleSetting)
+                continue;
+
+            if (tenantId is null || tenantId <= 0)
+                throw new InvalidOperationException("Tenant-scoped writes are blocked because no validated active company is selected.");
+
+            var companyProperty = entry.Property(nameof(ServiceRequest.CompanyId));
+            if (entry.State == EntityState.Added)
+            {
+                companyProperty.CurrentValue = tenantId.Value;
+                continue;
+            }
+
+            if (entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                if (Convert.ToInt32(companyProperty.OriginalValue) != tenantId.Value)
+                    throw new InvalidOperationException("Cross-company write blocked by tenant security boundary.");
+                if (entry.State == EntityState.Modified)
+                    companyProperty.CurrentValue = tenantId.Value;
+            }
+        }
     }
 }
