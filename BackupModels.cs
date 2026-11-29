@@ -19,6 +19,8 @@ public sealed class BackupJob
     public string ScheduleTime { get; set; } = "22:00";
     public string ScheduleDays { get; set; } = "MON,TUE,WED,THU,FRI,SAT,SUN";
     public int RetentionDays { get; set; } = 30;
+    public bool EncryptionEnabled { get; set; }
+    public string EncryptedPassword { get; set; } = "";
 }
 public sealed class RunResult
 {
