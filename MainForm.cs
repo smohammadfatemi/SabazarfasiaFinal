@@ -123,7 +123,7 @@ public sealed class MainForm : Form
     {
         var card = new Panel { Width = 236, Height = 96, Margin = new Padding(6), BackColor = Color.FromArgb(255, 255, 255), Padding = new Padding(12) };
         card.Paint += (_, e) => { using var p = new Pen(accent, 3); e.Graphics.DrawLine(p, 0, 0, 0, card.Height - 1); };
-        card.Controls.Add(new Label { Text = title, Dock = DockStyle.Top, Height = 25, Font = PersianFont(12), ForeColor = Color.FromArgb(120,135,150), TextAlign = ContentAlignment.MiddleRight });
+        card.Controls.Add(new Label { Text = title, Dock = DockStyle.Top, Height = 25, Font = PersianFont(12), ForeColor = Color.FromArgb(90,105,120), TextAlign = ContentAlignment.MiddleRight });
         var valueLabel = new Label { Text = value(), Dock = DockStyle.Top, Height = 35, Font = PersianFont(24, FontStyle.Bold), ForeColor = accent, TextAlign = ContentAlignment.MiddleRight }; card.Controls.Add(valueLabel); if (title == "وظایف تعریف‌شده") jobsCountLabel = valueLabel; else if (title == "وظایف فعال") activeCountLabel = valueLabel; else if (title == "زمان‌بندی خودکار") scheduledCountLabel = valueLabel;
         card.Controls.Add(new Label { Text = caption, Dock = DockStyle.Bottom, Height = 20, Font = PersianFont(10), ForeColor = Color.FromArgb(120,135,150), TextAlign = ContentAlignment.MiddleRight });
         return card;
@@ -258,8 +258,8 @@ public sealed class DiskCard : Panel {
         using var ringBack=new SolidBrush(Color.FromArgb(232,241,248));
         using var inner=new SolidBrush(Color.FromArgb(255,255,255));
         using var titleBrush=new SolidBrush(Color.FromArgb(255,188,105));
-        using var mainBrush=new SolidBrush(Color.FromArgb(242,247,252));
-        using var softBrush=new SolidBrush(Color.FromArgb(186,207,224));
+        using var mainBrush=new SolidBrush(Color.FromArgb(50,70,90));
+        using var softBrush=new SolidBrush(Color.FromArgb(100,120,140));
         using var titleFont=new Font("Segoe UI",11,FontStyle.Bold);
         using var bodyFont=new Font("B Nazanin",11);
         using var percentFont=new Font("Segoe UI",12,FontStyle.Bold);
