@@ -7,8 +7,9 @@ public sealed class MainForm:Form
 {
  string configDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"SabaZarfAsiaBackup");
  string ConfigFile=>Path.Combine(configDir,"settings.json"); string LogFile=>Path.Combine(configDir,"backup-log.txt");
- AppSettings settings=new(); ListBox jobs=new(); TextBox logs=new(); Label storage=new(),status=new(); Button run=new(); bool busy;
- public MainForm(){Text="صبا ظرف آسیا | پشتیبان‌گیری";Width=1050;Height=700;MinimumSize=new Size(900,580);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(18,29,47);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;Font=new Font("B Nazanin",12);Build();Load+=(_,_)=>{settings=Load();RefreshJobs();RefreshLogs();UpdateStorage();};}
+ AppSettings settings=new(); ListBox jobs=new(); TextBox logs=new(); Label storage=new(),status=new(); Button run=new(); bool busy; NotifyIcon tray=new();
+ public MainForm(){Text="صبا ظرف آسیا | پشتیبان‌گیری";Width=1050;Height=700;MinimumSize=new Size(900,580);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(18,29,47);ForeColor=Color.White;RightToLeft=RightToLeft.Yes;Font=new Font("B Nazanin",12);Build();tray.Icon=SystemIcons.Application;tray.Text="صبا ظرف آسیا";var menu=new ContextMenuStrip();menu.Items.Add("نمایش برنامه",null,(_,_)=>RestoreFromTray());menu.Items.Add("خروج",null,(_,_)=>{tray.Visible=false;Application.Exit();});tray.ContextMenuStrip=menu;tray.DoubleClick+=(_,_)=>RestoreFromTray();Resize+=(_,_)=>{if(WindowState==FormWindowState.Minimized){ShowInTaskbar=false;tray.Visible=true;tray.ShowBalloonTip(800,"صبا ظرف آسیا","برنامه در نوار اعلان فعال است.",ToolTipIcon.Info);}};Load+=(_,_)=>{settings=Load();RefreshJobs();RefreshLogs();UpdateStorage();};FormClosing+=(_,_)=>tray.Dispose();}
+ void RestoreFromTray(){ShowInTaskbar=true;tray.Visible=false;WindowState=FormWindowState.Normal;Show();Activate();}
  void Build(){
  var head=new Panel{Dock=DockStyle.Top,Height=100,BackColor=Color.FromArgb(26,44,66)};
  head.Controls.Add(new Label{Text="صبا ظرف آسیا | مدیریت پشتیبان‌گیری",Font=new Font("B Nazanin",22,FontStyle.Bold),ForeColor=Color.FromArgb(255,155,42),AutoSize=true,Location=new Point(18,10)});
