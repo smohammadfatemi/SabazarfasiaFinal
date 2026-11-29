@@ -216,7 +216,8 @@ public sealed class MainForm : Form
        if(WindowState!=FormWindowState.Minimized)MessageBox.Show(this,note.Body,"یادآوری: "+note.Title,MessageBoxButtons.OK,MessageBoxIcon.Information);
       }
     }
-\n    private void UpdateClock() {
+
+    private void UpdateClock() {
         if (digitalClock == null || digitalClock.IsDisposed) return;
         var now = DateTime.Now;
         try { var culture = new System.Globalization.CultureInfo("fa-IR"); digitalClock.Text = now.ToString("HH:mm") + "  |  " + now.ToString("ddd، dd MMMM", culture); }
