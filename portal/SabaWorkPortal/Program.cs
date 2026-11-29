@@ -8,6 +8,8 @@ using SabaWorkPortal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddLocalization();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal.Services.CompanyScope>();
 builder.Services.AddScoped<ISmsSender, LoggingSmsSender>();
 builder.Services.AddRazorPages();
 builder.Services.AddDbContext<PortalDbContext>(options =>
