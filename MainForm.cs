@@ -23,6 +23,9 @@ public sealed class MainForm : Form
     private Label jobsCountLabel = new(); private Label activeCountLabel = new(); private Label scheduledCountLabel = new();
     private bool busy;
     private readonly NotifyIcon tray = new();
+    private Label digitalClock = new();
+    private System.Windows.Forms.Timer clockTimer = new();
+    private Color themeBase = Color.FromArgb(246,249,253), themePanel = Color.White, themeSoft = Color.FromArgb(255,246,232), themeText = Color.FromArgb(45,60,75), themeAccent = Color.FromArgb(255,163,54), themeGreen = Color.FromArgb(44,195,160), themeBlue = Color.FromArgb(68,157,225);
 
     public MainForm()
     {
@@ -39,7 +42,7 @@ public sealed class MainForm : Form
         menu.Items.Add("خروج", null, (_, _) => { tray.Visible = false; Application.Exit(); });
         tray.ContextMenuStrip = menu; tray.DoubleClick += (_, _) => RestoreFromTray();
         Resize += (_, _) => { if (WindowState == FormWindowState.Minimized) { ShowInTaskbar = false; tray.Visible = true; tray.ShowBalloonTip(900, "صبا ظرف آسیا", "سامانه پشتیبان‌گیری در پس‌زمینه فعال است.", ToolTipIcon.Info); } };
-        Load += (_, _) => { settings = LoadConfig(); RefreshJobs(); RefreshLogs(); UpdateStorage(); };
+        Load += (_, _) => { settings = LoadConfig(); ApplyTheme(settings.ThemeName); RefreshJobs(); RefreshLogs(); UpdateStorage(); UpdateClock(); clockTimer.Interval = 1000; clockTimer.Tick += (_, _) => UpdateClock(); clockTimer.Start(); };
         FormClosing += (_, _) => tray.Dispose();
     }
 
@@ -65,9 +68,10 @@ public sealed class MainForm : Form
         header.Paint += (_, e) => { using var brush = new LinearGradientBrush(header.ClientRectangle, Color.FromArgb(255, 246, 232), Color.FromArgb(255, 255, 255), 0f); e.Graphics.FillRectangle(brush, header.ClientRectangle); using var pen = new Pen(Color.FromArgb(255, 158, 58), 3); e.Graphics.DrawLine(pen, 0, header.Height - 2, header.Width, header.Height - 2); };
         var logo = new PictureBox { Dock = DockStyle.Right, Width = 250, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent, Image = LoadBrandLogo(), Padding = new Padding(4), BorderStyle = BorderStyle.None };
         var titleStack = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
+        digitalClock = new Label { Dock = DockStyle.Left, Width = 190, Font = new Font("Segoe UI", 16, FontStyle.Bold), ForeColor = Color.FromArgb(44,195,160), TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.Transparent };
         titleStack.Controls.Add(new Label { Text = "داشبورد مدیریت پشتیبان‌گیری", Dock = DockStyle.Top, Height = 48, Font = PersianFont(24, FontStyle.Bold), ForeColor = Color.FromArgb(45,60,75), TextAlign = ContentAlignment.MiddleRight });
         titleStack.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  مرکز کنترل و پایش نسخه‌های پشتیبان", Dock = DockStyle.Top, Height = 30, Font = PersianFont(14), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight });
-        header.Controls.Add(titleStack); header.Controls.Add(logo); layout.Controls.Add(header, 0, 0);
+        header.Controls.Add(titleStack); header.Controls.Add(digitalClock); header.Controls.Add(logo); layout.Controls.Add(header, 0, 0);
 
         var diskPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(255, 255, 255), Margin = new Padding(0, 0, 0, 8), Padding = new Padding(10, 6, 10, 8) };
         var diskHeader = new Label { Text = "فضای ذخیره‌سازی  |  ظرفیت، فضای مصرف‌شده و فضای آزاد", Dock = DockStyle.Top, Height = 32, Font = PersianFont(15, FontStyle.Bold), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight };
@@ -85,8 +89,9 @@ public sealed class MainForm : Form
         var refresh = Btn("⟳  بررسی فضای دیسک"); refresh.Height = 42; refresh.Click += (_, _) => UpdateStorage();
         var open = Btn("▤  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
         var email = Btn("✉  تنظیم ایمیل"); email.Height = 42; email.Click += (_, _) => EditEmailSettings();
-        var actionFlow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 760, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0) };
-        actionFlow.Controls.AddRange(new Control[] { run, refresh, open, email }); actionsBar.Controls.Add(actionFlow);
+        var themes = Btn("🎨  پوسته"); themes.Height = 42; themes.Click += (_, _) => ShowThemePicker(themes);
+        var actionFlow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 940, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0) };
+        actionFlow.Controls.AddRange(new Control[] { run, refresh, open, email, themes }); actionsBar.Controls.Add(actionFlow);
         var section = new Label { Text = "نمای کلی سیستم", Dock = DockStyle.Left, Width = 250, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.FromArgb(255, 167, 61), TextAlign = ContentAlignment.MiddleLeft };
         actionsBar.Controls.Add(section); layout.Controls.Add(actionsBar, 0, 3);
 
@@ -95,11 +100,11 @@ public sealed class MainForm : Form
         var logPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(255, 255, 255), Padding = new Padding(10), Margin = new Padding(0, 0, 8, 0) };
         logPanel.Controls.Add(new Label { Text = "گزارش اجرای عملیات", Dock = DockStyle.Top, Height = 36, Font = PersianFont(16, FontStyle.Bold), ForeColor = Color.FromArgb(45,60,75), TextAlign = ContentAlignment.MiddleRight });
         status.Dock = DockStyle.Top; status.Height = 30; status.Font = PersianFont(12); status.ForeColor = Color.LightSkyBlue; status.TextAlign = ContentAlignment.MiddleRight;
-        logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.Vertical; logs.HideSelection = true; logs.BackColor = Color.FromArgb(248, 250, 253); logs.ForeColor = Color.FromArgb(224, 236, 247); logs.BorderStyle = BorderStyle.None; logs.Font = new Font("Consolas", 9); logs.HideSelection = true;
+        logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.Vertical; logs.HideSelection = true; logs.BackColor = Color.FromArgb(248, 250, 253); logs.ForeColor = Color.FromArgb(45,60,75); logs.BorderStyle = BorderStyle.None; logs.Font = new Font("Consolas", 9); logs.HideSelection = true;
         logPanel.Controls.Add(logs); logPanel.Controls.Add(status); workArea.Controls.Add(logPanel, 0, 0);
 
         var jobPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(255, 255, 255), Padding = new Padding(10), Margin = new Padding(0) };
-        jobs.Dock = DockStyle.Fill; jobs.BackColor = Color.FromArgb(248, 250, 253); jobs.ForeColor = Color.FromArgb(231, 239, 248); jobs.Font = PersianFont(13); jobs.BorderStyle = BorderStyle.FixedSingle;
+        jobs.Dock = DockStyle.Fill; jobs.BackColor = Color.FromArgb(248, 250, 253); jobs.ForeColor = Color.FromArgb(45,60,75); jobs.Font = PersianFont(13); jobs.BorderStyle = BorderStyle.FixedSingle;
         var jobTitle = new Label { Text = "مدیریت وظایف", Dock = DockStyle.Top, Height = 36, Font = PersianFont(17, FontStyle.Bold), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight };
         var jobButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 94, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(2), WrapContents = true };
         var add = Btn("＋ وظیفه جدید"); var edit = Btn("✎ ویرایش"); var delete = Btn("⌫ حذف"); var sched = Btn("◷ زمان‌بندی");
@@ -108,7 +113,7 @@ public sealed class MainForm : Form
         layout.Controls.Add(workArea, 0, 4);
 
         var footer = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(245, 249, 253), Margin = new Padding(0) };
-        var foot = new LinkLabel { Text = "توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا  •  www.vip-chef.com", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, LinkColor = Color.FromArgb(255, 177, 75), Font = PersianFont(11), BackColor = footer.BackColor };
+        var foot = new LinkLabel { Text = "توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا  •  www.vip-chef.com", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, LinkColor = Color.FromArgb(235, 126, 24), Font = PersianFont(11), BackColor = footer.BackColor };
         foot.LinkClicked += (_, _) => Process.Start(new ProcessStartInfo("https://www.vip-chef.com") { UseShellExecute = true }); footer.Controls.Add(foot); layout.Controls.Add(footer, 0, 5);
 
         shell.Controls.Add(layout); Controls.Add(shell);
@@ -175,7 +180,42 @@ public sealed class MainForm : Form
         await client.SendMailAsync(message);
     }
 
-    private void UpdateStorage() {
+
+    private void UpdateClock() {
+        if (digitalClock == null || digitalClock.IsDisposed) return;
+        var now = DateTime.Now;
+        try { var culture = new System.Globalization.CultureInfo("fa-IR"); digitalClock.Text = now.ToString("HH:mm:ss") + "\\n" + now.ToString("dddd، dd MMMM yyyy", culture); }
+        catch { digitalClock.Text = now.ToString("HH:mm:ss\\ndd MMM yyyy"); }
+    }
+    private void ShowThemePicker(Control anchor) {
+        var menu = new ContextMenuStrip { Font = PersianFont(12), RightToLeft = RightToLeft.Yes };
+        menu.Items.Add("روشن و سفید", null, (_,_) => ChangeTheme("Bright"));
+        menu.Items.Add("شاد و رنگی", null, (_,_) => ChangeTheme("Vivid"));
+        menu.Items.Add("نعناعی", null, (_,_) => ChangeTheme("Mint"));
+        menu.Items.Add("هلویی", null, (_,_) => ChangeTheme("Peach"));
+        menu.Items.Add("یاسی", null, (_,_) => ChangeTheme("Lavender"));
+        menu.Show(anchor, new Point(0,anchor.Height));
+    }
+    private void ChangeTheme(string theme) { settings.ThemeName = theme; Save(); ApplyTheme(theme); }
+    private void ApplyTheme(string theme) {
+        switch(theme) {
+            case "Vivid": themeBase=Color.FromArgb(255,250,240); themePanel=Color.White; themeSoft=Color.FromArgb(255,236,214); themeText=Color.FromArgb(62,58,74); themeAccent=Color.FromArgb(255,133,45); themeGreen=Color.FromArgb(36,190,150); themeBlue=Color.FromArgb(64,145,230); break;
+            case "Mint": themeBase=Color.FromArgb(239,252,248); themePanel=Color.White; themeSoft=Color.FromArgb(219,246,235); themeText=Color.FromArgb(42,75,68); themeAccent=Color.FromArgb(255,150,58); themeGreen=Color.FromArgb(34,170,130); themeBlue=Color.FromArgb(58,145,205); break;
+            case "Peach": themeBase=Color.FromArgb(255,247,241); themePanel=Color.White; themeSoft=Color.FromArgb(255,229,209); themeText=Color.FromArgb(86,58,43); themeAccent=Color.FromArgb(255,137,54); themeGreen=Color.FromArgb(45,185,155); themeBlue=Color.FromArgb(74,150,220); break;
+            case "Lavender": themeBase=Color.FromArgb(248,246,255); themePanel=Color.White; themeSoft=Color.FromArgb(237,230,255); themeText=Color.FromArgb(65,58,90); themeAccent=Color.FromArgb(255,148,58); themeGreen=Color.FromArgb(54,182,151); themeBlue=Color.FromArgb(110,125,225); break;
+            default: themeBase=Color.FromArgb(246,249,253); themePanel=Color.White; themeSoft=Color.FromArgb(255,246,232); themeText=Color.FromArgb(45,60,75); themeAccent=Color.FromArgb(255,163,54); themeGreen=Color.FromArgb(44,195,160); themeBlue=Color.FromArgb(68,157,225); break;
+        }
+        BackColor=themeBase; foreach(Control c in Controls) ApplyThemeTo(c); Invalidate(true);
+    }
+    private void ApplyThemeTo(Control c) {
+        if(c is TableLayoutPanel || c is Panel || c is FlowLayoutPanel) { if(c.BackColor!=Color.Transparent) c.BackColor=themeBase; }
+        if(c is ListBox) { c.BackColor=themeSoft; c.ForeColor=themeText; }
+        if(c is TextBox) { c.BackColor=themeBase; c.ForeColor=themeText; }
+        if(c is Label) { if(c.ForeColor==Color.FromArgb(45,60,75) || c.ForeColor==Color.White || c.ForeColor==Color.LightSkyBlue)c.ForeColor=themeText; }
+        if(c is Button b && b.Text.Contains("شروع")) { b.BackColor=themeAccent; b.ForeColor=Color.White; }
+        foreach(Control child in c.Controls) ApplyThemeTo(child);
+    }
+\n    private void UpdateStorage() {
         storageCards.Controls.Clear();
         try {
             foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady)) {
