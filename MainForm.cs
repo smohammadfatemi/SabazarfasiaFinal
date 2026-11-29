@@ -51,8 +51,8 @@ public sealed class MainForm : Form
         var shell = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16), BackColor = Color.FromArgb(11, 18, 32) };
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, BackColor = shell.BackColor, Margin = new Padding(0), Padding = new Padding(0) };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 96));   // header
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 148));  // storage
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));   // header
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 160));  // storage
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));  // statistics
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));   // actions
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));   // work area
@@ -60,7 +60,7 @@ public sealed class MainForm : Form
 
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(18, 8, 18, 8), Margin = new Padding(0, 0, 0, 8) };
         header.Paint += (_, e) => { using var brush = new LinearGradientBrush(header.ClientRectangle, Color.FromArgb(28, 47, 72), Color.FromArgb(15, 25, 40), 0f); e.Graphics.FillRectangle(brush, header.ClientRectangle); using var pen = new Pen(Color.FromArgb(255, 158, 58), 3); e.Graphics.DrawLine(pen, 0, header.Height - 2, header.Width, header.Height - 2); };
-        var logo = new PictureBox { Dock = DockStyle.Right, Width = 190, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent, Image = LoadBrandLogo() };
+        var logo = new PictureBox { Dock = DockStyle.Right, Width = 220, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(255, 255, 255), Image = LoadBrandLogo(), Padding = new Padding(12), BorderStyle = BorderStyle.FixedSingle };
         var titleStack = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
         titleStack.Controls.Add(new Label { Text = "داشبورد مدیریت پشتیبان‌گیری", Dock = DockStyle.Top, Height = 48, Font = PersianFont(24, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight });
         titleStack.Controls.Add(new Label { Text = "صبا ظرف آسیا  |  مرکز کنترل و پایش نسخه‌های پشتیبان", Dock = DockStyle.Top, Height = 30, Font = PersianFont(14), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight });
@@ -68,7 +68,7 @@ public sealed class MainForm : Form
 
         var diskPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(14, 23, 37), Margin = new Padding(0, 0, 0, 8), Padding = new Padding(10) };
         var diskHeader = new Label { Text = "فضای ذخیره‌سازی  |  ظرفیت، فضای مصرف‌شده و فضای آزاد", Dock = DockStyle.Top, Height = 32, Font = PersianFont(15, FontStyle.Bold), ForeColor = Color.FromArgb(255, 170, 68), TextAlign = ContentAlignment.MiddleRight };
-        storageCards.Dock = DockStyle.Fill; storageCards.AutoScroll = false; storageCards.FlowDirection = FlowDirection.RightToLeft; storageCards.WrapContents = true; storageCards.Padding = new Padding(2); storageCards.BackColor = diskPanel.BackColor;
+        storageCards.Dock = DockStyle.Fill; storageCards.AutoScroll = false; storageCards.FlowDirection = FlowDirection.RightToLeft; storageCards.WrapContents = false; storageCards.Padding = new Padding(2); storageCards.BackColor = diskPanel.BackColor;
         diskPanel.Controls.Add(storageCards); diskPanel.Controls.Add(diskHeader); layout.Controls.Add(diskPanel, 0, 1);
 
         var stats = new FlowLayoutPanel { Dock = DockStyle.Fill, Height = 100, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(0), BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, 4) };
@@ -91,7 +91,7 @@ public sealed class MainForm : Form
         var logPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(10), Margin = new Padding(0, 0, 8, 0) };
         logPanel.Controls.Add(new Label { Text = "گزارش اجرای عملیات", Dock = DockStyle.Top, Height = 36, Font = PersianFont(16, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight });
         status.Dock = DockStyle.Top; status.Height = 30; status.Font = PersianFont(12); status.ForeColor = Color.LightSkyBlue; status.TextAlign = ContentAlignment.MiddleRight;
-        logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.None; logs.BackColor = Color.FromArgb(10, 17, 29); logs.ForeColor = Color.FromArgb(193, 213, 230); logs.BorderStyle = BorderStyle.FixedSingle; logs.Font = new Font("Consolas", 9);
+        logs.Dock = DockStyle.Fill; logs.Multiline = true; logs.ReadOnly = true; logs.ScrollBars = ScrollBars.Vertical; logs.HideSelection = true; logs.BackColor = Color.FromArgb(10, 17, 29); logs.ForeColor = Color.FromArgb(224, 236, 247); logs.BorderStyle = BorderStyle.FixedSingle; logs.Font = new Font("Consolas", 9); logs.HideSelection = true;
         logPanel.Controls.Add(logs); logPanel.Controls.Add(status); workArea.Controls.Add(logPanel, 0, 0);
 
         var jobPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(23, 36, 56), Padding = new Padding(10), Margin = new Padding(0) };
@@ -152,7 +152,7 @@ public sealed class MainForm : Form
         try {
             foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady)) {
                 long total = drive.TotalSize, free = drive.AvailableFreeSpace, used = total - free;
-                var card = new DiskCard(drive.Name, drive.DriveType.ToString(), total, used, free) { Height = 86, Margin = new Padding(4) };
+                var card = new DiskCard(drive.Name, drive.DriveType.ToString(), total, used, free) { Height = 122, Margin = new Padding(4) };
                 storageCards.Controls.Add(card);
                 card.Width = Math.Max(220, (storageCards.ClientSize.Width - 24) / Math.Min(4, Math.Max(1, DriveInfo.GetDrives().Count(d => d.IsReady))));
             }
@@ -178,8 +178,32 @@ public sealed class BrandMark : Panel {
 }
 public sealed class DiskCard : Panel {
     private readonly long total, used, free; private readonly string drive, type;
-    public DiskCard(string drive, string type, long total, long used, long free) { this.drive=drive; this.type=type; this.total=total; this.used=used; this.free=free; BackColor=Color.FromArgb(23,36,56); }
-    protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); e.Graphics.SmoothingMode=SmoothingMode.AntiAlias; var f=new Font("B Nazanin",11); using var white=new SolidBrush(Color.White); using var gray=new SolidBrush(Color.Silver); using var orange=new SolidBrush(Color.FromArgb(255,158,58)); using var track=new SolidBrush(Color.FromArgb(48,64,83)); e.Graphics.DrawString($"{drive}   {type}", new Font("B Nazanin",13,FontStyle.Bold), orange, 8, 6); e.Graphics.DrawString($"اشغال: {Format(used)}   آزاد: {Format(free)}", f, white, 8, 31); e.Graphics.DrawString($"کل ظرفیت: {Format(total)}", f, gray, 8, 52); var bar=new Rectangle(8,78,Width-16,14); e.Graphics.FillRoundedRect(track,bar,6); if(total>0){int w=(int)Math.Max(0,Math.Min(bar.Width,(double)used/total*bar.Width)); if(w>0)e.Graphics.FillRoundedRect(orange,new Rectangle(bar.X,bar.Y,w,bar.Height),6);}}
+    public DiskCard(string drive, string type, long total, long used, long free) {
+        this.drive=drive; this.type=type; this.total=total; this.used=used; this.free=free;
+        BackColor=Color.FromArgb(28,43,62); DoubleBuffered=true;
+    }
+    protected override void OnPaint(PaintEventArgs e) {
+        base.OnPaint(e); var g=e.Graphics; g.SmoothingMode=SmoothingMode.AntiAlias;
+        var pct=total>0?Math.Clamp((double)used/total,0,1):0; var percent=(int)Math.Round(pct*100);
+        using var accent=new SolidBrush(Color.FromArgb(255,160,54));
+        using var aqua=new SolidBrush(Color.FromArgb(55,198,183));
+        using var track=new SolidBrush(Color.FromArgb(47,64,83));
+        using var textMain=new SolidBrush(Color.FromArgb(245,248,252));
+        using var textSoft=new SolidBrush(Color.FromArgb(183,204,220));
+        using var fTitle=new Font("B Nazanin",14,FontStyle.Bold);
+        using var fBody=new Font("B Nazanin",11);
+        using var fPct=new Font("Segoe UI",16,FontStyle.Bold);
+        g.DrawString(drive.TrimEnd('\\'),fTitle,accent,10,5);
+        g.DrawString(type,fBody,textSoft,Width-72,7);
+        g.DrawString($"{percent}%",fPct,textMain,10,29);
+        g.DrawString($"استفاده‌شده: {Format(used)}",fBody,textMain,82,31);
+        g.DrawString($"فضای آزاد: {Format(free)}",fBody,textSoft,10,56);
+        g.DrawString($"کل ظرفیت: {Format(total)}",fBody,textSoft,Width-125,56);
+        var bar=new Rectangle(10,83,Math.Max(10,Width-20),18); g.FillRoundedRect(track,bar,8);
+        if(bar.Width>0 && pct>0) g.FillRoundedRect(accent,new Rectangle(bar.X,bar.Y,Math.Max(1,(int)(bar.Width*pct)),bar.Height),8);
+        // small free-space marker segment at right end, scaled to the remaining share
+        if(pct<1) g.FillRoundedRect(aqua,new Rectangle(bar.X+(int)(bar.Width*pct),bar.Y,Math.Max(0,(int)(bar.Width*(1-pct))),bar.Height),8);
+    }
     private static string Format(long b) { string[] units={"B","KB","MB","GB","TB"}; double v=b; int i=0; while(v>=1024&&i<units.Length-1){v/=1024;i++;}return $"{v:N1} {units[i]}"; }
 }
 internal static class GraphicsRoundedExtensions {
