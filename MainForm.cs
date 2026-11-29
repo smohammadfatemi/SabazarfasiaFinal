@@ -24,7 +24,8 @@ public sealed class MainForm : Form
     private bool busy;
     private readonly NotifyIcon tray = new();
     private Label digitalClock = new();
-    private System.Windows.Forms.Timer clockTimer = new();\n    private System.Windows.Forms.Timer reminderTimer = new();
+    private System.Windows.Forms.Timer clockTimer = new();
+    private System.Windows.Forms.Timer reminderTimer = new();
     private Color themeBase = Color.FromArgb(246,249,253), themePanel = Color.White, themeSoft = Color.FromArgb(255,246,232), themeText = Color.FromArgb(45,60,75), themeAccent = Color.FromArgb(255,163,54), themeGreen = Color.FromArgb(44,195,160), themeBlue = Color.FromArgb(68,157,225);
 
     public MainForm()
@@ -89,7 +90,8 @@ public sealed class MainForm : Form
         var refresh = Btn("⟳  بررسی فضای دیسک"); refresh.Height = 42; refresh.Click += (_, _) => UpdateStorage();
         var open = Btn("▤  گزارش‌ها"); open.Height = 42; open.Click += (_, _) => { Directory.CreateDirectory(configDir); Process.Start("explorer.exe", configDir); };
         var email = Btn("✉  تنظیم ایمیل"); email.Height = 42; email.Click += (_, _) => EditEmailSettings();
-        var workcenter = Btn("🗒  دفتر کار"); workcenter.Height=42; workcenter.Click+=(_,_)=>OpenWorkCenter();\n        var themes = Btn("🎨  پوسته"); themes.Height = 42; themes.Click += (_, _) => ShowThemePicker(themes);
+        var workcenter = Btn("🗒  دفتر کار"); workcenter.Height=42; workcenter.Click+=(_,_)=>OpenWorkCenter();
+        var themes = Btn("🎨  پوسته"); themes.Height = 42; themes.Click += (_, _) => ShowThemePicker(themes);
         var restore = Btn("🔓  بازگردانی بکاپ رمزنگاری‌شده"); restore.Height=42; restore.Click += (_,_) => RestoreEncryptedBackup();
         var actionFlow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 940, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0) };
         actionFlow.Controls.AddRange(new Control[] { run, refresh, open, email, workcenter, themes, restore }); actionsBar.Controls.Add(actionFlow);
@@ -218,7 +220,7 @@ public sealed class MainForm : Form
         if (digitalClock == null || digitalClock.IsDisposed) return;
         var now = DateTime.Now;
         try { var culture = new System.Globalization.CultureInfo("fa-IR"); digitalClock.Text = now.ToString("HH:mm") + "  |  " + now.ToString("ddd، dd MMMM", culture); }
-        catch { digitalClock.Text = now.ToString("HH:mm:ss\\ndd MMM yyyy"); }
+        catch { digitalClock.Text = now.ToString("HH:mm") + Environment.NewLine + now.ToString("dd MMM yyyy"); }
     }
     private void ShowThemePicker(Control anchor) {
         var menu = new ContextMenuStrip { Font = PersianFont(12), RightToLeft = RightToLeft.Yes };
