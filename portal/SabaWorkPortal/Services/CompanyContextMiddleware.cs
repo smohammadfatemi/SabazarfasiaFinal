@@ -8,40 +8,64 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        // Remove any stale or untrusted company context before validating the browser's selection.
-        if (context.User.Identity is ClaimsIdentity identity && context.User.Identity.IsAuthenticated)
+        var isAuthenticated = context.User.Identity?.IsAuthenticated == true;
+        if (!isAuthenticated)
+        {
+            await next(context);
+            return;
+        }
+
+        // Never trust a company claim restored from an old authentication ticket.
+        if (context.User.Identity is ClaimsIdentity identity)
         {
             foreach (var claim in identity.FindAll("company_id").ToList())
                 identity.RemoveClaim(claim);
         }
 
-        if (context.User.Identity?.IsAuthenticated == true
-            && int.TryParse(context.Request.Cookies["ActiveCompany"], out var companyId)
-            && companyId > 0)
+        var path = context.Request.Path;
+        var isCompanySelectionPage = path.StartsWithSegments("/Companies/Select", StringComparison.OrdinalIgnoreCase);
+        var isAccountPage = path.StartsWithSegments("/Account", StringComparison.OrdinalIgnoreCase);
+        var isErrorPage = path.StartsWithSegments("/Error", StringComparison.OrdinalIgnoreCase);
+
+        var hasValidCompany = false;
+        if (int.TryParse(context.Request.Cookies["ActiveCompany"], out var companyId) && companyId > 0)
         {
-            var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!string.IsNullOrWhiteSpace(userId))
             {
-                using var scope = context.RequestServices.CreateScope();
+                // Validate the selected company against the current user's active membership on every request.
+                await using var scope = context.RequestServices.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
 
-                // Membership validation intentionally checks membership independent of tenant filters.
-                var allowed = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                hasValidCompany = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
                     .AnyAsync(m => m.UserId == userId
                         && m.CompanyId == companyId
                         && m.IsActive
                         && m.Company != null
                         && m.Company.IsActive);
 
-                if (allowed && context.User.Identity is ClaimsIdentity activeIdentity)
+                if (hasValidCompany && context.User.Identity is ClaimsIdentity activeIdentity)
                     activeIdentity.AddClaim(new Claim("company_id", companyId.ToString()));
-                else
-                    context.Response.Cookies.Delete("ActiveCompany");
             }
         }
-        else if (context.User.Identity?.IsAuthenticated == true)
+
+        if (!hasValidCompany)
         {
-            context.Response.Cookies.Delete("ActiveCompany");
+            context.Response.Cookies.Delete("ActiveCompany", new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Path = "/"
+            });
+
+            // Keep login/recovery and the company picker reachable, but block all operational pages
+            // until a current, server-validated company context exists.
+            if (!isCompanySelectionPage && !isAccountPage && !isErrorPage)
+            {
+                context.Response.Redirect("/Companies/Select");
+                return;
+            }
         }
 
         await next(context);
