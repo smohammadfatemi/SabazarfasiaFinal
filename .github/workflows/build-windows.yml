@@ -7,12 +7,12 @@ on:
       - main
       - upgrade-v2-persian-multisource
     paths:
-      - '*.cs'
-      - '*.csproj'
-      - '*.resx'
-      - '*.json'
-      - '*.config'
-      - '*.ico'
+      - '/*.cs'
+      - '/*.csproj'
+      - '/*.resx'
+      - '/*.json'
+      - '/*.config'
+      - '/*.ico'
       - 'assets/**'
       - 'installer/**'
       - '.github/workflows/build-windows.yml'
