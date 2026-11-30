@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +10,20 @@ using SabaWorkPortal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddLocalization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("PortalRequests", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 60,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal.Services.CompanyScope>();
 builder.Services.AddScoped<ISmsSender, LoggingSmsSender>();
@@ -85,8 +101,9 @@ app.UseHttpsRedirection();
 app.UseMiddleware<SabaWorkPortal.Services.SecurityHeadersMiddleware>();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<SabaWorkPortal.Services.CompanyContextMiddleware>();
 app.UseAuthorization();
-app.MapRazorPages();
+app.MapRazorPages().RequireRateLimiting("PortalRequests");
 app.Run();
