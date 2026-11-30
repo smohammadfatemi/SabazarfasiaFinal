@@ -5,8 +5,23 @@
  <h1>پنل عملیاتی درخواست‌ها</h1>
  <p>درخواست‌های شرکت فعال، تغییر وضعیت، ثبت یادداشت و تخصیص اولیه درخواست به کارشناس رسیدگی‌کننده.</p>
 </section>
+<form method="get" class="ticket-board-filters">
+ <label>جستجو<input name="Search" value="@Model.Search" placeholder="کد، موضوع، نام کاربر یا واحد"/></label>
+ <label>وضعیت<select name="StatusFilter">
+  <option value="">همه وضعیت‌ها</option>
+  @foreach (var status in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>())
+  { <option value="@status" selected="@(Model.StatusFilter == status)">@status.ToString().Replace('_',' ')</option> }
+ </select></label>
+ <label>اولویت<select name="PriorityFilter">
+  <option value="">همه اولویت‌ها</option>
+  @foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>())
+  { <option value="@priority" selected="@(Model.PriorityFilter == priority)">@priority</option> }
+ </select></label>
+ <button type="submit" class="btn primary">اعمال فیلتر</button>
+ <a class="btn" asp-page="/Technician/Index">پاک‌سازی</a>
+</form>
 <section class="technician-board">
- @if (Model.Tickets.Count == 0) { <div class="empty-state">درخواستی برای رسیدگی وجود ندارد.</div> }
+ @if (Model.Tickets.Count == 0) { <div class="empty-state">درخواستی با این فیلترها پیدا نشد.</div> }
  @foreach (var t in Model.Tickets)
  {
   <article class="technician-ticket">
