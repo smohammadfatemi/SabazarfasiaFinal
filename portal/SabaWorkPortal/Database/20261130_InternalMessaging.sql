@@ -1,3 +1,4 @@
+/* DEPRECATED for current installs: DirectMessages and MessageAttachments are already included in InitialPortal.sql under the current EF model table names. Do not run this patch on a fresh database created by the current EF migration. Historical reference only. */
 /* Tenant-safe private chat schema. Backup DB before applying. */
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
