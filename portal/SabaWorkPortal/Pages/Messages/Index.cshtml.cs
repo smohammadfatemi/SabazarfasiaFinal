@@ -23,9 +23,10 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
     public sealed record AttachmentRow(int Id, string Name, long SizeBytes);
     public sealed record MessageRow(int Id, string SenderId, string SenderName, string Body, DateTime SentAt, List<AttachmentRow> Files);
 
-    public async Task<IActionResult> OnGetAsync(string? contact)
+    public async Task<IActionResult> OnGetAsync(string? contact, string? error)
     {
         CurrentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        Error = error switch { "badfile" => "فایل انتخاب‌شده با محتوای واقعی آن مطابقت ندارد.", "invalid" => "اطلاعات پیام یا فایل معتبر نیست؛ محدودیت‌ها را بررسی کنید.", _ => null };
         if (string.IsNullOrWhiteSpace(CurrentUserId)) return Challenge();
         var companyId = db.CurrentCompanyId;
         if (companyId is null) return Forbid();
