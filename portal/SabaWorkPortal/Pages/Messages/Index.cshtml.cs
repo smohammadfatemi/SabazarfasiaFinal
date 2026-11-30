@@ -131,9 +131,15 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
             .FirstOrDefaultAsync(a => a.Id == id);
         if (attachment?.Message is null || (attachment.Message.SenderId != uid && attachment.Message.RecipientId != uid))
             return NotFound();
-        var path = Path.Combine(env.ContentRootPath, "App_Data", "MessageFiles", attachment.StoredName);
-        if (!System.IO.File.Exists(path)) return NotFound();
-        return PhysicalFile(path, attachment.ContentType, attachment.OriginalName);
+        var allowedExt = AllowedExtensions.Contains(Path.GetExtension(attachment.StoredName));
+        var storedBase = Path.GetFileName(attachment.StoredName);
+        if (!allowedExt || !string.Equals(storedBase, attachment.StoredName, StringComparison.Ordinal)) return NotFound();
+        var root = Path.GetFullPath(Path.Combine(env.ContentRootPath, "App_Data", "MessageFiles"));
+        var path = Path.GetFullPath(Path.Combine(root, storedBase));
+        if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !System.IO.File.Exists(path)) return NotFound();
+        Response.Headers.Cache-Control = "private, no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return PhysicalFile(path, attachment.ContentType, Path.GetFileName(attachment.OriginalName));
     }
 
     private static string SafeContentType(string ext) => ext.ToLowerInvariant() switch
