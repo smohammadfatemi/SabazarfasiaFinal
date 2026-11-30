@@ -16,7 +16,7 @@ public sealed class MembershipsModel(
     UserManager<PortalUser> userManager,
     ICompanyScope companyScope) : PageModel
 {
-    public sealed record MemberRow(string DisplayName, string Email, string RoleTitle, bool IsActive);
+    public sealed record MemberRow(string UserId, string DisplayName, string Email, string RoleTitle, bool IsActive);
     public IReadOnlyList<MemberRow> Members { get; private set; } = [];
     public bool CanAssignCompanyAdmin { get; private set; }
     public string? Message { get; private set; }
@@ -73,6 +73,42 @@ public sealed class MembershipsModel(
 
         await db.SaveChangesAsync();
         Message = "عضویت با موفقیت ثبت یا به‌روزرسانی شد.";
+        await LoadMembersAsync();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostDeactivateAsync(string memberUserId)
+    {
+        if (!await CanManageAsync()) return Forbid();
+
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(memberUserId) || memberUserId == currentUserId)
+        {
+            ModelState.AddModelError(string.Empty, "غیرفعال‌سازی حساب خودتان مجاز نیست.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        var companyId = companyScope.CompanyId!.Value;
+        var target = await db.CompanyMemberships.IgnoreQueryFilters()
+            .SingleOrDefaultAsync(m => m.UserId == memberUserId && m.CompanyId == companyId);
+
+        if (target is null || !target.IsActive)
+        {
+            ModelState.AddModelError(string.Empty, "عضویت موردنظر پیدا نشد یا قبلاً غیرفعال شده است.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        // Company admins cannot deactivate another company admin; only SuperAdmin can.
+        if (!CanAssignCompanyAdmin && target.Role == "CompanyAdmin")
+        {
+            return Forbid();
+        }
+
+        target.IsActive = false;
+        await db.SaveChangesAsync();
+        Message = "عضویت این کاربر در شرکت فعال غیرفعال شد.";
         await LoadMembersAsync();
         return Page();
     }
