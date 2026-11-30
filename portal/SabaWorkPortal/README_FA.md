@@ -24,6 +24,31 @@ dotnet ef database update --project portal/SabaWorkPortal/SabaWorkPortal.csproj 
 
 **مهم:** اسکریپت `InitialPortal.sql` برای دیتابیس خالی است. آن را روی دیتابیسی که قبلاً جدول‌های پورتال را دارد اجرا نکنید؛ برای ارتقای دیتابیس قدیمی ابتدا باید ساختار و داده‌های موجود بررسی و Migration ارتقا به‌صورت جداگانه طراحی شود. اجرای مجدد اسکریپت فقط برای دیتابیسی که تاریخچه Migration آن درست ثبت شده است، idempotent است.
 
+## کنترل پس از نصب دیتابیس
+
+پس از اجرای موفق اسکریپت، در همان دیتابیس این بررسی‌ها را انجام دهید:
+
+```sql
+SELECT MigrationId, ProductVersion
+FROM dbo.__EFMigrationsHistory
+ORDER BY MigrationId;
+
+SELECT name
+FROM sys.tables
+WHERE name IN
+(
+    N'AspNetUsers', N'AspNetRoles', N'Companies',
+    N'CompanyMemberships', N'ServiceRequests', N'Projects',
+    N'ProjectMembers', N'ProjectTasks', N'DirectMessages',
+    N'MessageAttachments', N'Notifications', N'ActivityLogs'
+)
+ORDER BY name;
+
+DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS;
+```
+
+باید Migration با شناسه `20261130084651_InitialPortal` ثبت شده باشد، جدول‌های فهرست‌شده وجود داشته باشند و دستور کنترل قیود خطایی گزارش نکند. این کنترل‌ها جایگزین آزمون اتصال برنامه و گردش‌های واقعی نیستند.
+
 ## اسکریپت‌های SQL قدیمی
 
 Migration اولیه فعلی شامل جدول‌های پروژه، اعضای پروژه، وظایف، پیام‌ها، پیوست‌ها، اعلان‌ها، تاریخچه فعالیت و ستون عکس پروفایل است. بنابراین برای نصب تازه **اسکریپت‌های قدیمی** زیر را جداگانه اجرا نکنید؛ آن‌ها پیش از یکپارچه‌شدن شِما با Migration تولید شده‌اند و نام‌گذاری جدول‌هایشان با مدل فعلی متفاوت است:
@@ -71,7 +96,7 @@ ActiveDirectory__UserPrincipalSuffix
 نمونه T-SQL برای پشتیبان‌گیری (مسیر باید روی سرور SQL قابل دسترس و مجاز باشد):
 ```sql
 BACKUP DATABASE [SabaWorkPortal]
-TO DISK = N'D:\\SqlBackups\\SabaWorkPortal_full.bak'
+TO DISK = N'D:\SqlBackups\SabaWorkPortal_full.bak'
 WITH INIT, CHECKSUM, COMPRESSION, STATS = 10;
 RESTORE VERIFYONLY
 FROM DISK = N'D:\\SqlBackups\\SabaWorkPortal_full.bak'
