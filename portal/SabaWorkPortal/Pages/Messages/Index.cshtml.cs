@@ -114,6 +114,7 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
             }
             await db.SaveChangesAsync();
         }
+        db.ActivityLogs.Add(new PortalActivityLog { UserId = senderId, ActionKey = "message.sent", Description = "پیام خصوصی ارسال شد.", EntityType = "DirectMessage", EntityId = msg.Id.ToString(), OccurredAt = DateTime.UtcNow });
         db.Notifications.Add(new PortalNotification {
             UserId = contactId, Title = "پیام جدید", Message = "یک پیام جدید برای شما ارسال شده است.",
             Link = "/Messages?contact=" + Uri.EscapeDataString(senderId), CreatedAt = DateTime.UtcNow
