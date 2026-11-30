@@ -1,4 +1,10 @@
 @page
+@model SabaWorkPortal.Pages.Requests.NewModel
 <section class="page-head"><h1>ثبت درخواست خدمات فناوری اطلاعات</h1><p>فرم درخواست به‌صورت فارسی طراحی شده است.</p></section>
-<div class="form-panel"><form><label>نوع خدمت<select><option>کامپیوتر و لپ‌تاپ</option><option>شبکه و اینترنت</option><option>نرم‌افزار و نصب</option><option>حساب کاربری و ایمیل</option><option>پرینتر</option><option>تجهیزات و سخت‌افزار</option><option>سایر</option></select></label><label>عنوان درخواست<input placeholder="خلاصه مشکل یا درخواست"/></label><label>شرح کامل<textarea rows="6" placeholder="مشکل را توضیح دهید؛ اگر پیام خطا دارید، آن را بنویسید."></textarea></label><div class="two"><label>اولویت<select><option>عادی</option><option>کم</option><option>زیاد</option><option>فوری</option></select></label><label>محل / واحد<input placeholder="واحد یا محل استقرار"/></label></div><label>شماره یا نام دستگاه<input placeholder="در صورت مرتبط بودن"/></label><button class="btn primary" type="button">ثبت درخواست (در نسخه آزمایشی)</button></form></div>
-<div class="note-warning">فرم ظاهری آماده شده؛ ثبت واقعی هنوز به ورود کاربر و پایگاه داده متصل نشده است.</div>
+<div class="form-panel"><form method="post">
+<label>نوع خدمت<select asp-for="Category" required><option value="">انتخاب کنید</option><option>کامپیوتر و لپ‌تاپ</option><option>شبکه و اینترنت</option><option>نرم‌افزار و نصب</option><option>حساب کاربری و ایمیل</option><option>پرینتر</option><option>تجهیزات و سخت‌افزار</option><option>سایر</option></select></label>
+<label>عنوان درخواست<input asp-for="Subject" maxlength="160" placeholder="خلاصه مشکل یا درخواست" required/></label>
+<label>شرح کامل<textarea asp-for="Description" rows="6" maxlength="4000" placeholder="مشکل را توضیح دهید؛ اگر پیام خطا دارید، آن را بنویسید." required></textarea></label>
+<div class="two"><label>اولویت<select asp-for="Priority"><option value="معمولی">عادی</option><option value="کم">کم</option><option value="زیاد">زیاد</option><option value="فوری">فوری</option></select></label><label>محل / واحد<input asp-for="Department" maxlength="120" placeholder="واحد یا محل استقرار"/></label></div>
+<label>شماره یا نام دستگاه<input asp-for="DeviceOrAsset" maxlength="160" placeholder="در صورت مرتبط بودن"/></label>
+<div asp-validation-summary="All"></div><button class="btn primary" type="submit">ثبت درخواست</button></form></div>
