@@ -18,6 +18,7 @@
         }
     </aside>
     <section class="messages-thread">
+    @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error">@Model.Error</div> }
         @if (string.IsNullOrWhiteSpace(Model.SelectedContactId))
         {
             <div class="messages-empty"><strong>گفتگو را شروع کنید</strong><p>از فهرست همکاران، یک نفر را انتخاب کنید.</p></div>
