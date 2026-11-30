@@ -109,7 +109,15 @@ public class IndexModel(PortalDbContext db) : PageModel
         var assignmentDescription = $"مسئول درخواست {ticket.TicketCode} از «{previousTechnicianName}» به «{techName}» تغییر کرد.";
         db.ActivityLogs.Add(new PortalActivityLog { UserId = userId, ActionKey = "ticket.assigned", Description = assignmentDescription, EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = assignedAt });
         if (ticket.RequesterId != userId)
-            db.ActivityLogs.Add(new PortalActivityLog { UserId = ticket.RequesterId, ActionKey = "request.assigned", Description = $"درخواست شما به کارشناس «{techName}» ارجاع شد.", EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = assignedAt });
+            db.ActivityLogs.Add(new PortalActivityLog
+            {
+                UserId = ticket.RequesterId,
+                ActionKey = string.IsNullOrWhiteSpace(previousTechnicianId) ? "request.assigned" : "request.reassigned",
+                Description = assignmentDescription,
+                EntityType = "ServiceRequest",
+                EntityId = ticket.TicketCode,
+                OccurredAt = assignedAt
+            });
         if (ticket.RequesterId != technicianId)
             db.Notifications.Add(new PortalNotification { UserId = ticket.RequesterId, Title = "کارشناس درخواست شما مشخص شد", Message = $"درخواست {ticket.TicketCode} به کارشناس «{techName}» ارجاع شد.", Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}", CreatedAt = assignedAt });
         await db.SaveChangesAsync();
