@@ -1,21 +1,27 @@
-name: Portal build validation
+name: Portal build and tenant security tests
 on:
   push:
     branches: [upgrade-v2-persian-multisource]
     paths:
       - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - '.github/workflows/portal-build.yml'
   pull_request:
     paths:
       - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - '.github/workflows/portal-build.yml'
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Restore
-        run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
-      - name: Build
+      - name: Restore portal and tests
+        run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+      - name: Build portal
         run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
+      - name: Run tenant isolation regression tests
+        run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
