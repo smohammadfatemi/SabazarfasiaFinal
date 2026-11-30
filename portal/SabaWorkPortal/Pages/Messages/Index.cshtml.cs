@@ -137,8 +137,8 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         var root = Path.GetFullPath(Path.Combine(env.ContentRootPath, "App_Data", "MessageFiles"));
         var path = Path.GetFullPath(Path.Combine(root, storedBase));
         if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !System.IO.File.Exists(path)) return NotFound();
-        Response.Headers.Cache-Control = "private, no-store";
-        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers["Cache-Control"] = "private, no-store";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
         return PhysicalFile(path, attachment.ContentType, Path.GetFileName(attachment.OriginalName));
     }
 
