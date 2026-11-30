@@ -1,0 +1,43 @@
+@page
+@model SabaWorkPortal.Pages.Requests.DetailsModel
+@if (Model.Ticket is null)
+{
+    <section class="page-head"><h1>درخواست پیدا نشد</h1><a href="/Requests">بازگشت به درخواست‌ها</a></section>
+}
+else
+{
+    <section class="page-head">
+        <p class="eyebrow">پیگیری درخواست خدمات فناوری اطلاعات</p>
+        <h1>@Model.Ticket.Subject</h1>
+        <p>@Model.Ticket.TicketCode</p>
+        <a class="btn" href="/Requests">بازگشت به فهرست</a>
+    </section>
+    <section class="form-panel">
+        <h2>جزئیات درخواست</h2>
+        <dl>
+            <dt>نوع درخواست</dt><dd>@Model.Ticket.Category</dd>
+            <dt>اولویت</dt><dd>@Model.Ticket.Priority</dd>
+            <dt>وضعیت فعلی</dt><dd>@Model.Ticket.Status.ToString().Replace('_',' ')</dd>
+            <dt>واحد</dt><dd>@Model.Ticket.Department</dd>
+            <dt>دستگاه / دارایی</dt><dd>@(string.IsNullOrWhiteSpace(Model.Ticket.DeviceOrAsset) ? "ثبت نشده" : Model.Ticket.DeviceOrAsset)</dd>
+            <dt>کارشناس مسئول</dt><dd>@(Model.TechnicianName ?? "هنوز تخصیص نیافته")</dd>
+            <dt>تاریخ ثبت</dt><dd>@Model.Ticket.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</dd>
+            @if (Model.Ticket.ClosedAt.HasValue) { <dt>تاریخ پایان</dt><dd>@Model.Ticket.ClosedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</dd> }
+        </dl>
+        <h3>شرح درخواست</h3>
+        <p>@Model.Ticket.Description</p>
+    </section>
+    <section class="form-panel">
+        <h2>تاریخچه پیگیری</h2>
+        @if (Model.History.Count == 0) { <p class="empty-state">هنوز تغییر وضعیت یا یادداشت قابل نمایش ثبت نشده است.</p> }
+        else
+        {
+            <ul>
+            @foreach (var item in Model.History)
+            {
+                <li><strong>@item.At.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</strong><p>@item.Description</p></li>
+            }
+            </ul>
+        }
+    </section>
+}
