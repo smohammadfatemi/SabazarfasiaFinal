@@ -2,8 +2,8 @@
 @model SabaWorkPortal.Pages.Activity.IndexModel
 <section class="page-head">
  <p class="eyebrow">امنیت و شفافیت حساب</p>
- <h1>تاریخچه فعالیت‌های من</h1>
- <p>فعالیت‌های ثبت‌شده حساب خود را جست‌وجو و دسته‌بندی کنید.</p>
+ <h1>@Model.PageTitle</h1>
+ <p>@Model.PageDescription</p>
 </section>
 <section class="activity-summary" aria-label="خلاصه فعالیت‌ها">
  <div class="activity-summary-item"><strong>@Model.TotalMatching</strong><span>نتیجه مطابق فیلتر</span></div>
@@ -28,6 +28,7 @@
    <span class="activity-icon">◷</span>
    <div class="activity-detail">
     <strong>@item.Description</strong>
+    <small>ثبت‌کننده: @item.ActorName</small>
     @if (!string.IsNullOrWhiteSpace(item.EntityId)) { <small>شناسه: @item.EntityId</small> }
     <time>@item.OccurredAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</time>
    </div>
