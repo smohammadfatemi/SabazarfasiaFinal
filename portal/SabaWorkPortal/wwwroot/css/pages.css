@@ -88,3 +88,9 @@
 .activity-filter-form button,.activity-filter-form a{white-space:nowrap}
 .activity-more{margin:12px 0;color:var(--muted);font-size:13px}
 @media(max-width:650px){.activity-summary{grid-template-columns:1fr;margin-inline:5vw}.activity-filter-form{margin-inline:5vw}.activity-filter-form label{min-width:100%}}
+
+
+.ticket-assign-form{display:grid;gap:9px;border-top:1px dashed var(--line);padding-top:12px}
+.ticket-assign-form label{display:grid;gap:6px;font-size:13px}
+.ticket-assign-form select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;width:100%}
+.ticket-assign-form button{justify-self:start}
