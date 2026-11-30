@@ -95,31 +95,47 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
                 return RedirectToPage(new { contact = contactId, error = "badfile" });
             }
         }
-        db.DirectMessages.Add(msg);
-        await db.SaveChangesAsync();
-        if (files.Count > 0)
+        var root = Path.Combine(env.ContentRootPath, "App_Data", "MessageFiles");
+        var createdFiles = new List<string>();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        try
         {
-            var root = Path.Combine(env.ContentRootPath, "App_Data", "MessageFiles");
-            Directory.CreateDirectory(root);
-            foreach (var file in files)
-            {
-                var stored = Guid.NewGuid().ToString("N") + Path.GetExtension(file.FileName).ToLowerInvariant();
-                var full = Path.Combine(root, stored);
-                await using (var stream = System.IO.File.Create(full))
-                    await file.CopyToAsync(stream);
-                db.MessageAttachments.Add(new PortalMessageAttachment {
-                    MessageId = msg.Id, StoredName = stored, OriginalName = Path.GetFileName(file.FileName),
-                    ContentType = SafeContentType(Path.GetExtension(file.FileName)), SizeBytes = file.Length
-                });
-            }
+            db.DirectMessages.Add(msg);
             await db.SaveChangesAsync();
+            if (files.Count > 0)
+            {
+                Directory.CreateDirectory(root);
+                foreach (var file in files)
+                {
+                    var stored = Guid.NewGuid().ToString("N") + Path.GetExtension(file.FileName).ToLowerInvariant();
+                    var full = Path.Combine(root, stored);
+                    await using (var stream = System.IO.File.Create(full))
+                        await file.CopyToAsync(stream);
+                    createdFiles.Add(full);
+                    db.MessageAttachments.Add(new PortalMessageAttachment {
+                        MessageId = msg.Id, StoredName = stored, OriginalName = Path.GetFileName(file.FileName),
+                        ContentType = SafeContentType(Path.GetExtension(file.FileName)), SizeBytes = file.Length
+                    });
+                }
+            }
+            db.ActivityLogs.Add(new PortalActivityLog { UserId = senderId, ActionKey = "message.sent", Description = "پیام خصوصی ارسال شد.", EntityType = "DirectMessage", EntityId = msg.Id.ToString(), OccurredAt = DateTime.UtcNow });
+            db.Notifications.Add(new PortalNotification {
+                UserId = contactId, Title = "پیام جدید", Message = "یک پیام جدید برای شما ارسال شده است.",
+                Link = "/Messages?contact=" + Uri.EscapeDataString(senderId), CreatedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
-        db.ActivityLogs.Add(new PortalActivityLog { UserId = senderId, ActionKey = "message.sent", Description = "پیام خصوصی ارسال شد.", EntityType = "DirectMessage", EntityId = msg.Id.ToString(), OccurredAt = DateTime.UtcNow });
-        db.Notifications.Add(new PortalNotification {
-            UserId = contactId, Title = "پیام جدید", Message = "یک پیام جدید برای شما ارسال شده است.",
-            Link = "/Messages?contact=" + Uri.EscapeDataString(senderId), CreatedAt = DateTime.UtcNow
-        });
-        await db.SaveChangesAsync();
+        catch
+        {
+            await transaction.RollbackAsync();
+            foreach (var createdFile in createdFiles)
+            {
+                try { if (System.IO.File.Exists(createdFile)) System.IO.File.Delete(createdFile); }
+                catch { /* Cleanup is best-effort; never mask the original failure. */ }
+            }
+            throw;
+        }
         return RedirectToPage(new { contact = contactId });
     }
 
