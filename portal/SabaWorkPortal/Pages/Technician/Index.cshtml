@@ -48,6 +48,10 @@
      @foreach (var status in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>())
      { <option value="@status" selected="@(status == t.Status)">@status.ToString().Replace('_',' ')</option> }
     </select></label>
+    <label>اولویت جدید<select name="priority">
+     @foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>())
+     { <option value="@priority" selected="@(priority == t.Priority)">@priority</option> }
+    </select></label>
     <label>یادداشت برای کاربر (اختیاری)<input name="note" maxlength="300" placeholder="پیام کوتاه درباره پیگیری"/></label>
     <button type="submit" class="btn primary">ثبت تغییر وضعیت</button>
    </form>
