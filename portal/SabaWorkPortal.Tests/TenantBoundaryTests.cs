@@ -312,6 +312,36 @@ public sealed class TenantBoundaryTests
     }
 
     [Fact]
+    public async Task OtherTenantOwnedEntities_AddedRowsAreStampedWithSelectedCompany()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), 6);
+        var notification = new PortalNotification
+        {
+            CompanyId = 999, UserId = "member-6", Title = "Tenant stamp",
+            Message = "Notification boundary test"
+        };
+        var message = new PortalDirectMessage
+        {
+            CompanyId = 999, SenderId = "sender-6", RecipientId = "recipient-6",
+            Body = "Direct message boundary test"
+        };
+        var activity = new PortalActivityLog
+        {
+            CompanyId = 999, UserId = "member-6", ActionKey = "tenant.test",
+            Description = "Activity boundary test"
+        };
+
+        db.Notifications.Add(notification);
+        db.DirectMessages.Add(message);
+        db.ActivityLogs.Add(activity);
+        await db.SaveChangesAsync();
+
+        Assert.Equal(6, notification.CompanyId);
+        Assert.Equal(6, message.CompanyId);
+        Assert.Equal(6, activity.CompanyId);
+    }
+
+    [Fact]
     public void ProjectMembers_DeleteOfAnotherCompanyIsRejected()
     {
         using var db = CreateContext(Guid.NewGuid().ToString("N"), 8);
