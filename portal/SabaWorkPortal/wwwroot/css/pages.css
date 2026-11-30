@@ -56,3 +56,11 @@
 .message-upload{display:grid;gap:8px;color:var(--muted);font-size:13px}
 .messages-empty{margin:auto;padding:32px;text-align:center;color:var(--muted)}
 @media(max-width:780px){.messages-shell{grid-template-columns:1fr}.messages-contacts{max-height:270px;overflow-y:auto}.messages-thread{min-height:440px}.message-bubble{max-width:92%}}
+
+.activity-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px 18px;margin:18px 0}
+.activity-item{display:flex;gap:14px;padding:16px 6px;border-bottom:1px solid var(--line)}
+.activity-item:last-child{border-bottom:0}
+.activity-icon{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;background:#fff1df;border-radius:50%;color:#b86b16;font-size:20px}
+.activity-detail{display:flex;flex-direction:column;gap:6px}
+.activity-detail strong{font-size:14px;font-weight:600}
+.activity-detail small,.activity-detail time{font-size:12px;color:var(--muted)}
