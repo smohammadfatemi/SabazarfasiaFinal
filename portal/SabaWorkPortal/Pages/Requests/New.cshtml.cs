@@ -50,6 +50,7 @@ public class NewModel(PortalDbContext db) : PageModel
             Status = TicketStatus.ثبت_شده
         };
         db.ServiceRequests.Add(ticket);
+        db.ActivityLogs.Add(new PortalActivityLog { UserId = requesterId, ActionKey = "request.created", Description = $"درخواست IT با کد {ticket.TicketCode} ثبت شد.", EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = DateTime.UtcNow });
         db.Notifications.Add(new PortalNotification
         {
             UserId = requesterId,
