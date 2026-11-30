@@ -21,3 +21,13 @@
 
 .profile-panel .photo-remove-option{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:normal}
 .profile-panel .photo-remove-option input{width:auto;margin:0;accent-color:var(--orange)}
+
+.notification-panel{display:grid;gap:12px}
+.notification-item{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.notification-item.is-unread{border-right:4px solid var(--orange);background:#fffaf4}
+.notification-item.is-read{opacity:.78}
+.notification-body h3{margin:0 0 8px;font-size:16px}
+.notification-body p{margin:0 0 8px;color:var(--muted)}
+.notification-body small{display:block;color:var(--muted);font-size:12px}
+.notification-body a{display:inline-block;margin-top:10px;color:var(--orange);font-weight:700}
+@media(max-width:620px){.notification-item{flex-direction:column}}
