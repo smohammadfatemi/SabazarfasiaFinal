@@ -74,7 +74,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         db.Notifications.Add(new PortalNotification { UserId = technicianId, Title = "درخواست به شما ارجاع شد", Message = $"درخواست {ticket.TicketCode} به شما ارجاع شده است: {ticket.Subject}", Link = "/Technician/Index", CreatedAt = DateTime.UtcNow });
         db.ActivityLogs.Add(new PortalActivityLog { UserId = userId, ActionKey = "ticket.assigned", Description = $"درخواست {ticket.TicketCode} به {techName} ارجاع شد.", EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = DateTime.UtcNow });
         if (ticket.RequesterId != technicianId)
-            db.Notifications.Add(new PortalNotification { UserId = ticket.RequesterId, Title = "کارشناس درخواست شما مشخص شد", Message = $"درخواست {ticket.TicketCode} به کارشناس ارجاع شد.", Link = "/Requests", CreatedAt = DateTime.UtcNow });
+            db.Notifications.Add(new PortalNotification { UserId = ticket.RequesterId, Title = "کارشناس درخواست شما مشخص شد", Message = $"درخواست {ticket.TicketCode} به کارشناس ارجاع شد.", Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}", CreatedAt = DateTime.UtcNow });
         await db.SaveChangesAsync();
         return RedirectToPage();
     }
