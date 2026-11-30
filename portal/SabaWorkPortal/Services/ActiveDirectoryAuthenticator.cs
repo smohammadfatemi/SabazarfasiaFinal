@@ -29,7 +29,7 @@ public sealed class ActiveDirectoryAuthenticator(IOptions<ActiveDirectoryOptions
 
     public Task<ActiveDirectoryProfile?> AuthenticateAsync(string username, string password, CancellationToken cancellationToken = default)
     {
-        if (!Enabled || string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        if (!Enabled || !settings.UseSsl || string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
             return Task.FromResult<ActiveDirectoryProfile?>(null);
         return Task.Run(() => Authenticate(username.Trim(), password, cancellationToken), cancellationToken);
     }
