@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.RazorPages;\nusing Microsoft.AspNetCore.RateLimiting;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Account;
 
-public class LoginModel(SignInManager<PortalUser> signIn, UserManager<PortalUser> users, IActiveDirectoryAuthenticator ad) : PageModel
+[EnableRateLimiting("AccountLogin")]\npublic class LoginModel(SignInManager<PortalUser> signIn, UserManager<PortalUser> users, IActiveDirectoryAuthenticator ad) : PageModel
 {
     [BindProperty] public string Username { get; set; } = "";
     [BindProperty] public string Password { get; set; } = "";
