@@ -112,7 +112,7 @@ if ([string]::IsNullOrWhiteSpace($connectionString)) {
     $connectionString = [Environment]::GetEnvironmentVariable('ConnectionStrings__Portal', 'Process')
 }
 if ([string]::IsNullOrWhiteSpace($connectionString)) {
-    Write-Check 'SQL connection configuration' 'FAIL' 'ConnectionStrings__Portal is not set in Machine or Process environment variables. Credentials are never printed.'
+    Write-Check 'SQL connection configuration' 'WARN' 'ConnectionStrings__Portal was not found in Machine or Process environment variables. It may be supplied through IIS web.config or a secret store; verify the effective application configuration manually.'
 }
 elseif ($connectionString -match '(?i)TrustServerCertificate\s*=\s*true') {
     Write-Check 'SQL TLS configuration' 'FAIL' 'TrustServerCertificate=True is present. Configure a trusted SQL Server certificate for production.'
