@@ -29,6 +29,12 @@ public class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public string ProjectSummary { get; set; } = "";
     [BindProperty] public DateTime ProjectStart { get; set; } = DateTime.Today;
     [BindProperty] public DateTime? ProjectEnd { get; set; }
+    [BindProperty] public int EditProjectId { get; set; }
+    [BindProperty] public string EditProjectName { get; set; } = "";
+    [BindProperty] public string EditProjectSummary { get; set; } = "";
+    [BindProperty] public string EditProjectOwnerId { get; set; } = "";
+    [BindProperty] public DateTime EditProjectStart { get; set; }
+    [BindProperty] public DateTime? EditProjectEnd { get; set; }
     [BindProperty] public int ProjectId { get; set; }
     [BindProperty] public string TaskTitle { get; set; } = "";
     [BindProperty] public string TaskDescription { get; set; } = "";
@@ -151,6 +157,47 @@ public class IndexModel(PortalDbContext db) : PageModel
         await db.SaveChangesAsync();
         RecordProjectActivity(userId, "project.created", $"پروژه «{ProjectName.Trim()}» ایجاد شد.", "WorkProject", newProject.Id.ToString());
         await db.SaveChangesAsync();
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostEditProjectAsync()
+    {
+        var role = await ActiveRoleAsync();
+        if (!(User.IsInRole("SuperAdmin") || role == "CompanyAdmin")) return Forbid();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId) || db.CurrentCompanyId is null || !await IsActiveCompanyMemberAsync(userId)) return Forbid();
+        if (string.IsNullOrWhiteSpace(EditProjectName) || EditProjectName.Trim().Length > 120
+            || EditProjectSummary?.Length > 1000 || string.IsNullOrWhiteSpace(EditProjectOwnerId)
+            || (EditProjectEnd.HasValue && EditProjectEnd.Value.Date < EditProjectStart.Date))
+            return BadRequest("اطلاعات ویرایش پروژه معتبر نیست.");
+        if (!await IsActiveCompanyMemberAsync(EditProjectOwnerId))
+            return BadRequest("مسئول انتخاب‌شده عضو فعال این شرکت نیست.");
+
+        var project = await db.Projects.FirstOrDefaultAsync(p => p.Id == EditProjectId);
+        if (project is null) return NotFound();
+        var oldName = project.Name;
+        var oldOwnerId = project.OwnerId;
+        var changes = new List<string>();
+        if (oldName != EditProjectName.Trim()) changes.Add("عنوان پروژه تغییر کرد");
+        if (project.Summary != (EditProjectSummary ?? "").Trim()) changes.Add("شرح پروژه به‌روزرسانی شد");
+        if (oldOwnerId != EditProjectOwnerId) changes.Add("مسئول پروژه تغییر کرد");
+        if (project.DateStart.Date != EditProjectStart.Date || project.DateEnd?.Date != EditProjectEnd?.Date) changes.Add("بازه زمانی پروژه تغییر کرد");
+
+        project.Name = EditProjectName.Trim();
+        project.Summary = (EditProjectSummary ?? "").Trim();
+        project.OwnerId = EditProjectOwnerId;
+        project.DateStart = EditProjectStart.Date;
+        project.DateEnd = EditProjectEnd?.Date;
+        if (changes.Count > 0)
+        {
+            RecordProjectActivity(userId, "project.updated", $"پروژه «{oldName}» ویرایش شد: {string.Join("، ", changes)}.", "WorkProject", project.Id.ToString());
+            if (oldOwnerId != project.OwnerId)
+            {
+                NotifyProjectMember(oldOwnerId, "مسئولیت پروژه واگذار شد", $"مسئولیت پروژه «{project.Name}» به عضو دیگری واگذار شد.");
+                NotifyProjectMember(project.OwnerId, "مسئولیت پروژه به شما واگذار شد", $"شما مسئول پروژه «{project.Name}» شده‌اید.");
+            }
+            await db.SaveChangesAsync();
+        }
         return RedirectToPage();
     }
 
