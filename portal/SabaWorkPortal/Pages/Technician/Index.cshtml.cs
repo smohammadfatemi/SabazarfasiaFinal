@@ -77,6 +77,15 @@ public class IndexModel(PortalDbContext db) : PageModel
             Description = $"وضعیت درخواست {ticket.TicketCode} از «{previous}» به «{status}» تغییر یافت.",
             EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = DateTime.UtcNow
         });
+        if (ticket.RequesterId != userId)
+        {
+            db.ActivityLogs.Add(new PortalActivityLog {
+                UserId = ticket.RequesterId,
+                ActionKey = "request.status.updated",
+                Description = $"وضعیت درخواست شما {ticket.TicketCode} از «{previous}» به «{status}» تغییر یافت.",
+                EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = DateTime.UtcNow
+            });
+        }
         await db.SaveChangesAsync();
         return RedirectToPage();
     }
