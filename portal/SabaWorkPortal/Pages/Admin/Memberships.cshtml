@@ -40,7 +40,7 @@
     {
         <div class="table-wrap">
             <table>
-                <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th></tr></thead>
+                <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>عملیات</th></tr></thead>
                 <tbody>
                 @foreach (var member in Model.Members)
                 {
@@ -48,7 +48,7 @@
                         <td>@member.DisplayName</td>
                         <td>@member.Email</td>
                         <td>@member.RoleTitle</td>
-                        <td>@(member.IsActive ? "فعال" : "غیرفعال")</td>
+                        <td>@(member.IsActive ? "فعال" : "غیرفعال")</td>\n                        <td>\n                            @if (member.IsActive)\n                            {\n                                <form method="post" asp-page-handler="Deactivate">\n                                    <input type="hidden" name="memberUserId" value="@member.UserId" />\n                                    <button class="btn" type="submit">غیرفعال‌سازی عضویت</button>\n                                </form>\n                            }\n                        </td>
                     </tr>
                 }
                 </tbody>
