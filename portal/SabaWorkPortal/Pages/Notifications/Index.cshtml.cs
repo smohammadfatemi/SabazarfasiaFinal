@@ -22,11 +22,11 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var query = db.Notifications.AsNoTracking().Where(n => n.UserId == userId);
         UnreadCount = await query.CountAsync(n => n.ReadAt == null);
         Items = await query.OrderByDescending(n => n.CreatedAt).Take(50)
-            .Select(n => new NotificationRow(n.Id, n.Title, n.Message, n.Link, n.CreatedAt, n.ReadAt != null))
+            .Select(n => new NotificationRow(n.Id, n.Title, n.Message, SafeInternalLink(n.Link), n.CreatedAt, n.ReadAt != null))
             .ToListAsync();
     }
 
-    public async Task<IActionResult> OnPostMarkReadAsync(int id)
+    private static string? SafeInternalLink(string? link)\n    {\n        if (string.IsNullOrWhiteSpace(link) || !link.StartsWith("/", StringComparison.Ordinal) || link.StartsWith("//", StringComparison.Ordinal) || link.Contains("\\\\") || link.Any(char.IsControl)) return null;\n        return Uri.TryCreate(link, UriKind.Relative, out _) ? link : null;\n    }\n\n    public async Task<IActionResult> OnPostMarkReadAsync(int id)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Challenge();
