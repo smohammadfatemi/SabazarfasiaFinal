@@ -301,7 +301,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (project is null) return NotFound();
         if (!isManager && project.OwnerId != userId) return Forbid();
 
-        var assignee = string.IsNullOrWhiteSpace(TaskAssigneeId) ? userId : TaskAssigneeId;
+        var assignee = string.IsNullOrWhiteSpace(TaskAssigneeId) ? project.OwnerId : TaskAssigneeId;
         if (!await IsActiveCompanyMemberAsync(assignee)) return BadRequest("مسئول انتخاب‌شده عضو فعال این شرکت نیست.");
         if (!await db.ProjectMembers.AnyAsync(m => m.ProjectId == project.Id && m.UserId == assignee))
             return BadRequest("برای واگذاری وظیفه، فرد باید ابتدا عضو تیم همین پروژه باشد.");
