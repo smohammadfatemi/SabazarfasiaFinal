@@ -3,20 +3,32 @@
 <section class="page-head">
     <p class="eyebrow">پایش عملکرد و زمان‌بندی</p>
     <h1>گزارش مدیریتی پروژه‌ها</h1>
-    <p>نمای کلی پروژه‌ها، وظایف تکمیل‌شده، موارد عقب‌افتاده و توزیع مسئولیت اعضای شرکت فعال.</p>
+    <p>نمای کلی پروژه‌ها، وضعیت وظایف، تأخیرها و توزیع مسئولیت اعضای تیم در شرکت فعال.</p>
     <a class="btn secondary" asp-page="/Projects/Index">بازگشت به مدیریت پروژه‌ها</a>
 </section>
 
 <section class="activity-summary" aria-label="شاخص‌های کلیدی پروژه">
     <div class="activity-summary-item"><strong>@Model.ProjectCount</strong><span>کل پروژه‌ها</span></div>
     <div class="activity-summary-item"><strong>@Model.ActiveProjectCount</strong><span>پروژه‌های باز</span></div>
+    <div class="activity-summary-item"><strong>@Model.OverdueProjectCount</strong><span>پروژه‌های دارای تأخیر</span></div>
     <div class="activity-summary-item"><strong>@Model.TaskCount</strong><span>کل وظایف</span></div>
     <div class="activity-summary-item"><strong>@Model.OverdueTaskCount</strong><span>وظایف عقب‌افتاده</span></div>
     <div class="activity-summary-item"><strong>@Model.OverallProgress٪</strong><span>پیشرفت کلی وظایف</span></div>
 </section>
 
+<section class="activity-summary" aria-label="وضعیت وظایف">
+    <div class="activity-summary-item"><strong>@Model.InProgressTaskCount</strong><span>در حال انجام</span></div>
+    <div class="activity-summary-item"><strong>@Model.WaitingTaskCount</strong><span>در انتظار / بازبینی</span></div>
+    <div class="activity-summary-item"><strong>@Model.CompletedTaskCount</strong><span>تکمیل‌شده</span></div>
+</section>
+
+@if (Model.ProjectLimitReached)
+{
+    <div class="empty-state">برای حفظ سرعت گزارش، در این نما ۲۵۰ پروژه نخست نمایش داده شده‌اند. برای گزارش کامل در مقیاس بزرگ، صفحه‌بندی لازم است.</div>
+}
+
 <section class="form-panel">
-    <h2>وضعیت پروژه‌ها</h2>
+    <h2>وضعیت و تأخیر پروژه‌ها</h2>
     @if (Model.Projects.Count == 0)
     {
         <div class="empty-state">هنوز پروژه‌ای برای این شرکت ثبت نشده است.</div>
@@ -25,7 +37,7 @@
     {
         <div class="table-responsive">
             <table>
-                <thead><tr><th>پروژه</th><th>مسئول</th><th>وضعیت</th><th>پیشرفت ثبت‌شده</th><th>وظایف</th><th>تکمیل‌شده</th><th>عقب‌افتاده</th><th>پایان برنامه‌ریزی‌شده</th></tr></thead>
+                <thead><tr><th>پروژه</th><th>مسئول</th><th>وضعیت</th><th>پیشرفت</th><th>کل وظایف</th><th>در حال انجام</th><th>در انتظار</th><th>تکمیل‌شده</th><th>وظایف عقب‌افتاده</th><th>پایان برنامه‌ریزی‌شده</th><th>وضعیت زمان‌بندی</th></tr></thead>
                 <tbody>
                 @foreach (var item in Model.Projects)
                 {
@@ -35,9 +47,12 @@
                         <td>@item.Status</td>
                         <td>@item.Progress٪</td>
                         <td>@item.TaskCount</td>
+                        <td>@item.InProgressCount</td>
+                        <td>@item.WaitingCount</td>
                         <td>@item.CompletedCount</td>
                         <td>@item.OverdueCount</td>
                         <td>@(item.DueAt?.ToString("yyyy/MM/dd") ?? "تعیین نشده")</td>
+                        <td>@(item.IsProjectOverdue ? "دارای تأخیر" : "طبق برنامه / بدون موعد")</td>
                     </tr>
                 }
                 </tbody>
@@ -47,20 +62,28 @@
 </section>
 
 <section class="form-panel">
-    <h2>بار کاری اعضا</h2>
+    <h2>عملکرد و بار کاری اعضای تیم</h2>
     @if (Model.MemberLoads.Count == 0)
     {
-        <div class="empty-state">هنوز وظیفه‌ای به اعضا تخصیص داده نشده است.</div>
+        <div class="empty-state">هنوز عضوی در تیم پروژه‌ها ثبت نشده است.</div>
     }
     else
     {
         <div class="table-responsive">
             <table>
-                <thead><tr><th>عضو</th><th>وظایف تخصیص‌یافته</th><th>عقب‌افتاده</th><th>تکمیل‌شده</th></tr></thead>
+                <thead><tr><th>عضو</th><th>تعداد پروژه‌های تیمی</th><th>کل وظایف</th><th>در حال انجام</th><th>در انتظار</th><th>عقب‌افتاده</th><th>تکمیل‌شده</th></tr></thead>
                 <tbody>
                 @foreach (var member in Model.MemberLoads)
                 {
-                    <tr><td><strong>@member.Name</strong></td><td>@member.Assigned</td><td>@member.Overdue</td><td>@member.Completed</td></tr>
+                    <tr>
+                        <td><strong>@member.Name</strong></td>
+                        <td>@member.TeamProjects</td>
+                        <td>@member.Assigned</td>
+                        <td>@member.InProgress</td>
+                        <td>@member.Waiting</td>
+                        <td>@member.Overdue</td>
+                        <td>@member.Completed</td>
+                    </tr>
                 }
                 </tbody>
             </table>
