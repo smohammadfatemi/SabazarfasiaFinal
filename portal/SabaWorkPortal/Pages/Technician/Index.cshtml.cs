@@ -18,6 +18,7 @@ public class IndexModel(PortalDbContext db) : PageModel
     [BindProperty(SupportsGet = true)] public TicketStatus? StatusFilter { get; set; }
     [BindProperty(SupportsGet = true)] public TicketPriority? PriorityFilter { get; set; }
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
+    [BindProperty(SupportsGet = true)] public bool AssignedToMe { get; set; }
 
     private async Task<bool> CanOperateAsync()
     {
@@ -45,6 +46,8 @@ public class IndexModel(PortalDbContext db) : PageModel
                     select new TicketRow(t.Id, t.TicketCode, t.Subject, t.RequesterId,
                         u.DisplayName, t.Department, t.Priority, t.Status, t.AssignedTechnicianId, t.CreatedAt);
         if (StatusFilter.HasValue) query = query.Where(x => x.Status == StatusFilter.Value);
+        if (AssignedToMe && !string.IsNullOrWhiteSpace(User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            query = query.Where(x => x.AssignedTechnicianId == User.FindFirstValue(ClaimTypes.NameIdentifier));
         if (PriorityFilter.HasValue) query = query.Where(x => x.Priority == PriorityFilter.Value);
         if (!string.IsNullOrWhiteSpace(Search))
         {
