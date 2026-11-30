@@ -18,6 +18,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<UserCompanyMembership> CompanyMemberships => Set<UserCompanyMembership>();
     public DbSet<CompanyModuleSetting> CompanyModuleSettings => Set<CompanyModuleSetting>();
     public DbSet<PortalNotification> Notifications => Set<PortalNotification>();
+    public DbSet<PortalDirectMessage> DirectMessages => Set<PortalDirectMessage>();
+    public DbSet<PortalMessageAttachment> MessageAttachments => Set<PortalMessageAttachment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -39,6 +41,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ProjectTask>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyModuleSetting>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalNotification>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalDirectMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalMessageAttachment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalDirectMessage>().HasIndex(x => new { x.CompanyId, x.SenderId, x.RecipientId, x.SentAt });
+        builder.Entity<PortalMessageAttachment>().HasOne(x => x.Message).WithMany(x => x.Attachments)
+            .HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
     }
 
     // Assign tenant ownership on inserts and prevent changing or deleting records outside the active tenant.
@@ -59,7 +66,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not CompanyModuleSetting and not PortalNotification)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
