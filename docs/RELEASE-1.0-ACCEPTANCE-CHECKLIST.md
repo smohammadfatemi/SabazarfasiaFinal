@@ -114,8 +114,10 @@
 - فایل‌های Migration، Designer و `PortalDbContextModelSnapshot.cs` در `portal/SabaWorkPortal/Data/Migrations/` قرار دارند.
 - اسکریپت idempotent SQL Server در `portal/SabaWorkPortal/Database/InitialPortal.sql` تولید شده است.
 - اجرای CI تولید Migration: `46384525822` — `completed / success`؛ Restore، تولید Migration، تولید SQL، Build، تست‌های tenant isolation و Commit همگی موفق بوده‌اند.
-- آخرین تست tenant isolation پیش از Migration: `46384395832` — `completed / success`.
-- تست‌های موجود جداسازی query، جلوگیری از write بدون شرکت، stamp کردن CompanyId، جلوگیری از update/delete بین‌شرکتی و پوشش موجودیت‌های tenant-scoped را بررسی می‌کنند.
+- آخرین اجرای خط لوله ساخت و آزمون: `46386566463` — `completed / success` روی Commit `e3728470ec51292dd0d2e75fdb77b7cf0ebebd5f`.
+- در این اجرا Restore و Release Build موفق شدند؛ Build با صفر Warning و صفر Error پایان یافت.
+- هر ۱۲ آزمون tenant isolation موفق شدند؛ شامل query filter، جلوگیری از write بدون شرکت، stamp کردن CompanyId برای موجودیت‌های tenant-scoped، جلوگیری از update/delete بین‌شرکتی و پوشش اعلان‌ها، پیام‌ها و ActivityLog.
+- اجرای پیشین روی Commit `b73a964c1bdd8c957a9e2c9142e20eff8a8cda5a` نیز با موفقیت کامل شده است: `46386198646`.
 - Migration اولیه شامل جدول‌های Identity، شرکت‌ها و عضویت‌ها، درخواست‌ها، پروژه‌ها، وظایف، اعضای پروژه، پیام‌ها، پیوست‌ها، اعلان‌ها و ActivityLogs و ستون عکس پروفایل است.
 - چهار اسکریپت SQL قدیمی `20261130_ProjectMembers.sql`، `20261130_ActivityHistory.sql`، `20261130_InternalMessaging.sql` و `20261130_ProfileNotifications.sql` با شِمای Migration فعلی هم‌نام نیستند و نباید در نصب تازه اجرا شوند. راهنمای فارسی به‌روزرسانی شده است.
 - اسکریپت `InitialPortal.sql` فقط برای دیتابیس خالی طراحی شده است؛ اجرای آن روی دیتابیس موجود بدون بررسی و طراحی مسیر ارتقا ممنوع است.
