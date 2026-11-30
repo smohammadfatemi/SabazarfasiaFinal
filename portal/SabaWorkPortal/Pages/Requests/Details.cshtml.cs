@@ -60,19 +60,18 @@ public class DetailsModel(PortalDbContext db) : PageModel
             OccurredAt = now
         });
 
-        // Notify the assigned technician, or the active IT team if not yet assigned.
-        var recipientIds = new List<string>();
-        if (!string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId))
-        {
-            recipientIds.Add(ticket.AssignedTechnicianId);
-        }
-        else
-        {
-            recipientIds = await db.CompanyMemberships.AsNoTracking()
-                .Where(m => m.CompanyId == ticket.CompanyId && m.IsActive
-                    && (m.Role == "Technician" || m.Role == "CompanyAdmin"))
-                .Select(m => m.UserId).Distinct().ToListAsync();
-        }
+        // Notify the assigned technician only while their IT membership in this
+        // exact company remains active; otherwise notify the active tenant IT team.
+        var activeItMembers = db.CompanyMemberships.AsNoTracking()
+            .Where(m => m.CompanyId == ticket.CompanyId && m.IsActive
+                && (m.Role == "Technician" || m.Role == "CompanyAdmin"));
+
+        var assignedMemberIsActive = !string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId)
+            && await activeItMembers.AnyAsync(m => m.UserId == ticket.AssignedTechnicianId);
+
+        var recipientIds = assignedMemberIsActive
+            ? new List<string> { ticket.AssignedTechnicianId! }
+            : await activeItMembers.Select(m => m.UserId).Distinct().ToListAsync();
         foreach (var recipientId in recipientIds.Where(id => id != userId))
         {
             db.Notifications.Add(new PortalNotification
