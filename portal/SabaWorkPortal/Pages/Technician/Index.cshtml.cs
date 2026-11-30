@@ -7,13 +7,15 @@ using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
 
 namespace SabaWorkPortal.Pages.Technician;
-
 [Authorize]
 public class IndexModel(PortalDbContext db) : PageModel
 {
     public sealed record TicketRow(int Id, string TicketCode, string Subject, string RequesterId, string RequesterName, string Department, TicketPriority Priority, TicketStatus Status, string? AssignedTechnicianId, DateTime CreatedAt);
     public IReadOnlyList<TicketRow> Tickets { get; private set; } = [];
     public string? Message { get; private set; }
+    [BindProperty(SupportsGet = true)] public TicketStatus? StatusFilter { get; set; }
+    [BindProperty(SupportsGet = true)] public TicketPriority? PriorityFilter { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Search { get; set; }
 
     private async Task<bool> CanOperateAsync()
     {
@@ -28,12 +30,21 @@ public class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnGetAsync()
     {
         if (!await CanOperateAsync()) return Forbid();
-        Tickets = await (from t in db.ServiceRequests.AsNoTracking()
-                        join u in db.Users.AsNoTracking() on t.RequesterId equals u.Id
-                        orderby t.Status == TicketStatus.بسته ? 1 : 0, t.CreatedAt
-                        select new TicketRow(t.Id, t.TicketCode, t.Subject, t.RequesterId,
-                            u.DisplayName, t.Department, t.Priority, t.Status, t.AssignedTechnicianId, t.CreatedAt))
-                        .Take(200).ToListAsync();
+        if (StatusFilter.HasValue && !Enum.IsDefined(StatusFilter.Value)) StatusFilter = null;
+        if (PriorityFilter.HasValue && !Enum.IsDefined(PriorityFilter.Value)) PriorityFilter = null;
+        var query = from t in db.ServiceRequests.AsNoTracking()
+                    join u in db.Users.AsNoTracking() on t.RequesterId equals u.Id
+                    select new TicketRow(t.Id, t.TicketCode, t.Subject, t.RequesterId,
+                        u.DisplayName, t.Department, t.Priority, t.Status, t.AssignedTechnicianId, t.CreatedAt);
+        if (StatusFilter.HasValue) query = query.Where(x => x.Status == StatusFilter.Value);
+        if (PriorityFilter.HasValue) query = query.Where(x => x.Priority == PriorityFilter.Value);
+        if (!string.IsNullOrWhiteSpace(Search))
+        {
+            var term = Search.Trim();
+            query = query.Where(x => x.TicketCode.Contains(term) || x.Subject.Contains(term) || x.RequesterName.Contains(term) || x.Department.Contains(term));
+        }
+        Tickets = await query.OrderBy(x => x.Status == TicketStatus.بسته ? 1 : 0)
+            .ThenBy(x => x.CreatedAt).Take(200).ToListAsync();
         return Page();
     }
 
