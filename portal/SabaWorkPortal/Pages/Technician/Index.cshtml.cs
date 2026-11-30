@@ -12,6 +12,8 @@ public class IndexModel(PortalDbContext db) : PageModel
 {
     public sealed record TicketRow(int Id, string TicketCode, string Subject, string RequesterId, string RequesterName, string Department, TicketPriority Priority, TicketStatus Status, string? AssignedTechnicianId, DateTime CreatedAt);
     public IReadOnlyList<TicketRow> Tickets { get; private set; } = [];
+    public IReadOnlyList<AssigneeRow> Technicians { get; private set; } = [];
+    public sealed record AssigneeRow(string Id, string Name);
     public string? Message { get; private set; }
     [BindProperty(SupportsGet = true)] public TicketStatus? StatusFilter { get; set; }
     [BindProperty(SupportsGet = true)] public TicketPriority? PriorityFilter { get; set; }
@@ -30,6 +32,12 @@ public class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnGetAsync()
     {
         if (!await CanOperateAsync()) return Forbid();
+        var companyId = db.CurrentCompanyId;
+        if (companyId is not null)
+        {
+            var ids = await db.CompanyMemberships.AsNoTracking().Where(m => m.CompanyId == companyId && m.IsActive && (m.Role == "Technician" || m.Role == "CompanyAdmin")).Select(m => m.UserId).Distinct().ToListAsync();
+            Technicians = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new AssigneeRow(u.Id, u.DisplayName)).OrderBy(u => u.Name).ToListAsync();
+        }
         if (StatusFilter.HasValue && !Enum.IsDefined(StatusFilter.Value)) StatusFilter = null;
         if (PriorityFilter.HasValue && !Enum.IsDefined(PriorityFilter.Value)) PriorityFilter = null;
         var query = from t in db.ServiceRequests.AsNoTracking()
@@ -46,6 +54,29 @@ public class IndexModel(PortalDbContext db) : PageModel
         Tickets = await query.OrderBy(x => x.Status == TicketStatus.بسته ? 1 : 0)
             .ThenBy(x => x.CreatedAt).Take(200).ToListAsync();
         return Page();
+    }
+
+
+    public async Task<IActionResult> OnPostAssignAsync(int id, string? technicianId)
+    {
+        if (!await CanOperateAsync()) return Forbid();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var companyId = db.CurrentCompanyId;
+        if (companyId is null || string.IsNullOrWhiteSpace(userId)) return Forbid();
+        var ticket = await db.ServiceRequests.FirstOrDefaultAsync(t => t.Id == id);
+        if (ticket is null) return NotFound();
+        if (string.IsNullOrWhiteSpace(technicianId)) return BadRequest();
+        var valid = await db.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == companyId && m.UserId == technicianId && m.IsActive && (m.Role == "Technician" || m.Role == "CompanyAdmin"));
+        if (!valid) return Forbid();
+        if (ticket.AssignedTechnicianId == technicianId) return RedirectToPage();
+        ticket.AssignedTechnicianId = technicianId;
+        var techName = await db.Users.AsNoTracking().Where(u => u.Id == technicianId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? "کارشناس";
+        db.Notifications.Add(new PortalNotification { UserId = technicianId, Title = "درخواست به شما ارجاع شد", Message = $"درخواست {ticket.TicketCode} به شما ارجاع شده است: {ticket.Subject}", Link = "/Technician/Index", CreatedAt = DateTime.UtcNow });
+        db.ActivityLogs.Add(new PortalActivityLog { UserId = userId, ActionKey = "ticket.assigned", Description = $"درخواست {ticket.TicketCode} به {techName} ارجاع شد.", EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = DateTime.UtcNow });
+        if (ticket.RequesterId != technicianId)
+            db.Notifications.Add(new PortalNotification { UserId = ticket.RequesterId, Title = "کارشناس درخواست شما مشخص شد", Message = $"درخواست {ticket.TicketCode} به کارشناس ارجاع شد.", Link = "/Requests", CreatedAt = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        return RedirectToPage();
     }
 
     public async Task<IActionResult> OnPostUpdateAsync(int id, TicketStatus status, string? note)
