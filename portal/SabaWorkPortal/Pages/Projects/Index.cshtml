@@ -153,7 +153,7 @@
                         <form method="post" asp-page-handler="AddTask" class="ticket-update-form">
                             <input type="hidden" name="ProjectId" value="@project.Id" />
                             <label>عنوان وظیفه<input name="TaskTitle" maxlength="160" required /></label>
-                            <label>مسئول<select name="TaskAssigneeId"><option value="">خودم</option>@foreach (var member in Model.Members) { <option value="@member.Id">@member.Name</option> }</select></label>
+                            <label>مسئول<select name="TaskAssigneeId"><option value="@project.OwnerId">مسئول پروژه: @project.OwnerName</option>@foreach (var member in Model.Members.Where(m => m.Id != project.OwnerId)) { <option value="@member.Id">@member.Name</option> }</select></label>
                             <label>اولویت<select name="TaskPriority">@foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>()) { <option value="@priority" selected="@(priority == SabaWorkPortal.Models.TicketPriority.معمولی)">@priority</option> }</select></label>
                             <label>موعد انجام<input name="TaskDueAt" type="date" /></label>
                             <label>توضیحات<textarea name="TaskDescription" maxlength="1500" rows="2"></textarea></label>
