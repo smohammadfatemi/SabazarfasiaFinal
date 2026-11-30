@@ -50,6 +50,14 @@ public class NewModel(PortalDbContext db) : PageModel
             Status = TicketStatus.ثبت_شده
         };
         db.ServiceRequests.Add(ticket);
+        db.Notifications.Add(new PortalNotification
+        {
+            UserId = requesterId,
+            Title = "درخواست فناوری اطلاعات ثبت شد",
+            Message = $"درخواست «{ticket.Subject}» با کد {ticket.TicketCode} ثبت شد و در صف بررسی قرار گرفت.",
+            Link = "/Requests",
+            CreatedAt = DateTime.UtcNow
+        });
         await db.SaveChangesAsync();
         return RedirectToPage("/Requests/Index");
     }
