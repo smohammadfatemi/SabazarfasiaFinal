@@ -182,8 +182,8 @@ public class IndexModel(PortalDbContext db) : PageModel
             Priority = TaskPriority
         };
         db.ProjectTasks.Add(createdTask);
-        var newTask = createdTask;
-        RecordProjectActivity(userId, "project.task.created", $"وظیفه «{TaskTitle.Trim()}» به پروژه «{project.Name}» افزوده شد.", "ProjectTask", newTask.Id.ToString());
+        await db.SaveChangesAsync();
+        RecordProjectActivity(userId, "project.task.created", $"وظیفه «{TaskTitle.Trim()}» به پروژه «{project.Name}» افزوده شد.", "ProjectTask", createdTask.Id.ToString());
         if (assignee != userId)
             NotifyProjectMember(assignee, "وظیفه جدید به شما واگذار شد", $"وظیفه «{TaskTitle.Trim()}» در پروژه «{project.Name}» به شما واگذار شد.");
         await db.SaveChangesAsync();
