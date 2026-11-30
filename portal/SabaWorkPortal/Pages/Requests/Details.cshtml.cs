@@ -49,6 +49,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
             return RedirectToPage("/Requests/Details", new { code });
         }
 
+        var now = DateTime.UtcNow;
         db.ActivityLogs.Add(new PortalActivityLog
         {
             UserId = userId,
@@ -56,8 +57,33 @@ public class DetailsModel(PortalDbContext db) : PageModel
             EntityType = "ServiceRequest",
             EntityId = ticket.TicketCode,
             Description = note,
-            OccurredAt = DateTime.UtcNow
+            OccurredAt = now
         });
+
+        // Notify the assigned technician, or the active IT team if not yet assigned.
+        var recipientIds = new List<string>();
+        if (!string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId))
+        {
+            recipientIds.Add(ticket.AssignedTechnicianId);
+        }
+        else
+        {
+            recipientIds = await db.CompanyMemberships.AsNoTracking()
+                .Where(m => m.CompanyId == ticket.CompanyId && m.IsActive
+                    && (m.Role == "Technician" || m.Role == "CompanyAdmin"))
+                .Select(m => m.UserId).Distinct().ToListAsync();
+        }
+        foreach (var recipientId in recipientIds.Where(id => id != userId))
+        {
+            db.Notifications.Add(new PortalNotification
+            {
+                UserId = recipientId,
+                Title = "یادداشت جدید برای درخواست IT",
+                Message = $"در درخواست {ticket.TicketCode} یادداشت تکمیلی ثبت شد.",
+                Link = "/Technician/Index",
+                CreatedAt = now
+            });
+        }
         await db.SaveChangesAsync();
         TempData["RequestNoteFeedback"] = "یادداشت شما ثبت شد.";
         return RedirectToPage("/Requests/Details", new { code });
