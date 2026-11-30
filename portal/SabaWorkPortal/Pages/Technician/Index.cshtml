@@ -8,6 +8,7 @@
 <form method="get" class="ticket-board-filters">
  <label>جستجو<input name="Search" value="@Model.Search" placeholder="کد، موضوع، نام کاربر یا واحد"/></label>
  <label class="ticket-filter-check"><input type="checkbox" name="AssignedToMe" value="true" checked="@(Model.AssignedToMe)"/> فقط درخواست‌های ارجاع‌شده به من</label>
+ <label class="ticket-filter-check"><input type="checkbox" name="UnassignedOnly" value="true" checked="@(Model.UnassignedOnly)"/> فقط درخواست‌های بدون مسئول</label>
  <label>وضعیت<select name="StatusFilter">
   <option value="">همه وضعیت‌ها</option>
   @foreach (var status in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>())
