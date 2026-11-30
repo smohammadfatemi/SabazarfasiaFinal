@@ -16,6 +16,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
     [BindProperty] public string Department { get; set; } = "";
     [BindProperty] public string PhoneNumber { get; set; } = "";
     [BindProperty] public IFormFile? Photo { get; set; }
+    [BindProperty] public bool RemovePhoto { get; set; }
     public string? CurrentPhoto { get; private set; }
     public string? Message { get; private set; }
     public IReadOnlyList<RecentRequest> RecentRequests { get; private set; } = [];
@@ -76,6 +77,8 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
         user.PhoneNumber = string.IsNullOrWhiteSpace(PhoneNumber) ? null : PhoneNumber;
         if (newPhotoPath is not null)
             user.ProfilePhotoPath = newPhotoPath;
+        else if (RemovePhoto)
+            user.ProfilePhotoPath = null;
 
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded)
@@ -87,7 +90,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
             return Page();
         }
 
-        if (newPhotoPath is not null && oldPhotoPath != newPhotoPath)
+        if ((newPhotoPath is not null || RemovePhoto) && oldPhotoPath != newPhotoPath)
             DeleteLocalPhoto(oldPhotoPath);
 
         Message = "پروفایل با موفقیت به‌روزرسانی شد.";
