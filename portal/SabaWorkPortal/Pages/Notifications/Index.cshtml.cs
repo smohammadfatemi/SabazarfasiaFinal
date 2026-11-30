@@ -19,7 +19,13 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return;
-        var query = db.Notifications.AsNoTracking().Where(n => n.UserId == userId);
+        var companyId = db.CurrentCompanyId;
+        if (companyId is null) return;
+        var isActiveMember = await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(m => m.CompanyId == companyId && m.UserId == userId && m.IsActive);
+        if (!isActiveMember) return;
+        var query = db.Notifications.AsNoTracking()
+            .Where(n => n.CompanyId == companyId && n.UserId == userId);
         UnreadCount = await query.CountAsync(n => n.ReadAt == null);
         Items = await query.OrderByDescending(n => n.CreatedAt).Take(50)
             .Select(n => new NotificationRow(n.Id, n.Title, n.Message, SafeInternalLink(n.Link), n.CreatedAt, n.ReadAt != null))
