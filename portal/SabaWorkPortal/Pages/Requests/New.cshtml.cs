@@ -51,14 +51,38 @@ public class NewModel(PortalDbContext db) : PageModel
         };
         db.ServiceRequests.Add(ticket);
         db.ActivityLogs.Add(new PortalActivityLog { UserId = requesterId, ActionKey = "request.created", Description = $"درخواست IT با کد {ticket.TicketCode} ثبت شد.", EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = DateTime.UtcNow });
+        var createdAt = DateTime.UtcNow;
         db.Notifications.Add(new PortalNotification
         {
             UserId = requesterId,
             Title = "درخواست فناوری اطلاعات ثبت شد",
             Message = $"درخواست «{ticket.Subject}» با کد {ticket.TicketCode} ثبت شد و در صف بررسی قرار گرفت.",
             Link = "/Requests",
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = createdAt
         });
+
+        // Notify only active IT members of the current tenant. CompanyId is assigned
+        // by PortalDbContext's tenant write boundary for every notification.
+        var itMemberIds = await db.CompanyMemberships.AsNoTracking()
+            .Where(m => m.CompanyId == db.CurrentCompanyId && m.IsActive
+                && (m.Role == "Technician" || m.Role == "CompanyAdmin")
+                && m.UserId != requesterId)
+            .Select(m => m.UserId)
+            .Distinct()
+            .ToListAsync();
+
+        foreach (var memberId in itMemberIds)
+        {
+            db.Notifications.Add(new PortalNotification
+            {
+                UserId = memberId,
+                Title = "درخواست IT جدید",
+                Message = $"درخواست «{ticket.Subject}» با کد {ticket.TicketCode} در صف رسیدگی قرار گرفت.",
+                Link = $"/Technician/Index?Search={Uri.EscapeDataString(ticket.TicketCode)}",
+                CreatedAt = createdAt
+            });
+        }
+
         await db.SaveChangesAsync();
         return RedirectToPage("/Requests/Details", new { code = ticket.TicketCode });
     }
