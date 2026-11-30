@@ -132,3 +132,27 @@ dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release
 dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release
 ```
 
+
+## بررسی پیش‌نیازهای IIS پیش از راه‌اندازی
+
+در مخزن، اسکریپت فقط‌خواندنی زیر اضافه شده است:
+
+`portal/deploy/Test-PortalIisPrerequisites.ps1`
+
+آن را روی خود Windows Server، در PowerShell با دسترسی مدیریتی اجرا کنید. برای نمونه:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\Test-PortalIisPrerequisites.ps1 `
+  -AppPath 'D:\Sites\SabaWorkPortal' `
+  -AppPoolName 'SabaWorkPortal' `
+  -SqlHost 'SQLSERVER01' `
+  -SqlPort 1433 `
+  -PublicBaseUrl 'https://office.example.com'
+```
+
+مسیر اسکریپت را متناسب با محل دریافت مخزن تنظیم کنید؛ اگر فقط فایل اسکریپت را کپی کرده‌اید، آن را از همان مسیر اجرا کنید. پارامترهای `AppPoolName`، `SqlHost` و `PublicBaseUrl` اختیاری‌اند. اسکریپت وضعیت Windows، فایل‌های انتشار، Runtime دات‌نت ۱۰، ماژول IIS، تنظیمات پایه Application Pool و دسترسی TCP به SQL را بررسی می‌کند. این ابزار هیچ تغییری در IIS یا SQL ایجاد نمی‌کند و مقدار رشته اتصال یا رمزها را چاپ نمی‌کند.
+
+هشدار مربوط به پیدا نشدن `ConnectionStrings__Portal` در متغیرهای Machine/Process لزوماً به معنی نبود تنظیمات نیست؛ ممکن است مقدار از طریق `web.config` یا Secret Store تزریق شود. در این حالت پیکربندی مؤثر را جداگانه بررسی کنید. موفقیت آزمون TCP نیز فقط ارتباط شبکه را تأیید می‌کند، نه اعتبارنامه یا مجوز دیتابیس.
+
+این پیش‌بررسی جایگزین آزمون واقعی ورود، عضویت چندشرکتی، ثبت درخواست، پیام و پیوست، ارسال ایمیل/پیامک و Restore پشتیبان نیست.
