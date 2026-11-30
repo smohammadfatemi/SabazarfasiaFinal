@@ -23,7 +23,17 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    options.AddPolicy("AccountLogin", context =>\n        RateLimitPartition.GetFixedWindowLimiter(\n            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",\n            factory: _ => new FixedWindowRateLimiterOptions\n            {\n                PermitLimit = 10,\n                Window = TimeSpan.FromMinutes(15),\n                QueueLimit = 0,\n                AutoReplenishment = true\n            }));\n    options.AddPolicy("AccountRecovery", context =>
+    options.AddPolicy("AccountLogin", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("AccountRecovery", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             factory: _ => new FixedWindowRateLimiterOptions
