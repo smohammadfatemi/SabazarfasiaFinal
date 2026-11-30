@@ -1,4 +1,10 @@
 @page
+@model SabaWorkPortal.Pages.Requests.IndexModel
 <section class="page-head"><h1>درخواست‌های خدمات فناوری اطلاعات</h1><p>درخواست‌های خود را ثبت و وضعیت رسیدگی را پیگیری کنید.</p><a class="btn primary" href="/Requests/New">+ درخواست تازه</a></section>
 <section class="tiles"><article><span class="tile-icon blue">⌘</span><h2>کامپیوتر و لپ‌تاپ</h2><p>عیب‌یابی، کندی، روشن نشدن و مشکلات سخت‌افزاری.</p></article><article><span class="tile-icon green">⌁</span><h2>شبکه و اینترنت</h2><p>اتصال، وای‌فای، شبکه داخلی و دسترسی به سامانه‌ها.</p></article><article><span class="tile-icon orange">▤</span><h2>نرم‌افزار و دسترسی</h2><p>نصب نرم‌افزار، حساب کاربری، ایمیل و مجوزها.</p></article></section>
-<div class="empty-state"><h2>پیگیری درخواست‌ها</h2><p>پس از ورود به حساب کاربری، فهرست درخواست‌ها و آخرین وضعیت آن‌ها در این بخش نمایش داده می‌شود.</p></div>
+<section class="form-panel"><h2>درخواست‌های ثبت‌شده</h2>
+@if (Model.Requests.Count == 0) { <div class="empty-state"><p>هنوز درخواستی ثبت نشده است.</p></div> }
+else { <table><thead><tr><th>کد</th><th>عنوان</th><th>نوع</th><th>اولویت</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead><tbody>
+@foreach (var item in Model.Requests) { <tr><td>@item.TicketCode</td><td>@item.Subject</td><td>@item.Category</td><td>@item.Priority</td><td>@item.Status</td><td>@item.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
+</tbody></table> }
+</section>
