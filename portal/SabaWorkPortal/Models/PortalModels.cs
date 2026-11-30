@@ -93,3 +93,26 @@ public class PortalNotification
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ReadAt { get; set; }
 }
+
+public class PortalDirectMessage
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string SenderId { get; set; } = "";
+    public string RecipientId { get; set; } = "";
+    public string Body { get; set; } = "";
+    public DateTime SentAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ReadAt { get; set; }
+    public ICollection<PortalMessageAttachment> Attachments { get; set; } = new List<PortalMessageAttachment>();
+}
+public class PortalMessageAttachment
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int MessageId { get; set; }
+    public string StoredName { get; set; } = "";
+    public string OriginalName { get; set; } = "";
+    public string ContentType { get; set; } = "application/octet-stream";
+    public long SizeBytes { get; set; }
+    public PortalDirectMessage? Message { get; set; }
+}
