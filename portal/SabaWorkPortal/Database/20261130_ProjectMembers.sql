@@ -24,4 +24,17 @@ BEGIN
         ON dbo.ProjectMembers(CompanyId, UserId);
 END;
 
+/* Existing project owners become initial team members during rollout. */
+INSERT INTO dbo.ProjectMembers (CompanyId, ProjectId, UserId, AddedByUserId, AddedAt)
+SELECT p.CompanyId, p.Id, p.OwnerId, p.OwnerId, SYSUTCDATETIME()
+FROM dbo.Projects AS p
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.ProjectMembers AS pm
+    WHERE pm.CompanyId = p.CompanyId
+      AND pm.ProjectId = p.Id
+      AND pm.UserId = p.OwnerId
+);
+
 COMMIT TRANSACTION;
