@@ -48,7 +48,16 @@
                         <td>@member.DisplayName</td>
                         <td>@member.Email</td>
                         <td>@member.RoleTitle</td>
-                        <td>@(member.IsActive ? "فعال" : "غیرفعال")</td>\n                        <td>\n                            @if (member.IsActive)\n                            {\n                                <form method="post" asp-page-handler="Deactivate">\n                                    <input type="hidden" name="memberUserId" value="@member.UserId" />\n                                    <button class="btn" type="submit">غیرفعال‌سازی عضویت</button>\n                                </form>\n                            }\n                        </td>
+                        <td>@(member.IsActive ? "فعال" : "غیرفعال")</td>
+                        <td>
+                            @if (member.IsActive)
+                            {
+                                <form method="post" asp-page-handler="Deactivate">
+                                    <input type="hidden" name="memberUserId" value="@member.UserId" />
+                                    <button class="btn" type="submit">غیرفعال‌سازی عضویت</button>
+                                </form>
+                            }
+                        </td>
                     </tr>
                 }
                 </tbody>
