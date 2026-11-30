@@ -30,7 +30,15 @@
     <span class="ticket-status">@t.Status.ToString().Replace('_',' ')</span>
    </div>
    <div class="ticket-meta">اولویت: @t.Priority · ثبت: @t.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</div>
-   @if (!string.IsNullOrWhiteSpace(t.AssignedTechnicianId)) { <div class="ticket-meta">مسئول: تخصیص انجام شده</div> }
+   <div class="ticket-meta">مسئول فعلی: @(Model.Technicians.FirstOrDefault(x => x.Id == t.AssignedTechnicianId)?.Name ?? "تخصیص‌نیافته")</div>
+   <form method="post" asp-page-handler="Assign" class="ticket-assign-form">
+    <input type="hidden" name="id" value="@t.Id"/>
+    <label>ارجاع به کارشناس<select name="technicianId" required>
+     <option value="">انتخاب کارشناس</option>
+     @foreach (var tech in Model.Technicians) { <option value="@tech.Id" selected="@(tech.Id == t.AssignedTechnicianId)">@tech.Name</option> }
+    </select></label>
+    <button type="submit" class="btn">ثبت ارجاع</button>
+   </form>
    <form method="post" asp-page-handler="Update" class="ticket-update-form">
     <input type="hidden" name="id" value="@t.Id"/>
     <label>وضعیت جدید<select name="status">
