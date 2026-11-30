@@ -38,3 +38,34 @@
         <button class="btn primary" type="submit">ذخیره تغییرات پروفایل</button>
     </form>
 </div>
+
+<section class="profile-activity">
+    <div class="page-head activity-head">
+        <h2>خلاصه فعالیت من در شرکت فعال</h2>
+        <p>این آمار فقط درخواست‌های ثبت‌شده توسط شما در شرکت انتخاب‌شده را نشان می‌دهد.</p>
+    </div>
+    <div class="profile-stat-grid">
+        <article class="profile-stat"><span>کل درخواست‌ها</span><strong>@Model.RequestCount</strong></article>
+        <article class="profile-stat"><span>درخواست‌های باز</span><strong>@Model.OpenRequestCount</strong></article>
+    </div>
+    <div class="form-panel">
+        <h3>آخرین درخواست‌ها</h3>
+        @if (Model.RecentRequests.Count == 0)
+        {
+            <div class="empty-state">در شرکت فعال، درخواست ثبت‌شده‌ای برای شما پیدا نشد.</div>
+        }
+        else
+        {
+            <div class="profile-recent-list">
+            @foreach (var item in Model.RecentRequests)
+            {
+                <article class="profile-recent-item">
+                    <div><strong>@item.Subject</strong><small>@item.Code · @item.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small></div>
+                    <span class="profile-status">@item.Status</span>
+                </article>
+            }
+            </div>
+            <a class="btn secondary" href="/Requests">مشاهده همه درخواست‌ها</a>
+        }
+    </div>
+</section>
