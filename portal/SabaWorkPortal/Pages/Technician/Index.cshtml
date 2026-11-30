@@ -13,6 +13,7 @@
   @foreach (var status in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>())
   { <option value="@status" selected="@(Model.StatusFilter == status)">@status.ToString().Replace('_',' ')</option> }
  </select></label>
+ <label>مدت انتظار<select name="WaitingDaysFilter"><option value="">همه مدت‌ها</option><option value="1" selected="@(Model.WaitingDaysFilter == 1)">۱ روز و بیشتر</option><option value="3" selected="@(Model.WaitingDaysFilter == 3)">۳ روز و بیشتر</option><option value="7" selected="@(Model.WaitingDaysFilter == 7)">۷ روز و بیشتر</option><option value="-1" selected="@(Model.WaitingDaysFilter == -1)">کمتر از یک روز</option></select></label>
  <label>اولویت<select name="PriorityFilter">
   <option value="">همه اولویت‌ها</option>
   @foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>())
@@ -30,7 +31,7 @@
     <div><strong>@t.Subject</strong><small>@t.TicketCode · @t.RequesterName · @t.Department</small></div>
     <span class="ticket-status">@t.Status.ToString().Replace('_',' ')</span>
    </div>
-   <div class="ticket-meta">اولویت: @t.Priority · ثبت: @t.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</div>
+   <div class="ticket-meta">اولویت: @t.Priority · ثبت: @t.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm") · مدت انتظار: @t.WaitingDays روز</div>
    <div class="ticket-meta">مسئول فعلی: @(Model.Technicians.FirstOrDefault(x => x.Id == t.AssignedTechnicianId)?.Name ?? "تخصیص‌نیافته")</div>
    <form method="post" asp-page-handler="Assign" class="ticket-assign-form">
     <input type="hidden" name="id" value="@t.Id"/>
