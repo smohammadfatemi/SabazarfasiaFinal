@@ -68,6 +68,34 @@
                         </form>
                     </details>
                 }
+                <section class="project-task-create">
+                    <h3>اعضای تیم پروژه (@project.TeamMembers.Count نفر)</h3>
+                    @if (project.TeamMembers.Count > 0)
+                    {
+                        <p class="ticket-meta">@string.Join("، ", project.TeamMembers.Select(m => m.Name))</p>
+                    }
+                    @if (Model.CanManage)
+                    {
+                        <details>
+                            <summary class="btn secondary">مدیریت اعضای تیم</summary>
+                            <form method="post" asp-page-handler="SaveProjectMembers" class="ticket-update-form">
+                                <input type="hidden" name="TeamProjectId" value="@project.Id" />
+                                <p class="ticket-meta">اعضای موردنظر را انتخاب کنید. مسئول پروژه به‌صورت خودکار عضو تیم باقی می‌ماند.</p>
+                                <div class="project-member-options">
+                                    @foreach (var member in Model.Members)
+                                    {
+                                        <label>
+                                            <input type="checkbox" name="ProjectMemberUserIds" value="@member.Id"
+                                                   checked="@(project.TeamMembers.Any(x => x.Id == member.Id))" />
+                                            @member.Name
+                                        </label>
+                                    }
+                                </div>
+                                <button type="submit" class="btn primary">ذخیره اعضای تیم</button>
+                            </form>
+                        </details>
+                    }
+                </section>
                 <div class="ticket-meta">پیشرفت پروژه: @project.ProgressPercent٪ · @project.Tasks.Count وظیفه</div>
                 <div class="progress-track" role="progressbar" aria-valuenow="@project.ProgressPercent" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-fill" style="width:@(project.ProgressPercent)%"></div>
