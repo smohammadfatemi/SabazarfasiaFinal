@@ -4,14 +4,20 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace SabaWorkPortal.Pages.Account;
 
 [EnableRateLimiting("AccountRecovery")]
-public class ForgotPasswordModel(UserManager<PortalUser> users, ISmsSender sms) : PageModel
+public class ForgotPasswordModel(
+    UserManager<PortalUser> users,
+    ISmsSender sms,
+    IConfiguration configuration,
+    ILogger<ForgotPasswordModel> logger) : PageModel
 {
     [BindProperty] public string Mobile { get; set; } = "";
 
@@ -33,10 +39,25 @@ public class ForgotPasswordModel(UserManager<PortalUser> users, ISmsSender sms) 
         var user = await users.Users.FirstOrDefaultAsync(u => u.PhoneNumber == normalized && u.PhoneNumberConfirmed);
         if (user is not null)
         {
-            var token = await users.GeneratePasswordResetTokenAsync(user);
-            var encoded = WebEncoders.Base64UrlEncode(System.Text.Encoding.UTF8.GetBytes(token));
-            var link = $"{Request.Scheme}://{Request.Host}/Account/ResetPassword?user={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
-            await sms.SendAsync(normalized, $"صبا ظرف آسیا: برای بازیابی گذرواژه از پیوند زیر استفاده کنید. آن را محرمانه نگه دارید: {link}");
+            // Never build security links from Request.Host: it is supplied by the incoming request
+            // and can be attacker-controlled. Use an explicitly configured HTTPS origin instead.
+            var configuredBaseUrl = configuration["PublicBaseUrl"];
+            if (Uri.TryCreate(configuredBaseUrl, UriKind.Absolute, out var publicBaseUri)
+                && publicBaseUri.Scheme == Uri.UriSchemeHttps
+                && string.IsNullOrEmpty(publicBaseUri.UserInfo)
+                && string.IsNullOrEmpty(publicBaseUri.Query)
+                && string.IsNullOrEmpty(publicBaseUri.Fragment))
+            {
+                var token = await users.GeneratePasswordResetTokenAsync(user);
+                var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+                var resetPath = $"/Account/ResetPassword?user={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
+                var link = new Uri(publicBaseUri, resetPath).AbsoluteUri;
+                await sms.SendAsync(normalized, $"صبا ظرف آسیا: برای بازیابی گذرواژه از پیوند زیر استفاده کنید. آن را محرمانه نگه دارید: {link}");
+            }
+            else
+            {
+                logger.LogWarning("Password recovery link was not sent because PublicBaseUrl is missing or is not a valid HTTPS origin.");
+            }
         }
 
         return RedirectToPage("/Account/RecoverySent");
