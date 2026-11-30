@@ -51,7 +51,7 @@ public class IndexModel(PortalDbContext db) : PageModel
             var term = Search.Trim();
             query = query.Where(x => x.TicketCode.Contains(term) || x.Subject.Contains(term) || x.RequesterName.Contains(term) || x.Department.Contains(term));
         }
-        Tickets = await query.OrderBy(x => x.Status is TicketStatus.حل_شده or TicketStatus.بسته ? 1 : 0)
+        Tickets = await query.OrderBy(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته ? 0 : 1)
             .ThenByDescending(x => x.Priority)
             .ThenBy(x => x.CreatedAt).Take(200).ToListAsync();
         return Page();
