@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -126,20 +127,31 @@ public sealed class MembershipsModel(
 
         if (target.Role == "CompanyAdmin")
         {
+            // Serialize administrator-count checks so two concurrent requests cannot
+            // both deactivate the final active administrators at the same time.
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
             var activeCompanyAdmins = await db.CompanyMemberships.IgnoreQueryFilters()
                 .CountAsync(m => m.CompanyId == companyId && m.IsActive && m.Role == "CompanyAdmin");
 
             if (activeCompanyAdmins <= 1)
             {
+                await transaction.RollbackAsync();
                 ModelState.AddModelError(string.Empty,
                     "غیرفعال‌سازی آخرین مدیر فعال شرکت مجاز نیست. ابتدا مدیر دیگری برای شرکت تعیین کنید.");
                 await LoadMembersAsync();
                 return Page();
             }
-        }
 
-        target.IsActive = false;
-        await db.SaveChangesAsync();
+            target.IsActive = false;
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        else
+        {
+            target.IsActive = false;
+            await db.SaveChangesAsync();
+        }
         Message = "عضویت این کاربر در شرکت فعال غیرفعال شد.";
         await LoadMembersAsync();
         return Page();
