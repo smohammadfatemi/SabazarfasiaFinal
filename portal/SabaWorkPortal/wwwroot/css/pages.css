@@ -76,3 +76,15 @@
 .ticket-update-form label{display:grid;gap:6px;font-size:13px}
 .ticket-update-form select,.ticket-update-form input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;background:#fff}
 .ticket-update-form button{justify-self:start}
+
+
+.activity-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 6vw 18px}
+.activity-summary-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.activity-summary-item strong{font-size:25px;color:var(--orange)}
+.activity-summary-item span{font-size:12px;color:var(--muted)}
+.activity-filter-form{margin:0 6vw 18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.activity-filter-form label{display:grid;gap:6px;flex:1;min-width:190px;font-size:13px}
+.activity-filter-form input,.activity-filter-form select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fbfdff;min-width:0;width:100%}
+.activity-filter-form button,.activity-filter-form a{white-space:nowrap}
+.activity-more{margin:12px 0;color:var(--muted);font-size:13px}
+@media(max-width:650px){.activity-summary{grid-template-columns:1fr;margin-inline:5vw}.activity-filter-form{margin-inline:5vw}.activity-filter-form label{min-width:100%}}
