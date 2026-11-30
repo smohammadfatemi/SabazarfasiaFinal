@@ -55,6 +55,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
         if (!ModelState.IsValid)
         {
             CurrentPhoto = user.ProfilePhotoPath;
+            await LoadActivityAsync();
             return Page();
         }
 
@@ -87,6 +88,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
             foreach (var error in result.Errors)
                 ModelState.AddModelError(string.Empty, error.Description);
             CurrentPhoto = user.ProfilePhotoPath;
+            await LoadActivityAsync();
             return Page();
         }
 
