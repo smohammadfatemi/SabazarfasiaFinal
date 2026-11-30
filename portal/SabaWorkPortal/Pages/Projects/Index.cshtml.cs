@@ -16,7 +16,8 @@ public class IndexModel(PortalDbContext db) : PageModel
     public sealed record TaskRow(int Id, string Title, string Description, string AssigneeId, string AssigneeName,
         DateTime? DueAt, string Status, TicketPriority Priority);
     public sealed record ProjectRow(int Id, string Name, string Summary, string OwnerId, string OwnerName,
-        DateTime DateStart, DateTime? DateEnd, int ProgressPercent, string Status, IReadOnlyList<TaskRow> Tasks);
+        DateTime DateStart, DateTime? DateEnd, int ProgressPercent, string Status, IReadOnlyList<TaskRow> Tasks,
+        IReadOnlyList<MemberRow> TeamMembers);
     public sealed record MemberRow(string Id, string Name);
 
     public IReadOnlyList<ProjectRow> Projects { get; private set; } = [];
@@ -35,6 +36,8 @@ public class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public string EditProjectOwnerId { get; set; } = "";
     [BindProperty] public DateTime EditProjectStart { get; set; }
     [BindProperty] public DateTime? EditProjectEnd { get; set; }
+    [BindProperty] public List<string> ProjectMemberUserIds { get; set; } = [];
+    [BindProperty] public int TeamProjectId { get; set; }
     [BindProperty] public int ProjectId { get; set; }
     [BindProperty] public string TaskTitle { get; set; } = "";
     [BindProperty] public string TaskDescription { get; set; } = "";
@@ -108,7 +111,8 @@ public class IndexModel(PortalDbContext db) : PageModel
         var projectIds = projects.Select(p => p.Id).ToList();
         var tasks = await db.ProjectTasks.AsNoTracking().Where(t => projectIds.Contains(t.ProjectId))
             .OrderBy(t => t.DueAt).ThenByDescending(t => t.Priority).ToListAsync();
-        var userIds = projects.Select(p => p.OwnerId).Concat(tasks.Select(t => t.AssigneeId))
+        var projectMembers = await db.ProjectMembers.AsNoTracking().Where(m => projectIds.Contains(m.ProjectId)).ToListAsync();
+        var userIds = projects.Select(p => p.OwnerId).Concat(tasks.Select(t => t.AssigneeId)).Concat(projectMembers.Select(m => m.UserId))
             .Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
         var names = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => u.DisplayName);
@@ -120,7 +124,9 @@ public class IndexModel(PortalDbContext db) : PageModel
             tasks.Where(t => t.ProjectId == p.Id).Select(t => new TaskRow(
                 t.Id, t.Title, t.Description, t.AssigneeId,
                 names.GetValueOrDefault(t.AssigneeId, "تخصیص‌نیافته"),
-                t.DueAt, t.Status, t.Priority)).ToList()
+                t.DueAt, t.Status, t.Priority)).ToList(),
+            projectMembers.Where(m => m.ProjectId == p.Id).Select(m => new MemberRow(m.UserId,
+                names.GetValueOrDefault(m.UserId, "کاربر نامشخص"))).OrderBy(m => m.Name).ToList()
         )).ToList();
     }
 
@@ -155,7 +161,15 @@ public class IndexModel(PortalDbContext db) : PageModel
         };
         db.Projects.Add(newProject);
         await db.SaveChangesAsync();
-        RecordProjectActivity(userId, "project.created", $"پروژه «{ProjectName.Trim()}» ایجاد شد.", "WorkProject", newProject.Id.ToString());
+        db.ProjectMembers.Add(new ProjectMember
+        {
+            CompanyId = companyId.Value,
+            ProjectId = newProject.Id,
+            UserId = userId,
+            AddedByUserId = userId,
+            AddedAt = DateTime.UtcNow
+        });
+        RecordProjectActivity(userId, "project.created", $"پروژه «{ProjectName.Trim()}» ایجاد شد و ایجادکننده به تیم پروژه افزوده شد.", "WorkProject", newProject.Id.ToString());
         await db.SaveChangesAsync();
         return RedirectToPage();
     }
@@ -196,6 +210,63 @@ public class IndexModel(PortalDbContext db) : PageModel
                 NotifyProjectMember(oldOwnerId, "مسئولیت پروژه واگذار شد", $"مسئولیت پروژه «{project.Name}» به عضو دیگری واگذار شد.");
                 NotifyProjectMember(project.OwnerId, "مسئولیت پروژه به شما واگذار شد", $"شما مسئول پروژه «{project.Name}» شده‌اید.");
             }
+            await db.SaveChangesAsync();
+        }
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostSaveProjectMembersAsync()
+    {
+        var role = await ActiveRoleAsync();
+        if (!(User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "Technician")) return Forbid();
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var companyId = db.CurrentCompanyId;
+        if (string.IsNullOrWhiteSpace(actorId) || companyId is null || !await IsActiveCompanyMemberAsync(actorId)) return Forbid();
+
+        var project = await db.Projects.FirstOrDefaultAsync(p => p.Id == TeamProjectId);
+        if (project is null) return NotFound();
+
+        var requestedIds = (ProjectMemberUserIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.Ordinal).ToList();
+        if (requestedIds.Count > 100) return BadRequest("حداکثر ۱۰۰ عضو برای هر پروژه قابل انتخاب است.");
+        if (!requestedIds.Contains(project.OwnerId, StringComparer.Ordinal))
+            requestedIds.Add(project.OwnerId);
+
+        var activeIds = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(m => m.CompanyId == companyId && m.IsActive && requestedIds.Contains(m.UserId))
+            .Select(m => m.UserId).Distinct().ToListAsync();
+        if (activeIds.Count != requestedIds.Count)
+            return BadRequest("یک یا چند عضو انتخاب‌شده، عضو فعال شرکت نیستند.");
+
+        var current = await db.ProjectMembers.Where(m => m.ProjectId == project.Id).ToListAsync();
+        var currentIds = current.Select(m => m.UserId).ToHashSet(StringComparer.Ordinal);
+        var requestedSet = requestedIds.ToHashSet(StringComparer.Ordinal);
+        var addedIds = requestedSet.Except(currentIds, StringComparer.Ordinal).ToList();
+        var removed = current.Where(m => !requestedSet.Contains(m.UserId)).ToList();
+
+        foreach (var id in addedIds)
+        {
+            db.ProjectMembers.Add(new ProjectMember
+            {
+                CompanyId = companyId.Value,
+                ProjectId = project.Id,
+                UserId = id,
+                AddedByUserId = actorId,
+                AddedAt = DateTime.UtcNow
+            });
+            NotifyProjectMember(id, "به تیم پروژه افزوده شدید", $"شما به تیم پروژه «{project.Name}» اضافه شدید.");
+        }
+        foreach (var member in removed)
+        {
+            NotifyProjectMember(member.UserId, "عضویت شما در پروژه پایان یافت", $"عضویت شما در تیم پروژه «{project.Name}» حذف شد.");
+            db.ProjectMembers.Remove(member);
+        }
+
+        if (addedIds.Count > 0 || removed.Count > 0)
+        {
+            RecordProjectActivity(actorId, "project.members.updated",
+                $"اعضای تیم پروژه «{project.Name}» تغییر کرد؛ {addedIds.Count} عضو افزوده و {removed.Count} عضو حذف شد.",
+                "WorkProject", project.Id.ToString());
             await db.SaveChangesAsync();
         }
         return RedirectToPage();
