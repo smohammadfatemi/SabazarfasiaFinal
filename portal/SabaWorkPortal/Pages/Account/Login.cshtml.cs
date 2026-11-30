@@ -35,9 +35,7 @@ public class LoginModel(SignInManager<PortalUser> signIn, UserManager<PortalUser
                 var local = await users.FindByNameAsync(profile.Username);
                 if (local is null)
                 {
-                    var email = string.IsNullOrWhiteSpace(profile.Email)
-                        ? profile.Username + "@" + (ad is ActiveDirectoryAuthenticator ? "ad.local" : "local.invalid")
-                        : profile.Email;
+                    var email = profile.Email;
                     local = new PortalUser { UserName = profile.Username, Email = email, DisplayName = profile.DisplayName, Department = profile.Department ?? "" };
                     var created = await users.CreateAsync(local);
                     if (!created.Succeeded)
