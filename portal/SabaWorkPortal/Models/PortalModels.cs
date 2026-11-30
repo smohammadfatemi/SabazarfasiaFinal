@@ -4,6 +4,7 @@ public class PortalUser : IdentityUser
 {
     public string DisplayName { get; set; } = "";
     public string Department { get; set; } = "";
+    public string? ProfilePhotoPath { get; set; }
 }
 public enum TicketStatus { ثبت_شده, بررسی, ارجاع_شده, در_حال_انجام, منتظر_کاربر, حل_شده, بسته }
 public enum TicketPriority { کم, معمولی, زیاد, فوری }
