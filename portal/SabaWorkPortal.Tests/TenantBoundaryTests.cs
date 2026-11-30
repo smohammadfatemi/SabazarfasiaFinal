@@ -211,4 +211,119 @@ public sealed class TenantBoundaryTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => db.SaveChangesAsync(acceptAllChangesOnSuccess: true, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task EveryTenantScopedEntity_QueryFilterReturnsOnlySelectedCompanyRows()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+
+        async Task SeedCompanyAsync(int companyId)
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var project = new WorkProject
+            {
+                Id = 100 + companyId,
+                CompanyId = companyId,
+                Name = $"Project {companyId}",
+                OwnerId = $"owner-{companyId}",
+                DateStart = DateTime.UtcNow.Date
+            };
+            var message = new PortalDirectMessage
+            {
+                Id = 200 + companyId,
+                CompanyId = companyId,
+                SenderId = $"sender-{companyId}",
+                RecipientId = $"recipient-{companyId}",
+                Body = "tenant filter test"
+            };
+
+            db.Projects.Add(project);
+            db.ProjectTasks.Add(new ProjectTask
+            {
+                CompanyId = companyId,
+                ProjectId = project.Id,
+                Project = project,
+                Title = $"Task {companyId}",
+                AssigneeId = $"member-{companyId}"
+            });
+            db.ProjectMembers.Add(new ProjectMember
+            {
+                CompanyId = companyId,
+                ProjectId = project.Id,
+                Project = project,
+                UserId = $"member-{companyId}",
+                AddedByUserId = $"owner-{companyId}"
+            });
+            db.CompanyModuleSettings.Add(new CompanyModuleSetting
+            {
+                CompanyId = companyId,
+                ModuleKey = "projects",
+                Enabled = true
+            });
+            db.Notifications.Add(new PortalNotification
+            {
+                CompanyId = companyId,
+                UserId = $"member-{companyId}",
+                Title = "Test",
+                Message = "Tenant filter test"
+            });
+            db.DirectMessages.Add(message);
+            db.MessageAttachments.Add(new PortalMessageAttachment
+            {
+                CompanyId = companyId,
+                MessageId = message.Id,
+                Message = message,
+                StoredName = $"{Guid.NewGuid():N}.txt",
+                OriginalName = "test.txt",
+                ContentType = "text/plain",
+                SizeBytes = 4
+            });
+            db.ActivityLogs.Add(new PortalActivityLog
+            {
+                CompanyId = companyId,
+                UserId = $"member-{companyId}",
+                ActionKey = "test",
+                Description = "Tenant filter test"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await SeedCompanyAsync(1);
+        await SeedCompanyAsync(2);
+
+        await using var selectedCompany = CreateContext(databaseName, 1);
+        Assert.Equal(1, await selectedCompany.Projects.CountAsync());
+        Assert.Equal(1, await selectedCompany.ProjectTasks.CountAsync());
+        Assert.Equal(1, await selectedCompany.ProjectMembers.CountAsync());
+        Assert.Equal(1, await selectedCompany.CompanyModuleSettings.CountAsync());
+        Assert.Equal(1, await selectedCompany.Notifications.CountAsync());
+        Assert.Equal(1, await selectedCompany.DirectMessages.CountAsync());
+        Assert.Equal(1, await selectedCompany.MessageAttachments.CountAsync());
+        Assert.Equal(1, await selectedCompany.ActivityLogs.CountAsync());
+
+        Assert.All(await selectedCompany.Projects.ToListAsync(), x => Assert.Equal(1, x.CompanyId));
+        Assert.All(await selectedCompany.ProjectTasks.ToListAsync(), x => Assert.Equal(1, x.CompanyId));
+        Assert.All(await selectedCompany.ProjectMembers.ToListAsync(), x => Assert.Equal(1, x.CompanyId));
+        Assert.All(await selectedCompany.CompanyModuleSettings.ToListAsync(), x => Assert.Equal(1, x.CompanyId));
+        Assert.All(await selectedCompany.Notifications.ToListAsync(), x => Assert.Equal(1, x.CompanyId));
+        Assert.All(await selectedCompany.DirectMessages.ToListAsync(), x => Assert.Equal(1, x.CompanyId));
+        Assert.All(await selectedCompany.MessageAttachments.ToListAsync(), x => Assert.Equal(1, x.CompanyId));
+        Assert.All(await selectedCompany.ActivityLogs.ToListAsync(), x => Assert.Equal(1, x.CompanyId));
+    }
+
+    [Fact]
+    public void ProjectMembers_DeleteOfAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 8);
+        var foreignMember = new ProjectMember
+        {
+            Id = 13, CompanyId = 9, ProjectId = 90,
+            UserId = "foreign-member", AddedByUserId = "foreign-admin"
+        };
+
+        db.Attach(foreignMember);
+        db.Remove(foreignMember);
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
 }
