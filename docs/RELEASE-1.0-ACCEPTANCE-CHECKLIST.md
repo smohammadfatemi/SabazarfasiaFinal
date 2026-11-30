@@ -13,6 +13,8 @@
 
 ## ۱. تثبیت کد و خط لوله ساخت
 
+- [x] ارتقای چارچوب هدف از .NET 8 به .NET 10 LTS و هم‌ترازسازی EF Core/CI؛ نسخه ۸ در ۱۰ نوامبر ۲۰۲۶ از پشتیبانی خارج شده است. تأیید نهایی این ارتقا منوط به سبز شدن CI روی Commit جدید است.
+
 - [x] Build کامل پروژه پورتال در CI موفق باشد (آخرین اجرای ثبت‌شده: `46386566463`؛ Release Build با صفر Warning و صفر Error).
 - [ ] هشدارها و خطاهای مهم Build بررسی و تعیین تکلیف شوند.
 - [x] تست‌های خودکار موجود اجرا شوند و تست‌های حیاتی مفقود اضافه شوند (۱۲ آزمون tenant isolation در اجرای `46386566463` موفق؛ پوشش آزمون‌های دیگر ماژول‌ها همچنان باید تکمیل شود).
@@ -110,7 +112,8 @@
 ## وضعیت فعلی ثبت‌شده — بازبینی ۲۰۲۶-۱۱-۳۰
 
 ### شواهد فنی موجود در مخزن
-- Migration اولیه EF Core با نام `20261130084651_InitialPortal` تولید و در شاخه ثبت شده است.
+- پروژه و تست‌ها اکنون به `net10.0` هدف‌گذاری شده‌اند؛ بسته‌های اصلی EF Core و Identity روی `10.0.15` و SDK خط لوله روی `10.0.x` قرار گرفته‌اند. این تغییر هنوز تا دریافت نتیجه CI جدید «تأییدشده» محسوب نمی‌شود.
+- Migration اولیه EF Core با نام `20261130084651_InitialPortal` تولید و در شاخه ثبت شده است؛ پس از ارتقای EF Core به 10، سازگاری snapshot و اسکریپت باید در CI و سپس SQL Server آزمایشی دوباره تأیید شود.
 - فایل‌های Migration، Designer و `PortalDbContextModelSnapshot.cs` در `portal/SabaWorkPortal/Data/Migrations/` قرار دارند.
 - اسکریپت idempotent SQL Server در `portal/SabaWorkPortal/Database/InitialPortal.sql` تولید شده است.
 - اجرای CI تولید Migration: `46384525822` — `completed / success`؛ Restore، تولید Migration، تولید SQL، Build، تست‌های tenant isolation و Commit همگی موفق بوده‌اند.
