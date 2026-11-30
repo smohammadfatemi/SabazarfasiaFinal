@@ -21,7 +21,8 @@ builder.Services.AddIdentity<PortalUser, IdentityRole>(options =>
     options.Password.RequireUppercase = true;
     options.Password.RequireLowercase = true;
     options.Password.RequireNonAlphanumeric = true;
-    options.User.RequireUniqueEmail = false;
+    // Avoid duplicate email identities, which complicate account recovery and SMS verification.
+    options.User.RequireUniqueEmail = true;
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 })
