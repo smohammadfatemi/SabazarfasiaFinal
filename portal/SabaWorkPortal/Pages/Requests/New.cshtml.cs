@@ -60,6 +60,6 @@ public class NewModel(PortalDbContext db) : PageModel
             CreatedAt = DateTime.UtcNow
         });
         await db.SaveChangesAsync();
-        return RedirectToPage("/Requests/Index");
+        return RedirectToPage("/Requests/Details", new { code = ticket.TicketCode });
     }
 }
