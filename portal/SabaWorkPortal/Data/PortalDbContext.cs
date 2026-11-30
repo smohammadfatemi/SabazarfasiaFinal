@@ -17,6 +17,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<UserCompanyMembership> CompanyMemberships => Set<UserCompanyMembership>();
     public DbSet<CompanyModuleSetting> CompanyModuleSettings => Set<CompanyModuleSetting>();
+    public DbSet<PortalNotification> Notifications => Set<PortalNotification>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,6 +38,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<WorkProject>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProjectTask>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyModuleSetting>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalNotification>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
     }
 
     // Assign tenant ownership on inserts and prevent changing or deleting records outside the active tenant.
@@ -57,7 +59,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not CompanyModuleSetting)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not CompanyModuleSetting and not PortalNotification)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
