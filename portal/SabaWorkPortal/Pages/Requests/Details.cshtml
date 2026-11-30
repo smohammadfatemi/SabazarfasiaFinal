@@ -40,4 +40,18 @@ else
             </ul>
         }
     </section>
+    @if (Model.Ticket.Status is not SabaWorkPortal.Models.TicketStatus.حل_شده and not SabaWorkPortal.Models.TicketStatus.بسته)
+    {
+        <section class="form-panel">
+            <h2>ارسال یادداشت تکمیلی</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.Feedback)) { <p class="empty-state" role="status">@Model.Feedback</p> }
+            <p>اگر اطلاعات جدیدی دارید یا نیاز به توضیح بیشتر است، یادداشت خود را برای تیم فناوری اطلاعات ارسال کنید.</p>
+            <form method="post" asp-page-handler="AddNote">
+                <input type="hidden" name="code" value="@Model.Ticket.TicketCode" />
+                <label for="Note">یادداشت (۵ تا ۱۰۰۰ نویسه)</label>
+                <textarea id="Note" name="Note" rows="5" maxlength="1000" required placeholder="توضیحات تکمیلی خود را بنویسید..."></textarea>
+                <button class="btn" type="submit">ثبت یادداشت</button>
+            </form>
+        </section>
+    }
 }
