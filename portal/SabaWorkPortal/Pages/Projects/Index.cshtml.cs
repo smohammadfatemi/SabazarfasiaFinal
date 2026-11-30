@@ -55,6 +55,34 @@ public class IndexModel(PortalDbContext db) : PageModel
             .AnyAsync(m => m.UserId == userId && m.CompanyId == companyId && m.IsActive);
     }
 
+    private void RecordProjectActivity(string userId, string actionKey, string description, string entityType, string entityId)
+    {
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = db.CurrentCompanyId!.Value,
+            UserId = userId,
+            ActionKey = actionKey,
+            Description = description,
+            EntityType = entityType,
+            EntityId = entityId,
+            OccurredAt = DateTime.UtcNow
+        });
+    }
+
+    private void NotifyProjectMember(string userId, string title, string message, string link = "/Projects")
+    {
+        if (string.IsNullOrWhiteSpace(userId)) return;
+        db.Notifications.Add(new PortalNotification
+        {
+            CompanyId = db.CurrentCompanyId!.Value,
+            UserId = userId,
+            Title = title,
+            Message = message,
+            Link = link,
+            CreatedAt = DateTime.UtcNow
+        });
+    }
+
     private async Task LoadPageAsync()
     {
         var role = await ActiveRoleAsync();
@@ -108,7 +136,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         var companyId = db.CurrentCompanyId;
         if (string.IsNullOrWhiteSpace(userId) || companyId is null || !await IsActiveCompanyMemberAsync(userId)) return Forbid();
 
-        db.Projects.Add(new WorkProject
+        var newProject = new WorkProject
         {
             CompanyId = companyId.Value,
             Name = ProjectName.Trim(),
@@ -118,7 +146,10 @@ public class IndexModel(PortalDbContext db) : PageModel
             DateEnd = ProjectEnd,
             ProgressPercent = 0,
             Status = "تعریف‌شده"
-        });
+        };
+        db.Projects.Add(newProject);
+        await db.SaveChangesAsync();
+        RecordProjectActivity(userId, "project.created", $"پروژه «{ProjectName.Trim()}» ایجاد شد.", "WorkProject", newProject.Id.ToString());
         await db.SaveChangesAsync();
         return RedirectToPage();
     }
@@ -139,7 +170,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         var assignee = string.IsNullOrWhiteSpace(TaskAssigneeId) ? userId : TaskAssigneeId;
         if (!await IsActiveCompanyMemberAsync(assignee)) return BadRequest("مسئول انتخاب‌شده عضو فعال این شرکت نیست.");
 
-        db.ProjectTasks.Add(new ProjectTask
+        var createdTask = new ProjectTask
         {
             CompanyId = db.CurrentCompanyId.Value,
             ProjectId = project.Id,
@@ -149,7 +180,12 @@ public class IndexModel(PortalDbContext db) : PageModel
             DueAt = TaskDueAt,
             Status = "برای انجام",
             Priority = TaskPriority
-        });
+        };
+        db.ProjectTasks.Add(createdTask);
+        var newTask = createdTask;
+        RecordProjectActivity(userId, "project.task.created", $"وظیفه «{TaskTitle.Trim()}» به پروژه «{project.Name}» افزوده شد.", "ProjectTask", newTask.Id.ToString());
+        if (assignee != userId)
+            NotifyProjectMember(assignee, "وظیفه جدید به شما واگذار شد", $"وظیفه «{TaskTitle.Trim()}» در پروژه «{project.Name}» به شما واگذار شد.");
         await db.SaveChangesAsync();
         return RedirectToPage();
     }
@@ -168,7 +204,12 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (project is null) return NotFound();
         if (!isManager && task.AssigneeId != userId && project.OwnerId != userId) return Forbid();
 
+        var previousStatus = task.Status;
+        if (previousStatus == TaskStatus) return RedirectToPage();
         task.Status = TaskStatus;
+        RecordProjectActivity(userId, "project.task.status_changed", $"وضعیت وظیفه «{task.Title}» از «{previousStatus}» به «{TaskStatus}» تغییر کرد.", "ProjectTask", task.Id.ToString());
+        if (project.OwnerId != userId)
+            NotifyProjectMember(project.OwnerId, "وضعیت وظیفه تغییر کرد", $"وضعیت وظیفه «{task.Title}» در پروژه «{project.Name}» به «{TaskStatus}» تغییر کرد.");
         var projectTasks = await db.ProjectTasks.Where(t => t.ProjectId == project.Id).ToListAsync();
         project.ProgressPercent = projectTasks.Count == 0 ? 0
             : (int)Math.Round(projectTasks.Count(t => t.Status == "تکمیل‌شده") * 100.0 / projectTasks.Count);
