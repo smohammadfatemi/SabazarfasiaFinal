@@ -97,12 +97,21 @@ public class IndexModel(PortalDbContext db) : PageModel
         var valid = await db.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == companyId && m.UserId == technicianId && m.IsActive && (m.Role == "Technician" || m.Role == "CompanyAdmin"));
         if (!valid) return Forbid();
         if (ticket.AssignedTechnicianId == technicianId) return RedirectToPage();
+        var previousTechnicianId = ticket.AssignedTechnicianId;
+        var previousTechnicianName = string.IsNullOrWhiteSpace(previousTechnicianId)
+            ? "بدون مسئول"
+            : await db.Users.AsNoTracking().Where(u => u.Id == previousTechnicianId)
+                .Select(u => u.DisplayName).FirstOrDefaultAsync() ?? "کارشناس قبلی";
         ticket.AssignedTechnicianId = technicianId;
         var techName = await db.Users.AsNoTracking().Where(u => u.Id == technicianId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? "کارشناس";
         db.Notifications.Add(new PortalNotification { UserId = technicianId, Title = "درخواست به شما ارجاع شد", Message = $"درخواست {ticket.TicketCode} به شما ارجاع شده است: {ticket.Subject}", Link = $"/Technician/Index?Search={Uri.EscapeDataString(ticket.TicketCode)}", CreatedAt = DateTime.UtcNow });
-        db.ActivityLogs.Add(new PortalActivityLog { UserId = userId, ActionKey = "ticket.assigned", Description = $"درخواست {ticket.TicketCode} به {techName} ارجاع شد.", EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = DateTime.UtcNow });
+        var assignedAt = DateTime.UtcNow;
+        var assignmentDescription = $"مسئول درخواست {ticket.TicketCode} از «{previousTechnicianName}» به «{techName}» تغییر کرد.";
+        db.ActivityLogs.Add(new PortalActivityLog { UserId = userId, ActionKey = "ticket.assigned", Description = assignmentDescription, EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = assignedAt });
+        if (ticket.RequesterId != userId)
+            db.ActivityLogs.Add(new PortalActivityLog { UserId = ticket.RequesterId, ActionKey = "request.assigned", Description = $"درخواست شما به کارشناس «{techName}» ارجاع شد.", EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = assignedAt });
         if (ticket.RequesterId != technicianId)
-            db.Notifications.Add(new PortalNotification { UserId = ticket.RequesterId, Title = "کارشناس درخواست شما مشخص شد", Message = $"درخواست {ticket.TicketCode} به کارشناس ارجاع شد.", Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}", CreatedAt = DateTime.UtcNow });
+            db.Notifications.Add(new PortalNotification { UserId = ticket.RequesterId, Title = "کارشناس درخواست شما مشخص شد", Message = $"درخواست {ticket.TicketCode} به کارشناس «{techName}» ارجاع شد.", Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}", CreatedAt = assignedAt });
         await db.SaveChangesAsync();
         return RedirectToPage();
     }
