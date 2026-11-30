@@ -1,0 +1,21 @@
+@page
+@model SabaWorkPortal.Pages.Notifications.IndexModel
+<section class="page-head">
+    <p class="eyebrow">پیام‌های حساب کاربری</p>
+    <h1>مرکز اعلان‌ها</h1>
+    <p>اعلان‌های شرکت فعال شما · @Model.UnreadCount پیام خوانده‌نشده</p>
+    @if (Model.UnreadCount > 0) { <form method="post" asp-page-handler="MarkAllRead"><button class="btn secondary" type="submit">علامت‌گذاری همه به‌عنوان خوانده‌شده</button></form> }
+</section>
+<section class="form-panel notification-panel">
+    @if (Model.Items.Count == 0) { <div class="empty-state">فعلاً اعلان جدیدی ندارید.</div> }
+    else {
+        @foreach (var n in Model.Items) {
+            <article class="notification-item @(n.IsRead ? "is-read" : "is-unread")">
+                <div class="notification-body"><h3>@n.Title</h3><p>@n.Message</p><small>@n.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small>
+                    @if (!string.IsNullOrWhiteSpace(n.Link)) { <a href="@n.Link">مشاهده مرتبط ←</a> }
+                </div>
+                @if (!n.IsRead) { <form method="post" asp-page-handler="MarkRead"><input type="hidden" name="id" value="@n.Id"/><button class="btn secondary" type="submit">خوانده شد</button></form> }
+            </article>
+        }
+    }
+</section>
