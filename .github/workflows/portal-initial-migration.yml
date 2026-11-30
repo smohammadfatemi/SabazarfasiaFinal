@@ -68,4 +68,6 @@ jobs:
             exit 0
           fi
           git commit -m "database: add initial EF Core SQL Server migration"
+          git fetch origin upgrade-v2-persian-multisource
+          git rebase origin/upgrade-v2-persian-multisource
           git push origin HEAD:upgrade-v2-persian-multisource
