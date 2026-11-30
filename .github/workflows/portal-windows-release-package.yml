@@ -1,0 +1,36 @@
+name: Build Windows IIS deployment package
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'portal-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  publish-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
+      - name: Build Release
+        run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
+      - name: Run regression tests
+        run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release
+      - name: Publish framework-dependent IIS app
+        run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/SabaWorkPortal
+      - name: Create deployment archive
+        run: Compress-Archive -Path ./artifacts/SabaWorkPortal/* -DestinationPath ./artifacts/SabaWorkPortal-win-x64.zip
+      - name: Upload deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SabaWorkPortal-win-x64
+          path: ./artifacts/SabaWorkPortal-win-x64.zip
+          if-no-files-found: error
+          retention-days: 14
