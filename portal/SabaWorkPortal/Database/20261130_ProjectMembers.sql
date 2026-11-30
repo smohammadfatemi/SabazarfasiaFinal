@@ -2,6 +2,15 @@
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
+/* Ensure the referenced tenant/project pair is a candidate key for the composite FK. */
+IF NOT EXISTS
+(
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID('dbo.Projects')
+      AND name = 'UX_Projects_CompanyId_Id'
+)
+    CREATE UNIQUE INDEX UX_Projects_CompanyId_Id ON dbo.Projects(CompanyId, Id);
+
 IF OBJECT_ID('dbo.ProjectMembers','U') IS NULL
 BEGIN
     CREATE TABLE dbo.ProjectMembers
