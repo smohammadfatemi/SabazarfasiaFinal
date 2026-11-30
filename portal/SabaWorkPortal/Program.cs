@@ -23,7 +23,7 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    options.AddPolicy("AccountRecovery", context =>
+    options.AddPolicy("AccountLogin", context =>\n        RateLimitPartition.GetFixedWindowLimiter(\n            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",\n            factory: _ => new FixedWindowRateLimiterOptions\n            {\n                PermitLimit = 10,\n                Window = TimeSpan.FromMinutes(15),\n                QueueLimit = 0,\n                AutoReplenishment = true\n            }));\n    options.AddPolicy("AccountRecovery", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             factory: _ => new FixedWindowRateLimiterOptions
@@ -49,7 +49,7 @@ builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal
 builder.Services.AddScoped<ISmsSender, LoggingSmsSender>();
 builder.Services.Configure<ActiveDirectoryOptions>(builder.Configuration.GetSection("ActiveDirectory"));
 builder.Services.AddScoped<IActiveDirectoryAuthenticator, ActiveDirectoryAuthenticator>();
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options => options.Conventions.ConfigureFilter(new Microsoft.AspNetCore.Mvc.RazorPages.Infrastructure.PageApplicationModelConvention(model => { if (model.ViewEnginePath == "/Account/Login") model.Filters.Add(new Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute("AccountLogin")); })));
 builder.Services.AddDbContext<PortalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Portal")));
 builder.Services.AddIdentity<PortalUser, IdentityRole>(options =>
