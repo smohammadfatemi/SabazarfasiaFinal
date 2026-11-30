@@ -39,7 +39,6 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
             if (person is not null)
                 Contacts.Add(new ContactRow(person.Id, string.IsNullOrWhiteSpace(person.DisplayName) ? "کاربر" : person.DisplayName, person.Department ?? ""));
         }
-        Contacts = Contacts.OrderBy(x => x.Name).ToList();
         if (contact is not null && Contacts.Any(x => x.Id == contact))
             SelectedContactId = contact;
         if (!string.IsNullOrEmpty(SelectedContactId))
@@ -47,7 +46,7 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
             var thread = db.DirectMessages.AsNoTracking()
                 .Where(m => (m.SenderId == CurrentUserId && m.RecipientId == SelectedContactId) ||
                             (m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId))
-                .OrderBy(m => m.SentAt).Take(250);
+                .OrderByDescending(m => m.SentAt).Take(250);
             var rows = await thread.Select(m => new { m.Id, m.SenderId, m.Body, m.SentAt,
                 Files = m.Attachments.Select(a => new AttachmentRow(a.Id, a.OriginalName, a.SizeBytes)).ToList() }).ToListAsync();
             foreach (var m in rows)
