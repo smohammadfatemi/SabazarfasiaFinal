@@ -1,3 +1,4 @@
+/* DEPRECATED for current installs: ProjectMembers is already included in InitialPortal.sql. Do not run this patch on a fresh database created by the current EF migration. Kept only as a historical patch reference for separately reviewed legacy-database upgrades. */
 /* Tenant-scoped project team membership. Take a database backup before applying. */
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
