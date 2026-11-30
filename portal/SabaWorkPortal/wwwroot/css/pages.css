@@ -18,3 +18,6 @@
 .profile-recent-item small{display:block;color:var(--muted);margin-top:6px}
 .profile-status{border-radius:30px;padding:6px 12px;background:#fff3e3;color:#9c621f;white-space:nowrap;font-size:13px}
 @media(max-width:600px){.profile-stat-grid{grid-template-columns:1fr}.profile-recent-item{align-items:flex-start;flex-direction:column}}
+
+.profile-panel .photo-remove-option{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:normal}
+.profile-panel .photo-remove-option input{width:auto;margin:0;accent-color:var(--orange)}
