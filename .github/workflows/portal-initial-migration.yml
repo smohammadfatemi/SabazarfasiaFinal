@@ -1,0 +1,71 @@
+name: Scaffold and validate initial SQL Server migration
+
+on:
+  push:
+    branches: [upgrade-v2-persian-multisource]
+    paths:
+      - '.github/workflows/portal-initial-migration.yml'
+      - 'portal/SabaWorkPortal/Program.cs'
+      - 'portal/SabaWorkPortal/Data/PortalDbContext.cs'
+      - 'portal/SabaWorkPortal/Models/**'
+      - 'portal/SabaWorkPortal/SabaWorkPortal.csproj'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portal-initial-migration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scaffold:
+    if: github.ref == 'refs/heads/upgrade-v2-persian-multisource'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: upgrade-v2-persian-multisource
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Stop if a migration already exists
+        id: guard
+        shell: bash
+        run: |
+          if find portal/SabaWorkPortal/Data/Migrations -maxdepth 1 -type f -name '*.cs' 2>/dev/null | grep -q .; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            echo "An EF Core migration already exists; no scaffold will be generated."
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore application and tests
+        if: steps.guard.outputs.needed == 'true'
+        run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+      - name: Install matching EF Core CLI
+        if: steps.guard.outputs.needed == 'true'
+        run: dotnet tool install dotnet-ef --tool-path ./.tools --version 8.0.11
+      - name: Scaffold the initial model migration
+        if: steps.guard.outputs.needed == 'true'
+        run: ./.tools/dotnet-ef migrations add InitialPortal --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
+      - name: Generate an idempotent SQL deployment script
+        if: steps.guard.outputs.needed == 'true'
+        run: ./.tools/dotnet-ef migrations script --idempotent --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output portal/SabaWorkPortal/Database/InitialPortal.sql
+      - name: Build application and run tenant security tests
+        if: steps.guard.outputs.needed == 'true'
+        run: |
+          dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
+          dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release --no-restore
+      - name: Commit generated migration and SQL script
+        if: steps.guard.outputs.needed == 'true'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add portal/SabaWorkPortal/Data/Migrations portal/SabaWorkPortal/Database/InitialPortal.sql
+          if git diff --cached --quiet; then
+            echo "No generated migration changes to commit."
+            exit 0
+          fi
+          git commit -m "database: add initial EF Core SQL Server migration"
+          git push origin HEAD:upgrade-v2-persian-multisource
