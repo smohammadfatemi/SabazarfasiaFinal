@@ -99,7 +99,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
                 .Select(u => u.DisplayName).FirstOrDefaultAsync();
         History = await db.ActivityLogs.AsNoTracking()
             .Where(a => a.EntityType == "ServiceRequest" && a.EntityId == Ticket.TicketCode
-                && a.UserId == userId && (a.ActionKey == "request.status.updated" || a.ActionKey == "request.user.note"))
+                && a.UserId == userId && (a.ActionKey == "request.status.updated" || a.ActionKey == "request.assigned" || a.ActionKey == "request.user.note"))
             .OrderByDescending(a => a.OccurredAt).Take(50)
             .Select(a => new HistoryRow(a.Description, a.OccurredAt))
             .ToListAsync();
