@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -13,6 +14,7 @@ namespace SabaWorkPortal.Pages.Messages;
 public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebHostEnvironment env) : PageModel
 {
     private const long MaxFileBytes = 8 * 1024 * 1024;
+    private const long MaxMessageFilesBytes = 16 * 1024 * 1024;
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".png", ".jpg", ".jpeg", ".txt", ".csv" };
     public List<ContactRow> Contacts { get; private set; } = [];
     public List<MessageRow> Messages { get; private set; } = [];
@@ -82,6 +84,8 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         files ??= [];
         if (body.Length > 4000) ModelState.AddModelError(nameof(body), "متن پیام حداکثر ۴۰۰۰ نویسه باشد.");
         if (files.Count > 3) ModelState.AddModelError(string.Empty, "حداکثر ۳ فایل در هر پیام مجاز است.");
+        if (files.Sum(file => file.Length) > MaxMessageFilesBytes)
+            ModelState.AddModelError(string.Empty, "مجموع حجم فایل‌های هر پیام نباید بیشتر از ۱۶ مگابایت باشد.");
         if (string.IsNullOrWhiteSpace(body) && files.Count == 0) ModelState.AddModelError(string.Empty, "پیام یا فایل انتخاب کنید.");
         foreach (var file in files)
         {
@@ -191,7 +195,21 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         if (ext == ".pdf") return read >= 5 && bytes.AsSpan(0,5).SequenceEqual("%PDF-"u8);
         if (ext == ".png") return read >= 8 && bytes.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10});
         if (ext is ".jpg" or ".jpeg") return read >= 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255;
-        if (ext is ".txt" or ".csv") return read > 0 && !bytes.AsSpan(0,read).Contains((byte)0);
+        if (ext is ".txt" or ".csv")
+        {
+            if (file.Length == 0 || read == 0 || bytes.AsSpan(0,read).Contains((byte)0)) return false;
+            try
+            {
+                await using var contentStream = file.OpenReadStream();
+                using var buffer = new MemoryStream();
+                await contentStream.CopyToAsync(buffer);
+                var content = buffer.ToArray();
+                if (content.AsSpan().Contains((byte)0)) return false;
+                _ = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(content);
+                return true;
+            }
+            catch (DecoderFallbackException) { return false; }
+        }
         return false;
     }
 }
