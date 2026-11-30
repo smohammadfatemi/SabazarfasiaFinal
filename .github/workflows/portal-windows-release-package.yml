@@ -4,13 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [upgrade-v2-persian-multisource]
+    tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
       - '.github/workflows/portal-windows-release-package.yml'
-  push:
-    tags:
-      - 'portal-v*'
 
 permissions:
   contents: read
