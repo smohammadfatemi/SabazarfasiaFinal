@@ -24,7 +24,14 @@ public class IndexModel(PortalDbContext db) : PageModel
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return;
-        var baseQuery = db.ActivityLogs.AsNoTracking().Where(x => x.UserId == userId);
+        var companyId = db.CurrentCompanyId;
+        if (companyId is null) return;
+        var isActiveMember = await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(m => m.CompanyId == companyId && m.UserId == userId && m.IsActive);
+        if (!isActiveMember) return;
+
+        var baseQuery = db.ActivityLogs.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.UserId == userId);
         SecurityEvents = await baseQuery.CountAsync(x => x.ActionKey.Contains("security") || x.ActionKey.Contains("login"));
         RequestEvents = await baseQuery.CountAsync(x => x.EntityType == "ServiceRequest");
         var query = baseQuery;
