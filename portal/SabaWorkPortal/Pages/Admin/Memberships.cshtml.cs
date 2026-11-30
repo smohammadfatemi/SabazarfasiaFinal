@@ -100,8 +100,9 @@ public sealed class MembershipsModel(
             return Page();
         }
 
-        // Company admins cannot deactivate another company admin; only SuperAdmin can.
-        if (!CanAssignCompanyAdmin && target.Role == "CompanyAdmin")
+        // Company admins may not deactivate memberships with equal or higher privilege.
+        // SuperAdmin memberships are reserved to the global system administrator.
+        if (!CanAssignCompanyAdmin && target.Role is "CompanyAdmin" or "SuperAdmin")
         {
             return Forbid();
         }
