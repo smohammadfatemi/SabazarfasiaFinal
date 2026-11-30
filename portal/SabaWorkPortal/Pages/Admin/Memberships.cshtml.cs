@@ -146,6 +146,7 @@ public sealed class MembershipsModel(
             where membership.CompanyId == companyId.Value
             orderby user.DisplayName, user.Email
             select new MemberRow(
+                user.Id,
                 user.DisplayName,
                 user.Email ?? "",
                 membership.Role == "CompanyAdmin" ? "مدیر شرکت"
