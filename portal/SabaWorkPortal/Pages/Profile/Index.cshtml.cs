@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace SabaWorkPortal.Pages.Profile;
 
 [Authorize]
-public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvironment environment) : PageModel
+public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvironment environment, PortalDbContext db) : PageModel
 {
     [BindProperty] public string DisplayName { get; set; } = "";
     [BindProperty] public string Department { get; set; } = "";
@@ -16,10 +18,15 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
     [BindProperty] public IFormFile? Photo { get; set; }
     public string? CurrentPhoto { get; private set; }
     public string? Message { get; private set; }
+    public IReadOnlyList<RecentRequest> RecentRequests { get; private set; } = [];
+    public int RequestCount { get; private set; }
+    public int OpenRequestCount { get; private set; }
+    public sealed record RecentRequest(string Code, string Subject, TicketStatus Status, DateTime CreatedAt);
 
     public async Task<IActionResult> OnGetAsync()
     {
         await LoadAsync();
+        await LoadActivityAsync();
         return Page();
     }
 
@@ -85,6 +92,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
 
         Message = "پروفایل با موفقیت به‌روزرسانی شد.";
         CurrentPhoto = user.ProfilePhotoPath;
+        await LoadActivityAsync();
         return Page();
     }
 
@@ -96,6 +104,19 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
         Department = user.Department;
         PhoneNumber = user.PhoneNumber ?? "";
         CurrentPhoto = user.ProfilePhotoPath;
+    }
+
+
+    private async Task LoadActivityAsync()
+    {
+        // ServiceRequest query filter limits results to the validated active company.
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return;
+        var query = db.ServiceRequests.AsNoTracking().Where(x => x.RequesterId == userId);
+        RequestCount = await query.CountAsync();
+        OpenRequestCount = await query.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
+        RecentRequests = await query.OrderByDescending(x => x.CreatedAt).Take(5)
+            .Select(x => new RecentRequest(x.TicketCode, x.Subject, x.Status, x.CreatedAt)).ToListAsync();
     }
 
     private static async Task<bool> IsAllowedImageAsync(IFormFile file)
