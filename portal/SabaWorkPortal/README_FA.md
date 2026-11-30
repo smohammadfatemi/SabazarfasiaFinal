@@ -1,9 +1,12 @@
 # راهنمای نصب و بهره‌برداری پورتال کاری صبا ظرف آسیا
 
-این راهنما برای نسخه فعلی ASP.NET Core 8 و SQL Server است. قبل از نصب عملیاتی، ابتدا در محیط آزمایشی اجرا شود.
+این راهنما برای نسخه فعلی ASP.NET Core 10 LTS و SQL Server است. قبل از نصب عملیاتی، ابتدا در محیط آزمایشی اجرا شود.
 
 ## پیش‌نیازها
-- .NET 8 Hosting Bundle روی سرور IIS (در صورت استقرار با IIS)
+
+- چارچوب اجرا و ابزار ساخت پروژه: **.NET 10 LTS**؛ نسخه .NET 8 از ۱۰ نوامبر ۲۰۲۶ از پشتیبانی خارج شده و برای استقرار جدید استفاده نشود.
+- نسخه SDK در CI برابر `10.0.x` و بسته‌های EF Core برابر `10.0.15` تنظیم شده‌اند.
+- .NET 10 Hosting Bundle روی سرور IIS (در صورت استقرار با IIS)
 - SQL Server پشتیبانی‌شده و دسترسی ایجاد/مدیریت دیتابیس
 - گواهی TLS معتبر و نام دامنه داخلی/عمومی
 - دسترسی نوشتن محدودشده برنامه به پوشه‌های داده خصوصی موردنیاز
@@ -16,9 +19,9 @@
 4. اسکریپت را با SSMS روی همان دیتابیس خالی اجرا کنید. این اسکریپت از Migration ثبت‌شده EF Core تولید شده و جدول‌های Identity و ماژول‌های فعلی را می‌سازد.
 5. پس از اجرا، وجود جدول `__EFMigrationsHistory` و رکورد `20261130084651_InitialPortal` را کنترل کنید.
 
-روش جایگزین برای محیط توسعه که ابزار EF Core 8.0.11 نصب است:
+روش جایگزین برای محیط توسعه که ابزار EF Core 10.0.15 نصب است:
 ```powershell
-dotnet tool install --global dotnet-ef --version 8.0.11
+dotnet tool install --global dotnet-ef --version 10.0.15
 dotnet ef database update --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
 ```
 
