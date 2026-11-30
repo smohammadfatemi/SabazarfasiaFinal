@@ -116,6 +116,8 @@
 - تست‌های فعلی مرز شرکت شامل جداسازی query، جلوگیری از write بدون شرکت، stamp کردن CompanyId، جلوگیری از update/delete بین‌شرکتی و تست ProjectMembers هستند.
 - بخش‌های پروژه، اعضای پروژه، وظایف و گزارش عملکرد در مخزن پیاده‌سازی شده‌اند؛ موفقیت Build به‌تنهایی جایگزین آزمون پذیرش رابط و نقش‌ها نیست.
 - اسکریپت‌های SQL دستی موجود: `20261130_ActivityHistory.sql`، `20261130_InternalMessaging.sql`، `20261130_ProfileNotifications.sql` و `20261130_ProjectMembers.sql` در مسیر `portal/SabaWorkPortal/Database/`.
+- در پروژه فعلی پوشه Migration اولیه EF Core وجود ندارد؛ README_FA دستور ساخت `InitialPortal` را توضیح می‌دهد، اما تا زمان تولید، بازبینی و ثبت Migration، ساخت دیتابیس از صفر قابل تحویل خودکار نیست.
+- اسکریپت‌های افزایشی SQL فقط پس از ایجاد و بررسی شِمای پایه Identity و جداول اصلی اجرا شوند؛ این اسکریپت‌ها جایگزین Migration اولیه نیستند.
 - اسکریپت ProjectMembers پیش‌نیاز جدول `dbo.Projects` و ستون‌های `CompanyId`، `Id` و `OwnerId` را دارد؛ قبل از اجرا باید Backup گرفته شود.
 - اتصال SQL Server، اجرای اسکریپت‌ها روی دیتابیس واقعی، Backup/Restore عملی، استقرار IIS/HTTPS، پیامک واقعی، SMTP و LDAPS هنوز در این مخزن/CI اثبات نشده‌اند.
 - در پیکربندی فعلی، `LoggingSmsSender` فرستنده واقعی پیامک نیست؛ `ActiveDirectory:Enabled` پیش‌فرض خاموش است؛ `PublicBaseUrl` باید برای محیط عملیاتی با آدرس HTTPS معتبر تنظیم شود.
