@@ -2,12 +2,14 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
 
 namespace SabaWorkPortal.Pages.Requests;
 
 [Authorize]
+[EnableRateLimiting("RequestCreation")]
 public class NewModel(PortalDbContext db) : PageModel
 {
     [BindProperty] public string Category { get; set; } = "";
