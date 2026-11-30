@@ -1,4 +1,40 @@
-﻿IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
+/*
+  Safety preflight: this baseline script is for an empty database only.
+  Re-running is allowed only after this exact migration is recorded.
+*/
+IF NOT EXISTS
+(
+    SELECT 1
+    FROM sys.tables
+    WHERE name = N'__EFMigrationsHistory'
+      AND schema_id = SCHEMA_ID(N'dbo')
+)
+BEGIN
+    IF EXISTS
+    (
+        SELECT 1
+        FROM sys.tables
+        WHERE is_ms_shipped = 0
+    )
+        THROW 51000, 'InitialPortal.sql requires an empty database. Existing user tables were found; stop and prepare a reviewed upgrade plan.', 1;
+END
+ELSE IF NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.__EFMigrationsHistory
+    WHERE MigrationId = N'20261130084651_InitialPortal'
+)
+AND EXISTS
+(
+    SELECT 1
+    FROM sys.tables
+    WHERE is_ms_shipped = 0
+      AND NOT (name = N'__EFMigrationsHistory' AND schema_id = SCHEMA_ID(N'dbo'))
+)
+    THROW 51000, 'InitialPortal.sql found existing tables without its baseline migration record. Stop and prepare a reviewed upgrade plan.', 1;
+GO
+
+IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
 BEGIN
     CREATE TABLE [__EFMigrationsHistory] (
         [MigrationId] nvarchar(150) NOT NULL,
