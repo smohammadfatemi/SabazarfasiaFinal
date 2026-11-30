@@ -55,6 +55,16 @@ public sealed class MembershipsModel(
         var existing = await db.CompanyMemberships.IgnoreQueryFilters()
             .SingleOrDefaultAsync(m => m.UserId == user.Id && m.CompanyId == companyId);
 
+        if (existing is not null
+            && !CanAssignCompanyAdmin
+            && existing.Role is "CompanyAdmin" or "SuperAdmin")
+        {
+            ModelState.AddModelError(string.Empty,
+                "مدیر شرکت مجاز به تغییر نقش یا فعال‌سازی مجدد عضویت مدیران و مدیرکل سامانه نیست.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
         if (existing is null)
         {
             db.CompanyMemberships.Add(new UserCompanyMembership
