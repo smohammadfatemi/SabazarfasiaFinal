@@ -36,6 +36,62 @@ public sealed class TenantBoundaryTests
     }
 
     [Fact]
+    public async Task ProjectMembers_QueryFilterOnlyReturnsSelectedCompanyRows()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        await using (var companyOne = CreateContext(databaseName, 1))
+        {
+            companyOne.ProjectMembers.Add(new ProjectMember
+            {
+                CompanyId = 1, ProjectId = 10, UserId = "member-one", AddedByUserId = "admin-one"
+            });
+            companyOne.ProjectMembers.Add(new ProjectMember
+            {
+                CompanyId = 2, ProjectId = 20, UserId = "member-two", AddedByUserId = "admin-two"
+            });
+            await companyOne.SaveChangesAsync();
+        }
+
+        await using var selectedCompany = CreateContext(databaseName, 1);
+        var members = await selectedCompany.ProjectMembers.AsNoTracking().ToListAsync();
+
+        Assert.Single(members);
+        Assert.Equal("member-one", members[0].UserId);
+        Assert.Equal(1, members[0].CompanyId);
+    }
+
+    [Fact]
+    public async Task ProjectMembers_AddedRowsAreStampedWithSelectedCompany()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), 7);
+        var member = new ProjectMember
+        {
+            CompanyId = 999, ProjectId = 70, UserId = "project-member", AddedByUserId = "manager"
+        };
+
+        db.ProjectMembers.Add(member);
+        await db.SaveChangesAsync();
+
+        Assert.Equal(7, member.CompanyId);
+    }
+
+    [Fact]
+    public void ProjectMembers_UpdateOfAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 8);
+        var foreignMember = new ProjectMember
+        {
+            Id = 12, CompanyId = 9, ProjectId = 90, UserId = "foreign-member", AddedByUserId = "foreign-admin"
+        };
+
+        db.Attach(foreignMember);
+        db.Entry(foreignMember).Property(x => x.UserId).CurrentValue = "tampered-member";
+        db.Entry(foreignMember).Property(x => x.UserId).IsModified = true;
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
     public async Task QueryFilter_OnlyReturnsRowsForSelectedCompany()
     {
         var databaseName = Guid.NewGuid().ToString("N");
