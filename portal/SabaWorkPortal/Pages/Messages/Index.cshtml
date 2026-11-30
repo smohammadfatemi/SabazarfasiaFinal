@@ -1,0 +1,49 @@
+@page
+@model SabaWorkPortal.Pages.Messages.IndexModel
+<section class="page-head messages-header">
+    <p class="eyebrow">ارتباطات داخلی شرکت</p>
+    <h1>پیام‌رسان سازمانی</h1>
+    <p>پیام خصوصی بین اعضای شرکت فعال؛ فایل‌ها فقط برای طرفین گفتگو قابل دریافت هستند.</p>
+</section>
+<div class="messages-shell">
+    <aside class="messages-contacts">
+        <h2>همکاران</h2>
+        @if (Model.Contacts.Count == 0) { <p class="empty-state">همکار فعالی یافت نشد.</p> }
+        @foreach (var contact in Model.Contacts)
+        {
+            <a class="message-contact @(Model.SelectedContactId == contact.Id ? "selected" : "")" href="/Messages?contact=@contact.Id">
+                <span class="contact-avatar">@contact.Name.Substring(0, Math.Min(1, contact.Name.Length))</span>
+                <span><strong>@contact.Name</strong><small>@contact.Department</small></span>
+            </a>
+        }
+    </aside>
+    <section class="messages-thread">
+        @if (string.IsNullOrWhiteSpace(Model.SelectedContactId))
+        {
+            <div class="messages-empty"><strong>گفتگو را شروع کنید</strong><p>از فهرست همکاران، یک نفر را انتخاب کنید.</p></div>
+        }
+        else
+        {
+            <div class="messages-list">
+                @if (Model.Messages.Count == 0) { <div class="messages-empty"><p>هنوز پیامی ارسال نشده؛ اولین پیام را شما بفرستید.</p></div> }
+                @foreach (var msg in Model.Messages)
+                {
+                    <article class="message-bubble @(msg.SenderId == Model.CurrentUserId ? "mine" : "theirs")">
+                        <strong>@msg.SenderName</strong>
+                        @if (!string.IsNullOrWhiteSpace(msg.Body)) { <p>@msg.Body</p> }
+                        @foreach (var file in msg.Files)
+                        {
+                            <a class="message-file" href="/Messages?handler=Download&id=@file.Id"><span>📎</span> @file.Name <small>(@((file.SizeBytes / 1024.0).ToString("N0")) KB)</small></a>
+                        }
+                        <time>@msg.SentAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</time>
+                    </article>
+                }
+            </div>
+            <form method="post" asp-page-handler="Send" asp-route-contactId="@Model.SelectedContactId" enctype="multipart/form-data" class="message-compose">
+                <textarea name="body" maxlength="4000" placeholder="پیام خود را بنویسید..." rows="3"></textarea>
+                <label class="message-upload">📎 پیوست فایل (حداکثر ۳ فایل، هرکدام ۸ مگابایت)<input type="file" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.txt,.csv"/></label>
+                <button type="submit" class="btn primary">ارسال پیام</button>
+            </form>
+        }
+    </section>
+</div>
