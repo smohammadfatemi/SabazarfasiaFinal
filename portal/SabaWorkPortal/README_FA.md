@@ -102,7 +102,7 @@ BACKUP DATABASE [SabaWorkPortal]
 TO DISK = N'D:\SqlBackups\SabaWorkPortal_full.bak'
 WITH INIT, CHECKSUM, COMPRESSION, STATS = 10;
 RESTORE VERIFYONLY
-FROM DISK = N'D:\\SqlBackups\\SabaWorkPortal_full.bak'
+FROM DISK = N'D:\SqlBackups\SabaWorkPortal_full.bak'
 WITH CHECKSUM;
 ```
 
@@ -111,12 +111,11 @@ WITH CHECKSUM;
 ## استقرار IIS
 
 1. بسته انتشار ویندوز را از GitHub Actions با اجرای دستی Workflow با نام `Build Windows IIS deployment package` بسازید. پس از موفقیت Workflow، فایل `SabaWorkPortal-win-x64.zip` را از بخش Artifacts همان اجرا دریافت و روی سرور استخراج کنید. این بسته framework-dependent است و به .NET 10 Hosting Bundle نیاز دارد.
-2. برنامه را در حالت Release منتشر کنید.
-3. **.NET 10 Hosting Bundle** (نسخه متناسب با معماری x64) را نصب و سپس سرور IIS را راه‌اندازی مجدد کنید. Application Pool اختصاصی با هویت کم‌دسترسی بسازید؛ برای برنامه ASP.NET Core، مقدار `No Managed Code` برای .NET CLR انتخاب شود.
-4. سایت را به دامنه HTTPS و گواهی معتبر متصل کنید.
-5. Connection String و سایر تنظیمات را در محیط اجرا تنظیم کنید.
-6. فقط دسترسی نوشتن لازم به پوشه‌های خصوصی داده را به هویت Application Pool بدهید؛ پوشه‌های داده را زیر `wwwroot` قرار ندهید.
-7. لاگ خطا، فضای دیسک، وضعیت SQL و انقضای گواهی را پایش کنید.
+2. **.NET 10 Hosting Bundle** (نسخه متناسب با معماری x64) را نصب و سپس سرور IIS را راه‌اندازی مجدد کنید. Application Pool اختصاصی با هویت کم‌دسترسی بسازید؛ برای برنامه ASP.NET Core، مقدار `No Managed Code` برای .NET CLR انتخاب شود.
+3. سایت را به دامنه HTTPS و گواهی معتبر متصل کنید.
+4. Connection String و سایر تنظیمات را در محیط اجرا تنظیم کنید.
+5. فقط دسترسی نوشتن لازم به پوشه‌های خصوصی داده را به هویت Application Pool بدهید؛ پوشه‌های داده را زیر `wwwroot` قرار ندهید.
+6. لاگ خطا، فضای دیسک، وضعیت SQL و انقضای گواهی را پایش کنید.
 
 ## وضعیت سرویس‌های بیرونی
 
