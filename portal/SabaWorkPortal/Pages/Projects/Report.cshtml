@@ -1,0 +1,69 @@
+@page
+@model SabaWorkPortal.Pages.Projects.ReportModel
+<section class="page-head">
+    <p class="eyebrow">پایش عملکرد و زمان‌بندی</p>
+    <h1>گزارش مدیریتی پروژه‌ها</h1>
+    <p>نمای کلی پروژه‌ها، وظایف تکمیل‌شده، موارد عقب‌افتاده و توزیع مسئولیت اعضای شرکت فعال.</p>
+    <a class="btn secondary" asp-page="/Projects/Index">بازگشت به مدیریت پروژه‌ها</a>
+</section>
+
+<section class="activity-summary" aria-label="شاخص‌های کلیدی پروژه">
+    <div class="activity-summary-item"><strong>@Model.ProjectCount</strong><span>کل پروژه‌ها</span></div>
+    <div class="activity-summary-item"><strong>@Model.ActiveProjectCount</strong><span>پروژه‌های باز</span></div>
+    <div class="activity-summary-item"><strong>@Model.TaskCount</strong><span>کل وظایف</span></div>
+    <div class="activity-summary-item"><strong>@Model.OverdueTaskCount</strong><span>وظایف عقب‌افتاده</span></div>
+    <div class="activity-summary-item"><strong>@Model.OverallProgress٪</strong><span>پیشرفت کلی وظایف</span></div>
+</section>
+
+<section class="form-panel">
+    <h2>وضعیت پروژه‌ها</h2>
+    @if (Model.Projects.Count == 0)
+    {
+        <div class="empty-state">هنوز پروژه‌ای برای این شرکت ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>پروژه</th><th>مسئول</th><th>وضعیت</th><th>پیشرفت ثبت‌شده</th><th>وظایف</th><th>تکمیل‌شده</th><th>عقب‌افتاده</th><th>پایان برنامه‌ریزی‌شده</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Projects)
+                {
+                    <tr>
+                        <td><strong>@item.Name</strong></td>
+                        <td>@item.Owner</td>
+                        <td>@item.Status</td>
+                        <td>@item.Progress٪</td>
+                        <td>@item.TaskCount</td>
+                        <td>@item.CompletedCount</td>
+                        <td>@item.OverdueCount</td>
+                        <td>@(item.DueAt?.ToString("yyyy/MM/dd") ?? "تعیین نشده")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="form-panel">
+    <h2>بار کاری اعضا</h2>
+    @if (Model.MemberLoads.Count == 0)
+    {
+        <div class="empty-state">هنوز وظیفه‌ای به اعضا تخصیص داده نشده است.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>عضو</th><th>وظایف تخصیص‌یافته</th><th>عقب‌افتاده</th><th>تکمیل‌شده</th></tr></thead>
+                <tbody>
+                @foreach (var member in Model.MemberLoads)
+                {
+                    <tr><td><strong>@member.Name</strong></td><td>@member.Assigned</td><td>@member.Overdue</td><td>@member.Completed</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
