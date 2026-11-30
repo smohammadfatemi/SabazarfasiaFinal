@@ -3,6 +3,12 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
+    branches: [upgrade-v2-persian-multisource]
+    paths:
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - '.github/workflows/portal-windows-release-package.yml'
+  push:
     tags:
       - 'portal-v*'
 
