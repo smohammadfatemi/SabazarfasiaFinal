@@ -7,13 +7,15 @@ using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
 
 namespace SabaWorkPortal.Pages.Requests;
-
 [Authorize]
 public class DetailsModel(PortalDbContext db) : PageModel
 {
     public ServiceRequest? Ticket { get; private set; }
     public string? TechnicianName { get; private set; }
     public IReadOnlyList<HistoryRow> History { get; private set; } = [];
+    [BindProperty]
+    public string Note { get; set; } = "";
+    public string? Feedback { get; private set; }
     public sealed record HistoryRow(string Description, DateTime At);
 
     public async Task<IActionResult> OnGetAsync(string? code)
@@ -21,22 +23,60 @@ public class DetailsModel(PortalDbContext db) : PageModel
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Challenge();
         if (string.IsNullOrWhiteSpace(code) || code.Length > 40) return NotFound();
+        await LoadTicketAsync(code, userId);
+        if (Ticket is null) return NotFound();
+        Feedback = TempData["RequestNoteFeedback"] as string;
+        return Page();
+    }
 
+    public async Task<IActionResult> OnPostAddNoteAsync(string? code)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+        if (string.IsNullOrWhiteSpace(code) || code.Length > 40) return NotFound();
+
+        var ticket = await db.ServiceRequests.FirstOrDefaultAsync(t => t.TicketCode == code && t.RequesterId == userId);
+        if (ticket is null) return NotFound();
+        var note = (Note ?? "").Trim();
+        if (note.Length < 5 || note.Length > 1000)
+        {
+            TempData["RequestNoteFeedback"] = "یادداشت باید بین ۵ تا ۱۰۰۰ نویسه باشد.";
+            return RedirectToPage("/Requests/Details", new { code });
+        }
+        if (ticket.Status is TicketStatus.حل_شده or TicketStatus.بسته)
+        {
+            TempData["RequestNoteFeedback"] = "برای درخواست بسته‌شده امکان ثبت یادداشت جدید وجود ندارد.";
+            return RedirectToPage("/Requests/Details", new { code });
+        }
+
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = userId,
+            ActionKey = "request.user.note",
+            EntityType = "ServiceRequest",
+            EntityId = ticket.TicketCode,
+            Description = note,
+            OccurredAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        TempData["RequestNoteFeedback"] = "یادداشت شما ثبت شد.";
+        return RedirectToPage("/Requests/Details", new { code });
+    }
+
+    private async Task LoadTicketAsync(string code, string userId)
+    {
         Ticket = await db.ServiceRequests.AsNoTracking()
             .FirstOrDefaultAsync(t => t.TicketCode == code && t.RequesterId == userId);
-        if (Ticket is null) return NotFound();
-
+        if (Ticket is null) return;
         if (!string.IsNullOrWhiteSpace(Ticket.AssignedTechnicianId))
             TechnicianName = await db.Users.AsNoTracking()
                 .Where(u => u.Id == Ticket.AssignedTechnicianId)
                 .Select(u => u.DisplayName).FirstOrDefaultAsync();
-
         History = await db.ActivityLogs.AsNoTracking()
             .Where(a => a.EntityType == "ServiceRequest" && a.EntityId == Ticket.TicketCode
-                && a.UserId == userId && a.ActionKey == "request.status.updated")
+                && a.UserId == userId && (a.ActionKey == "request.status.updated" || a.ActionKey == "request.user.note"))
             .OrderByDescending(a => a.OccurredAt).Take(50)
             .Select(a => new HistoryRow(a.Description, a.OccurredAt))
             .ToListAsync();
-        return Page();
     }
 }
