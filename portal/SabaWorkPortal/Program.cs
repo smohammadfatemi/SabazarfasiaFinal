@@ -39,6 +39,7 @@ builder.Services.AddIdentity<PortalUser, IdentityRole>(options =>
     options.Password.RequireNonAlphanumeric = true;
     // Avoid duplicate email identities, which complicate account recovery and SMS verification.
     options.User.RequireUniqueEmail = true;
+    options.Lockout.AllowedForNewUsers = true;
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 })
