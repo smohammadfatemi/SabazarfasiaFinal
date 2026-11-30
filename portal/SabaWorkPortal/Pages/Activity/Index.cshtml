@@ -1,0 +1,21 @@
+@page
+@model SabaWorkPortal.Pages.Activity.IndexModel
+<section class="page-head">
+ <p class="eyebrow">امنیت و شفافیت حساب</p>
+ <h1>تاریخچه فعالیت‌های من</h1>
+ <p>آخرین فعالیت‌هایی که در پورتال با حساب شما ثبت شده است.</p>
+</section>
+<section class="activity-card">
+ @if (Model.Items.Count == 0) { <div class="empty-state">هنوز فعالیتی در تاریخچه ثبت نشده است.</div> }
+ @foreach (var item in Model.Items)
+ {
+  <article class="activity-item">
+   <span class="activity-icon">◷</span>
+   <div class="activity-detail">
+    <strong>@item.Description</strong>
+    @if (!string.IsNullOrWhiteSpace(item.EntityId)) { <small>شناسه: @item.EntityId</small> }
+    <time>@item.OccurredAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</time>
+   </div>
+  </article>
+ }
+</section>
