@@ -52,17 +52,24 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
     }
 
-    // Assign tenant ownership on inserts and prevent changing or deleting records outside the active tenant.
-    public override int SaveChanges()
+    // Route every EF save overload through the same tenant boundary. Overriding only the
+    // parameterless overloads would leave SaveChanges(bool) and SaveChangesAsync(bool, token)
+    // as alternate write paths that could bypass tenant validation.
+    public override int SaveChanges() => SaveChanges(acceptAllChangesOnSuccess: true);
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         EnforceTenantWriteBoundary();
-        return base.SaveChanges();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        => SaveChangesAsync(acceptAllChangesOnSuccess: true, cancellationToken);
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         EnforceTenantWriteBoundary();
-        return base.SaveChangesAsync(cancellationToken);
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     private void EnforceTenantWriteBoundary()
