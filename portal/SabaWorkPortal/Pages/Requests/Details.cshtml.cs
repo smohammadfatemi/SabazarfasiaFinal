@@ -80,7 +80,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
                 UserId = recipientId,
                 Title = "یادداشت جدید برای درخواست IT",
                 Message = $"در درخواست {ticket.TicketCode} یادداشت تکمیلی ثبت شد.",
-                Link = "/Technician/Index",
+                Link = $"/Technician/Index?Search={Uri.EscapeDataString(ticket.TicketCode)}",
                 CreatedAt = now
             });
         }
