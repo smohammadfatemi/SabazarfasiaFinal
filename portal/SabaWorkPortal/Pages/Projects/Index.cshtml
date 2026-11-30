@@ -1,4 +1,116 @@
 @page
-<section class="page-head"><h1>مدیریت پروژه</h1><p>محیط پروژه‌ها، وظایف و پیشرفت تیم.</p><div class="hero-actions"><a class="btn primary" href="#">+ ایجاد پروژه</a><a class="btn secondary" href="#">نمای فهرست</a></div></section>
-<section class="kanban"><div class="kanban-col"><h3>برنامه‌ریزی</h3><div class="task-card">طراحی ساختار پروژه جدید<small>اولویت: متوسط</small></div></div><div class="kanban-col"><h3>در حال انجام</h3><div class="task-card">بررسی زیرساخت سرور<small>اولویت: زیاد</small></div></div><div class="kanban-col"><h3>بازبینی</h3><div class="task-card">تست و ارزیابی<small>اولویت: عادی</small></div></div><div class="kanban-col"><h3>تکمیل‌شده</h3><div class="task-card completed">ثبت مستندات اولیه<small>وضعیت: تکمیل</small></div></div></section>
-<div class="note-warning">نمای اولیه PM است؛ ایجاد پروژه و تخصیص وظایف به پایگاه داده در مراحل بعدی توسعه پیاده‌سازی می‌شود.</div>
+@model SabaWorkPortal.Pages.Projects.IndexModel
+<section class="page-head">
+    <p class="eyebrow">مدیریت و پیگیری کار تیمی</p>
+    <h1>مدیریت پروژه‌ها</h1>
+    <p>پروژه‌ها و وظایف شرکت فعال را مشاهده کنید، مسئولیت‌ها را مشخص کنید و پیشرفت واقعی کار را پیگیری کنید.</p>
+</section>
+
+@if (Model.CanManage)
+{
+    <section class="form-panel">
+        <h2>ایجاد پروژه جدید</h2>
+        <form method="post" asp-page-handler="CreateProject" class="ticket-update-form">
+            <label>عنوان پروژه<input asp-for="ProjectName" maxlength="120" required placeholder="عنوان پروژه را وارد کنید" /></label>
+            <label>تاریخ شروع<input asp-for="ProjectStart" type="date" required /></label>
+            <label>تاریخ پایان (اختیاری)<input asp-for="ProjectEnd" type="date" /></label>
+            <label>شرح پروژه<textarea asp-for="ProjectSummary" maxlength="1000" rows="2" placeholder="هدف و محدوده پروژه"></textarea></label>
+            <button type="submit" class="btn primary">ثبت پروژه</button>
+        </form>
+    </section>
+}
+
+<section class="form-panel">
+    <div class="section-heading">
+        <h2>فهرست پروژه‌های شرکت</h2>
+        <span class="ticket-status">@Model.Projects.Count پروژه</span>
+    </div>
+    @if (Model.Projects.Count == 0)
+    {
+        <div class="empty-state"><p>هنوز پروژه‌ای برای این شرکت ثبت نشده است.</p></div>
+    }
+    else
+    {
+        @foreach (var project in Model.Projects)
+        {
+            <article class="technician-ticket">
+                <div class="technician-ticket-top">
+                    <div>
+                        <strong>@project.Name</strong>
+                        <small>مسئول پروژه: @project.OwnerName · شروع: @project.DateStart.ToString("yyyy/MM/dd") · پایان: @(project.DateEnd?.ToString("yyyy/MM/dd") ?? "تعیین نشده")</small>
+                    </div>
+                    <span class="ticket-status">@project.Status</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(project.Summary))
+                {
+                    <p>@project.Summary</p>
+                }
+                <div class="ticket-meta">پیشرفت پروژه: @project.ProgressPercent٪ · @project.Tasks.Count وظیفه</div>
+                <div class="progress-track" role="progressbar" aria-valuenow="@project.ProgressPercent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-fill" style="width:@(project.ProgressPercent)%"></div>
+                </div>
+
+                <h3>وظایف پروژه</h3>
+                @if (project.Tasks.Count == 0)
+                {
+                    <div class="empty-state">برای این پروژه هنوز وظیفه‌ای تعریف نشده است.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table>
+                            <thead><tr><th>عنوان وظیفه</th><th>مسئول</th><th>اولویت</th><th>موعد</th><th>وضعیت</th><th>به‌روزرسانی</th></tr></thead>
+                            <tbody>
+                            @foreach (var task in project.Tasks)
+                            {
+                                <tr>
+                                    <td><strong>@task.Title</strong>@if (!string.IsNullOrWhiteSpace(task.Description)) { <small>@task.Description</small> }</td>
+                                    <td>@task.AssigneeName</td>
+                                    <td>@task.Priority</td>
+                                    <td>@(task.DueAt?.ToString("yyyy/MM/dd") ?? "—")</td>
+                                    <td>@task.Status</td>
+                                    <td>
+                                        @if (Model.CanManage || task.AssigneeId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value || project.OwnerId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                                        {
+                                            <form method="post" asp-page-handler="UpdateTask" class="ticket-assign-form">
+                                                <input type="hidden" name="TaskId" value="@task.Id" />
+                                                <select name="TaskStatus" aria-label="وضعیت جدید وظیفه">
+                                                    @foreach (var status in new[] { "برای انجام", "در حال انجام", "در انتظار", "بازبینی", "تکمیل‌شده" })
+                                                    {
+                                                        <option value="@status" selected="@(task.Status == status)">@status</option>
+                                                    }
+                                                </select>
+                                                <button type="submit" class="btn secondary">ثبت</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @if (Model.CanManage || project.OwnerId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                {
+                    <details class="project-task-create">
+                        <summary class="btn secondary">+ افزودن وظیفه</summary>
+                        <form method="post" asp-page-handler="AddTask" class="ticket-update-form">
+                            <input type="hidden" name="ProjectId" value="@project.Id" />
+                            <label>عنوان وظیفه<input name="TaskTitle" maxlength="160" required /></label>
+                            <label>مسئول<select name="TaskAssigneeId"><option value="">خودم</option>@foreach (var member in Model.Members) { <option value="@member.Id">@member.Name</option> }</select></label>
+                            <label>اولویت<select name="TaskPriority">@foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>()) { <option value="@priority" selected="@(priority == SabaWorkPortal.Models.TicketPriority.معمولی)">@priority</option> }</select></label>
+                            <label>موعد انجام<input name="TaskDueAt" type="date" /></label>
+                            <label>توضیحات<textarea name="TaskDescription" maxlength="1500" rows="2"></textarea></label>
+                            <button type="submit" class="btn primary">ثبت وظیفه</button>
+                        </form>
+                    </details>
+                }
+            </article>
+        }
+    }
+</section>
