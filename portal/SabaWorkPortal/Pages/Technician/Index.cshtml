@@ -1,0 +1,30 @@
+@page
+@model SabaWorkPortal.Pages.Technician.IndexModel
+<section class="page-head">
+ <p class="eyebrow">میز کار کارشناسان IT</p>
+ <h1>پنل عملیاتی درخواست‌ها</h1>
+ <p>درخواست‌های شرکت فعال، تغییر وضعیت، ثبت یادداشت و تخصیص اولیه درخواست به کارشناس رسیدگی‌کننده.</p>
+</section>
+<section class="technician-board">
+ @if (Model.Tickets.Count == 0) { <div class="empty-state">درخواستی برای رسیدگی وجود ندارد.</div> }
+ @foreach (var t in Model.Tickets)
+ {
+  <article class="technician-ticket">
+   <div class="technician-ticket-top">
+    <div><strong>@t.Subject</strong><small>@t.TicketCode · @t.RequesterName · @t.Department</small></div>
+    <span class="ticket-status">@t.Status.ToString().Replace('_',' ')</span>
+   </div>
+   <div class="ticket-meta">اولویت: @t.Priority · ثبت: @t.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</div>
+   @if (!string.IsNullOrWhiteSpace(t.AssignedTechnicianId)) { <div class="ticket-meta">مسئول: تخصیص انجام شده</div> }
+   <form method="post" asp-page-handler="Update" class="ticket-update-form">
+    <input type="hidden" name="id" value="@t.Id"/>
+    <label>وضعیت جدید<select name="status">
+     @foreach (var status in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>())
+     { <option value="@status" selected="@(status == t.Status)">@status.ToString().Replace('_',' ')</option> }
+    </select></label>
+    <label>یادداشت برای کاربر (اختیاری)<input name="note" maxlength="300" placeholder="پیام کوتاه درباره پیگیری"/></label>
+    <button type="submit" class="btn primary">ثبت تغییر وضعیت</button>
+   </form>
+  </article>
+ }
+</section>
