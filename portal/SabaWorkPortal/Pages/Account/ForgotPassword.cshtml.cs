@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
@@ -9,6 +10,7 @@ using System.Text.RegularExpressions;
 
 namespace SabaWorkPortal.Pages.Account;
 
+[EnableRateLimiting("AccountRecovery")]
 public class ForgotPasswordModel(UserManager<PortalUser> users, ISmsSender sms) : PageModel
 {
     [BindProperty] public string Mobile { get; set; } = "";
