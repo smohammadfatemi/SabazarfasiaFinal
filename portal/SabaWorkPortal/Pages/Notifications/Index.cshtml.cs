@@ -26,7 +26,13 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             .ToListAsync();
     }
 
-    private static string? SafeInternalLink(string? link)\n    {\n        if (string.IsNullOrWhiteSpace(link) || !link.StartsWith("/", StringComparison.Ordinal) || link.StartsWith("//", StringComparison.Ordinal) || link.Contains("\\\\") || link.Any(char.IsControl)) return null;\n        return Uri.TryCreate(link, UriKind.Relative, out _) ? link : null;\n    }\n\n    public async Task<IActionResult> OnPostMarkReadAsync(int id)
+    private static string? SafeInternalLink(string? link)
+    {
+        if (string.IsNullOrWhiteSpace(link) || !link.StartsWith("/", StringComparison.Ordinal) || link.StartsWith("//", StringComparison.Ordinal) || link.IndexOf((char)92) >= 0 || link.Any(char.IsControl)) return null;
+        return Uri.TryCreate(link, UriKind.Relative, out _) ? link : null;
+    }
+
+    public async Task<IActionResult> OnPostMarkReadAsync(int id)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Challenge();
