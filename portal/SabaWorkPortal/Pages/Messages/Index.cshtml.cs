@@ -87,6 +87,13 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         }
 
         var msg = new PortalDirectMessage { SenderId = senderId, RecipientId = contactId, Body = body, SentAt = DateTime.UtcNow };
+        foreach (var file in files)
+        {
+            if (!await VerifyFileSignatureAsync(file))
+            {
+                return RedirectToPage(new { contact = contactId, error = "badfile" });
+            }
+        }
         db.DirectMessages.Add(msg);
         await db.SaveChangesAsync();
         if (files.Count > 0)
@@ -95,7 +102,6 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
             Directory.CreateDirectory(root);
             foreach (var file in files)
             {
-                if (!await VerifyFileSignatureAsync(file)) { continue; }
                 var stored = Guid.NewGuid().ToString("N") + Path.GetExtension(file.FileName).ToLowerInvariant();
                 var full = Path.Combine(root, stored);
                 await using (var stream = System.IO.File.Create(full))
