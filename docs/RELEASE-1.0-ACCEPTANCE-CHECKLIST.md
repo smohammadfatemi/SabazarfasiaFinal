@@ -110,22 +110,21 @@
 ## وضعیت فعلی ثبت‌شده — بازبینی ۲۰۲۶-۱۱-۳۰
 
 ### شواهد فنی موجود در مخزن
-- آخرین Commit شاخه: `f19e0c7b1ec93faf9733ec2f52c8ce422912a5ea`.
-- اجرای CI روی همین Commit: `46383482939` — `completed / success`.
-- CI شامل Restore، Build نسخه Release و اجرای تست‌های خودکار tenant isolation است.
-- تست‌های فعلی مرز شرکت شامل جداسازی query، جلوگیری از write بدون شرکت، stamp کردن CompanyId، جلوگیری از update/delete بین‌شرکتی و تست ProjectMembers هستند.
-- بخش‌های پروژه، اعضای پروژه، وظایف و گزارش عملکرد در مخزن پیاده‌سازی شده‌اند؛ موفقیت Build به‌تنهایی جایگزین آزمون پذیرش رابط و نقش‌ها نیست.
-- اسکریپت‌های SQL دستی موجود: `20261130_ActivityHistory.sql`، `20261130_InternalMessaging.sql`، `20261130_ProfileNotifications.sql` و `20261130_ProjectMembers.sql` در مسیر `portal/SabaWorkPortal/Database/`.
-- در پروژه فعلی پوشه Migration اولیه EF Core وجود ندارد؛ README_FA دستور ساخت `InitialPortal` را توضیح می‌دهد، اما تا زمان تولید، بازبینی و ثبت Migration، ساخت دیتابیس از صفر قابل تحویل خودکار نیست.
-- اسکریپت‌های افزایشی SQL فقط پس از ایجاد و بررسی شِمای پایه Identity و جداول اصلی اجرا شوند؛ این اسکریپت‌ها جایگزین Migration اولیه نیستند.
-- اسکریپت ProjectMembers پیش‌نیاز جدول `dbo.Projects` و ستون‌های `CompanyId`، `Id` و `OwnerId` را دارد؛ قبل از اجرا باید Backup گرفته شود.
-- اتصال SQL Server، اجرای اسکریپت‌ها روی دیتابیس واقعی، Backup/Restore عملی، استقرار IIS/HTTPS، پیامک واقعی، SMTP و LDAPS هنوز در این مخزن/CI اثبات نشده‌اند.
-- در پیکربندی فعلی، `LoggingSmsSender` فرستنده واقعی پیامک نیست؛ `ActiveDirectory:Enabled` پیش‌فرض خاموش است؛ `PublicBaseUrl` باید برای محیط عملیاتی با آدرس HTTPS معتبر تنظیم شود.
-- رشته اتصال پیش‌فرض نمونه محلی است و `TrustServerCertificate=True` دارد؛ پیش از بهره‌برداری باید تنظیم امن و مختص محیط سازمان جایگزین شود.
+- Migration اولیه EF Core با نام `20261130084651_InitialPortal` تولید و در شاخه ثبت شده است.
+- فایل‌های Migration، Designer و `PortalDbContextModelSnapshot.cs` در `portal/SabaWorkPortal/Data/Migrations/` قرار دارند.
+- اسکریپت idempotent SQL Server در `portal/SabaWorkPortal/Database/InitialPortal.sql` تولید شده است.
+- اجرای CI تولید Migration: `46384525822` — `completed / success`؛ Restore، تولید Migration، تولید SQL، Build، تست‌های tenant isolation و Commit همگی موفق بوده‌اند.
+- آخرین تست tenant isolation پیش از Migration: `46384395832` — `completed / success`.
+- تست‌های موجود جداسازی query، جلوگیری از write بدون شرکت، stamp کردن CompanyId، جلوگیری از update/delete بین‌شرکتی و پوشش موجودیت‌های tenant-scoped را بررسی می‌کنند.
+- Migration اولیه شامل جدول‌های Identity، شرکت‌ها و عضویت‌ها، درخواست‌ها، پروژه‌ها، وظایف، اعضای پروژه، پیام‌ها، پیوست‌ها، اعلان‌ها و ActivityLogs و ستون عکس پروفایل است.
+- چهار اسکریپت SQL قدیمی `20261130_ProjectMembers.sql`، `20261130_ActivityHistory.sql`، `20261130_InternalMessaging.sql` و `20261130_ProfileNotifications.sql` با شِمای Migration فعلی هم‌نام نیستند و نباید در نصب تازه اجرا شوند. راهنمای فارسی به‌روزرسانی شده است.
+- اسکریپت `InitialPortal.sql` فقط برای دیتابیس خالی طراحی شده است؛ اجرای آن روی دیتابیس موجود بدون بررسی و طراحی مسیر ارتقا ممنوع است.
+- اتصال SQL Server واقعی، اجرای Migration در محیط آزمایشی، Backup/Restore واقعی، استقرار IIS/HTTPS، پیامک واقعی، SMTP و LDAPS هنوز با شواهد محیط سازمان تأیید نشده‌اند.
+- `LoggingSmsSender` پیامک واقعی نمی‌فرستد؛ `ActiveDirectory:Enabled` پیش‌فرض خاموش است؛ `PublicBaseUrl` و رشته اتصال امن باید برای محیط عملیاتی تنظیم شوند.
 
 ### تصمیم انتشار
-- **وضعیت کد و CI:** آخرین Build و تست‌های خودکار سبز هستند.
-- **وضعیت پذیرش عملیاتی:** هنوز تأیید نشده؛ موارد باز در بخش‌های ۲، ۳، ۴، ۵، ۶، ۷، ۸ و ۹ باید با شواهد محیط آزمایشی تکمیل شوند.
+- **وضعیت کد و CI:** Migration اولیه تولید و ثبت شده و اجرای مخصوص آن سبز است.
+- **وضعیت پذیرش عملیاتی:** هنوز تأیید نشده؛ آزمون SQL Server واقعی، ارتقای دیتابیس موجود، Backup/Restore، استقرار و اتصال سرویس‌های بیرونی باز هستند.
 - **محدوده انتشار:** قابلیت جدید غیرضروری به نسخه ۱.۰ اضافه نشود؛ موارد خارج از معیارهای بحرانی به Backlog نسخه ۱.۱ منتقل شوند.
-- هیچ‌یک از اتصال‌های بیرونی یا اسکریپت‌های SQL را بدون اجرای واقعی، تکمیل‌شده علامت نزنید.
+- هیچ سرویس بیرونی یا آزمون محیط عملیاتی بدون اجرای واقعی، تکمیل‌شده علامت نخورد.
 
