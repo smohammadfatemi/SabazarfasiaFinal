@@ -1,0 +1,27 @@
+/* Tenant-scoped project team membership. Take a database backup before applying. */
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF OBJECT_ID('dbo.ProjectMembers','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ProjectMembers
+    (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_ProjectMembers PRIMARY KEY,
+        CompanyId int NOT NULL,
+        ProjectId int NOT NULL,
+        UserId nvarchar(450) NOT NULL,
+        AddedByUserId nvarchar(450) NOT NULL,
+        AddedAt datetime2 NOT NULL CONSTRAINT DF_ProjectMembers_AddedAt DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_ProjectMembers_Projects_CompanyId_ProjectId
+            FOREIGN KEY (CompanyId, ProjectId)
+            REFERENCES dbo.Projects(CompanyId, Id)
+            ON DELETE CASCADE
+    );
+
+    CREATE UNIQUE INDEX UX_ProjectMembers_Company_Project_User
+        ON dbo.ProjectMembers(CompanyId, ProjectId, UserId);
+    CREATE INDEX IX_ProjectMembers_Company_User
+        ON dbo.ProjectMembers(CompanyId, UserId);
+END;
+
+COMMIT TRANSACTION;
