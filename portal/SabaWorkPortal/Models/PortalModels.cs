@@ -37,6 +37,16 @@ public class WorkProject
     public int ProgressPercent { get; set; }
     public string Status { get; set; } = "تعریف‌شده";
 }
+public class ProjectMember
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public string UserId { get; set; } = "";
+    public string AddedByUserId { get; set; } = "";
+    public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+    public WorkProject? Project { get; set; }
+}
 public class ProjectTask
 {
     public int CompanyId { get; set; }
