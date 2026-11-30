@@ -1,0 +1,40 @@
+@page
+@model SabaWorkPortal.Pages.Profile.IndexModel
+<section class="page-head">
+    <p class="eyebrow">حساب کاربری</p>
+    <h1>پروفایل من</h1>
+    <p>اطلاعات شخصی و تصویر پروفایل خود را مدیریت کنید.</p>
+</section>
+<div class="form-panel profile-panel">
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="profile-message">@Model.Message</div>
+    }
+    <div class="profile-photo-wrap">
+        @if (!string.IsNullOrWhiteSpace(Model.CurrentPhoto))
+        {
+            <img class="profile-photo" src="@Model.CurrentPhoto" alt="تصویر پروفایل" />
+        }
+        else
+        {
+            <div class="profile-photo placeholder-photo" aria-label="تصویر پیش‌فرض"><span>👤</span></div>
+        }
+        <p class="hint">تصویر پروفایل · حداکثر ۲ مگابایت · JPG، PNG یا WEBP</p>
+    </div>
+    <form method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label for="DisplayName">نام نمایشی
+            <input id="DisplayName" name="DisplayName" value="@Model.DisplayName" maxlength="80" required />
+        </label>
+        <label for="Department">واحد سازمانی
+            <input id="Department" name="Department" value="@Model.Department" maxlength="100" placeholder="مثلاً فناوری اطلاعات، فروش، تولید" />
+        </label>
+        <label for="PhoneNumber">شماره تماس
+            <input id="PhoneNumber" name="PhoneNumber" value="@Model.PhoneNumber" type="tel" maxlength="32" autocomplete="tel" />
+        </label>
+        <label for="Photo">انتخاب عکس جدید
+            <input id="Photo" name="Photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+        </label>
+        <button class="btn primary" type="submit">ذخیره تغییرات پروفایل</button>
+    </form>
+</div>
