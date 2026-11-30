@@ -45,6 +45,29 @@
                 {
                     <p>@project.Summary</p>
                 }
+
+                @if (Model.CanManage)
+                {
+                    <details class="project-task-create">
+                        <summary class="btn secondary">ویرایش مشخصات پروژه</summary>
+                        <form method="post" asp-page-handler="EditProject" class="ticket-update-form">
+                            <input type="hidden" name="EditProjectId" value="@project.Id" />
+                            <label>عنوان پروژه<input name="EditProjectName" value="@project.Name" maxlength="120" required /></label>
+                            <label>مسئول پروژه
+                                <select name="EditProjectOwnerId" required>
+                                    @foreach (var member in Model.Members)
+                                    {
+                                        <option value="@member.Id" selected="@(member.Id == project.OwnerId)">@member.Name</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>تاریخ شروع<input name="EditProjectStart" type="date" value="@project.DateStart.ToString("yyyy-MM-dd")" required /></label>
+                            <label>تاریخ پایان<input name="EditProjectEnd" type="date" value="@project.DateEnd?.ToString("yyyy-MM-dd")" /></label>
+                            <label>شرح پروژه<textarea name="EditProjectSummary" maxlength="1000" rows="2">@project.Summary</textarea></label>
+                            <button type="submit" class="btn primary">ذخیره تغییرات</button>
+                        </form>
+                    </details>
+                }
                 <div class="ticket-meta">پیشرفت پروژه: @project.ProgressPercent٪ · @project.Tasks.Count وظیفه</div>
                 <div class="progress-track" role="progressbar" aria-valuenow="@project.ProgressPercent" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-fill" style="width:@(project.ProgressPercent)%"></div>
