@@ -1,3 +1,4 @@
+/* DEPRECATED for current installs: ActivityLogs is already included in InitialPortal.sql under the current EF model table name. Do not run this patch on a fresh database created by the current EF migration. Historical reference only. */
 /* User activity audit schema: run only after DB backup. */
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
