@@ -263,4 +263,3 @@ public class IndexModel(PortalDbContext db) : PageModel
         return RedirectToPage();
     }
 }
-}
