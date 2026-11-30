@@ -112,9 +112,30 @@ public sealed class MembershipsModel(
 
         // Company admins may not deactivate memberships with equal or higher privilege.
         // SuperAdmin memberships are reserved to the global system administrator.
-        if (!CanAssignCompanyAdmin && target.Role is "CompanyAdmin" or "SuperAdmin")
+        if (target.Role == "SuperAdmin")
+        {
+            ModelState.AddModelError(string.Empty, "عضویت مدیرکل سامانه از این صفحه قابل غیرفعال‌سازی نیست.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        if (!CanAssignCompanyAdmin && target.Role == "CompanyAdmin")
         {
             return Forbid();
+        }
+
+        if (target.Role == "CompanyAdmin")
+        {
+            var activeCompanyAdmins = await db.CompanyMemberships.IgnoreQueryFilters()
+                .CountAsync(m => m.CompanyId == companyId && m.IsActive && m.Role == "CompanyAdmin");
+
+            if (activeCompanyAdmins <= 1)
+            {
+                ModelState.AddModelError(string.Empty,
+                    "غیرفعال‌سازی آخرین مدیر فعال شرکت مجاز نیست. ابتدا مدیر دیگری برای شرکت تعیین کنید.");
+                await LoadMembersAsync();
+                return Page();
+            }
         }
 
         target.IsActive = false;
