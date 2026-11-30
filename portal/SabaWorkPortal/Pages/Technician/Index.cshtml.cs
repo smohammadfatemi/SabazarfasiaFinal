@@ -20,6 +20,7 @@ public class IndexModel(PortalDbContext db) : PageModel
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
     [BindProperty(SupportsGet = true)] public bool AssignedToMe { get; set; }
     [BindProperty(SupportsGet = true)] public int? WaitingDaysFilter { get; set; }
+    [BindProperty(SupportsGet = true)] public bool UnassignedOnly { get; set; }
 
     private async Task<bool> CanOperateAsync()
     {
@@ -49,6 +50,8 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (StatusFilter.HasValue) query = query.Where(x => x.Status == StatusFilter.Value);
         if (AssignedToMe && !string.IsNullOrWhiteSpace(User.FindFirstValue(ClaimTypes.NameIdentifier)))
             query = query.Where(x => x.AssignedTechnicianId == User.FindFirstValue(ClaimTypes.NameIdentifier));
+        if (UnassignedOnly)
+            query = query.Where(x => x.AssignedTechnicianId == null || x.AssignedTechnicianId == "");
         if (PriorityFilter.HasValue) query = query.Where(x => x.Priority == PriorityFilter.Value);
         if (WaitingDaysFilter.HasValue && WaitingDaysFilter.Value > 0) query = query.Where(x => x.WaitingDays >= WaitingDaysFilter.Value);
         if (WaitingDaysFilter.HasValue && WaitingDaysFilter.Value < 0) query = query.Where(x => x.WaitingDays <= Math.Abs(WaitingDaysFilter.Value));
