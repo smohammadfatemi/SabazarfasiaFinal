@@ -30,6 +30,10 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         if (string.IsNullOrWhiteSpace(CurrentUserId)) return Challenge();
         var companyId = db.CurrentCompanyId;
         if (companyId is null) return Forbid();
+        var currentUserIsActiveMember = await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(m => m.CompanyId == companyId && m.UserId == CurrentUserId && m.IsActive);
+        if (!currentUserIsActiveMember) return Forbid();
+
         var memberIds = await db.CompanyMemberships.AsNoTracking()
             .Where(m => m.CompanyId == companyId && m.IsActive && m.UserId != CurrentUserId)
             .Select(m => m.UserId).Distinct().ToListAsync();
@@ -44,8 +48,9 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         if (!string.IsNullOrEmpty(SelectedContactId))
         {
             var thread = db.DirectMessages.AsNoTracking()
-                .Where(m => (m.SenderId == CurrentUserId && m.RecipientId == SelectedContactId) ||
-                            (m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId))
+                .Where(m => m.CompanyId == companyId &&
+                    ((m.SenderId == CurrentUserId && m.RecipientId == SelectedContactId) ||
+                     (m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId)))
                 .OrderByDescending(m => m.SentAt).Take(250);
             var rows = await thread.Select(m => new { m.Id, m.SenderId, m.Body, m.SentAt,
                 Files = m.Attachments.Select(a => new AttachmentRow(a.Id, a.OriginalName, a.SizeBytes)).ToList() }).ToListAsync();
@@ -68,8 +73,11 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         var companyId = db.CurrentCompanyId;
         if (string.IsNullOrWhiteSpace(senderId)) return Challenge();
         if (companyId is null) return Forbid();
-        var isMember = await db.CompanyMemberships.AnyAsync(m => m.CompanyId == companyId && m.UserId == contactId && m.IsActive);
-        if (!isMember || contactId == senderId) return Forbid();
+        var senderIsActiveMember = await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(m => m.CompanyId == companyId && m.UserId == senderId && m.IsActive);
+        var recipientIsActiveMember = await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(m => m.CompanyId == companyId && m.UserId == contactId && m.IsActive);
+        if (!senderIsActiveMember || !recipientIsActiveMember || contactId == senderId) return Forbid();
         body = (body ?? "").Trim();
         files ??= [];
         if (body.Length > 4000) ModelState.AddModelError(nameof(body), "متن پیام حداکثر ۴۰۰۰ نویسه باشد.");
@@ -142,7 +150,18 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
     {
         var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(uid)) return Challenge();
-        var attachment = await db.MessageAttachments.Include(a => a.Message)
+        var companyId = db.CurrentCompanyId;
+        if (companyId is null) return Forbid();
+
+        // Defense in depth: explicitly bind both attachment and parent message to the
+        // validated active company, then verify the caller is a conversation participant.
+        var callerIsActiveMember = await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(m => m.CompanyId == companyId && m.UserId == uid && m.IsActive);
+        if (!callerIsActiveMember) return Forbid();
+
+        var attachment = await db.MessageAttachments
+            .Where(a => a.CompanyId == companyId && a.Message != null && a.Message.CompanyId == companyId)
+            .Include(a => a.Message)
             .FirstOrDefaultAsync(a => a.Id == id);
         if (attachment?.Message is null || (attachment.Message.SenderId != uid && attachment.Message.RecipientId != uid))
             return NotFound();
