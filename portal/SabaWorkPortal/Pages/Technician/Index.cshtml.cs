@@ -146,10 +146,52 @@ public class IndexModel(PortalDbContext db) : PageModel
 
         var previous = ticket.Status;
         if (previous == status) return RedirectToPage();
+
+        // Claiming an unassigned ticket through a status update is also an
+        // assignment operation and must be visible in the requester's history.
+        var claimedByCurrentTechnician = string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId);
+        var now = DateTime.UtcNow;
+        if (claimedByCurrentTechnician)
+        {
+            ticket.AssignedTechnicianId = userId;
+            var technicianName = await db.Users.AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.DisplayName)
+                .FirstOrDefaultAsync() ?? "کارشناس";
+            db.ActivityLogs.Add(new PortalActivityLog
+            {
+                UserId = userId,
+                ActionKey = "ticket.assigned",
+                Description = $"کارشناس «{technicianName}» درخواست {ticket.TicketCode} را برای پیگیری پذیرفت.",
+                EntityType = "ServiceRequest",
+                EntityId = ticket.TicketCode,
+                OccurredAt = now
+            });
+            if (ticket.RequesterId != userId)
+            {
+                db.ActivityLogs.Add(new PortalActivityLog
+                {
+                    UserId = ticket.RequesterId,
+                    ActionKey = "request.assigned",
+                    Description = $"درخواست شما برای پیگیری به کارشناس «{technicianName}» واگذار شد.",
+                    EntityType = "ServiceRequest",
+                    EntityId = ticket.TicketCode,
+                    OccurredAt = now
+                });
+                db.Notifications.Add(new PortalNotification
+                {
+                    UserId = ticket.RequesterId,
+                    Title = "کارشناس درخواست شما مشخص شد",
+                    Message = $"درخواست {ticket.TicketCode} توسط کارشناس «{technicianName}» پذیرفته شد.",
+                    Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}",
+                    CreatedAt = now
+                });
+            }
+        }
+
         ticket.Status = status;
-        if (status == TicketStatus.حل_شده || status == TicketStatus.بسته) ticket.ClosedAt = DateTime.UtcNow;
+        if (status == TicketStatus.حل_شده || status == TicketStatus.بسته) ticket.ClosedAt = now;
         else ticket.ClosedAt = null;
-        if (string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId)) ticket.AssignedTechnicianId = userId;
         var statusLabel = status.ToString().Replace('_',' ');
         var noteText = string.IsNullOrWhiteSpace(note) ? "" : " یادداشت: " + note.Trim();
         db.Notifications.Add(new PortalNotification {
@@ -157,13 +199,13 @@ public class IndexModel(PortalDbContext db) : PageModel
             Title = "تغییر وضعیت درخواست فناوری اطلاعات",
             Message = $"درخواست {ticket.TicketCode} اکنون «{statusLabel}» است.{noteText}",
             Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}",
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = now
         });
         db.ActivityLogs.Add(new PortalActivityLog {
             UserId = userId ?? "",
             ActionKey = "ticket.status.changed",
             Description = $"وضعیت درخواست {ticket.TicketCode} از «{previous}» به «{status}» تغییر یافت.",
-            EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = DateTime.UtcNow
+            EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = now
         });
         if (ticket.RequesterId != userId)
         {
