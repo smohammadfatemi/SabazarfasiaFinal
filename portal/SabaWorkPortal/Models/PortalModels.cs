@@ -81,3 +81,15 @@ public class CompanyModuleSetting
     public string ModuleKey { get; set; } = "";
     public bool Enabled { get; set; }
 }
+
+public class PortalNotification
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string UserId { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Message { get; set; } = "";
+    public string? Link { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ReadAt { get; set; }
+}
