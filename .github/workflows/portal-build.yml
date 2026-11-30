@@ -11,6 +11,9 @@ on:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
       - '.github/workflows/portal-build.yml'
+concurrency:
+  group: portal-ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
