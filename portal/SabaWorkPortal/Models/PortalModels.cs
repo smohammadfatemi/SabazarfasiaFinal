@@ -116,3 +116,15 @@ public class PortalMessageAttachment
     public long SizeBytes { get; set; }
     public PortalDirectMessage? Message { get; set; }
 }
+
+public class PortalActivityLog
+{
+    public int CompanyId { get; set; }
+    public long Id { get; set; }
+    public string UserId { get; set; } = "";
+    public string ActionKey { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string? EntityType { get; set; }
+    public string? EntityId { get; set; }
+    public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
+}
