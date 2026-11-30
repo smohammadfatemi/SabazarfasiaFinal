@@ -76,6 +76,24 @@ public class IndexModel(PortalDbContext db) : PageModel
         var ticket = await db.ServiceRequests.FirstOrDefaultAsync(t => t.Id == id);
         if (ticket is null) return NotFound();
         if (string.IsNullOrWhiteSpace(technicianId)) return BadRequest();
+
+        var operatorRole = await db.CompanyMemberships.AsNoTracking()
+            .Where(m => m.CompanyId == companyId && m.UserId == userId && m.IsActive)
+            .Select(m => m.Role)
+            .FirstOrDefaultAsync();
+        var isSuperAdmin = User.IsInRole("SuperAdmin");
+        var isCompanyAdmin = operatorRole == "CompanyAdmin";
+        var isTechnician = operatorRole == "Technician";
+        if (!isSuperAdmin && !isCompanyAdmin && !isTechnician) return Forbid();
+
+        // Technicians may only claim an unassigned ticket for themselves or keep
+        // their own assignment; reassignment between colleagues is an admin action.
+        if (!isSuperAdmin && !isCompanyAdmin
+            && (technicianId != userId
+                || (!string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId)
+                    && ticket.AssignedTechnicianId != userId)))
+            return Forbid();
+
         var valid = await db.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == companyId && m.UserId == technicianId && m.IsActive && (m.Role == "Technician" || m.Role == "CompanyAdmin"));
         if (!valid) return Forbid();
         if (ticket.AssignedTechnicianId == technicianId) return RedirectToPage();
@@ -95,8 +113,28 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (!Enum.IsDefined(status)) return BadRequest();
         if (note?.Length > 300) return BadRequest();
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var companyId = db.CurrentCompanyId;
+        if (string.IsNullOrWhiteSpace(userId) || companyId is null) return Forbid();
+
+        var operatorRole = await db.CompanyMemberships.AsNoTracking()
+            .Where(m => m.CompanyId == companyId && m.UserId == userId && m.IsActive)
+            .Select(m => m.Role)
+            .FirstOrDefaultAsync();
+        var isSuperAdmin = User.IsInRole("SuperAdmin");
+        var isCompanyAdmin = operatorRole == "CompanyAdmin";
+        var isTechnician = operatorRole == "Technician";
+        if (!isSuperAdmin && !isCompanyAdmin && !isTechnician) return Forbid();
+
         var ticket = await db.ServiceRequests.FirstOrDefaultAsync(t => t.Id == id);
         if (ticket is null) return NotFound();
+
+        // A technician can update only their own assigned ticket or claim an
+        // unassigned ticket. Company administrators retain team-wide control.
+        if (!isSuperAdmin && !isCompanyAdmin
+            && !string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId)
+            && ticket.AssignedTechnicianId != userId)
+            return Forbid();
+
         var previous = ticket.Status;
         if (previous == status) return RedirectToPage();
         ticket.Status = status;
