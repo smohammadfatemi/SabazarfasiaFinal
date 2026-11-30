@@ -45,11 +45,16 @@ public sealed class TenantBoundaryTests
             {
                 CompanyId = 1, ProjectId = 10, UserId = "member-one", AddedByUserId = "admin-one"
             });
-            companyOne.ProjectMembers.Add(new ProjectMember
+            await companyOne.SaveChangesAsync();
+        }
+
+        await using (var companyTwo = CreateContext(databaseName, 2))
+        {
+            companyTwo.ProjectMembers.Add(new ProjectMember
             {
                 CompanyId = 2, ProjectId = 20, UserId = "member-two", AddedByUserId = "admin-two"
             });
-            await companyOne.SaveChangesAsync();
+            await companyTwo.SaveChangesAsync();
         }
 
         await using var selectedCompany = CreateContext(databaseName, 1);
