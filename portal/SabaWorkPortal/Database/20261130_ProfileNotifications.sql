@@ -1,3 +1,4 @@
+/* DEPRECATED for current installs: ProfilePhotoPath and Notifications are already included in InitialPortal.sql under the current EF model table names. Do not run this patch on a fresh database created by the current EF migration. Historical reference only. */
 /*
   Saba Work Portal schema patch: profile photo and notification center.
   Execute only after the base Identity/portal database has been created.
