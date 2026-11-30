@@ -200,6 +200,18 @@ public class IndexModel(PortalDbContext db) : PageModel
         project.Name = EditProjectName.Trim();
         project.Summary = (EditProjectSummary ?? "").Trim();
         project.OwnerId = EditProjectOwnerId;
+        if (oldOwnerId != project.OwnerId
+            && !await db.ProjectMembers.AnyAsync(m => m.ProjectId == project.Id && m.UserId == project.OwnerId))
+        {
+            db.ProjectMembers.Add(new ProjectMember
+            {
+                CompanyId = db.CurrentCompanyId!.Value,
+                ProjectId = project.Id,
+                UserId = project.OwnerId,
+                AddedByUserId = userId,
+                AddedAt = DateTime.UtcNow
+            });
+        }
         project.DateStart = EditProjectStart.Date;
         project.DateEnd = EditProjectEnd?.Date;
         if (changes.Count > 0)
@@ -243,6 +255,10 @@ public class IndexModel(PortalDbContext db) : PageModel
         var requestedSet = requestedIds.ToHashSet(StringComparer.Ordinal);
         var addedIds = requestedSet.Except(currentIds, StringComparer.Ordinal).ToList();
         var removed = current.Where(m => !requestedSet.Contains(m.UserId)).ToList();
+        var removedIds = removed.Select(m => m.UserId).ToList();
+        if (removedIds.Count > 0 && await db.ProjectTasks.AnyAsync(t =>
+                t.ProjectId == project.Id && removedIds.Contains(t.AssigneeId) && t.Status != "تکمیل‌شده"))
+            return BadRequest("ابتدا وظایف باز اعضای موردنظر را به اعضای دیگر واگذار کنید؛ سپس می‌توانید عضویت آن‌ها را حذف کنید.");
 
         foreach (var id in addedIds)
         {
@@ -287,6 +303,8 @@ public class IndexModel(PortalDbContext db) : PageModel
 
         var assignee = string.IsNullOrWhiteSpace(TaskAssigneeId) ? userId : TaskAssigneeId;
         if (!await IsActiveCompanyMemberAsync(assignee)) return BadRequest("مسئول انتخاب‌شده عضو فعال این شرکت نیست.");
+        if (!await db.ProjectMembers.AnyAsync(m => m.ProjectId == project.Id && m.UserId == assignee))
+            return BadRequest("برای واگذاری وظیفه، فرد باید ابتدا عضو تیم همین پروژه باشد.");
 
         var createdTask = new ProjectTask
         {
