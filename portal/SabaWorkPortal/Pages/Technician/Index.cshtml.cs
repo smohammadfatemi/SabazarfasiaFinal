@@ -116,10 +116,10 @@ public class IndexModel(PortalDbContext db) : PageModel
         return RedirectToPage();
     }
 
-    public async Task<IActionResult> OnPostUpdateAsync(int id, TicketStatus status, string? note)
+    public async Task<IActionResult> OnPostUpdateAsync(int id, TicketStatus status, TicketPriority? priority, string? note)
     {
         if (!await CanOperateAsync()) return Forbid();
-        if (!Enum.IsDefined(status)) return BadRequest();
+        if (!Enum.IsDefined(status) || (priority.HasValue && !Enum.IsDefined(priority.Value))) return BadRequest();
         if (note?.Length > 300) return BadRequest();
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var companyId = db.CurrentCompanyId;
@@ -136,22 +136,20 @@ public class IndexModel(PortalDbContext db) : PageModel
 
         var ticket = await db.ServiceRequests.FirstOrDefaultAsync(t => t.Id == id);
         if (ticket is null) return NotFound();
-
-        // A technician can update only their own assigned ticket or claim an
-        // unassigned ticket. Company administrators retain team-wide control.
         if (!isSuperAdmin && !isCompanyAdmin
             && !string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId)
             && ticket.AssignedTechnicianId != userId)
             return Forbid();
 
-        var previous = ticket.Status;
-        if (previous == status) return RedirectToPage();
+        var previousStatus = ticket.Status;
+        var previousPriority = ticket.Priority;
+        var statusChanged = previousStatus != status;
+        var priorityChanged = priority.HasValue && previousPriority != priority.Value;
+        if (!statusChanged && !priorityChanged) return RedirectToPage();
 
-        // Claiming an unassigned ticket through a status update is also an
-        // assignment operation and must be visible in the requester's history.
-        var claimedByCurrentTechnician = string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId);
         var now = DateTime.UtcNow;
-        if (claimedByCurrentTechnician)
+        // Claim an unassigned ticket only when a technician changes its status.
+        if (statusChanged && string.IsNullOrWhiteSpace(ticket.AssignedTechnicianId))
         {
             ticket.AssignedTechnicianId = userId;
             var technicianName = await db.Users.AsNoTracking()
@@ -189,34 +187,80 @@ public class IndexModel(PortalDbContext db) : PageModel
             }
         }
 
-        ticket.Status = status;
-        if (status == TicketStatus.حل_شده || status == TicketStatus.بسته) ticket.ClosedAt = now;
-        else ticket.ClosedAt = null;
-        var statusLabel = status.ToString().Replace('_',' ');
-        var noteText = string.IsNullOrWhiteSpace(note) ? "" : " یادداشت: " + note.Trim();
-        db.Notifications.Add(new PortalNotification {
-            UserId = ticket.RequesterId,
-            Title = "تغییر وضعیت درخواست فناوری اطلاعات",
-            Message = $"درخواست {ticket.TicketCode} اکنون «{statusLabel}» است.{noteText}",
-            Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}",
-            CreatedAt = now
-        });
-        db.ActivityLogs.Add(new PortalActivityLog {
-            UserId = userId ?? "",
-            ActionKey = "ticket.status.changed",
-            Description = $"وضعیت درخواست {ticket.TicketCode} از «{previous}» به «{status}» تغییر یافت.",
-            EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = now
-        });
-        if (ticket.RequesterId != userId)
+        if (statusChanged)
         {
-            db.ActivityLogs.Add(new PortalActivityLog {
+            ticket.Status = status;
+            if (status == TicketStatus.حل_شده || status == TicketStatus.بسته) ticket.ClosedAt = now;
+            else ticket.ClosedAt = null;
+            var statusLabel = status.ToString().Replace('_', ' ');
+            var noteText = string.IsNullOrWhiteSpace(note) ? "" : " یادداشت: " + note.Trim();
+            db.Notifications.Add(new PortalNotification
+            {
                 UserId = ticket.RequesterId,
-                ActionKey = "request.status.updated",
-                Description = $"وضعیت درخواست شما {ticket.TicketCode} از «{previous}» به «{status}» تغییر یافت.",
-                EntityType = "ServiceRequest", EntityId = ticket.TicketCode, OccurredAt = DateTime.UtcNow
+                Title = "تغییر وضعیت درخواست فناوری اطلاعات",
+                Message = $"درخواست {ticket.TicketCode} اکنون «{statusLabel}» است.{noteText}",
+                Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}",
+                CreatedAt = now
             });
+            db.ActivityLogs.Add(new PortalActivityLog
+            {
+                UserId = userId,
+                ActionKey = "ticket.status.changed",
+                Description = $"وضعیت درخواست {ticket.TicketCode} از «{previousStatus}» به «{status}» تغییر یافت.",
+                EntityType = "ServiceRequest",
+                EntityId = ticket.TicketCode,
+                OccurredAt = now
+            });
+            if (ticket.RequesterId != userId)
+            {
+                db.ActivityLogs.Add(new PortalActivityLog
+                {
+                    UserId = ticket.RequesterId,
+                    ActionKey = "request.status.updated",
+                    Description = $"وضعیت درخواست شما {ticket.TicketCode} از «{previousStatus}» به «{status}» تغییر یافت.",
+                    EntityType = "ServiceRequest",
+                    EntityId = ticket.TicketCode,
+                    OccurredAt = now
+                });
+            }
         }
+
+        if (priorityChanged && priority.HasValue)
+        {
+            ticket.Priority = priority.Value;
+            db.ActivityLogs.Add(new PortalActivityLog
+            {
+                UserId = userId,
+                ActionKey = "ticket.priority.changed",
+                Description = $"اولویت درخواست {ticket.TicketCode} از «{previousPriority}» به «{priority.Value}» تغییر یافت.",
+                EntityType = "ServiceRequest",
+                EntityId = ticket.TicketCode,
+                OccurredAt = now
+            });
+            if (ticket.RequesterId != userId)
+            {
+                db.ActivityLogs.Add(new PortalActivityLog
+                {
+                    UserId = ticket.RequesterId,
+                    ActionKey = "request.priority.updated",
+                    Description = $"اولویت درخواست شما از «{previousPriority}» به «{priority.Value}» تغییر یافت.",
+                    EntityType = "ServiceRequest",
+                    EntityId = ticket.TicketCode,
+                    OccurredAt = now
+                });
+                db.Notifications.Add(new PortalNotification
+                {
+                    UserId = ticket.RequesterId,
+                    Title = "اولویت درخواست شما تغییر کرد",
+                    Message = $"اولویت درخواست {ticket.TicketCode} به «{priority.Value}» تغییر یافت.",
+                    Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}",
+                    CreatedAt = now
+                });
+            }
+        }
+
         await db.SaveChangesAsync();
         return RedirectToPage();
     }
+}
 }
