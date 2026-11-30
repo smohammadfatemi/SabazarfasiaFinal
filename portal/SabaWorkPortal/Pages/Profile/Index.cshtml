@@ -32,6 +32,7 @@
         <label for="PhoneNumber">شماره تماس
             <input id="PhoneNumber" name="PhoneNumber" value="@Model.PhoneNumber" type="tel" maxlength="32" autocomplete="tel" />
         </label>
+        @if (!string.IsNullOrWhiteSpace(Model.CurrentPhoto)) { <label class="photo-remove-option"><input type="checkbox" name="RemovePhoto" value="true" /> حذف تصویر فعلی و استفاده از آواتار پیش‌فرض</label> }
         <label for="Photo">انتخاب عکس جدید
             <input id="Photo" name="Photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
         </label>
