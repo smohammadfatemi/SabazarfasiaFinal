@@ -1,0 +1,149 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+
+namespace SabaWorkPortal.Pages.Messages;
+
+[Authorize]
+public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebHostEnvironment env) : PageModel
+{
+    private const long MaxFileBytes = 8 * 1024 * 1024;
+    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".png", ".jpg", ".jpeg", ".txt", ".csv" };
+    public List<ContactRow> Contacts { get; private set; } = [];
+    public List<MessageRow> Messages { get; private set; } = [];
+    public string CurrentUserId { get; private set; } = "";
+    public string SelectedContactId { get; private set; } = "";
+    public string? Error { get; private set; }
+    public sealed record ContactRow(string Id, string Name, string Department);
+    public sealed record AttachmentRow(int Id, string Name, long SizeBytes);
+    public sealed record MessageRow(int Id, string SenderId, string SenderName, string Body, DateTime SentAt, List<AttachmentRow> Files);
+
+    public async Task<IActionResult> OnGetAsync(string? contact)
+    {
+        CurrentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        if (string.IsNullOrWhiteSpace(CurrentUserId)) return Challenge();
+        var companyId = db.CurrentCompanyId;
+        if (companyId is null) return Forbid();
+        var memberIds = await db.CompanyMemberships.AsNoTracking()
+            .Where(m => m.CompanyId == companyId && m.IsActive && m.UserId != CurrentUserId)
+            .Select(m => m.UserId).Distinct().ToListAsync();
+        foreach (var memberId in memberIds)
+        {
+            var person = await users.FindByIdAsync(memberId);
+            if (person is not null)
+                Contacts.Add(new ContactRow(person.Id, string.IsNullOrWhiteSpace(person.DisplayName) ? "کاربر" : person.DisplayName, person.Department ?? ""));
+        }
+        Contacts = Contacts.OrderBy(x => x.Name).ToList();
+        if (contact is not null && Contacts.Any(x => x.Id == contact))
+            SelectedContactId = contact;
+        if (!string.IsNullOrEmpty(SelectedContactId))
+        {
+            var thread = db.DirectMessages.AsNoTracking()
+                .Where(m => (m.SenderId == CurrentUserId && m.RecipientId == SelectedContactId) ||
+                            (m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId))
+                .OrderBy(m => m.SentAt).Take(250);
+            var rows = await thread.Select(m => new { m.Id, m.SenderId, m.Body, m.SentAt,
+                Files = m.Attachments.Select(a => new AttachmentRow(a.Id, a.OriginalName, a.SizeBytes)).ToList() }).ToListAsync();
+            foreach (var m in rows)
+            {
+                var sender = await users.FindByIdAsync(m.SenderId);
+                Messages.Add(new MessageRow(m.Id, m.SenderId,
+                    sender?.DisplayName ?? "کاربر", m.Body, m.SentAt, m.Files));
+            }
+            var unread = await db.DirectMessages.Where(m => m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId && m.ReadAt == null).ToListAsync();
+            foreach (var message in unread) message.ReadAt = DateTime.UtcNow;
+            if (unread.Count > 0) await db.SaveChangesAsync();
+        }
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostSendAsync(string contactId, string body, List<IFormFile>? files)
+    {
+        var senderId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var companyId = db.CurrentCompanyId;
+        if (string.IsNullOrWhiteSpace(senderId)) return Challenge();
+        if (companyId is null) return Forbid();
+        var isMember = await db.CompanyMemberships.AnyAsync(m => m.CompanyId == companyId && m.UserId == contactId && m.IsActive);
+        if (!isMember || contactId == senderId) return Forbid();
+        body = (body ?? "").Trim();
+        files ??= [];
+        if (body.Length > 4000) ModelState.AddModelError(nameof(body), "متن پیام حداکثر ۴۰۰۰ نویسه باشد.");
+        if (files.Count > 3) ModelState.AddModelError(string.Empty, "حداکثر ۳ فایل در هر پیام مجاز است.");
+        if (string.IsNullOrWhiteSpace(body) && files.Count == 0) ModelState.AddModelError(string.Empty, "پیام یا فایل انتخاب کنید.");
+        foreach (var file in files)
+        {
+            if (file.Length == 0 || file.Length > MaxFileBytes || !AllowedExtensions.Contains(Path.GetExtension(file.FileName)))
+                ModelState.AddModelError(string.Empty, "فایل نامعتبر یا بزرگ‌تر از ۸ مگابایت است. PDF، PNG، JPG، TXT و CSV مجاز هستند.");
+        }
+        if (!ModelState.IsValid)
+        {
+            Error = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Distinct());
+            return RedirectToPage(new { contact = contactId, error = "invalid" });
+        }
+
+        var msg = new PortalDirectMessage { SenderId = senderId, RecipientId = contactId, Body = body, SentAt = DateTime.UtcNow };
+        db.DirectMessages.Add(msg);
+        await db.SaveChangesAsync();
+        if (files.Count > 0)
+        {
+            var root = Path.Combine(env.ContentRootPath, "App_Data", "MessageFiles");
+            Directory.CreateDirectory(root);
+            foreach (var file in files)
+            {
+                if (!await VerifyFileSignatureAsync(file)) { continue; }
+                var stored = Guid.NewGuid().ToString("N") + Path.GetExtension(file.FileName).ToLowerInvariant();
+                var full = Path.Combine(root, stored);
+                await using (var stream = System.IO.File.Create(full))
+                    await file.CopyToAsync(stream);
+                db.MessageAttachments.Add(new PortalMessageAttachment {
+                    MessageId = msg.Id, StoredName = stored, OriginalName = Path.GetFileName(file.FileName),
+                    ContentType = SafeContentType(Path.GetExtension(file.FileName)), SizeBytes = file.Length
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+        db.Notifications.Add(new PortalNotification {
+            UserId = contactId, Title = "پیام جدید", Message = "یک پیام جدید برای شما ارسال شده است.",
+            Link = "/Messages?contact=" + Uri.EscapeDataString(senderId), CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { contact = contactId });
+    }
+
+    public async Task<IActionResult> OnGetDownloadAsync(int id)
+    {
+        var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(uid)) return Challenge();
+        var attachment = await db.MessageAttachments.Include(a => a.Message)
+            .FirstOrDefaultAsync(a => a.Id == id);
+        if (attachment?.Message is null || (attachment.Message.SenderId != uid && attachment.Message.RecipientId != uid))
+            return NotFound();
+        var path = Path.Combine(env.ContentRootPath, "App_Data", "MessageFiles", attachment.StoredName);
+        if (!System.IO.File.Exists(path)) return NotFound();
+        return PhysicalFile(path, attachment.ContentType, attachment.OriginalName);
+    }
+
+    private static string SafeContentType(string ext) => ext.ToLowerInvariant() switch
+    {
+        ".pdf" => "application/pdf", ".png" => "image/png", ".jpg" or ".jpeg" => "image/jpeg",
+        ".txt" => "text/plain", ".csv" => "text/csv", _ => "application/octet-stream"
+    };
+
+    private static async Task<bool> VerifyFileSignatureAsync(IFormFile file)
+    {
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var bytes = new byte[8];
+        await using var stream = file.OpenReadStream();
+        var read = await stream.ReadAsync(bytes.AsMemory(0, bytes.Length));
+        if (ext == ".pdf") return read >= 5 && bytes.AsSpan(0,5).SequenceEqual("%PDF-"u8);
+        if (ext == ".png") return read >= 8 && bytes.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10});
+        if (ext is ".jpg" or ".jpeg") return read >= 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255;
+        if (ext is ".txt" or ".csv") return read > 0 && !bytes.AsSpan(0,read).Contains((byte)0);
+        return false;
+    }
+}
