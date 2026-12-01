@@ -14,6 +14,7 @@
     <article class="crm-metric-today"><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>موعدهای ثبت‌شده برای امروز</small><a class="btn secondary" href="/CRM?todayOnly=true">فهرست کارهای امروز ←</a></article>
     <article class="crm-metric-due"><span>پیگیری‌های عقب‌افتاده من</span><strong>@Model.MyFollowUpsDue</strong><small>اقدامات فوری اختصاص‌یافته به شما</small><a class="btn secondary" href="/CRM?myCustomers=true&dueOnly=true">فهرست پیگیری‌های من ←</a></article>
     <article><span>پیگیری‌های من · ۷ روز آینده</span><strong>@Model.MyFollowUpsNext7Days</strong><small>برنامه شخصی هفته پیش‌رو</small><a class="btn secondary" href="/CRM?myCustomers=true&upcomingOnly=true">برنامه هفته من ←</a></article>
+    <article class="crm-metric-due"><span>مشتریان بدون فعالیت ۳۰ روز</span><strong>@Model.CustomersWithoutActivity30Days</strong><small>نیازمند بازبینی و تماس مجدد</small><a class="btn secondary" href="/CRM?staleOnly=true">بازبینی مشتریان ←</a></article>
 </div>
 <section class="form-panel crm-pipeline-panel">
     <div class="section-heading"><div><span class="crm-step">Sales Pipeline</span><h2>قیف فروش</h2></div><p>نمای کلی مشتریان بر اساس وضعیت فعلی</p></div>
