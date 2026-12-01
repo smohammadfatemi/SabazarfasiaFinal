@@ -66,5 +66,18 @@
             <tr><td><strong>@customer.Name</strong><small><a class="crm-open-record" href="/CRM/Details/@customer.Id">مشاهده پرونده و سوابق</a></small></td><td>@(string.IsNullOrWhiteSpace(customer.Organization) ? "—" : customer.Organization)</td><td>@(string.IsNullOrWhiteSpace(customer.Phone) ? "—" : customer.Phone)<small>@customer.Email</small></td><td><span class="crm-status crm-status-@customer.Status.ToString().ToLowerInvariant()">@(customer.Status switch { SabaWorkPortal.Models.CrmCustomerStatus.Lead => "سرنخ", SabaWorkPortal.Models.CrmCustomerStatus.Active => "فعال", _ => "غیرفعال" })</span></td><td><span class="crm-priority crm-priority-@customer.PriorityKey">@customer.PriorityLabel</span></td><td>@if (customer.NextFollowUpAt.HasValue) { <span class="crm-followup @(isDue ? "is-due" : "")">@customer.NextFollowUpAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</span>@if(isDue){<small class="crm-due-label">نیازمند پیگیری</small>} } else { <span class="crm-no-followup">بدون موعد</span> }</td></tr>
         }
         </tbody></table></div>
+        <div class="crm-pagination" aria-label="صفحه‌بندی فهرست مشتریان">
+            <span>صفحه @Model.PageNumber از @Model.PageCount · @Model.MatchingCustomers نتیجه</span>
+            <nav class="crm-pagination-links">
+                @if (Model.PageNumber > 1)
+                {
+                    <a class="btn secondary" asp-page="/CRM/Index" asp-route-page="@(Model.PageNumber - 1)" asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly" asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly" asp-route-staleOnly="@Model.StaleOnly">صفحه قبل</a>
+                }
+                @if (Model.PageNumber < Model.PageCount)
+                {
+                    <a class="btn secondary" asp-page="/CRM/Index" asp-route-page="@(Model.PageNumber + 1)" asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly" asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly" asp-route-staleOnly="@Model.StaleOnly">صفحه بعد</a>
+                }
+            </nav>
+        </div>
     }
 </section>
