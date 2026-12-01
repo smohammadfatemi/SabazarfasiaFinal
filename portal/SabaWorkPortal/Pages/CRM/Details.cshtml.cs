@@ -54,7 +54,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
             "status-invalid" => "وضعیت انتخاب‌شده معتبر نیست.",
             _ => null
         };
-        Notice = notice switch { "saved" => "فعالیت ثبت شد و سوابق مشتری به‌روزرسانی شد.", "owner-saved" => "مسئول پیگیری تغییر کرد و در تاریخچه ثبت شد.", "status-saved" => "وضعیت مشتری تغییر کرد و در تاریخچه ثبت شد.", "status-unchanged" => "وضعیت مشتری از قبل همین بود.", _ => null };
+        Notice = notice switch { "saved" => "فعالیت ثبت شد و سوابق مشتری به‌روزرسانی شد.", "owner-saved" => "مسئول پیگیری تغییر کرد و در تاریخچه ثبت شد.", "status-saved" => "وضعیت مشتری تغییر کرد و در تاریخچه ثبت شد.", "status-unchanged" => "وضعیت مشتری از قبل همین بود.", "outcome-saved" => "نتیجه تماس ثبت شد و پرونده به‌روزرسانی شد.", _ => null };
 
         var customer = await db.CrmCustomers.AsNoTracking()
             .Where(c => c.Id == id)
@@ -166,7 +166,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
         if (QuickOutcomeType == "converted") { customer.Status=CrmCustomerStatus.Active; customer.UpdatedAt=now; }
         db.ActivityLogs.Add(new PortalActivityLog { UserId=UserId, ActionKey="crm.call.outcome.logged", Description="نتیجه تماس مشتری ثبت شد.", EntityType="CrmCustomer", EntityId=customer.Id.ToString(), OccurredAt=now });
         await db.SaveChangesAsync();
-        return RedirectToPage(new { id, notice="saved" });
+        return RedirectToPage(new { id, notice="outcome-saved" });
     }
 
     public async Task<IActionResult> OnPostAddActivityAsync(int id)
