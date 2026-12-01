@@ -7,6 +7,7 @@
     <div class="crm-dashboard-actions">
         <a class="btn secondary" href="/CRM">دفتر مشتریان</a>
         <a class="btn secondary" href="/CRM/ImportCalls">ورود گزارش جدید Issabel</a>
+        <form method="post" asp-page-handler="AutoLink" class="inline-form"><input type="hidden" name="days" value="@Model.Days"/><button class="btn primary" type="submit">تطبیق امن تماس‌های بدون مشتری</button></form>
     </div>
 </section>
 <section class="form-panel crm-call-filter">
@@ -27,6 +28,7 @@
         <button type="submit" class="btn primary">اعمال فیلترها</button>
     </form>
     <p class="form-hint">مبنای محاسبه بازه، زمان UTC ذخیره‌شده برای تماس‌ها است؛ منطقه زمانی نمایشی هنوز به تنظیمات سازمان متصل نشده است.</p>
+    @if (!string.IsNullOrWhiteSpace(Model.LinkNotice)) { <div class="form-message success crm-feedback">@Model.LinkNotice</div> }
 </section>
 <section class="crm-metrics crm-call-metrics">
     <article><span>کل تماس‌ها</span><strong>@Model.TotalCalls</strong><small>در بازه انتخاب‌شده</small></article>
