@@ -10,6 +10,7 @@
 <div class="crm-metrics">
     <article><span>کل مشتریان ثبت‌شده</span><strong>@Model.TotalCustomers</strong><small>مخاطبان در فضای کاری فعلی</small></article>
     <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small><a class="btn secondary" href="/CRM?dueOnly=true">مشاهده فهرست پیگیری‌ها ←</a></article>
+    <article><span>پیگیری‌های ۷ روز آینده</span><strong>@Model.FollowUpsNext7Days</strong><small>برنامه اقدام هفته پیش‌رو</small><a class="btn secondary" href="/CRM?upcomingOnly=true">مشاهده برنامه هفته ←</a></article>
 </div>
 <section class="form-panel crm-register">
     <div class="crm-panel-heading"><div><span class="crm-step">تلفن سازمانی</span><h2>گزارش تماس‌های Issabel</h2></div><p>پیش‌نمایش امن فایل CDR پیش از هرگونه ورود به CRM</p><a class="btn secondary" href="/CRM/ImportCalls">بررسی فایل CSV تماس‌ها</a></div>
@@ -36,10 +37,11 @@
             <option value="Inactive" selected="@(Model.StatusFilter == SabaWorkPortal.Models.CrmCustomerStatus.Inactive)">غیرفعال</option>
         </select>
         <label class="crm-due-filter"><input type="checkbox" name="dueOnly" value="true" checked="@Model.DueOnly"/> فقط پیگیری‌های سررسیدشده</label>
+        <label class="crm-due-filter"><input type="checkbox" name="upcomingOnly" value="true" checked="@Model.UpcomingOnly"/> پیگیری‌های ۷ روز آینده</label>
         <button type="submit" class="btn secondary">اعمال فیلتر</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue || Model.DueOnly) { <a href="/CRM" class="btn crm-clear">پاک کردن</a> }
+        @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue || Model.DueOnly || Model.UpcomingOnly) { <a href="/CRM" class="btn crm-clear">پاک کردن</a> }
     </form>
-    @if (Model.Customers.Count == 0) { <div class="empty-state crm-empty"><strong>@(Model.DueOnly ? "پیگیری سررسیدشده‌ای پیدا نشد" : "مشتری‌ای پیدا نشد")</strong><p>@(Model.DueOnly ? "در حال حاضر مشتری‌ای با موعد پیگیری گذشته وجود ندارد؛ فیلتر سررسید را بردارید تا همه مشتریان را ببینید." : "عبارت جستجو را تغییر دهید یا یک مشتری جدید ثبت کنید.")</p></div> }
+    @if (Model.Customers.Count == 0) { <div class="empty-state crm-empty"><strong>@(Model.DueOnly ? "پیگیری سررسیدشده‌ای پیدا نشد" : Model.UpcomingOnly ? "پیگیری برنامه‌ریزی‌شده‌ای برای ۷ روز آینده نیست" : "مشتری‌ای پیدا نشد")</strong><p>@(Model.DueOnly ? "در حال حاضر مشتری‌ای با موعد پیگیری گذشته وجود ندارد؛ فیلتر سررسید را بردارید تا همه مشتریان را ببینید." : Model.UpcomingOnly ? "برای ۷ روز آینده پیگیری ثبت نشده است؛ فیلتر را بردارید تا همه مشتریان نمایش داده شوند." : "عبارت جستجو را تغییر دهید یا یک مشتری جدید ثبت کنید.")</p></div> }
     else
     {
         <div class="crm-customer-table-wrap"><table class="crm-customer-table"><thead><tr><th>مشتری / مخاطب</th><th>شرکت</th><th>اطلاعات تماس</th><th>وضعیت</th><th>اقدام بعدی</th></tr></thead><tbody>
