@@ -13,6 +13,8 @@
     <article><span>کل مشتریان تخصیص‌یافته</span><strong>@Model.TotalCustomers</strong><small>بر اساس مسئول ثبت‌شده در پرونده</small></article>
     <article><span>فعالیت‌های ثبت‌شده</span><strong>@Model.TotalActivities</strong><small>در بازه انتخابی</small></article>
     <article><span>تماس‌های واردشده و متصل به مشتری</span><strong>@Model.LinkedImportedCallsInPeriod</strong><small>CDRهای Issabel در بازه گزارش</small></article>
+    <article><span>پاسخ‌داده‌شده (CDR مرتبط)</span><strong>@Model.LinkedAnsweredVoipCalls</strong><small>تماس‌های پاسخ‌داده‌شده</small></article>
+    <article class="crm-metric-due"><span>تماس‌های بی‌پاسخ (CDR مرتبط)</span><strong>@Model.LinkedMissedVoipCalls</strong><small>نیازمند بازبینی پیگیری</small></article>
     <article><span>مشتریان جدید در بازه</span><strong>@Model.NewCustomersInPeriod</strong><small>ثبت‌شده طی بازه گزارش</small></article>
     <article class="crm-metric-due"><span>مشتریان دارای پیگیری سررسیدشده</span><strong>@Model.OverdueCustomers</strong><small>نیازمند اقدام</small></article>
     <article><span>کارشناسان دارای سابقه</span><strong>@Model.ActiveStaff</strong><small>دارای مشتری یا فعالیت</small></article>
@@ -39,7 +41,7 @@
     {
         <div class="crm-customer-table-wrap">
             <table class="crm-customer-table">
-                <thead><tr><th>کارشناس</th><th>مشتری جدید</th><th>مشتریان</th><th>تماس CDR مرتبط</th><th>کل فعالیت‌ها</th><th>تماس‌ها</th><th>جلسات</th><th>موعدهای پیگیری ثبت‌شده</th><th>پیگیری‌های معوق</th><th>بدون فعالیت ۳۰ روز</th></tr></thead>
+                <thead><tr><th>کارشناس</th><th>مشتری جدید</th><th>مشتریان</th><th>تماس CDR مرتبط</th><th>پاسخ‌داده</th><th>بی‌پاسخ</th><th>کل فعالیت‌ها</th><th>تماس‌ها</th><th>جلسات</th><th>موعدهای پیگیری ثبت‌شده</th><th>پیگیری‌های معوق</th><th>بدون فعالیت ۳۰ روز</th></tr></thead>
                 <tbody>
                 @foreach (var person in Model.Staff)
                 {
@@ -48,6 +50,8 @@
                         <td>@person.NewCustomers</td>
                         <td>@person.Customers</td>
                         <td>@person.ImportedCalls</td>
+                        <td>@person.AnsweredVoipCalls</td>
+                        <td>@person.MissedVoipCalls</td>
                         <td>@person.Activities</td>
                         <td>@person.Calls</td>
                         <td>@person.Meetings</td>
