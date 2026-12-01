@@ -219,3 +219,17 @@
 .crm-voip-table th{background:#fff8f1;color:var(--muted);font-weight:700}
 .crm-voip-table td[dir="ltr"]{text-align:left;font-variant-numeric:tabular-nums}
 .crm-voip-note{color:var(--muted);font-size:12px;margin:12px 0 0}
+
+
+/* Issabel call analytics dashboard */
+.crm-dashboard-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.crm-call-filter{margin:18px 6vw}
+.crm-call-filter .crm-filter-form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.crm-call-metrics,.crm-call-direction{grid-template-columns:repeat(auto-fit,minmax(185px,1fr));margin:18px 6vw}
+.crm-call-metrics article,.crm-call-direction article{min-width:0}
+.crm-call-extensions,.crm-call-recent{max-width:none;margin:18px 6vw 24px}
+.crm-answer-rate{display:flex;align-items:center;gap:10px;min-width:110px}
+.crm-answer-track{display:block;width:70px;height:7px;border-radius:20px;background:#f1f1f1;overflow:hidden}
+.crm-answer-track i{display:block;height:100%;border-radius:20px;background:var(--accent,#d97706)}
+.crm-call-recent .crm-customer-table{min-width:920px}
+@media(max-width:680px){.crm-dashboard-actions{align-items:stretch}.crm-dashboard-actions .btn{width:100%;text-align:center}.crm-call-filter .crm-filter-form{align-items:stretch;flex-direction:column}.crm-call-filter .crm-filter-form select{width:100%}.crm-call-metrics,.crm-call-direction{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 4vw}.crm-call-extensions,.crm-call-recent,.crm-call-filter{margin:14px 4vw}}
