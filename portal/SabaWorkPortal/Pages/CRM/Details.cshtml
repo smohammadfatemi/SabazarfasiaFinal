@@ -37,6 +37,23 @@
             <button type="submit" class="btn secondary">ثبت تغییر وضعیت</button>
         </form>
     </section>
+    <section class="form-panel crm-outcome-panel">
+        <div class="crm-panel-heading"><div><span class="crm-step">نتیجه پیگیری</span><h2>ثبت نتیجه سریع تماس</h2></div></div>
+        <form method="post" asp-page-handler="QuickOutcome" class="crm-register-grid">
+            <label>نتیجه تماس
+                <select asp-for="QuickOutcomeType">
+                    <option value="answered">تماس موفق / صحبت انجام شد</option>
+                    <option value="no-answer">عدم پاسخ</option>
+                    <option value="price-request">درخواست قیمت</option>
+                    <option value="needs-follow-up">نیاز به پیگیری</option>
+                    <option value="converted">تبدیل به مشتری فعال</option>
+                </select>
+            </label>
+            <label>موعد پیگیری (اختیاری)<input asp-for="QuickFollowUpAt" type="datetime-local"/></label>
+            <label class="crm-notes">یادداشت کوتاه (اختیاری)<textarea asp-for="QuickOutcomeNote" rows="2" maxlength="500" placeholder="نتیجه یا اقدام توافق‌شده"></textarea></label>
+            <button type="submit" class="btn primary">ثبت نتیجه تماس</button>
+        </form>
+    </section>
     <section class="crm-metrics crm-detail-metrics">
         <article><span>وضعیت ارتباط</span><strong>@(Model.Customer.Status switch { SabaWorkPortal.Models.CrmCustomerStatus.Lead => "سرنخ", SabaWorkPortal.Models.CrmCustomerStatus.Active => "مشتری فعال", _ => "غیرفعال" })</strong></article>
         <article><span>شماره تماس</span><strong>@(string.IsNullOrWhiteSpace(Model.Customer.Phone) ? "ثبت نشده" : Model.Customer.Phone)</strong></article>
