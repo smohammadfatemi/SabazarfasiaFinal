@@ -28,3 +28,13 @@ Integrate the existing office PBX into the existing CRM customer record. The PBX
 The CRM now includes a tenant-scoped `VoipCall` entity, unique provider/external-call key, company/customer/time index, optional same-company customer link, and a call-history panel on the existing CRM customer page. Recording media is not copied into the portal.
 
 The EF Core migration for this new entity must be generated and validated before deploying. A defensive CSV parser and authenticated, tenant-checked preview page have been added. The preview preserves call identifiers and telephone numbers as text, detects UTF-8/Windows-1256, reports duplicate/invalid identifiers, and does not write to the database. It deliberately does not merge Asterisk call legs. Actual import/persistence and scheduled CDR ingestion remain pending validation against a raw CSV export and confirmation of the correct call/linkedid grouping semantics.
+
+
+## CSV preview and confirmed import
+
+- The CRM import page parses an uploaded CDR CSV and shows a non-persistent preview first.
+- Preview bytes are held in short-lived in-memory storage (15 minutes), keyed by a random token and company ID. The import POST must present that token under the same active company; the token is consumed on use.
+- The user must explicitly confirm import and provide the PBX time-zone ID (for example `Asia/Tehran`). The time-zone must be verified against the actual Issabel host before importing; timestamps are converted to UTC.
+- Existing call IDs are checked per company/provider in batches. The unique database index remains the final idempotency guard. Customer association occurs only when caller/called normalized phone values resolve to exactly one CRM customer; ambiguous or unmatched calls remain unlinked.
+- Recording media is not copied. Only a basename reference is retained. Asterisk CDR legs remain separate rows; no `linkedid` aggregation is attempted because that field is absent from the confirmed export headers.
+- This upload workflow is manual. It does not open PBX database, AMI, or ARI ports and does not create a scheduled PBX connector.
