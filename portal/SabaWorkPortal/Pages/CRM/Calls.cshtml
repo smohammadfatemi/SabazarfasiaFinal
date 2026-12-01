@@ -86,6 +86,27 @@
                         <td>@(call.Direction switch { "inbound" => "ورودی", "outbound" => "خروجی", "internal" => "داخلی", _ => "نامشخص" })</td>
                         <td>@call.Disposition</td>
                         <td>@TimeSpan.FromSeconds(Math.Max(0, call.DurationSeconds)).ToString(@"hh\:mm\:ss")</td>
+                        <td>
+                            @if (call.CustomerName != null)
+                            {
+                                <span class="ticket-status">متصل: @call.CustomerName</span>
+                            }
+                            else
+                            {
+                                <form method="post" asp-page-handler="ManualLink" class="inline-form crm-call-link-form">
+                                    <input type="hidden" name="callId" value="@call.Id" />
+                                    <input type="hidden" name="days" value="@Model.Days" />
+                                    <select name="customerId" required>
+                                        <option value="">انتخاب مشتری…</option>
+                                        @foreach (var customer in Model.CustomerOptions)
+                                        {
+                                            <option value="@customer.Id">@customer.Name</option>
+                                        }
+                                    </select>
+                                    <button class="btn secondary" type="submit">اتصال</button>
+                                </form>
+                            }
+                        </td>
                     </tr>
                 }
                 </tbody>
