@@ -11,6 +11,7 @@
     <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small></article>
 </div>
 <section class="form-panel crm-register">
+    <div class="crm-panel-heading"><div><span class="crm-step">تلفن سازمانی</span><h2>گزارش تماس‌های Issabel</h2></div><p>پیش‌نمایش امن فایل CDR پیش از هرگونه ورود به CRM</p><a class="btn secondary" href="/CRM/ImportCalls">بررسی فایل CSV تماس‌ها</a></div>
     <div class="crm-panel-heading"><div><span class="crm-step">ثبت سریع</span><h2>افزودن مشتری جدید</h2></div><p>ثبت اولیه مخاطب برای شروع ارتباط و پیگیری</p></div>
     <form method="post" asp-page-handler="Create" class="crm-register-grid">
         <label>نام شخص / مشتری<input asp-for="Name" maxlength="120" required placeholder="نام مخاطب"/></label>
