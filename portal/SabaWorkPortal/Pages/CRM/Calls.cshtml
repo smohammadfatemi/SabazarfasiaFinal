@@ -30,7 +30,7 @@
         <button type="submit" class="btn primary">اعمال فیلترها</button>
     </form>
     <p class="form-hint">مبنای محاسبه بازه، زمان UTC ذخیره‌شده برای تماس‌ها است؛ منطقه زمانی نمایشی هنوز به تنظیمات سازمان متصل نشده است.</p>
-    @if (!string.IsNullOrWhiteSpace(Model.LinkNotice)) { <div class="form-message success crm-feedback">@Model.LinkNotice</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.LinkNotice)) { <div class="form-message success crm-feedback">@Model.LinkNotice</div> }\n    @if (Request.Query["linkedManual"] == "1") { <div class="form-message success crm-feedback">تماس با موفقیت به مشتری متصل و در تاریخچه فعالیت ثبت شد.</div> }\n    @if (Request.Query["linkError"] == "call") { <div class="form-message crm-feedback">تماس پیدا نشد یا قبلاً به مشتری متصل شده است.</div> }\n    @if (Request.Query["linkError"] == "customer") { <div class="form-message crm-feedback">مشتری معتبر در شرکت فعال پیدا نشد.</div> }
 </section>
 <section class="crm-metrics crm-call-metrics">
     <article><span>کل تماس‌ها</span><strong>@Model.TotalCalls</strong><small>در بازه انتخاب‌شده</small></article>
@@ -75,7 +75,7 @@
     {
         <div class="crm-customer-table-wrap">
             <table class="crm-customer-table">
-                <thead><tr><th>زمان (UTC)</th><th>مشتری مرتبط</th><th>مبدأ</th><th>مقصد</th><th>داخلی</th><th>جهت</th><th>وضعیت</th><th>مدت</th></tr></thead>
+                <thead><tr><th>زمان (UTC)</th><th>مشتری مرتبط</th><th>مبدأ</th><th>مقصد</th><th>داخلی</th><th>جهت</th><th>وضعیت</th><th>مدت</th><th>اتصال مشتری</th></tr></thead>
                 <tbody>
                 @foreach (var call in Model.RecentCalls)
                 {
