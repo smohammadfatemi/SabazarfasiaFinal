@@ -21,6 +21,8 @@ public class IndexModel(PortalDbContext db) : PageModel
     public int FollowUpsNext7Days { get; private set; }
     public int MyFollowUpsDue { get; private set; }
     public int MyFollowUpsNext7Days { get; private set; }
+    public int FollowUpsToday { get; private set; }
+    public bool TodayOnly { get; private set; }
     public bool UpcomingOnly { get; private set; }
     public bool MyCustomers { get; private set; }
     public string? Search { get; private set; }
@@ -39,7 +41,7 @@ public class IndexModel(PortalDbContext db) : PageModel
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
-    public async Task<IActionResult> OnGetAsync(string? search, string? notice, CrmCustomerStatus? status, bool dueOnly = false, bool upcomingOnly = false, bool myCustomers = false)
+    public async Task<IActionResult> OnGetAsync(string? search, string? notice, CrmCustomerStatus? status, bool dueOnly = false, bool upcomingOnly = false, bool myCustomers = false, bool todayOnly = false)
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
@@ -49,7 +51,9 @@ public class IndexModel(PortalDbContext db) : PageModel
         DueOnly = dueOnly;
         UpcomingOnly = upcomingOnly;
         MyCustomers = myCustomers;
-        if (DueOnly && UpcomingOnly) UpcomingOnly = false;
+        TodayOnly = todayOnly;
+        if (DueOnly && (UpcomingOnly || TodayOnly)) { UpcomingOnly = false; TodayOnly = false; }
+        if (UpcomingOnly && TodayOnly) TodayOnly = false;
         Notice = notice switch { "saved" => "مشتری ثبت شد.", "invalid" => "اطلاعات مشتری نامعتبر است؛ طول فیلدها و ایمیل را بررسی کنید.", _ => null };
         var query = db.CrmCustomers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(Search))
@@ -63,6 +67,8 @@ public class IndexModel(PortalDbContext db) : PageModel
             query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= nowUtc);
         if (UpcomingOnly)
             query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
+        if (TodayOnly)
+            query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt >= nowUtc.Date && c.NextFollowUpAt < nowUtc.Date.AddDays(1));
         TotalCustomers = await db.CrmCustomers.CountAsync();
         LeadCustomers = await db.CrmCustomers.CountAsync(c => c.Status == CrmCustomerStatus.Lead);
         ActiveCustomers = await db.CrmCustomers.CountAsync(c => c.Status == CrmCustomerStatus.Active);
@@ -71,6 +77,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         FollowUpsNext7Days = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
         MyFollowUpsDue = await db.CrmCustomers.CountAsync(c => c.OwnerUserId == UserId && c.NextFollowUpAt != null && c.NextFollowUpAt <= nowUtc);
         MyFollowUpsNext7Days = await db.CrmCustomers.CountAsync(c => c.OwnerUserId == UserId && c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
+        FollowUpsToday = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt >= nowUtc.Date && c.NextFollowUpAt < nowUtc.Date.AddDays(1));
         var rows = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)            .Take(100).Select(c => new { c.Id, c.Name, c.Organization, c.Phone, c.Email, c.Status, c.NextFollowUpAt }).ToListAsync();
         Customers = rows.Select(c =>
         {
