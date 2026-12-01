@@ -60,7 +60,9 @@ builder.Services.AddScoped<ISmsSender, LoggingSmsSender>();
 builder.Services.Configure<ActiveDirectoryOptions>(builder.Configuration.GetSection("ActiveDirectory"));
 builder.Services.AddScoped<IActiveDirectoryAuthenticator, ActiveDirectoryAuthenticator>();
 builder.Services.AddRazorPages();
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IssabelCdrCsvParser>();
+builder.Services.AddScoped<IssabelCdrPreviewStore>();
 builder.Services.AddDbContext<PortalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Portal")));
 builder.Services.AddIdentity<PortalUser, IdentityRole>(options =>
