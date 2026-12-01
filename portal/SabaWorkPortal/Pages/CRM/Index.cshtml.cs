@@ -19,6 +19,8 @@ public class IndexModel(PortalDbContext db) : PageModel
     public int InactiveCustomers { get; private set; }
     public int FollowUpsDue { get; private set; }
     public int FollowUpsNext7Days { get; private set; }
+    public int MyFollowUpsDue { get; private set; }
+    public int MyFollowUpsNext7Days { get; private set; }
     public bool UpcomingOnly { get; private set; }
     public bool MyCustomers { get; private set; }
     public string? Search { get; private set; }
@@ -67,6 +69,8 @@ public class IndexModel(PortalDbContext db) : PageModel
         InactiveCustomers = await db.CrmCustomers.CountAsync(c => c.Status == CrmCustomerStatus.Inactive);
         FollowUpsDue = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= nowUtc);
         FollowUpsNext7Days = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
+        MyFollowUpsDue = await db.CrmCustomers.CountAsync(c => c.OwnerUserId == UserId && c.NextFollowUpAt != null && c.NextFollowUpAt <= nowUtc);
+        MyFollowUpsNext7Days = await db.CrmCustomers.CountAsync(c => c.OwnerUserId == UserId && c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
         Customers = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)
             .Take(100).Select(c => new CustomerRow(c.Id,c.Name,c.Organization,c.Phone,c.Email,c.Status,c.NextFollowUpAt)).ToListAsync();
         return Page();
