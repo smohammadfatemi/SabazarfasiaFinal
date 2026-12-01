@@ -23,6 +23,7 @@ public class IndexModel(PortalDbContext db) : PageModel
     public int MyFollowUpsNext7Days { get; private set; }
     public int FollowUpsToday { get; private set; }
     public bool TodayOnly { get; private set; }
+    public bool StaleOnly { get; private set; }
     public bool UpcomingOnly { get; private set; }
     public bool MyCustomers { get; private set; }
     public string? Search { get; private set; }
@@ -41,7 +42,7 @@ public class IndexModel(PortalDbContext db) : PageModel
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
-    public async Task<IActionResult> OnGetAsync(string? search, string? notice, CrmCustomerStatus? status, bool dueOnly = false, bool upcomingOnly = false, bool myCustomers = false, bool todayOnly = false)
+    public async Task<IActionResult> OnGetAsync(string? search, string? notice, CrmCustomerStatus? status, bool dueOnly = false, bool upcomingOnly = false, bool myCustomers = false, bool todayOnly = false, bool staleOnly = false)
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
@@ -52,6 +53,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         UpcomingOnly = upcomingOnly;
         MyCustomers = myCustomers;
         TodayOnly = todayOnly;
+        StaleOnly = staleOnly;
         if (DueOnly && (UpcomingOnly || TodayOnly)) { UpcomingOnly = false; TodayOnly = false; }
         if (UpcomingOnly && TodayOnly) TodayOnly = false;
         Notice = notice switch { "saved" => "مشتری ثبت شد.", "invalid" => "اطلاعات مشتری نامعتبر است؛ طول فیلدها و ایمیل را بررسی کنید.", _ => null };
@@ -69,6 +71,8 @@ public class IndexModel(PortalDbContext db) : PageModel
             query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
         if (TodayOnly)
             query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt >= nowUtc.Date && c.NextFollowUpAt < nowUtc.Date.AddDays(1));
+        if (StaleOnly)
+            query = query.Where(c => !db.CrmActivities.Any(a => a.CustomerId == c.Id && a.OccurredAt >= nowUtc.AddDays(-30) && a.OccurredAt <= nowUtc));
         TotalCustomers = await db.CrmCustomers.CountAsync();
         LeadCustomers = await db.CrmCustomers.CountAsync(c => c.Status == CrmCustomerStatus.Lead);
         ActiveCustomers = await db.CrmCustomers.CountAsync(c => c.Status == CrmCustomerStatus.Active);
