@@ -192,3 +192,20 @@
 .crm-due-filter input{accent-color:var(--orange);width:16px;height:16px;margin:0}
 .crm-filter-form .btn{white-space:nowrap}
 @media(max-width:680px){.crm-filter-form{align-items:stretch;flex-direction:column}.crm-filter-form input[type=search],.crm-filter-form select{width:100%;max-width:none;min-width:0}.crm-due-filter{align-self:flex-start}}
+
+
+/* CRM customer profile and interaction timeline */
+.crm-open-record{display:inline-block;margin-top:5px;color:var(--accent,#d97706);font-size:.82rem;text-decoration:none}
+.crm-open-record:hover{text-decoration:underline}
+.crm-detail-metrics{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.crm-detail-grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(320px,1.15fr);gap:18px;align-items:start;margin:18px 0}
+.crm-detail-notes{margin:18px 0}
+.crm-detail-notes p{white-space:pre-wrap;line-height:1.9}
+.crm-activity-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.crm-activity-list li{padding:14px;border:1px solid var(--border,#e5e7eb);border-radius:12px;background:var(--surface,#fff)}
+.crm-activity-meta{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.crm-activity-meta time,.crm-activity-list small{color:var(--muted,#6b7280);font-size:.82rem}
+.crm-activity-list p{white-space:pre-wrap;line-height:1.85;margin:10px 0}
+.crm-activity-list small{display:block;margin-top:5px}
+.crm-activity-followup{color:var(--accent,#d97706)!important}
+@media(max-width:800px){.crm-detail-grid{grid-template-columns:1fr}}
