@@ -13,6 +13,10 @@ public class IndexModel(PortalDbContext db) : PageModel
 {
     public sealed record CustomerRow(int Id, string Name, string Organization, string Phone, string Email, CrmCustomerStatus Status, DateTime? NextFollowUpAt, string PriorityLabel, string PriorityKey);
     public IReadOnlyList<CustomerRow> Customers { get; private set; } = [];
+    public int PageNumber { get; private set; } = 1;
+    public int PageSize { get; } = 25;
+    public int MatchingCustomers { get; private set; }
+    public int PageCount { get; private set; } = 1;
     public int TotalCustomers { get; private set; }
     public int LeadCustomers { get; private set; }
     public int ActiveCustomers { get; private set; }
@@ -43,7 +47,7 @@ public class IndexModel(PortalDbContext db) : PageModel
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
-    public async Task<IActionResult> OnGetAsync(string? search, string? notice, CrmCustomerStatus? status, bool dueOnly = false, bool upcomingOnly = false, bool myCustomers = false, bool todayOnly = false, bool staleOnly = false)
+    public async Task<IActionResult> OnGetAsync(string? search, string? notice, CrmCustomerStatus? status, bool dueOnly = false, bool upcomingOnly = false, bool myCustomers = false, bool todayOnly = false, bool staleOnly = false, int page = 1)
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
@@ -55,6 +59,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         MyCustomers = myCustomers;
         TodayOnly = todayOnly;
         StaleOnly = staleOnly;
+        PageNumber = Math.Max(1, page);
         if (DueOnly && (UpcomingOnly || TodayOnly)) { UpcomingOnly = false; TodayOnly = false; }
         if (UpcomingOnly && TodayOnly) TodayOnly = false;
         Notice = notice switch { "saved" => "مشتری ثبت شد.", "invalid" => "اطلاعات مشتری نامعتبر است؛ طول فیلدها و ایمیل را بررسی کنید.", _ => null };
@@ -84,7 +89,12 @@ public class IndexModel(PortalDbContext db) : PageModel
         MyFollowUpsNext7Days = await db.CrmCustomers.CountAsync(c => c.OwnerUserId == UserId && c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
         FollowUpsToday = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt >= nowUtc.Date && c.NextFollowUpAt < nowUtc.Date.AddDays(1));
         CustomersWithoutActivity30Days = await db.CrmCustomers.CountAsync(c => !db.CrmActivities.Any(a => a.CustomerId == c.Id && a.OccurredAt >= nowUtc.AddDays(-30) && a.OccurredAt <= nowUtc));
-        var rows = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)            .Take(100).Select(c => new { c.Id, c.Name, c.Organization, c.Phone, c.Email, c.Status, c.NextFollowUpAt }).ToListAsync();
+        MatchingCustomers = await query.CountAsync();
+        PageCount = Math.Max(1, (int)Math.Ceiling(MatchingCustomers / (double)PageSize));
+        PageNumber = Math.Min(PageNumber, PageCount);
+        var rows = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)
+            .Skip((PageNumber - 1) * PageSize).Take(PageSize)
+            .Select(c => new { c.Id, c.Name, c.Organization, c.Phone, c.Email, c.Status, c.NextFollowUpAt }).ToListAsync();
         Customers = rows.Select(c =>
         {
             var priorityKey = c.NextFollowUpAt.HasValue && c.NextFollowUpAt.Value <= nowUtc ? "overdue"
