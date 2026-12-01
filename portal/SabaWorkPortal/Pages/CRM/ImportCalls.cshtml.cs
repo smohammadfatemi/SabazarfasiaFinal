@@ -9,7 +9,7 @@ using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.CRM;
 
-[Authorize]
+[Authorize(Roles = "SuperAdmin,CompanyAdmin")]
 [RequestSizeLimit(10 * 1024 * 1024)]
 public sealed class ImportCallsModel(
     IssabelCdrCsvParser parser,
@@ -67,12 +67,6 @@ public sealed class ImportCallsModel(
     public async Task<IActionResult> OnPostImportAsync(CancellationToken cancellationToken)
     {
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
-        if (string.IsNullOrWhiteSpace(PreviewToken) || !previewStore.TryTake(companyId, PreviewToken, out var bytes))
-        {
-            Error = "پیش‌نمایش منقضی شده یا معتبر نیست. فایل را دوباره انتخاب و بررسی کنید.";
-            return Page();
-        }
-
         TimeZoneInfo timeZone;
         try
         {
@@ -88,6 +82,12 @@ public sealed class ImportCallsModel(
         catch (InvalidTimeZoneException)
         {
             Error = "شناسه منطقه زمانی معتبر نیست.";
+            return Page();
+        }
+
+        if (string.IsNullOrWhiteSpace(PreviewToken) || !previewStore.TryTake(companyId, PreviewToken, out var bytes))
+        {
+            Error = "پیش‌نمایش منقضی شده یا معتبر نیست. فایل را دوباره انتخاب و بررسی کنید.";
             return Page();
         }
 
@@ -175,6 +175,15 @@ public sealed class ImportCallsModel(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.VoipCalls.AddRange(calls);
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown",
+            ActionKey = "crm.voip.cdr.imported",
+            Description = $"ورود {calls.Count} رکورد CDR از فایل CSV؛ تکراری: {existing.Count}؛ تاریخ نامعتبر: {invalidDates}؛ بدون تطبیق یکتای مشتری: {unmatched}.",
+            EntityType = "VoipCallImport",
+            EntityId = calls.Count.ToString(CultureInfo.InvariantCulture),
+            OccurredAt = DateTime.UtcNow
+        });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
