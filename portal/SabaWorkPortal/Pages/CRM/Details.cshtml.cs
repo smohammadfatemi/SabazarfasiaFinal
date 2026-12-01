@@ -33,9 +33,13 @@ public class DetailsModel(PortalDbContext db) : PageModel
     [BindProperty] public DateTime? NextFollowUpAt { get; set; }
     [BindProperty] public string? OwnerUserId { get; set; }
     [BindProperty] public CrmCustomerStatus NewStatus { get; set; }
+    [BindProperty] public string QuickOutcomeType { get; set; } = "answered";
+    [BindProperty] public DateTime? QuickFollowUpAt { get; set; }
+    [BindProperty] public string QuickOutcomeNote { get; set; } = "";
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private static readonly string[] AllowedActivityTypes = ["تماس", "ایمیل", "جلسه", "مکاتبه", "پیام", "یادداشت"];
+    private static readonly Dictionary<string, string> QuickOutcomeLabels = new(StringComparer.Ordinal) { ["answered"]="تماس موفق / صحبت انجام شد", ["no-answer"]="عدم پاسخ", ["price-request"]="درخواست قیمت", ["needs-follow-up"]="نیاز به پیگیری", ["converted"]="تبدیل به مشتری فعال" };
 
     public async Task<IActionResult> OnGetAsync(int id, string? error, string? notice)
     {
@@ -144,6 +148,25 @@ public class DetailsModel(PortalDbContext db) : PageModel
         });
         await db.SaveChangesAsync();
         return RedirectToPage(new { id, notice = "owner-saved" });
+    }
+
+    public async Task<IActionResult> OnPostQuickOutcomeAsync(int id)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is null) return Forbid();
+        QuickOutcomeNote = (QuickOutcomeNote ?? "").Trim();
+        if (!QuickOutcomeLabels.TryGetValue(QuickOutcomeType ?? "", out var label) || QuickOutcomeNote.Length > 500)
+            return RedirectToPage(new { id, error = "invalid" });
+        var customer = await db.CrmCustomers.FirstOrDefaultAsync(c => c.Id == id);
+        if (customer is null) return NotFound();
+        var now = DateTime.UtcNow;
+        var summary = label + (QuickOutcomeNote.Length > 0 ? " — " + QuickOutcomeNote : "");
+        db.CrmActivities.Add(new CrmActivity { CustomerId=customer.Id, UserId=UserId, ActivityType="تماس", Summary=summary, OccurredAt=now, NextFollowUpAt=QuickFollowUpAt });
+        if (QuickFollowUpAt.HasValue) { customer.NextFollowUpAt=QuickFollowUpAt; customer.UpdatedAt=now; }
+        if (QuickOutcomeType == "converted") { customer.Status=CrmCustomerStatus.Active; customer.UpdatedAt=now; }
+        db.ActivityLogs.Add(new PortalActivityLog { UserId=UserId, ActionKey="crm.call.outcome.logged", Description="نتیجه تماس مشتری ثبت شد.", EntityType="CrmCustomer", EntityId=customer.Id.ToString(), OccurredAt=now });
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id, notice="saved" });
     }
 
     public async Task<IActionResult> OnPostAddActivityAsync(int id)
