@@ -433,4 +433,50 @@ public sealed class TenantBoundaryTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
     }
 
+
+    [Fact]
+    public async Task VoipCalls_AreTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            db.VoipCalls.Add(new VoipCall
+            {
+                CompanyId = 999,
+                Provider = "issabel-asterisk",
+                ExternalCallId = $"unique-call-{companyId}",
+                CallerNumber = "02111111111",
+                CallerNumberNormalized = "02111111111",
+                CalledNumber = "02122222222",
+                CalledNumberNormalized = "02122222222",
+                Direction = "inbound",
+                Disposition = "ANSWERED",
+                StartedAtUtc = DateTime.UtcNow,
+                DurationSeconds = 35
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var calls = await selected.VoipCalls.AsNoTracking().ToListAsync();
+        Assert.Single(calls);
+        Assert.Equal(1, calls[0].CompanyId);
+        Assert.Equal("unique-call-1", calls[0].ExternalCallId);
+    }
+
+    [Fact]
+    public async Task VoipCalls_WritesWithoutCompanyScopeAreBlocked()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.VoipCalls.Add(new VoipCall
+        {
+            ExternalCallId = "no-company",
+            CallerNumber = "100",
+            CalledNumber = "200",
+            StartedAtUtc = DateTime.UtcNow
+        });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
 }
