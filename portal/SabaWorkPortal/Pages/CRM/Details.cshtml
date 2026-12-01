@@ -7,6 +7,8 @@
         <h1>@Model.Customer.Name</h1>
         <p>@(string.IsNullOrWhiteSpace(Model.Customer.Organization) ? "مخاطب ثبت‌شده" : Model.Customer.Organization)</p>
         <a class="btn secondary" href="/CRM">بازگشت به دفتر مشتریان</a>
+        @if (!string.IsNullOrWhiteSpace(Model.Customer.Phone)) { <a class="btn secondary" href="tel:@Model.Customer.Phone">تماس مستقیم</a> }
+        @if (!string.IsNullOrWhiteSpace(Model.Customer.Email)) { <a class="btn secondary" href="mailto:@Model.Customer.Email">ارسال ایمیل</a> }
     </section>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
     @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
