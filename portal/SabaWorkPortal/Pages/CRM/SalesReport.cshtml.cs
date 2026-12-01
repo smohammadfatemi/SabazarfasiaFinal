@@ -10,7 +10,7 @@ namespace SabaWorkPortal.Pages.CRM;
 public class SalesReportModel(PortalDbContext db) : PageModel
 {
     public sealed record StaffRow(string UserId, string Name, int Customers, int Activities,
-        int Calls, int Meetings, int FollowUpsSet, int OverdueCustomers, int NoRecentActivity);
+        int Calls, int Meetings, int FollowUpsSet, int OverdueCustomers, int NoRecentActivity, int NewCustomers);
 
     public IReadOnlyList<StaffRow> Staff { get; private set; } = [];
     public int Days { get; private set; } = 30;
@@ -19,6 +19,7 @@ public class SalesReportModel(PortalDbContext db) : PageModel
     public int OverdueCustomers { get; private set; }
     public int ActiveStaff { get; private set; }
     public int CustomersWithoutRecentActivity { get; private set; }
+    public int NewCustomersInPeriod { get; private set; }
     public DateTime SinceUtc { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(int days = 30)
@@ -45,6 +46,12 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             .Select(g => new { UserId = g.Key, Count = g.Count() })
             .ToListAsync();
 
+        var newCustomerStats = await db.CrmCustomers.AsNoTracking()
+            .Where(x => x.CreatedAt >= SinceUtc && x.CreatedAt <= now)
+            .GroupBy(x => x.OwnerUserId)
+            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToListAsync();
+
         var recentActivityCustomerIds = await db.CrmActivities.AsNoTracking()
             .Where(x => x.OccurredAt >= now.AddDays(-30) && x.OccurredAt <= now)
             .Select(x => x.CustomerId).Distinct().ToListAsync();
@@ -65,10 +72,12 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         TotalActivities = activityStats.Sum(x => x.Count);
         OverdueCustomers = overdueStats.Sum(x => x.Count);
         CustomersWithoutRecentActivity = staleCustomerStats.Sum(x => x.Count);
+        NewCustomersInPeriod = newCustomerStats.Sum(x => x.Count);
 
         var ids = activityStats.Select(x => x.UserId)
             .Concat(customerStats.Select(x => x.UserId))
             .Concat(staleCustomerStats.Select(x => x.UserId))
+            .Concat(newCustomerStats.Select(x => x.UserId))
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Distinct().ToArray();
 
@@ -80,6 +89,7 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         var customersByUser = customerStats.ToDictionary(x => x.UserId, x => x.Count);
         var overdueByUser = overdueStats.ToDictionary(x => x.UserId, x => x.Count);
         var staleByUser = staleCustomerStats.ToDictionary(x => x.UserId, x => x.Count);
+        var newByUser = newCustomerStats.ToDictionary(x => x.UserId, x => x.Count);
 
         Staff = ids.Select(id =>
         {
@@ -88,10 +98,11 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             customersByUser.TryGetValue(id, out var customers);
             overdueByUser.TryGetValue(id, out var overdue);
             staleByUser.TryGetValue(id, out var stale);
+            newByUser.TryGetValue(id, out var newCustomers);
             return new StaffRow(id,
                 string.IsNullOrWhiteSpace(user?.DisplayName) ? (user?.UserName ?? "کاربر") : user.DisplayName,
                 customers, activity?.Count ?? 0, activity?.Calls ?? 0, activity?.Meetings ?? 0,
-                activity?.FollowUps ?? 0, overdue, stale);
+                activity?.FollowUps ?? 0, overdue, stale, newCustomers);
         }).OrderByDescending(x => x.Activities).ThenByDescending(x => x.Customers).ToList();
 
         ActiveStaff = Staff.Count;
