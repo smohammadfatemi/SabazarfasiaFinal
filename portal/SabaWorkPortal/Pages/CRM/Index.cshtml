@@ -3,15 +3,15 @@
 <section class="page-head crm-head">
     <p class="eyebrow">CRM سبک · ارتباط و فروش</p>
     <h1>مشتریان و پیگیری فروش</h1>
-    <p>ثبت سریع مشتری، مشاهده موعد پیگیری و دسترسی به فهرست ارتباطات؛ بدون فرم‌های سنگین.</p>
+    <p>دید یکپارچه به مخاطبان، وضعیت ارتباط و اقدام بعدی تیم فروش.</p>
 </section>
-@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
 <div class="crm-metrics">
-    <article><span>کل مشتریان</span><strong>@Model.TotalCustomers</strong></article>
-    <article><span>پیگیری‌های موعد رسیده</span><strong>@Model.FollowUpsDue</strong></article>
+    <article><span>کل مشتریان ثبت‌شده</span><strong>@Model.TotalCustomers</strong><small>مخاطبان در فضای کاری فعلی</small></article>
+    <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small></article>
 </div>
 <section class="form-panel crm-register">
-    <h2>ثبت سریع مشتری</h2>
+    <div class="crm-panel-heading"><div><span class="crm-step">ثبت سریع</span><h2>افزودن مشتری جدید</h2></div><p>ثبت اولیه مخاطب برای شروع ارتباط و پیگیری</p></div>
     <form method="post" asp-page-handler="Create" class="crm-register-grid">
         <label>نام شخص / مشتری<input asp-for="Name" maxlength="120" required placeholder="نام مخاطب"/></label>
         <label>شرکت / مجموعه<input asp-for="Organization" maxlength="120" placeholder="نام شرکت"/></label>
@@ -20,23 +20,24 @@
         <label>مرحله ارتباط<select asp-for="Status"><option value="Lead">سرنخ</option><option value="Active">مشتری فعال</option><option value="Inactive">غیرفعال</option></select></label>
         <label>موعد پیگیری<input asp-for="NextFollowUpAt" type="datetime-local"/></label>
         <label class="crm-notes">یادداشت<textarea asp-for="Notes" maxlength="2000" rows="2" placeholder="خلاصه نیاز، محصول موردنظر یا نکات تماس"></textarea></label>
-        <button class="btn primary" type="submit">ثبت مشتری</button>
+        <button class="btn primary" type="submit">ثبت مشتری <span aria-hidden="true">←</span></button>
     </form>
 </section>
 <section class="form-panel crm-list">
-    <div class="section-heading"><h2>فهرست مشتری‌ها</h2><span class="ticket-status">@Model.Customers.Count نمایش از @Model.TotalCustomers</span></div>
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">دفتر مشتریان</span><h2>فهرست مشتری‌ها</h2></div><span class="ticket-status">@Model.Customers.Count از @Model.TotalCustomers نمایش داده می‌شود</span></div>
     <form method="get" class="crm-search">
-        <input type="search" name="search" value="@Model.Search" maxlength="80" placeholder="نام، شرکت، تلفن یا ایمیل"/>
+        <input type="search" name="search" value="@Model.Search" maxlength="80" placeholder="جستجو بر اساس نام، شرکت، تلفن یا ایمیل" aria-label="جستجوی مشتری"/>
         <button type="submit" class="btn secondary">جستجو</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Search)) { <a href="/CRM" class="btn">پاک کردن</a> }
+        @if (!string.IsNullOrWhiteSpace(Model.Search)) { <a href="/CRM" class="btn crm-clear">پاک کردن</a> }
     </form>
-    @if (Model.Customers.Count == 0) { <div class="empty-state"><p>مشتری‌ای با این جستجو پیدا نشد.</p></div> }
+    @if (Model.Customers.Count == 0) { <div class="empty-state crm-empty"><strong>مشتری‌ای پیدا نشد</strong><p>عبارت جستجو را تغییر دهید یا یک مشتری جدید ثبت کنید.</p></div> }
     else
     {
-        <div class="crm-customer-table-wrap"><table class="crm-customer-table"><thead><tr><th>مشتری</th><th>شرکت</th><th>تماس</th><th>مرحله</th><th>پیگیری</th></tr></thead><tbody>
+        <div class="crm-customer-table-wrap"><table class="crm-customer-table"><thead><tr><th>مشتری / مخاطب</th><th>شرکت</th><th>اطلاعات تماس</th><th>وضعیت</th><th>اقدام بعدی</th></tr></thead><tbody>
         @foreach (var customer in Model.Customers)
         {
-            <tr><td><strong>@customer.Name</strong></td><td>@(string.IsNullOrWhiteSpace(customer.Organization) ? "—" : customer.Organization)</td><td>@(string.IsNullOrWhiteSpace(customer.Phone) ? "—" : customer.Phone)<small>@customer.Email</small></td><td>@(customer.Status switch { SabaWorkPortal.Models.CrmCustomerStatus.Lead => "سرنخ", SabaWorkPortal.Models.CrmCustomerStatus.Active => "مشتری فعال", _ => "غیرفعال" })</td><td>@(customer.NextFollowUpAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "تعیین نشده")</td></tr>
+            var isDue = customer.NextFollowUpAt.HasValue && customer.NextFollowUpAt.Value <= DateTime.UtcNow;
+            <tr><td><strong>@customer.Name</strong></td><td>@(string.IsNullOrWhiteSpace(customer.Organization) ? "—" : customer.Organization)</td><td>@(string.IsNullOrWhiteSpace(customer.Phone) ? "—" : customer.Phone)<small>@customer.Email</small></td><td><span class="crm-status crm-status-@customer.Status.ToString().ToLowerInvariant()">@(customer.Status switch { SabaWorkPortal.Models.CrmCustomerStatus.Lead => "سرنخ", SabaWorkPortal.Models.CrmCustomerStatus.Active => "فعال", _ => "غیرفعال" })</span></td><td>@if (customer.NextFollowUpAt.HasValue) { <span class="crm-followup @(isDue ? "is-due" : "")">@customer.NextFollowUpAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</span>@if(isDue){<small class="crm-due-label">نیازمند پیگیری</small>} } else { <span class="crm-no-followup">بدون موعد</span> }</td></tr>
         }
         </tbody></table></div>
     }
