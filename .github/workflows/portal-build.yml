@@ -1,10 +1,11 @@
 name: Portal build and tenant security tests
 on:
   push:
-    branches: [upgrade-v2-persian-multisource]
+    branches: [feature/lightweight-crm]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
+      - '.github/workflows/portal-build.yml'
       - '.github/workflows/portal-build.yml'
   pull_request:
     paths:
