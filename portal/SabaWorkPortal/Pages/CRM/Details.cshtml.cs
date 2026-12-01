@@ -58,9 +58,9 @@ public class DetailsModel(PortalDbContext db) : PageModel
         if (customer is null) return NotFound();
         Customer = customer;
         AssignedOwnerId = await db.CrmCustomers.AsNoTracking().Where(c => c.Id == id).Select(c => c.OwnerUserId).FirstOrDefaultAsync();
-        StaffOptions = await (from membership in db.UserCompanyMemberships.AsNoTracking()
+        StaffOptions = await (from membership in db.CompanyMemberships.AsNoTracking()
                              join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
-                             where membership.IsActive && user.IsActive
+                             where membership.IsActive && membership.CompanyId == db.CurrentCompanyId && user.IsActive
                              select new StaffOption(user.Id, string.IsNullOrWhiteSpace(user.DisplayName) ? (user.UserName ?? "کاربر") : user.DisplayName))
             .Distinct().OrderBy(x => x.DisplayName).ToListAsync();
         OwnerName = StaffOptions.FirstOrDefault(x => x.Id == AssignedOwnerId)?.DisplayName ?? "نامشخص";
@@ -94,7 +94,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
         if (customer is null) return NotFound();
         var newOwner = (OwnerUserId ?? "").Trim();
         if (newOwner.Length == 0 || !await db.UserCompanyMemberships.AsNoTracking()
-            .AnyAsync(m => m.UserId == newOwner && m.IsActive))
+            .AnyAsync(m => m.UserId == newOwner && m.CompanyId == db.CurrentCompanyId && m.IsActive))
             return RedirectToPage(new { id, error = "owner-invalid" });
         var now = DateTime.UtcNow;
         var oldOwner = customer.OwnerUserId;
