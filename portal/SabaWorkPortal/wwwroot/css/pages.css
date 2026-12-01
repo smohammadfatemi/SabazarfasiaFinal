@@ -236,3 +236,10 @@
 
 /* Project roadmap dashboard */
 .project-roadmap-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.project-roadmap-summary>div{background:#f5f8fc;border:1px solid var(--line);border-radius:13px;padding:16px;display:grid;gap:5px}.project-roadmap-summary strong{font-size:25px;color:var(--ink)}.project-roadmap-summary span,.roadmap-item .ticket-meta{font-size:12px;color:var(--muted)}.project-roadmap-track{height:12px;background:#edf1f6;border-radius:20px;overflow:hidden;margin-top:12px}.project-roadmap-track .progress-fill{height:100%;background:var(--orange);border-radius:20px}.roadmap-item{margin-top:14px}.project-roadmap-forecast{background:#fff8eb;border:1px solid #ffe3bc;border-radius:14px;padding:18px}.project-roadmap-forecast strong{color:#8a5717}.project-roadmap-forecast p{line-height:1.9;color:var(--muted)}@media(max-width:600px){.project-roadmap-summary{grid-template-columns:1fr}}
+
+/* CRM follow-up priority labels */
+.crm-priority{display:inline-flex;align-items:center;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.crm-priority-overdue{background:#fff0e8;color:#ad4b17}
+.crm-priority-today{background:#fff7d9;color:#926400}
+.crm-priority-scheduled{background:#e8f3ff;color:#356a9d}
+.crm-priority-none{background:#edf1f5;color:#687789}
