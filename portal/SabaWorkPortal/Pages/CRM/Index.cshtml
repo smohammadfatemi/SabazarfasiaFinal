@@ -12,6 +12,14 @@
     <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small><a class="btn secondary" href="/CRM?dueOnly=true">مشاهده فهرست پیگیری‌ها ←</a></article>
     <article><span>پیگیری‌های ۷ روز آینده</span><strong>@Model.FollowUpsNext7Days</strong><small>برنامه اقدام هفته پیش‌رو</small><a class="btn secondary" href="/CRM?upcomingOnly=true">مشاهده برنامه هفته ←</a></article>
 </div>
+<section class="form-panel crm-pipeline-panel">
+    <div class="section-heading"><div><span class="crm-step">Sales Pipeline</span><h2>قیف فروش</h2></div><p>نمای کلی مشتریان بر اساس وضعیت فعلی</p></div>
+    <div class="crm-pipeline-cards">
+        <a class="crm-pipeline-card lead" href="/CRM?status=Lead"><span>سرنخ‌ها</span><strong>@Model.LeadCustomers</strong><small>مخاطبان در مرحله شروع</small></a>
+        <a class="crm-pipeline-card active" href="/CRM?status=Active"><span>مشتریان فعال</span><strong>@Model.ActiveCustomers</strong><small>مشتریان در حال تعامل</small></a>
+        <a class="crm-pipeline-card inactive" href="/CRM?status=Inactive"><span>غیرفعال</span><strong>@Model.InactiveCustomers</strong><small>مشتریان نیازمند بازبینی</small></a>
+    </div>
+</section>
 <section class="form-panel crm-register">
     <div class="crm-panel-heading"><div><span class="crm-step">تلفن سازمانی</span><h2>گزارش تماس‌های Issabel</h2></div><p>پیش‌نمایش امن فایل CDR پیش از هرگونه ورود به CRM</p><a class="btn secondary" href="/CRM/ImportCalls">بررسی فایل CSV تماس‌ها</a></div>
     <div class="crm-panel-heading"><div><span class="crm-step">ثبت سریع</span><h2>افزودن مشتری جدید</h2></div><p>ثبت اولیه مخاطب برای شروع ارتباط و پیگیری</p></div>
