@@ -1,0 +1,44 @@
+@page
+@model SabaWorkPortal.Pages.CRM.ImportCallsModel
+<section class="page-head crm-head">
+    <p class="eyebrow">اتصال Issabel به CRM</p>
+    <h1>پیش‌نمایش ورود گزارش تماس‌ها</h1>
+    <p>فایل CSV خروجی CDR را بررسی می‌کنیم؛ در این مرحله هیچ اطلاعاتی در پایگاه داده ذخیره نمی‌شود.</p>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error">@Model.Error</div> }
+<section class="form-panel">
+    <h2>انتخاب فایل CDR</h2>
+    <form method="post" enctype="multipart/form-data" asp-page-handler="Preview">
+        <label for="CsvFile">فایل CSV صادرشده از Issabel</label>
+        <input id="CsvFile" name="CsvFile" type="file" accept=".csv,text/csv" required />
+        <p class="form-hint">حداکثر ۱۰ مگابایت. فایل را مستقیماً از Issabel دریافت کنید و پیش از بارگذاری در Excel بازذخیره نکنید.</p>
+        <button class="btn primary" type="submit">بررسی و پیش‌نمایش</button>
+        <a class="btn secondary" href="/CRM">بازگشت به CRM</a>
+    </form>
+</section>
+@if (Model.Preview is not null)
+{
+    <section class="form-panel">
+        <h2>نتیجه بررسی فایل</h2>
+        <p>کدگذاری تشخیص‌داده‌شده: <strong>@Model.Preview.EncodingName</strong></p>
+        <p>ردیف‌های قابل پیش‌نمایش: <strong>@Model.Preview.Rows.Count</strong> · تکراری در فایل: <strong>@Model.Preview.DuplicateRows</strong> · شناسه نامعتبر: <strong>@Model.Preview.InvalidRows</strong></p>
+        @foreach (var warning in Model.Preview.Warnings) { <div class="form-message">@warning</div> }
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>تاریخ خام</th><th>مبدأ</th><th>مقصد</th><th>جهت</th><th>داخلی</th><th>وضعیت</th><th>مدت (ثانیه)</th><th>شناسه تماس</th><th>ضبط</th></tr></thead>
+                <tbody>
+                @foreach (var call in Model.Preview.Rows.Take(50))
+                {
+                    <tr>
+                        <td>@call.DateRaw</td><td dir="ltr">@call.Source</td><td dir="ltr">@call.Destination</td>
+                        <td>@call.Direction</td><td>@(call.Extension ?? "—")</td><td>@call.Status</td>
+                        <td>@(call.DurationSeconds?.ToString() ?? "—")</td>
+                        <td dir="ltr">@call.UniqueId</td><td dir="ltr">@(string.IsNullOrWhiteSpace(call.Recording) ? "—" : call.Recording)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p class="form-hint">این فقط پیش‌نمایش است. به‌دلیل چندردیفی بودن برخی تماس‌های Asterisk، هیچ ردیفی ادغام یا وارد پایگاه داده نشده است.</p>
+    </section>
+}
