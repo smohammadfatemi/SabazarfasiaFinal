@@ -209,3 +209,13 @@
 .crm-activity-list small{display:block;margin-top:5px}
 .crm-activity-followup{color:var(--accent,#d97706)!important}
 @media(max-width:800px){.crm-detail-grid{grid-template-columns:1fr}}
+
+
+/* Issabel / Asterisk call history inside CRM customer profile */
+.crm-voip-panel{max-width:none;margin:18px 6vw 24px}
+.crm-voip-table-wrap{width:100%;overflow-x:auto}
+.crm-voip-table{width:100%;border-collapse:collapse;min-width:760px}
+.crm-voip-table th,.crm-voip-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;font-size:12px;white-space:nowrap}
+.crm-voip-table th{background:#fff8f1;color:var(--muted);font-weight:700}
+.crm-voip-table td[dir="ltr"]{text-align:left;font-variant-numeric:tabular-nums}
+.crm-voip-note{color:var(--muted);font-size:12px;margin:12px 0 0}
