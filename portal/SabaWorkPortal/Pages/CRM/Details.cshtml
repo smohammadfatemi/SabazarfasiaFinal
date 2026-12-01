@@ -11,6 +11,19 @@
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
     @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
 
+    <section class="form-panel crm-owner-panel">
+        <div class="crm-panel-heading"><div><span class="crm-step">مسئولیت فروش</span><h2>مسئول پیگیری این مشتری</h2></div></div>
+        <p>مسئول فعلی: <strong>@Model.OwnerName</strong></p>
+        <form method="post" asp-page-handler="AssignOwner" class="crm-register-grid">
+            <label>انتخاب مسئول جدید
+                <select asp-for="OwnerUserId" required>
+                    <option value="">انتخاب کارشناس</option>
+                    @foreach (var staff in Model.StaffOptions) { <option value="@staff.Id" selected="@(staff.Id == Model.AssignedOwnerId)">@staff.DisplayName</option> }
+                </select>
+            </label>
+            <button type="submit" class="btn primary">ذخیره مسئول پیگیری</button>
+        </form>
+    </section>
     <section class="crm-metrics crm-detail-metrics">
         <article><span>وضعیت ارتباط</span><strong>@(Model.Customer.Status switch { SabaWorkPortal.Models.CrmCustomerStatus.Lead => "سرنخ", SabaWorkPortal.Models.CrmCustomerStatus.Active => "مشتری فعال", _ => "غیرفعال" })</strong></article>
         <article><span>شماره تماس</span><strong>@(string.IsNullOrWhiteSpace(Model.Customer.Phone) ? "ثبت نشده" : Model.Customer.Phone)</strong></article>
