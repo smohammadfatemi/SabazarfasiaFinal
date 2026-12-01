@@ -166,3 +166,30 @@ public class CrmActivity
     public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
     public DateTime? NextFollowUpAt { get; set; }
 }
+
+/// <summary>
+/// Read-only call detail imported from the existing Issabel/Asterisk PBX.
+/// Recording media stays on the PBX; this table stores only its reference.
+/// </summary>
+public class VoipCall
+{
+    public int CompanyId { get; set; }
+    public long Id { get; set; }
+    public string Provider { get; set; } = "issabel-asterisk";
+    public string ExternalCallId { get; set; } = "";
+    public int? CustomerId { get; set; }
+    public string CallerNumber { get; set; } = "";
+    public string CallerNumberNormalized { get; set; } = "";
+    public string CalledNumber { get; set; } = "";
+    public string CalledNumberNormalized { get; set; } = "";
+    public string? Extension { get; set; }
+    public string Direction { get; set; } = "unknown";
+    public string Disposition { get; set; } = "unknown";
+    public DateTime StartedAtUtc { get; set; }
+    public DateTime? AnsweredAtUtc { get; set; }
+    public DateTime? EndedAtUtc { get; set; }
+    public int DurationSeconds { get; set; }
+    public string? RecordingReference { get; set; }
+    public DateTime ImportedAtUtc { get; set; } = DateTime.UtcNow;
+    public CrmCustomer? Customer { get; set; }
+}
