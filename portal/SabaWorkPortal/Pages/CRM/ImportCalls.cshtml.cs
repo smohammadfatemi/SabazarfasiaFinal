@@ -153,16 +153,16 @@ public sealed class ImportCallsModel(
                 ExternalCallId = row.UniqueId,
                 CustomerId = customerId,
                 CallerNumber = row.Source,
-                CallerNumberNormalized = row.CallerNormalized,
+                CallerNumberNormalized = row.CallerNormalized.Length <= 32 ? row.CallerNormalized : "",
                 CalledNumber = row.Destination,
-                CalledNumberNormalized = row.CalledNormalized,
+                CalledNumberNormalized = row.CalledNormalized.Length <= 32 ? row.CalledNormalized : "",
                 Extension = row.Extension,
                 Direction = row.Direction,
-                Disposition = string.IsNullOrWhiteSpace(row.Status) ? "unknown" : row.Status.Trim().ToUpperInvariant(),
+                Disposition = string.IsNullOrWhiteSpace(row.Status) || row.Status.Trim().Length > 32 ? "unknown" : row.Status.Trim().ToUpperInvariant(),
                 StartedAtUtc = startedUtc,
                 DurationSeconds = duration,
                 EndedAtUtc = duration > 0 ? startedUtc.AddSeconds(duration) : null,
-                RecordingReference = string.IsNullOrWhiteSpace(row.Recording) ? null : Path.GetFileName(row.Recording),
+                RecordingReference = string.IsNullOrWhiteSpace(row.Recording) ? null : Path.GetFileName(row.Recording.Replace('\\', '/')),
                 ImportedAtUtc = DateTime.UtcNow
             });
         }
