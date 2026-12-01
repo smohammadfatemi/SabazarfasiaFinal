@@ -16,7 +16,7 @@ on:
       - '.github/workflows/portal-ef-migration-validation.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: portal-ef-model-${{ github.ref }}
@@ -34,34 +34,6 @@ jobs:
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
       - name: Install matching EF Core CLI
         run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
-      - name: Scaffold migration for pending model changes
-        if: github.event_name == 'push'
-        shell: bash
-        run: |
-          set +e
-          output=$(./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj 2>&1)
-          status=$?
-          set -e
-          echo "$output"
-          if [ "$status" -eq 0 ]; then
-            echo "No pending model changes."
-          elif echo "$output" | grep -q "Changes have been made to the model since the last migration"; then
-            ./.tools/dotnet-ef migrations add AddVoipCalls --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
-          else
-            echo "EF Core model validation failed for a reason other than pending changes."
-            exit "$status"
-          fi
-      - name: Commit generated migration to feature branch
-        if: github.event_name == 'push'
-        shell: bash
-        run: |
-          if [ -n "$(git status --porcelain portal/SabaWorkPortal/Data/Migrations)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add portal/SabaWorkPortal/Data/Migrations
-            git commit -m "Add EF Core migration for VoIP calls"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
       - name: Verify model snapshot is synchronized
         run: ./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
       - name: Build and run regression tests
