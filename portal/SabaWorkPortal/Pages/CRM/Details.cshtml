@@ -24,6 +24,19 @@
             <button type="submit" class="btn primary">ذخیره مسئول پیگیری</button>
         </form>
     </section>
+    <section class="form-panel crm-status-panel">
+        <div class="crm-panel-heading"><div><span class="crm-step">مرحله فروش</span><h2>به‌روزرسانی وضعیت مشتری</h2></div></div>
+        <form method="post" asp-page-handler="UpdateStatus" class="crm-register-grid">
+            <label>وضعیت جدید
+                <select asp-for="NewStatus">
+                    <option value="Lead">سرنخ</option>
+                    <option value="Active">مشتری فعال</option>
+                    <option value="Inactive">غیرفعال</option>
+                </select>
+            </label>
+            <button type="submit" class="btn secondary">ثبت تغییر وضعیت</button>
+        </form>
+    </section>
     <section class="crm-metrics crm-detail-metrics">
         <article><span>وضعیت ارتباط</span><strong>@(Model.Customer.Status switch { SabaWorkPortal.Models.CrmCustomerStatus.Lead => "سرنخ", SabaWorkPortal.Models.CrmCustomerStatus.Active => "مشتری فعال", _ => "غیرفعال" })</strong></article>
         <article><span>شماره تماس</span><strong>@(string.IsNullOrWhiteSpace(Model.Customer.Phone) ? "ثبت نشده" : Model.Customer.Phone)</strong></article>
