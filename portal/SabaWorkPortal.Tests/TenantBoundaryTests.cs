@@ -356,4 +356,81 @@ public sealed class TenantBoundaryTests
 
         Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
     }
+
+    [Fact]
+    public async Task CrmCustomersAndActivities_AreIsolatedAndStampedByCompany()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var customer = new CrmCustomer
+            {
+                CompanyId = 999,
+                Name = $"Customer {companyId}",
+                OwnerUserId = $"owner-{companyId}",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            db.CrmCustomers.Add(customer);
+            await db.SaveChangesAsync();
+
+            var activity = new CrmActivity
+            {
+                CompanyId = 999,
+                CustomerId = customer.Id,
+                UserId = $"owner-{companyId}",
+                ActivityType = "تماس",
+                Summary = $"Activity {companyId}",
+                OccurredAt = DateTime.UtcNow
+            };
+            db.CrmActivities.Add(activity);
+            await db.SaveChangesAsync();
+
+            Assert.Equal(companyId, customer.CompanyId);
+            Assert.Equal(companyId, activity.CompanyId);
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var customers = await selected.CrmCustomers.AsNoTracking().ToListAsync();
+        var activities = await selected.CrmActivities.AsNoTracking().ToListAsync();
+
+        Assert.Single(customers);
+        Assert.Equal("Customer 1", customers[0].Name);
+        Assert.Single(activities);
+        Assert.Equal("Activity 1", activities[0].Summary);
+    }
+
+    [Fact]
+    public void CrmCustomer_UpdateFromAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 3);
+        var foreignCustomer = new CrmCustomer
+        {
+            Id = 41,
+            CompanyId = 4,
+            Name = "Foreign customer",
+            OwnerUserId = "foreign-owner"
+        };
+
+        db.Attach(foreignCustomer);
+        db.Entry(foreignCustomer).Property(x => x.Name).CurrentValue = "Tampered";
+        db.Entry(foreignCustomer).Property(x => x.Name).IsModified = true;
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public async Task CrmWritesWithoutCompanyScopeAreBlocked()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.CrmCustomers.Add(new CrmCustomer
+        {
+            Name = "Must not be saved",
+            OwnerUserId = "user-without-company"
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
 }
