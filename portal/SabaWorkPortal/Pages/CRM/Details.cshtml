@@ -9,6 +9,7 @@
         <a class="btn secondary" href="/CRM">بازگشت به دفتر مشتریان</a>
     </section>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
+    @if (Request.Query["notice"] == "outcome-saved") { <div class="form-message success crm-feedback">نتیجه تماس با موفقیت ثبت شد.</div> }
     @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
 
     <section class="form-panel crm-owner-panel">
@@ -51,7 +52,7 @@
             </label>
             <label>موعد پیگیری (اختیاری)<input asp-for="QuickFollowUpAt" type="datetime-local"/></label>
             <label class="crm-notes">یادداشت کوتاه (اختیاری)<textarea asp-for="QuickOutcomeNote" rows="2" maxlength="500" placeholder="نتیجه یا اقدام توافق‌شده"></textarea></label>
-            <button type="submit" class="btn primary">ثبت نتیجه تماس</button>
+            <button type="submit" class="btn primary">ثبت نتیجه تماس و پیگیری</button>
         </form>
     </section>
     <section class="crm-metrics crm-detail-metrics">
