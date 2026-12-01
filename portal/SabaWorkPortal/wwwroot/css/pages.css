@@ -129,3 +129,5 @@
 .messages-empty{display:grid;place-content:center;text-align:center;gap:8px;padding:30px;color:var(--muted);flex:1}
 .messages-empty strong{color:var(--text);font-size:16px}
 @media(max-width:850px){.messages-shell{grid-template-columns:1fr;margin-inline:5vw}.messages-thread{min-height:360px}.messages-list{max-height:50vh}}
+
+.message-read-status{font-size:10px;color:#0f8b61;margin-inline-start:6px;font-weight:600}
