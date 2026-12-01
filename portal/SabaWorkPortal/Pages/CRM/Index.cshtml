@@ -25,10 +25,17 @@
 </section>
 <section class="form-panel crm-list">
     <div class="section-heading crm-list-heading"><div><span class="crm-step">دفتر مشتریان</span><h2>فهرست مشتری‌ها</h2></div><span class="ticket-status">@Model.Customers.Count از @Model.TotalCustomers نمایش داده می‌شود</span></div>
-    <form method="get" class="crm-search">
+    <form method="get" class="crm-search crm-filter-form">
         <input type="search" name="search" value="@Model.Search" maxlength="80" placeholder="جستجو بر اساس نام، شرکت، تلفن یا ایمیل" aria-label="جستجوی مشتری"/>
-        <button type="submit" class="btn secondary">جستجو</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Search)) { <a href="/CRM" class="btn crm-clear">پاک کردن</a> }
+        <select name="status" aria-label="فیلتر وضعیت">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="Lead" selected="@(Model.StatusFilter == SabaWorkPortal.Models.CrmCustomerStatus.Lead)">سرنخ</option>
+            <option value="Active" selected="@(Model.StatusFilter == SabaWorkPortal.Models.CrmCustomerStatus.Active)">مشتری فعال</option>
+            <option value="Inactive" selected="@(Model.StatusFilter == SabaWorkPortal.Models.CrmCustomerStatus.Inactive)">غیرفعال</option>
+        </select>
+        <label class="crm-due-filter"><input type="checkbox" name="dueOnly" value="true" checked="@Model.DueOnly"/> فقط پیگیری‌های سررسیدشده</label>
+        <button type="submit" class="btn secondary">اعمال فیلتر</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue || Model.DueOnly) { <a href="/CRM" class="btn crm-clear">پاک کردن</a> }
     </form>
     @if (Model.Customers.Count == 0) { <div class="empty-state crm-empty"><strong>مشتری‌ای پیدا نشد</strong><p>عبارت جستجو را تغییر دهید یا یک مشتری جدید ثبت کنید.</p></div> }
     else
