@@ -28,10 +28,11 @@ jobs:
           ref: ${{ inputs.target_ref }}
           persist-credentials: false
 
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
+      - name: Verify installed .NET SDK
+        shell: pwsh
+        run: |
+          dotnet --info
+          dotnet --list-sdks
 
       - name: Restore tests and dependencies
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
