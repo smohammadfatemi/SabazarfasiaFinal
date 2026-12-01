@@ -7,6 +7,7 @@
     <div class="crm-dashboard-actions">
         <a class="btn secondary" href="/CRM">دفتر مشتریان</a>
         <a class="btn secondary" href="/CRM/ImportCalls">ورود گزارش جدید Issabel</a>
+        <a class="btn secondary" href="/CRM/Calls?Days=@Model.Days&UnlinkedOnly=true">صف بررسی تماس‌های بدون مشتری</a>
         <form method="post" asp-page-handler="AutoLink" class="inline-form"><input type="hidden" name="days" value="@Model.Days"/><button class="btn primary" type="submit">تطبیق امن تماس‌های بدون مشتری</button></form>
     </div>
 </section>
@@ -18,6 +19,7 @@
             <option value="30" selected="@(Model.Days == 30)">۳۰ روز اخیر</option>
             <option value="90" selected="@(Model.Days == 90)">۹۰ روز اخیر</option>
         </select>
+        <label class="crm-due-filter"><input type="checkbox" name="UnlinkedOnly" value="true" checked="@Model.UnlinkedOnly"/> فقط تماس‌های بدون مشتری</label>
         <label for="DirectionFilter">جهت تماس</label>
         <select id="DirectionFilter" name="DirectionFilter">
             <option value="all" selected="@(Model.DirectionFilter == "all")">همه تماس‌ها</option>
