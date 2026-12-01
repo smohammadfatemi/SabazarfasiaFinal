@@ -69,7 +69,14 @@ jobs:
             }
             for (const name of files) {
               const filePath = path.posix.join(dir, name);
-              const content = fs.readFileSync(filePath).toString('base64');
+              const raw = fs.readFileSync(filePath, 'utf8');
+              if (name === 'PortalDbContextModelSnapshot.cs' && !raw.includes('VoipCall')) {
+                throw new Error('Generated EF snapshot does not contain VoipCall; refusing to commit an incomplete migration.');
+              }
+              if (name.endsWith('_AddVoipCallIntegration.cs') && !raw.includes('CreateTable')) {
+                throw new Error('Generated VoIP migration has no CreateTable operation; refusing to commit.');
+              }
+              const content = Buffer.from(raw, 'utf8').toString('base64');
               let sha;
               try {
                 const existing = await github.rest.repos.getContent({
