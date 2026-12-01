@@ -11,6 +11,8 @@
     <article><span>کل مشتریان ثبت‌شده</span><strong>@Model.TotalCustomers</strong><small>مخاطبان در فضای کاری فعلی</small></article>
     <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small><a class="btn secondary" href="/CRM?dueOnly=true">مشاهده فهرست پیگیری‌ها ←</a></article>
     <article><span>پیگیری‌های ۷ روز آینده</span><strong>@Model.FollowUpsNext7Days</strong><small>برنامه اقدام هفته پیش‌رو</small><a class="btn secondary" href="/CRM?upcomingOnly=true">مشاهده برنامه هفته ←</a></article>
+    <article class="crm-metric-due"><span>پیگیری‌های عقب‌افتاده من</span><strong>@Model.MyFollowUpsDue</strong><small>اقدامات فوری اختصاص‌یافته به شما</small><a class="btn secondary" href="/CRM?myCustomers=true&dueOnly=true">فهرست پیگیری‌های من ←</a></article>
+    <article><span>پیگیری‌های من · ۷ روز آینده</span><strong>@Model.MyFollowUpsNext7Days</strong><small>برنامه شخصی هفته پیش‌رو</small><a class="btn secondary" href="/CRM?myCustomers=true&upcomingOnly=true">برنامه هفته من ←</a></article>
 </div>
 <section class="form-panel crm-pipeline-panel">
     <div class="section-heading"><div><span class="crm-step">Sales Pipeline</span><h2>قیف فروش</h2></div><p>نمای کلی مشتریان بر اساس وضعیت فعلی</p></div>
