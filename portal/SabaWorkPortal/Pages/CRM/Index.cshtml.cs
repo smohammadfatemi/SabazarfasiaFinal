@@ -1,0 +1,62 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+
+namespace SabaWorkPortal.Pages.CRM;
+
+[Authorize]
+public class IndexModel(PortalDbContext db) : PageModel
+{
+    public sealed record CustomerRow(int Id, string Name, string Organization, string Phone, string Email, CrmCustomerStatus Status, DateTime? NextFollowUpAt);
+    public IReadOnlyList<CustomerRow> Customers { get; private set; } = [];
+    public int TotalCustomers { get; private set; }
+    public int FollowUpsDue { get; private set; }
+    public string? Search { get; private set; }
+    public string? Notice { get; private set; }
+    public string? Error { get; private set; }
+
+    [BindProperty] public string Name { get; set; } = "";
+    [BindProperty] public string Organization { get; set; } = "";
+    [BindProperty] public string Phone { get; set; } = "";
+    [BindProperty] public string Email { get; set; } = "";
+    [BindProperty] public CrmCustomerStatus Status { get; set; } = CrmCustomerStatus.Lead;
+    [BindProperty] public DateTime? NextFollowUpAt { get; set; }
+    [BindProperty] public string Notes { get; set; } = "";
+
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+    public async Task<IActionResult> OnGetAsync(string? search, string? notice)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is null) return Forbid();
+        Search = (search ?? "").Trim();
+        if (Search.Length > 80) Search = Search[..80];
+        Notice = notice == "saved" ? "مشتری ثبت شد." : null;
+        var query = db.CrmCustomers.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(Search))
+            query = query.Where(c => c.Name.Contains(Search) || c.Organization.Contains(Search) || c.Phone.Contains(Search) || c.Email.Contains(Search));
+        TotalCustomers = await db.CrmCustomers.CountAsync();
+        FollowUpsDue = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= DateTime.UtcNow);
+        Customers = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)
+            .Take(100).Select(c => new CustomerRow(c.Id,c.Name,c.Organization,c.Phone,c.Email,c.Status,c.NextFollowUpAt)).ToListAsync();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostCreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is null) return Forbid();
+        Name = (Name ?? "").Trim(); Organization = (Organization ?? "").Trim();
+        Phone = (Phone ?? "").Trim(); Email = (Email ?? "").Trim(); Notes = (Notes ?? "").Trim();
+        if (Name.Length is < 2 or > 120 || Organization.Length > 120 || Phone.Length > 40 || Email.Length > 160 || Notes.Length > 2000)
+            return RedirectToPage(new { notice = "invalid" });
+        var now = DateTime.UtcNow;
+        db.CrmCustomers.Add(new CrmCustomer { Name=Name, Organization=Organization, Phone=Phone, Email=Email, Status=Status, NextFollowUpAt=NextFollowUpAt, Notes=Notes, OwnerUserId=UserId, CreatedAt=now, UpdatedAt=now });
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { notice = "saved" });
+    }
+}
