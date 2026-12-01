@@ -138,4 +138,37 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
         return RedirectToPage("/CRM/Calls", new { days, linked, ambiguous, unmatched = unmatchedCount });
     }
 
+    public async Task<IActionResult> OnPostManualLinkAsync(long callId, int customerId, int days = 30, CancellationToken cancellationToken = default)
+    {
+        if (db.CurrentCompanyId is null) return Forbid();
+        if (days is not (7 or 30 or 90)) days = 30;
+        var call = await db.VoipCalls.FirstOrDefaultAsync(x => x.Id == callId && x.CustomerId == null, cancellationToken);
+        if (call is null) return RedirectToPage("/CRM/Calls", new { days, linkError = "call" });
+        var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.Id == customerId, cancellationToken);
+        if (customer is null) return RedirectToPage("/CRM/Calls", new { days, linkError = "customer" });
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown";
+        var now = DateTime.UtcNow;
+        call.CustomerId = customer.Id;
+        db.CrmActivities.Add(new CrmActivity
+        {
+            CompanyId = db.CurrentCompanyId.Value,
+            CustomerId = customer.Id,
+            UserId = userId,
+            ActivityType = "تماس تلفنی",
+            Summary = $"اتصال تماس واردشده از Issabel به مشتری (تماس {call.Direction}، وضعیت {call.Disposition})",
+            OccurredAt = now
+        });
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = userId,
+            ActionKey = "crm.voip.manual_link",
+            Description = $"اتصال دستی تماس VoIP #{call.Id} به مشتری #{customer.Id} ({customer.Name})",
+            EntityType = "VoipCall",
+            EntityId = call.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            OccurredAt = now
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return RedirectToPage("/CRM/Calls", new { days, linkedManual = 1 });
+    }
+
 }
