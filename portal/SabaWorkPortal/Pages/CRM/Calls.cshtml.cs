@@ -13,7 +13,8 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
 {
     public sealed record ExtensionRow(string Extension, int Total, int Answered, int Missed, int AnswerRate);
     public sealed record RecentCallRow(long Id, DateTime StartedAtUtc, string Caller, string Called, string? Extension,
-        string Direction, string Disposition, int DurationSeconds, string? CustomerName);\n    public IReadOnlyList<(int Id, string Name)> CustomerOptions { get; private set; } = [];
+        string Direction, string Disposition, int DurationSeconds, string? CustomerName);
+    public IReadOnlyList<CrmCustomer> CustomerOptions { get; private set; } = [];
 
     [BindProperty(SupportsGet = true)]
     public int Days { get; set; } = 30;
@@ -85,11 +86,13 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
             x.Extension, x.Total, x.Answered, x.Missed,
             x.Total == 0 ? 0 : (int)Math.Round(x.Answered * 100d / x.Total))).ToArray();
 
+        CustomerOptions = await db.CrmCustomers.AsNoTracking().OrderBy(x => x.Name).ToListAsync(cancellationToken);
+
         RecentCalls = await calls
             .OrderByDescending(x => x.StartedAtUtc)
             .Take(20)
             .Select(x => new RecentCallRow(
-                x.StartedAtUtc, x.CallerNumber, x.CalledNumber, x.Extension,
+                x.Id, x.StartedAtUtc, x.CallerNumber, x.CalledNumber, x.Extension,
                 x.Direction, x.Disposition, x.DurationSeconds,
                 x.Customer == null ? null : x.Customer.Name))
             .ToListAsync(cancellationToken);
