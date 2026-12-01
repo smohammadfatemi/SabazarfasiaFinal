@@ -1,0 +1,58 @@
+@page
+@model SabaWorkPortal.Pages.CRM.SalesReportModel
+<section class="page-head crm-head">
+    <p class="eyebrow">CRM · گزارش مدیریتی فروش</p>
+    <h1>عملکرد کارشناسان و پیگیری مشتریان</h1>
+    <p>گزارش تجمیعی فعالیت‌های ثبت‌شده و مشتریان تخصیص‌یافته در شرکت فعال.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" href="/CRM">دفتر مشتریان</a>
+        <a class="btn secondary" href="/CRM/Calls">تحلیل تماس‌های VoIP</a>
+    </div>
+</section>
+<section class="crm-metrics">
+    <article><span>کل مشتریان تخصیص‌یافته</span><strong>@Model.TotalCustomers</strong><small>بر اساس مسئول ثبت‌شده در پرونده</small></article>
+    <article><span>فعالیت‌های ثبت‌شده</span><strong>@Model.TotalActivities</strong><small>در بازه انتخابی</small></article>
+    <article class="crm-metric-due"><span>مشتریان دارای پیگیری سررسیدشده</span><strong>@Model.OverdueCustomers</strong><small>نیازمند اقدام</small></article>
+    <article><span>کارشناسان دارای سابقه</span><strong>@Model.ActiveStaff</strong><small>دارای مشتری یا فعالیت</small></article>
+</section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">بازه گزارش</span><h2>مقایسه عملکرد تیم</h2></div>
+        <form method="get" class="crm-search">
+            <label for="days">بازه زمانی</label>
+            <select id="days" name="days">
+                <option value="7" selected="@(Model.Days == 7)">۷ روز</option>
+                <option value="30" selected="@(Model.Days == 30)">۳۰ روز</option>
+                <option value="90" selected="@(Model.Days == 90)">۹۰ روز</option>
+            </select>
+            <button type="submit" class="btn secondary">اعمال</button>
+        </form>
+    </div>
+    @if (Model.Staff.Count == 0)
+    {
+        <div class="empty-state"><strong>هنوز فعالیت یا مشتری تخصیص‌یافته‌ای ثبت نشده است</strong><p>با ثبت مشتری و فعالیت در CRM، گزارش کارشناسان در این بخش ظاهر می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>کارشناس</th><th>مشتریان</th><th>کل فعالیت‌ها</th><th>تماس‌ها</th><th>جلسات</th><th>موعدهای پیگیری ثبت‌شده</th><th>پیگیری‌های معوق</th></tr></thead>
+                <tbody>
+                @foreach (var person in Model.Staff)
+                {
+                    <tr>
+                        <td><strong>@person.Name</strong></td>
+                        <td>@person.Customers</td>
+                        <td>@person.Activities</td>
+                        <td>@person.Calls</td>
+                        <td>@person.Meetings</td>
+                        <td>@person.FollowUpsSet</td>
+                        <td><span class="crm-followup @(person.OverdueCustomers > 0 ? "is-due" : "")">@person.OverdueCustomers</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="crm-voip-note">مبنای گزارش، فعالیت‌هایی است که در CRM ثبت شده‌اند؛ تماس‌های واردشده از Issabel در داشبورد تماس‌ها گزارش می‌شوند. این آمار معیار قطعی فروش یا درآمد نیست.</p>
+</section>
