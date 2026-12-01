@@ -38,7 +38,7 @@ jobs:
 
       - name: Scaffold migration from the actual EF model
         shell: cmd
-        run: .tools\dotnet-ef.exe migrations add AlignCrmModelSnapshot --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
+        run: .tools\dotnet-ef.exe migrations add AddVoipCallIntegration --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
 
       - name: Commit generated migration files to CRM branch
         uses: actions/github-script@v7
@@ -53,12 +53,12 @@ jobs:
             const dir = 'portal/SabaWorkPortal/Data/Migrations';
             const files = fs.readdirSync(dir)
               .filter(name =>
-                name.endsWith('_AlignCrmModelSnapshot.cs') ||
-                name.endsWith('_AlignCrmModelSnapshot.Designer.cs') ||
+                name.endsWith('_AddVoipCallIntegration.cs') ||
+                name.endsWith('_AddVoipCallIntegration.Designer.cs') ||
                 name === 'PortalDbContextModelSnapshot.cs')
               .sort();
             if (files.length !== 3) {
-              throw new Error('Expected exactly 3 generated migration files; found: ' + files.join(', '));
+              throw new Error('Expected exactly 3 generated VoIP migration files; found: ' + files.join(', '));
             }
             for (const name of files) {
               const filePath = path.posix.join(dir, name);
@@ -74,7 +74,7 @@ jobs:
               }
               await github.rest.repos.createOrUpdateFileContents({
                 owner, repo, path: filePath,
-                message: 'Scaffold EF Core model alignment migration',
+                message: 'Scaffold Issabel VoIP call integration migration',
                 content, branch, sha
               });
               core.info('Committed ' + filePath);
