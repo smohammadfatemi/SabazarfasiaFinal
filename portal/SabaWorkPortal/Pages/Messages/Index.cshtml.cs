@@ -74,11 +74,13 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
                 .OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id).Take(250);
             var rows = await thread.Select(m => new { m.Id, m.SenderId, m.Body, m.SentAt,
                 Files = m.Attachments.Select(a => new AttachmentRow(a.Id, a.OriginalName, a.SizeBytes)).ToList() }).ToListAsync();
+            var senderIds = rows.Select(m => m.SenderId).Distinct().ToList();
+            var senderNames = await db.Users.AsNoTracking().Where(u => senderIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.DisplayName);
             foreach (var m in rows)
             {
-                var sender = await users.FindByIdAsync(m.SenderId);
                 Messages.Add(new MessageRow(m.Id, m.SenderId,
-                    sender?.DisplayName ?? "کاربر", m.Body, m.SentAt, m.Files));
+                    senderNames.GetValueOrDefault(m.SenderId, "کاربر"), m.Body, m.SentAt, m.Files));
             }
             Messages.Reverse(); // Show the most recent 250 messages in chronological order.
             var unread = await db.DirectMessages.Where(m => m.CompanyId == companyId && m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId && m.ReadAt == null).ToListAsync();
