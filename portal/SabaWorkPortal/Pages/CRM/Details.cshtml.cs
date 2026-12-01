@@ -55,7 +55,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
             "followup-invalid" => "موعد پیگیری باید از زمان فعلی تا حداکثر یک سال آینده باشد.",
             _ => null
         };
-        Notice = notice switch { "saved" => "فعالیت ثبت شد و سوابق مشتری به‌روزرسانی شد.", "owner-saved" => "مسئول پیگیری تغییر کرد و در تاریخچه ثبت شد.", "status-saved" => "وضعیت مشتری تغییر کرد و در تاریخچه ثبت شد.", "status-unchanged" => "وضعیت مشتری از قبل همین بود.", "outcome-saved" => "نتیجه تماس ثبت شد و پرونده به‌روزرسانی شد.", _ => null };
+        Notice = notice switch { "saved" => "فعالیت ثبت شد و سوابق مشتری به‌روزرسانی شد.", "owner-saved" => "مسئول پیگیری تغییر کرد و در تاریخچه ثبت شد.", "status-saved" => "وضعیت مشتری تغییر کرد و در تاریخچه ثبت شد.", "status-unchanged" => "وضعیت مشتری از قبل همین بود.", "owner-unchanged" => "این مشتری از قبل به همین کارشناس تخصیص یافته است.", "outcome-saved" => "نتیجه تماس ثبت شد و پرونده به‌روزرسانی شد.", _ => null };
 
         var customer = await db.CrmCustomers.AsNoTracking()
             .Where(c => c.Id == id)
@@ -132,8 +132,10 @@ public class DetailsModel(PortalDbContext db) : PageModel
         if (newOwner.Length == 0 || !await db.CompanyMemberships.AsNoTracking()
             .AnyAsync(m => m.UserId == newOwner && m.CompanyId == db.CurrentCompanyId && m.IsActive))
             return RedirectToPage(new { id, error = "owner-invalid" });
-        var now = DateTime.UtcNow;
         var oldOwner = customer.OwnerUserId;
+        if (string.Equals(oldOwner, newOwner, StringComparison.Ordinal))
+            return RedirectToPage(new { id, notice = "owner-unchanged" });
+        var now = DateTime.UtcNow;
         customer.OwnerUserId = newOwner;
         customer.UpdatedAt = now;
         db.ActivityLogs.Add(new PortalActivityLog
