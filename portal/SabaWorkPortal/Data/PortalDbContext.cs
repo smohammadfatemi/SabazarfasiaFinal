@@ -35,6 +35,14 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.Name });
         builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.NextFollowUpAt });
         builder.Entity<CrmActivity>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.OccurredAt });
+        builder.Entity<VoipCall>().Property(x => x.Provider).HasMaxLength(40).IsRequired();
+        builder.Entity<VoipCall>().Property(x => x.ExternalCallId).HasMaxLength(128).IsRequired();
+        builder.Entity<VoipCall>().Property(x => x.CallerNumberNormalized).HasMaxLength(32);
+        builder.Entity<VoipCall>().Property(x => x.CalledNumberNormalized).HasMaxLength(32);
+        builder.Entity<VoipCall>().Property(x => x.Extension).HasMaxLength(32);
+        builder.Entity<VoipCall>().Property(x => x.Direction).HasMaxLength(16);
+        builder.Entity<VoipCall>().Property(x => x.Disposition).HasMaxLength(32);
+        builder.Entity<VoipCall>().Property(x => x.RecordingReference).HasMaxLength(512);
         builder.Entity<VoipCall>().HasIndex(x => new { x.CompanyId, x.Provider, x.ExternalCallId }).IsUnique();
         builder.Entity<VoipCall>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.StartedAtUtc });
         builder.Entity<VoipCall>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
