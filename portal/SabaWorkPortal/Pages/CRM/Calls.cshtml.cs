@@ -147,14 +147,27 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
         if (days is not (7 or 30 or 90)) days = 30;
         var now = DateTime.UtcNow;
         var since = now.AddDays(-days);
-        var call = await db.VoipCalls.FirstOrDefaultAsync(x => x.Id == callId && x.CustomerId == null, cancellationToken);
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+
+        var call = await db.VoipCalls.AsNoTracking().FirstOrDefaultAsync(x =>
+            x.Id == callId && x.CustomerId == null &&
+            x.StartedAtUtc >= since && x.StartedAtUtc <= now, cancellationToken);
         if (call is null) return RedirectToPage("/CRM/Calls", new { days, linkError = "call" });
-        if (call.StartedAtUtc < since || call.StartedAtUtc > now)
-            return RedirectToPage("/CRM/Calls", new { days, linkError = "period" });
-        var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.Id == customerId, cancellationToken);
+
+        var customer = await db.CrmCustomers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == customerId, cancellationToken);
         if (customer is null) return RedirectToPage("/CRM/Calls", new { days, linkError = "customer" });
-        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown";
-        call.CustomerId = customer.Id;
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var linkedRows = await db.VoipCalls
+            .Where(x => x.Id == callId && x.CustomerId == null && x.StartedAtUtc >= since && x.StartedAtUtc <= now)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.CustomerId, (int?)customer.Id), cancellationToken);
+        if (linkedRows != 1)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return RedirectToPage("/CRM/Calls", new { days, linkError = "call" });
+        }
+
         db.CrmActivities.Add(new CrmActivity
         {
             CompanyId = db.CurrentCompanyId.Value,
@@ -174,6 +187,7 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
             OccurredAt = now
         });
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return RedirectToPage("/CRM/Calls", new { days, linkedManual = 1 });
     }
 
