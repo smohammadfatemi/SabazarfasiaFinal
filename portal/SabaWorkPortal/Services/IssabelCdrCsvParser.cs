@@ -31,7 +31,8 @@ public sealed class IssabelCdrCsvParser
         if (content.Length > 10 * 1024 * 1024) throw new InvalidDataException("حجم فایل از ۱۰ مگابایت بیشتر است.");
 
         var (csv, encodingName) = Decode(content);
-        var records = ReadRecords(csv);
+        var delimiter = DetectDelimiter(csv);
+        var records = ReadRecords(csv, delimiter);
         if (records.Count < 2) throw new InvalidDataException("فایل باید شامل سطر عنوان و حداقل یک ردیف تماس باشد.");
 
         var headers = records[0].Select(NormalizeHeader).ToArray();
@@ -56,7 +57,7 @@ public sealed class IssabelCdrCsvParser
         {
             if (record.All(string.IsNullOrWhiteSpace)) continue;
             var uniqueId = Get(record, "uniqueid");
-            if (string.IsNullOrWhiteSpace(uniqueId) || IsSpreadsheetNumber(uniqueId))
+            if (string.IsNullOrWhiteSpace(uniqueId) || uniqueId.Length > 128 || IsSpreadsheetNumber(uniqueId))
             {
                 invalid++;
                 warnings.Add("یک ردیف به‌دلیل شناسه تماس خالی یا تبدیل‌شده به قالب عدد علمی، قابل ورود نیست.");
@@ -93,7 +94,7 @@ public sealed class IssabelCdrCsvParser
 
     public static string NormalizePhone(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return "";
+        if (string.IsNullOrWhiteSpace(value) || IsSpreadsheetNumber(value.Trim())) return "";
         var digits = new StringBuilder(value.Length);
         foreach (var c in value)
         {
@@ -137,7 +138,28 @@ public sealed class IssabelCdrCsvParser
         => Regex.IsMatch(value, @"^[+-]?\d+(?:\.\d+)?[eE][+-]?\d+$");
 
     private static string NormalizeHeader(string value)
-        => Regex.Replace((value ?? "").Trim().TrimStart('\uFEFF').ToLowerInvariant(), @"\s+", " ");
+    {
+        var header = Regex.Replace((value ?? "").Trim().TrimStart('\uFEFF').ToLowerInvariant(), @"\s+", " ");
+        return header switch
+        {
+            "unique id" => "uniqueid",
+            "src channel" or "source channel" => "src. channel",
+            "dst channel" or "destination channel" => "dst. channel",
+            "caller name" => "cnam",
+            "caller number" => "cnum",
+            _ => header
+        };
+    }
+
+    private static char DetectDelimiter(string text)
+    {
+        var firstLine = text.Split(['\r', '\n'], 2)[0];
+        var counts = new[] { (Delimiter: ',', Count: firstLine.Count(c => c == ',')),
+                             (Delimiter: ';', Count: firstLine.Count(c => c == ';')),
+                             (Delimiter: '\t', Count: firstLine.Count(c => c == '\t')) };
+        var best = counts.OrderByDescending(x => x.Count).First();
+        return best.Count == 0 ? ',' : best.Delimiter;
+    }
 
     private static (string Text, string Name) Decode(byte[] bytes)
     {
@@ -151,7 +173,7 @@ public sealed class IssabelCdrCsvParser
         }
     }
 
-    private static List<List<string>> ReadRecords(string text)
+    private static List<List<string>> ReadRecords(string text, char delimiter)
     {
         var records = new List<List<string>>();
         var row = new List<string>();
@@ -165,7 +187,7 @@ public sealed class IssabelCdrCsvParser
                 if (quoted && i + 1 < text.Length && text[i + 1] == '"') { field.Append('"'); i++; }
                 else quoted = !quoted;
             }
-            else if (c == ',' && !quoted) { row.Add(field.ToString()); field.Clear(); }
+            else if (c == delimiter && !quoted) { row.Add(field.ToString()); field.Clear(); }
             else if ((c == '\r' || c == '\n') && !quoted)
             {
                 if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
