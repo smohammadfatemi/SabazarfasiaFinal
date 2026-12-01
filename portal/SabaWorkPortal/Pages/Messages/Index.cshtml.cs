@@ -20,17 +20,20 @@ public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
     public string CurrentUserId { get; private set; } = "";
     public string SelectedContactId { get; private set; } = "";
     public string? ContactSearch { get; private set; }
+    public string? MessageSearch { get; private set; }
     public int UnreadTotal { get; private set; }
     public string? Error { get; private set; }
     public sealed record ContactRow(string Id, string Name, string Department, int UnreadCount);
     public sealed record AttachmentRow(int Id, string Name, long SizeBytes);
     public sealed record MessageRow(int Id, string SenderId, string SenderName, string Body, DateTime SentAt, DateTime? ReadAt, List<AttachmentRow> Files);
 
-    public async Task<IActionResult> OnGetAsync(string? contact, string? error, string? contactSearch)
+    public async Task<IActionResult> OnGetAsync(string? contact, string? error, string? contactSearch, string? messageSearch)
     {
         CurrentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
         ContactSearch = (contactSearch ?? "").Trim();
         if (ContactSearch.Length > 60) ContactSearch = ContactSearch[..60];
+        MessageSearch = (messageSearch ?? "").Trim();
+        if (MessageSearch.Length > 100) MessageSearch = MessageSearch[..100];
         Error = error switch { "badfile" => "فایل انتخاب‌شده با محتوای واقعی آن مطابقت ندارد.", "invalid" => "اطلاعات پیام یا فایل معتبر نیست؛ محدودیت‌ها را بررسی کنید.", _ => null };
         if (string.IsNullOrWhiteSpace(CurrentUserId)) return Challenge();
         var companyId = db.CurrentCompanyId;
@@ -70,6 +73,7 @@ public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
                 .Where(m => m.CompanyId == companyId &&
                     ((m.SenderId == CurrentUserId && m.RecipientId == SelectedContactId) ||
                      (m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId)))
+                .Where(m => string.IsNullOrEmpty(MessageSearch) || m.Body.Contains(MessageSearch))
                 .OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id).Take(250);
             var rows = await thread.Select(m => new { m.Id, m.SenderId, m.Body, m.SentAt, m.ReadAt,
                 Files = m.Attachments.Select(a => new AttachmentRow(a.Id, a.OriginalName, a.SizeBytes)).ToList() }).ToListAsync();
