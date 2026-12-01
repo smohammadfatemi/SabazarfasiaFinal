@@ -7,7 +7,6 @@ on:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
       - '.github/workflows/portal-build.yml'
-      - '.github/workflows/portal-build.yml'
   pull_request:
     paths:
       - 'portal/SabaWorkPortal/**'
