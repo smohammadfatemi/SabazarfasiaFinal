@@ -48,7 +48,7 @@
                                 <td dir="ltr">@call.CalledNumber</td>
                                 <td dir="ltr">@(call.Extension ?? "—")</td>
                                 <td>@call.Disposition</td>
-                                <td>@TimeSpan.FromSeconds(Math.Max(0, call.DurationSeconds)).ToString(@"hh\\:mm\\:ss")</td>
+                                <td>@TimeSpan.FromSeconds(Math.Max(0, call.DurationSeconds)).ToString(@"hh\:mm\:ss")</td>
                             </tr>
                         }
                         </tbody>
