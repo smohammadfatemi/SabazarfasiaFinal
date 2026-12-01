@@ -147,10 +147,10 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
         if (days is not (7 or 30 or 90)) days = 30;
         var now = DateTime.UtcNow;
         var since = now.AddDays(-days);
-        var call = await db.VoipCalls.FirstOrDefaultAsync(x =>
-            x.Id == callId && x.CustomerId == null &&
-            x.StartedAtUtc >= since && x.StartedAtUtc <= now, cancellationToken);
-        if (call is null) return RedirectToPage("/CRM/Calls", new { days, linkError = "period" });
+        var call = await db.VoipCalls.FirstOrDefaultAsync(x => x.Id == callId && x.CustomerId == null, cancellationToken);
+        if (call is null) return RedirectToPage("/CRM/Calls", new { days, linkError = "call" });
+        if (call.StartedAtUtc < since || call.StartedAtUtc > now)
+            return RedirectToPage("/CRM/Calls", new { days, linkError = "period" });
         var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.Id == customerId, cancellationToken);
         if (customer is null) return RedirectToPage("/CRM/Calls", new { days, linkError = "customer" });
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown";
