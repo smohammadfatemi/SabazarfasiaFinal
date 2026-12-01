@@ -138,3 +138,31 @@ public class PortalActivityLog
     public string? EntityId { get; set; }
     public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
 }
+
+public enum CrmCustomerStatus { Lead, Active, Inactive }
+public class CrmCustomer
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Organization { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string OwnerUserId { get; set; } = "";
+    public CrmCustomerStatus Status { get; set; } = CrmCustomerStatus.Lead;
+    public DateTime? NextFollowUpAt { get; set; }
+    public string Notes { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+public class CrmActivity
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int CustomerId { get; set; }
+    public string UserId { get; set; } = "";
+    public string ActivityType { get; set; } = "تماس";
+    public string Summary { get; set; } = "";
+    public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
+    public DateTime? NextFollowUpAt { get; set; }
+}
