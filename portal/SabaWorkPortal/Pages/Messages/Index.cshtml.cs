@@ -3,7 +3,6 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
@@ -11,7 +10,7 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Pages.Messages;
 
 [Authorize]
-public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebHostEnvironment env) : PageModel
+public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
 {
     private const long MaxFileBytes = 8 * 1024 * 1024;
     private const long MaxMessageFilesBytes = 16 * 1024 * 1024;
