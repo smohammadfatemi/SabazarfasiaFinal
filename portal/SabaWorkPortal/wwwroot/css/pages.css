@@ -183,3 +183,12 @@
 .crm-no-followup{font-size:12px;color:#9aa5b2}
 .crm-empty{margin:12px 0;text-align:center}.crm-empty p{margin:5px 0 0}
 @media(max-width:700px){.crm-metrics{grid-template-columns:1fr}.crm-register-grid{grid-template-columns:1fr!important}.crm-register-grid .crm-notes{grid-column:auto}.crm-panel-heading,.crm-list-heading{align-items:flex-start;flex-direction:column}.crm-panel-heading p{margin:0}.crm-search{grid-template-columns:1fr auto}.crm-search .crm-clear{grid-column:1/-1;justify-self:start}}
+
+/* CRM customer filtering controls */
+.crm-filter-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}
+.crm-filter-form input[type=search]{flex:1;min-width:220px}
+.crm-filter-form select{min-width:150px;max-width:210px}
+.crm-due-filter{display:flex!important;align-items:center;gap:8px;white-space:nowrap;font-size:13px!important;color:var(--muted);font-weight:600!important}
+.crm-due-filter input{accent-color:var(--orange);width:16px;height:16px;margin:0}
+.crm-filter-form .btn{white-space:nowrap}
+@media(max-width:680px){.crm-filter-form{align-items:stretch;flex-direction:column}.crm-filter-form input[type=search],.crm-filter-form select{width:100%;max-width:none;min-width:0}.crm-due-filter{align-self:flex-start}}
