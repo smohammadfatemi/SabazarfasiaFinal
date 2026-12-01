@@ -16,6 +16,9 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
     [BindProperty(SupportsGet = true)]
     public int Days { get; set; } = 30;
 
+    [BindProperty(SupportsGet = true)]
+    public string DirectionFilter { get; set; } = "all";
+
     public DateTime SinceUtc { get; private set; }
     public int TotalCalls { get; private set; }
     public int AnsweredCalls { get; private set; }
@@ -33,10 +36,13 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
     {
         if (db.CurrentCompanyId is null) return Forbid();
         if (Days is not (7 or 30 or 90)) Days = 30;
+        if (DirectionFilter is not ("all" or "inbound" or "outbound" or "internal")) DirectionFilter = "all";
 
         var now = DateTime.UtcNow;
         SinceUtc = now.AddDays(-Days);
         var calls = db.VoipCalls.AsNoTracking().Where(x => x.StartedAtUtc >= SinceUtc && x.StartedAtUtc <= now);
+        if (DirectionFilter != "all")
+            calls = calls.Where(x => x.Direction == DirectionFilter);
 
         TotalCalls = await calls.CountAsync(cancellationToken);
         AnsweredCalls = await calls.CountAsync(x => x.Disposition == "ANSWERED", cancellationToken);
