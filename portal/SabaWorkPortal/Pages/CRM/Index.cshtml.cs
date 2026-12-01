@@ -16,6 +16,8 @@ public class IndexModel(PortalDbContext db) : PageModel
     public int TotalCustomers { get; private set; }
     public int FollowUpsDue { get; private set; }
     public string? Search { get; private set; }
+    public CrmCustomerStatus? StatusFilter { get; private set; }
+    public bool DueOnly { get; private set; }
     public string? Notice { get; private set; }
     public string? Error { get; private set; }
 
@@ -29,16 +31,22 @@ public class IndexModel(PortalDbContext db) : PageModel
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
-    public async Task<IActionResult> OnGetAsync(string? search, string? notice)
+    public async Task<IActionResult> OnGetAsync(string? search, string? notice, CrmCustomerStatus? status, bool dueOnly = false)
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
         Search = (search ?? "").Trim();
         if (Search.Length > 80) Search = Search[..80];
+        StatusFilter = status.HasValue && Enum.IsDefined(status.Value) ? status : null;
+        DueOnly = dueOnly;
         Notice = notice switch { "saved" => "مشتری ثبت شد.", "invalid" => "اطلاعات مشتری نامعتبر است؛ طول فیلدها و ایمیل را بررسی کنید.", _ => null };
         var query = db.CrmCustomers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(Search))
             query = query.Where(c => c.Name.Contains(Search) || c.Organization.Contains(Search) || c.Phone.Contains(Search) || c.Email.Contains(Search));
+        if (StatusFilter.HasValue)
+            query = query.Where(c => c.Status == StatusFilter.Value);
+        if (DueOnly)
+            query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= DateTime.UtcNow);
         TotalCustomers = await db.CrmCustomers.CountAsync();
         FollowUpsDue = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= DateTime.UtcNow);
         Customers = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)
