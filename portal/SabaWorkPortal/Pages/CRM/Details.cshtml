@@ -23,6 +23,41 @@
         <section class="form-panel crm-detail-notes"><h2>یادداشت پرونده</h2><p>@Model.Customer.Notes</p></section>
     }
 
+
+        <section class="form-panel crm-voip-panel">
+            <div class="crm-panel-heading">
+                <div><span class="crm-step">اتصال به تلفن سازمانی</span><h2>سوابق تماس‌های VoIP</h2></div>
+                <span class="ticket-status">@Model.VoipCalls.Count تماس</span>
+            </div>
+            @if (Model.VoipCalls.Count == 0)
+            {
+                <div class="empty-state"><strong>هنوز تماس واردشده‌ای برای این مشتری وجود ندارد</strong><p>پس از اتصال امن Issabel، سوابق تماس به‌صورت خودکار در همین پرونده نمایش داده می‌شوند.</p></div>
+            }
+            else
+            {
+                <div class="crm-voip-table-wrap">
+                    <table class="crm-voip-table">
+                        <thead><tr><th>زمان</th><th>جهت</th><th>شماره تماس‌گیرنده</th><th>شماره مقصد</th><th>داخلی</th><th>وضعیت</th><th>مدت</th></tr></thead>
+                        <tbody>
+                        @foreach (var call in Model.VoipCalls)
+                        {
+                            <tr>
+                                <td>@call.StartedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                                <td>@(call.Direction == "inbound" ? "ورودی" : call.Direction == "outbound" ? "خروجی" : "نامشخص")</td>
+                                <td dir="ltr">@call.CallerNumber</td>
+                                <td dir="ltr">@call.CalledNumber</td>
+                                <td dir="ltr">@(call.Extension ?? "—")</td>
+                                <td>@call.Disposition</td>
+                                <td>@TimeSpan.FromSeconds(Math.Max(0, call.DurationSeconds)).ToString(@"hh\\:mm\\:ss")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="crm-voip-note">فایل ضبط تماس روی سامانه تلفنی باقی می‌ماند؛ پورتال فقط مرجع امن آن را نگهداری می‌کند.</p>
+            }
+        </section>
+
     <div class="crm-detail-grid">
         <section class="form-panel">
             <div class="crm-panel-heading"><div><span class="crm-step">ثبت تعامل</span><h2>افزودن فعالیت جدید</h2></div></div>
