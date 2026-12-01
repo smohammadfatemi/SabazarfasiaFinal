@@ -37,7 +37,7 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
     public IReadOnlyList<ExtensionRow> Extensions { get; private set; } = [];
     public IReadOnlyList<RecentCallRow> RecentCalls { get; private set; } = [];
 
-    public async Task<IActionResult> OnGetAsync(int? linked = null, int? ambiguous = null, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> OnGetAsync(int? linked = null, int? ambiguous = null, int? unmatched = null, CancellationToken cancellationToken = default)
     {
         if (db.CurrentCompanyId is null) return Forbid();
         if (Days is not (7 or 30 or 90)) Days = 30;
@@ -46,7 +46,7 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
 
         var now = DateTime.UtcNow;
         SinceUtc = now.AddDays(-Days);
-        if (linked.HasValue || ambiguous.HasValue) LinkNotice = $"تطبیق خودکار: {linked.GetValueOrDefault()} تماس متصل شد؛ {ambiguous.GetValueOrDefault()} تماس به دلیل ابهام باقی ماند. هیچ تماس چندتطبیقی تغییر نکرد.";
+        if (linked.HasValue || ambiguous.HasValue) LinkNotice = $"تطبیق خودکار: {linked.GetValueOrDefault()} تماس متصل شد؛ {ambiguous.GetValueOrDefault()} تماس مبهم و {unmatched.GetValueOrDefault()} تماس بدون تطبیق باقی ماند. هیچ مورد مبهمی تغییر نکرد.";
         var calls = db.VoipCalls.AsNoTracking().Where(x => x.StartedAtUtc >= SinceUtc && x.StartedAtUtc <= now);
         if (DirectionFilter != "all")
             calls = calls.Where(x => x.Direction == DirectionFilter);
@@ -108,13 +108,16 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
             .ToDictionary(g => g.Key, g => g.Select(x => x.Id).Distinct().ToArray(), StringComparer.Ordinal);
         var linked = 0;
         var ambiguous = 0;
+        var unmatchedCount = 0;
         foreach (var call in unlinked)
         {
             var matches = new HashSet<int>();
-            if (phoneOwners.TryGetValue(call.CallerNumberNormalized, out var caller)) matches.UnionWith(caller);
-            if (phoneOwners.TryGetValue(call.CalledNumberNormalized, out var called)) matches.UnionWith(called);
+            // Ignore short numbers/extensions to avoid linking internal extensions to customer phone numbers.
+            if (call.Direction != "internal" && call.CallerNumberNormalized.Length >= 7 && phoneOwners.TryGetValue(call.CallerNumberNormalized, out var caller)) matches.UnionWith(caller);
+            if (call.Direction != "internal" && call.CalledNumberNormalized.Length >= 7 && phoneOwners.TryGetValue(call.CalledNumberNormalized, out var called)) matches.UnionWith(called);
             if (matches.Count == 1) { call.CustomerId = matches.Single(); linked++; }
             else if (matches.Count > 1) ambiguous++;
+            else unmatchedCount++;
         }
         if (linked > 0)
         {
@@ -122,14 +125,14 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
             {
                 UserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown",
                 ActionKey = "crm.voip.auto_linked",
-                Description = $"تطبیق خودکار امن {linked} تماس CDR با مشتری یکتا؛ تماس‌های مبهم: {ambiguous}؛ بازه {days} روز.",
+                Description = $"تطبیق خودکار امن {linked} تماس CDR با مشتری یکتا؛ تماس‌های مبهم: {ambiguous}؛ بدون تطبیق: {unmatchedCount}؛ بازه {days} روز.",
                 EntityType = "VoipCallAutoLink",
                 EntityId = linked.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 OccurredAt = now
             });
             await db.SaveChangesAsync(cancellationToken);
         }
-        return RedirectToPage("/CRM/Calls", new { days, linked, ambiguous });
+        return RedirectToPage("/CRM/Calls", new { days, linked, ambiguous, unmatched = unmatchedCount });
     }
 
 }
