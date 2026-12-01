@@ -12,8 +12,8 @@ namespace SabaWorkPortal.Pages.CRM;
 public sealed class CallsModel(PortalDbContext db) : PageModel
 {
     public sealed record ExtensionRow(string Extension, int Total, int Answered, int Missed, int AnswerRate);
-    public sealed record RecentCallRow(DateTime StartedAtUtc, string Caller, string Called, string? Extension,
-        string Direction, string Disposition, int DurationSeconds, string? CustomerName);
+    public sealed record RecentCallRow(long Id, DateTime StartedAtUtc, string Caller, string Called, string? Extension,
+        string Direction, string Disposition, int DurationSeconds, string? CustomerName);\n    public IReadOnlyList<(int Id, string Name)> CustomerOptions { get; private set; } = [];
 
     [BindProperty(SupportsGet = true)]
     public int Days { get; set; } = 30;
