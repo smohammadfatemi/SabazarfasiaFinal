@@ -32,6 +32,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
     [BindProperty] public string Summary { get; set; } = "";
     [BindProperty] public DateTime? NextFollowUpAt { get; set; }
     [BindProperty] public string? OwnerUserId { get; set; }
+    [BindProperty] public CrmCustomerStatus NewStatus { get; set; }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private static readonly string[] AllowedActivityTypes = ["تماس", "ایمیل", "جلسه", "مکاتبه", "پیام", "یادداشت"];
@@ -46,9 +47,10 @@ public class DetailsModel(PortalDbContext db) : PageModel
             "invalid" => "نوع یا شرح فعالیت معتبر نیست. شرح باید بین ۳ تا ۱۲۰۰ نویسه باشد.",
             "notfound" => "مشتری موردنظر پیدا نشد.",
             "owner-invalid" => "مسئول انتخاب‌شده معتبر نیست یا عضو شرکت نیست.",
+            "status-invalid" => "وضعیت انتخاب‌شده معتبر نیست.",
             _ => null
         };
-        Notice = notice switch { "saved" => "فعالیت ثبت شد و سوابق مشتری به‌روزرسانی شد.", "owner-saved" => "مسئول پیگیری تغییر کرد و در تاریخچه ثبت شد.", _ => null };
+        Notice = notice switch { "saved" => "فعالیت ثبت شد و سوابق مشتری به‌روزرسانی شد.", "owner-saved" => "مسئول پیگیری تغییر کرد و در تاریخچه ثبت شد.", "status-saved" => "وضعیت مشتری تغییر کرد و در تاریخچه ثبت شد.", "status-unchanged" => "وضعیت مشتری از قبل همین بود.", _ => null };
 
         var customer = await db.CrmCustomers.AsNoTracking()
             .Where(c => c.Id == id)
@@ -84,6 +86,34 @@ public class DetailsModel(PortalDbContext db) : PageModel
             .ToListAsync();
 
         return Page();
+    }
+
+    public async Task<IActionResult> OnPostUpdateStatusAsync(int id)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is null) return Forbid();
+        if (!Enum.IsDefined(NewStatus)) return RedirectToPage(new { id, error = "status-invalid" });
+        var customer = await db.CrmCustomers.FirstOrDefaultAsync(c => c.Id == id);
+        if (customer is null) return NotFound();
+        if (customer.Status == NewStatus) return RedirectToPage(new { id, notice = "status-unchanged" });
+        var previous = customer.Status;
+        customer.Status = NewStatus;
+        customer.UpdatedAt = DateTime.UtcNow;
+        var label = (CrmCustomerStatus status) => status switch { CrmCustomerStatus.Lead => "سرنخ", CrmCustomerStatus.Active => "مشتری فعال", CrmCustomerStatus.Inactive => "غیرفعال", _ => "نامشخص" };
+        db.CrmActivities.Add(new CrmActivity
+        {
+            CustomerId = customer.Id, UserId = UserId, ActivityType = "یادداشت",
+            Summary = $"تغییر وضعیت مشتری از {label(previous)} به {label(NewStatus)}",
+            OccurredAt = DateTime.UtcNow
+        });
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = UserId, ActionKey = "crm.customer.status.changed",
+            Description = "وضعیت مشتری تغییر کرد.", EntityType = "CrmCustomer",
+            EntityId = customer.Id.ToString(), OccurredAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id, notice = "status-saved" });
     }
 
     public async Task<IActionResult> OnPostAssignOwnerAsync(int id)
