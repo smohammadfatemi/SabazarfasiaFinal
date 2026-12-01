@@ -30,7 +30,7 @@ jobs:
 
       - name: Restore project
         shell: cmd
-        run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
+        run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
 
       - name: Install matching EF Core CLI
         shell: cmd
@@ -39,6 +39,13 @@ jobs:
       - name: Scaffold migration from the actual EF model
         shell: cmd
         run: .tools\dotnet-ef.exe migrations add AddVoipCallIntegration --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
+
+      - name: Validate generated model and portal build
+        shell: cmd
+        run: |
+          .tools\dotnet-ef.exe migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+          dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
+          dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release --no-restore
 
       - name: Commit generated migration files to CRM branch
         uses: actions/github-script@v7
