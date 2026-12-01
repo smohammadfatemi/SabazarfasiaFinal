@@ -33,6 +33,12 @@
         }
         else
         {
+            <form method="get" class="message-thread-search">
+                <input type="hidden" name="contact" value="@Model.SelectedContactId"/>
+                <label>جستجو در گفتگو<input type="search" name="messageSearch" value="@Model.MessageSearch" maxlength="100" placeholder="عبارت داخل پیام‌ها"/></label>
+                <button type="submit" class="btn secondary">جستجو</button>
+                @if (!string.IsNullOrWhiteSpace(Model.MessageSearch)) { <a class="btn" href="/Messages?contact=@Model.SelectedContactId">پاک‌کردن</a> }
+            </form>
             <div class="messages-list">
                 @if (Model.Messages.Count == 0) { <div class="messages-empty"><p>هنوز پیامی ارسال نشده؛ اولین پیام را شما بفرستید.</p></div> }
                 @foreach (var msg in Model.Messages)
