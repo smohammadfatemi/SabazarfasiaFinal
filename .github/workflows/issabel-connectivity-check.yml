@@ -16,6 +16,15 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 5
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Verify probe script exists
+        shell: cmd
+        run: if not exist "%GITHUB_WORKSPACE%\scripts\voip\check-issabel-connectivity.ps1" (echo Probe script missing from checked-out repository & exit /b 1)
+
       - name: Check approved PBX host ports (read-only)
         shell: cmd
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/voip/check-issabel-connectivity.ps1
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%GITHUB_WORKSPACE%\scripts\voip\check-issabel-connectivity.ps1"
