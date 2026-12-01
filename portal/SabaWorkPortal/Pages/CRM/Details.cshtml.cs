@@ -183,6 +183,9 @@ public class DetailsModel(PortalDbContext db) : PageModel
         if (!AllowedActivityTypes.Contains(ActivityType, StringComparer.Ordinal) ||
             Summary.Length is < 3 or > 1200)
             return RedirectToPage(new { id, error = "invalid" });
+        var validationNow = DateTime.Now;
+        if (NextFollowUpAt.HasValue && (NextFollowUpAt.Value < validationNow || NextFollowUpAt.Value > validationNow.AddYears(1)))
+            return RedirectToPage(new { id, error = "followup-invalid" });
 
         var customer = await db.CrmCustomers.FirstOrDefaultAsync(c => c.Id == id);
         if (customer is null) return NotFound();
