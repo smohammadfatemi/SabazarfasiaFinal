@@ -59,6 +59,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
             .FirstOrDefaultAsync();
         if (customer is null) return NotFound();
         Customer = customer;
+        NewStatus = customer.Status;
         AssignedOwnerId = await db.CrmCustomers.AsNoTracking().Where(c => c.Id == id).Select(c => c.OwnerUserId).FirstOrDefaultAsync();
         StaffOptions = await (from membership in db.CompanyMemberships.AsNoTracking()
                              join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
