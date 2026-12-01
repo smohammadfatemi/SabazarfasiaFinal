@@ -1,17 +1,28 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.CRM;
 
 [Authorize]
 [RequestSizeLimit(10 * 1024 * 1024)]
-public sealed class ImportCallsModel(IssabelCdrCsvParser parser, SabaWorkPortal.Services.ICompanyScope companyScope) : PageModel
+public sealed class ImportCallsModel(
+    IssabelCdrCsvParser parser,
+    IssabelCdrPreviewStore previewStore,
+    ICompanyScope companyScope,
+    PortalDbContext db) : PageModel
 {
     [BindProperty] public IFormFile? CsvFile { get; set; }
+    [BindProperty] public string? PreviewToken { get; set; }
+    [BindProperty] public string TimeZoneId { get; set; } = "";
     public IssabelCdrCsvParser.ParseResult? Preview { get; private set; }
     public string? Error { get; private set; }
+    public string? Success { get; private set; }
 
     public IActionResult OnGet()
     {
@@ -21,7 +32,7 @@ public sealed class ImportCallsModel(IssabelCdrCsvParser parser, SabaWorkPortal.
 
     public async Task<IActionResult> OnPostPreviewAsync(CancellationToken cancellationToken)
     {
-        if (companyScope.CompanyId is null) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
         if (CsvFile is null || CsvFile.Length == 0 || !Path.GetExtension(CsvFile.FileName).Equals(".csv", StringComparison.OrdinalIgnoreCase))
         {
             Error = "یک فایل CSV معتبر انتخاب کنید.";
@@ -35,14 +46,139 @@ public sealed class ImportCallsModel(IssabelCdrCsvParser parser, SabaWorkPortal.
 
         await using var stream = new MemoryStream();
         await CsvFile.CopyToAsync(stream, cancellationToken);
+        var bytes = stream.ToArray();
         try
         {
-            Preview = parser.Parse(stream.ToArray());
+            Preview = parser.Parse(bytes);
+            if (Preview.Rows.Count == 0)
+            {
+                Error = "هیچ ردیف قابل ورودی در فایل پیدا نشد.";
+                return Page();
+            }
+            PreviewToken = previewStore.Save(companyId, bytes);
         }
         catch (InvalidDataException ex)
         {
             Error = ex.Message;
         }
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostImportAsync(CancellationToken cancellationToken)
+    {
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
+        if (string.IsNullOrWhiteSpace(PreviewToken) || !previewStore.TryTake(companyId, PreviewToken, out var bytes))
+        {
+            Error = "پیش‌نمایش منقضی شده یا معتبر نیست. فایل را دوباره انتخاب و بررسی کنید.";
+            return Page();
+        }
+
+        TimeZoneInfo timeZone;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(TimeZoneId))
+                throw new TimeZoneNotFoundException("منطقه زمانی سرور Issabel را مشخص کنید؛ برای نمونه Asia/Tehran.");
+            timeZone = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId.Trim());
+        }
+        catch (TimeZoneNotFoundException ex)
+        {
+            Error = ex.Message;
+            return Page();
+        }
+        catch (InvalidTimeZoneException)
+        {
+            Error = "شناسه منطقه زمانی معتبر نیست.";
+            return Page();
+        }
+
+        IssabelCdrCsvParser.ParseResult parsed;
+        try { parsed = parser.Parse(bytes); }
+        catch (InvalidDataException ex) { Error = ex.Message; return Page(); }
+
+        var ids = parsed.Rows.Select(x => x.UniqueId).Distinct(StringComparer.Ordinal).ToArray();
+        var existing = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var batch in ids.Chunk(500))
+        {
+            var found = await db.VoipCalls.AsNoTracking()
+                .Where(x => x.Provider == "issabel-asterisk" && batch.Contains(x.ExternalCallId))
+                .Select(x => x.ExternalCallId)
+                .ToListAsync(cancellationToken);
+            existing.UnionWith(found);
+        }
+
+        var customers = await db.CrmCustomers.AsNoTracking()
+            .Select(x => new { x.Id, x.Phone })
+            .ToListAsync(cancellationToken);
+        var phoneOwners = customers
+            .SelectMany(x => new[] { (Phone: IssabelCdrCsvParser.NormalizePhone(x.Phone), x.Id) })
+            .Where(x => x.Phone.Length > 0)
+            .GroupBy(x => x.Phone, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Id).Distinct().ToArray(), StringComparer.Ordinal);
+
+        var calls = new List<VoipCall>();
+        var invalidDates = 0;
+        var unmatched = 0;
+        foreach (var row in parsed.Rows)
+        {
+            if (existing.Contains(row.UniqueId)) continue;
+            if (!DateTime.TryParse(row.DateRaw, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var localStarted))
+            {
+                invalidDates++;
+                continue;
+            }
+
+            DateTime startedUtc;
+            try
+            {
+                var unspecified = DateTime.SpecifyKind(localStarted, DateTimeKind.Unspecified);
+                startedUtc = TimeZoneInfo.ConvertTimeToUtc(unspecified, timeZone);
+            }
+            catch (ArgumentException)
+            {
+                invalidDates++;
+                continue;
+            }
+
+            var matches = new HashSet<int>();
+            if (phoneOwners.TryGetValue(row.CallerNormalized, out var callerMatches)) matches.UnionWith(callerMatches);
+            if (phoneOwners.TryGetValue(row.CalledNormalized, out var calledMatches)) matches.UnionWith(calledMatches);
+            int? customerId = matches.Count == 1 ? matches.Single() : null;
+            if (customerId is null) unmatched++;
+
+            var duration = row.DurationSeconds ?? 0;
+            calls.Add(new VoipCall
+            {
+                CompanyId = companyId,
+                Provider = "issabel-asterisk",
+                ExternalCallId = row.UniqueId,
+                CustomerId = customerId,
+                CallerNumber = row.Source,
+                CallerNumberNormalized = row.CallerNormalized,
+                CalledNumber = row.Destination,
+                CalledNumberNormalized = row.CalledNormalized,
+                Extension = row.Extension,
+                Direction = row.Direction,
+                Disposition = string.IsNullOrWhiteSpace(row.Status) ? "unknown" : row.Status.Trim().ToUpperInvariant(),
+                StartedAtUtc = startedUtc,
+                DurationSeconds = duration,
+                EndedAtUtc = duration > 0 ? startedUtc.AddSeconds(duration) : null,
+                RecordingReference = string.IsNullOrWhiteSpace(row.Recording) ? null : Path.GetFileName(row.Recording),
+                ImportedAtUtc = DateTime.UtcNow
+            });
+        }
+
+        if (calls.Count == 0)
+        {
+            Success = $"تماس جدیدی برای ورود پیدا نشد. تکراری: {existing.Count}، تاریخ نامعتبر: {invalidDates}.";
+            return Page();
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        db.VoipCalls.AddRange(calls);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        Success = $"ورود انجام شد: {calls.Count} رکورد تماس؛ تکراری قبلی: {existing.Count}؛ تاریخ نامعتبر: {invalidDates}؛ تماس‌های بدون مشتری یکتا: {unmatched}.";
         return Page();
     }
 }
