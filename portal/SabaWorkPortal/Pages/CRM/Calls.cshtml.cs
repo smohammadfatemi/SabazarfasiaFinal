@@ -154,7 +154,6 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
         var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.Id == customerId, cancellationToken);
         if (customer is null) return RedirectToPage("/CRM/Calls", new { days, linkError = "customer" });
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown";
-        var now = DateTime.UtcNow;
         call.CustomerId = customer.Id;
         db.CrmActivities.Add(new CrmActivity
         {
