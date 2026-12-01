@@ -52,6 +52,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
             "notfound" => "مشتری موردنظر پیدا نشد.",
             "owner-invalid" => "مسئول انتخاب‌شده معتبر نیست یا عضو شرکت نیست.",
             "status-invalid" => "وضعیت انتخاب‌شده معتبر نیست.",
+            "followup-invalid" => "موعد پیگیری باید از زمان فعلی تا حداکثر یک سال آینده باشد.",
             _ => null
         };
         Notice = notice switch { "saved" => "فعالیت ثبت شد و سوابق مشتری به‌روزرسانی شد.", "owner-saved" => "مسئول پیگیری تغییر کرد و در تاریخچه ثبت شد.", "status-saved" => "وضعیت مشتری تغییر کرد و در تاریخچه ثبت شد.", "status-unchanged" => "وضعیت مشتری از قبل همین بود.", "outcome-saved" => "نتیجه تماس ثبت شد و پرونده به‌روزرسانی شد.", _ => null };
@@ -157,6 +158,9 @@ public class DetailsModel(PortalDbContext db) : PageModel
         QuickOutcomeNote = (QuickOutcomeNote ?? "").Trim();
         if (!QuickOutcomeLabels.TryGetValue(QuickOutcomeType ?? "", out var label) || QuickOutcomeNote.Length > 500)
             return RedirectToPage(new { id, error = "invalid" });
+        var validationNow = DateTime.Now;
+        if (QuickFollowUpAt.HasValue && (QuickFollowUpAt.Value < validationNow || QuickFollowUpAt.Value > validationNow.AddYears(1)))
+            return RedirectToPage(new { id, error = "followup-invalid" });
         var customer = await db.CrmCustomers.FirstOrDefaultAsync(c => c.Id == id);
         if (customer is null) return NotFound();
         var now = DateTime.UtcNow;
