@@ -24,7 +24,7 @@ public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
     public string? Error { get; private set; }
     public sealed record ContactRow(string Id, string Name, string Department, int UnreadCount);
     public sealed record AttachmentRow(int Id, string Name, long SizeBytes);
-    public sealed record MessageRow(int Id, string SenderId, string SenderName, string Body, DateTime SentAt, List<AttachmentRow> Files);
+    public sealed record MessageRow(int Id, string SenderId, string SenderName, string Body, DateTime SentAt, DateTime? ReadAt, List<AttachmentRow> Files);
 
     public async Task<IActionResult> OnGetAsync(string? contact, string? error, string? contactSearch)
     {
@@ -71,7 +71,7 @@ public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
                     ((m.SenderId == CurrentUserId && m.RecipientId == SelectedContactId) ||
                      (m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId)))
                 .OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id).Take(250);
-            var rows = await thread.Select(m => new { m.Id, m.SenderId, m.Body, m.SentAt,
+            var rows = await thread.Select(m => new { m.Id, m.SenderId, m.Body, m.SentAt, m.ReadAt,
                 Files = m.Attachments.Select(a => new AttachmentRow(a.Id, a.OriginalName, a.SizeBytes)).ToList() }).ToListAsync();
             var senderIds = rows.Select(m => m.SenderId).Distinct().ToList();
             var senderNames = await db.Users.AsNoTracking().Where(u => senderIds.Contains(u.Id))
@@ -79,7 +79,7 @@ public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
             foreach (var m in rows)
             {
                 Messages.Add(new MessageRow(m.Id, m.SenderId,
-                    senderNames.GetValueOrDefault(m.SenderId, "کاربر"), m.Body, m.SentAt, m.Files));
+                    senderNames.GetValueOrDefault(m.SenderId, "کاربر"), m.Body, m.SentAt, m.ReadAt, m.Files));
             }
             Messages.Reverse(); // Show the most recent 250 messages in chronological order.
             var unread = await db.DirectMessages.Where(m => m.CompanyId == companyId && m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId && m.ReadAt == null).ToListAsync();
