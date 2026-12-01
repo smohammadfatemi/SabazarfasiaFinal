@@ -8,8 +8,10 @@ Integrate the existing office PBX into the existing CRM customer record. The PBX
 
 - The office VoIP platform identified in the prior network review is Issabel.
 - Grandstream endpoints and a Fanvil endpoint were detected on the office LAN.
-- Prior scans reported Issabel-related web interfaces at `192.168.10.11` and `192.168.10.31`. The active PBX address and whether these are separate instances, an old VM, or management interfaces must be confirmed before connection.
-- SIP trunk/provider, extension map, CDR backend, recording storage, API availability and PBX version are not yet confirmed.
+- The user confirmed the active Issabel web panel is reachable at `192.168.10.11`.
+- The CDR Report is available in the Issabel web panel and its Download menu offers CSV.
+- A read-only probe from the development PC found TCP 80/443 reachable; 3306, 5038 and 8088 were closed or filtered. The HTTPS probe encountered a certificate trust error; certificate validation must not be bypassed.
+- PBX version, exact CSV byte layout, CDR backend, API availability and recording storage path remain unconfirmed.
 
 ## Integration design
 
@@ -25,4 +27,4 @@ Integrate the existing office PBX into the existing CRM customer record. The PBX
 
 The CRM now includes a tenant-scoped `VoipCall` entity, unique provider/external-call key, company/customer/time index, optional same-company customer link, and a call-history panel on the existing CRM customer page. Recording media is not copied into the portal.
 
-The EF Core migration for this new entity must be generated and validated before deploying. The actual Issabel connector/ingestion job remains pending discovery of the active PBX endpoint, version, CDR source and read-only access method.
+The EF Core migration for this new entity must be generated and validated before deploying. A defensive CSV parser and authenticated, tenant-checked preview page have been added. The preview preserves call identifiers and telephone numbers as text, detects UTF-8/Windows-1256, reports duplicate/invalid identifiers, and does not write to the database. It deliberately does not merge Asterisk call legs. Actual import/persistence and scheduled CDR ingestion remain pending validation against a raw CSV export and confirmation of the correct call/linkedid grouping semantics.
