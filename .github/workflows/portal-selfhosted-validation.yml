@@ -1,0 +1,43 @@
+name: Portal validation on Saba-Dev-PC
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "Branch or tag to validate"
+        required: true
+        default: "feature/lightweight-crm"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saba-dev-pc-validation
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    if: github.actor == 'smohammadfatemi'
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 45
+    steps:
+      - name: Checkout selected ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_ref }}
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore tests and dependencies
+        run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+
+      - name: Build portal
+        run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
+
+      - name: Run tenant isolation tests
+        run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
