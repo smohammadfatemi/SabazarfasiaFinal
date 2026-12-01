@@ -34,6 +34,7 @@
     @if (Request.Query["linkedManual"] == "1") { <div class="form-message success crm-feedback">تماس با موفقیت به مشتری متصل و در تاریخچه فعالیت ثبت شد.</div> }
     @if (Request.Query["linkError"] == "call") { <div class="form-message crm-feedback">تماس پیدا نشد یا قبلاً به مشتری متصل شده است.</div> }
     @if (Request.Query["linkError"] == "customer") { <div class="form-message crm-feedback">مشتری معتبر در شرکت فعال پیدا نشد.</div> }
+    @if (Request.Query["linkError"] == "period") { <div class="form-message crm-feedback">این تماس خارج از بازه انتخاب‌شده است؛ بازه را تغییر دهید و دوباره تلاش کنید.</div> }
 </section>
 <section class="crm-metrics crm-call-metrics">
     <article><span>کل تماس‌ها</span><strong>@Model.TotalCalls</strong><small>در بازه انتخاب‌شده</small></article>
