@@ -11,7 +11,7 @@ namespace SabaWorkPortal.Pages.CRM;
 [Authorize]
 public class IndexModel(PortalDbContext db) : PageModel
 {
-    public sealed record CustomerRow(int Id, string Name, string Organization, string Phone, string Email, CrmCustomerStatus Status, DateTime? NextFollowUpAt);
+    public sealed record CustomerRow(int Id, string Name, string Organization, string Phone, string Email, CrmCustomerStatus Status, DateTime? NextFollowUpAt, string PriorityLabel, string PriorityKey);
     public IReadOnlyList<CustomerRow> Customers { get; private set; } = [];
     public int TotalCustomers { get; private set; }
     public int LeadCustomers { get; private set; }
@@ -71,8 +71,15 @@ public class IndexModel(PortalDbContext db) : PageModel
         FollowUpsNext7Days = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
         MyFollowUpsDue = await db.CrmCustomers.CountAsync(c => c.OwnerUserId == UserId && c.NextFollowUpAt != null && c.NextFollowUpAt <= nowUtc);
         MyFollowUpsNext7Days = await db.CrmCustomers.CountAsync(c => c.OwnerUserId == UserId && c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
-        Customers = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)
-            .Take(100).Select(c => new CustomerRow(c.Id,c.Name,c.Organization,c.Phone,c.Email,c.Status,c.NextFollowUpAt)).ToListAsync();
+        var rows = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)            .Take(100).Select(c => new { c.Id, c.Name, c.Organization, c.Phone, c.Email, c.Status, c.NextFollowUpAt }).ToListAsync();
+        Customers = rows.Select(c =>
+        {
+            var priorityKey = c.NextFollowUpAt.HasValue && c.NextFollowUpAt.Value <= nowUtc ? "overdue"
+                : c.NextFollowUpAt.HasValue && c.NextFollowUpAt.Value.Date == nowUtc.Date ? "today"
+                : c.NextFollowUpAt.HasValue ? "scheduled" : "none";
+            var priorityLabel = priorityKey switch { "overdue" => "عقب‌افتاده", "today" => "امروز", "scheduled" => "زمان‌بندی‌شده", _ => "بدون موعد" };
+            return new CustomerRow(c.Id,c.Name,c.Organization,c.Phone,c.Email,c.Status,c.NextFollowUpAt,priorityLabel,priorityKey);
+        }).ToList();
         return Page();
     }
 
