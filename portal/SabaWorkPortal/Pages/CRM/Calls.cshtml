@@ -1,0 +1,84 @@
+@page
+@model SabaWorkPortal.Pages.CRM.CallsModel
+<section class="page-head crm-head">
+    <p class="eyebrow">مرکز تماس · Issabel + CRM</p>
+    <h1>داشبورد تحلیل تماس‌ها</h1>
+    <p>نمای مدیریتی تماس‌های ثبت‌شده از گزارش CDR؛ داده‌ها فقط مربوط به شرکت فعال شما هستند.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" href="/CRM">دفتر مشتریان</a>
+        <a class="btn secondary" href="/CRM/ImportCalls">ورود گزارش جدید Issabel</a>
+    </div>
+</section>
+<section class="form-panel crm-call-filter">
+    <form method="get" class="crm-filter-form">
+        <label for="Days">بازه گزارش</label>
+        <select id="Days" name="Days">
+            <option value="7" selected="@(Model.Days == 7)">۷ روز اخیر</option>
+            <option value="30" selected="@(Model.Days == 30)">۳۰ روز اخیر</option>
+            <option value="90" selected="@(Model.Days == 90)">۹۰ روز اخیر</option>
+        </select>
+        <button type="submit" class="btn primary">به‌روزرسانی گزارش</button>
+    </form>
+    <p class="form-hint">مبنای محاسبه بازه، زمان UTC ذخیره‌شده برای تماس‌ها است؛ منطقه زمانی نمایشی هنوز به تنظیمات سازمان متصل نشده است.</p>
+</section>
+<section class="crm-metrics crm-call-metrics">
+    <article><span>کل تماس‌ها</span><strong>@Model.TotalCalls</strong><small>در بازه انتخاب‌شده</small></article>
+    <article><span>پاسخ‌داده‌شده</span><strong>@Model.AnsweredCalls</strong><small>نرخ پاسخ: @Model.AnswerRate٪</small></article>
+    <article class="crm-metric-due"><span>بی‌پاسخ / ناموفق</span><strong>@Model.MissedCalls</strong><small>نیازمند بررسی و پیگیری</small></article>
+    <article><span>میانگین مدت تماس پاسخ‌داده‌شده</span><strong>@TimeSpan.FromSeconds(Math.Max(0, Model.AverageAnsweredSeconds)).ToString(@"hh\:mm\:ss")</strong><small>بر اساس Duration واردشده</small></article>
+</section>
+<section class="crm-metrics crm-call-direction">
+    <article><span>تماس ورودی</span><strong>@Model.InboundCalls</strong></article>
+    <article><span>تماس خروجی</span><strong>@Model.OutboundCalls</strong></article>
+    <article><span>تماس داخلی</span><strong>@Model.InternalCalls</strong></article>
+    <article><span>بدون اتصال به مشتری</span><strong>@Model.UnlinkedCalls</strong></article>
+</section>
+<section class="form-panel crm-call-extensions">
+    <div class="crm-panel-heading"><div><span class="crm-step">عملکرد داخلی‌ها</span><h2>گزارش بر اساس داخلی تلفن</h2></div><span class="ticket-status">@Model.Extensions.Count داخلی</span></div>
+    @if (Model.Extensions.Count == 0)
+    {
+        <div class="empty-state"><strong>داده‌ای برای گزارش وجود ندارد</strong><p>پس از ورود فایل CDR از Issabel، عملکرد داخلی‌ها در این بخش نمایش داده می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>داخلی</th><th>کل تماس</th><th>پاسخ‌داده‌شده</th><th>بی‌پاسخ / ناموفق</th><th>نرخ پاسخ</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Extensions)
+                {
+                    <tr><td><strong dir="ltr">@item.Extension</strong></td><td>@item.Total</td><td>@item.Answered</td><td>@item.Missed</td><td><div class="crm-answer-rate"><span>@item.AnswerRate٪</span><span class="crm-answer-track"><i style="width:@item.AnswerRate%"></i></span></div></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<section class="form-panel crm-call-recent">
+    <div class="crm-panel-heading"><div><span class="crm-step">آخرین رویدادها</span><h2>آخرین تماس‌های ثبت‌شده</h2></div><span class="ticket-status">@Model.RecentCalls.Count تماس</span></div>
+    @if (Model.RecentCalls.Count == 0)
+    {
+        <div class="empty-state"><strong>هنوز تماسی ثبت نشده است</strong><p>برای شروع، خروجی CSV را از گزارش CDR در Issabel دریافت و در بخش ورود گزارش بارگذاری کنید.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>زمان (UTC)</th><th>مشتری مرتبط</th><th>مبدأ</th><th>مقصد</th><th>داخلی</th><th>جهت</th><th>وضعیت</th><th>مدت</th></tr></thead>
+                <tbody>
+                @foreach (var call in Model.RecentCalls)
+                {
+                    <tr>
+                        <td>@call.StartedAtUtc.ToString("yyyy/MM/dd HH:mm")</td>
+                        <td>@(call.CustomerName ?? "بدون تطبیق")</td>
+                        <td dir="ltr">@call.Caller</td><td dir="ltr">@call.Called</td><td dir="ltr">@(call.Extension ?? "—")</td>
+                        <td>@(call.Direction switch { "inbound" => "ورودی", "outbound" => "خروجی", "internal" => "داخلی", _ => "نامشخص" })</td>
+                        <td>@call.Disposition</td>
+                        <td>@TimeSpan.FromSeconds(Math.Max(0, call.DurationSeconds)).ToString(@"hh\:mm\:ss")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
