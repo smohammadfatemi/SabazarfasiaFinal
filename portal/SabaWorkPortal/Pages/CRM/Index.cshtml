@@ -9,7 +9,7 @@
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
 <div class="crm-metrics">
     <article><span>کل مشتریان ثبت‌شده</span><strong>@Model.TotalCustomers</strong><small>مخاطبان در فضای کاری فعلی</small></article>
-    <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small></article>
+    <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small><a class="btn secondary" href="/CRM?dueOnly=true">مشاهده فهرست پیگیری‌ها ←</a></article>
 </div>
 <section class="form-panel crm-register">
     <div class="crm-panel-heading"><div><span class="crm-step">تلفن سازمانی</span><h2>گزارش تماس‌های Issabel</h2></div><p>پیش‌نمایش امن فایل CDR پیش از هرگونه ورود به CRM</p><a class="btn secondary" href="/CRM/ImportCalls">بررسی فایل CSV تماس‌ها</a></div>
