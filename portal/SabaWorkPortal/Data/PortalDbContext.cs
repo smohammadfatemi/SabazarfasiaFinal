@@ -24,6 +24,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<PortalActivityLog> ActivityLogs => Set<PortalActivityLog>();
     public DbSet<CrmCustomer> CrmCustomers => Set<CrmCustomer>();
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
+    public DbSet<VoipCall> VoipCalls => Set<VoipCall>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -34,6 +35,13 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.Name });
         builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.NextFollowUpAt });
         builder.Entity<CrmActivity>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.OccurredAt });
+        builder.Entity<VoipCall>().HasIndex(x => new { x.CompanyId, x.Provider, x.ExternalCallId }).IsUnique();
+        builder.Entity<VoipCall>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.StartedAtUtc });
+        builder.Entity<VoipCall>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<VoipCall>().HasOne(x => x.Customer).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.UserId, x.CompanyId }).IsUnique();
         builder.Entity<CompanyModuleSetting>().HasIndex(x => new { x.CompanyId, x.ModuleKey }).IsUnique();
         // Composite alternate key makes task-to-project links tenant-bound at the database level.
@@ -92,7 +100,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
