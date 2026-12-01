@@ -1,0 +1,61 @@
+@page
+@model SabaWorkPortal.Pages.Projects.RoadmapModel
+<section class="page-head">
+    <p class="eyebrow">نمای مدیریتی پیشرفت توسعه</p>
+    <h1>نقشه راه و وضعیت پورتال</h1>
+    <p>در این صفحه مشخص است چه بخش‌هایی آماده‌اند، کدام بخش‌ها در حال تکمیل‌اند و برای تحویل چه مراحلی باقی مانده است.</p>
+</section>
+
+<section class="form-panel">
+    <div class="section-heading">
+        <div><h2>نمای کلی مسیر تحویل</h2><p class="ticket-meta">وضعیت زیر بر اساس محدوده توسعه ثبت‌شده است؛ درصدها تخمینی و مدیریتی‌اند، نه نتیجه آزمون پذیرش.</p></div>
+        <span class="ticket-status">@Model.CompletedCount از @Model.Milestones.Count مرحله با پیشرفت ۱۰۰٪</span>
+    </div>
+    <div class="project-roadmap-summary">
+        <div><strong>۶</strong><span>مرحله اصلی</span></div>
+        <div><strong>@Model.Milestones.Count(x => x.Progress > 0 && x.Progress < 100)</strong><span>در حال انجام / نیازمند تکمیل</span></div>
+        <div><strong>@Model.Milestones.Count(x => x.Progress == 0)</strong><span>شروع‌نشده</span></div>
+    </div>
+    <div class="project-roadmap-track" role="progressbar" aria-label="میانگین پیشرفت تخمینی مراحل" aria-valuenow="@Model.TotalProgress" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-fill" style="width:@(Model.TotalProgress)%"></div>
+    </div>
+    <p class="ticket-meta">میانگین پیشرفت تخمینی مراحل: @Model.TotalProgress٪</p>
+</section>
+
+<section class="form-panel">
+    <h2>مراحل و وضعیت فعلی</h2>
+    @foreach (var item in Model.Milestones)
+    {
+        <article class="technician-ticket roadmap-item">
+            <div class="technician-ticket-top">
+                <div><strong>@item.Title</strong><small>@item.Status</small></div>
+                <span class="ticket-status">@item.Progress٪</span>
+            </div>
+            <p>@item.Detail</p>
+            <div class="progress-track" role="progressbar" aria-label="@item.Title" aria-valuenow="@item.Progress" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill" style="width:@(item.Progress)%"></div>
+            </div>
+            <small class="ticket-meta">گام بعد / زمان‌بندی: @item.Target</small>
+        </article>
+    }
+</section>
+
+<section class="form-panel">
+    <h2>پیش‌بینی زمان تحویل</h2>
+    <div class="project-roadmap-forecast">
+        <strong>برآورد اولیه: ۵ تا ۹ روز کاری</strong>
+        <p>این برآورد برای تکمیل محدوده فعلی، پس از سبز شدن آزمون‌های نسخه جاری و روشن شدن روش دسترسی امن به CDR تلفن‌گویاست. تاریخ قطعی هنوز اعلام نمی‌شود؛ چون آزمون‌های نسخه فعلی، اتصال واقعی PBX و اجرای آزمایشی روی سرور انجام نشده‌اند.</p>
+        <p><strong>شرط تحویل:</strong> نصب روی سرور، ورود کاربران با نقش‌های درست، کارکرد یکپارچه مکاتبات و CRM و VoIP، و موفقیت آزمون پذیرش.</p>
+    </div>
+</section>
+
+<section class="form-panel">
+    <h2>گزارش فنی و انتشار</h2>
+    <ul>
+        <li>شاخه توسعه: <code>feature/lightweight-crm</code></li>
+        <li>درخواست ادغام: <a href="https://github.com/smohammadfatemi/SabazarfasiaFinal/pull/3" target="_blank" rel="noopener">PR شماره ۳ در GitHub</a> (باز و Draft)</li>
+        <li>Build و آزمون جداسازی داده‌ها: اجرای نسخه قبلی موفق؛ اجرای آخرین Commit در حال بررسی است.</li>
+        <li>اعتبارسنجی مدل EF Core: در حال اجرا؛ نتیجه نهایی هنوز ثبت نشده است.</li>
+        <li>استقرار روی سرور عملیاتی و اعمال Migration: انجام نشده است.</li>
+    </ul>
+</section>
