@@ -14,6 +14,9 @@ public class IndexModel(PortalDbContext db) : PageModel
     public sealed record CustomerRow(int Id, string Name, string Organization, string Phone, string Email, CrmCustomerStatus Status, DateTime? NextFollowUpAt);
     public IReadOnlyList<CustomerRow> Customers { get; private set; } = [];
     public int TotalCustomers { get; private set; }
+    public int LeadCustomers { get; private set; }
+    public int ActiveCustomers { get; private set; }
+    public int InactiveCustomers { get; private set; }
     public int FollowUpsDue { get; private set; }
     public int FollowUpsNext7Days { get; private set; }
     public bool UpcomingOnly { get; private set; }
@@ -55,6 +58,9 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (UpcomingOnly)
             query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
         TotalCustomers = await db.CrmCustomers.CountAsync();
+        LeadCustomers = await db.CrmCustomers.CountAsync(c => c.Status == CrmCustomerStatus.Lead);
+        ActiveCustomers = await db.CrmCustomers.CountAsync(c => c.Status == CrmCustomerStatus.Active);
+        InactiveCustomers = await db.CrmCustomers.CountAsync(c => c.Status == CrmCustomerStatus.Inactive);
         FollowUpsDue = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= nowUtc);
         FollowUpsNext7Days = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
         Customers = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)
