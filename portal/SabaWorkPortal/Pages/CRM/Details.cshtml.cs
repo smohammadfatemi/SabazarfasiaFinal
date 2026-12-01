@@ -125,7 +125,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
         if (customer is null) return NotFound();
         var newOwner = (OwnerUserId ?? "").Trim();
         if (newOwner.Length == 0 || !await db.CompanyMemberships.AsNoTracking()
-            .AnyAsync(m => m.UserId == newOwner && m.CompanyId == db.CurrentCompanyId && m.IsActive))
+            .AnyAsync(m => m.UserId == newOwner && m.CompanyId == db.CurrentCompanyId && m.IsActive && db.Users.Any(u => u.Id == newOwner && u.IsActive)))
             return RedirectToPage(new { id, error = "owner-invalid" });
         var now = DateTime.UtcNow;
         var oldOwner = customer.OwnerUserId;
