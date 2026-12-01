@@ -94,3 +94,38 @@
 .ticket-assign-form label{display:grid;gap:6px;font-size:13px}
 .ticket-assign-form select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;width:100%}
 .ticket-assign-form button{justify-self:start}
+
+/* Internal correspondence inbox refinements */
+.messages-header{margin-bottom:18px}
+.messages-shell{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:16px;margin:0 6vw 28px;min-height:520px}
+.messages-contacts,.messages-thread{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
+.messages-contacts{padding:14px;display:flex;flex-direction:column;gap:8px}
+.messages-contacts h2{margin:2px 0 8px;font-size:17px}
+.message-contact-search{display:grid;gap:8px;margin-bottom:8px}
+.message-contact-search label{display:grid;gap:6px;font-size:12px;color:var(--muted)}
+.message-contact-search input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0;width:100%}
+.message-contact{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;color:inherit;text-decoration:none;border:1px solid transparent;min-width:0}
+.message-contact:hover,.message-contact.selected{background:#fff8f1;border-color:#ffe0c0}
+.contact-avatar{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:50%;background:#ffead8;color:var(--orange);font-weight:700}
+.message-contact>span:nth-child(2){min-width:0;display:grid;gap:3px;flex:1}
+.message-contact strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.message-contact small{color:var(--muted);font-size:11px}
+.message-unread-badge{background:var(--orange);color:white;border-radius:999px;min-width:22px;padding:3px 7px;text-align:center;font-size:11px;font-weight:700}
+.messages-thread{display:flex;flex-direction:column;min-height:520px}
+.messages-list{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1;overflow:auto;max-height:62vh}
+.message-bubble{max-width:min(82%,560px);padding:12px 14px;border:1px solid var(--line);border-radius:14px;display:grid;gap:7px;overflow-wrap:anywhere}
+.message-bubble.mine{align-self:flex-start;background:#fff8f1;border-color:#ffe0c0}
+.message-bubble.theirs{align-self:flex-end;background:#f7f9fc}
+.message-bubble strong{font-size:12px;color:var(--muted)}
+.message-bubble p{margin:0;white-space:pre-wrap;line-height:1.8}
+.message-bubble time{font-size:10px;color:var(--muted);justify-self:end}
+.message-file{display:block;color:var(--orange);font-size:12px;text-decoration:none;padding:6px 0;overflow-wrap:anywhere}
+.message-file small{color:var(--muted)}
+.message-compose{border-top:1px solid var(--line);padding:14px;display:grid;gap:10px}
+.message-compose textarea{font:inherit;resize:vertical;min-height:80px;border:1px solid var(--line);border-radius:12px;padding:12px;width:100%}
+.message-upload{display:grid;gap:7px;color:var(--muted);font-size:12px}
+.message-upload input{max-width:100%;font:inherit}
+.message-compose button{justify-self:start}
+.messages-empty{display:grid;place-content:center;text-align:center;gap:8px;padding:30px;color:var(--muted);flex:1}
+.messages-empty strong{color:var(--text);font-size:16px}
+@media(max-width:850px){.messages-shell{grid-template-columns:1fr;margin-inline:5vw}.messages-thread{min-height:360px}.messages-list{max-height:50vh}}
