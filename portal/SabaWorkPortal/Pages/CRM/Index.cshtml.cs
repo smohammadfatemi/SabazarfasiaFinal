@@ -35,7 +35,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (db.CurrentCompanyId is null) return Forbid();
         Search = (search ?? "").Trim();
         if (Search.Length > 80) Search = Search[..80];
-        Notice = notice == "saved" ? "مشتری ثبت شد." : null;
+        Notice = notice switch { "saved" => "مشتری ثبت شد.", "invalid" => "اطلاعات مشتری نامعتبر است؛ طول فیلدها و ایمیل را بررسی کنید.", _ => null };
         var query = db.CrmCustomers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(Search))
             query = query.Where(c => c.Name.Contains(Search) || c.Organization.Contains(Search) || c.Phone.Contains(Search) || c.Email.Contains(Search));
@@ -52,7 +52,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (db.CurrentCompanyId is null) return Forbid();
         Name = (Name ?? "").Trim(); Organization = (Organization ?? "").Trim();
         Phone = (Phone ?? "").Trim(); Email = (Email ?? "").Trim(); Notes = (Notes ?? "").Trim();
-        if (Name.Length is < 2 or > 120 || Organization.Length > 120 || Phone.Length > 40 || Email.Length > 160 || Notes.Length > 2000)
+        if (Name.Length is < 2 or > 120 || Organization.Length > 120 || Phone.Length > 40 || Email.Length > 160 || Notes.Length > 2000 || !Enum.IsDefined(Status) || (Email.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(Email, @"^[^\s@]+@[^\s@]+\.[^\s@]+$")))
             return RedirectToPage(new { notice = "invalid" });
         var now = DateTime.UtcNow;
         db.CrmCustomers.Add(new CrmCustomer { Name=Name, Organization=Organization, Phone=Phone, Email=Email, Status=Status, NextFollowUpAt=NextFollowUpAt, Notes=Notes, OwnerUserId=UserId, CreatedAt=now, UpdatedAt=now });
