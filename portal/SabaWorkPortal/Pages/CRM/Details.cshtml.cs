@@ -15,9 +15,12 @@ public class DetailsModel(PortalDbContext db) : PageModel
         CrmCustomerStatus Status, DateTime? NextFollowUpAt, string Notes);
     public sealed record ActivityRow(string ActivityType, string Summary, DateTime OccurredAt,
         DateTime? NextFollowUpAt, string UserName);
+    public sealed record VoipCallRow(string CallerNumber, string CalledNumber, string? Extension,
+        string Direction, string Disposition, DateTime StartedAtUtc, int DurationSeconds, string? RecordingReference);
 
     public CustomerHeader? Customer { get; private set; }
     public IReadOnlyList<ActivityRow> Activities { get; private set; } = [];
+    public IReadOnlyList<VoipCallRow> VoipCalls { get; private set; } = [];
     public string? Error { get; private set; }
     public string? Notice { get; private set; }
 
@@ -58,6 +61,14 @@ public class DetailsModel(PortalDbContext db) : PageModel
                                 activity.OccurredAt, activity.NextFollowUpAt,
                                 user == null || user.DisplayName == "" ? "کاربر" : user.DisplayName))
             .Take(100).ToListAsync();
+
+        VoipCalls = await db.VoipCalls.AsNoTracking()
+            .Where(call => call.CustomerId == id)
+            .OrderByDescending(call => call.StartedAtUtc)
+            .Take(50)
+            .Select(call => new VoipCallRow(call.CallerNumber, call.CalledNumber, call.Extension,
+                call.Direction, call.Disposition, call.StartedAtUtc, call.DurationSeconds, call.RecordingReference))
+            .ToListAsync();
 
         return Page();
     }
