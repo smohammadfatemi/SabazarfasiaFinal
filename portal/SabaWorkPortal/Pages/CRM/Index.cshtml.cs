@@ -15,6 +15,8 @@ public class IndexModel(PortalDbContext db) : PageModel
     public IReadOnlyList<CustomerRow> Customers { get; private set; } = [];
     public int TotalCustomers { get; private set; }
     public int FollowUpsDue { get; private set; }
+    public int FollowUpsNext7Days { get; private set; }
+    public bool UpcomingOnly { get; private set; }
     public string? Search { get; private set; }
     public CrmCustomerStatus? StatusFilter { get; private set; }
     public bool DueOnly { get; private set; }
@@ -31,7 +33,7 @@ public class IndexModel(PortalDbContext db) : PageModel
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
-    public async Task<IActionResult> OnGetAsync(string? search, string? notice, CrmCustomerStatus? status, bool dueOnly = false)
+    public async Task<IActionResult> OnGetAsync(string? search, string? notice, CrmCustomerStatus? status, bool dueOnly = false, bool upcomingOnly = false)
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
@@ -39,16 +41,22 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (Search.Length > 80) Search = Search[..80];
         StatusFilter = status.HasValue && Enum.IsDefined(status.Value) ? status : null;
         DueOnly = dueOnly;
+        UpcomingOnly = upcomingOnly;
+        if (DueOnly && UpcomingOnly) UpcomingOnly = false;
         Notice = notice switch { "saved" => "مشتری ثبت شد.", "invalid" => "اطلاعات مشتری نامعتبر است؛ طول فیلدها و ایمیل را بررسی کنید.", _ => null };
         var query = db.CrmCustomers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(Search))
             query = query.Where(c => c.Name.Contains(Search) || c.Organization.Contains(Search) || c.Phone.Contains(Search) || c.Email.Contains(Search));
         if (StatusFilter.HasValue)
             query = query.Where(c => c.Status == StatusFilter.Value);
+        var nowUtc = DateTime.UtcNow;
         if (DueOnly)
-            query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= DateTime.UtcNow);
+            query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= nowUtc);
+        if (UpcomingOnly)
+            query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
         TotalCustomers = await db.CrmCustomers.CountAsync();
-        FollowUpsDue = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= DateTime.UtcNow);
+        FollowUpsDue = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= nowUtc);
+        FollowUpsNext7Days = await db.CrmCustomers.CountAsync(c => c.NextFollowUpAt != null && c.NextFollowUpAt > nowUtc && c.NextFollowUpAt <= nowUtc.AddDays(7));
         Customers = await query.OrderBy(c => c.NextFollowUpAt == null).ThenBy(c => c.NextFollowUpAt).ThenByDescending(c => c.UpdatedAt)
             .Take(100).Select(c => new CustomerRow(c.Id,c.Name,c.Organization,c.Phone,c.Email,c.Status,c.NextFollowUpAt)).ToListAsync();
         return Page();
