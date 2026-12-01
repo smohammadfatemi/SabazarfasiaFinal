@@ -17,7 +17,14 @@
             <option value="30" selected="@(Model.Days == 30)">۳۰ روز اخیر</option>
             <option value="90" selected="@(Model.Days == 90)">۹۰ روز اخیر</option>
         </select>
-        <button type="submit" class="btn primary">به‌روزرسانی گزارش</button>
+        <label for="DirectionFilter">جهت تماس</label>
+        <select id="DirectionFilter" name="DirectionFilter">
+            <option value="all" selected="@(Model.DirectionFilter == "all")">همه تماس‌ها</option>
+            <option value="inbound" selected="@(Model.DirectionFilter == "inbound")">ورودی</option>
+            <option value="outbound" selected="@(Model.DirectionFilter == "outbound")">خروجی</option>
+            <option value="internal" selected="@(Model.DirectionFilter == "internal")">داخلی</option>
+        </select>
+        <button type="submit" class="btn primary">اعمال فیلترها</button>
     </form>
     <p class="form-hint">مبنای محاسبه بازه، زمان UTC ذخیره‌شده برای تماس‌ها است؛ منطقه زمانی نمایشی هنوز به تنظیمات سازمان متصل نشده است.</p>
 </section>
