@@ -1,0 +1,70 @@
+@page "{id:int}"
+@model SabaWorkPortal.Pages.CRM.DetailsModel
+@if (Model.Customer is not null)
+{
+    <section class="page-head crm-head">
+        <p class="eyebrow">CRM سبک · پرونده مشتری</p>
+        <h1>@Model.Customer.Name</h1>
+        <p>@(string.IsNullOrWhiteSpace(Model.Customer.Organization) ? "مخاطب ثبت‌شده" : Model.Customer.Organization)</p>
+        <a class="btn secondary" href="/CRM">بازگشت به دفتر مشتریان</a>
+    </section>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
+
+    <section class="crm-metrics crm-detail-metrics">
+        <article><span>وضعیت ارتباط</span><strong>@(Model.Customer.Status switch { SabaWorkPortal.Models.CrmCustomerStatus.Lead => "سرنخ", SabaWorkPortal.Models.CrmCustomerStatus.Active => "مشتری فعال", _ => "غیرفعال" })</strong></article>
+        <article><span>شماره تماس</span><strong>@(string.IsNullOrWhiteSpace(Model.Customer.Phone) ? "ثبت نشده" : Model.Customer.Phone)</strong></article>
+        <article><span>ایمیل</span><strong>@(string.IsNullOrWhiteSpace(Model.Customer.Email) ? "ثبت نشده" : Model.Customer.Email)</strong></article>
+        <article><span>پیگیری بعدی</span><strong>@(Model.Customer.NextFollowUpAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "تعیین نشده")</strong></article>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Customer.Notes))
+    {
+        <section class="form-panel crm-detail-notes"><h2>یادداشت پرونده</h2><p>@Model.Customer.Notes</p></section>
+    }
+
+    <div class="crm-detail-grid">
+        <section class="form-panel">
+            <div class="crm-panel-heading"><div><span class="crm-step">ثبت تعامل</span><h2>افزودن فعالیت جدید</h2></div></div>
+            <form method="post" asp-page-handler="AddActivity" class="crm-register-grid">
+                <label>نوع فعالیت
+                    <select asp-for="ActivityType">
+                        <option value="تماس">تماس تلفنی</option>
+                        <option value="ایمیل">ایمیل</option>
+                        <option value="جلسه">جلسه</option>
+                        <option value="مکاتبه">مکاتبه</option>
+                        <option value="پیام">پیام</option>
+                        <option value="یادداشت">یادداشت</option>
+                    </select>
+                </label>
+                <label>موعد پیگیری بعدی <input asp-for="NextFollowUpAt" type="datetime-local"/></label>
+                <label class="crm-notes">شرح تعامل
+                    <textarea asp-for="Summary" rows="4" maxlength="1200" required placeholder="نتیجه تماس، درخواست مشتری، اقدام توافق‌شده یا خلاصه مکاتبه"></textarea>
+                </label>
+                <button class="btn primary" type="submit">ثبت در تاریخچه</button>
+            </form>
+        </section>
+
+        <section class="form-panel crm-timeline">
+            <div class="crm-panel-heading"><div><span class="crm-step">تاریخچه ارتباط</span><h2>آخرین فعالیت‌ها</h2></div><span class="ticket-status">@Model.Activities.Count مورد</span></div>
+            @if (Model.Activities.Count == 0)
+            {
+                <div class="empty-state"><strong>هنوز فعالیتی ثبت نشده است</strong><p>اولین تماس یا مکاتبه را ثبت کنید.</p></div>
+            }
+            else
+            {
+                <ol class="crm-activity-list">
+                    @foreach (var activity in Model.Activities)
+                    {
+                        <li>
+                            <div class="crm-activity-meta"><strong>@activity.ActivityType</strong><time>@activity.OccurredAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</time></div>
+                            <p>@activity.Summary</p>
+                            <small>ثبت‌کننده: @activity.UserName</small>
+                            @if (activity.NextFollowUpAt.HasValue) { <small class="crm-activity-followup">پیگیری بعدی: @activity.NextFollowUpAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small> }
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    </div>
+}
