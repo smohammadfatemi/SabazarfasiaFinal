@@ -1,5 +1,6 @@
 name: Portal build and tenant security tests
 on:
+  workflow_dispatch:
   push:
     branches: [feature/lightweight-crm]
     paths:
