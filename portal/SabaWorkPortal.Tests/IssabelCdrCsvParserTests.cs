@@ -47,4 +47,22 @@ public sealed class IssabelCdrCsvParserTests
         Assert.Single(result.Rows);
         Assert.Equal(1, result.DuplicateRows);
     }
+    [Fact]
+    public void NormalizePhone_DoesNotTurnSpreadsheetScientificNotationIntoFalsePhone()
+    {
+        Assert.Equal("", IssabelCdrCsvParser.NormalizePhone("9.12E+09"));
+    }
+
+    [Fact]
+    public void Parse_DetectsSemicolonDelimiterAndHeaderAliases()
+    {
+        const string csv = "Date;Source;Ring Group;Destination;Src Channel;Account Code;Dst Channel;Status;Duration;Unique ID;Recording;Cnum;Cnam;Outbound Cnum;DID\n" +
+            "2026-12-01 14:06:17;09123456789;;200;SIP/200-0001;;SIP/provider;ANSWERED;25s;1796121377.6583;call.wav;09123456789;مشتری;;";
+        var result = _parser.Parse(Encoding.UTF8.GetBytes(csv));
+        var row = Assert.Single(result.Rows);
+        Assert.Equal("1796121377.6583", row.UniqueId);
+        Assert.Equal("09123456789", row.CallerNormalized);
+        Assert.Equal("outbound", row.Direction);
+    }
+
 }
