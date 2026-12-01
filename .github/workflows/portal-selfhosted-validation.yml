@@ -29,16 +29,19 @@ jobs:
           persist-credentials: false
 
       - name: Verify installed .NET SDK
-        shell: powershell
+        shell: cmd
         run: |
           dotnet --info
           dotnet --list-sdks
 
       - name: Restore tests and dependencies
+        shell: cmd
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
 
       - name: Build portal
+        shell: cmd
         run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
 
       - name: Run tenant isolation tests
+        shell: cmd
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
