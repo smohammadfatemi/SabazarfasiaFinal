@@ -124,7 +124,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
         var customer = await db.CrmCustomers.FirstOrDefaultAsync(c => c.Id == id);
         if (customer is null) return NotFound();
         var newOwner = (OwnerUserId ?? "").Trim();
-        if (newOwner.Length == 0 || !await db.UserCompanyMemberships.AsNoTracking()
+        if (newOwner.Length == 0 || !await db.CompanyMemberships.AsNoTracking()
             .AnyAsync(m => m.UserId == newOwner && m.CompanyId == db.CurrentCompanyId && m.IsActive))
             return RedirectToPage(new { id, error = "owner-invalid" });
         var now = DateTime.UtcNow;
