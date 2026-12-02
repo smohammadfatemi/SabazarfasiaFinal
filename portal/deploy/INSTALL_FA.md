@@ -92,6 +92,32 @@ dotnet publish .\portal\SabaWorkPortal\SabaWorkPortal.csproj -c Release -o .\pub
 - [ ] HTTPS، کوکی امن، مجوزهای پوشه و لاگ‌ها بررسی شده‌اند.
 - [ ] پشتیبان تهیه و بازیابی آن در محیط آزمایشی با موفقیت انجام شده است.
 
+
+
+## نصب خودکار IIS (نسخه اولیه)
+
+بسته انتشار شامل اسکریپت `deploy\Install-PortalIIS.ps1` است. این اسکریپت فقط روی Windows Server و در PowerShell با دسترسی Administrator اجرا می‌شود. پیش از اجرا، رشته اتصال دیتابیس را به‌صورت متغیر محیطی Machine با نام `ConnectionStrings__Portal` و با دسترسی محدود/مدیریت امن Secret تنظیم کنید؛ مقدار آن هرگز توسط اسکریپت چاپ نمی‌شود.
+
+برای نصب Production، گواهی معتبر دارای Private Key باید از قبل در `Cert:\LocalMachine\My` نصب شده باشد و نام DNS گواهی با HostName مطابقت داشته باشد. نمونه:
+
+```powershell
+.\deploy\Install-PortalIIS.ps1 `
+  -PublishPath "D:\Packages\WorkPortal" `
+  -PhysicalPath "D:\Sites\WorkPortal" `
+  -DataProtectionKeysPath "C:\ProgramData\SabaWorkPortal\DataProtectionKeys" `
+  -SiteName "SabaWorkPortal" `
+  -AppPoolName "SabaWorkPortalPool" `
+  -HostName "portal.example.com" `
+  -PublicBaseUrl "https://portal.example.com" `
+  -CertificateThumbprint "CERTIFICATE_THUMBPRINT" `
+  -SqlHost "SQL-SERVER" `
+  -WhatIf
+```
+
+ابتدا خروجی `-WhatIf` را بازبینی کنید؛ سپس همان دستور را بدون `-WhatIf` اجرا کنید. اسکریپت فایل‌های نسخه جدید را بدون پاک‌کردن فایل‌های دیگر کپی می‌کند، Application Pool اختصاصی با No Managed Code می‌سازد/تنظیم می‌کند، کلیدهای Data Protection را بیرون مسیر سایت نگه می‌دارد، مجوزهای NTFS لازم را اعمال می‌کند و Binding HTTPS با SNI را تنظیم می‌کند. در محیط آزمایش ایزوله می‌توان به‌جای TLS از `-AllowHttpForTesting` استفاده کرد؛ این گزینه برای بهره‌برداری عمومی مناسب نیست.
+
+نصب‌کننده جایگزین بررسی انسانی گواهی، فایروال، دسترسی SQL، مجوزهای Secret Store یا آزمون پذیرش برنامه نیست. پیش از اجرای بدون `-WhatIf`، از مسیر مقصد و تنظیمات IIS نسخه پشتیبان تهیه کنید.
+
 ## وضعیت فعلی و شواهد آزمون
 
 - [x] اسکریپت‌های تهیه نسخه پشتیبان و بازیابی SQL Server پیاده‌سازی و در بسته انتشار قرار داده شده‌اند.

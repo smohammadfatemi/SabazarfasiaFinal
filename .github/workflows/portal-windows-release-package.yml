@@ -37,12 +37,11 @@ jobs:
         run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
       - name: Run regression tests
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release
-      - name: Publish framework-dependent IIS app
-        run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/WorkPortal
       - name: Validate deployment PowerShell syntax
         shell: pwsh
         run: |
           $files = @(
+            'portal/deploy/Install-PortalIIS.ps1',
             'portal/deploy/Test-PortalIisPrerequisites.ps1',
             'portal/deploy/Backup-PortalDatabase.ps1',
             'portal/deploy/Restore-PortalDatabase.ps1'
@@ -60,6 +59,7 @@ jobs:
           New-Item -ItemType Directory -Force ./artifacts/WorkPortal-deployment/deploy | Out-Null
           Copy-Item ./artifacts/WorkPortal/* ./artifacts/WorkPortal-deployment/ -Recurse -Force
           Copy-Item ./portal/deploy/INSTALL_FA.md ./artifacts/WorkPortal-deployment/INSTALL_FA.md -Force
+          Copy-Item ./portal/deploy/Install-PortalIIS.ps1 ./artifacts/WorkPortal-deployment/deploy/Install-PortalIIS.ps1 -Force
           Copy-Item ./portal/deploy/Test-PortalIisPrerequisites.ps1 ./artifacts/WorkPortal-deployment/deploy/Test-PortalIisPrerequisites.ps1 -Force
           Copy-Item ./portal/deploy/Backup-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Backup-PortalDatabase.ps1 -Force
           Copy-Item ./portal/deploy/Restore-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Restore-PortalDatabase.ps1 -Force
