@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
@@ -40,7 +41,8 @@ public sealed class MembershipsAccountCreationTests
             options.User.RequireUniqueEmail = true;
         })
         .AddRoles<IdentityRole>()
-        .AddEntityFrameworkStores<PortalDbContext>();
+        .AddEntityFrameworkStores<PortalDbContext>()
+        .AddDefaultTokenProviders();
         return services.BuildServiceProvider();
     }
 
@@ -92,7 +94,7 @@ public sealed class MembershipsAccountCreationTests
         var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
         var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
 
-        var model = new MembershipsModel(db, users, scope.ServiceProvider.GetRequiredService<ICompanyScope>());
+        var model = new MembershipsModel(db, users, scope.ServiceProvider.GetRequiredService<ICompanyScope>(), new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["PublicBaseUrl"] = "https://portal.example.test" }).Build());
         ConfigurePageContext(model, admin.Id);
         model.NewUserDisplayName = "کارمند جدید";
         model.NewUserEmail = "employee@example.test";
