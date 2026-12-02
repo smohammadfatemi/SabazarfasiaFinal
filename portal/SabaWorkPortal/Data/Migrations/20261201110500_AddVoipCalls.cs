@@ -36,12 +36,6 @@ namespace SabaWorkPortal.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_VoipCalls", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_VoipCalls_CrmCustomers_CompanyId_CustomerId",
-                        columns: x => new { x.CompanyId, x.CustomerId },
-                        principalTable: "CrmCustomers",
-                        principalColumns: new[] { "CompanyId", "Id" },
-                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateIndex(

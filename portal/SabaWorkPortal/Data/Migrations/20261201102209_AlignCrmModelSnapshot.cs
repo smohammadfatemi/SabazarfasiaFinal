@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -7,28 +7,31 @@ namespace SabaWorkPortal.Data.Migrations
     /// <inheritdoc />
     public partial class AlignCrmModelSnapshot : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterColumn<string>(
-                name: "Name",
-                table: "CrmCustomers",
-                type: "nvarchar(450)",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
+            migrationBuilder.Sql(@"
+IF OBJECT_ID(N'dbo.CrmCustomers', N'U') IS NOT NULL
+   AND COL_LENGTH(N'dbo.CrmCustomers', N'Name') IS NOT NULL
+   AND COL_LENGTH(N'dbo.CrmCustomers', N'Name') <> 900
+BEGIN
+    IF EXISTS (SELECT 1 FROM [dbo].[CrmCustomers] WHERE LEN([Name]) > 450)
+        THROW 51000, 'CrmCustomers.Name contains values longer than 450 characters; clean the data before applying this migration.', 1;
+
+    ALTER TABLE [dbo].[CrmCustomers] ALTER COLUMN [Name] nvarchar(450) NOT NULL;
+END;
+");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterColumn<string>(
-                name: "Name",
-                table: "CrmCustomers",
-                type: "nvarchar(max)",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(450)");
+            migrationBuilder.Sql(@"
+IF OBJECT_ID(N'dbo.CrmCustomers', N'U') IS NOT NULL
+   AND COL_LENGTH(N'dbo.CrmCustomers', N'Name') IS NOT NULL
+   AND COL_LENGTH(N'dbo.CrmCustomers', N'Name') <> -1
+BEGIN
+    ALTER TABLE [dbo].[CrmCustomers] ALTER COLUMN [Name] nvarchar(max) NOT NULL;
+END;
+");
         }
     }
 }
