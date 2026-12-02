@@ -66,8 +66,8 @@ public sealed class IssabelIntegrationOptionsValidatorTests
     }
 
     [Theory]
-    [InlineData("crm\\r\\nAction: Command", "secret")]
-    [InlineData("crm-readonly", "secret\\r\\nEvents: on")]
+    [InlineData("crm\r\nAction: Command", "secret")]
+    [InlineData("crm-readonly", "secret\r\nEvents: on")]
     public void EnabledIntegration_RejectsLineBreaksInCredentials(string username, string secret)
     {
         var options = new IssabelIntegrationOptions
