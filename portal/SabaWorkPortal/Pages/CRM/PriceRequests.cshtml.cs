@@ -40,12 +40,17 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
         Notice = notice switch { "created" => "درخواست قیمت با شماره پیگیری مستقل ثبت شد.", "updated" => "وضعیت درخواست به‌روزرسانی شد.", _ => null };
-        Error = error switch { "invalid" => "اطلاعات واردشده معتبر نیست؛ مشتری، عنوان، مبلغ و ارز را بررسی کنید.", "notfound" => "درخواست یا مشتری در شرکت فعلی پیدا نشد.", "transition" => "تغییر وضعیت انتخاب‌شده مجاز نیست.", _ => null };
+        Error = error switch { "invalid" => "اطلاعات واردشده معتبر نیست؛ مشتری، عنوان، مبلغ و ارز را بررسی کنید.", "notfound" => "درخواست یا مشتری در شرکت فعلی پیدا نشد.", "transition" => "تغییر وضعیت انتخاب‌شده مجاز نیست.", "forbidden" => "فقط مسئول درخواست یا مدیر شرکت مجاز به مشاهده و تغییر این درخواست است.", _ => null };
         Customers = await db.CrmCustomers.AsNoTracking().OrderBy(x => x.Name)
             .Select(x => new CustomerOption(x.Id, x.Name, x.Organization)).ToListAsync();
         if (customerId.HasValue && Customers.Any(x => x.Id == customerId.Value))
             CustomerId = customerId.Value;
-        Requests = await (from request in db.CrmPriceRequests.AsNoTracking()
+        var canViewAllRequests = await CanManageAllRequestsAsync();
+        var requestQuery = db.CrmPriceRequests.AsNoTracking();
+        if (!canViewAllRequests)
+            requestQuery = requestQuery.Where(request => request.OwnerUserId == UserId);
+
+        Requests = await (from request in requestQuery
                           join customer in db.CrmCustomers.AsNoTracking()
                           on new { request.CompanyId, request.CustomerId } equals new { customer.CompanyId, CustomerId = customer.Id }
                           orderby request.RequestedAtUtc descending
@@ -112,6 +117,7 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
 
         var request = await db.CrmPriceRequests.FirstOrDefaultAsync(x => x.Id == RequestId);
         if (request is null) return NotFound();
+        if (!await CanManageRequestAsync(request)) return Forbid();
         if (request.Status is not (CrmPriceRequestStatus.Draft or CrmPriceRequestStatus.Submitted))
             return RedirectToPage(new { error = "transition" });
 
@@ -144,6 +150,7 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
         if (!Enum.IsDefined(NewStatus)) return RedirectToPage(new { error = "transition" });
         var request = await db.CrmPriceRequests.FirstOrDefaultAsync(x => x.Id == RequestId);
         if (request is null) return NotFound();
+        if (!await CanManageRequestAsync(request)) return Forbid();
         var allowed = request.Status switch
         {
             CrmPriceRequestStatus.Draft => NewStatus is CrmPriceRequestStatus.Submitted or CrmPriceRequestStatus.Cancelled,
@@ -176,4 +183,18 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
         await db.SaveChangesAsync();
         return RedirectToPage(new { notice = "updated" });
     }
+    private async Task<bool> CanManageAllRequestsAsync()
+    {
+        if (User.IsInRole("SuperAdmin")) return true;
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return false;
+        return await db.CompanyMemberships.AsNoTracking().AnyAsync(m =>
+            m.CompanyId == companyId && m.UserId == UserId && m.IsActive && m.Role == "CompanyAdmin");
+    }
+
+    private async Task<bool> CanManageRequestAsync(CrmPriceRequest request)
+    {
+        if (string.Equals(request.OwnerUserId, UserId, StringComparison.Ordinal)) return true;
+        return await CanManageAllRequestsAsync();
+    }
+
 }
