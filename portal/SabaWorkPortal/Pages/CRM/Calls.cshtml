@@ -18,7 +18,7 @@
     </div>
     @if (Request.Query["manualCreated"] == "1") { <div class="form-message success crm-feedback">اطلاعات تماس با موفقیت ثبت شد.</div> }
     @if (Request.Query["linkError"] == "manual-invalid") { <div class="form-message crm-feedback">اطلاعات تماس معتبر نیست؛ شماره‌ها، زمان UTC، مدت تماس و مشتری انتخاب‌شده را بررسی کنید.</div> }
-    <form method="post" asp-page-handler="CreateManual" class="crm-customer-form">
+    <form method="post" asp-page-handler="CreateManual" class="crm-register-grid">
         <div class="form-grid">
             <label>شماره تماس‌گیرنده<input asp-for="ManualCallerNumber" maxlength="40" required /></label>
             <label>شماره مقصد<input asp-for="ManualCalledNumber" maxlength="40" required /></label>
@@ -50,7 +50,7 @@
             <label>مدت تماس (ثانیه)
                 <input asp-for="ManualDurationSeconds" type="number" min="0" max="86400" value="0" required />
             </label>
-            <label class="form-grid-wide">یادداشت
+            <label class="crm-notes">یادداشت
                 <textarea asp-for="ManualNote" maxlength="500" rows="2"></textarea>
             </label>
         </div>
