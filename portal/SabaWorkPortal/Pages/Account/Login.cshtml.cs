@@ -29,6 +29,14 @@ public class LoginModel(SignInManager<PortalUser> signIn, UserManager<PortalUser
         var result = await signIn.PasswordSignInAsync(Username, Password, RememberMe, lockoutOnFailure: true);
         if (result.Succeeded) return RedirectToPage("/Index");
 
+        // Do not let the Active Directory fallback bypass an Identity lockout.
+        // The same generic message is retained to avoid disclosing account state.
+        if (result.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "نام کاربری یا گذرواژه نادرست است، یا حساب موقتاً قفل شده.");
+            return Page();
+        }
+
         if (ad.Enabled)
         {
             var profile = await ad.AuthenticateAsync(Username, Password, HttpContext.RequestAborted);
