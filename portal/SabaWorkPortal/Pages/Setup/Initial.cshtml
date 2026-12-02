@@ -1,0 +1,35 @@
+@page
+@model SabaWorkPortal.Pages.Setup.InitialModel
+<section class="page-head">
+    <span class="eyebrow">راه‌اندازی امن نصب جدید</span>
+    <h1>ساخت شرکت و مدیر اولیه</h1>
+    <p>این فرم فقط برای نصب تازه و تا پیش از ایجاد اولین شرکت یا حساب کاربری فعال است.</p>
+</section>
+<section class="form-panel">
+    <form method="post" class="crm-register-grid">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label>کلید یک‌بارمصرف راه‌اندازی
+            <input asp-for="SetupToken" type="password" autocomplete="off" required maxlength="256" />
+        </label>
+        <label>نام شرکت
+            <input asp-for="CompanyName" maxlength="120" required />
+        </label>
+        <label>کد یکتای شرکت
+            <input asp-for="CompanyCode" maxlength="20" required dir="ltr" autocomplete="off" />
+        </label>
+        <label>نام مدیر اولیه
+            <input asp-for="AdminDisplayName" maxlength="80" required />
+        </label>
+        <label>ایمیل مدیر اولیه
+            <input asp-for="AdminEmail" type="email" maxlength="254" required dir="ltr" autocomplete="username" />
+        </label>
+        <label>گذرواژه مدیر
+            <input asp-for="AdminPassword" type="password" minlength="10" required autocomplete="new-password" />
+        </label>
+        <label>تکرار گذرواژه
+            <input asp-for="ConfirmPassword" type="password" minlength="10" required autocomplete="new-password" />
+        </label>
+        <p class="form-hint">گذرواژه فقط با سیاست امنیتی سامانه ذخیره می‌شود. کلید راه‌اندازی را پس از اتمام کار از تنظیمات سرور غیرفعال کنید.</p>
+        <button type="submit" class="btn primary">ایجاد شرکت و مدیر اولیه</button>
+    </form>
+</section>
