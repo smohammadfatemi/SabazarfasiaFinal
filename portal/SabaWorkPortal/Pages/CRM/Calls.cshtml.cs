@@ -1,3 +1,4 @@
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -421,6 +422,51 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
         });
         await db.SaveChangesAsync(cancellationToken);
         return RedirectToPage("/CRM/Calls", new { days = Days, manualCreated = 1 });
+    }
+
+
+
+    public async Task<IActionResult> OnGetExportAsync(int days = 30, bool unlinkedOnly = false,
+        bool missedOnly = false, string directionFilter = "all", CancellationToken cancellationToken = default)
+    {
+        if (db.CurrentCompanyId is null) return Forbid();
+        if (days is not (7 or 30 or 90)) days = 30;
+        if (directionFilter is not ("all" or "inbound" or "outbound" or "internal")) directionFilter = "all";
+        var now = DateTime.UtcNow;
+        var since = now.AddDays(-days);
+        var query = db.VoipCalls.AsNoTracking().Where(x => x.StartedAtUtc >= since && x.StartedAtUtc <= now);
+        if (directionFilter != "all") query = query.Where(x => x.Direction == directionFilter);
+        if (unlinkedOnly) query = query.Where(x => x.CustomerId == null);
+        if (missedOnly) query = query.Where(x => x.Disposition == "NO ANSWER" || x.Disposition == "BUSY"
+            || x.Disposition == "FAILED" || x.Disposition == "CONGESTION" || x.Disposition == "CHANUNAVAIL");
+
+        var rows = await query.OrderByDescending(x => x.StartedAtUtc).Take(50000)
+            .Select(x => new
+            {
+                x.StartedAtUtc, Customer = x.Customer == null ? "" : x.Customer.Name,
+                x.CallerNumber, x.CalledNumber, x.Extension, x.Direction, x.Disposition,
+                x.DurationSeconds, x.ExternalCallId, x.Provider
+            }).ToListAsync(cancellationToken);
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("تماس‌ها");
+        var headers = new[] { "زمان شروع UTC", "مشتری", "شماره مبدأ", "شماره مقصد", "داخلی", "جهت", "نتیجه", "مدت (ثانیه)", "شناسه تماس", "منبع" };
+        for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = i + 2;
+            sheet.Cell(r, 1).Value = rows[i].StartedAtUtc; sheet.Cell(r, 1).Style.DateFormat.Format = "yyyy-mm-dd hh:mm:ss";
+            sheet.Cell(r, 2).Value = rows[i].Customer; sheet.Cell(r, 3).Value = rows[i].CallerNumber;
+            sheet.Cell(r, 4).Value = rows[i].CalledNumber; sheet.Cell(r, 5).Value = rows[i].Extension ?? "";
+            sheet.Cell(r, 6).Value = rows[i].Direction; sheet.Cell(r, 7).Value = rows[i].Disposition;
+            sheet.Cell(r, 8).Value = rows[i].DurationSeconds; sheet.Cell(r, 9).Value = rows[i].ExternalCallId;
+            sheet.Cell(r, 10).Value = rows[i].Provider;
+        }
+        sheet.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+        sheet.Range(1, 1, 1, headers.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        sheet.SheetView.FreezeRows(1); sheet.Columns().AdjustToContents(1, 60);
+        using var output = new MemoryStream(); workbook.SaveAs(output);
+        return File(output.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SabaWorkPortal-Calls-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
     }
 
 }
