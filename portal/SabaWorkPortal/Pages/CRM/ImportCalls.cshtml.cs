@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -33,9 +35,10 @@ public sealed class ImportCallsModel(
     public async Task<IActionResult> OnPostPreviewAsync(CancellationToken cancellationToken)
     {
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
-        if (CsvFile is null || CsvFile.Length == 0 || !Path.GetExtension(CsvFile.FileName).Equals(".csv", StringComparison.OrdinalIgnoreCase))
+        if (CsvFile is null || CsvFile.Length == 0
+            || !new[] { ".csv", ".xlsx" }.Contains(Path.GetExtension(CsvFile.FileName), StringComparer.OrdinalIgnoreCase))
         {
-            Error = "یک فایل CSV معتبر انتخاب کنید.";
+            Error = "فایل CSV خروجی Issabel یا فایل Excel مطابق الگوی نمونه انتخاب کنید.";
             return Page();
         }
         if (CsvFile.Length > 10 * 1024 * 1024)
@@ -46,7 +49,10 @@ public sealed class ImportCallsModel(
 
         await using var stream = new MemoryStream();
         await CsvFile.CopyToAsync(stream, cancellationToken);
-        var bytes = stream.ToArray();
+        var uploadedBytes = stream.ToArray();
+        var bytes = Path.GetExtension(CsvFile.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase)
+            ? ConvertCdrExcelToCsv(uploadedBytes)
+            : uploadedBytes;
         try
         {
             Preview = parser.Parse(bytes);
@@ -209,4 +215,63 @@ public sealed class ImportCallsModel(
         Success = $"ورود انجام شد: {calls.Count} رکورد تماس؛ تکراری قبلی: {existing.Count}؛ تاریخ نامعتبر: {invalidDates}؛ تماس‌های بدون مشتری یکتا: {unmatched}.";
         return Page();
     }
+
+
+    public IActionResult OnGetCdrTemplate()
+    {
+        if (companyScope.CompanyId is null) return Forbid();
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("CDR");
+        var headers = new[] { "date", "source", "destination", "status", "duration", "uniqueid", "recording",
+            "src. channel", "dst. channel", "ring group", "cnam", "account code", "cnum", "outbound cnum", "did" };
+        for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
+        sheet.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+        sheet.Range(1, 1, 1, headers.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        sheet.Column(1).Style.DateFormat.Format = "yyyy-mm-dd hh:mm:ss";
+        sheet.Column(6).Style.NumberFormat.Format = "@";
+        sheet.SheetView.FreezeRows(1);
+        sheet.Columns().AdjustToContents();
+        var guide = workbook.Worksheets.Add("راهنما");
+        guide.Cell(1, 1).Value = "الگوی ورود تماس‌های Issabel";
+        guide.Cell(2, 1).Value = "برای دریافت مستقیم از Issabel، فایل CSV اصلی را بارگذاری کنید؛ نیازی به بازذخیره آن در Excel نیست.";
+        guide.Cell(3, 1).Value = "برای ورود از طریق این الگوی Excel، ستون‌های date، source، destination، status، duration و uniqueid الزامی هستند.";
+        guide.Cell(4, 1).Value = "تاریخ باید تاریخ/زمان محلی PBX باشد؛ منطقه زمانی Issabel را هنگام تأیید ورود مشخص کنید.";
+        guide.Cell(5, 1).Value = "uniqueid را به‌صورت متن نگه دارید تا Excel آن را به عدد علمی تبدیل نکند.";
+        guide.Cell(6, 1).Value = "هر ردیف یک CDR است؛ ردیف‌های چندبخشی ادغام نمی‌شوند و شناسه تکراری دوباره وارد نخواهد شد.";
+        guide.Column(1).Width = 115;
+        guide.Style.Alignment.WrapText = true;
+        using var output = new MemoryStream();
+        workbook.SaveAs(output);
+        return File(output.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "SabaWorkPortal-Issabel-CDR-Template.xlsx");
+    }
+
+    private static byte[] ConvertCdrExcelToCsv(byte[] content)
+    {
+        using var input = new MemoryStream(content);
+        using var workbook = new XLWorkbook(input);
+        var sheet = workbook.Worksheets.FirstOrDefault()
+            ?? throw new InvalidDataException("فایل Excel فاقد شیت CDR است.");
+        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
+        var lastColumn = sheet.Row(1).LastCellUsed()?.Address.ColumnNumber ?? 0;
+        if (lastRow < 2 || lastRow > 50001 || lastColumn < 6 || lastColumn > 30)
+            throw new InvalidDataException("ابعاد فایل Excel معتبر نیست؛ حداکثر ۵۰ هزار ردیف و ۳۰ ستون مجاز است.");
+
+        static string Csv(string value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
+        var builder = new StringBuilder();
+        for (var row = 1; row <= lastRow; row++)
+        {
+            var fields = new string[lastColumn];
+            for (var col = 1; col <= lastColumn; col++)
+            {
+                var cell = sheet.Cell(row, col);
+                if (row > 1 && col == 1 && cell.TryGetValue<DateTime>(out var date))
+                    fields[col - 1] = date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                else
+                    fields[col - 1] = cell.GetString().Trim();
+            }
+            builder.AppendLine(string.Join(",", fields.Select(Csv)));
+        }
+        return new UTF8Encoding(true).GetBytes(builder.ToString());
+    }
+
 }
