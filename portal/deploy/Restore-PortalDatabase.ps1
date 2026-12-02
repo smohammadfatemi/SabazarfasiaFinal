@@ -57,12 +57,19 @@ try {
     if (-not $files -or -not ($files | Where-Object Type -eq 'D')) {
         throw "Could not safely parse RESTORE FILELISTONLY output; restore aborted."
     }
+    # Assign unique paths for every restored file; backups may contain
+    # multiple data files (MDF/NDF) and multiple log files (LDF).
+    $dataIndex = 0
+    $logIndex = 0
     $moves = foreach ($file in $files) {
         $safeName = ($file.LogicalName -replace '[^A-Za-z0-9_.-]', '_')
         if ($file.Type -eq 'L') {
-            $destination = Join-Path $LogDirectory "$safeName.ldf"
+            $logIndex++
+            $destination = Join-Path $LogDirectory ("{0}-{1}.ldf" -f $safeName, $logIndex)
         } else {
-            $destination = Join-Path $DataDirectory "$safeName.mdf"
+            $dataIndex++
+            $extension = if ($dataIndex -eq 1) { '.mdf' } else { '.ndf' }
+            $destination = Join-Path $DataDirectory ("{0}-{1}{2}" -f $safeName, $dataIndex, $extension)
         }
         "MOVE $(ConvertTo-SqlLiteral $file.LogicalName) TO $(ConvertTo-SqlLiteral ($destination.Replace('\','/')))"
     }
