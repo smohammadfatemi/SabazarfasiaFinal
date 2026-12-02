@@ -44,6 +44,33 @@ jobs:
         run: |
           if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
           if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
+      - name: Validate IIS installer preview on Windows
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable -Name WebAdministration)) {
+            if (-not (Get-Command Install-WindowsFeature -ErrorAction SilentlyContinue)) {
+              throw 'WebAdministration is unavailable and Install-WindowsFeature is not available on this runner.'
+            }
+            Install-WindowsFeature Web-Server -IncludeManagementTools | Out-Null
+          }
+          Import-Module WebAdministration -ErrorAction Stop
+          [Environment]::SetEnvironmentVariable(
+            'ConnectionStrings__Portal',
+            'Server=localhost;Database=PortalInstallerPreview;Integrated Security=True;Encrypt=True',
+            [EnvironmentVariableTarget]::Machine)
+          $publish = (Resolve-Path './artifacts/WorkPortal').Path
+          $sitePath = Join-Path $env:RUNNER_TEMP 'PortalInstallerPreview'
+          $keysPath = Join-Path $env:ProgramData 'PortalInstallerPreviewKeys'
+          ./portal/deploy/Install-PortalIIS.ps1 `
+            -PublishPath $publish `
+            -PhysicalPath $sitePath `
+            -DataProtectionKeysPath $keysPath `
+            -SiteName 'SabaWorkPortal-CI' `
+            -AppPoolName 'SabaWorkPortal-CI' `
+            -HostName 'localhost' `
+            -HttpPort 18080 `
+            -AllowHttpForTesting `
+            -WhatIf
       - name: Validate deployment PowerShell syntax
         shell: pwsh
         run: |
