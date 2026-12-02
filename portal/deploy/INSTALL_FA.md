@@ -73,6 +73,17 @@ dotnet publish .\portal\SabaWorkPortal\SabaWorkPortal.csproj -c Release -o .\pub
 
 5. پس از اعمال تنظیمات، برنامه را راه‌اندازی و صفحه ورود، اتصال دیتابیس و ثبت رویداد را بررسی کنید.
 
+
+### آزمون سلامت HTTP پس از نصب
+
+پس از راه‌اندازی سایت و اجرای migrationها، اسکریپت deploy\Test-PortalHttpHealth.ps1 را از یک سیستم مجاز اجرا کنید. این اسکریپت دو مسیر health/live و health/ready را بررسی می‌کند؛ اولی زنده‌بودن برنامه و دومی دسترسی برنامه به دیتابیس را می‌سنجد. پاسخ‌ها هیچ اطلاعات اتصال یا جزئیات داخلی را افشا نمی‌کنند.
+
+```powershell
+.\deploy\Test-PortalHttpHealth.ps1 -BaseUrl "https://portal.example.com"
+```
+
+فقط برای محیط آزمایش ایزوله و بدون TLS می‌توان از -AllowHttpForTesting استفاده کرد. این گزینه برای بهره‌برداری عمومی مناسب نیست.
+
 ## ۶. ساخت شرکت و مدیر اولیه
 1. پس از اجرای migrationها و پیش از ایجاد هر حساب یا شرکت، دو متغیر محیطی امن را موقتاً تنظیم کنید: `Bootstrap__EnableInitialSetup=true` و `Bootstrap__SetupToken` با یک مقدار تصادفی رمزنگاری‌شده حداقل ۳۲ بایتی.
 2. از طریق HTTPS فقط یک‌بار به مسیر `/Setup/Initial` بروید.

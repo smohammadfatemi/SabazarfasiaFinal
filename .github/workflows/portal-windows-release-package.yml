@@ -50,6 +50,7 @@ jobs:
           $files = @(
             'portal/deploy/Install-PortalIIS.ps1',
             'portal/deploy/Test-PortalIisPrerequisites.ps1',
+            'portal/deploy/Test-PortalHttpHealth.ps1',
             'portal/deploy/Backup-PortalDatabase.ps1',
             'portal/deploy/Restore-PortalDatabase.ps1'
           )
@@ -68,6 +69,7 @@ jobs:
           Copy-Item ./portal/deploy/INSTALL_FA.md ./artifacts/WorkPortal-deployment/INSTALL_FA.md -Force
           Copy-Item ./portal/deploy/Install-PortalIIS.ps1 ./artifacts/WorkPortal-deployment/deploy/Install-PortalIIS.ps1 -Force
           Copy-Item ./portal/deploy/Test-PortalIisPrerequisites.ps1 ./artifacts/WorkPortal-deployment/deploy/Test-PortalIisPrerequisites.ps1 -Force
+          Copy-Item ./portal/deploy/Test-PortalHttpHealth.ps1 ./artifacts/WorkPortal-deployment/deploy/Test-PortalHttpHealth.ps1 -Force
           Copy-Item ./portal/deploy/Backup-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Backup-PortalDatabase.ps1 -Force
           Copy-Item ./portal/deploy/Restore-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Restore-PortalDatabase.ps1 -Force
           Copy-Item ./portal/ARCHITECTURE_FA.md ./artifacts/WorkPortal-deployment/ARCHITECTURE_FA.md -Force
@@ -100,6 +102,7 @@ jobs:
             'deployment-manifest.json',
             'deploy/Install-PortalIIS.ps1',
             'deploy/Test-PortalIisPrerequisites.ps1',
+            'deploy/Test-PortalHttpHealth.ps1',
             'deploy/Backup-PortalDatabase.ps1',
             'deploy/Restore-PortalDatabase.ps1'
           )

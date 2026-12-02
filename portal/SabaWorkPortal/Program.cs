@@ -164,5 +164,26 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<SabaWorkPortal.Services.CompanyContextMiddleware>();
 app.UseAuthorization();
+app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }))
+    .AllowAnonymous()
+    .RequireRateLimiting("PortalRequests");
+
+app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        if (await db.Database.CanConnectAsync(cancellationToken))
+            return Results.Ok(new { status = "ready" });
+    }
+    catch
+    {
+        // Keep readiness responses generic; do not disclose connection details.
+    }
+
+    return Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+})
+.AllowAnonymous()
+.RequireRateLimiting("PortalRequests");
+
 app.MapRazorPages().RequireRateLimiting("PortalRequests");
 app.Run();
