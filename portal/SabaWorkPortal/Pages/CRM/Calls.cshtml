@@ -36,6 +36,10 @@
     @if (Request.Query["linkError"] == "call") { <div class="form-message crm-feedback">تماس پیدا نشد یا قبلاً به مشتری متصل شده است.</div> }
     @if (Request.Query["linkError"] == "customer") { <div class="form-message crm-feedback">مشتری معتبر در شرکت فعال پیدا نشد.</div> }
     @if (Request.Query["linkError"] == "period") { <div class="form-message crm-feedback">این تماس خارج از بازه انتخاب‌شده است؛ بازه را تغییر دهید و دوباره تلاش کنید.</div> }
+    @if (Request.Query["followUpCreated"] == "1") { <div class="form-message success crm-feedback">پیگیری برای فردا در پرونده مشتری ثبت شد.</div> }
+    @if (Request.Query["followUpNotice"] == "duplicate") { <div class="form-message crm-feedback">برای این تماس قبلاً پیگیری ثبت شده است.</div> }
+    @if (Request.Query["followUpError"] == "call") { <div class="form-message crm-feedback">تماس بی‌پاسخ معتبر یا متصل به مشتری پیدا نشد.</div> }
+    @if (Request.Query["followUpError"] == "customer") { <div class="form-message crm-feedback">مشتری مرتبط در شرکت فعال پیدا نشد.</div> }
 </section>
 <section class="crm-metrics crm-call-metrics">
     <article><span>کل تماس‌ها</span><strong>@Model.TotalCalls</strong><small>در بازه انتخاب‌شده</small></article>
@@ -95,6 +99,14 @@
                             @if (call.CustomerName != null)
                             {
                                 <span class="ticket-status">متصل: @call.CustomerName</span>
+                                @if (call.Disposition == "NO ANSWER" || call.Disposition == "BUSY" || call.Disposition == "FAILED" || call.Disposition == "CONGESTION" || call.Disposition == "CHANUNAVAIL")
+                                {
+                                    <form method="post" asp-page-handler="CreateFollowUp" class="inline-form">
+                                        <input type="hidden" name="callId" value="@call.Id" />
+                                        <input type="hidden" name="days" value="@Model.Days" />
+                                        <button class="btn secondary" type="submit">ثبت پیگیری فردا</button>
+                                    </form>
+                                }
                             }
                             else
                             {
