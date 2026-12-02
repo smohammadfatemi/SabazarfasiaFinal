@@ -23,11 +23,12 @@
             <label>شماره تماس‌گیرنده<input asp-for="ManualCallerNumber" maxlength="40" required /></label>
             <label>شماره مقصد<input asp-for="ManualCalledNumber" maxlength="40" required /></label>
             <label>داخلی اپراتور<input asp-for="ManualExtension" maxlength="32" /></label>
-            <label>مشتری مرتبط
-                <select asp-for="ManualCustomerId">
-                    <option value="">بدون اتصال به مشتری</option>
-                    @foreach (var customer in Model.CustomerOptions) { <option value="@customer.Id">@customer.Name</option> }
-                </select>
+            <label>مشتری مرتبط (اختیاری)
+                <div class="crm-customer-picker" data-customer-picker>
+                    <input type="search" data-customer-search placeholder="نام، شرکت یا شماره مشتری را جست‌وجو کنید…" autocomplete="off" />
+                    <input type="hidden" name="ManualCustomerId" data-customer-id />
+                    <div class="crm-customer-picker-results" data-customer-results hidden></div>
+                </div>
             </label>
             <label>جهت تماس
                 <select asp-for="ManualDirection">
@@ -161,13 +162,11 @@
                                 <form method="post" asp-page-handler="ManualLink" class="inline-form crm-call-link-form">
                                     <input type="hidden" name="callId" value="@call.Id" />
                                     <input type="hidden" name="days" value="@Model.Days" />
-                                    <select name="customerId" required>
-                                        <option value="">انتخاب مشتری…</option>
-                                        @foreach (var customer in Model.CustomerOptions)
-                                        {
-                                            <option value="@customer.Id">@customer.Name</option>
-                                        }
-                                    </select>
+                                    <div class="crm-customer-picker" data-customer-picker>
+                                        <input type="search" data-customer-search placeholder="جست‌وجوی مشتری…" autocomplete="off" required />
+                                        <input type="hidden" name="customerId" data-customer-id />
+                                        <div class="crm-customer-picker-results" data-customer-results hidden></div>
+                                    </div>
                                     <button class="btn secondary" type="submit">اتصال</button>
                                 </form>
                             }
@@ -179,3 +178,96 @@
         </div>
     }
 </section>
+
+
+<style>
+.crm-customer-picker { position: relative; min-width: 180px; }
+.crm-customer-picker [data-customer-search] { width: 100%; }
+.crm-customer-picker-results { position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + 4px); max-height: 240px; overflow-y: auto; background: var(--surface, #fff); border: 1px solid var(--border, #ddd); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.crm-customer-picker-results button { display: block; width: 100%; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--border, #eee); background: transparent; color: inherit; text-align: start; cursor: pointer; }
+.crm-customer-picker-results button:hover, .crm-customer-picker-results button:focus { background: rgba(230,126,34,.12); outline: none; }
+.crm-customer-picker-results small { display: block; opacity: .7; }
+</style>
+<script>
+(() => {
+    document.querySelectorAll('[data-customer-picker]').forEach(picker => {
+        const input = picker.querySelector('[data-customer-search]');
+        const hidden = picker.querySelector('[data-customer-id]');
+        const results = picker.querySelector('[data-customer-results]');
+        let controller = null;
+
+        input.addEventListener('input', async () => {
+            hidden.value = '';
+            const term = input.value.trim();
+            if (term.length < 2) {
+                results.replaceChildren();
+                results.hidden = true;
+                return;
+            }
+
+            if (controller) controller.abort();
+            controller = new AbortController();
+            try {
+                const url = new URL(window.location.href);
+                url.search = '';
+                url.searchParams.set('handler', 'CustomerLookup');
+                url.searchParams.set('term', term);
+                const response = await fetch(url, {
+                    headers: { 'Accept': 'application/json' },
+                    signal: controller.signal
+                });
+                if (!response.ok) throw new Error('Customer lookup failed');
+                const customers = await response.json();
+                results.replaceChildren();
+
+                if (customers.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.textContent = 'مشتری‌ای با این مشخصات پیدا نشد.';
+                    empty.style.padding = '10px 12px';
+                    results.append(empty);
+                } else {
+                    customers.forEach(customer => {
+                        const option = document.createElement('button');
+                        option.type = 'button';
+                        option.textContent = customer.name;
+                        if (customer.organization || customer.phone) {
+                            const detail = document.createElement('small');
+                            detail.textContent = [customer.organization, customer.phone].filter(Boolean).join(' · ');
+                            option.append(detail);
+                        }
+                        option.addEventListener('click', () => {
+                            input.value = customer.name;
+                            hidden.value = customer.id;
+                            results.hidden = true;
+                            results.replaceChildren();
+                        });
+                        results.append(option);
+                    });
+                }
+                results.hidden = false;
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    results.replaceChildren();
+                    const message = document.createElement('div');
+                    message.textContent = 'جست‌وجوی مشتری انجام نشد؛ دوباره تلاش کنید.';
+                    message.style.padding = '10px 12px';
+                    results.append(message);
+                    results.hidden = false;
+                }
+            }
+        });
+
+        input.closest('form').addEventListener('submit', event => {
+            if ((input.required || input.value.trim().length > 0) && !hidden.value) {
+                event.preventDefault();
+                input.setCustomValidity('ابتدا یک مشتری را از نتایج جست‌وجو انتخاب کنید.');
+                input.reportValidity();
+            }
+        });
+        input.addEventListener('input', () => input.setCustomValidity(''));
+        document.addEventListener('click', event => {
+            if (!picker.contains(event.target)) results.hidden = true;
+        });
+    });
+})();
+</script>
