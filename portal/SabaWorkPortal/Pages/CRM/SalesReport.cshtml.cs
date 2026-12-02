@@ -9,10 +9,13 @@ namespace SabaWorkPortal.Pages.CRM;
 [Authorize(Roles = "SuperAdmin,CompanyAdmin")]
 public class SalesReportModel(PortalDbContext db) : PageModel
 {
-    public sealed record CurrencyValueRow(string CurrencyCode, decimal QuotedAmount, decimal AcceptedAmount);\n\n    public sealed record StaffRow(string UserId, string Name, int Customers, int Activities,
+    public sealed record CurrencyValueRow(string CurrencyCode, decimal QuotedAmount, decimal AcceptedAmount);
+
+    public sealed record StaffRow(string UserId, string Name, int Customers, int Activities,
         int Calls, int Meetings, int FollowUpsSet, int OverdueCustomers, int NoRecentActivity, int NewCustomers, int ImportedCalls, int AnsweredVoipCalls, int MissedVoipCalls, int ConvertedLeads, int PriceRequests, int DraftPriceRequests, int SubmittedPriceRequests, int QuotedPriceRequests, int AcceptedPriceRequests, int RejectedPriceRequests, int ExpiredPriceRequests, int CancelledPriceRequests);
 
-    public IReadOnlyList<StaffRow> Staff { get; private set; } = [];\n    public IReadOnlyList<CurrencyValueRow> PriceValueByCurrency { get; private set; } = [];
+    public IReadOnlyList<StaffRow> Staff { get; private set; } = [];
+    public IReadOnlyList<CurrencyValueRow> PriceValueByCurrency { get; private set; } = [];
     public int Days { get; private set; } = 30;
     public int TotalCustomers { get; private set; }
     public int TotalActivities { get; private set; }
@@ -253,7 +256,9 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             }));
         }
 
-        var csv = string.Join("\r\n", rows) + "\r\n";
+        var csv = string.Join("\r
+", rows) + "\r
+";
         var bytes = System.Text.Encoding.UTF8.GetPreamble()
             .Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray();
         return File(bytes, "text/csv; charset=utf-8", $"crm-sales-report-{Days}-days-{DateTime.UtcNow:yyyyMMdd}.csv");
