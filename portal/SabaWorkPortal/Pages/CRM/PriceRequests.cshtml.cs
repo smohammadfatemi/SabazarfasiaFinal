@@ -41,7 +41,7 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
-        Notice = notice switch { "created" => "درخواست قیمت با شماره پیگیری مستقل ثبت شد.", "updated" => "وضعیت درخواست به‌روزرسانی شد.", _ => null };
+        Notice = TempData["PriceExcelNotice"] as string ?? (notice switch { "created" => "درخواست قیمت با شماره پیگیری مستقل ثبت شد.", "updated" => "وضعیت درخواست به‌روزرسانی شد.", _ => null });
         Error = error switch { "invalid" => "اطلاعات واردشده معتبر نیست؛ مشتری، عنوان، مبلغ و ارز را بررسی کنید.", "notfound" => "درخواست یا مشتری در شرکت فعلی پیدا نشد.", "transition" => "تغییر وضعیت انتخاب‌شده مجاز نیست.", "forbidden" => "فقط مسئول درخواست یا مدیر شرکت مجاز به مشاهده و تغییر این درخواست است.", _ => null };
         Customers = await db.CrmCustomers.AsNoTracking().OrderBy(x => x.Name)
             .Select(x => new CustomerOption(x.Id, x.Name, x.Organization)).ToListAsync();
