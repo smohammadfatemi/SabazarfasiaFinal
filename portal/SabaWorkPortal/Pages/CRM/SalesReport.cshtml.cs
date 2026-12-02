@@ -10,7 +10,7 @@ namespace SabaWorkPortal.Pages.CRM;
 public class SalesReportModel(PortalDbContext db) : PageModel
 {
     public sealed record StaffRow(string UserId, string Name, int Customers, int Activities,
-        int Calls, int Meetings, int FollowUpsSet, int OverdueCustomers, int NoRecentActivity, int NewCustomers, int ImportedCalls, int AnsweredVoipCalls, int MissedVoipCalls, int ConvertedLeads, int PriceRequests);
+        int Calls, int Meetings, int FollowUpsSet, int OverdueCustomers, int NoRecentActivity, int NewCustomers, int ImportedCalls, int AnsweredVoipCalls, int MissedVoipCalls, int ConvertedLeads, int PriceRequests, int DraftPriceRequests, int SubmittedPriceRequests, int QuotedPriceRequests, int AcceptedPriceRequests, int RejectedPriceRequests, int ExpiredPriceRequests, int CancelledPriceRequests);
 
     public IReadOnlyList<StaffRow> Staff { get; private set; } = [];
     public int Days { get; private set; } = 30;
@@ -25,6 +25,13 @@ public class SalesReportModel(PortalDbContext db) : PageModel
     public int LinkedMissedVoipCalls { get; private set; }
     public int ConvertedLeadsInPeriod { get; private set; }
     public int PriceRequestsInPeriod { get; private set; }
+    public int DraftPriceRequests { get; private set; }
+    public int SubmittedPriceRequests { get; private set; }
+    public int QuotedPriceRequests { get; private set; }
+    public int AcceptedPriceRequests { get; private set; }
+    public int RejectedPriceRequests { get; private set; }
+    public int ExpiredPriceRequests { get; private set; }
+    public int CancelledPriceRequests { get; private set; }
     public DateTime SinceUtc { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(int days = 30)
@@ -75,8 +82,18 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         var priceRequestStats = await db.CrmPriceRequests.AsNoTracking()
             .Where(x => x.RequestedAtUtc >= SinceUtc && x.RequestedAtUtc <= now)
             .GroupBy(x => x.OwnerUserId)
-            .Select(g => new { UserId = g.Key, Count = g.Count() })
-            .ToListAsync();
+            .Select(g => new
+            {
+                UserId = g.Key,
+                Count = g.Count(),
+                Draft = g.Count(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Draft),
+                Submitted = g.Count(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Submitted),
+                Quoted = g.Count(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted),
+                Accepted = g.Count(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted),
+                Rejected = g.Count(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Rejected),
+                Expired = g.Count(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Expired),
+                Cancelled = g.Count(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Cancelled)
+            }).ToListAsync();
 
         var recentActivityCustomerIds = await db.CrmActivities.AsNoTracking()
             .Where(x => x.OccurredAt >= now.AddDays(-30) && x.OccurredAt <= now)
@@ -104,6 +121,13 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         LinkedMissedVoipCalls = importedCallStats.Sum(x => x.Missed);
         ConvertedLeadsInPeriod = quickOutcomeStats.Sum(x => x.Converted);
         PriceRequestsInPeriod = priceRequestStats.Sum(x => x.Count);
+        DraftPriceRequests = priceRequestStats.Sum(x => x.Draft);
+        SubmittedPriceRequests = priceRequestStats.Sum(x => x.Submitted);
+        QuotedPriceRequests = priceRequestStats.Sum(x => x.Quoted);
+        AcceptedPriceRequests = priceRequestStats.Sum(x => x.Accepted);
+        RejectedPriceRequests = priceRequestStats.Sum(x => x.Rejected);
+        ExpiredPriceRequests = priceRequestStats.Sum(x => x.Expired);
+        CancelledPriceRequests = priceRequestStats.Sum(x => x.Cancelled);
 
         var ids = activityStats.Select(x => x.UserId)
             .Concat(customerStats.Select(x => x.UserId))
@@ -129,6 +153,13 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         var missedCallsByUser = importedCallStats.ToDictionary(x => x.UserId, x => x.Missed);
         var convertedByUser = quickOutcomeStats.ToDictionary(x => x.UserId, x => x.Converted);
         var priceRequestsByUser = priceRequestStats.ToDictionary(x => x.UserId, x => x.Count);
+        var draftPriceByUser = priceRequestStats.ToDictionary(x => x.UserId, x => x.Draft);
+        var submittedPriceByUser = priceRequestStats.ToDictionary(x => x.UserId, x => x.Submitted);
+        var quotedPriceByUser = priceRequestStats.ToDictionary(x => x.UserId, x => x.Quoted);
+        var acceptedPriceByUser = priceRequestStats.ToDictionary(x => x.UserId, x => x.Accepted);
+        var rejectedPriceByUser = priceRequestStats.ToDictionary(x => x.UserId, x => x.Rejected);
+        var expiredPriceByUser = priceRequestStats.ToDictionary(x => x.UserId, x => x.Expired);
+        var cancelledPriceByUser = priceRequestStats.ToDictionary(x => x.UserId, x => x.Cancelled);
 
         Staff = ids.Select(id =>
         {
@@ -143,10 +174,17 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             missedCallsByUser.TryGetValue(id, out var missedVoip);
             convertedByUser.TryGetValue(id, out var convertedLeads);
             priceRequestsByUser.TryGetValue(id, out var priceRequests);
+            draftPriceByUser.TryGetValue(id, out var draftPrices);
+            submittedPriceByUser.TryGetValue(id, out var submittedPrices);
+            quotedPriceByUser.TryGetValue(id, out var quotedPrices);
+            acceptedPriceByUser.TryGetValue(id, out var acceptedPrices);
+            rejectedPriceByUser.TryGetValue(id, out var rejectedPrices);
+            expiredPriceByUser.TryGetValue(id, out var expiredPrices);
+            cancelledPriceByUser.TryGetValue(id, out var cancelledPrices);
             return new StaffRow(id,
                 string.IsNullOrWhiteSpace(user?.DisplayName) ? (user?.UserName ?? "کاربر") : user.DisplayName,
                 customers, activity?.Count ?? 0, activity?.Calls ?? 0, activity?.Meetings ?? 0,
-                activity?.FollowUps ?? 0, overdue, stale, newCustomers, importedCalls, answeredVoip, missedVoip, convertedLeads, priceRequests);
+                activity?.FollowUps ?? 0, overdue, stale, newCustomers, importedCalls, answeredVoip, missedVoip, convertedLeads, priceRequests, draftPrices, submittedPrices, quotedPrices, acceptedPrices, rejectedPrices, expiredPrices, cancelledPrices);
         }).OrderByDescending(x => x.Activities).ThenByDescending(x => x.Customers).ToList();
 
         ActiveStaff = Staff.Count;
@@ -170,7 +208,7 @@ public class SalesReportModel(PortalDbContext db) : PageModel
 
         var rows = new List<string>
         {
-            string.Join(",", new[] { "کارشناس", "مشتری جدید", "کل مشتریان", "تماس CDR مرتبط", "تماس پاسخ‌داده", "تماس بی‌پاسخ", "تبدیل", "درخواست قیمت", "کل فعالیت‌ها", "تماس CRM", "جلسه", "پیگیری ثبت‌شده", "پیگیری معوق", "بدون فعالیت ۳۰ روز" }.Select(CsvCell))
+            string.Join(",", new[] { "کارشناس", "مشتری جدید", "کل مشتریان", "تماس CDR مرتبط", "تماس پاسخ‌داده", "تماس بی‌پاسخ", "تبدیل", "درخواست قیمت", "پیش‌نویس قیمت", "ارسال‌شده قیمت", "قیمت اعلام‌شده", "پذیرفته‌شده قیمت", "ردشده قیمت", "منقضی قیمت", "لغوشده قیمت", "کل فعالیت‌ها", "تماس CRM", "جلسه", "پیگیری ثبت‌شده", "پیگیری معوق", "بدون فعالیت ۳۰ روز" }.Select(CsvCell))
         };
 
         foreach (var person in Staff)
@@ -185,6 +223,13 @@ public class SalesReportModel(PortalDbContext db) : PageModel
                 person.MissedVoipCalls.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 person.ConvertedLeads.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 person.PriceRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.DraftPriceRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.SubmittedPriceRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.QuotedPriceRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.AcceptedPriceRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.RejectedPriceRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.ExpiredPriceRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.CancelledPriceRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 person.Activities.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 person.Calls.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 person.Meetings.ToString(System.Globalization.CultureInfo.InvariantCulture),
