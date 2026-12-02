@@ -7,6 +7,7 @@
         <h1>@Model.Customer.Name</h1>
         <p>@(string.IsNullOrWhiteSpace(Model.Customer.Organization) ? "مخاطب ثبت‌شده" : Model.Customer.Organization)</p>
         <a class="btn secondary" href="/CRM">بازگشت به دفتر مشتریان</a>
+        <a class="btn primary" href="/CRM/PriceRequests?customerId=@Model.Customer.Id">ثبت درخواست قیمت این مشتری</a>
         @if (!string.IsNullOrWhiteSpace(Model.Customer.Phone)) { <a class="btn secondary" href="tel:@Model.Customer.Phone">تماس مستقیم</a> }
         @if (!string.IsNullOrWhiteSpace(Model.Customer.Email)) { <a class="btn secondary" href="mailto:@Model.Customer.Email">ارسال ایمیل</a> }
     </section>
@@ -68,6 +69,48 @@
         <section class="form-panel crm-detail-notes"><h2>یادداشت پرونده</h2><p>@Model.Customer.Notes</p></section>
     }
 
+
+
+    <section class="form-panel crm-price-requests-panel">
+        <div class="crm-panel-heading">
+            <div><span class="crm-step">پیشنهادهای تجاری</span><h2>درخواست‌های قیمت و پیش‌فاکتور</h2></div>
+            <span class="ticket-status">@Model.PriceRequests.Count مورد</span>
+        </div>
+        @if (Model.PriceRequests.Count == 0)
+        {
+            <div class="empty-state"><strong>برای این مشتری هنوز درخواست قیمتی ثبت نشده است.</strong><p>از همین پرونده می‌توانید درخواست جدید بسازید.</p></div>
+        }
+        else
+        {
+            <div class="crm-voip-table-wrap">
+                <table class="crm-voip-table">
+                    <thead><tr><th>شماره پیگیری</th><th>عنوان</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ ثبت</th><th>اعتبار تا</th></tr></thead>
+                    <tbody>
+                    @foreach (var request in Model.PriceRequests)
+                    {
+                        <tr>
+                            <td dir="ltr">@request.TrackingCode</td>
+                            <td>@request.Subject</td>
+                            <td>@(request.Amount.HasValue ? request.Amount.Value.ToString("N2") + " " + request.CurrencyCode : "اعلام نشده")</td>
+                            <td>@(request.Status switch {
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Draft => "پیش‌نویس",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Submitted => "ارسال‌شده",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted => "قیمت اعلام‌شده",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted => "پذیرفته‌شده",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Rejected => "ردشده",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Expired => "منقضی",
+                                _ => "لغوشده"
+                            })</td>
+                            <td>@request.RequestedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                            <td>@(request.ValidUntilUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <a class="btn secondary" href="/CRM/PriceRequests?customerId=@Model.Customer.Id">مدیریت همه درخواست‌های قیمت</a>
+        }
+    </section>
 
         <section class="form-panel crm-voip-panel">
             <div class="crm-panel-heading">
