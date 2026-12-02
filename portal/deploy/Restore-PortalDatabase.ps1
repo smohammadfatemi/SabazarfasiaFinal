@@ -34,6 +34,8 @@ $hash = (Get-FileHash -LiteralPath $BackupFile -Algorithm SHA256).Hash
 $backupLiteral = ConvertTo-SqlLiteral ($BackupFile.Replace('\','/'))
 $targetId = ConvertTo-SqlIdentifier $TargetDatabase
 $tempList = Join-Path ([IO.Path]::GetTempPath()) ("restore-filelist-" + [guid]::NewGuid().ToString('N') + ".txt")
+# Track only state changes made by this script; never alter a database mode on an unrelated failure.
+$singleUserSet = $false
 try {
     Invoke-SqlCmdChecked -Query "RESTORE VERIFYONLY FROM DISK = $backupLiteral WITH CHECKSUM;" | Out-Null
     $existing = (Invoke-SqlCmdChecked -Query "SET NOCOUNT ON; SELECT name FROM sys.databases WHERE name = $(ConvertTo-SqlLiteral $TargetDatabase);") -join ''
@@ -80,23 +82,26 @@ try {
     $moveClause = $moves -join ', '
     $options = if ($Force) { 'REPLACE, ' } else { '' }
     # SINGLE_USER is needed only when replacing an existing database.
-    # Applying ALTER DATABASE to a brand-new target would fail before RESTORE.
-    $exclusive = if ($Force -and $existing.Trim()) {
-        "ALTER DATABASE $targetId SET SINGLE_USER WITH ROLLBACK IMMEDIATE; "
-    } else {
-        ''
-    }
-    $restoreSql = "$exclusive RESTORE DATABASE $targetId FROM DISK = $backupLiteral WITH $options$moveClause, CHECKSUM, STATS = 10;"
+    # Apply it as a separate command so recovery knows whether this script changed the mode.
+    $restoreSql = "RESTORE DATABASE $targetId FROM DISK = $backupLiteral WITH $options$moveClause, CHECKSUM, STATS = 10;"
     if ($PSCmdlet.ShouldProcess("$ServerInstance / $TargetDatabase", "Restore verified backup (SHA256 $hash)")) {
+        if ($Force -and $existing.Trim()) {
+            Invoke-SqlCmdChecked -Query "ALTER DATABASE $targetId SET SINGLE_USER WITH ROLLBACK IMMEDIATE;" | Out-Null
+            $singleUserSet = $true
+        }
         Invoke-SqlCmdChecked -Query $restoreSql | ForEach-Object { if ($_){ Write-Host $_ } }
-        if ($Force) { Invoke-SqlCmdChecked -Query "ALTER DATABASE $targetId SET MULTI_USER;" | Out-Null }
+        if ($singleUserSet) {
+            Invoke-SqlCmdChecked -Query "ALTER DATABASE $targetId SET MULTI_USER;" | Out-Null
+            $singleUserSet = $false
+        }
         Write-Host "Restore command completed. Backup SHA256: $hash"
         Write-Warning "Perform application-level integrity and sign-in checks before directing users to this database."
     }
 } catch {
-    if ($Force) {
+    if ($singleUserSet) {
         try {
             Invoke-SqlCmdChecked -Query "IF DB_ID($(ConvertTo-SqlLiteral $TargetDatabase)) IS NOT NULL ALTER DATABASE $targetId SET MULTI_USER;" | Out-Null
+            $singleUserSet = $false
         } catch {
             Write-Warning "Could not automatically return the target database to MULTI_USER. A DBA must inspect it before use."
         }
