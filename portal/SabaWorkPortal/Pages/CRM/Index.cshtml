@@ -39,6 +39,27 @@
         <button class="btn primary" type="submit">ثبت مشتری <span aria-hidden="true">←</span></button>
     </form>
 </section>
+<section class="form-panel crm-excel-tools">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">ورود و خروج گروهی</span><h2>مدیریت Excel مشتریان</h2></div>
+        <span class="ticket-status">الگوی استاندارد CRM</span>
+    </div>
+    <p class="form-hint">ابتدا فایل نمونه را دریافت کنید، اطلاعات را در ستون‌های مشخص‌شده وارد و فایل را بارگذاری کنید. ردیف‌های تکراری یا نامعتبر ثبت نمی‌شوند و نتیجه ورود نمایش داده خواهد شد.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" asp-page-handler="CustomerTemplate">دانلود فایل نمونه Excel</a>
+        <a class="btn secondary" asp-page-handler="Export"
+           asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter"
+           asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly"
+           asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly"
+           asp-route-staleOnly="@Model.StaleOnly" asp-route-needsActionOnly="@Model.NeedsActionOnly">خروجی Excel فهرست فیلترشده</a>
+    </div>
+    <form method="post" asp-page-handler="ImportCustomers" enctype="multipart/form-data" class="crm-register-grid">
+        <label>انتخاب فایل تکمیل‌شده Excel
+            <input asp-for="CustomerExcelFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+        </label>
+        <button class="btn primary" type="submit">ورود گروهی مشتریان</button>
+    </form>
+</section>
 <section class="form-panel crm-list">
     <div class="section-heading crm-list-heading"><div><span class="crm-step">دفتر مشتریان</span><h2>فهرست مشتری‌ها</h2></div><span class="ticket-status">@Model.Customers.Count از @Model.TotalCustomers نمایش داده می‌شود</span></div>
     <form method="get" class="crm-search crm-filter-form">
