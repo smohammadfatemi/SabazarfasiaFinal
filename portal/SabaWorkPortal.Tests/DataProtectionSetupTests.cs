@@ -82,6 +82,45 @@ public sealed class DataProtectionSetupTests
     }
 
     [Fact]
+    public void PersistedKeys_CanUnprotectPayloadAfterProviderRecreation()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var keysPath = Path.Combine(root, "private", "data-protection");
+        const string applicationName = "SabaWorkPortal.PersistenceTest";
+        const string purpose = "SabaWorkPortal.Tests.Persistence";
+        const string original = "persistent-key-ring-roundtrip";
+        string protectedPayload;
+
+        try
+        {
+            var firstServices = new ServiceCollection();
+            DataProtectionSetup.Configure(
+                firstServices,
+                Configuration(keysPath, applicationName),
+                new TestHostEnvironment(root, Environments.Production));
+            using (var firstProvider = firstServices.BuildServiceProvider())
+            {
+                var dataProtection = firstProvider.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>();
+                protectedPayload = dataProtection.CreateProtector(purpose).Protect(original);
+            }
+
+            var secondServices = new ServiceCollection();
+            DataProtectionSetup.Configure(
+                secondServices,
+                Configuration(keysPath, applicationName),
+                new TestHostEnvironment(root, Environments.Production));
+            using var secondProvider = secondServices.BuildServiceProvider();
+            var restartedDataProtection = secondProvider.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>();
+
+            Assert.Equal(original, restartedDataProtection.CreateProtector(purpose).Unprotect(protectedPayload));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Development_AllowsFrameworkDefaultWhenNoKeyDirectoryIsConfigured()
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
