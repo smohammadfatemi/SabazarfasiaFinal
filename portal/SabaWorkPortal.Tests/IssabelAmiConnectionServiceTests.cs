@@ -88,4 +88,25 @@ public sealed class IssabelAmiConnectionServiceTests
         Assert.Null(line);
     }
 
+    [Fact]
+    public async Task ResponseBlockReader_RejectsEndOfStreamBeforeTerminator()
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\\r\\nActionID: abc123\\r\\n"));
+        using var reader = new StreamReader(stream);
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            IssabelAmiConnectionService.ReadResponseBlockAsync(reader, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ResponseBlockReader_AcceptsOnlyTerminatedResponseBlock()
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\\r\\nActionID: abc123\\r\\n\\r\\n"));
+        using var reader = new StreamReader(stream);
+
+        var lines = await IssabelAmiConnectionService.ReadResponseBlockAsync(reader, CancellationToken.None);
+
+        Assert.Equal(new[] { "Response: Success", "ActionID: abc123" }, lines);
+    }
+
 }
