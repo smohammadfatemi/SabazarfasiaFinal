@@ -156,7 +156,7 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         {
             value ??= "";
             // Prevent spreadsheet formula execution for user-controlled text fields.
-            if (value.Length > 0 && (value[0] is '=' or '+' or '-' or '@' or '\\t' or '\\r'))
+            if (value.Length > 0 && (value[0] is '=' or '+' or '-' or '@'))
                 value = "'" + value;
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
