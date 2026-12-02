@@ -311,15 +311,17 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
         var startedUtc = DateTime.SpecifyKind(ManualStartedAtUtc, DateTimeKind.Utc);
         var now = DateTime.UtcNow;
         var externalId = "manual-" + Guid.NewGuid().ToString("N");
+        var callerNormalized = IssabelCdrCsvParser.NormalizePhone(ManualCallerNumber);
+        var calledNormalized = IssabelCdrCsvParser.NormalizePhone(ManualCalledNumber);
         var call = new VoipCall
         {
             Provider = "manual",
             ExternalCallId = externalId,
             CustomerId = ManualCustomerId,
             CallerNumber = ManualCallerNumber,
-            CallerNumberNormalized = IssabelCdrCsvParser.NormalizePhone(ManualCallerNumber) is var callerNormalized && callerNormalized.Length <= 32 ? callerNormalized : "",
+            CallerNumberNormalized = callerNormalized.Length <= 32 ? callerNormalized : "",
             CalledNumber = ManualCalledNumber,
-            CalledNumberNormalized = IssabelCdrCsvParser.NormalizePhone(ManualCalledNumber) is var calledNormalized && calledNormalized.Length <= 32 ? calledNormalized : "",
+            CalledNumberNormalized = calledNormalized.Length <= 32 ? calledNormalized : "",
             Extension = string.IsNullOrWhiteSpace(ManualExtension) ? null : ManualExtension,
             Direction = ManualDirection,
             Disposition = ManualDisposition,
