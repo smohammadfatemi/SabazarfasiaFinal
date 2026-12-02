@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using System.Text;
 using SabaWorkPortal.Services;
 using Xunit;
 
@@ -101,7 +102,7 @@ public sealed class DataProtectionSetupTests
             using (var firstProvider = firstServices.BuildServiceProvider())
             {
                 var dataProtection = firstProvider.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>();
-                protectedPayload = dataProtection.CreateProtector(purpose).Protect(original);
+                protectedPayload = Convert.ToBase64String(dataProtection.CreateProtector(purpose).Protect(Encoding.UTF8.GetBytes(original)));
             }
 
             var secondServices = new ServiceCollection();
@@ -112,7 +113,8 @@ public sealed class DataProtectionSetupTests
             using var secondProvider = secondServices.BuildServiceProvider();
             var restartedDataProtection = secondProvider.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>();
 
-            Assert.Equal(original, restartedDataProtection.CreateProtector(purpose).Unprotect(protectedPayload));
+            var unprotected = restartedDataProtection.CreateProtector(purpose).Unprotect(Convert.FromBase64String(protectedPayload));
+            Assert.Equal(original, Encoding.UTF8.GetString(unprotected));
         }
         finally
         {
