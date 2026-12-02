@@ -4,6 +4,7 @@
     <p class="eyebrow">اتصال Issabel به CRM</p>
     <h1>ورود گزارش تماس‌ها</h1>
     <p>ابتدا فایل CDR بررسی می‌شود؛ ذخیره‌سازی فقط پس از تأیید صریح شما انجام خواهد شد.</p>
+    @if (User.IsInRole("SuperAdmin")) { <a class="btn secondary" href="/CRM/IssabelConnection">آزمون اتصال امن به Issabel</a> }
 </section>
 @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error">@Model.Error</div> }
 @if (!string.IsNullOrWhiteSpace(Model.Success)) { <div class="form-message success">@Model.Success</div> }
