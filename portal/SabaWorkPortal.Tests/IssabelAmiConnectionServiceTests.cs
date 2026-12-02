@@ -59,7 +59,7 @@ public sealed class IssabelAmiConnectionServiceTests
     [Fact]
     public async Task BoundedLineReader_ReadsLineWithinLimit()
     {
-        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\\r\\n"));
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\r\n"));
         using var reader = new StreamReader(stream);
 
         var line = await IssabelAmiConnectionService.ReadBoundedLineAsync(reader, 32, CancellationToken.None);
