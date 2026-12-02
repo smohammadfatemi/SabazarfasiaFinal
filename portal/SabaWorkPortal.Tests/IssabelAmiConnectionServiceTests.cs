@@ -91,7 +91,7 @@ public sealed class IssabelAmiConnectionServiceTests
     [Fact]
     public async Task ResponseBlockReader_RejectsEndOfStreamBeforeTerminator()
     {
-        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\\r\\nActionID: abc123\\r\\n"));
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\r\nActionID: abc123\r\n"));
         using var reader = new StreamReader(stream);
 
         await Assert.ThrowsAsync<IOException>(() =>
@@ -101,7 +101,7 @@ public sealed class IssabelAmiConnectionServiceTests
     [Fact]
     public async Task ResponseBlockReader_AcceptsOnlyTerminatedResponseBlock()
     {
-        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\\r\\nActionID: abc123\\r\\n\\r\\n"));
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\r\nActionID: abc123\r\n\r\n"));
         using var reader = new StreamReader(stream);
 
         var lines = await IssabelAmiConnectionService.ReadResponseBlockAsync(reader, CancellationToken.None);
