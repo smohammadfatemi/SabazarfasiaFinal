@@ -64,7 +64,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
             .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<UserCompanyMembership>().Property(x => x.VoipExtension).HasMaxLength(32);
         builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.UserId, x.CompanyId }).IsUnique();
+        builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.CompanyId, x.VoipExtension })
+            .IsUnique().HasFilter("[VoipExtension] IS NOT NULL AND [VoipExtension] <> '';
         builder.Entity<CompanyModuleSetting>().HasIndex(x => new { x.CompanyId, x.ModuleKey }).IsUnique();
         // Composite alternate key makes task-to-project links tenant-bound at the database level.
         builder.Entity<WorkProject>().HasAlternateKey(x => new { x.CompanyId, x.Id });
