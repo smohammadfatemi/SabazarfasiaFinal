@@ -25,6 +25,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmCustomer> CrmCustomers => Set<CrmCustomer>();
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
     public DbSet<VoipCall> VoipCalls => Set<VoipCall>();
+    public DbSet<CrmPriceRequest> CrmPriceRequests => Set<CrmPriceRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -35,6 +36,19 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.Name });
         builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.NextFollowUpAt });
         builder.Entity<CrmActivity>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.OccurredAt });
+        builder.Entity<CrmPriceRequest>().Property(x => x.TrackingCode).HasMaxLength(40).IsRequired();
+        builder.Entity<CrmPriceRequest>().Property(x => x.Subject).HasMaxLength(160).IsRequired();
+        builder.Entity<CrmPriceRequest>().Property(x => x.CurrencyCode).HasMaxLength(3);
+        builder.Entity<CrmPriceRequest>().Property(x => x.Amount).HasPrecision(18, 2);
+        builder.Entity<CrmPriceRequest>().Property(x => x.InternalNotes).HasMaxLength(2000);
+        builder.Entity<CrmPriceRequest>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.TrackingCode }).IsUnique();
+        builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.RequestedAtUtc });
+        builder.Entity<CrmPriceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmPriceRequest>().HasOne(x => x.Customer).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<VoipCall>().Property(x => x.Provider).HasMaxLength(40).IsRequired();
         builder.Entity<VoipCall>().Property(x => x.ExternalCallId).HasMaxLength(128).IsRequired();
         builder.Entity<VoipCall>().Property(x => x.CallerNumberNormalized).HasMaxLength(32);
@@ -108,7 +122,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
