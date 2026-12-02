@@ -11,7 +11,7 @@ namespace SabaWorkPortal.Pages.CRM;
 [Authorize(Roles = "SuperAdmin,CompanyAdmin")]
 public sealed class CallsModel(PortalDbContext db) : PageModel
 {
-    public sealed record ExtensionRow(string Extension, int Total, int Answered, int Missed, int AnswerRate);
+    public sealed record ExtensionRow(string Extension, string? OperatorName, bool IsMapped, int Total, int Answered, int Missed, int AnswerRate);
     public sealed record RecentCallRow(long Id, DateTime StartedAtUtc, string Caller, string Called, string? Extension,
         string Direction, string Disposition, int DurationSeconds, int? CustomerId, string? CustomerName);
     public IReadOnlyList<CrmCustomer> CustomerOptions { get; private set; } = [];
@@ -87,9 +87,34 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
             .Take(12)
             .ToListAsync(cancellationToken);
 
-        Extensions = extensionGroups.Select(x => new ExtensionRow(
-            x.Extension, x.Total, x.Answered, x.Missed,
-            x.Total == 0 ? 0 : (int)Math.Round(x.Answered * 100d / x.Total))).ToArray();
+        // Resolve extensions only against active memberships in the selected company.
+        // Unmapped extensions remain explicitly unattributed; no customer-owner inference is used.
+        var extensionOwners = await (
+            from membership in db.CompanyMemberships.AsNoTracking()
+            join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+            where membership.CompanyId == db.CurrentCompanyId.Value
+                && membership.IsActive
+                && membership.VoipExtension != null
+            select new
+            {
+                Extension = membership.VoipExtension!,
+                OperatorName = string.IsNullOrWhiteSpace(user.DisplayName)
+                    ? (user.UserName ?? "کاربر")
+                    : user.DisplayName
+            }).ToDictionaryAsync(x => x.Extension, x => x.OperatorName, cancellationToken);
+
+        Extensions = extensionGroups.Select(x =>
+        {
+            var isMapped = extensionOwners.TryGetValue(x.Extension, out var operatorName);
+            return new ExtensionRow(
+                x.Extension,
+                isMapped ? operatorName : null,
+                isMapped,
+                x.Total,
+                x.Answered,
+                x.Missed,
+                x.Total == 0 ? 0 : (int)Math.Round(x.Answered * 100d / x.Total));
+        }).ToArray();
 
         CustomerOptions = await db.CrmCustomers.AsNoTracking().OrderBy(x => x.Name).ToListAsync(cancellationToken);
 
