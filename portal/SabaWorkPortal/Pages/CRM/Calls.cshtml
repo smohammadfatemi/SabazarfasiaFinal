@@ -20,6 +20,7 @@
             <option value="90" selected="@(Model.Days == 90)">۹۰ روز اخیر</option>
         </select>
         <label class="crm-due-filter"><input type="checkbox" name="UnlinkedOnly" value="true" checked="@Model.UnlinkedOnly"/> فقط تماس‌های بدون مشتری</label>
+        <label class="crm-due-filter"><input type="checkbox" name="MissedOnly" value="true" checked="@Model.MissedOnly"/> فقط تماس‌های بی‌پاسخ / ناموفق</label>
         <label for="DirectionFilter">جهت تماس</label>
         <select id="DirectionFilter" name="DirectionFilter">
             <option value="all" selected="@(Model.DirectionFilter == "all")">همه تماس‌ها</option>
