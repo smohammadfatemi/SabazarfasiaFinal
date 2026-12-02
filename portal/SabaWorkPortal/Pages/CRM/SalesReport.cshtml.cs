@@ -1,3 +1,4 @@
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -310,6 +311,79 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         var bytes = System.Text.Encoding.UTF8.GetPreamble()
             .Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray();
         return File(bytes, "text/csv; charset=utf-8", $"crm-sales-report-{Days}-days-{DateTime.UtcNow:yyyyMMdd}.csv");
+    }
+
+
+
+    public async Task<IActionResult> OnGetExcelAsync(int days = 30)
+    {
+        var pageResult = await OnGetAsync(days);
+        if (pageResult is not PageResult) return pageResult;
+
+        using var workbook = new XLWorkbook();
+        var staffSheet = workbook.Worksheets.Add("عملکرد کارشناسان");
+        var headers = new[]
+        {
+            "کارشناس", "مشتری جدید", "کل مشتریان", "تماس CDR مرتبط", "تماس پاسخ‌داده",
+            "تماس بی‌پاسخ", "پیگیری تماس بی‌پاسخ", "تبدیل ثبت‌شده", "درخواست قیمت",
+            "پیش‌نویس", "ارسال‌شده", "قیمت اعلام‌شده", "پذیرفته‌شده", "ردشده",
+            "منقضی", "لغوشده", "کل فعالیت‌ها", "تماس CRM", "جلسه",
+            "موعد پیگیری ثبت‌شده", "پیگیری معوق", "بدون فعالیت ۳۰ روز"
+        };
+        for (var i = 0; i < headers.Length; i++) staffSheet.Cell(1, i + 1).Value = headers[i];
+        for (var i = 0; i < Staff.Count; i++)
+        {
+            var x = Staff[i]; var r = i + 2;
+            var values = new object[]
+            {
+                x.Name, x.NewCustomers, x.Customers, x.ImportedCalls, x.AnsweredVoipCalls,
+                x.MissedVoipCalls, x.MissedCallFollowUps, x.ConvertedLeads, x.PriceRequests,
+                x.DraftPriceRequests, x.SubmittedPriceRequests, x.QuotedPriceRequests,
+                x.AcceptedPriceRequests, x.RejectedPriceRequests, x.ExpiredPriceRequests,
+                x.CancelledPriceRequests, x.Activities, x.Calls, x.Meetings,
+                x.FollowUpsSet, x.OverdueCustomers, x.NoRecentActivity
+            };
+            for (var col = 0; col < values.Length; col++) staffSheet.Cell(r, col + 1).Value = XLCellValue.FromObject(values[col]);
+        }
+        staffSheet.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+        staffSheet.Range(1, 1, 1, headers.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        staffSheet.SheetView.FreezeRows(1); staffSheet.Columns().AdjustToContents(1, 60);
+
+        var summary = workbook.Worksheets.Add("خلاصه");
+        var summaryRows = new (string Label, object Value)[]
+        {
+            ("بازه گزارش (روز)", Days), ("کل مشتریان", TotalCustomers), ("کل فعالیت‌ها", TotalActivities),
+            ("پیگیری‌های معوق", OverdueCustomers), ("کارشناسان فعال", ActiveStaff),
+            ("مشتریان بدون فعالیت ۳۰ روز", CustomersWithoutRecentActivity),
+            ("مشتریان جدید در بازه", NewCustomersInPeriod), ("تماس‌های CDR مرتبط", LinkedImportedCallsInPeriod),
+            ("تماس‌های پاسخ‌داده‌شده", LinkedAnsweredVoipCalls), ("تماس‌های بی‌پاسخ", LinkedMissedVoipCalls),
+            ("تبدیل‌های ثبت‌شده", ConvertedLeadsInPeriod), ("درخواست‌های قیمت", PriceRequestsInPeriod)
+        };
+        summary.Cell(1, 1).Value = "شاخص"; summary.Cell(1, 2).Value = "مقدار";
+        for (var i = 0; i < summaryRows.Length; i++)
+        {
+            summary.Cell(i + 2, 1).Value = summaryRows[i].Label;
+            summary.Cell(i + 2, 2).Value = XLCellValue.FromObject(summaryRows[i].Value);
+        }
+        summary.Range(1, 1, 1, 2).Style.Font.Bold = true;
+        summary.Range(1, 1, 1, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        var currencySheet = workbook.Worksheets.Add("مبالغ به تفکیک ارز");
+        currencySheet.Cell(1, 1).Value = "ارز"; currencySheet.Cell(1, 2).Value = "مجموع اعلام‌شده"; currencySheet.Cell(1, 3).Value = "مجموع پذیرفته‌شده";
+        for (var i = 0; i < PriceValueByCurrency.Count; i++)
+        {
+            currencySheet.Cell(i + 2, 1).Value = PriceValueByCurrency[i].CurrencyCode;
+            currencySheet.Cell(i + 2, 2).Value = PriceValueByCurrency[i].QuotedAmount;
+            currencySheet.Cell(i + 2, 3).Value = PriceValueByCurrency[i].AcceptedAmount;
+        }
+        foreach (var sheet in workbook.Worksheets)
+        {
+            sheet.Columns().AdjustToContents(1, 60);
+            sheet.SheetView.FreezeRows(1);
+            sheet.RangeUsed()?.SetAutoFilter();
+        }
+        using var output = new MemoryStream(); workbook.SaveAs(output);
+        return File(output.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SabaWorkPortal-SalesReport-{Days}Days-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
     }
 
 }
