@@ -479,4 +479,58 @@ public sealed class TenantBoundaryTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
     }
 
+
+    [Fact]
+    public async Task CrmPriceRequests_AreTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var customer = new CrmCustomer { Name = $"Customer {companyId}", OwnerUserId = $"owner-{companyId}" };
+            db.CrmCustomers.Add(customer);
+            await db.SaveChangesAsync();
+            db.CrmPriceRequests.Add(new CrmPriceRequest
+            {
+                CompanyId = 999, CustomerId = customer.Id, TrackingCode = $"PR-{companyId}",
+                OwnerUserId = $"owner-{companyId}", CreatedByUserId = $"owner-{companyId}",
+                Subject = "Test quotation", Status = CrmPriceRequestStatus.Submitted
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var visible = await selected.CrmPriceRequests.AsNoTracking().ToListAsync();
+        Assert.Single(visible);
+        Assert.Equal(1, visible[0].CompanyId);
+        Assert.Equal("PR-1", visible[0].TrackingCode);
+    }
+
+    [Fact]
+    public void CrmPriceRequest_UpdateFromAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 3);
+        var foreignRequest = new CrmPriceRequest
+        {
+            Id = 41, CompanyId = 4, CustomerId = 1, TrackingCode = "PR-FOREIGN",
+            OwnerUserId = "foreign-owner", CreatedByUserId = "foreign-owner", Subject = "Foreign"
+        };
+        db.Attach(foreignRequest);
+        db.Entry(foreignRequest).Property(x => x.Subject).CurrentValue = "Tampered";
+        db.Entry(foreignRequest).Property(x => x.Subject).IsModified = true;
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public async Task CrmPriceRequest_WritesWithoutCompanyScopeAreBlocked()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.CrmPriceRequests.Add(new CrmPriceRequest
+        {
+            TrackingCode = "PR-NO-COMPANY", CustomerId = 1,
+            OwnerUserId = "user", CreatedByUserId = "user", Subject = "Must fail"
+        });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
 }
