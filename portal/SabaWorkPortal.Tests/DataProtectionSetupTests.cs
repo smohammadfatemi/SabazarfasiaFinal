@@ -123,6 +123,38 @@ public sealed class DataProtectionSetupTests
     }
 
     [Fact]
+    public void Windows_EncryptsPersistedKeyRingWithMachineDpapi()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var keysPath = Path.Combine(root, "private", "data-protection");
+        try
+        {
+            var services = new ServiceCollection();
+            DataProtectionSetup.Configure(
+                services,
+                Configuration(keysPath, "SabaWorkPortal.DpapiTest"),
+                new TestHostEnvironment(root, Environments.Production));
+
+            using var provider = services.BuildServiceProvider();
+            var dataProtection = provider.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>();
+            _ = dataProtection.CreateProtector("SabaWorkPortal.Tests.Dpapi").Protect("dpapi-at-rest-check");
+
+            var keyFile = Assert.Single(Directory.GetFiles(keysPath, "*.xml"));
+            var keyXml = File.ReadAllText(keyFile);
+            Assert.Contains("encryptedSecret", keyXml);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Development_AllowsFrameworkDefaultWhenNoKeyDirectoryIsConfigured()
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

@@ -190,9 +190,14 @@ if ($PSCmdlet.ShouldProcess($PhysicalPath, 'Grant Application Pool read/execute 
     & icacls.exe $PhysicalPath /grant $readGrant /T /C | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'icacls failed while granting application read permissions.' }
 }
-if ($PSCmdlet.ShouldProcess($DataProtectionKeysPath, 'Grant Application Pool modify access to Data Protection keys')) {
-    & icacls.exe $DataProtectionKeysPath /grant $modifyGrant /T /C | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'icacls failed while granting Data Protection key permissions.' }
+if ($PSCmdlet.ShouldProcess($DataProtectionKeysPath, 'Restrict Data Protection key directory ACLs to SYSTEM, Administrators, and this Application Pool')) {
+    & icacls.exe $DataProtectionKeysPath /inheritance:r /C | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'icacls failed while removing inherited Data Protection directory permissions.' }
+
+    $systemGrant = 'NT AUTHORITY\SYSTEM:(OI)(CI)F'
+    $administratorsGrant = 'BUILTIN\Administrators:(OI)(CI)F'
+    & icacls.exe $DataProtectionKeysPath /grant:r $systemGrant $administratorsGrant $modifyGrant /T /C | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'icacls failed while applying restricted Data Protection key permissions.' }
 }
 
 $existingSite = Test-Path -LiteralPath "IIS:\Sites\$SiteName"

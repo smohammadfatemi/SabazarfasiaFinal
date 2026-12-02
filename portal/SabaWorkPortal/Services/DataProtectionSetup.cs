@@ -42,8 +42,15 @@ public static class DataProtectionSetup
         }
 
         Directory.CreateDirectory(fullKeysPath);
-        services.AddDataProtection()
+        var dataProtection = services.AddDataProtection()
             .SetApplicationName(configuration["DataProtection:ApplicationName"] ?? "SabaWorkPortal")
             .PersistKeysToFileSystem(new DirectoryInfo(fullKeysPath));
+
+        // Explicit file-system persistence disables automatic at-rest protection.
+        // On Windows/IIS, protect the key ring with machine-scoped DPAPI as well as NTFS ACLs.
+        if (OperatingSystem.IsWindows())
+        {
+            dataProtection.ProtectKeysWithDpapi(protectToLocalMachine: true);
+        }
     }
 }
