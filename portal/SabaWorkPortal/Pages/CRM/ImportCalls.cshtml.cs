@@ -50,11 +50,12 @@ public sealed class ImportCallsModel(
         await using var stream = new MemoryStream();
         await CsvFile.CopyToAsync(stream, cancellationToken);
         var uploadedBytes = stream.ToArray();
-        var bytes = Path.GetExtension(CsvFile.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase)
-            ? ConvertCdrExcelToCsv(uploadedBytes)
-            : uploadedBytes;
+        byte[] bytes;
         try
         {
+            bytes = Path.GetExtension(CsvFile.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase)
+                ? ConvertCdrExcelToCsv(uploadedBytes)
+                : uploadedBytes;
             Preview = parser.Parse(bytes);
             if (Preview.Rows.Count == 0)
             {
