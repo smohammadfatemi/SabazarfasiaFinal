@@ -11,7 +11,35 @@
     <div class="form-panel"><p>@Model.Message</p></div>
 }
 <div class="form-panel">
-    <h2>افزودن عضو جدید</h2>
+    <h2>ایجاد حساب کاربری و عضویت</h2>
+    <form method="post" asp-page-handler="CreateAccount" class="crm-register-grid">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label>نام و نام خانوادگی
+            <input asp-for="NewUserDisplayName" maxlength="80" required />
+        </label>
+        <label>ایمیل ورود
+            <input asp-for="NewUserEmail" type="email" maxlength="254" autocomplete="email" required dir="ltr" />
+        </label>
+        <label>گذرواژه اولیه
+            <input asp-for="NewUserPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" required />
+        </label>
+        <label>نقش در شرکت
+            <select asp-for="NewUserRole">
+                <option value="Employee">کارمند</option>
+                <option value="Technician">کارشناس فناوری اطلاعات</option>
+                @if (Model.CanAssignCompanyAdmin)
+                {
+                    <option value="CompanyAdmin">مدیر شرکت</option>
+                }
+            </select>
+        </label>
+        <button class="btn primary" type="submit">ایجاد حساب و افزودن به شرکت</button>
+    </form>
+    <p class="hint">حساب در همین سامانه ساخته می‌شود؛ گذرواژه پیش‌فرض وجود ندارد. گذرواژه اولیه را فقط از مسیر امن به کاربر تحویل دهید. واگذاری نقش مدیرکل سامانه از این صفحه ممکن نیست.</p>
+</div>
+
+<div class="form-panel">
+    <h2>افزودن حساب کاربری موجود به شرکت</h2>
     <form method="post">
         <div asp-validation-summary="All" class="validation"></div>
         <label for="email">ایمیل حساب کاربری</label>
@@ -27,7 +55,7 @@
         </select>
         <button class="btn primary" type="submit">ثبت عضویت</button>
     </form>
-    <p class="hint">ابتدا باید حساب کاربری فرد در پورتال ایجاد شده باشد. نقش مدیرکل سامانه از این صفحه قابل واگذاری نیست.</p>
+    <p class="hint">اگر حساب کاربر قبلاً در پورتال ایجاد شده است، می‌توانید با ایمیل او را به شرکت فعال اضافه کنید.</p>
 </div>
 
 <div class="form-panel">
