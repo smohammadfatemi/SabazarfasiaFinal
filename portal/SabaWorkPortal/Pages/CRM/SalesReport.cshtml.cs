@@ -69,9 +69,14 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             .Select(g => new
             {
                 UserId = g.Key,
-                Converted = g.Count(x => x.Summary.StartsWith("تبدیل به مشتری فعال")),
-                PriceRequests = g.Count(x => x.Summary.StartsWith("درخواست قیمت"))
+                Converted = g.Count(x => x.Summary.StartsWith("تبدیل به مشتری فعال"))
             }).ToListAsync();
+
+        var priceRequestStats = await db.CrmPriceRequests.AsNoTracking()
+            .Where(x => x.RequestedAtUtc >= SinceUtc && x.RequestedAtUtc <= now)
+            .GroupBy(x => x.OwnerUserId)
+            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToListAsync();
 
         var recentActivityCustomerIds = await db.CrmActivities.AsNoTracking()
             .Where(x => x.OccurredAt >= now.AddDays(-30) && x.OccurredAt <= now)
@@ -98,7 +103,7 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         LinkedAnsweredVoipCalls = importedCallStats.Sum(x => x.Answered);
         LinkedMissedVoipCalls = importedCallStats.Sum(x => x.Missed);
         ConvertedLeadsInPeriod = quickOutcomeStats.Sum(x => x.Converted);
-        PriceRequestsInPeriod = quickOutcomeStats.Sum(x => x.PriceRequests);
+        PriceRequestsInPeriod = priceRequestStats.Sum(x => x.Count);
 
         var ids = activityStats.Select(x => x.UserId)
             .Concat(customerStats.Select(x => x.UserId))
@@ -106,6 +111,7 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             .Concat(newCustomerStats.Select(x => x.UserId))
             .Concat(importedCallStats.Select(x => x.UserId))
             .Concat(quickOutcomeStats.Select(x => x.UserId))
+            .Concat(priceRequestStats.Select(x => x.UserId))
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Distinct().ToArray();
 
@@ -122,7 +128,7 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         var answeredCallsByUser = importedCallStats.ToDictionary(x => x.UserId, x => x.Answered);
         var missedCallsByUser = importedCallStats.ToDictionary(x => x.UserId, x => x.Missed);
         var convertedByUser = quickOutcomeStats.ToDictionary(x => x.UserId, x => x.Converted);
-        var priceRequestsByUser = quickOutcomeStats.ToDictionary(x => x.UserId, x => x.PriceRequests);
+        var priceRequestsByUser = priceRequestStats.ToDictionary(x => x.UserId, x => x.Count);
 
         Staff = ids.Select(id =>
         {
