@@ -29,6 +29,9 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
     [BindProperty] public CrmPriceRequestStatus InitialStatus { get; set; } = CrmPriceRequestStatus.Submitted;
     [BindProperty] public int RequestId { get; set; }
     [BindProperty] public CrmPriceRequestStatus NewStatus { get; set; }
+    [BindProperty] public decimal? QuoteAmount { get; set; }
+    [BindProperty] public string QuoteCurrencyCode { get; set; } = "";
+    [BindProperty] public DateTime? QuoteValidUntil { get; set; }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
@@ -92,6 +95,44 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
         });
         await db.SaveChangesAsync();
         return RedirectToPage(new { notice = "created" });
+    }
+
+
+    public async Task<IActionResult> OnPostIssueQuoteAsync()
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is null) return Forbid();
+        QuoteCurrencyCode = (QuoteCurrencyCode ?? "").Trim().ToUpperInvariant();
+        if (!QuoteAmount.HasValue || QuoteAmount.Value < 0 || QuoteAmount.Value > 9999999999999999.99m ||
+            !System.Text.RegularExpressions.Regex.IsMatch(QuoteCurrencyCode, "^[A-Z]{3}$") ||
+            !QuoteValidUntil.HasValue || QuoteValidUntil.Value <= DateTime.Now)
+            return RedirectToPage(new { error = "invalid" });
+
+        var request = await db.CrmPriceRequests.FirstOrDefaultAsync(x => x.Id == RequestId);
+        if (request is null) return NotFound();
+        if (request.Status is not (CrmPriceRequestStatus.Draft or CrmPriceRequestStatus.Submitted))
+            return RedirectToPage(new { error = "transition" });
+
+        var now = DateTime.UtcNow;
+        request.Amount = QuoteAmount.Value;
+        request.CurrencyCode = QuoteCurrencyCode;
+        request.ValidUntilUtc = QuoteValidUntil.Value.ToUniversalTime();
+        request.QuotedAtUtc = now;
+        request.Status = CrmPriceRequestStatus.Quoted;
+        request.UpdatedAtUtc = now;
+        db.CrmActivities.Add(new CrmActivity
+        {
+            CustomerId = request.CustomerId, UserId = UserId, ActivityType = "درخواست قیمت",
+            Summary = $"قیمت برای درخواست {request.TrackingCode} اعلام شد.", OccurredAt = now
+        });
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = UserId, ActionKey = "crm.price-request.quoted",
+            Description = "مبلغ و اعتبار پیشنهاد قیمت ثبت شد.",
+            EntityType = "CrmPriceRequest", EntityId = request.TrackingCode, OccurredAt = now
+        });
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { notice = "updated" });
     }
 
     public async Task<IActionResult> OnPostUpdateStatusAsync()
