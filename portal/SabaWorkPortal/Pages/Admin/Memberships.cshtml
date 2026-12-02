@@ -40,7 +40,7 @@
     {
         <div class="table-wrap">
             <table>
-                <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>داخلی Issabel</th><th>عملیات</th></tr></thead>
                 <tbody>
                 @foreach (var member in Model.Members)
                 {
@@ -49,9 +49,15 @@
                         <td>@member.Email</td>
                         <td>@member.RoleTitle</td>
                         <td>@(member.IsActive ? "فعال" : "غیرفعال")</td>
+                        <td dir="ltr">@(member.VoipExtension ?? "—")</td>
                         <td>
                             @if (member.IsActive)
                             {
+                                <form method="post" asp-page-handler="SetVoipExtension" class="inline-form">
+                                    <input type="hidden" name="memberUserId" value="@member.UserId" />
+                                    <input name="voipExtension" value="@member.VoipExtension" inputmode="numeric" pattern="[0-9]{2,12}" maxlength="12" placeholder="مثلاً 200" aria-label="داخلی Issabel" />
+                                    <button class="btn secondary" type="submit">ذخیره داخلی</button>
+                                </form>
                                 <form method="post" asp-page-handler="Deactivate">
                                     <input type="hidden" name="memberUserId" value="@member.UserId" />
                                     <button class="btn" type="submit">غیرفعال‌سازی عضویت</button>
