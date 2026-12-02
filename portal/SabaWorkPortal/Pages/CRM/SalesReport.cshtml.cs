@@ -146,4 +146,51 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         ActiveStaff = Staff.Count;
         return Page();
     }
+
+    public async Task<IActionResult> OnGetExportAsync(int days = 30)
+    {
+        var pageResult = await OnGetAsync(days);
+        if (pageResult is not PageResult) return pageResult;
+
+        static string CsvCell(string? value)
+        {
+            value ??= "";
+            // Prevent spreadsheet formula execution for user-controlled text fields.
+            if (value.Length > 0 && (value[0] is '=' or '+' or '-' or '@' or '\\t' or '\\r'))
+                value = "'" + value;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
+        var rows = new List<string>
+        {
+            string.Join(",", new[] { "کارشناس", "مشتری جدید", "کل مشتریان", "تماس CDR مرتبط", "تماس پاسخ‌داده", "تماس بی‌پاسخ", "تبدیل", "درخواست قیمت", "کل فعالیت‌ها", "تماس CRM", "جلسه", "پیگیری ثبت‌شده", "پیگیری معوق", "بدون فعالیت ۳۰ روز" }.Select(CsvCell))
+        };
+
+        foreach (var person in Staff)
+        {
+            rows.Add(string.Join(",", new[]
+            {
+                CsvCell(person.Name),
+                person.NewCustomers.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.Customers.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.ImportedCalls.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.AnsweredVoipCalls.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.MissedVoipCalls.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.ConvertedLeads.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.PriceRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.Activities.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.Calls.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.Meetings.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.FollowUpsSet.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.OverdueCustomers.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                person.NoRecentActivity.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            }));
+        }
+
+        var csv = string.Join("\r\n", rows) + "\r\n";
+        var bytes = System.Text.Encoding.UTF8.GetPreamble()
+            .Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray();
+        return File(bytes, "text/csv; charset=utf-8", $"crm-sales-report-{Days}-days-{DateTime.UtcNow:yyyyMMdd}.csv");
+    }
+
 }
