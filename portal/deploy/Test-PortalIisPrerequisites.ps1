@@ -158,7 +158,7 @@ else {
         elseif (Test-Path -LiteralPath $keysPath -PathType Container) {
             Write-Check 'Data Protection key storage' 'PASS' 'The persistent key directory exists and is outside the web root.'
             if (-not [string]::IsNullOrWhiteSpace($AppPoolName)) {
-                Write-Check 'Data Protection NTFS permissions' 'WARN' "Confirm IIS AppPool\\$AppPoolName has Modify permission on the key directory; this script does not change or impersonate the pool identity."
+                Write-Check 'Data Protection NTFS permissions' 'WARN' "Confirm IIS AppPool\$AppPoolName has Modify permission on the key directory; this script does not change or impersonate the pool identity."
             }
         }
         else {
