@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
@@ -11,6 +12,7 @@ using SabaWorkPortal.Models;
 
 namespace SabaWorkPortal.Pages.Setup;
 
+[EnableRateLimiting("InitialSetup")]
 public sealed class InitialModel(
     PortalDbContext db,
     UserManager<PortalUser> userManager,
@@ -26,10 +28,16 @@ public sealed class InitialModel(
     [BindProperty] public string ConfirmPassword { get; set; } = "";
 
     public async Task<IActionResult> OnGetAsync()
-        => await IsSetupAvailableAsync() ? Page() : NotFound();
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+        return await IsSetupAvailableAsync() ? Page() : NotFound();
+    }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
         if (!await IsSetupAvailableAsync()) return NotFound();
 
         if (!TokenMatches())
@@ -48,7 +56,7 @@ public sealed class InitialModel(
             ModelState.AddModelError(nameof(AdminDisplayName), "نام مدیر باید بین ۲ تا ۸۰ نویسه باشد.");
         if (AdminEmail.Length is < 5 or > 254 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(AdminEmail))
             ModelState.AddModelError(nameof(AdminEmail), "نشانی ایمیل مدیر معتبر نیست.");
-        if (AdminPassword.Length < 10 || AdminPassword != ConfirmPassword)
+        if (AdminPassword.Length is < 10 or > 128 || AdminPassword != ConfirmPassword)
             ModelState.AddModelError(nameof(AdminPassword), "گذرواژه باید حداقل ۱۰ نویسه باشد و با تکرار آن یکسان باشد.");
 
         if (!ModelState.IsValid) return Page();
