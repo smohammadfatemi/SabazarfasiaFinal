@@ -14,8 +14,6 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
     public sealed record ExtensionRow(string Extension, string? OperatorName, bool IsMapped, int Total, int Answered, int Missed, int AnswerRate);
     public sealed record RecentCallRow(long Id, DateTime StartedAtUtc, string Caller, string Called, string? Extension,
         string Direction, string Disposition, int DurationSeconds, int? CustomerId, string? CustomerName);
-    public IReadOnlyList<CrmCustomer> CustomerOptions { get; private set; } = [];
-
     [BindProperty(SupportsGet = true)]
     public int Days { get; set; } = 30;
 
@@ -146,6 +144,7 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
 
         term = (term ?? string.Empty).Trim();
         if (term.Length < 2) return new JsonResult(Array.Empty<object>());
+        if (term.Length > 80) term = term[..80];
 
         // Search only within the validated active company and return a small projection.
         // This replaces the previous all-customer dropdown rendered repeatedly per call row.
