@@ -812,6 +812,10 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<string>("VoipExtension")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -826,6 +830,10 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasIndex("UserId", "CompanyId")
                         .IsUnique();
+
+                    b.HasIndex("CompanyId", "VoipExtension")
+                        .IsUnique()
+                        .HasFilter("[VoipExtension] IS NOT NULL");
 
                     b.ToTable("CompanyMemberships");
                 });
