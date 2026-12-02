@@ -73,8 +73,54 @@ jobs:
           Copy-Item ./portal/ARCHITECTURE_FA.md ./artifacts/WorkPortal-deployment/ARCHITECTURE_FA.md -Force
       - name: Create deployment archive
         shell: pwsh
-        run: Compress-Archive -Path ./artifacts/WorkPortal-deployment/* -DestinationPath ./artifacts/WorkPortal-win-x64.zip
+        run: |
+          $manifest = [ordered]@{
+            repository = $env:GITHUB_REPOSITORY
+            commit = $env:GITHUB_SHA
+            workflowRunId = $env:GITHUB_RUN_ID
+            builtAtUtc = [DateTime]::UtcNow.ToString('o')
+            target = 'win-x64'
+            deploymentMode = 'framework-dependent'
+          }
+          $manifest | ConvertTo-Json -Depth 3 | Set-Content ./artifacts/WorkPortal-deployment/deployment-manifest.json -Encoding UTF8
+          Compress-Archive -Path ./artifacts/WorkPortal-deployment/* -DestinationPath ./artifacts/WorkPortal-win-x64.zip
+          $hash = (Get-FileHash ./artifacts/WorkPortal-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  WorkPortal-win-x64.zip" | Set-Content ./artifacts/WorkPortal-win-x64.zip.sha256 -Encoding ASCII
+      - name: Validate deployment archive contents
+        shell: pwsh
+        run: |
+          $validationPath = Join-Path $env:RUNNER_TEMP 'WorkPortal-package-validation'
+          if (Test-Path $validationPath) { Remove-Item $validationPath -Recurse -Force }
+          Expand-Archive -LiteralPath ./artifacts/WorkPortal-win-x64.zip -DestinationPath $validationPath
+          $requiredFiles = @(
+            'SabaWorkPortal.dll',
+            'web.config',
+            'INSTALL_FA.md',
+            'ARCHITECTURE_FA.md',
+            'deployment-manifest.json',
+            'deploy/Install-PortalIIS.ps1',
+            'deploy/Test-PortalIisPrerequisites.ps1',
+            'deploy/Backup-PortalDatabase.ps1',
+            'deploy/Restore-PortalDatabase.ps1'
+          )
+          foreach ($relativePath in $requiredFiles) {
+            $candidate = Join-Path $validationPath $relativePath
+            if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+              throw "Deployment archive is incomplete; missing: $relativePath"
+            }
+          }
+          $manifest = Get-Content (Join-Path $validationPath 'deployment-manifest.json') -Raw | ConvertFrom-Json
+          if ($manifest.commit -ne $env:GITHUB_SHA) { throw 'Deployment manifest commit does not match the workflow commit.' }
+          Write-Host "Deployment archive content validation passed for commit $($manifest.commit)."
       - name: Upload deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: WorkPortal-win-x64
+          path: |
+            ./artifacts/WorkPortal-win-x64.zip
+            ./artifacts/WorkPortal-win-x64.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
         uses: actions/upload-artifact@v4
         with:
           name: WorkPortal-win-x64
