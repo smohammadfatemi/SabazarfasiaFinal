@@ -1,4 +1,6 @@
 using System.Data;
+using System.Globalization;
+using ClosedXML.Excel;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -398,4 +400,186 @@ public sealed class MembershipsModel(
                 membership.VoipExtension))
             .ToListAsync();
     }
+
+
+    [BindProperty] public IFormFile? MembershipExcelFile { get; set; }
+
+    public IActionResult OnGetMembershipTemplate()
+    {
+        if (companyScope.CompanyId is null) return Forbid();
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("اعضا");
+        var headers = new[] { "ایمیل حساب موجود", "نقش", "داخلی Issabel" };
+        for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
+        sheet.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+        sheet.Range(1, 1, 1, headers.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        sheet.Column(1).Width = 38; sheet.Column(2).Width = 22; sheet.Column(3).Width = 22;
+        sheet.Column(1).Style.NumberFormat.Format = "@"; sheet.Column(3).Style.NumberFormat.Format = "@";
+        sheet.SheetView.FreezeRows(1);
+        var guide = workbook.Worksheets.Add("راهنما");
+        guide.Cell(1, 1).Value = "الگوی ورود گروهی اعضای شرکت";
+        guide.Cell(2, 1).Value = "این فایل فقط حساب‌های کاربری موجود در پورتال را به شرکت فعال اضافه یا عضویت آن‌ها را به‌روزرسانی می‌کند؛ حساب جدید یا گذرواژه ایجاد نمی‌کند.";
+        guide.Cell(3, 1).Value = "ایمیل باید با حساب موجود مطابقت داشته باشد.";
+        guide.Cell(4, 1).Value = "نقش مجاز: Employee یا Technician؛ نقش CompanyAdmin فقط برای SuperAdmin مجاز است.";
+        guide.Cell(5, 1).Value = "داخلی اختیاری و فقط ۲ تا ۱۲ رقم انگلیسی؛ داخلی تکراری در یک شرکت پذیرفته نمی‌شود.";
+        guide.Cell(6, 1).Value = "حداکثر ۵۰۰۰ ردیف؛ از وارد کردن گذرواژه یا اطلاعات محرمانه در این فایل خودداری کنید.";
+        guide.Column(1).Width = 115; guide.Style.Alignment.WrapText = true;
+        using var output = new MemoryStream(); workbook.SaveAs(output);
+        return File(output.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "SabaWorkPortal-Memberships-Template.xlsx");
+    }
+
+    public async Task<IActionResult> OnPostImportExcelAsync(CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        if (MembershipExcelFile is null || MembershipExcelFile.Length == 0
+            || !Path.GetExtension(MembershipExcelFile.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase)
+            || MembershipExcelFile.Length > 10 * 1024 * 1024)
+        { TempData["MembershipExcelNotice"] = "فایل .xlsx معتبر حداکثر ۱۰ مگابایت انتخاب کنید."; return RedirectToPage(); }
+
+        var allowedRoles = CanAssignCompanyAdmin
+            ? new[] { "Employee", "Technician", "CompanyAdmin" }
+            : new[] { "Employee", "Technician" };
+        var created = 0; var updated = 0; var invalid = 0; var missing = 0; var duplicates = 0;
+        try
+        {
+            await using var stream = new MemoryStream();
+            await MembershipExcelFile.CopyToAsync(stream, cancellationToken);
+            stream.Position = 0;
+            using var workbook = new XLWorkbook(stream);
+            var sheet = workbook.Worksheets.FirstOrDefault();
+            if (sheet is null || sheet.Cell(1, 1).GetString().Trim() != "ایمیل حساب موجود")
+            { TempData["MembershipExcelNotice"] = "ساختار فایل با الگوی نمونه اعضا مطابقت ندارد."; return RedirectToPage(); }
+            var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
+            if (lastRow < 2 || lastRow > 5001)
+            { TempData["MembershipExcelNotice"] = "فایل باید بین ۱ تا ۵۰۰۰ ردیف اطلاعات داشته باشد."; return RedirectToPage(); }
+
+            var parsed = new List<(string Email, string Role, string Extension)>();
+            var seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seenExtensions = new HashSet<string>(StringComparer.Ordinal);
+            for (var row = 2; row <= lastRow; row++)
+            {
+                var email = sheet.Cell(row, 1).GetString().Trim();
+                var role = sheet.Cell(row, 2).GetString().Trim();
+                var extension = sheet.Cell(row, 3).GetString().Trim();
+                if (email.Length == 0 && role.Length == 0 && extension.Length == 0) continue;
+                if (email.Length is < 5 or > 254 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email)
+                    || !allowedRoles.Contains(role, StringComparer.Ordinal)
+                    || (extension.Length > 0 && (extension.Length is < 2 or > 12 || extension.Any(ch => !char.IsAsciiDigit(ch)))))
+                { invalid++; continue; }
+                if (!seenEmails.Add(email) || (extension.Length > 0 && !seenExtensions.Add(extension)))
+                { duplicates++; continue; }
+                parsed.Add((email, role, extension));
+            }
+
+            var companyId = companyScope.CompanyId!.Value;
+            var normalizedEmails = parsed.Select(x => userManager.NormalizeEmail(x.Email) ?? x.Email.ToUpperInvariant()).Distinct().ToArray();
+            var users = new Dictionary<string, PortalUser>(StringComparer.OrdinalIgnoreCase);
+            foreach (var chunk in normalizedEmails.Chunk(500))
+            {
+                var found = await db.Users.Where(x => x.NormalizedEmail != null && chunk.Contains(x.NormalizedEmail))
+                    .ToListAsync(cancellationToken);
+                foreach (var user in found)
+                    if (user.NormalizedEmail is not null) users[user.NormalizedEmail] = user;
+            }
+
+            var userIds = users.Values.Select(x => x.Id).Distinct().ToArray();
+            var memberships = new Dictionary<string, UserCompanyMembership>(StringComparer.Ordinal);
+            foreach (var chunk in userIds.Chunk(500))
+            {
+                var found = await db.CompanyMemberships.IgnoreQueryFilters()
+                    .Where(x => x.CompanyId == companyId && chunk.Contains(x.UserId))
+                    .ToListAsync(cancellationToken);
+                foreach (var membership in found) memberships[membership.UserId] = membership;
+            }
+
+            var occupiedExtensions = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.IsActive && x.VoipExtension != null)
+                .Select(x => new { x.UserId, x.VoipExtension }).ToListAsync(cancellationToken);
+            var extensionOwners = occupiedExtensions
+                .Where(x => !string.IsNullOrWhiteSpace(x.VoipExtension))
+                .GroupBy(x => x.VoipExtension!, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.UserId).Distinct().ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
+
+            var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+            foreach (var row in parsed)
+            {
+                var normalized = userManager.NormalizeEmail(row.Email) ?? row.Email.ToUpperInvariant();
+                if (!users.TryGetValue(normalized, out var user)) { missing++; continue; }
+                memberships.TryGetValue(user.Id, out var existing);
+                if (existing?.Role == "SuperAdmin" || (!CanAssignCompanyAdmin && existing?.Role == "CompanyAdmin"))
+                { invalid++; continue; }
+
+                if (row.Extension.Length > 0 && extensionOwners.TryGetValue(row.Extension, out var owners)
+                    && owners.Any(owner => owner != user.Id))
+                { duplicates++; continue; }
+
+                if (existing is null)
+                {
+                    existing = new UserCompanyMembership { UserId = user.Id, CompanyId = companyId };
+                    db.CompanyMemberships.Add(existing);
+                    memberships[user.Id] = existing;
+                    created++;
+                }
+                else updated++;
+
+                existing.Role = row.Role;
+                existing.IsActive = true;
+                existing.VoipExtension = row.Extension.Length == 0 ? null : row.Extension;
+                if (row.Extension.Length > 0)
+                {
+                    if (!extensionOwners.TryGetValue(row.Extension, out var owners))
+                        extensionOwners[row.Extension] = owners = new HashSet<string>(StringComparer.Ordinal);
+                    owners.Add(user.Id);
+                }
+            }
+
+            if (created + updated > 0)
+            {
+                db.ActivityLogs.Add(new PortalActivityLog
+                {
+                    CompanyId = companyId, UserId = actorId, ActionKey = "company.memberships.excel_imported",
+                    Description = $"ورود Excel اعضا: {created} عضویت جدید؛ {updated} به‌روزرسانی؛ {missing} حساب پیدا نشد؛ {invalid} نامعتبر؛ {duplicates} تکراری.",
+                    EntityType = "CompanyMembershipImport", EntityId = (created + updated).ToString(CultureInfo.InvariantCulture), OccurredAt = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
+        { TempData["MembershipExcelNotice"] = "فایل Excel قابل خواندن نیست؛ از الگوی نمونه استفاده کنید."; return RedirectToPage(); }
+
+        TempData["MembershipExcelNotice"] = $"ورود اعضا پایان یافت؛ عضویت جدید: {created}، به‌روزرسانی: {updated}، حساب پیدا نشد: {missing}، نامعتبر: {invalid}، تکراری: {duplicates}.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnGetExportAsync(CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        var companyId = companyScope.CompanyId!.Value;
+        var rows = await (from membership in db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                          join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+                          where membership.CompanyId == companyId
+                          orderby user.DisplayName, user.Email
+                          select new { user.DisplayName, user.Email, membership.Role, membership.IsActive, membership.VoipExtension })
+            .Take(50000).ToListAsync(cancellationToken);
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("اعضای شرکت");
+        var headers = new[] { "نام", "ایمیل", "نقش", "وضعیت", "داخلی Issabel" };
+        for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = i + 2; var x = rows[i];
+            sheet.Cell(r, 1).Value = x.DisplayName; sheet.Cell(r, 2).Value = x.Email ?? "";
+            sheet.Cell(r, 3).Value = x.Role; sheet.Cell(r, 4).Value = x.IsActive ? "فعال" : "غیرفعال";
+            sheet.Cell(r, 5).Value = x.VoipExtension ?? "";
+        }
+        sheet.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+        sheet.Range(1, 1, 1, headers.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        sheet.SheetView.FreezeRows(1); sheet.Columns().AdjustToContents(1, 60);
+        using var output = new MemoryStream(); workbook.SaveAs(output);
+        return File(output.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SabaWorkPortal-Memberships-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
+    }
+
 }
