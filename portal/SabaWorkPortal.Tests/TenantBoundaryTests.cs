@@ -533,4 +533,19 @@ public sealed class TenantBoundaryTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
     }
 
+
+    [Fact]
+    public void VoipExtensionMapping_UsesUniqueCompanyScopedIndex()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 1);
+        var entity = db.Model.FindEntityType(typeof(UserCompanyMembership));
+        Assert.NotNull(entity);
+        var property = entity!.FindProperty(nameof(UserCompanyMembership.VoipExtension));
+        Assert.NotNull(property);
+        Assert.Equal(32, property!.GetMaxLength());
+        var index = entity.GetIndexes().Single(x =>
+            x.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(UserCompanyMembership.CompanyId), nameof(UserCompanyMembership.VoipExtension) }));
+        Assert.True(index.IsUnique);
+        Assert.Equal("[VoipExtension] IS NOT NULL", index.GetFilter());
+    }
 }
