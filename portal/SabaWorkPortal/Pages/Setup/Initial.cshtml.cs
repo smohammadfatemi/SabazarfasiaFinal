@@ -47,6 +47,8 @@ public sealed class InitialModel(
         CompanyCode = (CompanyCode ?? "").Trim().ToUpperInvariant();
         AdminDisplayName = (AdminDisplayName ?? "").Trim();
         AdminEmail = (AdminEmail ?? "").Trim();
+        AdminPassword = AdminPassword ?? "";
+        ConfirmPassword = ConfirmPassword ?? "";
 
         if (CompanyName.Length is < 2 or > 120)
             ModelState.AddModelError(nameof(CompanyName), "نام شرکت باید بین ۲ تا ۱۲۰ نویسه باشد.");
