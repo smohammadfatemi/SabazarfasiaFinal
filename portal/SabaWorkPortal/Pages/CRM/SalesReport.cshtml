@@ -18,7 +18,7 @@
     <article class="crm-metric-due"><span>تماس‌های بی‌پاسخ (CDR مرتبط)</span><strong>@Model.LinkedMissedVoipCalls</strong><small>نیازمند بازبینی پیگیری</small></article>
     <article><span>مشتریان جدید در بازه</span><strong>@Model.NewCustomersInPeriod</strong><small>ثبت‌شده طی بازه گزارش</small></article>
     <article><span>سرنخ تبدیل‌شده</span><strong>@Model.ConvertedLeadsInPeriod</strong><small>نتیجه تماس ثبت‌شده «تبدیل»</small></article>
-    <article><span>درخواست قیمت</span><strong>@Model.PriceRequestsInPeriod</strong><small>ثبت‌شده در نتایج تماس CRM</small></article>
+    <article><span>درخواست قیمت</span><strong>@Model.PriceRequestsInPeriod</strong><small>رکوردهای مستقل درخواست قیمت در بازه گزارش</small></article>
     <article class="crm-metric-due"><span>مشتریان دارای پیگیری سررسیدشده</span><strong>@Model.OverdueCustomers</strong><small>نیازمند اقدام</small></article>
     <article><span>کارشناسان دارای سابقه</span><strong>@Model.ActiveStaff</strong><small>دارای مشتری یا فعالیت</small></article>
     <article class="crm-metric-due"><span>مشتریان بدون فعالیت ۳۰ روز اخیر</span><strong>@Model.CustomersWithoutRecentActivity</strong><small>مشتریان بدون فعالیت اخیر یا بدون سابقه تماس CRM</small></article>
@@ -44,7 +44,7 @@
     {
         <div class="crm-customer-table-wrap">
             <table class="crm-customer-table">
-                <thead><tr><th>کارشناس</th><th>مشتری جدید</th><th>مشتریان</th><th>تماس CDR مرتبط</th><th>پاسخ‌داده</th><th>بی‌پاسخ</th><th>تبدیل</th><th>درخواست قیمت</th><th>کل فعالیت‌ها</th><th>تماس‌ها</th><th>جلسات</th><th>موعدهای پیگیری ثبت‌شده</th><th>پیگیری‌های معوق</th><th>بدون فعالیت ۳۰ روز</th></tr></thead>
+                <thead><tr><th>کارشناس</th><th>مشتری جدید</th><th>مشتریان</th><th>تماس CDR مرتبط</th><th>پاسخ‌داده</th><th>بی‌پاسخ</th><th>تبدیل</th><th>درخواست قیمت مستقل</th><th>کل فعالیت‌ها</th><th>تماس‌ها</th><th>جلسات</th><th>موعدهای پیگیری ثبت‌شده</th><th>پیگیری‌های معوق</th><th>بدون فعالیت ۳۰ روز</th></tr></thead>
                 <tbody>
                 @foreach (var person in Model.Staff)
                 {
