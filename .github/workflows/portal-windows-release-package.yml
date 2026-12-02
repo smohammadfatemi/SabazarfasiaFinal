@@ -44,23 +44,30 @@ jobs:
         run: |
           if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
           if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
-      - name: Validate IIS installer preview on Windows
-        shell: pwsh
+      - name: Install IIS and .NET 10 Hosting Bundle for installer acceptance
+        shell: powershell
         run: |
-          if (-not (Get-Module -ListAvailable -Name WebAdministration)) {
-            if (-not (Get-Command Install-WindowsFeature -ErrorAction SilentlyContinue)) {
-              throw 'WebAdministration is unavailable and Install-WindowsFeature is not available on this runner.'
-            }
+          $feature = Get-WindowsFeature -Name Web-Server
+          if (-not $feature.Installed) {
             Install-WindowsFeature Web-Server -IncludeManagementTools | Out-Null
+          }
+          $hostingBundle = Join-Path $env:RUNNER_TEMP 'dotnet-hosting-win.exe'
+          Invoke-WebRequest -Uri 'https://aka.ms/dotnet/10.0/dotnet-hosting-win.exe' -OutFile $hostingBundle
+          $installer = Start-Process -FilePath $hostingBundle -ArgumentList '/install /quiet /norestart' -Wait -PassThru
+          if ($installer.ExitCode -notin @(0, 3010)) {
+            throw "The .NET 10 Hosting Bundle installer returned exit code $($installer.ExitCode)."
           }
           Import-Module WebAdministration -ErrorAction Stop
           [Environment]::SetEnvironmentVariable(
             'ConnectionStrings__Portal',
-            'Server=localhost;Database=PortalInstallerPreview;Integrated Security=True;Encrypt=True',
+            'Server=localhost;Database=PortalInstallerAcceptance;Integrated Security=True;Encrypt=True',
             [EnvironmentVariableTarget]::Machine)
+      - name: Install portal into isolated IIS site
+        shell: powershell
+        run: |
           $publish = (Resolve-Path './artifacts/WorkPortal').Path
-          $sitePath = Join-Path $env:RUNNER_TEMP 'PortalInstallerPreview'
-          $keysPath = Join-Path $env:ProgramData 'PortalInstallerPreviewKeys'
+          $sitePath = Join-Path $env:RUNNER_TEMP 'PortalInstallerAcceptance'
+          $keysPath = Join-Path $env:ProgramData 'PortalInstallerAcceptanceKeys'
           ./portal/deploy/Install-PortalIIS.ps1 `
             -PublishPath $publish `
             -PhysicalPath $sitePath `
@@ -69,8 +76,41 @@ jobs:
             -AppPoolName 'SabaWorkPortal-CI' `
             -HostName 'localhost' `
             -HttpPort 18080 `
-            -AllowHttpForTesting `
-            -WhatIf
+            -AllowHttpForTesting
+      - name: Verify installed IIS application liveness
+        shell: powershell
+        run: |
+          $uri = 'http://localhost:18080/health/live'
+          $deadline = (Get-Date).AddSeconds(60)
+          do {
+            try {
+              $response = Invoke-WebRequest -Uri $uri -UseBasicParsing -TimeoutSec 10
+              if ($response.StatusCode -eq 200) {
+                Write-Host '[PASS] Installed IIS application returned HTTP 200 from /health/live.'
+                exit 0
+              }
+            }
+            catch {
+              Start-Sleep -Seconds 2
+            }
+          } while ((Get-Date) -lt $deadline)
+          throw 'The installed IIS application did not return HTTP 200 from /health/live within 60 seconds.'
+      - name: Cleanup isolated IIS acceptance resources
+        if: always()
+        shell: powershell
+        run: |
+          Import-Module WebAdministration -ErrorAction SilentlyContinue
+          if (Test-Path 'IIS:\Sites\SabaWorkPortal-CI') {
+            Stop-Website -Name 'SabaWorkPortal-CI' -ErrorAction SilentlyContinue
+            Remove-Website -Name 'SabaWorkPortal-CI' -ErrorAction SilentlyContinue
+          }
+          if (Test-Path 'IIS:\AppPools\SabaWorkPortal-CI') {
+            Stop-WebAppPool -Name 'SabaWorkPortal-CI' -ErrorAction SilentlyContinue
+            Remove-WebAppPool -Name 'SabaWorkPortal-CI' -ErrorAction SilentlyContinue
+          }
+          Remove-Item (Join-Path $env:RUNNER_TEMP 'PortalInstallerAcceptance') -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:ProgramData 'PortalInstallerAcceptanceKeys') -Recurse -Force -ErrorAction SilentlyContinue
+          [Environment]::SetEnvironmentVariable('ConnectionStrings__Portal', $null, [EnvironmentVariableTarget]::Machine)
       - name: Validate deployment PowerShell syntax
         shell: pwsh
         run: |
