@@ -11,9 +11,10 @@
 <section class="form-panel">
     <h2>انتخاب فایل CDR</h2>
     <form method="post" enctype="multipart/form-data" asp-page-handler="Preview">
-        <label for="CsvFile">فایل CSV صادرشده از Issabel</label>
-        <input id="CsvFile" name="CsvFile" type="file" accept=".csv,text/csv" required />
-        <p class="form-hint">حداکثر ۱۰ مگابایت. فایل را مستقیماً از Issabel دریافت کنید و پیش از بارگذاری در Excel بازذخیره نکنید.</p>
+        <label for="CsvFile">فایل خروجی Issabel یا فایل Excel مطابق نمونه</label>
+        <input id="CsvFile" name="CsvFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+        <p class="form-hint">حداکثر ۱۰ مگابایت. برای CSV، فایل اصلی Issabel را مستقیماً بارگذاری کنید؛ برای ورود دستی، از الگوی Excel استفاده کنید.</p>
+        <a class="btn secondary" asp-page-handler="CdrTemplate">دانلود نمونه Excel تماس‌های Issabel</a>
         <button class="btn primary" type="submit">بررسی و پیش‌نمایش</button>
         <a class="btn secondary" href="/CRM">بازگشت به CRM</a>
     </form>
