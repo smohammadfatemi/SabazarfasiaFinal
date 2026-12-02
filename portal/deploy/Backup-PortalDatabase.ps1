@@ -24,7 +24,7 @@ $BackupDirectory = [IO.Path]::GetFullPath($BackupDirectory)
 if (-not (Test-Path -LiteralPath $BackupDirectory -PathType Container)) {
     New-Item -ItemType Directory -Path $BackupDirectory -Force | Out-Null
 }
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 $backupFile = Join-Path $BackupDirectory "$Database-$stamp.bak"
 $backupSqlPath = $backupFile.Replace('\','/')
 $dbIdentifier = ConvertTo-SqlIdentifier $Database
