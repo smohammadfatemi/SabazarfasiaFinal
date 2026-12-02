@@ -35,7 +35,7 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
-    public async Task<IActionResult> OnGetAsync(string? notice, string? error)
+    public async Task<IActionResult> OnGetAsync(int? customerId, string? notice, string? error)
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
@@ -43,6 +43,8 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
         Error = error switch { "invalid" => "اطلاعات واردشده معتبر نیست؛ مشتری، عنوان، مبلغ و ارز را بررسی کنید.", "notfound" => "درخواست یا مشتری در شرکت فعلی پیدا نشد.", "transition" => "تغییر وضعیت انتخاب‌شده مجاز نیست.", _ => null };
         Customers = await db.CrmCustomers.AsNoTracking().OrderBy(x => x.Name)
             .Select(x => new CustomerOption(x.Id, x.Name, x.Organization)).ToListAsync();
+        if (customerId.HasValue && Customers.Any(x => x.Id == customerId.Value))
+            CustomerId = customerId.Value;
         Requests = await (from request in db.CrmPriceRequests.AsNoTracking()
                           join customer in db.CrmCustomers.AsNoTracking()
                           on new { request.CompanyId, request.CustomerId } equals new { customer.CompanyId, CustomerId = customer.Id }
