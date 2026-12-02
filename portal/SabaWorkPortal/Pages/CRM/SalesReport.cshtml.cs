@@ -23,6 +23,9 @@ public class SalesReportModel(PortalDbContext db) : PageModel
     public int ActiveStaff { get; private set; }
     public int CustomersWithoutRecentActivity { get; private set; }
     public int NewCustomersInPeriod { get; private set; }
+    public int NewLeadCustomersInPeriod { get; private set; }
+    public int NewActiveCustomersInPeriod { get; private set; }
+    public int NewInactiveCustomersInPeriod { get; private set; }
     public int LinkedImportedCallsInPeriod { get; private set; }
     public int LinkedAnsweredVoipCalls { get; private set; }
     public int LinkedMissedVoipCalls { get; private set; }
@@ -65,6 +68,12 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             .Where(x => x.CreatedAt >= SinceUtc && x.CreatedAt <= now)
             .GroupBy(x => x.OwnerUserId)
             .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        var newCustomerFunnelStats = await db.CrmCustomers.AsNoTracking()
+            .Where(x => x.CreatedAt >= SinceUtc && x.CreatedAt <= now)
+            .GroupBy(x => x.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync();
 
         var importedCallStats = await db.VoipCalls.AsNoTracking()
@@ -133,6 +142,9 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         OverdueCustomers = overdueStats.Sum(x => x.Count);
         CustomersWithoutRecentActivity = staleCustomerStats.Sum(x => x.Count);
         NewCustomersInPeriod = newCustomerStats.Sum(x => x.Count);
+        NewLeadCustomersInPeriod = newCustomerFunnelStats.Where(x => x.Status == SabaWorkPortal.Models.CrmCustomerStatus.Lead).Sum(x => x.Count);
+        NewActiveCustomersInPeriod = newCustomerFunnelStats.Where(x => x.Status == SabaWorkPortal.Models.CrmCustomerStatus.Active).Sum(x => x.Count);
+        NewInactiveCustomersInPeriod = newCustomerFunnelStats.Where(x => x.Status == SabaWorkPortal.Models.CrmCustomerStatus.Inactive).Sum(x => x.Count);
         LinkedImportedCallsInPeriod = importedCallStats.Sum(x => x.Count);
         LinkedAnsweredVoipCalls = importedCallStats.Sum(x => x.Answered);
         LinkedMissedVoipCalls = importedCallStats.Sum(x => x.Missed);
