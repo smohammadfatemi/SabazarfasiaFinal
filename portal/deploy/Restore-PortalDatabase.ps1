@@ -51,11 +51,15 @@ try {
         if ($parts.Count -ge 3) {
             $logical = $parts[0].Trim()
             $type = $parts[2].Trim()
-            if ($logical -and $type -in @('D','L')) { [pscustomobject]@{ LogicalName=$logical; Type=$type } }
+            if ($logical -and $type) { [pscustomobject]@{ LogicalName=$logical; Type=$type } }
         }
     }
     if (-not $files -or -not ($files | Where-Object Type -eq 'D')) {
         throw "Could not safely parse RESTORE FILELISTONLY output; restore aborted."
+    }
+    $unsupportedTypes = @($files | Where-Object { $_.Type -notin @('D','L') } | Select-Object -ExpandProperty Type -Unique)
+    if ($unsupportedTypes.Count -gt 0) {
+        throw "Backup contains file types not yet supported by this restore script ($($unsupportedTypes -join ', ')); restore aborted without changing the target database."
     }
     # Assign unique paths for every restored file; backups may contain
     # multiple data files (MDF/NDF) and multiple log files (LDF).
