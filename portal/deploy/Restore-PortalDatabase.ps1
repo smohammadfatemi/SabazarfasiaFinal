@@ -13,9 +13,9 @@ $ErrorActionPreference = 'Stop'
 
 function Invoke-SqlCmdChecked {
     param([Parameter(Mandatory)][string]$Query, [string]$OutputFile)
-    $args = @('-S', $ServerInstance, '-E', '-b', '-r', '1', '-W', '-h', '-1', '-w', '65535', '-s', '|', '-Q', $Query)
-    if ($OutputFile) { $args += @('-o', $OutputFile) }
-    $output = & $SqlCmdPath @args 2>&1
+    $sqlCmdArgs = @('-S', $ServerInstance, '-E', '-b', '-r', '1', '-W', '-h', '-1', '-w', '65535', '-s', '|', '-Q', $Query)
+    if ($OutputFile) { $sqlCmdArgs += @('-o', $OutputFile) }
+    $output = & $SqlCmdPath @sqlCmdArgs 2>&1
     if ($LASTEXITCODE -ne 0) { throw "sqlcmd failed (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
     return $output
 }
@@ -67,15 +67,16 @@ try {
     # multiple data files (MDF/NDF) and multiple log files (LDF).
     $dataIndex = 0
     $logIndex = 0
+    $safeDatabaseName = $TargetDatabase -replace '[^A-Za-z0-9_.-]', '_'
     $moves = foreach ($file in $files) {
         $safeName = ($file.LogicalName -replace '[^A-Za-z0-9_.-]', '_')
         if ($file.Type -eq 'L') {
             $logIndex++
-            $destination = Join-Path $LogDirectory ("{0}-{1}.ldf" -f $safeName, $logIndex)
+            $destination = Join-Path $LogDirectory ("{0}-{1}-{2}.ldf" -f $safeDatabaseName, $safeName, $logIndex)
         } else {
             $dataIndex++
             $extension = if ($dataIndex -eq 1) { '.mdf' } else { '.ndf' }
-            $destination = Join-Path $DataDirectory ("{0}-{1}{2}" -f $safeName, $dataIndex, $extension)
+            $destination = Join-Path $DataDirectory ("{0}-{1}-{2}{3}" -f $safeDatabaseName, $safeName, $dataIndex, $extension)
         }
         "MOVE $(ConvertTo-SqlLiteral $file.LogicalName) TO $(ConvertTo-SqlLiteral ($destination.Replace('\','/')))"
     }
