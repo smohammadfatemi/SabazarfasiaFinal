@@ -319,7 +319,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<string>("InternalNotes").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
                     b.Property<string>("OwnerUserId").IsRequired().HasColumnType("nvarchar(max)");
                     b.Property<DateTime>("RequestedAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("Status").HasColumnType("int");
+                    b.Property<int>("Status").HasColumnType("int");
                     b.Property<string>("Subject").IsRequired().HasMaxLength(160).HasColumnType("nvarchar(160)");
                     b.Property<string>("TrackingCode").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
                     b.Property<DateTime?>("QuotedAtUtc").HasColumnType("datetime2");
