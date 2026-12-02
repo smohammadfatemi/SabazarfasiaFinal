@@ -225,8 +225,15 @@ if (-not $AllowHttpForTesting) {
             $binding = Get-WebBinding -Name $SiteName -Protocol https -Port $HttpsPort -HostHeader $HostName
         }
     }
-    if ($null -ne $binding -and $PSCmdlet.ShouldProcess("$SiteName / $HostName", 'Attach the selected TLS certificate')) {
-        $binding.AddSslCertificate($thumbprint, 'My')
+    if ($null -ne $binding) {
+        $bindingInformation = '*:{0}:{1}' -f $HttpsPort, $HostName
+        if ($PSCmdlet.ShouldProcess("$SiteName / $HostName", 'Enable IIS Server Name Indication (SNI)')) {
+            Set-WebBinding -Name $SiteName -BindingInformation $bindingInformation -PropertyName sslFlags -Value 1
+        }
+        $binding = Get-WebBinding -Name $SiteName -Protocol https -Port $HttpsPort -HostHeader $HostName
+        if ($PSCmdlet.ShouldProcess("$SiteName / $HostName", 'Attach the selected TLS certificate')) {
+            $binding.AddSslCertificate($thumbprint, 'My')
+        }
     }
 }
 
@@ -253,7 +260,8 @@ if (Test-Path -LiteralPath $preflightPath -PathType Leaf) {
     }
     if (-not $AllowHttpForTesting) { $preflightArguments.PublicBaseUrl = $PublicBaseUrl }
     if (-not [string]::IsNullOrWhiteSpace($SqlHost)) { $preflightArguments.SqlHost = $SqlHost }
-    & $preflightPath @preflightArguments
+    $powershellExe = (Get-Command powershell.exe -ErrorAction Stop).Source
+    & $powershellExe -NoProfile -ExecutionPolicy Bypass -File $preflightPath @preflightArguments
     if ($LASTEXITCODE -ne 0) {
         throw 'IIS preflight reported one or more failures. Review the checks above before accepting this installation.'
     }
