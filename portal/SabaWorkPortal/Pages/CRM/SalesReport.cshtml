@@ -33,6 +33,19 @@
 
 <section class="form-panel crm-list">
     <div class="crm-panel-heading">
+        <div><span class="crm-step">قیف اولیه مشتریان</span><h2>وضعیت فعلی مشتریان ایجادشده در بازه گزارش</h2></div>
+        <span class="ticket-status">@Model.Days روز اخیر</span>
+    </div>
+    <div class="crm-metrics">
+        <article><span>سرنخ‌های جدید</span><strong>@Model.NewLeadCustomersInPeriod</strong><small>وضعیت فعلی: سرنخ</small></article>
+        <article><span>مشتریان فعال جدید</span><strong>@Model.NewActiveCustomersInPeriod</strong><small>وضعیت فعلی: فعال</small></article>
+        <article><span>مشتریان غیرفعال جدید</span><strong>@Model.NewInactiveCustomersInPeriod</strong><small>وضعیت فعلی: غیرفعال</small></article>
+        <article><span>کل مشتریان ایجادشده</span><strong>@Model.NewCustomersInPeriod</strong><small>مجموع همین سه وضعیت</small></article>
+    </div>
+    <p class="crm-voip-note">این بخش وضعیت کنونی مشتریانی را نشان می‌دهد که در بازه انتخابی ایجاد شده‌اند؛ تاریخچه تغییر وضعیت در دسترس نیست، بنابراین نرخ تبدیل تاریخی یا نرخ عبور بین مراحل محاسبه نمی‌شود.</p>
+</section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
         <div><span class="crm-step">ارزش تجاری پیشنهادها</span><h2>مبالغ قیمت‌های اعلام‌شده و پذیرفته‌شده</h2></div>
         <span class="ticket-status">@Model.Days روز اخیر</span>
     </div>
