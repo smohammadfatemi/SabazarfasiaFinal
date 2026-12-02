@@ -140,8 +140,17 @@ public sealed class ImportCallsModel(
             }
 
             var matches = new HashSet<int>();
-            if (phoneOwners.TryGetValue(row.CallerNormalized, out var callerMatches)) matches.UnionWith(callerMatches);
-            if (phoneOwners.TryGetValue(row.CalledNormalized, out var calledMatches)) matches.UnionWith(calledMatches);
+            // Internal extension-to-extension calls must never be attached to a customer.
+            // Also ignore short numbers so an extension cannot collide with a customer phone.
+            if (row.Direction != "internal")
+            {
+                if (row.CallerNormalized.Length >= 7 &&
+                    phoneOwners.TryGetValue(row.CallerNormalized, out var callerMatches))
+                    matches.UnionWith(callerMatches);
+                if (row.CalledNormalized.Length >= 7 &&
+                    phoneOwners.TryGetValue(row.CalledNormalized, out var calledMatches))
+                    matches.UnionWith(calledMatches);
+            }
             int? customerId = matches.Count == 1 ? matches.Single() : null;
             if (customerId is null) unmatched++;
 
