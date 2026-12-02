@@ -41,8 +41,8 @@ dotnet publish .\portal\SabaWorkPortal\SabaWorkPortal.csproj -c Release -o .\pub
 
 کلیدهای Data Protection برای اعتبارسنجی کوکی ورود و توکن‌های Identity استفاده می‌شوند. در IIS نباید به کلیدهای موقت داخل حافظه یا پوشه انتشار تکیه کرد؛ با راه‌اندازی مجدد یا انتشار نسخه جدید، کاربران ممکن است از سامانه خارج شوند و پیوندهای بازیابی قبلی بی‌اعتبار شوند.
 
-1. یک پوشه دائمی خارج از مسیر سایت، مانند `C:\\ProgramData\\SabaWorkPortal\\DataProtectionKeys` ایجاد کنید.
-2. فقط هویت Application Pool اختصاصی (برای نمونه `IIS AppPool\\WorkPortalPool`) را برای Modify و حساب‌های مجاز مدیر/سیستم را برای دسترسی مدیریتی مجاز کنید؛ دسترسی عمومی یا گروه Users ندهید.
+1. یک پوشه دائمی خارج از مسیر سایت، مانند `C:\ProgramData\SabaWorkPortal\DataProtectionKeys` ایجاد کنید.
+2. فقط هویت Application Pool اختصاصی (برای نمونه `IIS AppPool\WorkPortalPool`) را برای Modify و حساب‌های مجاز مدیر/سیستم را برای دسترسی مدیریتی مجاز کنید؛ دسترسی عمومی یا گروه Users ندهید.
 3. متغیرهای محیطی `DataProtection__KeysPath` و `DataProtection__ApplicationName` را برای فرایند IIS تنظیم کنید. مقدار ApplicationName باید در طول عمر همان نصب ثابت بماند.
 4. از پوشه کلیدها با همان سطح حفاظت فایل‌های حساس نسخه پشتیبان تهیه کنید. حذف یا گم‌شدن کلیدها می‌تواند نشست‌های ورود و توکن‌های صادرشده قبلی را باطل کند.
 5. اسکریپت پیش‌نیاز IIS وجود پوشه و خارج‌بودن آن از web root را بررسی می‌کند؛ مجوز NTFS هویت Application Pool باید جداگانه تأیید شود.
