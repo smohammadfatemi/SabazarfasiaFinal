@@ -52,21 +52,23 @@ public sealed class IssabelAmiConnectionService(IOptions<IssabelIntegrationOptio
                 return new(false, "پاسخ دریافتی از سرویس AMI معتبر نیست.");
 
             var actionId = Guid.NewGuid().ToString("N");
-            await writer.WriteLineAsync("Action: Login");
-            await writer.WriteLineAsync($"ActionID: {actionId}");
-            await writer.WriteLineAsync($"Username: {settings.Username}");
-            await writer.WriteLineAsync($"Secret: {settings.Secret}");
-            await writer.WriteLineAsync("Events: off");
-            await writer.WriteLineAsync();
+            await WriteLineAsync(writer, "Action: Login", linked.Token);
+            await WriteLineAsync(writer, $"ActionID: {actionId}", linked.Token);
+            await WriteLineAsync(writer, $"Username: {settings.Username}", linked.Token);
+            await WriteLineAsync(writer, $"Secret: {settings.Secret}", linked.Token);
+            await WriteLineAsync(writer, "Events: off", linked.Token);
+            await WriteLineAsync(writer, "", linked.Token);
 
             var response = await ReadResponseBlockAsync(reader, linked.Token);
-            if (!response.Any(x => x.Equals("Response: Success", StringComparison.OrdinalIgnoreCase)))
-                return new(false, "ورود به AMI تأیید نشد؛ دسترسی کاربر یا تنظیمات Issabel را بررسی کنید.");
+            var hasSuccess = response.Any(x => x.Equals("Response: Success", StringComparison.OrdinalIgnoreCase));
+            var hasMatchingActionId = response.Any(x => x.Equals($"ActionID: {actionId}", StringComparison.OrdinalIgnoreCase));
+            if (!hasSuccess || !hasMatchingActionId)
+                return new(false, "ورود به AMI تأیید نشد؛ پاسخ معتبر و متناظر با درخواست دریافت نشد.");
 
             // Close the AMI session cleanly; no event subscription or PBX command is issued.
-            await writer.WriteLineAsync("Action: Logoff");
-            await writer.WriteLineAsync($"ActionID: {Guid.NewGuid():N}");
-            await writer.WriteLineAsync();
+            await WriteLineAsync(writer, "Action: Logoff", linked.Token);
+            await WriteLineAsync(writer, $"ActionID: {Guid.NewGuid():N}", linked.Token);
+            await WriteLineAsync(writer, "", linked.Token);
 
             return new(true, "ارتباط TLS و ورود محدود به AMI با موفقیت تأیید شد.");
         }
@@ -86,6 +88,12 @@ public sealed class IssabelAmiConnectionService(IOptions<IssabelIntegrationOptio
         {
             return new(false, "ارتباط امن با Issabel قطع شد یا پاسخ معتبر دریافت نشد.");
         }
+    }
+
+    private static async Task WriteLineAsync(StreamWriter writer, string value, CancellationToken cancellationToken)
+    {
+        await writer.WriteLineAsync(value.AsMemory(), cancellationToken);
+        await writer.FlushAsync(cancellationToken);
     }
 
     private static async Task<List<string>> ReadResponseBlockAsync(StreamReader reader, CancellationToken cancellationToken)
