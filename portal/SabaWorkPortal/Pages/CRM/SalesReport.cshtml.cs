@@ -256,9 +256,7 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             }));
         }
 
-        var csv = string.Join("\r
-", rows) + "\r
-";
+        var csv = string.Join("\r\n", rows) + "\r\n";
         var bytes = System.Text.Encoding.UTF8.GetPreamble()
             .Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray();
         return File(bytes, "text/csv; charset=utf-8", $"crm-sales-report-{Days}-days-{DateTime.UtcNow:yyyyMMdd}.csv");
