@@ -29,13 +29,16 @@
     @if (Model.Requests.Count == 0) { <div class="empty-state"><strong>هنوز درخواستی ثبت نشده است.</strong><p>اولین درخواست قیمت را از فرم بالا ایجاد کنید.</p></div> }
     else {
     <div class="crm-voip-table-wrap"><table class="crm-voip-table">
-        <thead><tr><th>شماره پیگیری</th><th>مشتری</th><th>عنوان</th><th>مبلغ</th><th>وضعیت</th><th>اعتبار تا</th><th>تغییر وضعیت</th></tr></thead>
+        <thead><tr><th>شماره پیگیری</th><th>مشتری</th><th>عنوان</th><th>مبلغ</th><th>وضعیت</th><th>اعتبار تا</th><th>اقدام / اعلام قیمت</th></tr></thead>
         <tbody>@foreach (var item in Model.Requests) {
             <tr><td dir="ltr">@item.TrackingCode</td><td>@item.CustomerName</td><td>@item.Subject</td>
             <td>@(item.Amount.HasValue ? item.Amount.Value.ToString("N2") + " " + item.CurrencyCode : "اعلام نشده")</td>
             <td>@(item.Status switch { SabaWorkPortal.Models.CrmPriceRequestStatus.Draft => "پیش‌نویس", SabaWorkPortal.Models.CrmPriceRequestStatus.Submitted => "ارسال‌شده", SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted => "قیمت اعلام‌شده", SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted => "پذیرفته‌شده", SabaWorkPortal.Models.CrmPriceRequestStatus.Rejected => "ردشده", SabaWorkPortal.Models.CrmPriceRequestStatus.Expired => "منقضی", _ => "لغوشده" })</td>
             <td>@(item.ValidUntilUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</td>
-            <td><form method="post" asp-page-handler="UpdateStatus" class="crm-inline-form"><input type="hidden" name="RequestId" value="@item.Id"/><select name="NewStatus"><option value="Submitted">ارسال</option><option value="Quoted">اعلام قیمت</option><option value="Accepted">پذیرش</option><option value="Rejected">رد</option><option value="Expired">انقضا</option><option value="Cancelled">لغو</option></select><button class="btn secondary" type="submit">ثبت</button></form></td></tr>
+            <td><form method="post" asp-page-handler="UpdateStatus" class="crm-inline-form"><input type="hidden" name="RequestId" value="@item.Id"/><select name="NewStatus"><option value="Submitted">ارسال</option><option value="Accepted">پذیرش</option><option value="Rejected">رد</option><option value="Expired">انقضا</option><option value="Cancelled">لغو</option></select><button class="btn secondary" type="submit">ثبت</button></form>
+            @if (item.Status is SabaWorkPortal.Models.CrmPriceRequestStatus.Draft or SabaWorkPortal.Models.CrmPriceRequestStatus.Submitted) {
+                <form method="post" asp-page-handler="IssueQuote" class="crm-inline-form"><input type="hidden" name="RequestId" value="@item.Id"/><input name="QuoteAmount" type="number" min="0" step="0.01" required placeholder="مبلغ"/><input name="QuoteCurrencyCode" maxlength="3" required placeholder="ارز"/><input name="QuoteValidUntil" type="datetime-local" required/><button class="btn secondary" type="submit">ثبت قیمت</button></form>
+            }</td></tr>
         }</tbody>
     </table></div>
     }
