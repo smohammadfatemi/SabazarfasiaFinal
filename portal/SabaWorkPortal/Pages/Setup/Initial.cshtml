@@ -24,7 +24,7 @@
             <input asp-for="AdminEmail" type="email" maxlength="254" required dir="ltr" autocomplete="username" />
         </label>
         <label>گذرواژه مدیر
-            <input asp-for="AdminPassword" type="password" minlength="10" required autocomplete="new-password" />
+            <input asp-for="AdminPassword" type="password" minlength="10" maxlength="128" required autocomplete="new-password" />
         </label>
         <label>تکرار گذرواژه
             <input asp-for="ConfirmPassword" type="password" minlength="10" required autocomplete="new-password" />
