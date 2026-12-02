@@ -10,6 +10,20 @@
 {
     <div class="form-panel"><p>@Model.Message</p></div>
 }
+<div class="form-panel crm-excel-tools">
+    <h2>ورود و خروج گروهی اعضای شرکت با Excel</h2>
+    <p class="hint">این ابزار فقط حساب‌های موجود در پورتال را به شرکت فعال اضافه یا عضویت آن‌ها را به‌روزرسانی می‌کند؛ حساب جدید یا گذرواژه ایجاد نمی‌کند.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" asp-page-handler="MembershipTemplate">دانلود فایل نمونه Excel</a>
+        <a class="btn secondary" asp-page-handler="Export">خروجی Excel اعضای شرکت</a>
+    </div>
+    <form method="post" asp-page-handler="ImportExcel" enctype="multipart/form-data" class="crm-register-grid">
+        <label>انتخاب فایل Excel تکمیل‌شده
+            <input asp-for="MembershipExcelFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+        </label>
+        <button class="btn primary" type="submit">ورود گروهی اعضا</button>
+    </form>
+</div>
 @if (!string.IsNullOrWhiteSpace(Model.OneTimePasswordResetUrl))
 {
     <div class="form-panel">
