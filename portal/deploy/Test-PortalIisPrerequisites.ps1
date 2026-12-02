@@ -27,7 +27,7 @@ function Write-Check {
     }
 }
 
-Write-Host 'Saba Work Portal - IIS deployment preflight' -ForegroundColor Cyan
+Write-Host 'Work Portal - IIS deployment preflight' -ForegroundColor Cyan
 Write-Host 'Read-only checks only; this script does not change IIS, SQL Server, or file permissions.'
 Write-Host ''
 
