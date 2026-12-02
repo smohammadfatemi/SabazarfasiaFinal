@@ -186,7 +186,7 @@ public sealed class MembershipsAccountCreationTests
         var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
         var (admin, _) = await SeedCompanyAdminAsync(db, users);
 
-        var model = new MembershipsModel(db, users, scope.ServiceProvider.GetRequiredService<ICompanyScope>());
+        var model = new MembershipsModel(db, users, scope.ServiceProvider.GetRequiredService<ICompanyScope>(), new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["PublicBaseUrl"] = "https://portal.example.test" }).Build());
         ConfigurePageContext(model, admin.Id);
         model.NewUserDisplayName = "کاربر غیرمجاز";
         model.NewUserEmail = "forbidden@example.test";
