@@ -57,20 +57,10 @@ jobs:
           dotnet tool install --global dotnet-ef --version 10.0.15
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
       - name: Apply migrations to disposable SQL Server
-        shell: bash
         run: |
-          for attempt in $(seq 1 20); do
-            if dotnet ef database update \
-              --project portal/SabaWorkPortal/SabaWorkPortal.csproj \
-              --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj; then
-              echo "SQL Server migrations completed."
-              exit 0
-            fi
-            echo "SQL Server is not ready yet (attempt $attempt/20); retrying in 5 seconds."
-            sleep 5
-          done
-          echo "Could not apply migrations to the SQL Server service."
-          exit 1
+          dotnet ef database update \
+            --project portal/SabaWorkPortal/SabaWorkPortal.csproj \
+            --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
       - name: Start portal and verify readiness
         shell: bash
         run: |
