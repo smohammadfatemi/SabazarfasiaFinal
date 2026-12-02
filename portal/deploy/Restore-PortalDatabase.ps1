@@ -68,7 +68,13 @@ try {
     }
     $moveClause = $moves -join ', '
     $options = if ($Force) { 'REPLACE, ' } else { '' }
-    $exclusive = if ($Force) { "ALTER DATABASE $targetId SET SINGLE_USER WITH ROLLBACK IMMEDIATE; " } else { '' }
+    # SINGLE_USER is needed only when replacing an existing database.
+    # Applying ALTER DATABASE to a brand-new target would fail before RESTORE.
+    $exclusive = if ($Force -and $existing.Trim()) {
+        "ALTER DATABASE $targetId SET SINGLE_USER WITH ROLLBACK IMMEDIATE; "
+    } else {
+        ''
+    }
     $restoreSql = "$exclusive RESTORE DATABASE $targetId FROM DISK = $backupLiteral WITH $options$moveClause, CHECKSUM, STATS = 10;"
     if ($PSCmdlet.ShouldProcess("$ServerInstance / $TargetDatabase", "Restore verified backup (SHA256 $hash)")) {
         Invoke-SqlCmdChecked -Query $restoreSql | ForEach-Object { if ($_){ Write-Host $_ } }
