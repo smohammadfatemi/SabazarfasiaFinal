@@ -30,6 +30,36 @@
     <article><span>کارشناسان دارای سابقه</span><strong>@Model.ActiveStaff</strong><small>دارای مشتری یا فعالیت</small></article>
     <article class="crm-metric-due"><span>مشتریان بدون فعالیت ۳۰ روز اخیر</span><strong>@Model.CustomersWithoutRecentActivity</strong><small>مشتریان بدون فعالیت اخیر یا بدون سابقه تماس CRM</small></article>
 </section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">ارزش تجاری پیشنهادها</span><h2>مبالغ قیمت‌های اعلام‌شده و پذیرفته‌شده</h2></div>
+        <span class="ticket-status">@Model.Days روز اخیر</span>
+    </div>
+    @if (Model.PriceValueByCurrency.Count == 0)
+    {
+        <div class="empty-state"><strong>در این بازه مبلغ قابل گزارش ثبت نشده است.</strong><p>پس از صدور پیشنهاد قیمت با مبلغ و ارز معتبر، جمع مبالغ در این قسمت نمایش داده می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>ارز</th><th>مجموع پیشنهادهای اعلام‌شده</th><th>مجموع پیشنهادهای پذیرفته‌شده</th></tr></thead>
+                <tbody>
+                @foreach (var value in Model.PriceValueByCurrency)
+                {
+                    <tr>
+                        <td><strong>@value.CurrencyCode</strong></td>
+                        <td>@value.QuotedAmount.ToString("N2")</td>
+                        <td>@value.AcceptedAmount.ToString("N2")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="crm-voip-note">مبالغ بر اساس ارز جداگانه جمع می‌شوند؛ هیچ تبدیل ارزی یا برآورد درآمد انجام نمی‌شود. مبالغ اعلام‌شده شامل پیشنهادهای پذیرفته‌شده نیز هست، زیرا وضعیت پذیرفته‌شده از چرخه «قیمت اعلام‌شده» به مرحله بعد منتقل شده است.</p>
+</section>
 <section class="form-panel crm-list">
     <div class="crm-panel-heading">
         <div><span class="crm-step">بازه گزارش</span><h2>مقایسه عملکرد تیم</h2></div>
