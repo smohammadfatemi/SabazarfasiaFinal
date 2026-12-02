@@ -177,6 +177,47 @@ public sealed class MembershipsAccountCreationTests
         Assert.DoesNotContain("token", audit.Description, StringComparison.OrdinalIgnoreCase);
     }
 
+
+    [Fact]
+    public async Task CompanyAdmin_CannotIssueResetLinkForAnotherCompanyAdmin()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
+
+        var peerAdmin = new PortalUser
+        {
+            UserName = "peer-admin@example.test",
+            Email = "peer-admin@example.test",
+            DisplayName = "مدیر همکار"
+        };
+        var created = await users.CreateAsync(peerAdmin, "PeerAdmin!Strong123");
+        Assert.True(created.Succeeded);
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = peerAdmin.Id,
+            CompanyId = companyId,
+            Role = "CompanyAdmin",
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["PublicBaseUrl"] = "https://portal.example.test"
+        }).Build();
+        var model = new MembershipsModel(db, users, scope.ServiceProvider.GetRequiredService<ICompanyScope>(), configuration);
+        ConfigurePageContext(model, admin.Id);
+
+        var result = await model.OnPostGeneratePasswordResetLinkAsync(peerAdmin.Id, CancellationToken.None);
+
+        Assert.IsType<ForbidResult>(result);
+        Assert.Null(model.OneTimePasswordResetUrl);
+        Assert.Empty(await db.ActivityLogs.Where(x => x.ActionKey == "account.password_reset_link.issued").ToListAsync());
+    }
+
     [Fact]
     public async Task CompanyAdmin_CannotCreateGlobalSuperAdminThroughMembershipForm()
     {
