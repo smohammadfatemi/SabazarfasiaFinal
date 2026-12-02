@@ -76,6 +76,15 @@ try {
         Write-Host "Restore command completed. Backup SHA256: $hash"
         Write-Warning "Perform application-level integrity and sign-in checks before directing users to this database."
     }
+} catch {
+    if ($Force) {
+        try {
+            Invoke-SqlCmdChecked -Query "IF DB_ID($(ConvertTo-SqlLiteral $TargetDatabase)) IS NOT NULL ALTER DATABASE $targetId SET MULTI_USER;" | Out-Null
+        } catch {
+            Write-Warning "Could not automatically return the target database to MULTI_USER. A DBA must inspect it before use."
+        }
+    }
+    throw
 } finally {
     Remove-Item -LiteralPath $tempList -Force -ErrorAction SilentlyContinue
 }
