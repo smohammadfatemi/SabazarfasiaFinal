@@ -22,6 +22,7 @@
         <a class="crm-pipeline-card lead" href="/CRM?status=Lead"><span>سرنخ‌ها</span><strong>@Model.LeadCustomers</strong><small>مخاطبان در مرحله شروع</small></a>
         <a class="crm-pipeline-card active" href="/CRM?status=Active"><span>مشتریان فعال</span><strong>@Model.ActiveCustomers</strong><small>مشتریان در حال تعامل</small></a>
         <a class="crm-pipeline-card inactive" href="/CRM?status=Inactive"><span>غیرفعال</span><strong>@Model.InactiveCustomers</strong><small>مشتریان نیازمند بازبینی</small></a>
+        <a class="crm-pipeline-card action" href="/CRM?needsActionOnly=true"><span>نیازمند اقدام</span><strong>@Model.CustomersNeedingAction</strong><small>فعال و سرنخ؛ بدون موعد یا با پیگیری عقب‌افتاده</small></a>
     </div>
 </section>
 <section class="form-panel crm-register">
@@ -53,8 +54,9 @@
         <label class="crm-due-filter"><input type="checkbox" name="upcomingOnly" value="true" checked="@Model.UpcomingOnly"/> پیگیری‌های ۷ روز آینده</label>
         <label class="crm-due-filter"><input type="checkbox" name="todayOnly" value="true" checked="@Model.TodayOnly"/> فقط امروز</label>
         <label class="crm-due-filter"><input type="checkbox" name="staleOnly" value="true" checked="@Model.StaleOnly"/> مشتری بدون فعالیت ۳۰ روز</label>
+        <label class="crm-due-filter"><input type="checkbox" name="needsActionOnly" value="true" checked="@Model.NeedsActionOnly"/> فقط نیازمند اقدام</label>
         <button type="submit" class="btn secondary">اعمال فیلتر</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue || Model.MyCustomers || Model.DueOnly || Model.UpcomingOnly || Model.TodayOnly || Model.StaleOnly) { <a href="/CRM" class="btn crm-clear">پاک کردن</a> }
+        @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue || Model.MyCustomers || Model.DueOnly || Model.UpcomingOnly || Model.TodayOnly || Model.StaleOnly || Model.NeedsActionOnly) { <a href="/CRM" class="btn crm-clear">پاک کردن</a> }
     </form>
     @if (Model.Customers.Count == 0) { <div class="empty-state crm-empty"><strong>@(Model.MyCustomers && Model.DueOnly ? "پیگیری سررسیدشده‌ای برای مشتریان شما پیدا نشد" : Model.MyCustomers ? "مشتری اختصاص‌یافته‌ای به شما پیدا نشد" : Model.DueOnly ? "پیگیری سررسیدشده‌ای پیدا نشد" : Model.StaleOnly ? "مشتری بدون فعالیت ۳۰ روز اخیر پیدا نشد" : Model.TodayOnly ? "برای امروز پیگیری‌ای ثبت نشده است" : Model.UpcomingOnly ? "پیگیری برنامه‌ریزی‌شده‌ای برای ۷ روز آینده نیست" : "مشتری‌ای پیدا نشد")</strong><p>@(Model.MyCustomers && Model.DueOnly ? "در حال حاضر پیگیری سررسیدشده‌ای در مشتریان تخصیص‌یافته به شما وجود ندارد." : Model.MyCustomers ? "مشتریان بر اساس مسئول پیگیری فعلی فیلتر می‌شوند؛ در صورت خالی بودن فهرست، مسئولیت‌های خود را بررسی کنید." : Model.DueOnly ? "در حال حاضر مشتری‌ای با موعد پیگیری گذشته وجود ندارد؛ فیلتر سررسید را بردارید تا همه مشتریان را ببینید." : Model.StaleOnly ? "برای تغییر وضعیت، با مشتریان این فهرست تماس بگیرید و فعالیت جدید ثبت کنید." : Model.TodayOnly ? "برای امروز موعد پیگیری ثبت نشده است؛ فیلتر را بردارید تا همه مشتریان نمایش داده شوند." : Model.UpcomingOnly ? "برای ۷ روز آینده پیگیری ثبت نشده است؛ فیلتر را بردارید تا همه مشتریان نمایش داده شوند." : "عبارت جستجو را تغییر دهید یا یک مشتری جدید ثبت کنید.")</p></div> }
     else
@@ -71,11 +73,11 @@
             <nav class="crm-pagination-links">
                 @if (Model.PageNumber > 1)
                 {
-                    <a class="btn secondary" asp-page="/CRM/Index" asp-route-page="@(Model.PageNumber - 1)" asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly" asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly" asp-route-staleOnly="@Model.StaleOnly">صفحه قبل</a>
+                    <a class="btn secondary" asp-page="/CRM/Index" asp-route-page="@(Model.PageNumber - 1)" asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly" asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly" asp-route-staleOnly="@Model.StaleOnly" asp-route-needsActionOnly="@Model.NeedsActionOnly">صفحه قبل</a>
                 }
                 @if (Model.PageNumber < Model.PageCount)
                 {
-                    <a class="btn secondary" asp-page="/CRM/Index" asp-route-page="@(Model.PageNumber + 1)" asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly" asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly" asp-route-staleOnly="@Model.StaleOnly">صفحه بعد</a>
+                    <a class="btn secondary" asp-page="/CRM/Index" asp-route-page="@(Model.PageNumber + 1)" asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly" asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly" asp-route-staleOnly="@Model.StaleOnly" asp-route-needsActionOnly="@Model.NeedsActionOnly">صفحه بعد</a>
                 }
             </nav>
         </div>
