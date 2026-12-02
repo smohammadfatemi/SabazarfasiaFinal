@@ -96,7 +96,7 @@ public sealed class IssabelAmiConnectionService(IOptions<IssabelIntegrationOptio
         await writer.FlushAsync(cancellationToken);
     }
 
-    private static async Task<string?> ReadBoundedLineAsync(
+    internal static async Task<string?> ReadBoundedLineAsync(
         StreamReader reader,
         int maxCharacters,
         CancellationToken cancellationToken)
