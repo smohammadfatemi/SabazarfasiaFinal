@@ -375,7 +375,8 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
             sheet.Cell(r, 3).Value = x.Phone; sheet.Cell(r, 4).Value = x.Subject; sheet.Cell(r, 5).Value = x.Description;
             if (x.Amount.HasValue) sheet.Cell(r, 6).Value = x.Amount.Value;
             sheet.Cell(r, 7).Value = x.CurrencyCode ?? ""; sheet.Cell(r, 8).Value = x.Status.ToString();
-            sheet.Cell(r, 9).Value = x.RequestedAtUtc; sheet.Cell(r, 10).Value = x.ValidUntilUtc;
+            sheet.Cell(r, 9).Value = x.RequestedAtUtc;
+            if (x.ValidUntilUtc.HasValue) sheet.Cell(r, 10).Value = x.ValidUntilUtc.Value;
             sheet.Cell(r, 9).Style.DateFormat.Format = "yyyy-mm-dd hh:mm:ss";
             sheet.Cell(r, 10).Style.DateFormat.Format = "yyyy-mm-dd hh:mm:ss";
         }
