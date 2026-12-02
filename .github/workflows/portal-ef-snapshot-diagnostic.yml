@@ -1,16 +1,18 @@
-name: Portal EF snapshot diagnostic
+name: Repair Portal EF migration snapshot
 on:
   push:
     branches: [feature/lightweight-crm]
     paths:
       - '.github/workflows/portal-ef-snapshot-diagnostic.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
-  diagnose:
+  repair:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: feature/lightweight-crm
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -18,11 +20,86 @@ jobs:
         run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
       - name: Install EF CLI
         run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
-      - name: Scaffold diagnostic migration and print generated model diff
+      - name: Generate canonical migration and repair snapshot
         shell: bash
         run: |
+          set -euo pipefail
+          dir=portal/SabaWorkPortal/Data/Migrations
           ./.tools/dotnet-ef migrations add SnapshotProbe --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
-          echo '===== SNAPSHOT DIFF ====='
-          git diff -- portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs
-          echo '===== GENERATED MIGRATION ====='
-          cat portal/SabaWorkPortal/Data/Migrations/*SnapshotProbe.cs
+          probe=$(find "$dir" -maxdepth 1 -type f -name '*_SnapshotProbe.cs' ! -name '*.Designer.cs' | head -n 1)
+          test -n "$probe"
+          designer="${probe%.cs}.Designer.cs"
+          test -f "$designer"
+          migration_id=$(basename "$probe" | cut -d_ -f1)
+          new_migration="$dir/${migration_id}_AddVoipExtensionToMemberships.cs"
+          new_designer="$dir/${migration_id}_AddVoipExtensionToMemberships.Designer.cs"
+          python3 - "$probe" "$new_migration" <<'PY'
+          import pathlib, re, sys
+          source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8-sig")
+          up = """        protected override void Up(MigrationBuilder migrationBuilder)
+                  {
+                      migrationBuilder.AddColumn<string>(
+                          name: "VoipExtension",
+                          table: "CompanyMemberships",
+                          type: "nvarchar(32)",
+                          maxLength: 32,
+                          nullable: true);
+
+                      migrationBuilder.CreateIndex(
+                          name: "IX_CompanyMemberships_CompanyId_VoipExtension",
+                          table: "CompanyMemberships",
+                          columns: new[] { "CompanyId", "VoipExtension" },
+                          unique: true,
+                          filter: "[VoipExtension] IS NOT NULL");
+
+                      migrationBuilder.DropIndex(
+                          name: "IX_CompanyMemberships_CompanyId",
+                          table: "CompanyMemberships");
+                  }"""
+          down = """        protected override void Down(MigrationBuilder migrationBuilder)
+                  {
+                      migrationBuilder.CreateIndex(
+                          name: "IX_CompanyMemberships_CompanyId",
+                          table: "CompanyMemberships",
+                          column: "CompanyId");
+
+                      migrationBuilder.DropIndex(
+                          name: "IX_CompanyMemberships_CompanyId_VoipExtension",
+                          table: "CompanyMemberships");
+
+                      migrationBuilder.DropColumn(
+                          name: "VoipExtension",
+                          table: "CompanyMemberships");
+                  }"""
+          source, n1 = re.subn(r"        protected override void Up\(MigrationBuilder migrationBuilder\)\s*\{.*?\n        \}", up, source, count=1, flags=re.S)
+          source, n2 = re.subn(r"        protected override void Down\(MigrationBuilder migrationBuilder\)\s*\{.*?\n        \}", down, source, count=1, flags=re.S)
+          if n1 != 1 or n2 != 1:
+              raise SystemExit(f"Unexpected generated migration shape: Up={n1}, Down={n2}")
+          pathlib.Path(sys.argv[2]).write_text(source, encoding="utf-8")
+          PY
+          python3 - "$designer" "$new_designer" "$migration_id" <<'PY'
+          import pathlib, sys
+          src, dst, migration_id = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+          text = src.read_text(encoding="utf-8-sig")
+          text = text.replace(migration_id + "_SnapshotProbe", migration_id + "_AddVoipExtensionToMemberships")
+          text = text.replace("partial class SnapshotProbe", "partial class AddVoipExtensionToMemberships")
+          dst.write_text(text, encoding="utf-8")
+          PY
+          rm "$probe" "$designer"
+          rm "$dir/20261202113000_AddVoipExtensionToMemberships.cs"
+          rm .github/workflows/portal-ef-snapshot-diagnostic.yml
+          echo "Generated migration files:"
+          ls -l "$new_migration" "$new_designer" "$dir/PortalDbContextModelSnapshot.cs"
+      - name: Verify generated migration and snapshot
+        run: |
+          ./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+          dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
+          dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release --no-restore
+      - name: Commit corrected migration
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add portal/SabaWorkPortal/Data/Migrations .github/workflows/portal-ef-snapshot-diagnostic.yml
+          git commit -m "database: generate canonical VoIP extension migration and snapshot"
+          git push origin HEAD:feature/lightweight-crm
