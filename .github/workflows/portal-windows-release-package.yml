@@ -30,7 +30,7 @@ jobs:
       - name: Run regression tests
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release
       - name: Publish framework-dependent IIS app
-        run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/SabaWorkPortal
+        run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/WorkPortal
       - name: Assemble portable deployment bundle
         shell: pwsh
         run: |
