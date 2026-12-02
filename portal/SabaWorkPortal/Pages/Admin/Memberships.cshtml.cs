@@ -21,6 +21,10 @@ public sealed class MembershipsModel(
     public IReadOnlyList<MemberRow> Members { get; private set; } = [];
     public bool CanAssignCompanyAdmin { get; private set; }
     public string? Message { get; private set; }
+    [BindProperty] public string NewUserDisplayName { get; set; } = "";
+    [BindProperty] public string NewUserEmail { get; set; } = "";
+    [BindProperty] public string NewUserPassword { get; set; } = "";
+    [BindProperty] public string NewUserRole { get; set; } = "Employee";
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -199,6 +203,90 @@ public sealed class MembershipsModel(
         });
         await db.SaveChangesAsync();
         Message = "نگاشت داخلی تلفن با موفقیت ذخیره شد.";
+        await LoadMembersAsync();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostCreateAccountAsync(CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync()) return Forbid();
+
+        NewUserDisplayName = (NewUserDisplayName ?? "").Trim();
+        NewUserEmail = (NewUserEmail ?? "").Trim();
+        NewUserPassword = NewUserPassword ?? "";
+
+        var allowedRoles = CanAssignCompanyAdmin
+            ? new[] { "Employee", "Technician", "CompanyAdmin" }
+            : new[] { "Employee", "Technician" };
+
+        if (NewUserDisplayName.Length is < 2 or > 80)
+            ModelState.AddModelError(nameof(NewUserDisplayName), "نام کاربر باید بین ۲ تا ۸۰ نویسه باشد.");
+        if (NewUserEmail.Length is < 5 or > 254 ||
+            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(NewUserEmail))
+            ModelState.AddModelError(nameof(NewUserEmail), "ایمیل واردشده معتبر نیست.");
+        if (NewUserPassword.Length is < 10 or > 128)
+            ModelState.AddModelError(nameof(NewUserPassword), "گذرواژه اولیه باید بین ۱۰ تا ۱۲۸ نویسه باشد.");
+        if (!allowedRoles.Contains(NewUserRole, StringComparer.Ordinal))
+            ModelState.AddModelError(nameof(NewUserRole), "واگذاری نقش انتخاب‌شده مجاز نیست.");
+
+        if (!ModelState.IsValid)
+        {
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        var companyId = companyScope.CompanyId!.Value;
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
+        if (await userManager.FindByEmailAsync(NewUserEmail) is not null)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            ModelState.AddModelError(nameof(NewUserEmail), "برای این ایمیل حساب کاربری وجود دارد؛ از فرم افزودن عضو موجود استفاده کنید.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        var newUser = new PortalUser
+        {
+            UserName = NewUserEmail,
+            Email = NewUserEmail,
+            DisplayName = NewUserDisplayName,
+            EmailConfirmed = false
+        };
+
+        var createResult = await userManager.CreateAsync(newUser, NewUserPassword);
+        if (!createResult.Succeeded)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            foreach (var error in createResult.Errors)
+                ModelState.AddModelError(string.Empty, "ایجاد حساب ناموفق بود: " + error.Description);
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = newUser.Id,
+            CompanyId = companyId,
+            Role = NewUserRole,
+            IsActive = true
+        });
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            ActionKey = "company.member.account_created",
+            Description = "حساب کاربری جدید ایجاد و به شرکت اضافه شد: " + NewUserEmail,
+            EntityType = "PortalUser",
+            EntityId = newUser.Id,
+            OccurredAt = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        NewUserPassword = "";
+        Message = "حساب کاربری و عضویت شرکت با موفقیت ایجاد شد. گذرواژه اولیه را از مسیر امن به کاربر تحویل دهید.";
         await LoadMembersAsync();
         return Page();
     }
