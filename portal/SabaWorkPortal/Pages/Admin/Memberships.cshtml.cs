@@ -17,7 +17,7 @@ public sealed class MembershipsModel(
     UserManager<PortalUser> userManager,
     ICompanyScope companyScope) : PageModel
 {
-    public sealed record MemberRow(string UserId, string DisplayName, string Email, string RoleTitle, bool IsActive);
+    public sealed record MemberRow(string UserId, string DisplayName, string Email, string RoleTitle, bool IsActive, string? VoipExtension);
     public IReadOnlyList<MemberRow> Members { get; private set; } = [];
     public bool CanAssignCompanyAdmin { get; private set; }
     public string? Message { get; private set; }
@@ -157,6 +157,52 @@ public sealed class MembershipsModel(
         return Page();
     }
 
+    public async Task<IActionResult> OnPostSetVoipExtensionAsync(string memberUserId, string? voipExtension)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        var companyId = companyScope.CompanyId!.Value;
+        var normalized = string.IsNullOrWhiteSpace(voipExtension) ? null : voipExtension.Trim();
+        if (normalized is not null && (normalized.Length is < 2 or > 12 || normalized.Any(ch => !char.IsAsciiDigit(ch))))
+        {
+            ModelState.AddModelError(string.Empty, "شماره داخلی باید فقط شامل ۲ تا ۱۲ رقم انگلیسی باشد.");
+            await LoadMembersAsync();
+            return Page();
+        }
+        var target = await db.CompanyMemberships.IgnoreQueryFilters().SingleOrDefaultAsync(m => m.UserId == memberUserId && m.CompanyId == companyId && m.IsActive);
+        if (target is null)
+        {
+            ModelState.AddModelError(string.Empty, "عضویت فعال کاربر در شرکت جاری پیدا نشد.");
+            await LoadMembersAsync();
+            return Page();
+        }
+        if (normalized is not null)
+        {
+            var duplicate = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking().AnyAsync(m => m.CompanyId == companyId && m.UserId != memberUserId && m.VoipExtension == normalized);
+            if (duplicate)
+            {
+                ModelState.AddModelError(string.Empty, "این داخلی قبلاً به عضو دیگری در همین شرکت اختصاص یافته است.");
+                await LoadMembersAsync();
+                return Page();
+            }
+        }
+        var previous = target.VoipExtension;
+        target.VoipExtension = normalized;
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            ActionKey = "voip.extension_mapping.updated",
+            Description = "نگاشت داخلی تلفن عضو شرکت تغییر کرد؛ داخلی قبلی: " + (previous ?? "بدون نگاشت") + "؛ داخلی جدید: " + (normalized ?? "بدون نگاشت") + ".",
+            EntityType = "CompanyMembership",
+            EntityId = target.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            OccurredAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        Message = "نگاشت داخلی تلفن با موفقیت ذخیره شد.";
+        await LoadMembersAsync();
+        return Page();
+    }
+
     private async Task<bool> CanManageAsync()
     {
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return false;
@@ -195,7 +241,8 @@ public sealed class MembershipsModel(
                 user.Email ?? "",
                 membership.Role == "CompanyAdmin" ? "مدیر شرکت"
                     : membership.Role == "Technician" ? "کارشناس فناوری اطلاعات" : "کارمند",
-                membership.IsActive))
+                membership.IsActive,
+                membership.VoipExtension))
             .ToListAsync();
     }
 }
