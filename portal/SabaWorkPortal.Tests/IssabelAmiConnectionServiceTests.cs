@@ -99,6 +99,27 @@ public sealed class IssabelAmiConnectionServiceTests
     }
 
     [Fact]
+    public async Task ResponseBlockReader_RejectsOversizedLine()
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(new string('x', 2049) + "\\r\\n"));
+        using var reader = new StreamReader(stream);
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            IssabelAmiConnectionService.ReadResponseBlockAsync(reader, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ResponseBlockReader_RejectsBlockWithoutTerminatorWithinLineLimit()
+    {
+        var payload = string.Join("\\r\\n", Enumerable.Range(0, 32).Select(i => $"Header-{i}: value")) + "\\r\\n";
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(payload));
+        using var reader = new StreamReader(stream);
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            IssabelAmiConnectionService.ReadResponseBlockAsync(reader, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task ResponseBlockReader_AcceptsOnlyTerminatedResponseBlock()
     {
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\r\nActionID: abc123\r\n\r\n"));
