@@ -13,7 +13,7 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
 {
     public sealed record ExtensionRow(string Extension, int Total, int Answered, int Missed, int AnswerRate);
     public sealed record RecentCallRow(long Id, DateTime StartedAtUtc, string Caller, string Called, string? Extension,
-        string Direction, string Disposition, int DurationSeconds, string? CustomerName);
+        string Direction, string Disposition, int DurationSeconds, int? CustomerId, string? CustomerName);
     public IReadOnlyList<CrmCustomer> CustomerOptions { get; private set; } = [];
 
     [BindProperty(SupportsGet = true)]
@@ -98,7 +98,7 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
             .Take(20)
             .Select(x => new RecentCallRow(
                 x.Id, x.StartedAtUtc, x.CallerNumber, x.CalledNumber, x.Extension,
-                x.Direction, x.Disposition, x.DurationSeconds,
+                x.Direction, x.Disposition, x.DurationSeconds, x.CustomerId,
                 x.Customer == null ? null : x.Customer.Name))
             .ToListAsync(cancellationToken);
 
@@ -144,6 +144,56 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
             await db.SaveChangesAsync(cancellationToken);
         }
         return RedirectToPage("/CRM/Calls", new { days, linked, ambiguous, unmatched = unmatchedCount });
+    }
+
+    public async Task<IActionResult> OnPostCreateFollowUpAsync(long callId, int days = 30, CancellationToken cancellationToken = default)
+    {
+        if (db.CurrentCompanyId is null) return Forbid();
+        if (days is not (7 or 30 or 90)) days = 30;
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+
+        var missedStatuses = new[] { "NO ANSWER", "BUSY", "FAILED", "CONGESTION", "CHANUNAVAIL" };
+        var call = await db.VoipCalls.FirstOrDefaultAsync(x =>
+            x.Id == callId && x.CustomerId != null && missedStatuses.Contains(x.Disposition), cancellationToken);
+        if (call is null)
+            return RedirectToPage("/CRM/Calls", new { days, followUpError = "call" });
+
+        var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.Id == call.CustomerId, cancellationToken);
+        if (customer is null)
+            return RedirectToPage("/CRM/Calls", new { days, followUpError = "customer" });
+
+        var marker = $"[voip-call:{call.Id}]";
+        var alreadyCreated = await db.CrmActivities.AsNoTracking()
+            .AnyAsync(x => x.CustomerId == customer.Id && x.Summary.Contains(marker), cancellationToken);
+        if (alreadyCreated)
+            return RedirectToPage("/CRM/Calls", new { days, followUpNotice = "duplicate" });
+
+        var now = DateTime.UtcNow;
+        var followUpAt = now.AddDays(1);
+        db.CrmActivities.Add(new CrmActivity
+        {
+            CompanyId = db.CurrentCompanyId.Value,
+            CustomerId = customer.Id,
+            UserId = userId,
+            ActivityType = "پیگیری تماس",
+            Summary = $"پیگیری تماس بی‌پاسخ Issabel؛ مبدأ {call.CallerNumber}، مقصد {call.CalledNumber} {marker}",
+            OccurredAt = now,
+            NextFollowUpAt = followUpAt
+        });
+        customer.NextFollowUpAt = followUpAt;
+        customer.UpdatedAt = now;
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = userId,
+            ActionKey = "crm.voip.missed_call_followup_created",
+            Description = $"ثبت پیگیری برای تماس VoIP #{call.Id} و مشتری #{customer.Id}.",
+            EntityType = "VoipCall",
+            EntityId = call.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            OccurredAt = now
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return RedirectToPage("/CRM/Calls", new { days, followUpCreated = 1 });
     }
 
     public async Task<IActionResult> OnPostManualLinkAsync(long callId, int customerId, int days = 30, CancellationToken cancellationToken = default)
