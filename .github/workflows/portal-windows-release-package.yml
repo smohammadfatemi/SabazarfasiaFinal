@@ -31,6 +31,21 @@ jobs:
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release
       - name: Publish framework-dependent IIS app
         run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/WorkPortal
+      - name: Validate deployment PowerShell syntax
+        shell: pwsh
+        run: |
+          $files = @(
+            'portal/deploy/Test-PortalIisPrerequisites.ps1',
+            'portal/deploy/Backup-PortalDatabase.ps1',
+            'portal/deploy/Restore-PortalDatabase.ps1'
+          )
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error }
+            Write-Host "PowerShell syntax OK: $file"
+          }
       - name: Assemble portable deployment bundle
         shell: pwsh
         run: |
@@ -38,6 +53,8 @@ jobs:
           Copy-Item ./artifacts/WorkPortal/* ./artifacts/WorkPortal-deployment/ -Recurse -Force
           Copy-Item ./portal/deploy/INSTALL_FA.md ./artifacts/WorkPortal-deployment/INSTALL_FA.md -Force
           Copy-Item ./portal/deploy/Test-PortalIisPrerequisites.ps1 ./artifacts/WorkPortal-deployment/deploy/Test-PortalIisPrerequisites.ps1 -Force
+          Copy-Item ./portal/deploy/Backup-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Backup-PortalDatabase.ps1 -Force
+          Copy-Item ./portal/deploy/Restore-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Restore-PortalDatabase.ps1 -Force
           Copy-Item ./portal/ARCHITECTURE_FA.md ./artifacts/WorkPortal-deployment/ARCHITECTURE_FA.md -Force
       - name: Create deployment archive
         shell: pwsh
