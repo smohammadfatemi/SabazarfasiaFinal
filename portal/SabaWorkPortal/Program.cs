@@ -9,6 +9,37 @@ using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// In production, persist the ASP.NET Core key ring outside the publish/web root.
+// Losing this key ring invalidates authentication cookies and outstanding Identity tokens.
+var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+if (string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+{
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Data Protection key storage is not configured. Set DataProtection__KeysPath to a persistent, access-controlled directory outside the application web root.");
+    }
+}
+else
+{
+    var fullKeysPath = Path.GetFullPath(dataProtectionKeysPath);
+    var webRootPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "wwwroot"));
+    var webRootPrefix = Path.EndsInDirectorySeparator(webRootPath)
+        ? webRootPath
+        : webRootPath + Path.DirectorySeparatorChar;
+    if (fullKeysPath.Equals(webRootPath, StringComparison.OrdinalIgnoreCase)
+        || fullKeysPath.StartsWith(webRootPrefix, StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            "Data Protection keys must be stored outside the web root.");
+    }
+
+    Directory.CreateDirectory(fullKeysPath);
+    builder.Services.AddDataProtection()
+        .SetApplicationName(builder.Configuration["DataProtection:ApplicationName"] ?? "SabaWorkPortal")
+        .PersistKeysToFileSystem(new DirectoryInfo(fullKeysPath));
+}
 var portalConnectionString = builder.Configuration.GetConnectionString("Portal");
 if (string.IsNullOrWhiteSpace(portalConnectionString))
 {

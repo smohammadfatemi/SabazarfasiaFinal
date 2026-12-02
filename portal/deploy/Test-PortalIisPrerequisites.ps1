@@ -7,7 +7,8 @@ param(
     [string]$SqlHost,
     [ValidateRange(1, 65535)]
     [int]$SqlPort = 1433,
-    [string]$PublicBaseUrl
+    [string]$PublicBaseUrl,
+    [string]$DataProtectionKeysPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -134,6 +135,38 @@ if (-not [string]::IsNullOrWhiteSpace($SqlHost)) {
     }
     catch {
         Write-Check 'SQL network path' 'FAIL' "The TCP connectivity check to $endpoint could not run."
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($DataProtectionKeysPath)) {
+    $DataProtectionKeysPath = [Environment]::GetEnvironmentVariable('DataProtection__KeysPath', 'Machine')
+}
+if ([string]::IsNullOrWhiteSpace($DataProtectionKeysPath)) {
+    $DataProtectionKeysPath = [Environment]::GetEnvironmentVariable('DataProtection__KeysPath', 'Process')
+}
+if ([string]::IsNullOrWhiteSpace($DataProtectionKeysPath)) {
+    Write-Check 'Data Protection key storage' 'WARN' 'DataProtection__KeysPath was not found. Production startup requires a persistent key directory outside the web root.'
+}
+else {
+    try {
+        $keysPath = [IO.Path]::GetFullPath($DataProtectionKeysPath)
+        $webRoot = [IO.Path]::GetFullPath((Join-Path $resolvedAppPath 'wwwroot'))
+        $webRootPrefix = $webRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+        if ($keysPath.Equals($webRoot, [StringComparison]::OrdinalIgnoreCase) -or $keysPath.StartsWith($webRootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            Write-Check 'Data Protection key storage' 'FAIL' 'The key directory must be outside the application web root.'
+        }
+        elseif (Test-Path -LiteralPath $keysPath -PathType Container) {
+            Write-Check 'Data Protection key storage' 'PASS' 'The persistent key directory exists and is outside the web root.'
+            if (-not [string]::IsNullOrWhiteSpace($AppPoolName)) {
+                Write-Check 'Data Protection NTFS permissions' 'WARN' "Confirm IIS AppPool\\$AppPoolName has Modify permission on the key directory; this script does not change or impersonate the pool identity."
+            }
+        }
+        else {
+            Write-Check 'Data Protection key storage' 'FAIL' 'The configured key directory does not exist. Create it and grant least-privilege NTFS access before starting the application.'
+        }
+    }
+    catch {
+        Write-Check 'Data Protection key storage' 'FAIL' 'The configured key directory path is invalid or cannot be resolved.'
     }
 }
 
