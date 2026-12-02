@@ -12,7 +12,7 @@ on:
       - 'portal/ARCHITECTURE_FA.md'
       - '.github/workflows/portal-windows-release-package.yml'
   pull_request:
-    branches: [feature/lightweight-crm]
+    branches: [feature/internal-correspondence-inbox]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
