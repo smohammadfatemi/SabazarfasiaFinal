@@ -215,6 +215,7 @@ public class IndexModel(PortalDbContext db) : PageModel
                 }
 
                 if (name.Length is < 2 or > 120 || organization.Length > 120 || phone.Length > 40 || email.Length > 160 || notes.Length > 2000
+                    || (followUp.HasValue && (followUp.Value < DateTime.Now || followUp.Value > DateTime.Now.AddYears(1)))
                     || (email.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(email, @"^[^\s@]+@[^\s@]+\.[^\s@]+$")))
                 { invalidRows++; if (rowErrors.Count < 10) rowErrors.Add($"ردیف {row}: طول فیلدها یا ایمیل معتبر نیست."); continue; }
                 parsedRows.Add((row, name, organization, phone, email, status, followUp, notes));
@@ -238,9 +239,9 @@ public class IndexModel(PortalDbContext db) : PageModel
             var now = DateTime.UtcNow;
             foreach (var row in parsedRows)
             {
-                if ((row.Phone.Length > 0 && (!incomingPhones.Add(row.Phone) || existingPhones.Contains(row.Phone)))
-                    || (row.Email.Length > 0 && (!incomingEmails.Add(row.Email) || existingEmails.Contains(row.Email))))
-                { duplicateRows++; continue; }
+                var duplicatePhone = row.Phone.Length > 0 && (!incomingPhones.Add(row.Phone) || existingPhones.Contains(row.Phone));
+                var duplicateEmail = row.Email.Length > 0 && (!incomingEmails.Add(row.Email) || existingEmails.Contains(row.Email));
+                if (duplicatePhone || duplicateEmail) { duplicateRows++; continue; }
                 pending.Add(new CrmCustomer
                 {
                     Name = row.Name, Organization = row.Organization, Phone = row.Phone, Email = row.Email,
