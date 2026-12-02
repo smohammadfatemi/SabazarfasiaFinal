@@ -123,6 +123,8 @@ dotnet publish .\portal\SabaWorkPortal\SabaWorkPortal.csproj -c Release -o .\pub
 
 اسکریپت بازیابی ابتدا \`RESTORE VERIFYONLY WITH CHECKSUM\` و \`RESTORE FILELISTONLY\` را اجرا می‌کند و فایل‌های منطقی MDF/LDF را با \`MOVE\` به مسیرهای صریح منتقل می‌کند. اگر خروجی FILELISTONLY به شکل قابل‌اعتماد قابل‌خواندن نباشد، عملیات متوقف می‌شود.
 
+**نکته مسیرها در بازیابی:** مقدارهای `-DataDirectory` و `-LogDirectory` باید مسیرهای واقعی روی همان میزبان SQL Server باشند (نه صرفاً روی رایانه‌ای که PowerShell را اجرا می‌کند) و حساب سرویس SQL Server باید در آن پوشه‌ها مجوز ایجاد/نوشتن فایل داشته باشد. فایل `-BackupFile` نیز باید با همان مسیر برای سرویس SQL Server قابل دسترس باشد؛ در سناریوی سرور راه دور معمولاً از UNC استفاده کنید.
+
 ### محدودیت‌های پذیرش
 
 - این اسکریپت‌ها با Windows Integrated Authentication کار می‌کنند؛ رمز SQL در فایل یا خط فرمان ذخیره نمی‌شود.
