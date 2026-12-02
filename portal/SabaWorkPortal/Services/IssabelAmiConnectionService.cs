@@ -38,7 +38,7 @@ public sealed class IssabelAmiConnectionService(IOptions<IssabelIntegrationOptio
 
             await using var network = client.GetStream();
             using var tls = new SslStream(network, leaveInnerStreamOpen: false);
-            await tls.AuthenticateAsClientAsync(settings.Host, cancellationToken: linked.Token);
+            await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = settings.Host }, linked.Token);
 
             using var reader = new StreamReader(tls, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
             await using var writer = new StreamWriter(tls, new UTF8Encoding(false), leaveOpen: true)
