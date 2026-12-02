@@ -44,19 +44,38 @@ jobs:
         run: |
           if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
           if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
-      - name: Install IIS and .NET 10 Hosting Bundle for installer acceptance
+      - name: Install IIS role for installer acceptance
         shell: powershell
         run: |
           $feature = Get-WindowsFeature -Name Web-Server
           if (-not $feature.Installed) {
-            Install-WindowsFeature Web-Server -IncludeManagementTools | Out-Null
+            $result = Install-WindowsFeature Web-Server -IncludeManagementTools
+            if (-not $result.Success) { throw 'IIS Web-Server role installation failed.' }
           }
+          Import-Module WebAdministration -ErrorAction Stop
+      - name: Download .NET 10 Hosting Bundle
+        shell: powershell
+        run: |
           $hostingBundle = Join-Path $env:RUNNER_TEMP 'dotnet-hosting-win.exe'
-          Invoke-WebRequest -Uri 'https://aka.ms/dotnet/10.0/dotnet-hosting-win.exe' -OutFile $hostingBundle
-          $installer = Start-Process -FilePath $hostingBundle -ArgumentList '/install /quiet /norestart' -Wait -PassThru
+          Invoke-WebRequest -Uri 'https://aka.ms/dotnet/10.0/dotnet-hosting-win.exe' -OutFile $hostingBundle -TimeoutSec 180 -MaximumRedirection 10
+          $size = (Get-Item $hostingBundle).Length
+          if ($size -lt 20000000) { throw "Hosting Bundle download looks incomplete ($size bytes)." }
+          Write-Host "Downloaded .NET 10 Hosting Bundle ($size bytes)."
+      - name: Install .NET 10 Hosting Bundle and restart IIS
+        shell: powershell
+        run: |
+          $hostingBundle = Join-Path $env:RUNNER_TEMP 'dotnet-hosting-win.exe'
+          $installer = Start-Process -FilePath $hostingBundle -ArgumentList '/install /quiet /norestart' -PassThru
+          if (-not $installer.WaitForExit(300000)) {
+            Stop-Process -Id $installer.Id -Force -ErrorAction SilentlyContinue
+            throw 'The .NET 10 Hosting Bundle installer exceeded the 5-minute limit.'
+          }
+          $installer.Refresh()
           if ($installer.ExitCode -notin @(0, 3010)) {
             throw "The .NET 10 Hosting Bundle installer returned exit code $($installer.ExitCode)."
           }
+          & iisreset.exe /restart
+          if ($LASTEXITCODE -ne 0) { throw 'IIS failed to restart after the Hosting Bundle installation.' }
           Import-Module WebAdministration -ErrorAction Stop
           [Environment]::SetEnvironmentVariable(
             'ConnectionStrings__Portal',
