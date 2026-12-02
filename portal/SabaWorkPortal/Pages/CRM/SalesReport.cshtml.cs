@@ -107,7 +107,7 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             .GroupBy(x => x.CurrencyCode!)
             .Select(g => new CurrencyValueRow(
                 g.Key,
-                g.Sum(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted ? x.Amount!.Value : 0m),
+                g.Sum(x => x.Status is SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted or SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted ? x.Amount!.Value : 0m),
                 g.Sum(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted ? x.Amount!.Value : 0m)))
             .OrderBy(x => x.CurrencyCode)
             .ToListAsync();
