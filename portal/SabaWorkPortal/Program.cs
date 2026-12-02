@@ -9,6 +9,12 @@ using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+var portalConnectionString = builder.Configuration.GetConnectionString("Portal");
+if (string.IsNullOrWhiteSpace(portalConnectionString))
+{
+    throw new InvalidOperationException(
+        "Portal database is not configured. Set ConnectionStrings__Portal in the deployment environment or secret store.");
+}
 builder.Services.AddLocalization();
 builder.Services.AddRateLimiter(options =>
 {
@@ -69,7 +75,7 @@ builder.Services.AddOptions<IssabelIntegrationOptions>()
     .Bind(builder.Configuration.GetSection(IssabelIntegrationOptions.SectionName))
     .ValidateOnStart();
 builder.Services.AddDbContext<PortalDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Portal")));
+    options.UseSqlServer(portalConnectionString));
 builder.Services.AddIdentity<PortalUser, IdentityRole>(options =>
 {
     options.Password.RequiredLength = 10;
@@ -92,7 +98,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Strict;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.Name = "SabaWorkPortal.Auth";
+    options.Cookie.Name = builder.Configuration["Portal:CookieName"] ?? "WorkPortal.Auth";
 });
 var app = builder.Build();
 
