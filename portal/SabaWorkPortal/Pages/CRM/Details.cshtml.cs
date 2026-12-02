@@ -18,10 +18,13 @@ public class DetailsModel(PortalDbContext db) : PageModel
     public sealed record StaffOption(string Id, string DisplayName);
     public sealed record VoipCallRow(string CallerNumber, string CalledNumber, string? Extension,
         string Direction, string Disposition, DateTime StartedAtUtc, int DurationSeconds, string? RecordingReference);
+    public sealed record PriceRequestRow(int Id, string TrackingCode, string Subject, decimal? Amount,
+        string? CurrencyCode, CrmPriceRequestStatus Status, DateTime RequestedAtUtc, DateTime? ValidUntilUtc);
 
     public CustomerHeader? Customer { get; private set; }
     public IReadOnlyList<ActivityRow> Activities { get; private set; } = [];
     public IReadOnlyList<VoipCallRow> VoipCalls { get; private set; } = [];
+    public IReadOnlyList<PriceRequestRow> PriceRequests { get; private set; } = [];
     public string? Error { get; private set; }
     public string? Notice { get; private set; }
     public IReadOnlyList<StaffOption> StaffOptions { get; private set; } = [];
@@ -82,6 +85,15 @@ public class DetailsModel(PortalDbContext db) : PageModel
                                 activity.OccurredAt, activity.NextFollowUpAt,
                                 user == null || user.DisplayName == "" ? "کاربر" : user.DisplayName))
             .Take(100).ToListAsync();
+
+
+        PriceRequests = await db.CrmPriceRequests.AsNoTracking()
+            .Where(request => request.CustomerId == id)
+            .OrderByDescending(request => request.RequestedAtUtc)
+            .Take(50)
+            .Select(request => new PriceRequestRow(request.Id, request.TrackingCode, request.Subject,
+                request.Amount, request.CurrencyCode, request.Status, request.RequestedAtUtc, request.ValidUntilUtc))
+            .ToListAsync();
 
         VoipCalls = await db.VoipCalls.AsNoTracking()
             .Where(call => call.CustomerId == id)
