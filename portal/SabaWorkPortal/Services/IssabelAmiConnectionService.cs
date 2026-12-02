@@ -123,7 +123,7 @@ public sealed class IssabelAmiConnectionService(IOptions<IssabelIntegrationOptio
         }
     }
 
-    private static async Task<List<string>> ReadResponseBlockAsync(StreamReader reader, CancellationToken cancellationToken)
+    internal static async Task<List<string>> ReadResponseBlockAsync(StreamReader reader, CancellationToken cancellationToken)
     {
         var lines = new List<string>();
         var totalCharacters = 0;
@@ -131,14 +131,15 @@ public sealed class IssabelAmiConnectionService(IOptions<IssabelIntegrationOptio
         {
             var line = await ReadBoundedLineAsync(reader, 2048, cancellationToken);
             if (line is null)
-                break;
+                throw new IOException("AMI response ended before the response block terminator.");
             totalCharacters += line.Length;
             if (totalCharacters > 16 * 1024)
                 throw new IOException("AMI response exceeded the safety limit.");
             if (line.Length == 0)
-                break;
+                return lines;
             lines.Add(line);
         }
-        return lines;
+
+        throw new IOException("AMI response did not terminate within the line safety limit.");
     }
 }
