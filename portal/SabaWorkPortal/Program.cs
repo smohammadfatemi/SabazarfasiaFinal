@@ -173,7 +173,11 @@ app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancell
     try
     {
         if (await db.Database.CanConnectAsync(cancellationToken))
-            return Results.Ok(new { status = "ready" });
+        {
+            var pendingMigrations = await db.Database.GetPendingMigrationsAsync(cancellationToken);
+            if (!pendingMigrations.Any())
+                return Results.Ok(new { status = "ready" });
+        }
     }
     catch
     {
