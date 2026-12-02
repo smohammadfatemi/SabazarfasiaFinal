@@ -29,7 +29,7 @@ public sealed class InitialModel(
 
     public async Task<IActionResult> OnGetAsync()
     {
-        Response.Headers.CacheControl = "no-store";
+        Response.Headers["Cache-Control"] = "no-store";
         Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
         return await IsSetupAvailableAsync() ? Page() : NotFound();
     }
