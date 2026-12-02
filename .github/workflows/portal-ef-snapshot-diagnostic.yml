@@ -1,0 +1,28 @@
+name: Portal EF snapshot diagnostic
+on:
+  push:
+    branches: [feature/lightweight-crm]
+    paths:
+      - '.github/workflows/portal-ef-snapshot-diagnostic.yml'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
+      - name: Install EF CLI
+        run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
+      - name: Scaffold diagnostic migration and print generated model diff
+        shell: bash
+        run: |
+          ./.tools/dotnet-ef migrations add SnapshotProbe --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
+          echo '===== SNAPSHOT DIFF ====='
+          git diff -- portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs
+          echo '===== GENERATED MIGRATION ====='
+          cat portal/SabaWorkPortal/Data/Migrations/*SnapshotProbe.cs
