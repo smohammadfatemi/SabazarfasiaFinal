@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using System.Text;
+using System.Globalization;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -195,6 +197,194 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
     {
         if (string.Equals(request.OwnerUserId, UserId, StringComparison.Ordinal)) return true;
         return await CanManageAllRequestsAsync();
+    }
+
+
+
+    [BindProperty] public IFormFile? PriceRequestsExcelFile { get; set; }
+
+    public IActionResult OnGetTemplate()
+    {
+        if (db.CurrentCompanyId is null) return Forbid();
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("درخواست‌ها");
+        var headers = new[] { "شماره تماس مشتری", "عنوان درخواست", "شرح", "مبلغ", "ارز", "اعتبار تا", "وضعیت اولیه" };
+        for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
+        sheet.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+        sheet.Range(1, 1, 1, headers.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        sheet.Column(1).Style.NumberFormat.Format = "@";
+        sheet.Column(6).Style.DateFormat.Format = "yyyy-mm-dd";
+        sheet.SheetView.FreezeRows(1);
+        sheet.Column(1).Width = 22; sheet.Column(2).Width = 32; sheet.Column(3).Width = 48;
+        sheet.Column(4).Width = 20; sheet.Column(5).Width = 12; sheet.Column(6).Width = 18; sheet.Column(7).Width = 18;
+        var guide = workbook.Worksheets.Add("راهنما");
+        guide.Cell(1, 1).Value = "الگوی ورود گروهی درخواست قیمت";
+        guide.Cell(2, 1).Value = "شماره تماس باید دقیقاً با شماره ثبت‌شده مشتری در CRM مطابقت داشته باشد و فقط یک مشتری با آن شماره وجود داشته باشد.";
+        guide.Cell(3, 1).Value = "عنوان اجباری و بین ۳ تا ۱۶۰ نویسه؛ شرح حداکثر ۴۰۰۰ نویسه.";
+        guide.Cell(4, 1).Value = "مبلغ اختیاری؛ در صورت ورود مبلغ، ارز سه‌حرفی انگلیسی مانند IRR یا EUR الزامی است.";
+        guide.Cell(5, 1).Value = "وضعیت اولیه فقط Draft یا Submitted باشد؛ مقدار پیش‌فرض Submitted است.";
+        guide.Cell(6, 1).Value = "حداکثر ۵۰۰۰ ردیف؛ درخواست‌های جدید به نام کاربر واردکننده ثبت می‌شوند.";
+        guide.Column(1).Width = 115; guide.Style.Alignment.WrapText = true;
+        using var output = new MemoryStream(); workbook.SaveAs(output);
+        return File(output.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "SabaWorkPortal-PriceRequests-Template.xlsx");
+    }
+
+    public async Task<IActionResult> OnPostImportExcelAsync(CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is null) return Forbid();
+        if (PriceRequestsExcelFile is null || PriceRequestsExcelFile.Length == 0
+            || !Path.GetExtension(PriceRequestsExcelFile.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase)
+            || PriceRequestsExcelFile.Length > 10 * 1024 * 1024)
+        { TempData["PriceExcelNotice"] = "فایل .xlsx معتبر حداکثر ۱۰ مگابایت انتخاب کنید."; return RedirectToPage(); }
+
+        var created = 0; var invalid = 0; var unresolved = 0;
+        try
+        {
+            await using var stream = new MemoryStream();
+            await PriceRequestsExcelFile.CopyToAsync(stream, cancellationToken);
+            stream.Position = 0;
+            using var workbook = new XLWorkbook(stream);
+            var sheet = workbook.Worksheets.FirstOrDefault();
+            if (sheet is null || sheet.Cell(1, 1).GetString().Trim() != "شماره تماس مشتری")
+            { TempData["PriceExcelNotice"] = "ساختار فایل با الگوی نمونه درخواست قیمت مطابقت ندارد."; return RedirectToPage(); }
+            var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
+            if (lastRow < 2 || lastRow > 5001)
+            { TempData["PriceExcelNotice"] = "فایل باید بین ۱ تا ۵۰۰۰ ردیف اطلاعات داشته باشد."; return RedirectToPage(); }
+
+            var parsed = new List<(int Row, string Phone, string Subject, string Description, decimal? Amount, string Currency, DateTime? ValidUntil, CrmPriceRequestStatus Status)>();
+            for (var row = 2; row <= lastRow; row++)
+            {
+                var phone = sheet.Cell(row, 1).GetString().Trim();
+                var subject = sheet.Cell(row, 2).GetString().Trim();
+                var description = sheet.Cell(row, 3).GetString().Trim();
+                var amountCell = sheet.Cell(row, 4);
+                var currency = sheet.Cell(row, 5).GetString().Trim().ToUpperInvariant();
+                var validCell = sheet.Cell(row, 6);
+                var statusText = sheet.Cell(row, 7).GetString().Trim();
+                if (new[] { phone, subject, description, currency, statusText }.All(string.IsNullOrWhiteSpace) && amountCell.IsEmpty() && validCell.IsEmpty()) continue;
+
+                decimal? amount = null;
+                if (!amountCell.IsEmpty())
+                {
+                    if (amountCell.TryGetValue<decimal>(out var numericAmount)) amount = numericAmount;
+                    else if (decimal.TryParse(amountCell.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var textAmount)) amount = textAmount;
+                    else { invalid++; continue; }
+                }
+                DateTime? validUntil = null;
+                if (!validCell.IsEmpty())
+                {
+                    if (validCell.TryGetValue<DateTime>(out var date)) validUntil = date;
+                    else if (DateTime.TryParse(validCell.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var textDate)) validUntil = textDate;
+                    else { invalid++; continue; }
+                }
+                var status = CrmPriceRequestStatus.Submitted;
+                if (!string.IsNullOrWhiteSpace(statusText)
+                    && (!Enum.TryParse(statusText, true, out status) || status is not (CrmPriceRequestStatus.Draft or CrmPriceRequestStatus.Submitted)))
+                { invalid++; continue; }
+
+                if (phone.Length is < 2 or > 40 || subject.Length is < 3 or > 160 || description.Length > 4000
+                    || (amount.HasValue && (amount.Value < 0 || amount.Value > 9999999999999999.99m
+                        || !System.Text.RegularExpressions.Regex.IsMatch(currency, "^[A-Z]{3}$")))
+                    || (!amount.HasValue && currency.Length > 0)
+                    || (validUntil.HasValue && validUntil.Value.Date < DateTime.Now.Date))
+                { invalid++; continue; }
+                parsed.Add((row, phone, subject, description, amount, currency, validUntil, status));
+            }
+
+            var phoneKeys = parsed.Select(x => x.Phone).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            var matches = new Dictionary<string, List<(int Id, string Name)>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var chunk in phoneKeys.Chunk(500))
+            {
+                var found = await db.CrmCustomers.AsNoTracking().Where(x => chunk.Contains(x.Phone))
+                    .Select(x => new { x.Id, x.Name, x.Phone }).ToListAsync(cancellationToken);
+                foreach (var customer in found)
+                {
+                    if (!matches.TryGetValue(customer.Phone, out var list)) matches[customer.Phone] = list = [];
+                    list.Add((customer.Id, customer.Name));
+                }
+            }
+
+            var now = DateTime.UtcNow;
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            foreach (var row in parsed)
+            {
+                if (!matches.TryGetValue(row.Phone, out var customerMatches) || customerMatches.Count != 1)
+                { unresolved++; continue; }
+                var customer = customerMatches[0];
+                var tracking = $"PR-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..20].ToUpperInvariant();
+                db.CrmPriceRequests.Add(new CrmPriceRequest
+                {
+                    CustomerId = customer.Id, TrackingCode = tracking, OwnerUserId = UserId, CreatedByUserId = UserId,
+                    Subject = row.Subject, Description = row.Description, Amount = row.Amount,
+                    CurrencyCode = row.Amount.HasValue ? row.Currency : null, Status = row.Status,
+                    RequestedAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now,
+                    ValidUntilUtc = row.ValidUntil?.ToUniversalTime()
+                });
+                db.CrmActivities.Add(new CrmActivity
+                {
+                    CustomerId = customer.Id, UserId = UserId, ActivityType = "درخواست قیمت",
+                    Summary = $"ثبت درخواست قیمت {tracking}: {row.Subject}", OccurredAt = now
+                });
+                created++;
+            }
+            if (created > 0)
+            {
+                db.ActivityLogs.Add(new PortalActivityLog
+                {
+                    UserId = UserId, ActionKey = "crm.price-request.excel-imported",
+                    Description = $"ورود Excel درخواست قیمت: {created} ثبت؛ {invalid} نامعتبر؛ {unresolved} مشتری نامشخص یا دارای شماره تکراری.",
+                    EntityType = "CrmPriceRequestImport", EntityId = created.ToString(CultureInfo.InvariantCulture), OccurredAt = now
+                });
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
+        { TempData["PriceExcelNotice"] = "فایل Excel قابل خواندن نیست؛ از الگوی نمونه استفاده کنید."; return RedirectToPage(); }
+
+        TempData["PriceExcelNotice"] = $"ورود درخواست قیمت پایان یافت؛ ثبت‌شده: {created}، مشتری نامشخص/مبهم: {unresolved}، ردیف نامعتبر: {invalid}.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnGetExportAsync(CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is null) return Forbid();
+        var canViewAll = await CanManageAllRequestsAsync();
+        var query = db.CrmPriceRequests.AsNoTracking();
+        if (!canViewAll) query = query.Where(x => x.OwnerUserId == UserId);
+        var rows = await (from request in query
+                          join customer in db.CrmCustomers.AsNoTracking()
+                          on new { request.CompanyId, request.CustomerId } equals new { customer.CompanyId, CustomerId = customer.Id }
+                          orderby request.RequestedAtUtc descending
+                          select new
+                          {
+                              request.TrackingCode, Customer = customer.Name, customer.Phone,
+                              request.Subject, request.Description, request.Amount, request.CurrencyCode,
+                              request.Status, request.RequestedAtUtc, request.ValidUntilUtc
+                          }).Take(50000).ToListAsync(cancellationToken);
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("درخواست قیمت");
+        var headers = new[] { "شماره پیگیری", "مشتری", "شماره تماس", "عنوان", "شرح", "مبلغ", "ارز", "وضعیت", "تاریخ درخواست UTC", "اعتبار تا UTC" };
+        for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = i + 2; var x = rows[i];
+            sheet.Cell(r, 1).Value = x.TrackingCode; sheet.Cell(r, 2).Value = x.Customer;
+            sheet.Cell(r, 3).Value = x.Phone; sheet.Cell(r, 4).Value = x.Subject; sheet.Cell(r, 5).Value = x.Description;
+            if (x.Amount.HasValue) sheet.Cell(r, 6).Value = x.Amount.Value;
+            sheet.Cell(r, 7).Value = x.CurrencyCode ?? ""; sheet.Cell(r, 8).Value = x.Status.ToString();
+            sheet.Cell(r, 9).Value = x.RequestedAtUtc; sheet.Cell(r, 10).Value = x.ValidUntilUtc;
+            sheet.Cell(r, 9).Style.DateFormat.Format = "yyyy-mm-dd hh:mm:ss";
+            sheet.Cell(r, 10).Style.DateFormat.Format = "yyyy-mm-dd hh:mm:ss";
+        }
+        sheet.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+        sheet.Range(1, 1, 1, headers.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        sheet.SheetView.FreezeRows(1); sheet.Columns().AdjustToContents(1, 60);
+        using var output = new MemoryStream(); workbook.SaveAs(output);
+        return File(output.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SabaWorkPortal-PriceRequests-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
     }
 
 }
