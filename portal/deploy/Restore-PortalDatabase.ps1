@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 
 function Invoke-SqlCmdChecked {
     param([Parameter(Mandatory)][string]$Query, [string]$OutputFile)
-    $args = @('-S', $ServerInstance, '-E', '-b', '-r', '1', '-W', '-h', '-1', '-s', '|', '-Q', $Query)
+    $args = @('-S', $ServerInstance, '-E', '-b', '-r', '1', '-W', '-h', '-1', '-w', '65535', '-s', '|', '-Q', $Query)
     if ($OutputFile) { $args += @('-o', $OutputFile) }
     $output = & $SqlCmdPath @args 2>&1
     if ($LASTEXITCODE -ne 0) { throw "sqlcmd failed (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
