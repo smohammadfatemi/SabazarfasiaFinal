@@ -63,6 +63,10 @@ builder.Services.AddRazorPages();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IssabelCdrCsvParser>();
 builder.Services.AddScoped<IssabelCdrPreviewStore>();
+builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IssabelIntegrationOptions>, IssabelIntegrationOptionsValidator>();
+builder.Services.AddOptions<IssabelIntegrationOptions>()
+    .Bind(builder.Configuration.GetSection(IssabelIntegrationOptions.SectionName))
+    .ValidateOnStart();
 builder.Services.AddDbContext<PortalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Portal")));
 builder.Services.AddIdentity<PortalUser, IdentityRole>(options =>
