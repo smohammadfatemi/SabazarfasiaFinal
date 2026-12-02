@@ -8,6 +8,21 @@
 </section>
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
 @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
+<section class="form-panel crm-excel-tools">
+    <div class="crm-panel-heading"><div><span class="crm-step">ورود و خروج گروهی</span><h2>مدیریت Excel درخواست‌های قیمت</h2></div></div>
+    <p class="form-hint">برای ورود گروهی، شماره تماس مشتری باید دقیقاً با یک مشتری در CRM تطبیق داشته باشد. درخواست‌های جدید به نام کاربر واردکننده ثبت می‌شوند.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" asp-page-handler="Template">دانلود فایل نمونه Excel</a>
+        <a class="btn secondary" asp-page-handler="Export">خروجی Excel درخواست‌ها</a>
+    </div>
+    <form method="post" asp-page-handler="ImportExcel" enctype="multipart/form-data" class="crm-register-grid">
+        <label>انتخاب فایل Excel تکمیل‌شده
+            <input asp-for="PriceRequestsExcelFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+        </label>
+        <button class="btn primary" type="submit">ورود گروهی درخواست‌ها</button>
+    </form>
+</section>
+
 <section class="form-panel crm-register">
     <div class="crm-panel-heading"><div><span class="crm-step">ثبت درخواست جدید</span><h2>ایجاد پرونده قیمت</h2></div></div>
     @if (Model.Customers.Count == 0) { <div class="empty-state"><strong>ابتدا مشتری را در CRM ثبت کنید.</strong><a class="btn secondary" href="/CRM">ثبت مشتری</a></div> }
