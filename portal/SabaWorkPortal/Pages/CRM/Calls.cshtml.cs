@@ -98,14 +98,27 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
             select new
             {
                 Extension = membership.VoipExtension!,
+                UserId = user.Id,
                 OperatorName = string.IsNullOrWhiteSpace(user.DisplayName)
                     ? (user.UserName ?? "کاربر")
                     : user.DisplayName
-            }).ToDictionaryAsync(x => x.Extension, x => x.OperatorName, cancellationToken);
+            })
+            .GroupBy(x => x.Extension)
+            .Select(group => new
+            {
+                Extension = group.Key,
+                // Duplicate active extension assignments are ambiguous; never attribute
+                // calls to an arbitrary member or let ToDictionary fail the dashboard.
+                OperatorName = group.Select(x => x.UserId).Distinct().Count() == 1
+                    ? group.Select(x => x.OperatorName).First()
+                    : null
+            })
+            .ToDictionaryAsync(x => x.Extension, x => x.OperatorName, cancellationToken);
 
         Extensions = extensionGroups.Select(x =>
         {
-            var isMapped = extensionOwners.TryGetValue(x.Extension, out var operatorName);
+            var isMapped = extensionOwners.TryGetValue(x.Extension, out var operatorName)
+                && !string.IsNullOrWhiteSpace(operatorName);
             return new ExtensionRow(
                 x.Extension,
                 isMapped ? operatorName : null,
