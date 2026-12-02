@@ -13,7 +13,7 @@
     @if (Model.Customers.Count == 0) { <div class="empty-state"><strong>ابتدا مشتری را در CRM ثبت کنید.</strong><a class="btn secondary" href="/CRM">ثبت مشتری</a></div> }
     else {
     <form method="post" asp-page-handler="Create" class="crm-register-grid">
-        <label>مشتری<select asp-for="CustomerId" required><option value="">انتخاب مشتری</option>@foreach (var customer in Model.Customers) { <option value="@customer.Id">@customer.Name @(!string.IsNullOrWhiteSpace(customer.Organization) ? "— " + customer.Organization : "")</option> }</select></label>
+        <label>مشتری<select asp-for="CustomerId" required><option value="">انتخاب مشتری</option>@foreach (var customer in Model.Customers) { <option value="@customer.Id" selected="@(customer.Id == Model.CustomerId)">@customer.Name @(!string.IsNullOrWhiteSpace(customer.Organization) ? "— " + customer.Organization : "")</option> }</select></label>
         <label>عنوان درخواست<input asp-for="Subject" maxlength="160" required placeholder="مثلاً قیمت ظروف سری ..."/></label>
         <label>مبلغ پیشنهادی (اختیاری)<input asp-for="Amount" type="number" min="0" step="0.01" placeholder="در صورت صدور پیشنهاد"/></label>
         <label>کد ارز (سه حرف انگلیسی)<input asp-for="CurrencyCode" maxlength="3" placeholder="مثلاً IRR یا EUR"/></label>
