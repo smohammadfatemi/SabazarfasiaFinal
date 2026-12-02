@@ -165,7 +165,7 @@ public sealed class MembershipsAccountCreationTests
         var query = QueryHelpers.ParseQuery(resetUri.Query);
         var resetPage = new ResetPasswordModel(users);
         ConfigurePageContext(resetPage, employee.Id);
-        Assert.IsType<PageResult>(resetPage.OnGet(query["user"]!, query["token"]!));
+        Assert.IsType<PageResult>(resetPage.OnGet(query["user"].ToString(), query["token"].ToString()));
 
         resetPage.Password = "Changed!StrongPass123";
         resetPage.ConfirmPassword = resetPage.Password;
