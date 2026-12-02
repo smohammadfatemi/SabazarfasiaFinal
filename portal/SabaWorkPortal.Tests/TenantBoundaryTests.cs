@@ -548,4 +548,46 @@ public sealed class TenantBoundaryTests
         Assert.True(index.IsUnique);
         Assert.Equal("[VoipExtension] IS NOT NULL", index.GetFilter());
     }
+    [Fact]
+    public async Task VoipOperatorAttribution_UsesOnlyActiveMappingsFromSelectedCompany()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        await using (var seed = CreateContext(databaseName, 1))
+        {
+            seed.Users.AddRange(
+                new PortalUser { Id = "operator-one", UserName = "operator-one", DisplayName = "اپراتور شرکت یک" },
+                new PortalUser { Id = "operator-two", UserName = "operator-two", DisplayName = "اپراتور شرکت دو" },
+                new PortalUser { Id = "inactive-operator", UserName = "inactive-operator", DisplayName = "کاربر غیرفعال" });
+
+            seed.CompanyMemberships.AddRange(
+                new UserCompanyMembership { CompanyId = 1, UserId = "operator-one", IsActive = true, VoipExtension = "200" },
+                new UserCompanyMembership { CompanyId = 2, UserId = "operator-two", IsActive = true, VoipExtension = "200" },
+                new UserCompanyMembership { CompanyId = 1, UserId = "inactive-operator", IsActive = false, VoipExtension = "201" });
+
+            seed.VoipCalls.AddRange(
+                new VoipCall { CompanyId = 1, ExternalCallId = "company-one-call", Extension = "200", Direction = "inbound", Disposition = "ANSWERED", StartedAtUtc = DateTime.UtcNow },
+                new VoipCall { CompanyId = 1, ExternalCallId = "unmapped-call", Extension = "201", Direction = "inbound", Disposition = "NO ANSWER", StartedAtUtc = DateTime.UtcNow },
+                new VoipCall { CompanyId = 2, ExternalCallId = "company-two-call", Extension = "200", Direction = "inbound", Disposition = "ANSWERED", StartedAtUtc = DateTime.UtcNow });
+            await seed.SaveChangesAsync();
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var extensionOwners = await (
+            from membership in selected.CompanyMemberships.AsNoTracking()
+            join user in selected.Users.AsNoTracking() on membership.UserId equals user.Id
+            where membership.CompanyId == selected.CurrentCompanyId!.Value
+                && membership.IsActive
+                && membership.VoipExtension != null
+            select new { Extension = membership.VoipExtension!, OperatorName = user.DisplayName })
+            .ToDictionaryAsync(x => x.Extension, x => x.OperatorName);
+
+        var calls = await selected.VoipCalls.AsNoTracking().ToListAsync();
+        Assert.Equal(2, calls.Count);
+        Assert.True(extensionOwners.TryGetValue("200", out var operatorName));
+        Assert.Equal("اپراتور شرکت یک", operatorName);
+        Assert.False(extensionOwners.ContainsKey("201"));
+        Assert.DoesNotContain(calls, x => x.ExternalCallId == "company-two-call");
+        Assert.Contains(calls, x => x.ExternalCallId == "unmapped-call" && !extensionOwners.ContainsKey(x.Extension!));
+    }
+
 }
