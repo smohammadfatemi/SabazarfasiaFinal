@@ -33,14 +33,16 @@ function Set-WebConfigEnvironmentVariable {
         [Parameter(Mandatory = $true)][string]$Value
     )
 
-    $aspNetCore = $Document.SelectSingleNode('/configuration/system.webServer/aspNetCore')
+    # The ASP.NET Core SDK normally nests system.webServer under <location path=".">.
+    # Match the actual IIS node regardless of whether that location wrapper is present.
+    $aspNetCore = $Document.SelectSingleNode("//*[local-name()='system.webServer']/*[local-name()='aspNetCore']")
     if ($null -eq $aspNetCore) {
-        throw 'The published web.config does not contain system.webServer/aspNetCore.'
+        throw 'The published web.config does not contain a system.webServer/aspNetCore element.'
     }
 
-    $environmentVariables = $aspNetCore.SelectSingleNode('environmentVariables')
+    $environmentVariables = $aspNetCore.SelectSingleNode("*[local-name()='environmentVariables']")
     if ($null -eq $environmentVariables) {
-        $environmentVariables = $Document.CreateElement('environmentVariables')
+        $environmentVariables = $Document.CreateElement('environmentVariables', $aspNetCore.NamespaceURI)
         [void]$aspNetCore.AppendChild($environmentVariables)
     }
 
@@ -53,7 +55,7 @@ function Set-WebConfigEnvironmentVariable {
     }
 
     if ($null -eq $target) {
-        $target = $Document.CreateElement('environmentVariable')
+        $target = $Document.CreateElement('environmentVariable', $aspNetCore.NamespaceURI)
         [void]$environmentVariables.AppendChild($target)
     }
 

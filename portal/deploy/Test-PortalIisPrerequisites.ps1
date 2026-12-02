@@ -47,8 +47,21 @@ try {
     else {
         Write-Check 'Published application' 'FAIL' 'SabaWorkPortal.dll was not found in the supplied publish folder.'
     }
-    if (Test-Path -LiteralPath (Join-Path $resolvedAppPath 'web.config') -PathType Leaf) {
-        Write-Check 'IIS web.config' 'PASS' 'web.config exists.'
+    $webConfigPath = Join-Path $resolvedAppPath 'web.config'
+    if (Test-Path -LiteralPath $webConfigPath -PathType Leaf) {
+        try {
+            [xml]$webConfig = Get-Content -LiteralPath $webConfigPath -Raw
+            $aspNetCoreNode = $webConfig.SelectSingleNode("//*[local-name()='system.webServer']/*[local-name()='aspNetCore']")
+            if ($null -ne $aspNetCoreNode) {
+                Write-Check 'IIS web.config' 'PASS' 'ASP.NET Core handler element exists, including inside a location wrapper.'
+            }
+            else {
+                Write-Check 'IIS web.config' 'FAIL' 'The system.webServer/aspNetCore element was not found.'
+            }
+        }
+        catch {
+            Write-Check 'IIS web.config' 'FAIL' 'web.config could not be parsed as XML.'
+        }
     }
     else {
         Write-Check 'IIS web.config' 'FAIL' 'web.config is missing from the publish output.'
