@@ -71,6 +71,7 @@ jobs:
                           name: "VoipExtension",
                           table: "CompanyMemberships");
                   }"""
+          source = source.replace("partial class SnapshotProbe", "partial class AddVoipExtensionToMemberships")
           source, n1 = re.subn(r"        protected override void Up\(MigrationBuilder migrationBuilder\)\s*\{.*?\n        \}", up, source, count=1, flags=re.S)
           source, n2 = re.subn(r"        protected override void Down\(MigrationBuilder migrationBuilder\)\s*\{.*?\n        \}", down, source, count=1, flags=re.S)
           if n1 != 1 or n2 != 1:
