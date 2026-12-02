@@ -268,6 +268,31 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             }));
         }
 
+        // Append company-scoped funnel and currency summaries using the same CSV column count.
+        rows.Add("");
+        rows.Add(string.Join(",", new[] { "خلاصه قیف مشتریان جدید", "تعداد", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "" }.Select(CsvCell)));
+        rows.Add(string.Join(",", new[] { "سرنخ‌های جدید (وضعیت فعلی)", NewLeadCustomersInPeriod.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "" }.Select(CsvCell)));
+        rows.Add(string.Join(",", new[] { "مشتریان فعال جدید (وضعیت فعلی)", NewActiveCustomersInPeriod.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "" }.Select(CsvCell)));
+        rows.Add(string.Join(",", new[] { "مشتریان غیرفعال جدید (وضعیت فعلی)", NewInactiveCustomersInPeriod.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "" }.Select(CsvCell)));
+        rows.Add(string.Join(",", new[] { "کل مشتریان ایجادشده در بازه", NewCustomersInPeriod.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "" }.Select(CsvCell)));
+
+        if (PriceValueByCurrency.Count > 0)
+        {
+            rows.Add("");
+            rows.Add(string.Join(",", new[] { "خلاصه مبالغ درخواست‌های قیمت", "ارز", "مجموع اعلام‌شده", "مجموع پذیرفته‌شده", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "" }.Select(CsvCell)));
+            foreach (var value in PriceValueByCurrency)
+            {
+                rows.Add(string.Join(",", new[]
+                {
+                    CsvCell("مبالغ به تفکیک ارز"),
+                    CsvCell(value.CurrencyCode),
+                    value.QuotedAmount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    value.AcceptedAmount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
+                }));
+            }
+        }
+
         var csv = string.Join("\r\n", rows) + "\r\n";
         var bytes = System.Text.Encoding.UTF8.GetPreamble()
             .Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray();
