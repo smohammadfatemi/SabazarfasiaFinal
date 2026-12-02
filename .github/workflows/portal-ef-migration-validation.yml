@@ -1,4 +1,5 @@
 name: Portal EF Core migration model validation
+# Keep the latest generated SQL Server migration and model snapshot synchronized.
 
 on:
   push:
