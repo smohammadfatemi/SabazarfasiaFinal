@@ -128,14 +128,16 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             .OrderBy(x => x.CurrencyCode)
             .ToListAsync();
 
-        var recentActivityCustomerIds = await db.CrmActivities.AsNoTracking()
-            .Where(x => x.OccurredAt >= now.AddDays(-30) && x.OccurredAt <= now)
-            .Select(x => x.CustomerId).Distinct().ToListAsync();
-
+        // Keep this as a correlated NOT EXISTS query. Materializing every recently active
+        // customer ID first can consume substantial memory and exceed SQL Server's
+        // parameter limit when the customer base grows.
         var staleCustomerStats = await db.CrmCustomers.AsNoTracking()
-            .Where(x => !recentActivityCustomerIds.Contains(x.Id))
-            .GroupBy(x => x.OwnerUserId)
-            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .Where(customer => !db.CrmActivities.Any(activity =>
+                activity.CustomerId == customer.Id &&
+                activity.OccurredAt >= now.AddDays(-30) &&
+                activity.OccurredAt <= now))
+            .GroupBy(customer => customer.OwnerUserId)
+            .Select(group => new { UserId = group.Key, Count = group.Count() })
             .ToListAsync();
 
         var overdueStats = await db.CrmCustomers.AsNoTracking()
