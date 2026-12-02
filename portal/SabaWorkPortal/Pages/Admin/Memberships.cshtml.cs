@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.WebUtilities;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
@@ -15,12 +17,14 @@ namespace SabaWorkPortal.Pages.Admin;
 public sealed class MembershipsModel(
     PortalDbContext db,
     UserManager<PortalUser> userManager,
-    ICompanyScope companyScope) : PageModel
+    ICompanyScope companyScope,
+    IConfiguration configuration) : PageModel
 {
     public sealed record MemberRow(string UserId, string DisplayName, string Email, string RoleTitle, bool IsActive, string? VoipExtension);
     public IReadOnlyList<MemberRow> Members { get; private set; } = [];
     public bool CanAssignCompanyAdmin { get; private set; }
     public string? Message { get; private set; }
+    public string? OneTimePasswordResetUrl { get; private set; }
     [BindProperty] public string NewUserDisplayName { get; set; } = "";
     [BindProperty] public string NewUserEmail { get; set; } = "";
     [BindProperty] public string NewUserPassword { get; set; } = "";
@@ -287,6 +291,65 @@ public sealed class MembershipsModel(
 
         NewUserPassword = "";
         Message = "حساب کاربری و عضویت شرکت با موفقیت ایجاد شد. گذرواژه اولیه را از مسیر امن به کاربر تحویل دهید.";
+        await LoadMembersAsync();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostGeneratePasswordResetLinkAsync(string memberUserId, CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        Response.Headers["Cache-Control"] = "no-store";
+
+        var companyId = companyScope.CompanyId!.Value;
+        var membership = await db.CompanyMemberships.IgnoreQueryFilters()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(m => m.UserId == memberUserId && m.CompanyId == companyId && m.IsActive, cancellationToken);
+
+        if (membership is null)
+        {
+            ModelState.AddModelError(string.Empty, "عضویت فعال این کاربر در شرکت جاری پیدا نشد.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        var publicBaseUrl = configuration["PublicBaseUrl"];
+        if (!Uri.TryCreate(publicBaseUrl, UriKind.Absolute, out var publicBaseUri)
+            || publicBaseUri.Scheme != Uri.UriSchemeHttps
+            || !string.IsNullOrEmpty(publicBaseUri.UserInfo)
+            || !string.IsNullOrEmpty(publicBaseUri.Query)
+            || !string.IsNullOrEmpty(publicBaseUri.Fragment))
+        {
+            ModelState.AddModelError(string.Empty, "برای ساخت پیوند بازیابی، ابتدا نشانی HTTPS معتبر را در PublicBaseUrl تنظیم کنید.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        var targetUser = await userManager.FindByIdAsync(memberUserId);
+        if (targetUser is null)
+        {
+            ModelState.AddModelError(string.Empty, "حساب کاربری عضو پیدا نشد.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        var token = await userManager.GeneratePasswordResetTokenAsync(targetUser);
+        var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var resetPath = $"/Account/ResetPassword?user={Uri.EscapeDataString(targetUser.Id)}&token={Uri.EscapeDataString(encodedToken)}";
+        OneTimePasswordResetUrl = new Uri(publicBaseUri, resetPath).AbsoluteUri;
+
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            ActionKey = "account.password_reset_link.issued",
+            Description = "پیوند یک‌بارمصرف بازیابی گذرواژه برای عضو شرکت ایجاد شد.",
+            EntityType = "PortalUser",
+            EntityId = targetUser.Id,
+            OccurredAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(cancellationToken);
+
+        Message = "پیوند یک‌بارمصرف ساخته شد؛ آن را فقط از مسیر امن و خارج از این سامانه به کاربر تحویل دهید.";
         await LoadMembersAsync();
         return Page();
     }
