@@ -311,6 +311,8 @@ public sealed class MembershipsModel(
             await LoadMembersAsync();
             return Page();
         }
+        if (!CanAssignCompanyAdmin && membership.Role is "CompanyAdmin" or "SuperAdmin")
+            return Forbid();
 
         var publicBaseUrl = configuration["PublicBaseUrl"];
         if (!Uri.TryCreate(publicBaseUrl, UriKind.Absolute, out var publicBaseUri)
