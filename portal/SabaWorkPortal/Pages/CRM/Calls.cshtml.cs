@@ -34,6 +34,7 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
     public int AmbiguousCalls { get; private set; }
     public string? LinkNotice { get; private set; }
     [BindProperty(SupportsGet = true)] public bool UnlinkedOnly { get; set; }
+    [BindProperty(SupportsGet = true)] public bool MissedOnly { get; set; }
     public double AverageAnsweredSeconds { get; private set; }
     public int AnswerRate => TotalCalls == 0 ? 0 : (int)Math.Round(AnsweredCalls * 100d / TotalCalls);
     public IReadOnlyList<ExtensionRow> Extensions { get; private set; } = [];
@@ -54,6 +55,10 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
             calls = calls.Where(x => x.Direction == DirectionFilter);
         if (UnlinkedOnly)
             calls = calls.Where(x => x.CustomerId == null);
+        if (MissedOnly)
+            calls = calls.Where(x => x.Disposition == "NO ANSWER" || x.Disposition == "BUSY" ||
+                x.Disposition == "FAILED" || x.Disposition == "CONGESTION" ||
+                x.Disposition == "CHANUNAVAIL");
 
         TotalCalls = await calls.CountAsync(cancellationToken);
         AnsweredCalls = await calls.CountAsync(x => x.Disposition == "ANSWERED", cancellationToken);
