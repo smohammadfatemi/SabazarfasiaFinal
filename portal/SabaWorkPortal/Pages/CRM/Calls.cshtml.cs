@@ -271,4 +271,89 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
         return RedirectToPage("/CRM/Calls", new { days, linkedManual = 1 });
     }
 
+    [BindProperty] public string ManualCallerNumber { get; set; } = "";
+    [BindProperty] public string ManualCalledNumber { get; set; } = "";
+    [BindProperty] public string? ManualExtension { get; set; }
+    [BindProperty] public string ManualDirection { get; set; } = "inbound";
+    [BindProperty] public string ManualDisposition { get; set; } = "ANSWERED";
+    [BindProperty] public DateTime ManualStartedAtUtc { get; set; } = DateTime.UtcNow;
+    [BindProperty] public int ManualDurationSeconds { get; set; }
+    [BindProperty] public int? ManualCustomerId { get; set; }
+    [BindProperty] public string? ManualNote { get; set; }
+
+    public async Task<IActionResult> OnPostCreateManualAsync(CancellationToken cancellationToken = default)
+    {
+        if (db.CurrentCompanyId is null) return Forbid();
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+
+        ManualCallerNumber = (ManualCallerNumber ?? "").Trim();
+        ManualCalledNumber = (ManualCalledNumber ?? "").Trim();
+        ManualExtension = (ManualExtension ?? "").Trim();
+        ManualNote = (ManualNote ?? "").Trim();
+
+        var directions = new[] { "inbound", "outbound", "internal" };
+        var dispositions = new[] { "ANSWERED", "NO ANSWER", "BUSY", "FAILED" };
+        if (ManualCallerNumber.Length is < 2 or > 40 ||
+            ManualCalledNumber.Length is < 2 or > 40 ||
+            ManualExtension.Length > 32 ||
+            ManualNote.Length > 500 ||
+            !directions.Contains(ManualDirection, StringComparer.Ordinal) ||
+            !dispositions.Contains(ManualDisposition, StringComparer.Ordinal) ||
+            ManualDurationSeconds is < 0 or > 86400 ||
+            ManualStartedAtUtc == default ||
+            ManualStartedAtUtc > DateTime.UtcNow.AddMinutes(5) ||
+            (ManualCustomerId.HasValue && !await db.CrmCustomers.AnyAsync(x => x.Id == ManualCustomerId.Value, cancellationToken)))
+        {
+            return RedirectToPage("/CRM/Calls", new { linkError = "manual-invalid" });
+        }
+
+        var startedUtc = DateTime.SpecifyKind(ManualStartedAtUtc, DateTimeKind.Utc);
+        var now = DateTime.UtcNow;
+        var externalId = "manual-" + Guid.NewGuid().ToString("N");
+        var call = new VoipCall
+        {
+            Provider = "manual",
+            ExternalCallId = externalId,
+            CustomerId = ManualCustomerId,
+            CallerNumber = ManualCallerNumber,
+            CallerNumberNormalized = IssabelCdrCsvParser.NormalizePhone(ManualCallerNumber),
+            CalledNumber = ManualCalledNumber,
+            CalledNumberNormalized = IssabelCdrCsvParser.NormalizePhone(ManualCalledNumber),
+            Extension = string.IsNullOrWhiteSpace(ManualExtension) ? null : ManualExtension,
+            Direction = ManualDirection,
+            Disposition = ManualDisposition,
+            StartedAtUtc = startedUtc,
+            DurationSeconds = ManualDurationSeconds,
+            EndedAtUtc = ManualDurationSeconds > 0 ? startedUtc.AddSeconds(ManualDurationSeconds) : null,
+            ImportedAtUtc = now
+        };
+        db.VoipCalls.Add(call);
+
+        if (ManualCustomerId.HasValue)
+        {
+            db.CrmActivities.Add(new CrmActivity
+            {
+                CustomerId = ManualCustomerId.Value,
+                UserId = userId,
+                ActivityType = "تماس تلفنی",
+                Summary = "ثبت دستی تماس: " + ManualDirection + "، وضعیت " + ManualDisposition +
+                    (ManualNote.Length > 0 ? " — " + ManualNote : ""),
+                OccurredAt = now
+            });
+        }
+
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = userId,
+            ActionKey = "crm.voip.manual_created",
+            Description = "ثبت دستی اطلاعات تماس در CRM.",
+            EntityType = "VoipCall",
+            EntityId = externalId,
+            OccurredAt = now
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return RedirectToPage("/CRM/Calls", new { days = Days, manualCreated = 1 });
+    }
+
 }
