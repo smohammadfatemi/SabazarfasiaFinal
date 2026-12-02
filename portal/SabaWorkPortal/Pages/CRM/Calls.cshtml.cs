@@ -148,38 +148,68 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
         if (days is not (7 or 30 or 90)) days = 30;
         var now = DateTime.UtcNow;
         var since = now.AddDays(-days);
-        var unlinked = await db.VoipCalls.Where(x => x.CustomerId == null && x.StartedAtUtc >= since && x.StartedAtUtc <= now).ToListAsync(cancellationToken);
-        var customers = await db.CrmCustomers.AsNoTracking().Select(x => new { x.Id, x.Phone }).ToListAsync(cancellationToken);
+        // Keep the customer phone index for matching, but never materialize the entire
+        // unlinked call history. A stable Id cursor lets unmatched/ambiguous rows remain
+        // untouched without causing the next batch to read them again.
+        var customers = await db.CrmCustomers.AsNoTracking()
+            .Select(x => new { x.Id, x.Phone })
+            .ToListAsync(cancellationToken);
         var phoneOwners = customers
             .Select(x => (Phone: IssabelCdrCsvParser.NormalizePhone(x.Phone), x.Id))
             .Where(x => x.Phone.Length > 0)
             .GroupBy(x => x.Phone, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(x => x.Id).Distinct().ToArray(), StringComparer.Ordinal);
+        const int batchSize = 500;
+        long lastCallId = 0;
         var linked = 0;
         var ambiguous = 0;
         var unmatchedCount = 0;
-        foreach (var call in unlinked)
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown";
+
+        while (true)
         {
-            var matches = new HashSet<int>();
-            // Ignore short numbers/extensions to avoid linking internal extensions to customer phone numbers.
-            if (call.Direction != "internal" && call.CallerNumberNormalized.Length >= 7 && phoneOwners.TryGetValue(call.CallerNumberNormalized, out var caller)) matches.UnionWith(caller);
-            if (call.Direction != "internal" && call.CalledNumberNormalized.Length >= 7 && phoneOwners.TryGetValue(call.CalledNumberNormalized, out var called)) matches.UnionWith(called);
-            if (matches.Count == 1) { call.CustomerId = matches.Single(); linked++; }
-            else if (matches.Count > 1) ambiguous++;
-            else unmatchedCount++;
-        }
-        if (linked > 0)
-        {
-            db.ActivityLogs.Add(new PortalActivityLog
+            var batch = await db.VoipCalls
+                .Where(x => x.CustomerId == null && x.StartedAtUtc >= since && x.StartedAtUtc <= now && x.Id > lastCallId)
+                .OrderBy(x => x.Id)
+                .Take(batchSize)
+                .ToListAsync(cancellationToken);
+            if (batch.Count == 0) break;
+            lastCallId = batch[^1].Id;
+
+            var batchLinked = 0;
+            var batchAmbiguous = 0;
+            var batchUnmatched = 0;
+            foreach (var call in batch)
             {
-                UserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown",
-                ActionKey = "crm.voip.auto_linked",
-                Description = $"تطبیق خودکار امن {linked} تماس CDR با مشتری یکتا؛ تماس‌های مبهم: {ambiguous}؛ بدون تطبیق: {unmatchedCount}؛ بازه {days} روز.",
-                EntityType = "VoipCallAutoLink",
-                EntityId = linked.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                OccurredAt = now
-            });
-            await db.SaveChangesAsync(cancellationToken);
+                var matches = new HashSet<int>();
+                // Ignore short numbers/extensions to avoid linking internal extensions to customer phone numbers.
+                if (call.Direction != "internal" && call.CallerNumberNormalized.Length >= 7 && phoneOwners.TryGetValue(call.CallerNumberNormalized, out var caller)) matches.UnionWith(caller);
+                if (call.Direction != "internal" && call.CalledNumberNormalized.Length >= 7 && phoneOwners.TryGetValue(call.CalledNumberNormalized, out var called)) matches.UnionWith(called);
+                if (matches.Count == 1) { call.CustomerId = matches.Single(); batchLinked++; }
+                else if (matches.Count > 1) batchAmbiguous++;
+                else batchUnmatched++;
+            }
+
+            linked += batchLinked;
+            ambiguous += batchAmbiguous;
+            unmatchedCount += batchUnmatched;
+            if (batchLinked > 0)
+            {
+                db.ActivityLogs.Add(new PortalActivityLog
+                {
+                    UserId = userId,
+                    ActionKey = "crm.voip.auto_linked",
+                    Description = $"تطبیق خودکار امن {batchLinked} تماس CDR با مشتری یکتا؛ تماس‌های مبهم: {batchAmbiguous}؛ بدون تطبیق: {batchUnmatched}؛ بازه {days} روز.",
+                    EntityType = "VoipCallAutoLink",
+                    EntityId = batchLinked.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    OccurredAt = now
+                });
+                await db.SaveChangesAsync(cancellationToken);
+            }
+
+            // Release tracked call entities before loading the next batch.
+            foreach (var call in batch)
+                db.Entry(call).State = EntityState.Detached;
         }
         return RedirectToPage("/CRM/Calls", new { days, linked, ambiguous, unmatched = unmatchedCount });
     }
