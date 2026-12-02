@@ -193,3 +193,28 @@ public class VoipCall
     public DateTime ImportedAtUtc { get; set; } = DateTime.UtcNow;
     public CrmCustomer? Customer { get; set; }
 }
+
+
+public enum CrmPriceRequestStatus { Draft, Submitted, Quoted, Accepted, Rejected, Expired, Cancelled }
+
+public class CrmPriceRequest
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string TrackingCode { get; set; } = "";
+    public int CustomerId { get; set; }
+    public string OwnerUserId { get; set; } = "";
+    public string CreatedByUserId { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public string Description { get; set; } = "";
+    public decimal? Amount { get; set; }
+    public string? CurrencyCode { get; set; }
+    public CrmPriceRequestStatus Status { get; set; } = CrmPriceRequestStatus.Draft;
+    public DateTime RequestedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? QuotedAtUtc { get; set; }
+    public DateTime? ValidUntilUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+    public string InternalNotes { get; set; } = "";
+    public CrmCustomer? Customer { get; set; }
+}
