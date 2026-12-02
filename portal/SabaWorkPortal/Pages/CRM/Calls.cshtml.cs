@@ -129,8 +129,6 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
                 x.Total == 0 ? 0 : (int)Math.Round(x.Answered * 100d / x.Total));
         }).ToArray();
 
-        CustomerOptions = await db.CrmCustomers.AsNoTracking().OrderBy(x => x.Name).ToListAsync(cancellationToken);
-
         RecentCalls = await calls
             .OrderByDescending(x => x.StartedAtUtc)
             .Take(20)
@@ -142,6 +140,31 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
 
         return Page();
     }
+    public async Task<IActionResult> OnGetCustomerLookupAsync(string? term, CancellationToken cancellationToken = default)
+    {
+        if (db.CurrentCompanyId is null) return Forbid();
+
+        term = (term ?? string.Empty).Trim();
+        if (term.Length < 2) return new JsonResult(Array.Empty<object>());
+
+        // Search only within the validated active company and return a small projection.
+        // This replaces the previous all-customer dropdown rendered repeatedly per call row.
+        var customers = await db.CrmCustomers.AsNoTracking()
+            .Where(x => x.Name.Contains(term) || x.Organization.Contains(term) || x.Phone.Contains(term))
+            .OrderBy(x => x.Name)
+            .Take(20)
+            .Select(x => new
+            {
+                id = x.Id,
+                name = x.Name,
+                organization = x.Organization,
+                phone = x.Phone
+            })
+            .ToListAsync(cancellationToken);
+
+        return new JsonResult(customers);
+    }
+
     public async Task<IActionResult> OnPostAutoLinkAsync(int days = 30, CancellationToken cancellationToken = default)
     {
         if (db.CurrentCompanyId is null) return Forbid();
