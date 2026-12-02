@@ -155,8 +155,9 @@ public class SalesReportModel(PortalDbContext db) : PageModel
         static string CsvCell(string? value)
         {
             value ??= "";
-            // Prevent spreadsheet formula execution for user-controlled text fields.
-            if (value.Length > 0 && (value[0] is '=' or '+' or '-' or '@'))
+            // Prevent spreadsheet formula execution, including values prefixed by whitespace.
+            var firstNonWhitespace = value.FirstOrDefault(character => !char.IsWhiteSpace(character));
+            if (firstNonWhitespace is '=' or '+' or '-' or '@')
                 value = "'" + value;
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
