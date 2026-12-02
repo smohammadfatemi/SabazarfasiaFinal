@@ -142,7 +142,7 @@ public sealed class DataProtectionSetupTests
 
             using var provider = services.BuildServiceProvider();
             var dataProtection = provider.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>();
-            _ = dataProtection.CreateProtector("SabaWorkPortal.Tests.Dpapi").Protect("dpapi-at-rest-check");
+            _ = dataProtection.CreateProtector("SabaWorkPortal.Tests.Dpapi").Protect(Encoding.UTF8.GetBytes("dpapi-at-rest-check"));
 
             var keyFile = Assert.Single(Directory.GetFiles(keysPath, "*.xml"));
             var keyXml = File.ReadAllText(keyFile);
