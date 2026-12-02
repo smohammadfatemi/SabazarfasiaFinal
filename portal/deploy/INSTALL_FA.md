@@ -80,3 +80,53 @@ dotnet publish .\portal\SabaWorkPortal\SabaWorkPortal.csproj -c Release -o .\pub
 
 ## وضعیت فعلی
 این راهنما و تنظیمات عمومی اولیه اضافه شده‌اند؛ نصب واقعی روی یک سرور تمیز، آزمون بازیابی، خودکارسازی امن ایجاد مدیر و بسته نصب نهایی هنوز باید پیاده‌سازی و اعتبارسنجی شوند.
+
+
+## ۸. پشتیبان‌گیری و بازیابی SQL Server
+
+دو اسکریپت مستقل در پوشه \`portal/deploy\` قرار دارد. این اسکریپت‌ها فقط برای دیتابیس پرتال هستند و به ابزار بکاپ مستقل ریشه مخزن وابسته نیستند.
+
+### تهیه نسخه پشتیبان
+
+پیش‌نیاز: ابزار \`sqlcmd\` روی سیستم اجراکننده نصب باشد و احراز هویت Windows/Integrated به SQL Server مجاز باشد. پوشه مقصد باید از دید **سرویس SQL Server** قابل نوشتن باشد. برای سرور SQL راه دور، از مسیر UNC استفاده کنید که هم سرویس SQL Server و هم سیستم اجراکننده به آن دسترسی داشته باشند.
+
+ابتدا اجرای آزمایشی بدون تغییر:
+
+\`\`\`powershell
+.\portal\deploy\Backup-PortalDatabase.ps1 -ServerInstance "SQL-SERVER" -Database "WorkPortal" -BackupDirectory "\\\\FILESERVER\\SqlBackups\\WorkPortal" -WhatIf
+\`\`\`
+
+پس از بررسی مسیر و مجوزها، دستور را بدون \`-WhatIf\` اجرا کنید. اسکریپت:
+- فقط از دیتابیس مشخص‌شده بکاپ \`COPY_ONLY\` می‌گیرد و بکاپ‌های زنجیره‌ای را جایگزین نمی‌کند.
+- گزینه‌های \`COMPRESSION\` و \`CHECKSUM\` را فعال می‌کند.
+- پس از بکاپ، \`RESTORE VERIFYONLY WITH CHECKSUM\` اجرا می‌کند.
+- در صورت دسترسی فایل از سیستم اجراکننده، SHA-256 و فایل manifest ثبت می‌کند.
+- در صورت نبود فایل قابل مشاهده یا شکست VerifyOnly، موفقیت اعلام نمی‌کند.
+
+نمونه اجرا:
+
+\`\`\`powershell
+.\portal\deploy\Backup-PortalDatabase.ps1 -ServerInstance "SQL-SERVER" -Database "WorkPortal" -BackupDirectory "\\\\FILESERVER\\SqlBackups\\WorkPortal"
+\`\`\`
+
+### بازیابی در دیتابیس آزمایشی
+
+**بازیابی می‌تواند داده‌های دیتابیس مقصد را جایگزین کند.** ابتدا مقصدی جدید و خالی بسازید و مسیرهای فایل داده و لاگ را از قبل ایجاد کنید. مسیرهای مقصد باید از دید سرویس SQL Server قابل دسترس باشند.
+
+ابتدا فقط پیش‌نمایش:
+
+\`\`\`powershell
+.\portal\deploy\Restore-PortalDatabase.ps1 -ServerInstance "SQL-SERVER" -BackupFile "\\\\FILESERVER\\SqlBackups\\WorkPortal\\WorkPortal-YYYYMMDD-HHMMSS.bak" -TargetDatabase "WorkPortal_RestoreTest" -DataDirectory "D:\\SQLData" -LogDirectory "E:\\SQLLogs" -WhatIf
+\`\`\`
+
+سپس برای دیتابیس آزمایشیِ خالی، همان دستور را بدون \`-WhatIf\` اجرا کنید. اگر دیتابیس مقصد از قبل وجود داشته باشد، اسکریپت به‌صورت پیش‌فرض متوقف می‌شود. پارامتر \`-Force\` فقط برای جایگزینی آگاهانه دیتابیس موجود است؛ این گزینه باعث اجرای \`SINGLE_USER WITH ROLLBACK IMMEDIATE\` و \`RESTORE ... WITH REPLACE\` می‌شود و ممکن است نشست‌ها و داده‌های مقصد را از بین ببرد. پیش از استفاده از آن، نسخه پشتیبان مستقل و تأیید کتبی اپراتور لازم است.
+
+اسکریپت بازیابی ابتدا \`RESTORE VERIFYONLY WITH CHECKSUM\` و \`RESTORE FILELISTONLY\` را اجرا می‌کند و فایل‌های منطقی MDF/LDF را با \`MOVE\` به مسیرهای صریح منتقل می‌کند. اگر خروجی FILELISTONLY به شکل قابل‌اعتماد قابل‌خواندن نباشد، عملیات متوقف می‌شود.
+
+### محدودیت‌های پذیرش
+
+- این اسکریپت‌ها با Windows Integrated Authentication کار می‌کنند؛ رمز SQL در فایل یا خط فرمان ذخیره نمی‌شود.
+- حساب اجراکننده باید مجوزهای لازم SQL Server برای BACKUP/RESTORE را داشته باشد.
+- مسیر فایل بکاپ، مسیر سرور SQL است نه الزاماً مسیر محلی سیستم اجراکننده.
+- اجرای موفق \`VERIFYONLY\` به‌تنهایی اثبات بازیابی کامل برنامه نیست؛ ورود کاربر، migrationها، شمارش داده‌ها و کارکرد CRM باید پس از بازیابی در محیط آزمایشی بررسی شوند.
+- تا وقتی بازیابی واقعی در SQL Server آزمایشی انجام و تأیید نشده، وضعیت پذیرش بازیابی «تأییدنشده» باقی می‌ماند.
