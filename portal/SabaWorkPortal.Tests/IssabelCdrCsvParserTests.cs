@@ -65,4 +65,39 @@ public sealed class IssabelCdrCsvParserTests
         Assert.Equal("outbound", row.Direction);
     }
 
+
+    [Fact]
+    public void Parse_HandlesUtf8BomAndWindowsLineEndings()
+    {
+        const string csv = "\uFEFFDate,Source,Ring Group,Destination,Src. Channel,Account Code,Dst. Channel,Status,Duration,UniqueID,Recording,Cnum,Cnam,Outbound Cnum,DID\\r\\n" +
+            "2026-12-01 14:06:17,09123456789,,200,SIP/200-0001,,SIP/provider,ANSWERED,25s,1796121377.6583,call.wav,09123456789,Customer,,,";
+        var result = _parser.Parse(Encoding.UTF8.GetBytes(csv));
+        Assert.Equal("UTF-8 BOM", result.EncodingName);
+        Assert.Single(result.Rows);
+    }
+
+    [Fact]
+    public void Parse_PreservesNewlinesInsideQuotedFields()
+    {
+        const string csv = "Date,Source,Ring Group,Destination,Src. Channel,Account Code,Dst. Channel,Status,Duration,UniqueID,Recording,Cnum,Cnam,Outbound Cnum,DID\\n" +
+            "2026-12-01,200,,09120000000,SIP/200-abc,,SIP/provider,ANSWERED,12s,1796121377.6583,call.wav,200,\"Customer\\r\\nName\",,,";
+        var result = _parser.Parse(Encoding.UTF8.GetBytes(csv));
+        Assert.Equal("Customer\\r\\nName", Assert.Single(result.Rows).CallerName);
+    }
+
+    [Fact]
+    public void Parse_RejectsUnterminatedQuotedField()
+    {
+        const string csv = "Date,Source,Ring Group,Destination,Src. Channel,Account Code,Dst. Channel,Status,Duration,UniqueID,Recording,Cnum,Cnam,Outbound Cnum,DID\\n" +
+            "2026-12-01,200,,09120000000,SIP/200-abc,,SIP/provider,ANSWERED,12s,1796121377.6583,call.wav,200,\"unfinished";
+        Assert.Throws<InvalidDataException>(() => _parser.Parse(Encoding.UTF8.GetBytes(csv)));
+    }
+
+    [Fact]
+    public void Parse_RejectsFilesAboveTenMegabytes()
+    {
+        var content = new byte[10 * 1024 * 1024 + 1];
+        Assert.Throws<InvalidDataException>(() => _parser.Parse(content));
+    }
+
 }
