@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -11,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Pages.Admin;
+using SabaWorkPortal.Pages.Account;
 using SabaWorkPortal.Services;
 using Xunit;
 
@@ -27,6 +30,7 @@ public sealed class MembershipsAccountCreationTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddDataProtection();
         services.AddSingleton<ICompanyScope>(new TestCompanyScope(companyId));
         services.AddDbContext<PortalDbContext>(options =>
             options.UseInMemoryDatabase(databaseName)
@@ -114,6 +118,63 @@ public sealed class MembershipsAccountCreationTests
         Assert.True(membership.IsActive);
         Assert.Contains(await db.ActivityLogs.ToListAsync(), x =>
             x.ActionKey == "company.member.account_created" && x.EntityId == employee.Id);
+    }
+
+
+    [Fact]
+    public async Task CompanyAdmin_CanIssueOneTimeResetLinkForActiveMember()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
+
+        var employee = new PortalUser
+        {
+            UserName = "reset-target@example.test",
+            Email = "reset-target@example.test",
+            DisplayName = "کاربر بازیابی"
+        };
+        var created = await users.CreateAsync(employee, "Employee!StrongPass123");
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(x => x.Description)));
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = employee.Id,
+            CompanyId = companyId,
+            Role = "Employee",
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["PublicBaseUrl"] = "https://portal.example.test"
+        }).Build();
+        var model = new MembershipsModel(db, users, scope.ServiceProvider.GetRequiredService<ICompanyScope>(), configuration);
+        ConfigurePageContext(model, admin.Id);
+
+        var result = await model.OnPostGeneratePasswordResetLinkAsync(employee.Id, CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+        Assert.NotNull(model.OneTimePasswordResetUrl);
+        var resetUri = new Uri(model.OneTimePasswordResetUrl);
+        Assert.Equal("https", resetUri.Scheme);
+        Assert.Equal("portal.example.test", resetUri.Host);
+
+        var query = QueryHelpers.ParseQuery(resetUri.Query);
+        var resetPage = new ResetPasswordModel(users);
+        ConfigurePageContext(resetPage, employee.Id);
+        Assert.IsType<PageResult>(resetPage.OnGet(query["user"]!, query["token"]!));
+
+        resetPage.Password = "Changed!StrongPass123";
+        resetPage.ConfirmPassword = resetPage.Password;
+        Assert.IsType<RedirectToPageResult>(await resetPage.OnPostAsync());
+        Assert.True(await users.CheckPasswordAsync(employee, "Changed!StrongPass123"));
+
+        var audit = await db.ActivityLogs.SingleAsync(x => x.ActionKey == "account.password_reset_link.issued");
+        Assert.Equal(employee.Id, audit.EntityId);
+        Assert.DoesNotContain("token", audit.Description, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
