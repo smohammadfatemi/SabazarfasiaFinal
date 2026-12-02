@@ -25,8 +25,12 @@ public sealed class IssabelIntegrationOptionsValidator : IValidateOptions<Issabe
             errors.Add("Issabel:Port must be between 1 and 65535.");
         if (string.IsNullOrWhiteSpace(options.Username))
             errors.Add("Issabel:Username is required when live integration is enabled.");
+        else if (options.Username.Contains('\r') || options.Username.Contains('\n'))
+            errors.Add("Issabel:Username cannot contain line breaks.");
         if (string.IsNullOrWhiteSpace(options.Secret))
             errors.Add("Issabel:Secret must be supplied through deployment secrets.");
+        else if (options.Secret.Contains('\r') || options.Secret.Contains('\n'))
+            errors.Add("Issabel:Secret cannot contain line breaks.");
         if (!options.RequireTls)
             errors.Add("Live Issabel connections must require TLS.");
         if (options.ConnectTimeoutSeconds is < 1 or > 60)
