@@ -39,7 +39,12 @@ dotnet publish .\portal\SabaWorkPortal\SabaWorkPortal.csproj -c Release -o .\pub
 1. برای نصب جدید یک دیتابیس خالی و اختصاصی ایجاد کنید.
 2. دسترسی حساب مهاجرت را فقط برای اجرای migrationها فراهم کنید.
 3. مقدار `ConnectionStrings__Portal` را در همان نشست امن تنظیم کنید.
-4. از نسخه ابزار EF Core منطبق با نسخه بسته پروژه استفاده و migrationهای مخزن را اعمال کنید.
+4. ابزار EF Core هم‌نسخه را نصب کنید و پیش از اجرای دستور، رشته اتصال واقعی را از Secret Store یا محیط امن همان نشست در `ConnectionStrings__Portal` قرار دهید:
+   ```powershell
+   dotnet tool install --global dotnet-ef --version 10.0.15
+   dotnet ef database update --project .\portal\SabaWorkPortal\SabaWorkPortal.csproj --startup-project .\portal\SabaWorkPortal\SabaWorkPortal.csproj
+   ```
+   دستور مهاجرت به دیتابیس مقصد متصل می‌شود؛ هرگز از رشته اتصال آزمایشی CI برای نصب واقعی استفاده نکنید.
 5. برای اجرای روزمره، حساب برنامه را به حداقل مجوزهای لازم محدود کنید؛ حساب مالک/مدیر دیتابیس را در برنامه استفاده نکنید.
 
 ## ۵. IIS و بررسی اولیه
