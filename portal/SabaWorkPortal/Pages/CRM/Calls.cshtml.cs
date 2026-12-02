@@ -347,7 +347,7 @@ public sealed class CallsModel(PortalDbContext db) : PageModel
         {
             UserId = userId,
             ActionKey = "crm.voip.manual_created",
-            Description = "ثبت دستی اطلاعات تماس در CRM.",
+            Description = "ثبت دستی اطلاعات تماس در CRM." + (ManualNote.Length > 0 ? " یادداشت: " + ManualNote : ""),
             EntityType = "VoipCall",
             EntityId = externalId,
             OccurredAt = now
