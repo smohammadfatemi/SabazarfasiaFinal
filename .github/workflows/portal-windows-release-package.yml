@@ -37,6 +37,13 @@ jobs:
         run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
       - name: Run regression tests
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release
+      - name: Publish framework-dependent IIS app
+        run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/WorkPortal
+      - name: Verify published IIS output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
+          if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
       - name: Validate deployment PowerShell syntax
         shell: pwsh
         run: |
