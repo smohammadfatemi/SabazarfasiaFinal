@@ -6,6 +6,7 @@ on:
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/SabaWorkPortal.IntegrationTests/**'
       - 'portal/deploy/Test-PortalHttpHealth.ps1'
       - '.github/workflows/portal-integration-smoke.yml'
   pull_request:
@@ -61,6 +62,8 @@ jobs:
           dotnet ef database update \
             --project portal/SabaWorkPortal/SabaWorkPortal.csproj \
             --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+      - name: Run SQL Server-backed tenant isolation tests
+        run: dotnet test portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj --configuration Release
       - name: Start portal and verify readiness
         shell: bash
         run: |
