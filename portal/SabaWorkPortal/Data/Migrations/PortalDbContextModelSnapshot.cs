@@ -305,6 +305,33 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("CrmCustomers");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.CrmPriceRequest", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<decimal?>("Amount").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("CreatedByUserId").IsRequired().HasColumnType("nvarchar(max)");
+                    b.Property<int>("CustomerId").HasColumnType("int");
+                    b.Property<string>("CurrencyCode").HasMaxLength(3).HasColumnType("nvarchar(3)");
+                    b.Property<string>("Description").IsRequired().HasColumnType("nvarchar(max)");
+                    b.Property<string>("InternalNotes").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<string>("OwnerUserId").IsRequired().HasColumnType("nvarchar(max)");
+                    b.Property<DateTime>("RequestedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("Status").HasColumnType("int");
+                    b.Property<string>("Subject").IsRequired().HasMaxLength(160).HasColumnType("nvarchar(160)");
+                    b.Property<string>("TrackingCode").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.Property<DateTime?>("QuotedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ValidUntilUtc").HasColumnType("datetime2");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasAlternateKey("CompanyId", "Id");
+                    b.HasIndex("CompanyId", "CustomerId", "RequestedAtUtc");
+                    b.HasIndex("CompanyId", "TrackingCode").IsUnique();
+                    b.ToTable("CrmPriceRequests");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.VoipCall", b =>
                 {
                     b.Property<long>("Id")
@@ -940,6 +967,17 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.CrmPriceRequest", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.CrmCustomer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CustomerId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.VoipCall", b =>
