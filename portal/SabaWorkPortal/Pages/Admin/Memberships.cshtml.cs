@@ -35,6 +35,7 @@ public sealed class MembershipsModel(
     public async Task<IActionResult> OnGetAsync()
     {
         if (!await CanManageAsync()) return Forbid();
+        Message = TempData["MembershipExcelNotice"] as string;
         await LoadMembersAsync();
         return Page();
     }
