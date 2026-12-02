@@ -1,0 +1,140 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+using SabaWorkPortal.Pages.Admin;
+using SabaWorkPortal.Services;
+using Xunit;
+
+namespace SabaWorkPortal.Tests;
+
+public sealed class MembershipsAccountCreationTests
+{
+    private sealed class TestCompanyScope(int companyId) : ICompanyScope
+    {
+        public int? CompanyId { get; } = companyId;
+    }
+
+    private static ServiceProvider BuildServices(string databaseName, int companyId)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<ICompanyScope>(new TestCompanyScope(companyId));
+        services.AddDbContext<PortalDbContext>(options =>
+            options.UseInMemoryDatabase(databaseName)
+                .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
+        services.AddIdentityCore<PortalUser>(options =>
+        {
+            options.Password.RequiredLength = 10;
+            options.Password.RequireDigit = true;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireNonAlphanumeric = true;
+            options.User.RequireUniqueEmail = true;
+        })
+        .AddRoles<IdentityRole>()
+        .AddEntityFrameworkStores<PortalDbContext>();
+        return services.BuildServiceProvider();
+    }
+
+    private static void ConfigurePageContext(PageModel model, string userId)
+    {
+        var httpContext = new DefaultHttpContext();
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, userId)],
+            authenticationType: "test"));
+        model.PageContext = new PageContext(new ActionContext(
+            httpContext,
+            new Microsoft.AspNetCore.Routing.RouteData(),
+            new PageActionDescriptor()));
+    }
+
+    private static async Task<(PortalUser Admin, int CompanyId)> SeedCompanyAdminAsync(
+        PortalDbContext db, UserManager<PortalUser> users)
+    {
+        var company = new Company { Name = "شرکت آزمون", Code = "TEST-01", IsActive = true };
+        db.Companies.Add(company);
+        await db.SaveChangesAsync();
+
+        var admin = new PortalUser
+        {
+            UserName = "owner@example.test",
+            Email = "owner@example.test",
+            DisplayName = "مدیر شرکت"
+        };
+        var created = await users.CreateAsync(admin, "Owner!StrongPass123");
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(x => x.Description)));
+
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = admin.Id,
+            CompanyId = company.Id,
+            Role = "CompanyAdmin",
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+        return (admin, company.Id);
+    }
+
+    [Fact]
+    public async Task CompanyAdmin_CanCreateManualUserAndMembershipInOwnCompany()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
+
+        var model = new MembershipsModel(db, users, scope.ServiceProvider.GetRequiredService<ICompanyScope>());
+        ConfigurePageContext(model, admin.Id);
+        model.NewUserDisplayName = "کارمند جدید";
+        model.NewUserEmail = "employee@example.test";
+        model.NewUserPassword = "Employee!Strong123";
+        model.NewUserRole = "Employee";
+
+        var result = await model.OnPostCreateAccountAsync(CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+        var employee = await users.FindByEmailAsync("employee@example.test");
+        Assert.NotNull(employee);
+        Assert.Equal("کارمند جدید", employee.DisplayName);
+
+        var membership = await db.CompanyMemberships.SingleAsync(x => x.UserId == employee.Id);
+        Assert.Equal(companyId, membership.CompanyId);
+        Assert.Equal("Employee", membership.Role);
+        Assert.True(membership.IsActive);
+        Assert.Contains(await db.ActivityLogs.ToListAsync(), x =>
+            x.ActionKey == "company.member.account_created" && x.EntityId == employee.Id);
+    }
+
+    [Fact]
+    public async Task CompanyAdmin_CannotCreateGlobalSuperAdminThroughMembershipForm()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, _) = await SeedCompanyAdminAsync(db, users);
+
+        var model = new MembershipsModel(db, users, scope.ServiceProvider.GetRequiredService<ICompanyScope>());
+        ConfigurePageContext(model, admin.Id);
+        model.NewUserDisplayName = "کاربر غیرمجاز";
+        model.NewUserEmail = "forbidden@example.test";
+        model.NewUserPassword = "Employee!Strong123";
+        model.NewUserRole = "SuperAdmin";
+
+        var result = await model.OnPostCreateAccountAsync(CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+        Assert.False(model.ModelState.IsValid);
+        Assert.Null(await users.FindByEmailAsync("forbidden@example.test"));
+        Assert.Empty(await db.CompanyMemberships.Where(x => x.UserId != admin.Id).ToListAsync());
+    }
+}
