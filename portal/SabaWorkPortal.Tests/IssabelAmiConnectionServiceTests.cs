@@ -56,4 +56,36 @@ public sealed class IssabelAmiConnectionServiceTests
         Assert.False(result.Succeeded);
         Assert.Contains("ناامن", result.Message);
     }
+    [Fact]
+    public async Task BoundedLineReader_ReadsLineWithinLimit()
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Response: Success\\r\\n"));
+        using var reader = new StreamReader(stream);
+
+        var line = await IssabelAmiConnectionService.ReadBoundedLineAsync(reader, 32, CancellationToken.None);
+
+        Assert.Equal("Response: Success", line);
+    }
+
+    [Fact]
+    public async Task BoundedLineReader_RejectsOversizedLineBeforeCompletingRead()
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("123456789"));
+        using var reader = new StreamReader(stream);
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            IssabelAmiConnectionService.ReadBoundedLineAsync(reader, 8, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task BoundedLineReader_ReturnsNullAtEmptyEndOfStream()
+    {
+        using var stream = new MemoryStream();
+        using var reader = new StreamReader(stream);
+
+        var line = await IssabelAmiConnectionService.ReadBoundedLineAsync(reader, 8, CancellationToken.None);
+
+        Assert.Null(line);
+    }
+
 }
