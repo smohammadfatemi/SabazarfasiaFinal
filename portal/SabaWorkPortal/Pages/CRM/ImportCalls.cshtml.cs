@@ -182,6 +182,7 @@ public sealed class ImportCallsModel(
             return Page();
         }
 
+        Preview = parsed;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.VoipCalls.AddRange(calls);
         db.ActivityLogs.Add(new PortalActivityLog
@@ -193,8 +194,17 @@ public sealed class ImportCallsModel(
             EntityId = calls.Count.ToString(CultureInfo.InvariantCulture),
             OccurredAt = DateTime.UtcNow
         });
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            Error = "ثبت گروهی انجام نشد؛ ممکن است همین تماس‌ها هم‌زمان در ورود دیگری ثبت شده باشند یا محدودیت پایگاه داده مانع ذخیره شده باشد. هیچ بخشی از این بسته ثبت نشد؛ فایل را دوباره پیش‌نمایش و سپس تلاش کنید.";
+            return Page();
+        }
 
         Success = $"ورود انجام شد: {calls.Count} رکورد تماس؛ تکراری قبلی: {existing.Count}؛ تاریخ نامعتبر: {invalidDates}؛ تماس‌های بدون مشتری یکتا: {unmatched}.";
         return Page();
