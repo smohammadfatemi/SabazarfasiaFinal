@@ -64,6 +64,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IssabelCdrCsvParser>();
 builder.Services.AddScoped<IssabelCdrPreviewStore>();
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IssabelIntegrationOptions>, IssabelIntegrationOptionsValidator>();
+builder.Services.AddScoped<IssabelAmiConnectionService>();
 builder.Services.AddOptions<IssabelIntegrationOptions>()
     .Bind(builder.Configuration.GetSection(IssabelIntegrationOptions.SectionName))
     .ValidateOnStart();
