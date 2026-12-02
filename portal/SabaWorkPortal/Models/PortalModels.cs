@@ -82,6 +82,7 @@ public class UserCompanyMembership
     public int CompanyId { get; set; }
     public string Role { get; set; } = "Employee";
     public bool IsActive { get; set; } = true;
+    public string? VoipExtension { get; set; }
     public Company? Company { get; set; }
 }
 public class CompanyModuleSetting
