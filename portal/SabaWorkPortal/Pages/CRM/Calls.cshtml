@@ -3,7 +3,7 @@
 <section class="page-head crm-head">
     <p class="eyebrow">مرکز تماس · Issabel + CRM</p>
     <h1>داشبورد تحلیل تماس‌ها</h1>
-    <p>نمای مدیریتی تماس‌های ثبت‌شده از گزارش CDR؛ داده‌ها فقط مربوط به شرکت فعال شما هستند.</p>
+    <p>نمای مدیریتی تماس‌هایی که دستی در پورتال ثبت شده‌اند یا از اتصال اختیاری تلفنی دریافت شده‌اند؛ داده‌ها فقط مربوط به شرکت فعال شما هستند.</p>
     <div class="crm-dashboard-actions">
         <a class="btn secondary" href="/CRM">دفتر مشتریان</a>
         <a class="btn secondary" href="/CRM/Calls?Days=@Model.Days&UnlinkedOnly=true">صف بررسی تماس‌های بدون مشتری</a>
@@ -104,7 +104,7 @@
     <div class="crm-panel-heading"><div><span class="crm-step">عملکرد داخلی‌ها</span><h2>گزارش بر اساس داخلی تلفن</h2></div><span class="ticket-status">@Model.Extensions.Count داخلی</span></div>
     @if (Model.Extensions.Count == 0)
     {
-        <div class="empty-state"><strong>داده‌ای برای گزارش وجود ندارد</strong><p>پس از ورود فایل CDR از Issabel، عملکرد داخلی‌ها در این بخش نمایش داده می‌شود.</p></div>
+        <div class="empty-state"><strong>داده‌ای برای گزارش وجود ندارد</strong><p>پس از ثبت دستی تماس‌ها یا فعال‌سازی اتصال اختیاری تلفنی، عملکرد داخلی‌ها در این بخش نمایش داده می‌شود.</p></div>
     }
     else
     {
@@ -126,7 +126,7 @@
     <div class="crm-panel-heading"><div><span class="crm-step">آخرین رویدادها</span><h2>آخرین تماس‌های ثبت‌شده</h2></div><span class="ticket-status">@Model.RecentCalls.Count تماس</span></div>
     @if (Model.RecentCalls.Count == 0)
     {
-        <div class="empty-state"><strong>هنوز تماسی ثبت نشده است</strong><p>برای شروع، خروجی CSV را از گزارش CDR در Issabel دریافت و در بخش ورود گزارش بارگذاری کنید.</p></div>
+        <div class="empty-state"><strong>هنوز تماسی ثبت نشده است</strong><p>برای شروع، از فرم «ثبت دستی تماس» در همین صفحه استفاده کنید؛ اتصال به Issabel برای ثبت اطلاعات الزامی نیست.</p></div>
     }
     else
     {
