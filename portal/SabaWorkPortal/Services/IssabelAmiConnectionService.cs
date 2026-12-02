@@ -47,7 +47,7 @@ public sealed class IssabelAmiConnectionService(IOptions<IssabelIntegrationOptio
                 NewLine = "\r\n"
             };
 
-            var banner = await reader.ReadLineAsync(linked.Token);
+            var banner = await ReadBoundedLineAsync(reader, 256, linked.Token);
             if (banner is null || !banner.StartsWith("Asterisk Call Manager/", StringComparison.Ordinal))
                 return new(false, "پاسخ دریافتی از سرویس AMI معتبر نیست.");
 
@@ -96,17 +96,42 @@ public sealed class IssabelAmiConnectionService(IOptions<IssabelIntegrationOptio
         await writer.FlushAsync(cancellationToken);
     }
 
+    private static async Task<string?> ReadBoundedLineAsync(
+        StreamReader reader,
+        int maxCharacters,
+        CancellationToken cancellationToken)
+    {
+        var line = new StringBuilder(Math.Min(maxCharacters, 256));
+        var buffer = new char[1];
+
+        while (true)
+        {
+            var read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken);
+            if (read == 0)
+                return line.Length == 0 ? null : line.ToString();
+
+            var character = buffer[0];
+            if (character == '\n')
+                return line.ToString();
+            if (character == '\r')
+                continue;
+
+            if (line.Length >= maxCharacters)
+                throw new IOException("AMI response line exceeded the safety limit.");
+
+            line.Append(character);
+        }
+    }
+
     private static async Task<List<string>> ReadResponseBlockAsync(StreamReader reader, CancellationToken cancellationToken)
     {
         var lines = new List<string>();
         var totalCharacters = 0;
         for (var i = 0; i < 32; i++)
         {
-            var line = await reader.ReadLineAsync(cancellationToken);
+            var line = await ReadBoundedLineAsync(reader, 2048, cancellationToken);
             if (line is null)
                 break;
-            if (line.Length > 2048)
-                throw new IOException("AMI response line exceeded the safety limit.");
             totalCharacters += line.Length;
             if (totalCharacters > 16 * 1024)
                 throw new IOException("AMI response exceeded the safety limit.");
