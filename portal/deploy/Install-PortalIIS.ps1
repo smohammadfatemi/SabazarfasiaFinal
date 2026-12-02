@@ -1,4 +1,4 @@
-[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(
     [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$PublishPath,
     [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$PhysicalPath,
