@@ -36,6 +36,9 @@ jobs:
       - name: Install matching EF Core CLI
         run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
       - name: Verify model snapshot is synchronized
+        # A non-routable placeholder is sufficient for EF model metadata; this job never opens a SQL connection.
+        env:
+          ConnectionStrings__Portal: "Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True"
         run: ./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
       - name: Build and run regression tests
         run: |
