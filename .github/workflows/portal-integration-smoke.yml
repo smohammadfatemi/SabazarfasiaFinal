@@ -29,12 +29,18 @@ jobs:
           ACCEPT_EULA: Y
           MSSQL_PID: Developer
           MSSQL_SA_PASSWORD: "PortalCI!Passw0rd_2026"
+        options: >-
+          --health-cmd "grep -qi 'Recovery is complete' /var/opt/mssql/log/errorlog"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+          --health-start-period 40s
         ports:
           - 1433:1433
     env:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://127.0.0.1:5080
-      ConnectionStrings__Portal: "Server=127.0.0.1,1433;Database=WorkPortalIntegration;User Id=sa;Password=PortalCI!Passw0rd_2026;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
+      ConnectionStrings__Portal: "Server=127.0.0.1,1433;Database=WorkPortalIntegration;User Id=sa;Password=PortalCI!Passw0rd_2026;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;Connect Timeout=5"
       DataProtection__KeysPath: /tmp/WorkPortalIntegrationKeys
       DataProtection__ApplicationName: SabaWorkPortal.Integration
     steps:
