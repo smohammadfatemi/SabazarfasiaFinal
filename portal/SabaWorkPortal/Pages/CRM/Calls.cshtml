@@ -7,6 +7,9 @@
     <div class="crm-dashboard-actions">
         <a class="btn secondary" href="/CRM">دفتر مشتریان</a>
         <a class="btn secondary" href="/CRM/Calls?Days=@Model.Days&UnlinkedOnly=true">صف بررسی تماس‌های بدون مشتری</a>
+        <a class="btn secondary" asp-page-handler="Export" asp-route-days="@Model.Days"
+           asp-route-unlinkedOnly="@Model.UnlinkedOnly" asp-route-missedOnly="@Model.MissedOnly"
+           asp-route-directionFilter="@Model.DirectionFilter">خروجی Excel تماس‌های فیلترشده</a>
         <form method="post" asp-page-handler="AutoLink" class="inline-form"><input type="hidden" name="days" value="@Model.Days"/><button class="btn primary" type="submit">تطبیق امن تماس‌های بدون مشتری</button></form>
     </div>
 </section>
