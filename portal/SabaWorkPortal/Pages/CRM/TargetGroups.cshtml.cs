@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -110,6 +111,63 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
             ? "گروه هدف ویرایش شد؛ اعضا همچنان به‌صورت پویا محاسبه می‌شوند."
             : "گروه هدف ذخیره شد؛ اعضا به‌صورت پویا از بانک مشتریان محاسبه می‌شوند.";
         return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnGetExportGroupAsync(int id, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is null) return Forbid();
+
+        var group = await db.CrmTargetGroups.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (group is null) return NotFound();
+
+        Criteria? criteria;
+        try { criteria = JsonSerializer.Deserialize<Criteria>(group.CriteriaJson); }
+        catch (JsonException) { return BadRequest("معیارهای گروه قابل خواندن نیستند."); }
+        if (criteria is null || criteria.Version != 1) return BadRequest("نسخه معیارهای این گروه پشتیبانی نمی‌شود.");
+
+        var now = DateTime.UtcNow;
+        var query = db.CrmCustomers.AsNoTracking();
+        if (Enum.TryParse<CrmCustomerStatus>(criteria.Status, true, out var status) && Enum.IsDefined(status))
+            query = query.Where(c => c.Status == status);
+        if (criteria.DueOnly) query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= now);
+        if (criteria.UpcomingOnly) query = query.Where(c => c.NextFollowUpAt > now && c.NextFollowUpAt <= now.AddDays(7));
+        if (criteria.StaleOnly) query = query.Where(c => !db.CrmActivities.Any(a => a.CustomerId == c.Id && a.OccurredAt >= now.AddDays(-30) && a.OccurredAt <= now));
+
+        var customers = await query.OrderBy(c => c.Name).Take(50000)
+            .Select(c => new { c.Name, c.Organization, c.Phone, c.Email, c.Status, c.NextFollowUpAt, c.Notes })
+            .ToListAsync(cancellationToken);
+
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("اعضای گروه");
+        var headers = new[] { "نام مشتری", "شرکت", "شماره تماس", "ایمیل", "وضعیت", "موعد پیگیری", "یادداشت" };
+        for (var column = 0; column < headers.Length; column++)
+        {
+            var cell = sheet.Cell(1, column + 1);
+            cell.DataType = XLDataType.Text;
+            cell.Value = headers[column];
+        }
+        for (var index = 0; index < customers.Count; index++)
+        {
+            var row = index + 2;
+            var values = new[] { customers[index].Name, customers[index].Organization, customers[index].Phone, customers[index].Email, customers[index].Status.ToString(), customers[index].NextFollowUpAt?.ToString("yyyy-MM-dd HH:mm"), customers[index].Notes };
+            for (var column = 0; column < values.Length; column++)
+            {
+                if (values[column] is null) continue;
+                var cell = sheet.Cell(row, column + 1);
+                cell.DataType = XLDataType.Text;
+                cell.Value = values[column]!;
+            }
+        }
+        sheet.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+        sheet.Range(1, 1, 1, headers.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        sheet.SheetView.FreezeRows(1);
+        sheet.Columns().AdjustToContents(1, 60);
+        using var output = new MemoryStream();
+        workbook.SaveAs(output);
+        var safeName = string.Concat(group.Name.Where(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_')).Trim();
+        if (string.IsNullOrWhiteSpace(safeName)) safeName = "TargetGroup";
+        return File(output.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"CRM-TargetGroup-{safeName}-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id)
