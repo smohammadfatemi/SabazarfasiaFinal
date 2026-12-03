@@ -14,6 +14,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
 {
     public IReadOnlyList<GroupRow> Groups { get; private set; } = [];
     public sealed record GroupRow(int Id, string Name, string Description, int MatchingCustomers, DateTime UpdatedAtUtc);
+    [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string Name { get; set; } = "";
     [BindProperty] public string Description { get; set; } = "";
     [BindProperty] public string Status { get; set; } = "";
@@ -26,7 +27,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
 
     private sealed record Criteria(int Version, string Status, bool DueOnly, bool StaleOnly, bool UpcomingOnly);
 
-    public async Task<IActionResult> OnGetAsync()
+    public async Task<IActionResult> OnGetAsync(int? editId)
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
@@ -48,6 +49,28 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
             rows.Add(new GroupRow(group.Id, group.Name, group.Description, await q.CountAsync(), group.UpdatedAtUtc));
         }
         Groups = rows;
+        if (editId is > 0)
+        {
+            var selected = await db.CrmTargetGroups.AsNoTracking().SingleOrDefaultAsync(x => x.Id == editId.Value);
+            if (selected is not null)
+            {
+                try
+                {
+                    var criteria = JsonSerializer.Deserialize<Criteria>(selected.CriteriaJson);
+                    if (criteria is { Version: 1 })
+                    {
+                        EditId = selected.Id;
+                        Name = selected.Name;
+                        Description = selected.Description;
+                        Status = criteria.Status;
+                        DueOnly = criteria.DueOnly;
+                        StaleOnly = criteria.StaleOnly;
+                        UpcomingOnly = criteria.UpcomingOnly;
+                    }
+                }
+                catch (JsonException) { }
+            }
+        }
         Notice = TempData["Notice"] as string;
         return Page();
     }
@@ -65,10 +88,27 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
         var json = JsonSerializer.Serialize(criteria);
         if (json.Length > 2000) { Error = "معیارهای گروه بیش از حد طولانی هستند."; await OnGetAsync(); return Page(); }
         var now = DateTime.UtcNow;
-        db.CrmTargetGroups.Add(new CrmTargetGroup { Name = Name, Description = Description, CriteriaJson = json, CreatedByUserId = UserId, CreatedAtUtc = now, UpdatedAtUtc = now });
-        try { await db.SaveChangesAsync(); }
-        catch (DbUpdateException) { Error = "گروهی با این نام از قبل در شرکت ثبت شده است."; await OnGetAsync(); return Page(); }
-        TempData["Notice"] = "گروه هدف ذخیره شد؛ اعضا به‌صورت پویا از بانک مشتریان محاسبه می‌شوند.";
+        try
+        {
+            if (EditId is > 0)
+            {
+                var existing = await db.CrmTargetGroups.SingleOrDefaultAsync(x => x.Id == EditId.Value);
+                if (existing is null) return NotFound();
+                existing.Name = Name;
+                existing.Description = Description;
+                existing.CriteriaJson = json;
+                existing.UpdatedAtUtc = now;
+            }
+            else
+            {
+                db.CrmTargetGroups.Add(new CrmTargetGroup { Name = Name, Description = Description, CriteriaJson = json, CreatedByUserId = UserId, CreatedAtUtc = now, UpdatedAtUtc = now });
+            }
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException) { Error = "گروهی با این نام از قبل در شرکت ثبت شده است."; await OnGetAsync(EditId); return Page(); }
+        TempData["Notice"] = EditId is > 0
+            ? "گروه هدف ویرایش شد؛ اعضا همچنان به‌صورت پویا محاسبه می‌شوند."
+            : "گروه هدف ذخیره شد؛ اعضا به‌صورت پویا از بانک مشتریان محاسبه می‌شوند.";
         return RedirectToPage();
     }
 
