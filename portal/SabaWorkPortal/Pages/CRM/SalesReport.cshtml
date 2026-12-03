@@ -34,6 +34,22 @@
 
 <section class="form-panel crm-list">
     <div class="crm-panel-heading">
+        <div><span class="crm-step">تقسیم‌بندی عملیاتی بانک مشتریان</span><h2>دسترسی سریع به گروه‌های قابل پیگیری</h2></div>
+        <a class="btn secondary" href="/CRM">مشاهده بانک کامل مشتریان</a>
+    </div>
+    <p class="crm-voip-note">این میانبرها گروه‌های پویا بر اساس وضعیت و موعد پیگیری هستند؛ با تغییر اطلاعات مشتری، عضویت در هر گروه نیز خودکار تغییر می‌کند. این‌ها جایگزین گروه‌های هدف ذخیره‌شده و کمپین بازاریابی نیستند.</p>
+    <div class="crm-pipeline-cards">
+        <a class="crm-pipeline-card lead" href="/CRM?status=Lead"><span>سرنخ‌ها</span><small>مخاطبان در مرحله آغاز ارتباط</small></a>
+        <a class="crm-pipeline-card active" href="/CRM?status=Active"><span>مشتریان فعال</span><small>مشتریان در حال تعامل</small></a>
+        <a class="crm-pipeline-card inactive" href="/CRM?status=Inactive"><span>مشتریان غیرفعال</span><small>مناسب بازبینی و فعال‌سازی مجدد</small></a>
+        <a class="crm-pipeline-card action" href="/CRM?dueOnly=true"><span>پیگیری‌های معوق</span><small>موعدهای گذشته و نیازمند اقدام</small></a>
+        <a class="crm-pipeline-card action" href="/CRM?staleOnly=true"><span>بدون فعالیت ۳۰ روز</span><small>مخاطبان نیازمند تماس مجدد</small></a>
+        <a class="crm-pipeline-card" href="/CRM?upcomingOnly=true"><span>برنامه ۷ روز آینده</span><small>پیگیری‌های زمان‌بندی‌شده</small></a>
+    </div>
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
         <div><span class="crm-step">قیف اولیه مشتریان</span><h2>وضعیت فعلی مشتریان ایجادشده در بازه گزارش</h2></div>
         <span class="ticket-status">@Model.Days روز اخیر</span>
     </div>
