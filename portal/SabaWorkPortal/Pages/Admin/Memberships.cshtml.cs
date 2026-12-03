@@ -529,9 +529,9 @@ public sealed class MembershipsModel(
                 existing.VoipExtension = row.Extension.Length == 0 ? null : row.Extension;
                 if (row.Extension.Length > 0)
                 {
-                    if (!extensionOwners.TryGetValue(row.Extension, out var owners))
-                        extensionOwners[row.Extension] = owners = new HashSet<string>(StringComparer.Ordinal);
-                    owners.Add(user.Id);
+                    if (!extensionOwners.TryGetValue(row.Extension, out var currentOwners))
+                        extensionOwners[row.Extension] = currentOwners = new HashSet<string>(StringComparer.Ordinal);
+                    currentOwners.Add(user.Id);
                 }
             }
 
