@@ -103,7 +103,8 @@ if (-not [string]::IsNullOrWhiteSpace($AppPoolName) -and $webAdministrationAvail
     $poolPath = "IIS:\AppPools\$AppPoolName"
     if (Test-Path $poolPath) {
         $pool = Get-ItemProperty $poolPath
-        if ([int]$pool.processModel.identityType -eq 0) {
+        $identityType = [string]$pool.processModel.identityType
+        if ($identityType -eq '0' -or $identityType -eq 'LocalSystem') {
             Write-Check 'Application Pool identity' 'FAIL' 'LocalSystem is not acceptable. Use ApplicationPoolIdentity or a dedicated low-privilege service account.'
         }
         else {
