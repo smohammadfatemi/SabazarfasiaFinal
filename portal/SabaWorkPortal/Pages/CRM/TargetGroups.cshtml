@@ -1,0 +1,31 @@
+@page
+@model SabaWorkPortal.Pages.CRM.TargetGroupsModel
+<section class="page-head crm-head">
+    <p class="eyebrow">CRM · Segmentation</p>
+    <h1>گروه‌های هدف</h1>
+    <p>گروه‌های ذخیره‌شده با معیارهای قابل تغییر؛ اعضا از بانک مشتریان شرکت به‌صورت پویا محاسبه می‌شوند.</p>
+    <div class="crm-dashboard-actions"><a class="btn secondary" href="/CRM">بازگشت به بانک مشتریان</a></div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
+<section class="form-panel crm-register">
+    <div class="crm-panel-heading"><div><span class="crm-step">تعریف گروه پویا</span><h2>ساخت گروه هدف جدید</h2></div></div>
+    <form method="post" asp-page-handler="Save" class="crm-register-grid">
+        <label>نام گروه<input asp-for="Name" maxlength="100" required placeholder="مثلاً مشتریان بالقوه ظروف چدن" /></label>
+        <label>توضیحات<input asp-for="Description" maxlength="500" placeholder="هدف استفاده از این گروه" /></label>
+        <label>وضعیت مشتری<select asp-for="Status"><option value="">همه وضعیت‌ها</option><option value="Lead">سرنخ</option><option value="Active">فعال</option><option value="Inactive">غیرفعال</option></select></label>
+        <label class="crm-due-filter"><input asp-for="DueOnly" type="checkbox" /> فقط پیگیری‌های معوق</label>
+        <label class="crm-due-filter"><input asp-for="UpcomingOnly" type="checkbox" /> پیگیری‌های ۷ روز آینده</label>
+        <label class="crm-due-filter"><input asp-for="StaleOnly" type="checkbox" /> بدون فعالیت ۳۰ روز اخیر</label>
+        <button class="btn primary" type="submit">ذخیره گروه هدف</button>
+    </form>
+</section>
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">ذخیره‌شده‌ها</span><h2>گروه‌های هدف شرکت</h2></div><span class="ticket-status">@Model.Groups.Count گروه</span></div>
+    @if (Model.Groups.Count == 0) { <div class="empty-state crm-empty"><strong>هنوز گروه هدفی ذخیره نشده است</strong><p>با تعریف اولین گروه، تعداد اعضای منطبق با معیارها نمایش داده می‌شود.</p></div> }
+    else {
+        <div class="crm-customer-table-wrap"><table class="crm-customer-table"><thead><tr><th>نام گروه</th><th>توضیحات</th><th>اعضای منطبق (اکنون)</th><th>آخرین تغییر</th><th>عملیات</th></tr></thead><tbody>
+        @foreach (var group in Model.Groups) { <tr><td><strong>@group.Name</strong></td><td>@group.Description</td><td><strong>@group.MatchingCustomers</strong></td><td>@group.UpdatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td><td><form method="post" asp-page-handler="Delete"><input type="hidden" name="id" value="@group.Id" /><button class="btn secondary" type="submit">حذف</button></form></td></tr> }
+        </tbody></table></div>
+    }
+</section>
