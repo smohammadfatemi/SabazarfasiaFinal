@@ -50,10 +50,21 @@
             <td>@(item.Amount.HasValue ? item.Amount.Value.ToString("N2") + " " + item.CurrencyCode : "اعلام نشده")</td>
             <td>@(item.Status switch { SabaWorkPortal.Models.CrmPriceRequestStatus.Draft => "پیش‌نویس", SabaWorkPortal.Models.CrmPriceRequestStatus.Submitted => "ارسال‌شده", SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted => "قیمت اعلام‌شده", SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted => "پذیرفته‌شده", SabaWorkPortal.Models.CrmPriceRequestStatus.Rejected => "ردشده", SabaWorkPortal.Models.CrmPriceRequestStatus.Expired => "منقضی", _ => "لغوشده" })</td>
             <td>@(item.ValidUntilUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</td>
-            <td><form method="post" asp-page-handler="UpdateStatus" class="crm-inline-form"><input type="hidden" name="RequestId" value="@item.Id"/><select name="NewStatus"><option value="Submitted">ارسال</option><option value="Accepted">پذیرش</option><option value="Rejected">رد</option><option value="Expired">انقضا</option><option value="Cancelled">لغو</option></select><button class="btn secondary" type="submit">ثبت</button></form>
+            <td>
+            @if (item.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Draft) {
+                <form method="post" asp-page-handler="UpdateStatus" class="crm-inline-form"><input type="hidden" name="RequestId" value="@item.Id"/><select name="NewStatus"><option value="Submitted">ارسال درخواست</option><option value="Cancelled">لغو درخواست</option></select><button class="btn secondary" type="submit">ثبت</button></form>
+            }
+            else if (item.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Submitted) {
+                <form method="post" asp-page-handler="UpdateStatus" class="crm-inline-form"><input type="hidden" name="RequestId" value="@item.Id"/><input type="hidden" name="NewStatus" value="Cancelled"/><button class="btn secondary" type="submit">لغو درخواست</button></form>
+            }
+            else if (item.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted) {
+                <form method="post" asp-page-handler="UpdateStatus" class="crm-inline-form"><input type="hidden" name="RequestId" value="@item.Id"/><select name="NewStatus"><option value="Accepted">پذیرش پیشنهاد</option><option value="Rejected">رد پیشنهاد</option><option value="Expired">منقضی‌شده</option><option value="Cancelled">لغو</option></select><button class="btn secondary" type="submit">ثبت نتیجه</button></form>
+            }
             @if (item.Status is SabaWorkPortal.Models.CrmPriceRequestStatus.Draft or SabaWorkPortal.Models.CrmPriceRequestStatus.Submitted) {
                 <form method="post" asp-page-handler="IssueQuote" class="crm-inline-form"><input type="hidden" name="RequestId" value="@item.Id"/><input name="QuoteAmount" type="number" min="0" step="0.01" required placeholder="مبلغ"/><input name="QuoteCurrencyCode" maxlength="3" required placeholder="ارز"/><input name="QuoteValidUntil" type="datetime-local" required/><button class="btn secondary" type="submit">ثبت قیمت</button></form>
-            }</td></tr>
+            }
+            @if (item.Status is SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted or SabaWorkPortal.Models.CrmPriceRequestStatus.Rejected or SabaWorkPortal.Models.CrmPriceRequestStatus.Expired or SabaWorkPortal.Models.CrmPriceRequestStatus.Cancelled) { <span class="form-hint">این درخواست بسته شده است.</span> }
+            </td></tr>
         }</tbody>
     </table></div>
     }
