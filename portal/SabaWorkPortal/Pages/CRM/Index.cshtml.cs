@@ -308,7 +308,7 @@ public class IndexModel(PortalDbContext db) : PageModel
             sheet.Cell(row, 1).Value = rows[i].Name; sheet.Cell(row, 2).Value = rows[i].Organization;
             sheet.Cell(row, 3).Value = rows[i].Phone; sheet.Cell(row, 4).Value = rows[i].Email;
             sheet.Cell(row, 5).Value = rows[i].Status.ToString();
-            if (rows[i].NextFollowUpAt.HasValue) sheet.Cell(row, 6).Value = rows[i].NextFollowUpAt.Value;
+            if (rows[i].NextFollowUpAt is DateTime nextFollowUpAt) sheet.Cell(row, 6).Value = nextFollowUpAt;
             sheet.Cell(row, 6).Style.DateFormat.Format = "yyyy-mm-dd hh:mm";
             sheet.Cell(row, 7).Value = rows[i].Notes;
         }
