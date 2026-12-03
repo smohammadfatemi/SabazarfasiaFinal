@@ -30,6 +30,17 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.UserId, x.CompanyId }).IsUnique();
         builder.Entity<CompanyModuleSetting>().HasIndex(x => new { x.CompanyId, x.ModuleKey }).IsUnique();
+        // Include tenant ownership in EF UPDATE/DELETE predicates. This protects detached-entity
+        // writes too: a forged OriginalValue cannot update a row stored under another CompanyId.
+        builder.Entity<ServiceRequest>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<WorkProject>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<ProjectTask>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<ProjectMember>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CompanyModuleSetting>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalNotification>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalDirectMessage>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalMessageAttachment>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalActivityLog>().Property(x => x.CompanyId).IsConcurrencyToken();
         // Composite alternate key makes task-to-project links tenant-bound at the database level.
         builder.Entity<WorkProject>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ProjectMember>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.UserId }).IsUnique();
