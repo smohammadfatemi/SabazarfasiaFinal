@@ -26,6 +26,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
     public DbSet<VoipCall> VoipCalls => Set<VoipCall>();
     public DbSet<CrmPriceRequest> CrmPriceRequests => Set<CrmPriceRequest>();
+    public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -45,6 +46,13 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.TrackingCode }).IsUnique();
         builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.RequestedAtUtc });
         builder.Entity<CrmPriceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmTargetGroup>().Property(x => x.Name).HasMaxLength(100).IsRequired();
+        builder.Entity<CrmTargetGroup>().Property(x => x.Description).HasMaxLength(500);
+        builder.Entity<CrmTargetGroup>().Property(x => x.CriteriaJson).HasMaxLength(2000).IsRequired();
+        builder.Entity<CrmTargetGroup>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmTargetGroup>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmTargetGroup>().HasIndex(x => new { x.CompanyId, x.Name }).IsUnique();
+        builder.Entity<CrmTargetGroup>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmPriceRequest>().HasOne(x => x.Customer).WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
@@ -125,7 +133,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
