@@ -355,9 +355,21 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             ("بازه گزارش (روز)", Days), ("کل مشتریان", TotalCustomers), ("کل فعالیت‌ها", TotalActivities),
             ("پیگیری‌های معوق", OverdueCustomers), ("کارشناسان فعال", ActiveStaff),
             ("مشتریان بدون فعالیت ۳۰ روز", CustomersWithoutRecentActivity),
-            ("مشتریان جدید در بازه", NewCustomersInPeriod), ("تماس‌های CDR مرتبط", LinkedImportedCallsInPeriod),
+            ("مشتریان جدید در بازه", NewCustomersInPeriod),
+            ("سرنخ‌های جدید (وضعیت فعلی)", NewLeadCustomersInPeriod),
+            ("مشتریان فعال جدید (وضعیت فعلی)", NewActiveCustomersInPeriod),
+            ("مشتریان غیرفعال جدید (وضعیت فعلی)", NewInactiveCustomersInPeriod),
+            ("تماس‌های CDR مرتبط", LinkedImportedCallsInPeriod),
             ("تماس‌های پاسخ‌داده‌شده", LinkedAnsweredVoipCalls), ("تماس‌های بی‌پاسخ", LinkedMissedVoipCalls),
-            ("تبدیل‌های ثبت‌شده", ConvertedLeadsInPeriod), ("درخواست‌های قیمت", PriceRequestsInPeriod)
+            ("تبدیل‌های ثبت‌شده", ConvertedLeadsInPeriod),
+            ("درخواست‌های قیمت", PriceRequestsInPeriod),
+            ("درخواست قیمت پیش‌نویس", DraftPriceRequests),
+            ("درخواست قیمت ارسال‌شده", SubmittedPriceRequests),
+            ("پیشنهاد قیمت اعلام‌شده", QuotedPriceRequests),
+            ("پیشنهاد قیمت پذیرفته‌شده", AcceptedPriceRequests),
+            ("پیشنهاد قیمت ردشده", RejectedPriceRequests),
+            ("پیشنهاد قیمت منقضی", ExpiredPriceRequests),
+            ("درخواست قیمت لغوشده", CancelledPriceRequests)
         };
         summary.Cell(1, 1).Value = "شاخص"; summary.Cell(1, 2).Value = "مقدار";
         for (var i = 0; i < summaryRows.Length; i++)
