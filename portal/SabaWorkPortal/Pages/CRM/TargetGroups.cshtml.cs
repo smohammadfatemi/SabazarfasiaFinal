@@ -27,7 +27,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
 
     private sealed record Criteria(int Version, string Status, bool DueOnly, bool StaleOnly, bool UpcomingOnly);
 
-    public async Task<IActionResult> OnGetAsync(int? editId)
+    public async Task<IActionResult> OnGetAsync(int? editId = null)
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
