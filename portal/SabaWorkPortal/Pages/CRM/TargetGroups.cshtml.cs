@@ -144,7 +144,6 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
         for (var column = 0; column < headers.Length; column++)
         {
             var cell = sheet.Cell(1, column + 1);
-            cell.DataType = XLDataType.Text;
             cell.Value = headers[column];
         }
         for (var index = 0; index < customers.Count; index++)
@@ -155,7 +154,6 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
             {
                 if (values[column] is null) continue;
                 var cell = sheet.Cell(row, column + 1);
-                cell.DataType = XLDataType.Text;
                 cell.Value = values[column]!;
             }
         }
