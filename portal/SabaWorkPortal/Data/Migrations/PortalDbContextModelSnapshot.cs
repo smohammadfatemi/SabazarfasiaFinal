@@ -49,6 +49,31 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("AspNetRoles", (string)null);
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.CrmCampaign", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<decimal?>("Budget").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
+                    b.Property<int>("Channel").HasColumnType("int");
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("CreatedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<string>("CurrencyCode").HasMaxLength(3).HasColumnType("nvarchar(3)");
+                    b.Property<string>("Message").IsRequired().HasMaxLength(4000).HasColumnType("nvarchar(4000)");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(140).HasColumnType("nvarchar(140)");
+                    b.Property<string>("Objective").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<DateTime?>("ScheduledAtUtc").HasColumnType("datetime2");
+                    b.Property<int>("Status").HasColumnType("int");
+                    b.Property<string>("Subject").IsRequired().HasMaxLength(180).HasColumnType("nvarchar(180)");
+                    b.Property<int>("TargetGroupId").HasColumnType("int");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasAlternateKey("CompanyId", "Id");
+                    b.HasIndex("CompanyId", "Status", "ScheduledAtUtc");
+                    b.HasIndex("CompanyId", "TargetGroupId");
+                    b.ToTable("CrmCampaigns");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.CrmOpportunity", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
@@ -1028,6 +1053,16 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasOne("SabaWorkPortal.Models.CrmCustomer", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "CustomerId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.CrmCampaign", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.CrmTargetGroup", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "TargetGroupId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
