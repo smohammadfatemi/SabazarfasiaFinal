@@ -28,6 +28,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
     public int OpenOpportunities { get; private set; }
     public decimal WeightedPipeline { get; private set; }
     public string CurrencyCode { get; private set; } = "واحد پول ثبت‌شده در فرصت‌ها";
+    [BindProperty(SupportsGet = true)] public int? TimeZoneOffsetMinutes { get; set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
@@ -42,6 +43,13 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
             return Forbid();
 
         var now = DateTime.UtcNow;
+        var offsetMinutes = TimeZoneOffsetMinutes ?? 0;
+        if (offsetMinutes is < -840 or > 840) return BadRequest("اختلاف ساعت مرورگر معتبر نیست.");
+        // JavaScript getTimezoneOffset is UTC minus local time. Convert the user's
+        // local midnight boundaries back to UTC before querying persisted UTC dates.
+        var localNow = now.AddMinutes(-offsetMinutes);
+        var localDayStartUtc = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var nextLocalDayStartUtc = localDayStartUtc.AddDays(1);
         var requests = db.ServiceRequests.AsNoTracking();
         TotalRequests = await requests.CountAsync(cancellationToken);
         OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
@@ -61,7 +69,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
 
         var customers = db.CrmCustomers.AsNoTracking();
         OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
-        FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= now.Date && x.NextFollowUpAt < now.Date.AddDays(1) && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
+        FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
             .Where(x => x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
