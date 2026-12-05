@@ -51,4 +51,28 @@ public sealed class TenantWriteBoundaryTests
 
         Assert.Equal(42, project.CompanyId);
     }
+    [Fact]
+    public void SaveChanges_RejectsDetachedUpdateFromAnotherCompany()
+    {
+        using var db = CreateContext(42);
+        var foreignProject = new WorkProject { Id = 15, CompanyId = 7, Name = "رکورد شرکت دیگر" };
+
+        db.Attach(foreignProject);
+        db.Entry(foreignProject).State = EntityState.Modified;
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public void SaveChanges_RejectsDetachedDeleteFromAnotherCompany()
+    {
+        using var db = CreateContext(42);
+        var foreignProject = new WorkProject { Id = 15, CompanyId = 7, Name = "رکورد شرکت دیگر" };
+
+        db.Attach(foreignProject);
+        db.Entry(foreignProject).State = EntityState.Deleted;
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
 }
