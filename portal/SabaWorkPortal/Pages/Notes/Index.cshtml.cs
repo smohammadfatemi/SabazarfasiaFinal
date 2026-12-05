@@ -15,6 +15,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public string Title { get; set; } = "";
     [BindProperty] public string Body { get; set; } = "";
     [BindProperty] public string? ReminderLocal { get; set; }
+    [BindProperty] public int? ReminderOffsetMinutes { get; set; }
     [BindProperty(SupportsGet = true)] public string Filter { get; set; } = "all";
     public IReadOnlyList<NoteRow> Items { get; private set; } = [];
     public int OpenCount { get; private set; }
@@ -71,8 +72,11 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             if (!DateTime.TryParseExact(ReminderLocal, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out var localReminder))
                 ModelState.AddModelError(nameof(ReminderLocal), "تاریخ یادآوری معتبر نیست.");
+            else if (ReminderOffsetMinutes is null or < -840 or > 840)
+                ModelState.AddModelError(nameof(ReminderLocal), "منطقه زمانی مرورگر معتبر نیست؛ صفحه را تازه‌سازی کنید و دوباره تلاش کنید.");
             else
-                reminderUtc = DateTime.SpecifyKind(localReminder, DateTimeKind.Local).ToUniversalTime();
+                reminderUtc = DateTime.SpecifyKind(localReminder, DateTimeKind.Unspecified)
+                    .AddMinutes(ReminderOffsetMinutes.Value);
         }
         if (!ModelState.IsValid) return await OnGetAsync(cancellationToken);
 
