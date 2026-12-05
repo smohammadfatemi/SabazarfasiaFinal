@@ -354,6 +354,10 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
         var canViewAll = await CanManageAllRequestsAsync();
         var query = db.CrmPriceRequests.AsNoTracking();
         if (!canViewAll) query = query.Where(x => x.OwnerUserId == UserId);
+        var matchingRequests = await query.CountAsync(cancellationToken);
+        if (matchingRequests > 50000)
+            return BadRequest("تعداد درخواست‌های قیمت بیش از سقف ۵۰٬۰۰۰ ردیف خروجی است؛ لطفاً از فیلترهای محدودتر استفاده کنید تا فایل ناقص دریافت نکنید.");
+
         var rows = await (from request in query
                           join customer in db.CrmCustomers.AsNoTracking()
                           on new { request.CompanyId, request.CustomerId } equals new { customer.CompanyId, CustomerId = customer.Id }
@@ -363,7 +367,7 @@ public class PriceRequestsModel(PortalDbContext db) : PageModel
                               request.TrackingCode, Customer = customer.Name, customer.Phone,
                               request.Subject, request.Description, request.Amount, request.CurrencyCode,
                               request.Status, request.RequestedAtUtc, request.ValidUntilUtc
-                          }).Take(50000).ToListAsync(cancellationToken);
+                          }).ToListAsync(cancellationToken);
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add("درخواست قیمت");
         var headers = new[] { "شماره پیگیری", "مشتری", "شماره تماس", "عنوان", "شرح", "مبلغ", "ارز", "وضعیت", "تاریخ درخواست UTC", "اعتبار تا UTC" };
