@@ -37,10 +37,13 @@
     document.querySelectorAll("[data-utc-time]").forEach((element) => {
       const timestamp = new Date(element.dataset.utcTime);
       if (Number.isNaN(timestamp.getTime())) return;
-      element.textContent = new Intl.DateTimeFormat("fa-IR", {
+      const formatted = new Intl.DateTimeFormat("fa-IR", {
         year: "numeric", month: "2-digit", day: "2-digit",
         hour: "2-digit", minute: "2-digit"
       }).format(timestamp);
+      const status = element.querySelector(".message-read-status");
+      element.textContent = formatted;
+      if (status) element.append(" ", status);
       element.dateTime = timestamp.toISOString();
     });
     document.querySelectorAll("form[data-local-time-form]").forEach((form) => {
