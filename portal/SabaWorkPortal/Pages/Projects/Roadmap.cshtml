@@ -1,0 +1,63 @@
+@page
+@model SabaWorkPortal.Pages.Projects.RoadmapModel
+<section class="page-head">
+    <p class="eyebrow">نمای مدیریتی پیشرفت توسعه</p>
+    <h1>نقشه راه و وضعیت پورتال</h1>
+    <p>این داشبورد وضعیت توسعه، آزمون‌های تأییدشده، موانع باقی‌مانده و مسیر تحویل پورتال را یکجا نشان می‌دهد. وضعیت آزمون‌ها در آخرین بررسی GitHub به‌روزرسانی شده است.</p>
+</section>
+
+<section class="form-panel">
+    <div class="section-heading">
+        <div><h2>نمای کلی مسیر تحویل</h2><p class="ticket-meta">وضعیت زیر بر اساس محدوده توسعه ثبت‌شده است؛ درصدها تخمینی و مدیریتی‌اند، نه نتیجه آزمون پذیرش.</p></div>
+        <span class="ticket-status">@Model.CompletedCount از @Model.Milestones.Count مرحله با پیشرفت ۱۰۰٪</span>
+    </div>
+    <div class="project-roadmap-summary">
+        <div><strong>۶</strong><span>مرحله اصلی</span></div>
+        <div><strong>@Model.Milestones.Count(x => x.Progress > 0 && x.Progress < 100)</strong><span>در حال انجام / نیازمند تکمیل</span></div>
+        <div><strong>@Model.Milestones.Count(x => x.Progress == 0)</strong><span>شروع‌نشده</span></div>
+    </div>
+    <div class="project-roadmap-track" role="progressbar" aria-label="میانگین پیشرفت تخمینی مراحل" aria-valuenow="@Model.TotalProgress" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-fill" style="width:@(Model.TotalProgress)%"></div>
+    </div>
+    <p class="ticket-meta">میانگین پیشرفت تخمینی مراحل: @Model.TotalProgress٪</p>
+</section>
+
+<section class="form-panel">
+    <h2>مراحل و وضعیت فعلی</h2>
+    @foreach (var item in Model.Milestones)
+    {
+        <article class="technician-ticket roadmap-item">
+            <div class="technician-ticket-top">
+                <div><strong>@item.Title</strong><small>@item.Status</small></div>
+                <span class="ticket-status">@item.Progress٪</span>
+            </div>
+            <p>@item.Detail</p>
+            <div class="progress-track" role="progressbar" aria-label="@item.Title" aria-valuenow="@item.Progress" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill" style="width:@(item.Progress)%"></div>
+            </div>
+            <small class="ticket-meta">گام بعد / زمان‌بندی: @item.Target</small>
+        </article>
+    }
+</section>
+
+<section class="form-panel">
+    <h2>پیش‌بینی زمان تحویل</h2>
+    <div class="project-roadmap-forecast">
+        <strong>برآورد کاری فعلی: ۵ تا ۹ روز کاری</strong>
+        <p>در نسخه فعلی، قیف فروش CRM با شمارش سرنخ/مشتری فعال/غیرفعال و امکان تغییر مسئول پیگیری با ثبت تاریخچه اضافه شده است. Build و آزمون جداسازی داده‌ها و اعتبارسنجی EF Core روی Commit جدید در حال اجرا هستند و هنوز نتیجه نهایی ندارند. برآورد ۵ تا ۹ روز کاری از این نقطه برای تکمیل یکپارچه‌سازی، آزمون پذیرش، آماده‌سازی نصب و اجرای آزمایشی است. این زمان به دسترسی امن و تأیید روش دریافت CDR از Issabel و آماده بودن سرور وابسته است؛ بنابراین تاریخ قطعی تحویل پس از بررسی این دو مورد اعلام می‌شود.</p>
+        <p><strong>شرط تحویل:</strong> نصب روی سرور، ورود کاربران با نقش‌های درست، کارکرد یکپارچه مکاتبات و CRM و VoIP، و موفقیت آزمون پذیرش.</p>
+    </div>
+</section>
+
+<section class="form-panel">
+    <h2>گزارش فنی و انتشار</h2>
+    <ul>
+        <li>شاخه توسعه: <code>feature/lightweight-crm</code></li>
+        <li>درخواست ادغام: <a href="https://github.com/smohammadfatemi/SabazarfasiaFinal/pull/3" target="_blank" rel="noopener">PR شماره ۳ در GitHub</a> (باز و Draft)</li>
+        <li><strong>Build پورتال و آزمون جداسازی داده‌های شرکت‌ها:</strong> اجراهای Commit جدید در حال انتظار/اجرا؛ هنوز تأیید نهایی نشده است.</li>
+        <li><strong>اعتبارسنجی EF Core و Model Snapshot:</strong> اجرا برای Commit جدید در جریان؛ نتیجه را پس از پایان ثبت می‌کنیم.</li>
+        <li>Commit آخرین توسعه CRM (پیش از این به‌روزرسانی نقشه مسیر): <code>6307150c67f9188b8c3686292215c54d0c2b1f3e</code></li>
+        <li>وضعیت PR: باز و Draft؛ هنوز Merge نشده است.</li>
+        <li>استقرار روی سرور عملیاتی و اعمال Migration: انجام نشده است؛ این کار پس از تأیید نسخه و پشتیبان‌گیری انجام می‌شود.</li>
+    </ul>
+</section>

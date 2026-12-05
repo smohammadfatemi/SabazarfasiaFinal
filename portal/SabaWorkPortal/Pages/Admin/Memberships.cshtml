@@ -10,8 +10,58 @@
 {
     <div class="form-panel"><p>@Model.Message</p></div>
 }
+<div class="form-panel crm-excel-tools">
+    <h2>ورود و خروج گروهی اعضای شرکت با Excel</h2>
+    <p class="hint">این ابزار فقط حساب‌های موجود در پورتال را به شرکت فعال اضافه یا عضویت آن‌ها را به‌روزرسانی می‌کند؛ حساب جدید یا گذرواژه ایجاد نمی‌کند.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" asp-page-handler="MembershipTemplate">دانلود فایل نمونه Excel</a>
+        <a class="btn secondary" asp-page-handler="Export">خروجی Excel اعضای شرکت</a>
+    </div>
+    <form method="post" asp-page-handler="ImportExcel" enctype="multipart/form-data" class="crm-register-grid">
+        <label>انتخاب فایل Excel تکمیل‌شده
+            <input asp-for="MembershipExcelFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+        </label>
+        <button class="btn primary" type="submit">ورود گروهی اعضا</button>
+    </form>
+</div>
+@if (!string.IsNullOrWhiteSpace(Model.OneTimePasswordResetUrl))
+{
+    <div class="form-panel">
+        <h2>پیوند بازیابی یک‌بارمصرف</h2>
+        <p>این پیوند را فقط از مسیر امن به همان کاربر تحویل دهید. آن را در پیام عمومی یا تیکت ثبت نکنید.</p>
+        <p dir="ltr"><code>@Model.OneTimePasswordResetUrl</code></p>
+    </div>
+}
 <div class="form-panel">
-    <h2>افزودن عضو جدید</h2>
+    <h2>ایجاد حساب کاربری و عضویت</h2>
+    <form method="post" asp-page-handler="CreateAccount" class="crm-register-grid">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label>نام و نام خانوادگی
+            <input asp-for="NewUserDisplayName" maxlength="80" required />
+        </label>
+        <label>ایمیل ورود
+            <input asp-for="NewUserEmail" type="email" maxlength="254" autocomplete="email" required dir="ltr" />
+        </label>
+        <label>گذرواژه اولیه
+            <input asp-for="NewUserPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" required />
+        </label>
+        <label>نقش در شرکت
+            <select asp-for="NewUserRole">
+                <option value="Employee">کارمند</option>
+                <option value="Technician">کارشناس فناوری اطلاعات</option>
+                @if (Model.CanAssignCompanyAdmin)
+                {
+                    <option value="CompanyAdmin">مدیر شرکت</option>
+                }
+            </select>
+        </label>
+        <button class="btn primary" type="submit">ایجاد حساب و افزودن به شرکت</button>
+    </form>
+    <p class="hint">حساب در همین سامانه ساخته می‌شود؛ گذرواژه پیش‌فرض وجود ندارد. گذرواژه اولیه را فقط از مسیر امن به کاربر تحویل دهید. واگذاری نقش مدیرکل سامانه از این صفحه ممکن نیست.</p>
+</div>
+
+<div class="form-panel">
+    <h2>افزودن حساب کاربری موجود به شرکت</h2>
     <form method="post">
         <div asp-validation-summary="All" class="validation"></div>
         <label for="email">ایمیل حساب کاربری</label>
@@ -27,7 +77,7 @@
         </select>
         <button class="btn primary" type="submit">ثبت عضویت</button>
     </form>
-    <p class="hint">ابتدا باید حساب کاربری فرد در پورتال ایجاد شده باشد. نقش مدیرکل سامانه از این صفحه قابل واگذاری نیست.</p>
+    <p class="hint">اگر حساب کاربر قبلاً در پورتال ایجاد شده است، می‌توانید با ایمیل او را به شرکت فعال اضافه کنید.</p>
 </div>
 
 <div class="form-panel">
@@ -40,7 +90,7 @@
     {
         <div class="table-wrap">
             <table>
-                <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>داخلی Issabel</th><th>عملیات</th></tr></thead>
                 <tbody>
                 @foreach (var member in Model.Members)
                 {
@@ -49,9 +99,19 @@
                         <td>@member.Email</td>
                         <td>@member.RoleTitle</td>
                         <td>@(member.IsActive ? "فعال" : "غیرفعال")</td>
+                        <td dir="ltr">@(member.VoipExtension ?? "—")</td>
                         <td>
                             @if (member.IsActive)
                             {
+                                <form method="post" asp-page-handler="SetVoipExtension" class="inline-form">
+                                    <input type="hidden" name="memberUserId" value="@member.UserId" />
+                                    <input name="voipExtension" value="@member.VoipExtension" inputmode="numeric" pattern="[0-9]{2,12}" maxlength="12" placeholder="مثلاً 200" aria-label="داخلی Issabel" />
+                                    <button class="btn secondary" type="submit">ذخیره داخلی</button>
+                                </form>
+                                <form method="post" asp-page-handler="GeneratePasswordResetLink">
+                                    <input type="hidden" name="memberUserId" value="@member.UserId" />
+                                    <button class="btn secondary" type="submit">ایجاد لینک بازیابی گذرواژه</button>
+                                </form>
                                 <form method="post" asp-page-handler="Deactivate">
                                     <input type="hidden" name="memberUserId" value="@member.UserId" />
                                     <button class="btn" type="submit">غیرفعال‌سازی عضویت</button>

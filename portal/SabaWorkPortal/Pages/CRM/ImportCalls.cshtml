@@ -1,0 +1,54 @@
+@page
+@model SabaWorkPortal.Pages.CRM.ImportCallsModel
+<section class="page-head crm-head">
+    <p class="eyebrow">اتصال Issabel به CRM</p>
+    <h1>ورود گزارش تماس‌ها</h1>
+    <p>ابتدا فایل CDR بررسی می‌شود؛ ذخیره‌سازی فقط پس از تأیید صریح شما انجام خواهد شد.</p>
+    @if (User.IsInRole("SuperAdmin")) { <a class="btn secondary" href="/CRM/IssabelConnection">آزمون اتصال امن به Issabel</a> }
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error">@Model.Error</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Success)) { <div class="form-message success">@Model.Success</div> }
+<section class="form-panel">
+    <h2>انتخاب فایل CDR</h2>
+    <form method="post" enctype="multipart/form-data" asp-page-handler="Preview">
+        <label for="CsvFile">فایل خروجی Issabel یا فایل Excel مطابق نمونه</label>
+        <input id="CsvFile" name="CsvFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+        <p class="form-hint">حداکثر ۱۰ مگابایت. برای CSV، فایل اصلی Issabel را مستقیماً بارگذاری کنید؛ برای ورود دستی، از الگوی Excel استفاده کنید.</p>
+        <a class="btn secondary" asp-page-handler="CdrTemplate">دانلود نمونه Excel تماس‌های Issabel</a>
+        <button class="btn primary" type="submit">بررسی و پیش‌نمایش</button>
+        <a class="btn secondary" href="/CRM">بازگشت به CRM</a>
+    </form>
+</section>
+@if (Model.Preview is not null)
+{
+    <section class="form-panel">
+        <h2>نتیجه بررسی فایل</h2>
+        <p>کدگذاری تشخیص‌داده‌شده: <strong>@Model.Preview.EncodingName</strong></p>
+        <p>ردیف‌های قابل پیش‌نمایش: <strong>@Model.Preview.Rows.Count</strong> · تکراری در فایل: <strong>@Model.Preview.DuplicateRows</strong> · شناسه نامعتبر: <strong>@Model.Preview.InvalidRows</strong></p>
+        @foreach (var warning in Model.Preview.Warnings) { <div class="form-message">@warning</div> }
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>تاریخ خام</th><th>مبدأ</th><th>مقصد</th><th>جهت</th><th>داخلی</th><th>وضعیت</th><th>مدت (ثانیه)</th><th>شناسه تماس</th><th>ضبط</th></tr></thead>
+                <tbody>
+                @foreach (var call in Model.Preview.Rows.Take(50))
+                {
+                    <tr>
+                        <td>@call.DateRaw</td><td dir="ltr">@call.Source</td><td dir="ltr">@call.Destination</td>
+                        <td>@call.Direction</td><td>@(call.Extension ?? "—")</td><td>@call.Status</td>
+                        <td>@(call.DurationSeconds?.ToString() ?? "—")</td>
+                        <td dir="ltr">@call.UniqueId</td><td dir="ltr">@(string.IsNullOrWhiteSpace(call.Recording) ? "—" : call.Recording)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p class="form-hint">هر ردیف CDR جداگانه نگهداری می‌شود؛ تماس‌های چندبخشی ادغام نمی‌شوند. فایل اصلی نیز ذخیره نمی‌شود.</p>
+        <form method="post" asp-page-handler="Import" class="crm-import-confirm">
+            <input type="hidden" name="PreviewToken" value="@Model.PreviewToken" />
+            <label for="TimeZoneId">منطقه زمانی تنظیم‌شده روی Issabel</label>
+            <input id="TimeZoneId" name="TimeZoneId" value="@Model.TimeZoneId" placeholder="Asia/Tehran" required />
+            <p class="form-hint">قبل از تأیید، منطقه زمانی واقعی PBX را وارد کنید؛ زمان تماس‌ها با همین مقدار به UTC تبدیل می‌شود.</p>
+            <button class="btn primary" type="submit">تأیید و ورود تماس‌ها به CRM</button>
+        </form>
+    </section>
+}

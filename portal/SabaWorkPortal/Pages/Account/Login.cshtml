@@ -1,6 +1,8 @@
 @page
 @model SabaWorkPortal.Pages.Account.LoginModel
 <section class="page-head"><h1>ورود به پورتال</h1><p>با حساب داخلی یا حساب سازمانی خود وارد شوید.</p></section>
-<div class="form-panel login-panel"><form method="post"><label>نام کاربری<input asp-for="Username" autocomplete="username" required/></label><label>گذرواژه<input asp-for="Password" type="password" autocomplete="current-password" required/></label><label class="remember"><input asp-for="RememberMe" type="checkbox"/> مرا به خاطر بسپار</label><button class="btn primary" type="submit">ورود امن</button><div asp-validation-summary="ModelOnly" class="validation"></div><p><a href="/Account/ForgotPassword">گذرواژه را فراموش کرده‌اید؟ بازیابی با پیامک</a></p>
+<div class="form-panel login-panel">
+@if (TempData["InitialSetupCompleted"] is not null) { <p class="form-message success">شرکت و مدیر اولیه با موفقیت ایجاد شدند. اکنون با ایمیل و گذرواژه مدیر وارد شوید.</p> }
+<form method="post"><label>نام کاربری<input asp-for="Username" autocomplete="username" required/></label><label>گذرواژه<input asp-for="Password" type="password" autocomplete="current-password" required/></label><label class="remember"><input asp-for="RememberMe" type="checkbox"/> مرا به خاطر بسپار</label><button class="btn primary" type="submit">ورود امن</button><div asp-validation-summary="ModelOnly" class="validation"></div><p><a href="/Account/ForgotPassword">گذرواژه را فراموش کرده‌اید؟ درخواست بازیابی</a></p>
 @if (Model.ActiveDirectoryEnabled) { <p class="ad-login-hint">ورود سازمانی Active Directory فعال است؛ نام کاربری و رمز شبکه خود را وارد کنید.</p> }
 </form></div>

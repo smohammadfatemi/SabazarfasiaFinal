@@ -9,6 +9,14 @@ using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+DataProtectionSetup.Configure(builder.Services, builder.Configuration, builder.Environment);
+var portalConnectionString = builder.Configuration.GetConnectionString("Portal");
+if (string.IsNullOrWhiteSpace(portalConnectionString))
+{
+    throw new InvalidOperationException(
+        "Portal database is not configured. Set ConnectionStrings__Portal in the deployment environment or secret store.");
+}
 builder.Services.AddLocalization();
 builder.Services.AddRateLimiter(options =>
 {
@@ -53,6 +61,16 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
+    options.AddPolicy("InitialSetup", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
 });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal.Services.CompanyScope>();
@@ -60,8 +78,16 @@ builder.Services.AddScoped<ISmsSender, LoggingSmsSender>();
 builder.Services.Configure<ActiveDirectoryOptions>(builder.Configuration.GetSection("ActiveDirectory"));
 builder.Services.AddScoped<IActiveDirectoryAuthenticator, ActiveDirectoryAuthenticator>();
 builder.Services.AddRazorPages();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IssabelCdrCsvParser>();
+builder.Services.AddScoped<IssabelCdrPreviewStore>();
+builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IssabelIntegrationOptions>, IssabelIntegrationOptionsValidator>();
+builder.Services.AddScoped<IssabelAmiConnectionService>();
+builder.Services.AddOptions<IssabelIntegrationOptions>()
+    .Bind(builder.Configuration.GetSection(IssabelIntegrationOptions.SectionName))
+    .ValidateOnStart();
 builder.Services.AddDbContext<PortalDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Portal")));
+    options.UseSqlServer(portalConnectionString));
 builder.Services.AddIdentity<PortalUser, IdentityRole>(options =>
 {
     options.Password.RequiredLength = 10;
@@ -84,7 +110,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Strict;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.Name = "SabaWorkPortal.Auth";
+    options.Cookie.Name = builder.Configuration["Portal:CookieName"] ?? "WorkPortal.Auth";
 });
 var app = builder.Build();
 
@@ -138,5 +164,30 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<SabaWorkPortal.Services.CompanyContextMiddleware>();
 app.UseAuthorization();
+app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }))
+    .AllowAnonymous()
+    .RequireRateLimiting("PortalRequests");
+
+app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        if (await db.Database.CanConnectAsync(cancellationToken))
+        {
+            var pendingMigrations = await db.Database.GetPendingMigrationsAsync(cancellationToken);
+            if (!pendingMigrations.Any())
+                return Results.Ok(new { status = "ready" });
+        }
+    }
+    catch
+    {
+        // Keep readiness responses generic; do not disclose connection details.
+    }
+
+    return Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+})
+.AllowAnonymous()
+.RequireRateLimiting("PortalRequests");
+
 app.MapRazorPages().RequireRateLimiting("PortalRequests");
 app.Run();
