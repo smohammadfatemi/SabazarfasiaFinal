@@ -18,6 +18,7 @@
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
 </head>
 <body data-theme="orange">
+<a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
         <a class="sidebar-brand" href="/" aria-label="صفحه اصلی">
@@ -85,7 +86,7 @@
                 }
             </div>
         </header>
-        <main class="app-content">@RenderBody()</main>
+        <main class="app-content" id="main-content" tabindex="-1">@RenderBody()</main>
         <footer class="app-footer"><span>© صبا ظرف آسیا</span><span>توسعه و طراحی سامانه مدیریت فناوری اطلاعات · <a href="https://www.vip-chef.com" target="_blank" rel="noopener">www.vip-chef.com</a></span></footer>
     </div>
 </div>
