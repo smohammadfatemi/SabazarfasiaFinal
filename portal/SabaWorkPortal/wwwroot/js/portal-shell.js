@@ -36,7 +36,11 @@
     document.querySelectorAll("form[data-local-time-form]").forEach((form) => {
       form.addEventListener("submit", () => {
         const offset = form.querySelector('input[name="ReminderOffsetMinutes"]');
-        if (offset) offset.value = String(new Date().getTimezoneOffset());
+        const reminder = form.querySelector('input[name="ReminderLocal"]');
+        const selectedLocalDate = reminder && reminder.value ? new Date(reminder.value) : new Date();
+        if (offset && !Number.isNaN(selectedLocalDate.getTime())) {
+          offset.value = String(selectedLocalDate.getTimezoneOffset());
+        }
       });
     });
     const clock = document.querySelector("[data-live-clock]");
