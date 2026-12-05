@@ -104,6 +104,17 @@ public sealed class InitialModel(
             return Page();
         }
 
+        // The one-time first-install owner receives global SuperAdmin plus company-scoped CompanyAdmin.
+        // No later user-registration path can grant this global role.
+        var grantSuperAdmin = await userManager.AddToRoleAsync(admin, "SuperAdmin");
+        if (!grantSuperAdmin.Succeeded)
+        {
+            foreach (var error in grantSuperAdmin.Errors)
+                ModelState.AddModelError(string.Empty, "اعطای دسترسی مدیر کل ناموفق بود: " + error.Code);
+            await transaction.RollbackAsync(cancellationToken);
+            return Page();
+        }
+
         var company = new Company
         {
             Name = CompanyName,
