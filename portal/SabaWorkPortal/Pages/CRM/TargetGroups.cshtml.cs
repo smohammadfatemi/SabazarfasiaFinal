@@ -144,7 +144,11 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
         if (criteria.UpcomingOnly) query = query.Where(c => c.NextFollowUpAt > now && c.NextFollowUpAt <= now.AddDays(7));
         if (criteria.StaleOnly) query = query.Where(c => !db.CrmActivities.Any(a => a.CustomerId == c.Id && a.OccurredAt >= now.AddDays(-30) && a.OccurredAt <= now));
 
-        var customers = await query.OrderBy(c => c.Name).Take(50000)
+        var matchingCustomers = await query.CountAsync(cancellationToken);
+        if (matchingCustomers > 50000)
+            return BadRequest("تعداد اعضای گروه بیش از سقف ۵۰٬۰۰۰ ردیف خروجی است؛ معیارهای گروه را محدودتر کنید تا فایل ناقص دریافت نکنید.");
+
+        var customers = await query.OrderBy(c => c.Name)
             .Select(c => new { c.Name, c.Organization, c.Phone, c.Email, c.Status, c.NextFollowUpAt, c.Notes })
             .ToListAsync(cancellationToken);
 
