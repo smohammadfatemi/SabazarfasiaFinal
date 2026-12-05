@@ -622,6 +622,23 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.PortalNote", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ReminderAtUtc").HasColumnType("datetime2");
+                    b.Property<bool>("IsCompleted").HasColumnType("bit");
+                    b.Property<string>("Body").IsRequired().HasMaxLength(4000).HasColumnType("nvarchar(4000)");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(160).HasColumnType("nvarchar(160)");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("UserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.HasKey("Id");
+                    b.HasIndex("CompanyId", "UserId", "IsCompleted", "ReminderAtUtc");
+                    b.ToTable("Notes");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.PortalUser", b =>
                 {
                     b.Property<string>("Id")
