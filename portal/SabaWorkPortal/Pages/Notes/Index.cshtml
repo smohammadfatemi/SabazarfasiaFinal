@@ -22,6 +22,7 @@
 </section>
 <section class="form-panel">
     <h2>فهرست یادداشت‌ها</h2>
+    <nav class="crm-dashboard-actions"><a class="btn secondary" href="/Notes?Filter=all">همه</a><a class="btn secondary" href="/Notes?Filter=open">باز</a><a class="btn secondary" href="/Notes?Filter=due">سررسیدشده</a><a class="btn secondary" href="/Notes?Filter=completed">انجام‌شده</a></nav>
     @if (Model.Items.Count == 0) { <div class="empty-state">هنوز یادداشتی ثبت نکرده‌اید.</div> }
     else {
         @foreach (var note in Model.Items) {
