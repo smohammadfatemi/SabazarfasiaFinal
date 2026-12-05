@@ -55,11 +55,11 @@ public sealed class CampaignsModel(PortalDbContext db) : PageModel
         Groups = await db.CrmTargetGroups.AsNoTracking().OrderBy(x => x.Name)
             .Select(x => new GroupOption(x.Id, x.Name)).ToListAsync();
         Campaigns = await (from campaign in db.CrmCampaigns.AsNoTracking()
-                           join group in db.CrmTargetGroups.AsNoTracking()
+                           join targetGroup in db.CrmTargetGroups.AsNoTracking()
                                on new { campaign.CompanyId, campaign.TargetGroupId }
-                               equals new { group.CompanyId, TargetGroupId = group.Id }
+                               equals new { targetGroup.CompanyId, TargetGroupId = targetGroup.Id }
                            orderby campaign.UpdatedAtUtc descending
-                           select new CampaignRow(campaign.Id, campaign.Name, group.Name, campaign.Channel,
+                           select new CampaignRow(campaign.Id, campaign.Name, targetGroup.Name, campaign.Channel,
                                campaign.Status, campaign.Budget, campaign.CurrencyCode,
                                campaign.ScheduledAtUtc, campaign.UpdatedAtUtc))
             .Take(250).ToListAsync();
