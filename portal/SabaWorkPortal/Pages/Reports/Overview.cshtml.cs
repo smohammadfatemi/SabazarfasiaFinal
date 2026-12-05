@@ -63,7 +63,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= now.Date && x.NextFollowUpAt < now.Date.AddDays(1) && x.Status != CrmCustomerStatus.Inactive);
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
-            .Where(x => x.Status != "موفق" && x.Status != "ناموفق");
+            .Where(x => x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
         OpenOpportunities = await opportunities.CountAsync();
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
@@ -73,7 +73,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         {
             CurrencyCode = currencies[0]!;
             WeightedPipeline = await opportunities.Where(x => x.Amount != null)
-                .SumAsync(x => x.Amount!.Value * x.Probability / 100m);
+                .SumAsync(x => x.Amount!.Value * x.ProbabilityPercent / 100m);
         }
         else if (currencies.Count == 0)
         {
