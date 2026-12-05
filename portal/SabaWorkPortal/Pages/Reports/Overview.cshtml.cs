@@ -52,12 +52,12 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
             .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
         RequestPriorities = await requests.GroupBy(x => x.Priority)
             .Select(g => new PriorityRow(g.Key.ToString(), g.Count()))
-            .OrderByDescending(x => x.Count).ToListAsync();
+            .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
 
         var tasks = db.ProjectTasks.AsNoTracking();
         OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now, cancellationToken);
-        ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده");
+        ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
 
         var customers = db.CrmCustomers.AsNoTracking();
         OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
@@ -65,7 +65,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
             .Where(x => x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
-        OpenOpportunities = await opportunities.CountAsync();
+        OpenOpportunities = await opportunities.CountAsync(cancellationToken);
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
         var currencies = await opportunities.Where(x => x.Amount != null)
