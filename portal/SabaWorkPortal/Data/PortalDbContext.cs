@@ -34,6 +34,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
 
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<CrmCustomer>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmActivity>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.Name });
         builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.NextFollowUpAt });
         builder.Entity<CrmActivity>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.OccurredAt });
@@ -53,6 +54,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmTargetGroup>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<CrmTargetGroup>().HasIndex(x => new { x.CompanyId, x.Name }).IsUnique();
         builder.Entity<CrmTargetGroup>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmActivity>().HasOne<CrmCustomer>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<CrmPriceRequest>().HasOne(x => x.Customer).WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
