@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -88,4 +89,72 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
 
         return Page();
     }
+
+    public async Task<IActionResult> OnGetExportAsync(CancellationToken cancellationToken)
+    {
+        // Reuse the exact same company-membership authorization and tenant-scoped queries
+        // as the on-screen report; never create a broader export-only data path.
+        var pageResult = await OnGetAsync();
+        if (pageResult is not PageResult) return pageResult;
+
+        using var workbook = new XLWorkbook();
+        var summary = workbook.Worksheets.Add("شاخص‌های مدیریتی");
+        summary.Cell(1, 1).Value = "شاخص";
+        summary.Cell(1, 2).Value = "مقدار";
+        var metrics = new (string Name, string Value)[]
+        {
+            ("کل درخواست‌ها", TotalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("درخواست‌های باز", OpenRequests.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("درخواست‌های فوری", CriticalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("درخواست‌های بدون مسئول", UnassignedRequests.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("پروژه‌های فعال", ActiveProjects.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("وظایف باز", OpenTasks.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("وظایف عقب‌افتاده", OverdueTasks.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("پیگیری‌های معوق", OverdueFollowUps.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("پیگیری‌های امروز", FollowUpsToday.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("فرصت‌های فروش باز", OpenOpportunities.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("ارزش وزنی قیف فروش", WeightedPipeline.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)),
+            ("واحد پول قیف", CurrencyCode)
+        };
+        for (var i = 0; i < metrics.Length; i++)
+        {
+            summary.Cell(i + 2, 1).Value = metrics[i].Name;
+            summary.Cell(i + 2, 2).Value = metrics[i].Value;
+        }
+        summary.Cell(metrics.Length + 3, 1).Value = "زمان تهیه گزارش (UTC)";
+        summary.Cell(metrics.Length + 3, 2).Value = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+        summary.Range(1, 1, 1, 2).Style.Font.Bold = true;
+        summary.Range(1, 1, 1, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        summary.SheetView.FreezeRows(1);
+        summary.Columns().AdjustToContents(1, 60);
+
+        AddBreakdownSheet(workbook, "وضعیت درخواست‌ها", "وضعیت", RequestStatuses.Select(x => (x.Status, x.Count)));
+        AddBreakdownSheet(workbook, "اولویت درخواست‌ها", "اولویت", RequestPriorities.Select(x => (x.Priority, x.Count)));
+
+        using var output = new MemoryStream();
+        workbook.SaveAs(output);
+        return File(output.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Saba-Company-Operations-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
+    }
+
+    private static void AddBreakdownSheet(XLWorkbook workbook, string sheetName, string firstColumn,
+        IEnumerable<(string Label, int Count)> rows)
+    {
+        var sheet = workbook.Worksheets.Add(sheetName);
+        sheet.Cell(1, 1).Value = firstColumn;
+        sheet.Cell(1, 2).Value = "تعداد";
+        var index = 2;
+        foreach (var row in rows)
+        {
+            sheet.Cell(index, 1).Value = row.Label;
+            sheet.Cell(index, 2).Value = row.Count;
+            index++;
+        }
+        sheet.Range(1, 1, 1, 2).Style.Font.Bold = true;
+        sheet.Range(1, 1, 1, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+        sheet.SheetView.FreezeRows(1);
+        sheet.Columns().AdjustToContents(1, 60);
+    }
+
 }
