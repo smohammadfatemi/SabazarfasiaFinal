@@ -259,6 +259,8 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("CompanyId", "Id");
+
                     b.HasIndex("CompanyId", "CustomerId", "OccurredAt");
 
                     b.ToTable("CrmActivities");
@@ -992,6 +994,16 @@ namespace SabaWorkPortal.Data.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.CrmActivity", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.CrmCustomer", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CustomerId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
