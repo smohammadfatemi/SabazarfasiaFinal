@@ -295,7 +295,11 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (staleOnly) query = query.Where(c => !db.CrmActivities.Any(a => a.CustomerId == c.Id && a.OccurredAt >= now.AddDays(-30) && a.OccurredAt <= now));
         if (needsActionOnly) query = query.Where(c => c.Status != CrmCustomerStatus.Inactive && (c.NextFollowUpAt == null || c.NextFollowUpAt <= now));
 
-        var rows = await query.OrderBy(c => c.Name).Take(50000)
+        var matchingRows = await query.CountAsync(cancellationToken);
+        if (matchingRows > 50000)
+            return BadRequest("تعداد مشتریان منطبق بیش از سقف ۵۰٬۰۰۰ ردیف خروجی است؛ لطفاً فیلترهای دقیق‌تری انتخاب کنید تا فایل ناقص دریافت نکنید.");
+
+        var rows = await query.OrderBy(c => c.Name)
             .Select(c => new { c.Name, c.Organization, c.Phone, c.Email, c.Status, c.NextFollowUpAt, c.Notes })
             .ToListAsync(cancellationToken);
         using var workbook = new XLWorkbook();
