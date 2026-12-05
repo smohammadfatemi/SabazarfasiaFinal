@@ -600,4 +600,65 @@ public sealed class TenantBoundaryTests
         Assert.Contains(calls, x => x.ExternalCallId == "unmapped-call" && !extensionOwners.ContainsKey(x.Extension!));
     }
 
+
+    [Fact]
+    public async Task CrmTargetGroups_AreTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var group = new CrmTargetGroup
+            {
+                CompanyId = 999,
+                Name = $"Target group {companyId}",
+                Description = "Tenant isolation test",
+                CriteriaJson = """{"Version":1,"Status":"Lead","DueOnly":false,"StaleOnly":false,"UpcomingOnly":false}""",
+                CreatedByUserId = $"admin-{companyId}"
+            };
+            db.CrmTargetGroups.Add(group);
+            await db.SaveChangesAsync();
+            Assert.Equal(companyId, group.CompanyId);
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var visible = await selected.CrmTargetGroups.AsNoTracking().ToListAsync();
+        Assert.Single(visible);
+        Assert.Equal("Target group 1", visible[0].Name);
+    }
+
+    [Fact]
+    public void CrmTargetGroup_UpdateFromAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 3);
+        var foreignGroup = new CrmTargetGroup
+        {
+            Id = 41,
+            CompanyId = 4,
+            Name = "Foreign group",
+            CriteriaJson = "{}",
+            CreatedByUserId = "foreign-admin"
+        };
+
+        db.Attach(foreignGroup);
+        db.Entry(foreignGroup).Property(x => x.Name).CurrentValue = "Tampered";
+        db.Entry(foreignGroup).Property(x => x.Name).IsModified = true;
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public async Task CrmTargetGroup_WritesWithoutCompanyScopeAreBlocked()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.CrmTargetGroups.Add(new CrmTargetGroup
+        {
+            Name = "Must not be saved",
+            CriteriaJson = "{}",
+            CreatedByUserId = "user-without-company"
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
 }
