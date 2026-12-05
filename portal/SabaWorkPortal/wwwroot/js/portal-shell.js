@@ -29,6 +29,11 @@
     document.querySelectorAll(".sidebar-nav a").forEach((link) => {
       link.addEventListener("click", () => setSidebarOpen(false));
     });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) {
+        setSidebarOpen(false);
+      }
+    });
     document.querySelectorAll("[data-utc-time]").forEach((element) => {
       const timestamp = new Date(element.dataset.utcTime);
       if (Number.isNaN(timestamp.getTime())) return;
