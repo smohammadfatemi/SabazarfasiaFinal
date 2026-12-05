@@ -28,6 +28,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmPriceRequest> CrmPriceRequests => Set<CrmPriceRequest>();
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
+    public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -67,6 +68,21 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmOpportunity>().HasIndex(x => new { x.CompanyId, x.Stage, x.ExpectedCloseAtUtc });
         builder.Entity<CrmOpportunity>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.CreatedAtUtc });
         builder.Entity<CrmOpportunity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmCampaign>().Property(x => x.Name).HasMaxLength(140).IsRequired();
+        builder.Entity<CrmCampaign>().Property(x => x.Subject).HasMaxLength(180);
+        builder.Entity<CrmCampaign>().Property(x => x.Message).HasMaxLength(4000);
+        builder.Entity<CrmCampaign>().Property(x => x.Objective).HasMaxLength(500);
+        builder.Entity<CrmCampaign>().Property(x => x.Budget).HasPrecision(18, 2);
+        builder.Entity<CrmCampaign>().Property(x => x.CurrencyCode).HasMaxLength(3);
+        builder.Entity<CrmCampaign>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmCampaign>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.Status, x.ScheduledAtUtc });
+        builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.TargetGroupId });
+        builder.Entity<CrmCampaign>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmCampaign>().HasOne<CrmTargetGroup>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.TargetGroupId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<CrmOpportunity>().HasOne<CrmCustomer>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
@@ -155,7 +171,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
