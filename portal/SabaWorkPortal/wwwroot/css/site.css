@@ -61,3 +61,9 @@ a:hover{color:var(--brand-dark)}
  .app-footer{padding:14px 18px;flex-direction:column;gap:5px}
 }
 @media(max-width:520px){.theme-picker{gap:5px;padding:4px 6px}.theme-swatch{width:15px;height:15px}.app-topbar{gap:7px}.topbar-leading strong{font-size:12px}.topbar-kicker{font-size:9px}.app-footer{font-size:9px}}
+
+
+/* Keyboard accessibility: reveal the skip link only when focused. */
+.skip-to-content{position:fixed;top:10px;right:10px;z-index:1000;transform:translateY(-160%);padding:12px 18px;border-radius:10px;background:var(--brand,#ef861b);color:#fff;font-weight:700;box-shadow:0 6px 20px #172b3d30}
+.skip-to-content:focus{transform:translateY(0);outline:3px solid var(--text,#253448);outline-offset:3px}
+#main-content:focus{outline:none}
