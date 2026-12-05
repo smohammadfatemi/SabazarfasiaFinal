@@ -661,4 +661,23 @@ public sealed class TenantBoundaryTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
     }
 
+    [Fact]
+    public void CrmTargetGroup_DeleteFromAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 5);
+        var foreignGroup = new CrmTargetGroup
+        {
+            Id = 51,
+            CompanyId = 6,
+            Name = "Foreign group",
+            CriteriaJson = """{"Version":1,"Status":"","DueOnly":false,"StaleOnly":false,"UpcomingOnly":false}""",
+            CreatedByUserId = "foreign-admin"
+        };
+
+        db.Attach(foreignGroup);
+        db.Remove(foreignGroup);
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
 }
