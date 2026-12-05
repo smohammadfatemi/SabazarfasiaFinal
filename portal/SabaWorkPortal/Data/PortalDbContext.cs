@@ -19,6 +19,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<UserCompanyMembership> CompanyMemberships => Set<UserCompanyMembership>();
     public DbSet<CompanyModuleSetting> CompanyModuleSettings => Set<CompanyModuleSetting>();
     public DbSet<PortalNotification> Notifications => Set<PortalNotification>();
+    public DbSet<PortalNote> Notes => Set<PortalNote>();
     public DbSet<PortalDirectMessage> DirectMessages => Set<PortalDirectMessage>();
     public DbSet<PortalMessageAttachment> MessageAttachments => Set<PortalMessageAttachment>();
     public DbSet<PortalActivityLog> ActivityLogs => Set<PortalActivityLog>();
@@ -134,6 +135,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ProjectMember>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyModuleSetting>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalNotification>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalNote>().Property(x => x.UserId).HasMaxLength(450).IsRequired();
+        builder.Entity<PortalNote>().Property(x => x.Title).HasMaxLength(160).IsRequired();
+        builder.Entity<PortalNote>().Property(x => x.Body).HasMaxLength(4000).IsRequired();
+        builder.Entity<PortalNote>().HasIndex(x => new { x.CompanyId, x.UserId, x.IsCompleted, x.ReminderAtUtc });
+        builder.Entity<PortalNote>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalMessageAttachment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalActivityLog>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -171,7 +177,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
