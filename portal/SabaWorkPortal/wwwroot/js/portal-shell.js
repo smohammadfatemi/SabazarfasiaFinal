@@ -24,6 +24,15 @@
     document.querySelectorAll(".sidebar-nav a").forEach((link) => {
       link.addEventListener("click", () => document.body.classList.remove("sidebar-open"));
     });
+    document.querySelectorAll("[data-utc-time]").forEach((element) => {
+      const timestamp = new Date(element.dataset.utcTime);
+      if (Number.isNaN(timestamp.getTime())) return;
+      element.textContent = new Intl.DateTimeFormat("fa-IR", {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit"
+      }).format(timestamp);
+      element.dateTime = timestamp.toISOString();
+    });
     document.querySelectorAll("form[data-local-time-form]").forEach((form) => {
       form.addEventListener("submit", () => {
         const offset = form.querySelector('input[name="ReminderOffsetMinutes"]');
