@@ -28,6 +28,16 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
 
     private sealed record Criteria(int Version, string Status, bool DueOnly, bool StaleOnly, bool UpcomingOnly);
 
+    private static bool IsValidCriteria(Criteria? criteria)
+    {
+        if (criteria is null || criteria.Version != 1) return false;
+        if (criteria.Status.Length > 0 &&
+            (!Enum.TryParse<CrmCustomerStatus>(criteria.Status, true, out var status) || !Enum.IsDefined(status)))
+            return false;
+        return !(criteria.DueOnly && criteria.UpcomingOnly)
+            && !(criteria.StaleOnly && (criteria.DueOnly || criteria.UpcomingOnly));
+    }
+
     public async Task<IActionResult> OnGetAsync(int? editId = null)
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
@@ -40,7 +50,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
             Criteria? criteria;
             try { criteria = JsonSerializer.Deserialize<Criteria>(group.CriteriaJson); }
             catch (JsonException) { continue; }
-            if (criteria is null || criteria.Version != 1) continue;
+            if (!IsValidCriteria(criteria)) continue;
             var q = db.CrmCustomers.AsNoTracking();
             if (Enum.TryParse<CrmCustomerStatus>(criteria.Status, true, out var status) && Enum.IsDefined(status))
                 q = q.Where(c => c.Status == status);
@@ -58,7 +68,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
                 try
                 {
                     var criteria = JsonSerializer.Deserialize<Criteria>(selected.CriteriaJson);
-                    if (criteria is { Version: 1 })
+                    if (IsValidCriteria(criteria))
                     {
                         EditId = selected.Id;
                         Name = selected.Name;
@@ -124,7 +134,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
         Criteria? criteria;
         try { criteria = JsonSerializer.Deserialize<Criteria>(group.CriteriaJson); }
         catch (JsonException) { return BadRequest("معیارهای گروه قابل خواندن نیستند."); }
-        if (criteria is null || criteria.Version != 1) return BadRequest("نسخه معیارهای این گروه پشتیبانی نمی‌شود.");
+        if (!IsValidCriteria(criteria)) return BadRequest("معیارهای ذخیره‌شده گروه نامعتبر یا پشتیبانی‌نشده هستند.");
 
         var now = DateTime.UtcNow;
         var query = db.CrmCustomers.AsNoTracking();
