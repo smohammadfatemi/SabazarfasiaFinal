@@ -1,0 +1,81 @@
+@page
+@model SabaWorkPortal.Pages.CRM.OpportunitiesModel
+<section class="page-head crm-head">
+    <p class="eyebrow">CRM · Sales Pipeline</p>
+    <h1>فرصت‌های فروش</h1>
+    <p>قیف فروش قابل‌اندازه‌گیری؛ از ارزیابی اولیه تا مذاکره، برد یا باخت، همراه با ارزش وزنی فرصت‌ها.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" href="/CRM">دفتر مشتریان</a><a class="btn secondary" href="/CRM/TargetGroups">گروه‌های هدف</a>
+        <a class="btn secondary" href="/CRM/PriceRequests">درخواست قیمت و پیش‌فاکتور</a><a class="btn secondary" href="/CRM/SalesReport">گزارش فروش</a>
+    </div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
+<section class="crm-metrics">
+    <article><span>فرصت‌های باز</span><strong>@Model.OpenOpportunityCount</strong><small>چهار مرحله فعال قیف فروش</small></article>
+    <article><span>ارزش وزنی قیف</span><strong>@Model.WeightedPipelineValue.ToString("N0")</strong><small>مبلغ × احتمال موفقیت</small></article>
+    <article><span>موفق</span><strong>@Model.StageCounts.GetValueOrDefault(SabaWorkPortal.Models.CrmOpportunityStage.Won)</strong></article>
+    <article><span>ناموفق</span><strong>@Model.StageCounts.GetValueOrDefault(SabaWorkPortal.Models.CrmOpportunityStage.Lost)</strong></article>
+</section>
+<section class="form-panel crm-pipeline-panel">
+    <div class="section-heading"><div><span class="crm-step">Sales stages</span><h2>مراحل قیف فروش</h2></div><p>برای مشاهده فرصت‌های هر مرحله، روی کارت آن کلیک کنید.</p></div>
+    <div class="crm-pipeline-cards">
+        @foreach (var stage in Enum.GetValues<SabaWorkPortal.Models.CrmOpportunityStage>())
+        {
+            <a class="crm-pipeline-card @(stage == SabaWorkPortal.Models.CrmOpportunityStage.Won ? "active" : stage == SabaWorkPortal.Models.CrmOpportunityStage.Lost ? "inactive" : "lead")" href="/CRM/Opportunities?stage=@stage">
+                <span>@OpportunitiesModel.StageLabel(stage)</span><strong>@Model.StageCounts.GetValueOrDefault(stage)</strong>
+                <small>@(stage == SabaWorkPortal.Models.CrmOpportunityStage.Won ? "بسته‌شده موفق" : stage == SabaWorkPortal.Models.CrmOpportunityStage.Lost ? "بسته‌شده ناموفق" : "فرصت فعال")</small>
+            </a>
+        }
+    </div>
+    <div class="crm-dashboard-actions"><a class="btn secondary" href="/CRM/Opportunities">نمایش همه مراحل</a></div>
+</section>
+<section class="form-panel crm-register">
+    <div class="crm-panel-heading"><div><span class="crm-step">ثبت فرصت جدید</span><h2>افزودن فرصت فروش</h2></div><p>هر فرصت به یک مشتری متصل است و در تاریخچه همان مشتری ثبت می‌شود.</p></div>
+    @if (Model.Customers.Count == 0)
+    {
+        <div class="empty-state"><strong>ابتدا مشتری را ثبت کنید.</strong><a class="btn secondary" href="/CRM">رفتن به دفتر مشتریان</a></div>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Create" class="crm-register-grid">
+            <label>مشتری<select asp-for="CustomerId" required><option value="">انتخاب مشتری</option>@foreach (var customer in Model.Customers) { <option value="@customer.Id">@customer.Name @(!string.IsNullOrWhiteSpace(customer.Organization) ? "— " + customer.Organization : "")</option> }</select></label>
+            <label>عنوان فرصت<input asp-for="Title" maxlength="160" required placeholder="مثلاً تأمین ظروف پذیرایی برای مجموعه هتل‌ها"/></label>
+            <label>مبلغ احتمالی<input asp-for="Amount" type="number" min="0" step="0.01"/></label>
+            <label>ارز<input asp-for="CurrencyCode" maxlength="3" placeholder="IRR"/></label>
+            <label>احتمال موفقیت (%)<input asp-for="ProbabilityPercent" type="number" min="0" max="100" required/></label>
+            <label>مرحله اولیه<select asp-for="InitialStage"><option value="Qualification">ارزیابی اولیه</option><option value="NeedsAnalysis">نیازسنجی</option><option value="Proposal">ارائه پیشنهاد</option><option value="Negotiation">مذاکره</option></select></label>
+            <label>تاریخ پیش‌بینی بستن<input asp-for="ExpectedCloseAt" type="date"/></label>
+            <label>منبع سرنخ<input asp-for="Source" maxlength="100"/></label><label>رقیب اصلی<input asp-for="Competitor" maxlength="160"/></label>
+            <label class="crm-notes">شرح فرصت<textarea asp-for="Description" maxlength="4000" rows="2"></textarea></label>
+            <button class="btn primary" type="submit">ثبت در قیف فروش</button>
+        </form>
+    }
+</section>
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">Opportunity register</span><h2>فهرست فرصت‌ها</h2></div><span class="ticket-status">@Model.Opportunities.Count مورد</span></div>
+    @if (Model.Opportunities.Count == 0) { <div class="empty-state"><strong>فرصتی در این مرحله ثبت نشده است.</strong><p>از فرم بالا فرصت جدید ایجاد کنید یا مرحله دیگری را انتخاب کنید.</p></div> }
+    else
+    {
+        <div class="crm-voip-table-wrap"><table class="crm-voip-table">
+            <thead><tr><th>فرصت / مشتری</th><th>مبلغ</th><th>احتمال</th><th>مرحله</th><th>تاریخ پیش‌بینی</th><th>مسئول</th><th>منبع / رقیب</th><th>تغییر مرحله</th></tr></thead>
+            <tbody>@foreach (var opportunity in Model.Opportunities) {
+                <tr>
+                    <td><strong>@opportunity.Title</strong><br/><a href="/CRM/Details/@opportunity.CustomerId" class="form-hint">پرونده مشتری</a><br/><span class="form-hint">@opportunity.CustomerName @(!string.IsNullOrWhiteSpace(opportunity.Organization) ? "— " + opportunity.Organization : "")</span></td>
+                    <td>@(opportunity.Amount.HasValue ? opportunity.Amount.Value.ToString("N0") + " " + opportunity.CurrencyCode : "—")</td>
+                    <td>@opportunity.ProbabilityPercent ٪</td><td>@OpportunitiesModel.StageLabel(opportunity.Stage)</td>
+                    <td>@(opportunity.ExpectedCloseAtUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</td><td>@opportunity.OwnerName</td>
+                    <td>@(string.IsNullOrWhiteSpace(opportunity.Source) ? "—" : opportunity.Source)<br/><span class="form-hint">@(string.IsNullOrWhiteSpace(opportunity.Competitor) ? "" : "رقیب: " + opportunity.Competitor)</span></td>
+                    <td>@if (opportunity.Stage is not SabaWorkPortal.Models.CrmOpportunityStage.Won and not SabaWorkPortal.Models.CrmOpportunityStage.Lost) {
+                        <form method="post" asp-page-handler="UpdateStage" class="crm-register-grid">
+                            <input type="hidden" name="id" value="@opportunity.Id"/>
+                            <select name="stage"><option value="Qualification">ارزیابی اولیه</option><option value="NeedsAnalysis">نیازسنجی</option><option value="Proposal">ارائه پیشنهاد</option><option value="Negotiation">مذاکره</option><option value="Won">موفق</option><option value="Lost">ناموفق</option></select>
+                            <input name="lossReason" maxlength="500" placeholder="دلیل باخت (در صورت ناموفق)"/>
+                            <button class="btn secondary" type="submit">ثبت</button>
+                        </form>
+                    } else { <span class="ticket-status">بسته‌شده</span> }</td>
+                </tr>
+            }</tbody>
+        </table></div>
+    }
+</section>
