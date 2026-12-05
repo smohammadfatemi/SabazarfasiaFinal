@@ -33,7 +33,7 @@
                     <h3>@note.Title</h3>
                     @if (!string.IsNullOrWhiteSpace(note.Body)) { <p style="white-space:pre-wrap">@note.Body</p> }
                     @if (note.ReminderAtUtc is not null) {
-                        <small>یادآوری: @note.ReminderAtUtc.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small>
+                        <small>یادآوری: <time data-utc-time="@DateTime.SpecifyKind(note.ReminderAtUtc.Value, DateTimeKind.Utc).ToString("O")">زمان ثبت‌شده</time></small>
                         @if (!note.IsCompleted && note.ReminderAtUtc.Value <= DateTime.UtcNow) { <span class="crm-step">سررسید شده</span> }
                     }
                     @if (note.IsCompleted) { <small>انجام‌شده</small> }
