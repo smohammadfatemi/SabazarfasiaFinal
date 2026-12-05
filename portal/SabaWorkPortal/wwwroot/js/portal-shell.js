@@ -18,11 +18,16 @@
         try { localStorage.setItem("saba-portal-theme", theme); } catch {}
       });
     });
-    document.querySelectorAll("[data-sidebar-toggle]").forEach((button) => {
-      button.addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
+    const sidebarToggles = [...document.querySelectorAll("[data-sidebar-toggle]")];
+    const setSidebarOpen = (isOpen) => {
+      document.body.classList.toggle("sidebar-open", isOpen);
+      sidebarToggles.forEach((button) => button.setAttribute("aria-expanded", String(isOpen)));
+    };
+    sidebarToggles.forEach((button) => {
+      button.addEventListener("click", () => setSidebarOpen(!document.body.classList.contains("sidebar-open")));
     });
     document.querySelectorAll(".sidebar-nav a").forEach((link) => {
-      link.addEventListener("click", () => document.body.classList.remove("sidebar-open"));
+      link.addEventListener("click", () => setSidebarOpen(false));
     });
     document.querySelectorAll("[data-utc-time]").forEach((element) => {
       const timestamp = new Date(element.dataset.utcTime);
