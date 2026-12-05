@@ -15,6 +15,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public string Title { get; set; } = "";
     [BindProperty] public string Body { get; set; } = "";
     [BindProperty] public string? ReminderLocal { get; set; }
+    [BindProperty(SupportsGet = true)] public string Filter { get; set; } = "all";
     public IReadOnlyList<NoteRow> Items { get; private set; } = [];
     public int OpenCount { get; private set; }
     public int DueCount { get; private set; }
@@ -38,6 +39,14 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var query = db.Notes.AsNoTracking().Where(x => x.UserId == userId);
         OpenCount = await query.CountAsync(x => !x.IsCompleted, cancellationToken);
         DueCount = await query.CountAsync(x => !x.IsCompleted && x.ReminderAtUtc != null && x.ReminderAtUtc <= now, cancellationToken);
+        Filter = Filter is "open" or "completed" or "due" ? Filter : "all";
+        query = Filter switch
+        {
+            "open" => query.Where(x => !x.IsCompleted),
+            "completed" => query.Where(x => x.IsCompleted),
+            "due" => query.Where(x => !x.IsCompleted && x.ReminderAtUtc != null && x.ReminderAtUtc <= now),
+            _ => query
+        };
         Items = await query.OrderBy(x => x.IsCompleted)
             .ThenBy(x => x.ReminderAtUtc == null)
             .ThenBy(x => x.ReminderAtUtc)
