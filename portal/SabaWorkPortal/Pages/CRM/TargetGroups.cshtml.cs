@@ -52,7 +52,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
             catch (JsonException) { continue; }
             if (!IsValidCriteria(criteria)) continue;
             var q = db.CrmCustomers.AsNoTracking();
-            if (Enum.TryParse<CrmCustomerStatus>(criteria.Status, true, out var status) && Enum.IsDefined(status))
+            if (Enum.TryParse<CrmCustomerStatus>(criteria!.Status, true, out var status) && Enum.IsDefined(status))
                 q = q.Where(c => c.Status == status);
             if (criteria.DueOnly) q = q.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= now);
             if (criteria.UpcomingOnly) q = q.Where(c => c.NextFollowUpAt > now && c.NextFollowUpAt <= now.AddDays(7));
@@ -73,7 +73,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
                         EditId = selected.Id;
                         Name = selected.Name;
                         Description = selected.Description;
-                        Status = criteria.Status;
+                        Status = criteria!.Status;
                         DueOnly = criteria.DueOnly;
                         StaleOnly = criteria.StaleOnly;
                         UpcomingOnly = criteria.UpcomingOnly;
@@ -138,7 +138,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
 
         var now = DateTime.UtcNow;
         var query = db.CrmCustomers.AsNoTracking();
-        if (Enum.TryParse<CrmCustomerStatus>(criteria.Status, true, out var status) && Enum.IsDefined(status))
+        if (Enum.TryParse<CrmCustomerStatus>(criteria!.Status, true, out var status) && Enum.IsDefined(status))
             query = query.Where(c => c.Status == status);
         if (criteria.DueOnly) query = query.Where(c => c.NextFollowUpAt != null && c.NextFollowUpAt <= now);
         if (criteria.UpcomingOnly) query = query.Where(c => c.NextFollowUpAt > now && c.NextFollowUpAt <= now.AddDays(7));

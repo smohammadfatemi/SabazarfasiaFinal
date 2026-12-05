@@ -1,12 +1,95 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
-    var companyName = Configuration["Portal:CompanyName"] ?? "نام شرکت";
-    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "پورتال سازمانی";
-    var portalTagline = Configuration["Portal:Tagline"] ?? "سامانه مدیریت و همکاری سازمانی";
+    var companyName = Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا";
+    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
+    var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
+    var path = Context.Request.Path.Value ?? "/";
+    var authenticated = User.Identity?.IsAuthenticated == true;
 }
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
-<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>@portalDisplayName - @companyName</title><link rel="stylesheet" href="~/css/site.css"/><link rel="stylesheet" href="~/css/pages.css"/></head>
-<body><header class="top"><div class="brand"><span class="brand-dot"></span><div><strong>@companyName</strong><small>@portalTagline</small></div></div><nav><a href="/">خانه</a><a href="/Requests">درخواست‌های IT</a><a href="/Technician">پنل کارشناسان</a><a href="/Projects">مدیریت پروژه</a><a href="/CRM">CRM مشتریان</a><a href="/CRM/Calls">داشبورد تماس‌ها</a>@if (User.Identity?.IsAuthenticated == true) { <a href="/Projects/Report">گزارش پروژه‌ها</a><a href="/Projects/Roadmap">نقشه راه پورتال</a> }@if (User.Identity?.IsAuthenticated == true) { <a href="/Companies/Select">انتخاب شرکت</a><a href="/Profile">پروفایل من</a><a href="/Notifications">اعلان‌ها</a><a href="/Activity">فعالیت‌های من</a><a href="/Messages">پیام‌رسان</a><a href="/Admin/Memberships">مدیریت اعضا</a> } else { <a href="/Account/Login">ورود کاربران</a> }</nav></header>
-<main>@RenderBody()</main><footer>@companyName · @portalDisplayName</footer></body></html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fff7ed" />
+    <title>@portalDisplayName | @companyName</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+    <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
+</head>
+<body data-theme="orange">
+<a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
+<div class="app-shell">
+    <aside class="app-sidebar" id="portal-sidebar">
+        <a class="sidebar-brand" href="/" aria-label="صفحه اصلی">
+            <span class="brand-mark">ص</span>
+            <span class="brand-copy"><strong>صبا ظرف آسیا</strong><small>WORKSPACE · PORTAL</small></span>
+        </a>
+        <div class="sidebar-company">
+            <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : "ص")</span>
+            <span><small>شرکت فعال</small><strong>@companyName</strong></span>
+            @if (authenticated) { <a href="/Companies/Select" title="تغییر شرکت" aria-label="تغییر شرکت">⌄</a> }
+        </div>
+        <nav class="sidebar-nav" aria-label="منوی اصلی">
+            <span class="nav-caption">فضای کاری</span>
+            <a class="side-link @(path == "/" ? "active" : "")" href="/"><span class="side-icon">⌂</span><span>داشبورد</span></a>
+            @if (authenticated)
+            {
+                <span class="nav-caption">عملیات و پشتیبانی</span>
+                <a class="side-link @(path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Requests"><span class="side-icon">◈</span><span>درخواست‌های IT</span></a>
+                <a class="side-link @(path.StartsWith("/Technician", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Technician"><span class="side-icon">⚙</span><span>میز کارشناسان</span></a>
+                <a class="side-link @(path.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Projects"><span class="side-icon">▦</span><span>پروژه‌ها و وظایف</span></a>
+                <span class="nav-caption">فروش و ارتباط با مشتری</span>
+                <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">♧</span><span>دفتر مشتریان</span></a>
+                <a class="side-link @(path.Contains("Opportunities", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Opportunities"><span class="side-icon">↗</span><span>فرصت‌های فروش</span></a>
+                <a class="side-link @(path.Contains("Campaigns", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Campaigns"><span class="side-icon">✧</span><span>کمپین‌های بازاریابی</span></a>
+                <a class="side-link @(path.Contains("FollowUps", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/FollowUps"><span class="side-icon">◷</span><span>میز پیگیری</span></a>
+                <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">☎</span><span>مرکز تماس</span></a>
+                <span class="nav-caption">ابزارهای شخصی</span>
+                <a class="side-link @(path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notes"><span class="side-icon">▤</span><span>یادداشت و یادآوری</span></a>
+                <a class="side-link @(path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notifications"><span class="side-icon">♢</span><span>اعلان‌ها</span></a>
+                <a class="side-link @(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Messages"><span class="side-icon">✉</span><span>پیام‌رسان داخلی</span></a>
+                <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Activity"><span class="side-icon">⟳</span><span>تاریخچه فعالیت</span></a>
+                <span class="nav-caption">مدیریت سامانه</span>
+                <a class="side-link @(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Overview"><span class="side-icon">▥</span><span>گزارش مدیریتی</span></a>
+                <a class="side-link @(path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>مدیریت کاربران</span></a>
+                <a class="side-link @(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Profile"><span class="side-icon">◉</span><span>پروفایل من</span></a>
+                <a class="side-link @(path.Contains("Roadmap", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>نقشه راه توسعه</span></a>
+            }
+        </nav>
+        <div class="sidebar-footer">
+            <span class="sidebar-footer-mark">✦</span>
+            <span><strong>صبا ورک‌پورتال</strong><small>توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا</small></span>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="app-topbar">
+            <div class="topbar-leading">
+                <button class="mobile-menu-button" type="button" data-sidebar-toggle aria-controls="portal-sidebar" aria-expanded="false" aria-label="باز و بسته کردن منو">☰</button>
+                <div><span class="topbar-kicker">فضای کاری سازمان</span><strong>@portalDisplayName</strong></div>
+            </div>
+            <div class="topbar-tools">
+                <div class="live-clock"><span class="clock-dot"></span><time data-live-clock>--:--</time></div>
+                <div class="theme-picker" role="group" aria-label="انتخاب پوسته">
+                    <button type="button" data-theme-choice="orange" class="theme-swatch theme-orange" aria-label="تم سفید و نارنجی" aria-pressed="true"></button>
+                    <button type="button" data-theme-choice="blue" class="theme-swatch theme-blue" aria-label="تم آبی" aria-pressed="false"></button>
+                    <button type="button" data-theme-choice="green" class="theme-swatch theme-green" aria-label="تم سبز" aria-pressed="false"></button>
+                </div>
+                @if (authenticated)
+                {
+                    <a class="topbar-profile" href="/Profile"><span class="profile-avatar">@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[..1].ToUpperInvariant() : "ک")</span><span><small>حساب کاربری</small><strong>@(User.Identity?.Name ?? "کاربر")</strong></span></a>
+                }
+                else
+                {
+                    <a class="btn primary topbar-login" href="/Account/Login">ورود کاربران</a>
+                }
+            </div>
+        </header>
+        <main class="app-content" id="main-content" tabindex="-1">@RenderBody()</main>
+        <footer class="app-footer"><span>© صبا ظرف آسیا</span><span>توسعه و طراحی سامانه مدیریت فناوری اطلاعات · <a href="https://www.vip-chef.com" target="_blank" rel="noopener">www.vip-chef.com</a></span></footer>
+    </div>
+</div>
+<div class="sidebar-scrim" data-sidebar-toggle></div>
+</body>
+</html>

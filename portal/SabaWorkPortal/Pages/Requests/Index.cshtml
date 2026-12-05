@@ -12,7 +12,7 @@
 else {
 <p class="muted">تعداد نتایج: @Model.TotalCount | صفحه @Model.PageNumber از @Math.Max(1, Model.TotalPages)</p>
 <table><thead><tr><th>کد</th><th>عنوان</th><th>نوع</th><th>اولویت</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead><tbody>
-@foreach (var item in Model.Requests) { <tr><td><a href="/Requests/Details?code=@Uri.EscapeDataString(item.TicketCode)">@item.TicketCode</a></td><td>@item.Subject</td><td>@item.Category</td><td>@item.Priority</td><td>@item.Status.ToString().Replace('_',' ')</td><td>@item.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
+@foreach (var item in Model.Requests) { <tr><td><a href="/Requests/Details?code=@Uri.EscapeDataString(item.TicketCode)">@item.TicketCode</a></td><td>@item.Subject</td><td>@item.Category</td><td>@item.Priority</td><td>@item.Status.ToString().Replace('_',' ')</td><td><time data-utc-time="@DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O")" datetime="@DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O")">UTC: @item.CreatedAt.ToString("yyyy/MM/dd HH:mm")</time></td></tr> }
 </tbody></table>
 @if (Model.TotalPages > 1)
 {
