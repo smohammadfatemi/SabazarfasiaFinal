@@ -1,2 +1,45 @@
 @page
-<section class="page-head"><h1>دفتر یادداشت و یادآوری</h1><p>ثبت یادداشت‌های شخصی، قرارها و زمان یادآوری.</p><a class="btn primary" href="#">+ یادداشت تازه</a></section><div class="notes-grid"><article class="note-card peach"><h3>یادآوری نمونه</h3><p>پیگیری درخواست خرید تجهیزات</p><small>امروز · ۱۰:۳۰</small></article><article class="note-card mint"><h3>یادداشت روزانه</h3><p>برنامه کارهای امروز و نکات جلسه</p><small>شخصی</small></article><article class="note-card lilac"><h3>قرار جلسه</h3><p>هماهنگی با تیم پشتیبانی</p><small>فردا · ۹:۰۰</small></article></div><div class="note-warning">این صفحه نمونه رابط کاربری است؛ ذخیره و اعلان هنوز پیاده‌سازی نشده.</div>
+@model SabaWorkPortal.Pages.Notes.IndexModel
+<section class="page-head">
+    <p class="eyebrow">دفتر شخصی کاربر</p>
+    <h1>یادداشت‌ها و یادآوری‌های من</h1>
+    <p>یادداشت‌ها فقط برای شما و در شرکت فعال قابل مشاهده هستند.</p>
+    <div class="crm-metrics">
+        <article><span>یادداشت‌های باز</span><strong>@Model.OpenCount</strong></article>
+        <article class="crm-metric-due"><span>یادآوری‌های سررسیدشده</span><strong>@Model.DueCount</strong></article>
+    </div>
+</section>
+@if (TempData["NoteMessage"] is string message) { <p class="form-hint">@message</p> }
+<section class="form-panel">
+    <h2>ثبت یادداشت یا یادآوری جدید</h2>
+    <form method="post" asp-page-handler="Create" class="form-grid">
+        <label>عنوان یادداشت<input asp-for="Title" maxlength="160" required /></label>
+        <label>زمان یادآوری (به وقت محلی سرور)<input asp-for="ReminderLocal" type="datetime-local" /></label>
+        <label class="full">متن یادداشت<textarea asp-for="Body" rows="4" maxlength="4000"></textarea></label>
+        <div class="full"><button class="btn primary" type="submit">ذخیره یادداشت</button></div>
+    </form>
+    <div asp-validation-summary="All" class="form-hint"></div>
+</section>
+<section class="form-panel">
+    <h2>فهرست یادداشت‌ها</h2>
+    @if (Model.Items.Count == 0) { <div class="empty-state">هنوز یادداشتی ثبت نکرده‌اید.</div> }
+    else {
+        @foreach (var note in Model.Items) {
+            <article class="notification-item @(note.IsCompleted ? "is-read" : "is-unread")">
+                <div class="notification-body">
+                    <h3>@note.Title</h3>
+                    @if (!string.IsNullOrWhiteSpace(note.Body)) { <p style="white-space:pre-wrap">@note.Body</p> }
+                    @if (note.ReminderAtUtc is not null) {
+                        <small>یادآوری: @note.ReminderAtUtc.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small>
+                        @if (!note.IsCompleted && note.ReminderAtUtc.Value <= DateTime.UtcNow) { <span class="crm-step">سررسید شده</span> }
+                    }
+                    @if (note.IsCompleted) { <small>انجام‌شده</small> }
+                </div>
+                <div class="crm-dashboard-actions">
+                    <form method="post" asp-page-handler="Toggle"><input type="hidden" name="id" value="@note.Id" /><button class="btn secondary" type="submit">@(note.IsCompleted ? "بازگردانی" : "انجام شد")</button></form>
+                    <form method="post" asp-page-handler="Delete" onsubmit="return confirm('این یادداشت حذف شود؟');"><input type="hidden" name="id" value="@note.Id" /><button class="btn secondary" type="submit">حذف</button></form>
+                </div>
+            </article>
+        }
+    }
+</section>
