@@ -1,0 +1,36 @@
+(() => {
+  const themes = ["orange", "blue", "green"];
+  const applyTheme = (theme) => {
+    const selected = themes.includes(theme) ? theme : "orange";
+    document.body.dataset.theme = selected;
+    document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.themeChoice === selected));
+    });
+  };
+  let savedTheme = "orange";
+  try { savedTheme = localStorage.getItem("saba-portal-theme") || "orange"; } catch {}
+  document.addEventListener("DOMContentLoaded", () => {
+    applyTheme(savedTheme);
+    document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const theme = button.dataset.themeChoice;
+        applyTheme(theme);
+        try { localStorage.setItem("saba-portal-theme", theme); } catch {}
+      });
+    });
+    document.querySelectorAll("[data-sidebar-toggle]").forEach((button) => {
+      button.addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
+    });
+    document.querySelectorAll(".sidebar-nav a").forEach((link) => {
+      link.addEventListener("click", () => document.body.classList.remove("sidebar-open"));
+    });
+    const clock = document.querySelector("[data-live-clock]");
+    if (clock) {
+      const updateClock = () => {
+        clock.textContent = new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date());
+      };
+      updateClock();
+      window.setInterval(updateClock, 1000);
+    }
+  });
+})();
