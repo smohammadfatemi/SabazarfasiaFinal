@@ -2,13 +2,19 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Account;
 
 [EnableRateLimiting("AccountLogin")]
-public class LoginModel(SignInManager<PortalUser> signIn, UserManager<PortalUser> users, IActiveDirectoryAuthenticator ad) : PageModel
+public class LoginModel(
+    SignInManager<PortalUser> signIn,
+    UserManager<PortalUser> users,
+    IActiveDirectoryAuthenticator ad,
+    PortalDbContext db) : PageModel
 {
     [BindProperty] public string Username { get; set; } = "";
     [BindProperty] public string Password { get; set; } = "";
@@ -34,25 +40,56 @@ public class LoginModel(SignInManager<PortalUser> signIn, UserManager<PortalUser
             var profile = await ad.AuthenticateAsync(Username, Password, HttpContext.RequestAborted);
             if (profile is not null)
             {
+                // AD authentication proves the network identity, not portal authorization.
+                // Accounts and company memberships must be provisioned by a portal administrator.
                 var local = await users.FindByNameAsync(profile.Username);
                 if (local is null)
                 {
-                    var email = profile.Email;
-                    local = new PortalUser { UserName = profile.Username, Email = email, DisplayName = profile.DisplayName, Department = profile.Department ?? "" };
-                    var created = await users.CreateAsync(local);
-                    if (!created.Succeeded)
+                    ModelState.AddModelError(string.Empty,
+                        "ورود شبکه تأیید شد، اما حساب پورتال برای شما از قبل ایجاد نشده است. با مدیر سامانه تماس بگیرید.");
+                    return Page();
+                }
+
+                var hasActiveMembership = await db.CompanyMemberships.IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .AnyAsync(m => m.UserId == local.Id
+                        && m.IsActive
+                        && m.Company != null
+                        && m.Company.IsActive,
+                        HttpContext.RequestAborted);
+
+                if (!hasActiveMembership)
+                {
+                    ModelState.AddModelError(string.Empty,
+                        "حساب پورتال شما عضویت فعال در هیچ شرکتی ندارد. مدیر سامانه باید دسترسی شما را بررسی کند.");
+                    return Page();
+                }
+
+                if (!string.IsNullOrWhiteSpace(profile.Email)
+                    && !string.Equals(local.Email, profile.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    var emailOwner = await users.FindByEmailAsync(profile.Email);
+                    if (emailOwner is not null && emailOwner.Id != local.Id)
                     {
-                        ModelState.AddModelError(string.Empty, "ورود سازمانی تأیید شد اما ایجاد حساب داخلی ممکن نشد؛ با مدیر سامانه تماس بگیرید.");
+                        ModelState.AddModelError(string.Empty,
+                            "اطلاعات ایمیل حساب سازمانی با حساب پورتال دیگری تداخل دارد. با مدیر سامانه تماس بگیرید.");
                         return Page();
                     }
+
+                    local.Email = profile.Email.Trim();
                 }
-                else
+
+                local.DisplayName = profile.DisplayName;
+                local.Department = profile.Department ?? local.Department;
+
+                var update = await users.UpdateAsync(local);
+                if (!update.Succeeded)
                 {
-                    local.DisplayName = profile.DisplayName;
-                    local.Department = profile.Department ?? local.Department;
-                    if (!string.IsNullOrWhiteSpace(profile.Email) && local.Email != profile.Email) local.Email = profile.Email;
-                    await users.UpdateAsync(local);
+                    ModelState.AddModelError(string.Empty,
+                        "ورود سازمانی تأیید شد، اما به‌روزرسانی امن حساب پورتال ممکن نشد. با مدیر سامانه تماس بگیرید.");
+                    return Page();
                 }
+
                 await signIn.SignInAsync(local, RememberMe);
                 return RedirectToPage("/Index");
             }
