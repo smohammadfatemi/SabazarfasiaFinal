@@ -24,6 +24,12 @@
     document.querySelectorAll(".sidebar-nav a").forEach((link) => {
       link.addEventListener("click", () => document.body.classList.remove("sidebar-open"));
     });
+    document.querySelectorAll("form[data-local-time-form]").forEach((form) => {
+      form.addEventListener("submit", () => {
+        const offset = form.querySelector('input[name="ReminderOffsetMinutes"]');
+        if (offset) offset.value = String(new Date().getTimezoneOffset());
+      });
+    });
     const clock = document.querySelector("[data-live-clock]");
     if (clock) {
       const updateClock = () => {
