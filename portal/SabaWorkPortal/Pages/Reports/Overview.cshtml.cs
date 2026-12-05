@@ -29,7 +29,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
     public decimal WeightedPipeline { get; private set; }
     public string CurrencyCode { get; private set; } = "واحد پول ثبت‌شده در فرصت‌ها";
 
-    public async Task<IActionResult> OnGetAsync()
+    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var companyId = db.CurrentCompanyId;
@@ -37,31 +37,31 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
 
         var role = await db.CompanyMemberships.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.UserId == userId && x.IsActive)
-            .Select(x => x.Role).FirstOrDefaultAsync();
+            .Select(x => x.Role).FirstOrDefaultAsync(cancellationToken);
         if (role is null || (!User.IsInRole("SuperAdmin") && role != "CompanyAdmin"))
             return Forbid();
 
         var now = DateTime.UtcNow;
         var requests = db.ServiceRequests.AsNoTracking();
-        TotalRequests = await requests.CountAsync();
-        OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
-        CriticalRequests = await requests.CountAsync(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
-        UnassignedRequests = await requests.CountAsync(x => x.AssignedTechnicianId == null || x.AssignedTechnicianId == "");
+        TotalRequests = await requests.CountAsync(cancellationToken);
+        OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
+        CriticalRequests = await requests.CountAsync(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
+        UnassignedRequests = await requests.CountAsync(x => x.AssignedTechnicianId == null || x.AssignedTechnicianId == "", cancellationToken);
         RequestStatuses = await requests.GroupBy(x => x.Status)
             .Select(g => new RequestStatusRow(g.Key.ToString(), g.Count()))
-            .OrderByDescending(x => x.Count).ToListAsync();
+            .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
         RequestPriorities = await requests.GroupBy(x => x.Priority)
             .Select(g => new PriorityRow(g.Key.ToString(), g.Count()))
             .OrderByDescending(x => x.Count).ToListAsync();
 
         var tasks = db.ProjectTasks.AsNoTracking();
-        OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده");
-        OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now);
+        OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
+        OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now, cancellationToken);
         ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده");
 
         var customers = db.CrmCustomers.AsNoTracking();
-        OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive);
-        FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= now.Date && x.NextFollowUpAt < now.Date.AddDays(1) && x.Status != CrmCustomerStatus.Inactive);
+        OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
+        FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= now.Date && x.NextFollowUpAt < now.Date.AddDays(1) && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
             .Where(x => x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
@@ -69,12 +69,12 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
         var currencies = await opportunities.Where(x => x.Amount != null)
-            .Select(x => x.CurrencyCode).Distinct().Take(2).ToListAsync();
+            .Select(x => x.CurrencyCode).Distinct().Take(2).ToListAsync(cancellationToken);
         if (currencies.Count == 1 && !string.IsNullOrWhiteSpace(currencies[0]))
         {
             CurrencyCode = currencies[0]!;
             WeightedPipeline = await opportunities.Where(x => x.Amount != null)
-                .SumAsync(x => x.Amount!.Value * x.ProbabilityPercent / 100m);
+                .SumAsync(x => x.Amount!.Value * x.ProbabilityPercent / 100m, cancellationToken);
         }
         else if (currencies.Count == 0)
         {
@@ -94,7 +94,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
     {
         // Reuse the exact same company-membership authorization and tenant-scoped queries
         // as the on-screen report; never create a broader export-only data path.
-        var pageResult = await OnGetAsync();
+        var pageResult = await OnGetAsync(cancellationToken);
         if (pageResult is not PageResult) return pageResult;
 
         using var workbook = new XLWorkbook();
@@ -123,6 +123,20 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         }
         summary.Cell(metrics.Length + 3, 1).Value = "زمان تهیه گزارش (UTC)";
         summary.Cell(metrics.Length + 3, 2).Value = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+        // Keep numeric metrics as real Excel numbers so users can sort, sum and chart them.
+        summary.Cell(2, 2).Value = TotalRequests;
+        summary.Cell(3, 2).Value = OpenRequests;
+        summary.Cell(4, 2).Value = CriticalRequests;
+        summary.Cell(5, 2).Value = UnassignedRequests;
+        summary.Cell(6, 2).Value = ActiveProjects;
+        summary.Cell(7, 2).Value = OpenTasks;
+        summary.Cell(8, 2).Value = OverdueTasks;
+        summary.Cell(9, 2).Value = OverdueFollowUps;
+        summary.Cell(10, 2).Value = FollowUpsToday;
+        summary.Cell(11, 2).Value = OpenOpportunities;
+        summary.Cell(12, 2).Value = WeightedPipeline;
+        summary.Range(2, 2, 11, 2).Style.NumberFormat.Format = "#,##0";
+        summary.Cell(12, 2).Style.NumberFormat.Format = "#,##0.00";
         summary.Range(1, 1, 1, 2).Style.Font.Bold = true;
         summary.Range(1, 1, 1, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
         summary.SheetView.FreezeRows(1);
