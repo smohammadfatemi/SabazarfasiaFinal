@@ -11,7 +11,7 @@
     else {
         @foreach (var n in Model.Items) {
             <article class="notification-item @(n.IsRead ? "is-read" : "is-unread")">
-                <div class="notification-body"><h3>@n.Title</h3><p>@n.Message</p><small>@n.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small>
+                <div class="notification-body"><h3>@n.Title</h3><p>@n.Message</p><time data-utc-time="@DateTime.SpecifyKind(n.CreatedAt, DateTimeKind.Utc).ToString("O")" datetime="@DateTime.SpecifyKind(n.CreatedAt, DateTimeKind.Utc).ToString("O")">UTC: @n.CreatedAt.ToString("yyyy/MM/dd HH:mm")</time>
                     @if (!string.IsNullOrWhiteSpace(n.Link)) { <a href="@n.Link">مشاهده مرتبط ←</a> }
                 </div>
                 @if (!n.IsRead) { <form method="post" asp-page-handler="MarkRead"><input type="hidden" name="id" value="@n.Id"/><button class="btn secondary" type="submit">خوانده شد</button></form> }
