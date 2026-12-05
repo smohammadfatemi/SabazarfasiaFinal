@@ -46,6 +46,13 @@
       if (status) element.append(" ", status);
       element.dateTime = timestamp.toISOString();
     });
+    document.querySelectorAll("[data-local-day-report]").forEach((link) => {
+      try {
+        const url = new URL(link.href, window.location.href);
+        url.searchParams.set("TimeZoneOffsetMinutes", String(new Date().getTimezoneOffset()));
+        link.href = url.toString();
+      } catch {}
+    });
     document.querySelectorAll("form[data-local-time-form]").forEach((form) => {
       form.addEventListener("submit", () => {
         const offset = form.querySelector('input[name="ReminderOffsetMinutes"]');
