@@ -30,7 +30,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
 
     private static bool IsValidCriteria(Criteria? criteria)
     {
-        if (criteria is null || criteria.Version != 1) return false;
+        if (criteria is null || criteria.Version != 1 || criteria.Status is null) return false;
         if (criteria.Status.Length > 0 &&
             (!Enum.TryParse<CrmCustomerStatus>(criteria.Status, true, out var status) || !Enum.IsDefined(status)))
             return false;
