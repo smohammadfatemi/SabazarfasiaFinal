@@ -12,12 +12,14 @@
 @if (TempData["NoteMessage"] is string message) { <p class="form-hint">@message</p> }
 <section class="form-panel">
     <h2>ثبت یادداشت یا یادآوری جدید</h2>
-    <form method="post" asp-page-handler="Create" class="form-grid">
+    <form method="post" asp-page-handler="Create" class="form-grid" data-local-time-form>
         <label>عنوان یادداشت<input asp-for="Title" maxlength="160" required /></label>
-        <label>زمان یادآوری (به وقت محلی سرور)<input asp-for="ReminderLocal" type="datetime-local" /></label>
+        <label>زمان یادآوری (به وقت محلی شما)<input asp-for="ReminderLocal" type="datetime-local" />
+            <input asp-for="ReminderOffsetMinutes" type="hidden" /></label>
         <label class="full">متن یادداشت<textarea asp-for="Body" rows="4" maxlength="4000"></textarea></label>
         <div class="full"><button class="btn primary" type="submit">ذخیره یادداشت</button></div>
     </form>
+    <p class="form-hint">زمان یادآوری بر اساس منطقه زمانی دستگاه شما ذخیره و در نمایش به وقت محلی تبدیل می‌شود.</p>
     <div asp-validation-summary="All" class="form-hint"></div>
 </section>
 <section class="form-panel">
