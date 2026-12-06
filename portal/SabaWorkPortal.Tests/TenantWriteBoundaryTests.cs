@@ -13,10 +13,10 @@ public sealed class TenantWriteBoundaryTests
         public int? CompanyId => companyId;
     }
 
-    private static PortalDbContext CreateContext(int? companyId)
+    private static PortalDbContext CreateContext(int? companyId, string? databaseName = null)
     {
         var options = new DbContextOptionsBuilder<PortalDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .UseInMemoryDatabase(databaseName ?? Guid.NewGuid().ToString("N"))
             .Options;
         return new PortalDbContext(options, new FixedCompanyScope(companyId));
     }
@@ -51,6 +51,32 @@ public sealed class TenantWriteBoundaryTests
 
         Assert.Equal(42, project.CompanyId);
     }
+
+    [Fact]
+    public void Projects_QueryFilter_ReturnsOnlyActiveCompanyRecords()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+
+        using (var companyA = CreateContext(42, databaseName))
+        {
+            companyA.Projects.Add(new WorkProject { Name = "پروژه شرکت الف" });
+            companyA.SaveChanges();
+        }
+
+        using (var companyB = CreateContext(7, databaseName))
+        {
+            companyB.Projects.Add(new WorkProject { Name = "پروژه شرکت ب" });
+            companyB.SaveChanges();
+        }
+
+        using var reader = CreateContext(42, databaseName);
+        var visibleProjects = reader.Projects.AsNoTracking().ToList();
+
+        var visibleProject = Assert.Single(visibleProjects);
+        Assert.Equal("پروژه شرکت الف", visibleProject.Name);
+        Assert.Equal(42, visibleProject.CompanyId);
+    }
+
     [Fact]
     public void SaveChanges_RejectsDetachedUpdateFromAnotherCompany()
     {
