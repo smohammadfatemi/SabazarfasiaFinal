@@ -282,3 +282,12 @@
 .dashboard-quick-links span{display:grid;gap:4px;min-width:0}.dashboard-quick-links strong{font-size:12px}.dashboard-quick-links small{font-size:10px;color:var(--muted)}
 @media(max-width:900px){.dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.dashboard-heading{display:block}.dashboard-actions{margin-top:14px}.dashboard-columns{grid-template-columns:1fr}.dashboard-tasks-panel{grid-column:auto}.dashboard-metrics{margin-inline:5vw;gap:9px}.dashboard-metric{padding:14px;min-height:112px}.dashboard-metric strong{font-size:28px}.dashboard-columns,.dashboard-quick-links{margin-inline:5vw}.dashboard-quick-links{grid-template-columns:1fr 1fr}}
+
+/* Service desk workload and resolution metrics */
+.service-desk-kpis{margin:0 6vw 20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.service-desk-kpis article{display:grid;gap:5px;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:14px;border-top:3px solid #e99a43}
+.service-desk-kpis article:nth-child(2){border-top-color:#d99a4c}.service-desk-kpis article:nth-child(3){border-top-color:#d96b57}.service-desk-kpis article:nth-child(4){border-top-color:#d96b57}.service-desk-kpis article:nth-child(5){border-top-color:#4eaa7b}.service-desk-kpis article:nth-child(6){border-top-color:#5797d0}
+.service-desk-kpis span{font-size:12px;color:var(--muted);font-weight:700}.service-desk-kpis strong{font-size:27px;color:var(--text)}.service-desk-kpis small{font-size:10px;color:var(--muted)}
+.ticket-aging{font-size:11px;font-weight:700;margin-top:8px;padding:7px 10px;border-radius:8px;display:inline-block}
+.ticket-aging-alert{background:#fff0ed;color:#b64b39}.ticket-aging-normal{background:#edf7f0;color:#28794c}
+@media(max-width:850px){.service-desk-kpis{grid-template-columns:repeat(2,minmax(0,1fr));margin-inline:5vw}}
