@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,9 +45,9 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         if (db.CurrentCompanyId is not > 0 || string.IsNullOrWhiteSpace(CurrentUserId)) return Forbid();
         if (!Enum.IsDefined(Direction) || !Enum.IsDefined(Priority))
-            ModelState.AddModelError(string.Empty, "نوع یا اولویت نامه معتبر نیست.");
+            ModelState.AddModelError(string.Empty, "Ù†ÙˆØ¹ ÛŒØ§ Ø§ÙˆÙ„ÙˆÛŒØª Ù†Ø§Ù…Ù‡ Ù…Ø¹ØªØ¨Ø± Ù†ÛŒØ³Øª.");
         if (DueAt.HasValue && DueAt.Value < DateTime.Now.AddMinutes(-5))
-            ModelState.AddModelError(nameof(DueAt), "موعد اقدام نمی‌تواند در گذشته باشد.");
+            ModelState.AddModelError(nameof(DueAt), "Ù…ÙˆØ¹Ø¯ Ø§Ù‚Ø¯Ø§Ù… Ù†Ù…ÛŒâ€ŒØªÙˆØ§Ù†Ø¯ Ø¯Ø± Ú¯Ø°Ø´ØªÙ‡ Ø¨Ø§Ø´Ø¯.");
         if (!ModelState.IsValid)
         {
             await LoadAsync(cancellationToken);
@@ -68,7 +68,18 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         };
         db.AdministrativeCorrespondences.Add(letter);
         await db.SaveChangesAsync(cancellationToken);
-        TempData["CorrespondenceNotice"] = $"نامه با شماره ثبت {letter.RegistryNumber} ثبت شد.";
+        db.AdministrativeCorrespondenceEvents.Add(new AdministrativeCorrespondenceEvent
+        {
+            CompanyId = letter.CompanyId,
+            CorrespondenceId = letter.Id,
+            ActorUserId = CurrentUserId,
+            EventType = "Registered",
+            Description = "نامه در دبیرخانه ثبت شد.",
+            NewStatus = CorrespondenceStatus.Registered,
+            OccurredAtUtc = now
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        TempData["CorrespondenceNotice"] = $"Ù†Ø§Ù…Ù‡ Ø¨Ø§ Ø´Ù…Ø§Ø±Ù‡ Ø«Ø¨Øª {letter.RegistryNumber} Ø«Ø¨Øª Ø´Ø¯.";
         return RedirectToPage("/Correspondence/Index");
     }
 
