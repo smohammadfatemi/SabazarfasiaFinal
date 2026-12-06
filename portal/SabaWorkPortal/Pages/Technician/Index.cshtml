@@ -31,6 +31,7 @@
  <button type="submit" class="btn primary">اعمال فیلتر</button>
  <a class="btn" asp-page="/Technician/Index">پاک‌سازی</a>
 </form>
+<div class="ticket-board-filters"><a class="btn primary" asp-page="/Technician/Reports">گزارش‌های مدیریتی و خروجی Excel</a></div>
 <section class="technician-board">
  @if (Model.Tickets.Count == 0) { <div class="empty-state">درخواستی با این فیلترها پیدا نشد.</div> }
  @foreach (var t in Model.Tickets)
