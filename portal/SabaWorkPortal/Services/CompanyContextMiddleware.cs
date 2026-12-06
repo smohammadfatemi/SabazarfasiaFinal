@@ -37,12 +37,22 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
                 await using var scope = context.RequestServices.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
 
-                hasValidCompany = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
-                    .AnyAsync(m => m.UserId == userId
-                        && m.CompanyId == companyId
-                        && m.IsActive
-                        && m.Company != null
-                        && m.Company.IsActive);
+                if (context.User.IsInRole("SuperAdmin"))
+                {
+                    // Global administrators may enter any active company without a local membership.
+                    // The company must still exist and be active; tenant filters remain scoped to this selection.
+                    hasValidCompany = await db.Companies.IgnoreQueryFilters().AsNoTracking()
+                        .AnyAsync(c => c.Id == companyId && c.IsActive);
+                }
+                else
+                {
+                    hasValidCompany = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                        .AnyAsync(m => m.UserId == userId
+                            && m.CompanyId == companyId
+                            && m.IsActive
+                            && m.Company != null
+                            && m.Company.IsActive);
+                }
 
                 if (hasValidCompany && context.User.Identity is ClaimsIdentity activeIdentity)
                     activeIdentity.AddClaim(new Claim("company_id", companyId.ToString()));
