@@ -3,11 +3,21 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
-    branches: [upgrade-v2-persian-multisource]
+    branches: [feature/lightweight-crm]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/deploy/**'
+      - 'portal/ARCHITECTURE_FA.md'
+      - '.github/workflows/portal-windows-release-package.yml'
+  pull_request:
+    branches: [feature/internal-correspondence-inbox]
+    paths:
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/deploy/**'
+      - 'portal/ARCHITECTURE_FA.md'
       - '.github/workflows/portal-windows-release-package.yml'
 
 permissions:
@@ -28,13 +38,178 @@ jobs:
       - name: Run regression tests
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release
       - name: Publish framework-dependent IIS app
-        run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/SabaWorkPortal
+        run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/WorkPortal
+      - name: Verify published IIS output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
+          if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
+          [xml]$webConfig = Get-Content ./artifacts/WorkPortal/web.config -Raw
+          $aspNetCore = $webConfig.SelectSingleNode("//*[local-name()='system.webServer']/*[local-name()='aspNetCore']")
+          if ($null -eq $aspNetCore) { throw 'Published web.config has no system.webServer/aspNetCore element.' }
+      - name: Install IIS role for installer acceptance
+        shell: powershell
+        run: |
+          $feature = Get-WindowsFeature -Name Web-Server
+          if (-not $feature.Installed) {
+            $result = Install-WindowsFeature Web-Server -IncludeManagementTools
+            if (-not $result.Success) { throw 'IIS Web-Server role installation failed.' }
+          }
+          Import-Module WebAdministration -ErrorAction Stop
+      - name: Download .NET 10 Hosting Bundle
+        shell: powershell
+        run: |
+          $hostingBundle = Join-Path $env:RUNNER_TEMP 'dotnet-hosting-win.exe'
+          Invoke-WebRequest -Uri 'https://aka.ms/dotnet/10.0/dotnet-hosting-win.exe' -OutFile $hostingBundle -TimeoutSec 180 -MaximumRedirection 10
+          $size = (Get-Item $hostingBundle).Length
+          if ($size -lt 20000000) { throw "Hosting Bundle download looks incomplete ($size bytes)." }
+          Write-Host "Downloaded .NET 10 Hosting Bundle ($size bytes)."
+      - name: Install .NET 10 Hosting Bundle and restart IIS
+        shell: powershell
+        run: |
+          $hostingBundle = Join-Path $env:RUNNER_TEMP 'dotnet-hosting-win.exe'
+          $installer = Start-Process -FilePath $hostingBundle -ArgumentList '/install /quiet /norestart' -PassThru
+          if (-not $installer.WaitForExit(300000)) {
+            Stop-Process -Id $installer.Id -Force -ErrorAction SilentlyContinue
+            throw 'The .NET 10 Hosting Bundle installer exceeded the 5-minute limit.'
+          }
+          $installer.Refresh()
+          if ($installer.ExitCode -notin @(0, 3010)) {
+            throw "The .NET 10 Hosting Bundle installer returned exit code $($installer.ExitCode)."
+          }
+          & iisreset.exe /restart
+          if ($LASTEXITCODE -ne 0) { throw 'IIS failed to restart after the Hosting Bundle installation.' }
+          Import-Module WebAdministration -ErrorAction Stop
+          [Environment]::SetEnvironmentVariable(
+            'ConnectionStrings__Portal',
+            'Server=localhost;Database=PortalInstallerAcceptance;Integrated Security=True;Encrypt=True',
+            [EnvironmentVariableTarget]::Machine)
+      - name: Install portal into isolated IIS site
+        shell: powershell
+        run: |
+          $publish = (Resolve-Path './artifacts/WorkPortal').Path
+          $sitePath = Join-Path $env:RUNNER_TEMP 'PortalInstallerAcceptance'
+          $keysPath = Join-Path $env:ProgramData 'PortalInstallerAcceptanceKeys'
+          ./portal/deploy/Install-PortalIIS.ps1 `
+            -PublishPath $publish `
+            -PhysicalPath $sitePath `
+            -DataProtectionKeysPath $keysPath `
+            -SiteName 'SabaWorkPortal-CI' `
+            -AppPoolName 'SabaWorkPortal-CI' `
+            -HostName 'localhost' `
+            -HttpPort 18080 `
+            -AllowHttpForTesting
+      - name: Verify installed IIS application liveness
+        shell: powershell
+        run: |
+          $uri = 'http://localhost:18080/health/live'
+          $deadline = (Get-Date).AddSeconds(60)
+          do {
+            try {
+              $response = Invoke-WebRequest -Uri $uri -UseBasicParsing -TimeoutSec 10
+              if ($response.StatusCode -eq 200) {
+                Write-Host '[PASS] Installed IIS application returned HTTP 200 from /health/live.'
+                exit 0
+              }
+            }
+            catch {
+              Start-Sleep -Seconds 2
+            }
+          } while ((Get-Date) -lt $deadline)
+          throw 'The installed IIS application did not return HTTP 200 from /health/live within 60 seconds.'
+      - name: Cleanup isolated IIS acceptance resources
+        if: always()
+        shell: powershell
+        run: |
+          Import-Module WebAdministration -ErrorAction SilentlyContinue
+          if (Test-Path 'IIS:\Sites\SabaWorkPortal-CI') {
+            Stop-Website -Name 'SabaWorkPortal-CI' -ErrorAction SilentlyContinue
+            Remove-Website -Name 'SabaWorkPortal-CI' -ErrorAction SilentlyContinue
+          }
+          if (Test-Path 'IIS:\AppPools\SabaWorkPortal-CI') {
+            Stop-WebAppPool -Name 'SabaWorkPortal-CI' -ErrorAction SilentlyContinue
+            Remove-WebAppPool -Name 'SabaWorkPortal-CI' -ErrorAction SilentlyContinue
+          }
+          Remove-Item (Join-Path $env:RUNNER_TEMP 'PortalInstallerAcceptance') -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:ProgramData 'PortalInstallerAcceptanceKeys') -Recurse -Force -ErrorAction SilentlyContinue
+          [Environment]::SetEnvironmentVariable('ConnectionStrings__Portal', $null, [EnvironmentVariableTarget]::Machine)
+      - name: Validate deployment PowerShell syntax
+        shell: pwsh
+        run: |
+          $files = @(
+            'portal/deploy/Install-PortalIIS.ps1',
+            'portal/deploy/Test-PortalIisPrerequisites.ps1',
+            'portal/deploy/Test-PortalHttpHealth.ps1',
+            'portal/deploy/Backup-PortalDatabase.ps1',
+            'portal/deploy/Restore-PortalDatabase.ps1'
+          )
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error }
+            Write-Host "PowerShell syntax OK: $file"
+          }
+      - name: Assemble portable deployment bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ./artifacts/WorkPortal-deployment/deploy | Out-Null
+          Copy-Item ./artifacts/WorkPortal/* ./artifacts/WorkPortal-deployment/ -Recurse -Force
+          Copy-Item ./portal/deploy/INSTALL_FA.md ./artifacts/WorkPortal-deployment/INSTALL_FA.md -Force
+          Copy-Item ./portal/deploy/Install-PortalIIS.ps1 ./artifacts/WorkPortal-deployment/deploy/Install-PortalIIS.ps1 -Force
+          Copy-Item ./portal/deploy/Test-PortalIisPrerequisites.ps1 ./artifacts/WorkPortal-deployment/deploy/Test-PortalIisPrerequisites.ps1 -Force
+          Copy-Item ./portal/deploy/Test-PortalHttpHealth.ps1 ./artifacts/WorkPortal-deployment/deploy/Test-PortalHttpHealth.ps1 -Force
+          Copy-Item ./portal/deploy/Backup-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Backup-PortalDatabase.ps1 -Force
+          Copy-Item ./portal/deploy/Restore-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Restore-PortalDatabase.ps1 -Force
+          Copy-Item ./portal/ARCHITECTURE_FA.md ./artifacts/WorkPortal-deployment/ARCHITECTURE_FA.md -Force
       - name: Create deployment archive
-        run: Compress-Archive -Path ./artifacts/SabaWorkPortal/* -DestinationPath ./artifacts/SabaWorkPortal-win-x64.zip
+        shell: pwsh
+        run: |
+          $manifest = [ordered]@{
+            repository = $env:GITHUB_REPOSITORY
+            commit = $env:GITHUB_SHA
+            workflowRunId = $env:GITHUB_RUN_ID
+            builtAtUtc = [DateTime]::UtcNow.ToString('o')
+            target = 'win-x64'
+            deploymentMode = 'framework-dependent'
+          }
+          $manifest | ConvertTo-Json -Depth 3 | Set-Content ./artifacts/WorkPortal-deployment/deployment-manifest.json -Encoding UTF8
+          Compress-Archive -Path ./artifacts/WorkPortal-deployment/* -DestinationPath ./artifacts/WorkPortal-win-x64.zip
+          $hash = (Get-FileHash ./artifacts/WorkPortal-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  WorkPortal-win-x64.zip" | Set-Content ./artifacts/WorkPortal-win-x64.zip.sha256 -Encoding ASCII
+      - name: Validate deployment archive contents
+        shell: pwsh
+        run: |
+          $validationPath = Join-Path $env:RUNNER_TEMP 'WorkPortal-package-validation'
+          if (Test-Path $validationPath) { Remove-Item $validationPath -Recurse -Force }
+          Expand-Archive -LiteralPath ./artifacts/WorkPortal-win-x64.zip -DestinationPath $validationPath
+          $requiredFiles = @(
+            'SabaWorkPortal.dll',
+            'web.config',
+            'INSTALL_FA.md',
+            'ARCHITECTURE_FA.md',
+            'deployment-manifest.json',
+            'deploy/Install-PortalIIS.ps1',
+            'deploy/Test-PortalIisPrerequisites.ps1',
+            'deploy/Test-PortalHttpHealth.ps1',
+            'deploy/Backup-PortalDatabase.ps1',
+            'deploy/Restore-PortalDatabase.ps1'
+          )
+          foreach ($relativePath in $requiredFiles) {
+            $candidate = Join-Path $validationPath $relativePath
+            if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+              throw "Deployment archive is incomplete; missing: $relativePath"
+            }
+          }
+          $manifest = Get-Content (Join-Path $validationPath 'deployment-manifest.json') -Raw | ConvertFrom-Json
+          if ($manifest.commit -ne $env:GITHUB_SHA) { throw 'Deployment manifest commit does not match the workflow commit.' }
+          Write-Host "Deployment archive content validation passed for commit $($manifest.commit)."
       - name: Upload deployment package
         uses: actions/upload-artifact@v4
         with:
-          name: SabaWorkPortal-win-x64
-          path: ./artifacts/SabaWorkPortal-win-x64.zip
+          name: WorkPortal-win-x64
+          path: |
+            ./artifacts/WorkPortal-win-x64.zip
+            ./artifacts/WorkPortal-win-x64.zip.sha256
           if-no-files-found: error
           retention-days: 14

@@ -1,0 +1,51 @@
+@page
+@model SabaWorkPortal.Pages.Projects.TaskDeskModel
+<section class="page-head crm-head">
+    <p class="eyebrow">Work management · Task desk</p>
+    <h1>میز متمرکز وظایف</h1>
+    <p>نمای یکپارچه وظایف پروژه‌ها، موعدهای گذشته و کارهای امروز؛ کارکنان فقط وظایف تخصیص‌یافته به خود را می‌بینند.</p>
+    <div class="crm-dashboard-actions"><a class="btn secondary" href="/Projects">مدیریت پروژه‌ها</a><a class="btn secondary" href="/Projects/Report">گزارش پروژه‌ها</a></div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
+<section class="crm-metrics">
+    <article><span>وظایف باز</span><strong>@Model.OpenCount</strong><small>نیازمند انجام</small></article>
+    <article class="crm-metric-due"><span>موعد گذشته</span><strong>@Model.OverdueCount</strong><small>عقب‌افتاده</small></article>
+    <article><span>موعد امروز</span><strong>@Model.DueTodayCount</strong><small>برنامه امروز</small></article>
+    <article><span>تکمیل‌شده</span><strong>@Model.CompletedCount</strong><small>در محدوده دسترسی</small></article>
+</section>
+<section class="form-panel crm-list">
+    <div class="crm-dashboard-actions">
+        <a class="btn @(Model.Filter == "all" ? "primary" : "secondary")" href="/Projects/TaskDesk">همه</a>
+        <a class="btn @(Model.Filter == "open" ? "primary" : "secondary")" href="/Projects/TaskDesk?filter=open">باز</a>
+        <a class="btn @(Model.Filter == "overdue" ? "primary" : "secondary")" href="/Projects/TaskDesk?filter=overdue">عقب‌افتاده</a>
+        <a class="btn @(Model.Filter == "today" ? "primary" : "secondary")" href="/Projects/TaskDesk?filter=today">امروز</a>
+        <a class="btn @(Model.Filter == "completed" ? "primary" : "secondary")" href="/Projects/TaskDesk?filter=completed">تکمیل‌شده</a>
+    </div>
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">Task register</span><h2>فهرست وظایف</h2></div><span class="ticket-status">@Model.Tasks.Count مورد</span></div>
+    @if (Model.Tasks.Count == 0) { <div class="empty-state"><strong>وظیفه‌ای در این فیلتر وجود ندارد.</strong><p>برای تعریف وظیفه جدید به صفحه مدیریت پروژه‌ها بروید.</p></div> }
+    else {
+        <div class="crm-customer-table-wrap"><table class="crm-customer-table">
+            <thead><tr><th>وظیفه</th><th>پروژه</th><th>مسئول</th><th>اولویت</th><th>موعد</th><th>وضعیت</th><th>به‌روزرسانی</th></tr></thead>
+            <tbody>@foreach (var task in Model.Tasks) {
+                <tr>
+                    <td><strong>@task.Title</strong><br/><span class="form-hint">@task.Description</span></td>
+                    <td>@task.ProjectName</td><td>@task.AssigneeName</td><td>@task.Priority</td>
+                    <td>@(task.DueAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "بدون موعد")</td>
+                    <td>@task.Status</td>
+                    <td><form method="post" asp-page-handler="UpdateStatus" class="crm-register-grid">
+                        <input type="hidden" name="id" value="@task.Id"/>
+                        <select name="status" aria-label="وضعیت جدید">
+                            <option value="برای انجام" selected="@(task.Status == "برای انجام")">برای انجام</option>
+                            <option value="در حال انجام" selected="@(task.Status == "در حال انجام")">در حال انجام</option>
+                            <option value="در انتظار" selected="@(task.Status == "در انتظار")">در انتظار</option>
+                            <option value="بازبینی" selected="@(task.Status == "بازبینی")">بازبینی</option>
+                            <option value="تکمیل‌شده" selected="@(task.Status == "تکمیل‌شده")">تکمیل‌شده</option>
+                        </select>
+                        <button class="btn secondary" type="submit">ثبت وضعیت</button>
+                    </form></td>
+                </tr>
+            }</tbody>
+        </table></div>
+    }
+</section>

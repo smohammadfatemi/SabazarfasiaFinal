@@ -15,21 +15,22 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public int UnreadCount { get; private set; }
     public sealed record NotificationRow(int Id, string Title, string Message, string? Link, DateTime CreatedAt, bool IsRead);
 
-    public async Task OnGetAsync()
+    public async Task<IActionResult> OnGetAsync()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userId)) return;
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
         var companyId = db.CurrentCompanyId;
-        if (companyId is null) return;
+        if (companyId is null) return Forbid();
         var isActiveMember = await db.CompanyMemberships.AsNoTracking()
             .AnyAsync(m => m.CompanyId == companyId && m.UserId == userId && m.IsActive);
-        if (!isActiveMember) return;
+        if (!isActiveMember) return Forbid();
         var query = db.Notifications.AsNoTracking()
             .Where(n => n.CompanyId == companyId && n.UserId == userId);
         UnreadCount = await query.CountAsync(n => n.ReadAt == null);
         Items = await query.OrderByDescending(n => n.CreatedAt).Take(50)
             .Select(n => new NotificationRow(n.Id, n.Title, n.Message, SafeInternalLink(n.Link), n.CreatedAt, n.ReadAt != null))
             .ToListAsync();
+        return Page();
     }
 
     private static string? SafeInternalLink(string? link)
@@ -42,7 +43,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Challenge();
-        var item = await db.Notifications.FirstOrDefaultAsync(n => n.Id == id && n.UserId == userId);
+        var companyId = db.CurrentCompanyId;
+        if (companyId is null) return Forbid();
+        var isActiveMember = await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(m => m.CompanyId == companyId && m.UserId == userId && m.IsActive);
+        if (!isActiveMember) return Forbid();
+        var item = await db.Notifications.FirstOrDefaultAsync(n => n.Id == id && n.CompanyId == companyId && n.UserId == userId);
         if (item is null) return NotFound();
         if (item.ReadAt is null)
         {
@@ -56,7 +62,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Challenge();
-        var unread = await db.Notifications.Where(n => n.UserId == userId && n.ReadAt == null).ToListAsync();
+        var companyId = db.CurrentCompanyId;
+        if (companyId is null) return Forbid();
+        var isActiveMember = await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(m => m.CompanyId == companyId && m.UserId == userId && m.IsActive);
+        if (!isActiveMember) return Forbid();
+        var unread = await db.Notifications.Where(n => n.CompanyId == companyId && n.UserId == userId && n.ReadAt == null).ToListAsync();
         foreach (var item in unread) item.ReadAt = DateTime.UtcNow;
         if (unread.Count > 0) await db.SaveChangesAsync();
         return RedirectToPage();

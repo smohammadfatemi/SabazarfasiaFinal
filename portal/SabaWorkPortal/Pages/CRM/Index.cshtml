@@ -1,0 +1,106 @@
+@page
+@model SabaWorkPortal.Pages.CRM.IndexModel
+<section class="page-head crm-head">
+    <p class="eyebrow">CRM سبک · ارتباط و فروش</p>
+    <h1>مشتریان و پیگیری فروش</h1>
+    <p>دید یکپارچه به مخاطبان، وضعیت ارتباط و اقدام بعدی تیم فروش.</p>
+    <div class="crm-dashboard-actions"><a class="btn secondary" href="/CRM/Opportunities">قیف فرصت‌های فروش</a><a class="btn secondary" href="/CRM/Campaigns">کمپین‌های بازاریابی</a><a class="btn secondary" href="/CRM/FollowUps">میز پیگیری مشتریان</a><a class="btn secondary" href="/CRM/Calls">داشبورد تحلیل تماس‌ها</a><a class="btn secondary" href="/CRM/SalesReport">گزارش عملکرد فروش</a><a class="btn secondary" href="/CRM/Calls">ثبت دستی و گزارش تماس‌ها</a><a class="btn secondary" href="/CRM/PriceRequests">درخواست قیمت و پیش‌فاکتور</a><a class="btn secondary" href="/CRM/TargetGroups">گروه‌های هدف</a></div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
+<div class="crm-metrics">
+    <article><span>کل مشتریان ثبت‌شده</span><strong>@Model.TotalCustomers</strong><small>مخاطبان در فضای کاری فعلی</small></article>
+    <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small><a class="btn secondary" href="/CRM/FollowUps?bucket=overdue">مشاهده صف پیگیری ←</a></article>
+    <article><span>پیگیری‌های ۷ روز آینده</span><strong>@Model.FollowUpsNext7Days</strong><small>برنامه اقدام هفته پیش‌رو</small><a class="btn secondary" href="/CRM/FollowUps?bucket=upcoming">مشاهده برنامه هفته ←</a></article>
+    <article class="crm-metric-today"><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>موعدهای ثبت‌شده برای امروز</small><a class="btn secondary" href="/CRM/FollowUps?bucket=today">فهرست کارهای امروز ←</a></article>
+    <article class="crm-metric-due"><span>پیگیری‌های عقب‌افتاده من</span><strong>@Model.MyFollowUpsDue</strong><small>اقدامات فوری اختصاص‌یافته به شما</small><a class="btn secondary" href="/CRM?myCustomers=true&dueOnly=true">فهرست پیگیری‌های من ←</a></article>
+    <article><span>پیگیری‌های من · ۷ روز آینده</span><strong>@Model.MyFollowUpsNext7Days</strong><small>برنامه شخصی هفته پیش‌رو</small><a class="btn secondary" href="/CRM?myCustomers=true&upcomingOnly=true">برنامه هفته من ←</a></article>
+    <article class="crm-metric-due"><span>مشتریان بدون فعالیت ۳۰ روز</span><strong>@Model.CustomersWithoutActivity30Days</strong><small>نیازمند بازبینی و تماس مجدد</small><a class="btn secondary" href="/CRM?staleOnly=true">بازبینی مشتریان ←</a></article>
+</div>
+<section class="form-panel crm-pipeline-panel">
+    <div class="section-heading"><div><span class="crm-step">Sales Pipeline</span><h2>قیف فروش</h2></div><p>نمای کلی مشتریان بر اساس وضعیت فعلی</p></div>
+    <div class="crm-pipeline-cards">
+        <a class="crm-pipeline-card lead" href="/CRM?status=Lead"><span>سرنخ‌ها</span><strong>@Model.LeadCustomers</strong><small>مخاطبان در مرحله شروع</small></a>
+        <a class="crm-pipeline-card active" href="/CRM?status=Active"><span>مشتریان فعال</span><strong>@Model.ActiveCustomers</strong><small>مشتریان در حال تعامل</small></a>
+        <a class="crm-pipeline-card inactive" href="/CRM?status=Inactive"><span>غیرفعال</span><strong>@Model.InactiveCustomers</strong><small>مشتریان نیازمند بازبینی</small></a>
+        <a class="crm-pipeline-card action" href="/CRM?needsActionOnly=true"><span>نیازمند اقدام</span><strong>@Model.CustomersNeedingAction</strong><small>فعال و سرنخ؛ بدون موعد یا با پیگیری عقب‌افتاده</small></a>
+    </div>
+</section>
+<section class="form-panel crm-register">
+    <div class="crm-panel-heading"><div><span class="crm-step">ثبت مستقل از تلفن سازمانی</span><h2>ثبت و گزارش تماس‌ها</h2></div><p>ثبت دستی تماس‌ها در پورتال فعال است و برای استفاده از CRM به Issabel یا فایل CSV نیازی نیست.</p><a class="btn secondary" href="/CRM/Calls">ثبت تماس دستی</a></div>
+    <div class="crm-panel-heading"><div><span class="crm-step">ثبت سریع</span><h2>افزودن مشتری جدید</h2></div><p>ثبت اولیه مخاطب برای شروع ارتباط و پیگیری</p></div>
+    <form method="post" asp-page-handler="Create" class="crm-register-grid">
+        <label>نام شخص / مشتری<input asp-for="Name" maxlength="120" required placeholder="نام مخاطب"/></label>
+        <label>شرکت / مجموعه<input asp-for="Organization" maxlength="120" placeholder="نام شرکت"/></label>
+        <label>شماره تماس<input asp-for="Phone" maxlength="40" type="tel" placeholder="شماره تماس"/></label>
+        <label>ایمیل<input asp-for="Email" maxlength="160" type="email" placeholder="ایمیل"/></label>
+        <label>مرحله ارتباط<select asp-for="Status"><option value="Lead">سرنخ</option><option value="Active">مشتری فعال</option><option value="Inactive">غیرفعال</option></select></label>
+        <label>موعد پیگیری<input asp-for="NextFollowUpAt" type="datetime-local"/></label>
+        <label class="crm-notes">یادداشت<textarea asp-for="Notes" maxlength="2000" rows="2" placeholder="خلاصه نیاز، محصول موردنظر یا نکات تماس"></textarea></label>
+        <button class="btn primary" type="submit">ثبت مشتری <span aria-hidden="true">←</span></button>
+    </form>
+</section>
+<section class="form-panel crm-excel-tools">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">ورود و خروج گروهی</span><h2>مدیریت Excel مشتریان</h2></div>
+        <span class="ticket-status">الگوی استاندارد CRM</span>
+    </div>
+    <p class="form-hint">ابتدا فایل نمونه را دریافت کنید، اطلاعات را در ستون‌های مشخص‌شده وارد و فایل را بارگذاری کنید. ردیف‌های تکراری یا نامعتبر ثبت نمی‌شوند و نتیجه ورود نمایش داده خواهد شد.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" asp-page-handler="CustomerTemplate">دانلود فایل نمونه Excel</a>
+        <a class="btn secondary" asp-page-handler="Export"
+           asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter"
+           asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly"
+           asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly"
+           asp-route-staleOnly="@Model.StaleOnly" asp-route-needsActionOnly="@Model.NeedsActionOnly">خروجی Excel فهرست فیلترشده</a>
+    </div>
+    <form method="post" asp-page-handler="ImportCustomers" enctype="multipart/form-data" class="crm-register-grid">
+        <label>انتخاب فایل تکمیل‌شده Excel
+            <input asp-for="CustomerExcelFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+        </label>
+        <button class="btn primary" type="submit">ورود گروهی مشتریان</button>
+    </form>
+</section>
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">دفتر مشتریان</span><h2>فهرست مشتری‌ها</h2></div><span class="ticket-status">@Model.Customers.Count از @Model.TotalCustomers نمایش داده می‌شود</span></div>
+    <form method="get" class="crm-search crm-filter-form">
+        <input type="search" name="search" value="@Model.Search" maxlength="80" placeholder="جستجو بر اساس نام، شرکت، تلفن یا ایمیل" aria-label="جستجوی مشتری"/>
+        <select name="status" aria-label="فیلتر وضعیت">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="Lead" selected="@(Model.StatusFilter == SabaWorkPortal.Models.CrmCustomerStatus.Lead)">سرنخ</option>
+            <option value="Active" selected="@(Model.StatusFilter == SabaWorkPortal.Models.CrmCustomerStatus.Active)">مشتری فعال</option>
+            <option value="Inactive" selected="@(Model.StatusFilter == SabaWorkPortal.Models.CrmCustomerStatus.Inactive)">غیرفعال</option>
+        </select>
+        <label class="crm-due-filter"><input type="checkbox" name="myCustomers" value="true" checked="@Model.MyCustomers"/> مشتریان من</label>
+        <label class="crm-due-filter"><input type="checkbox" name="dueOnly" value="true" checked="@Model.DueOnly"/> فقط پیگیری‌های سررسیدشده</label>
+        <label class="crm-due-filter"><input type="checkbox" name="upcomingOnly" value="true" checked="@Model.UpcomingOnly"/> پیگیری‌های ۷ روز آینده</label>
+        <label class="crm-due-filter"><input type="checkbox" name="todayOnly" value="true" checked="@Model.TodayOnly"/> فقط امروز</label>
+        <label class="crm-due-filter"><input type="checkbox" name="staleOnly" value="true" checked="@Model.StaleOnly"/> مشتری بدون فعالیت ۳۰ روز</label>
+        <label class="crm-due-filter"><input type="checkbox" name="needsActionOnly" value="true" checked="@Model.NeedsActionOnly"/> فقط نیازمند اقدام</label>
+        <button type="submit" class="btn secondary">اعمال فیلتر</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue || Model.MyCustomers || Model.DueOnly || Model.UpcomingOnly || Model.TodayOnly || Model.StaleOnly || Model.NeedsActionOnly) { <a href="/CRM" class="btn crm-clear">پاک کردن</a> }
+    </form>
+    @if (Model.Customers.Count == 0) { <div class="empty-state crm-empty"><strong>@(Model.NeedsActionOnly ? "مشتری نیازمند اقدام با این فیلترها پیدا نشد" : Model.MyCustomers && Model.DueOnly ? "پیگیری سررسیدشده‌ای برای مشتریان شما پیدا نشد" : Model.MyCustomers ? "مشتری اختصاص‌یافته‌ای به شما پیدا نشد" : Model.DueOnly ? "پیگیری سررسیدشده‌ای پیدا نشد" : Model.StaleOnly ? "مشتری بدون فعالیت ۳۰ روز اخیر پیدا نشد" : Model.TodayOnly ? "برای امروز پیگیری‌ای ثبت نشده است" : Model.UpcomingOnly ? "پیگیری برنامه‌ریزی‌شده‌ای برای ۷ روز آینده نیست" : "مشتری‌ای پیدا نشد")</strong><p>@(Model.NeedsActionOnly ? "همه فیلترهای فعال را بررسی کنید یا موعد پیگیری مشتریان را به‌روزرسانی کنید." : Model.MyCustomers && Model.DueOnly ? "در حال حاضر پیگیری سررسیدشده‌ای در مشتریان تخصیص‌یافته به شما وجود ندارد." : Model.MyCustomers ? "مشتریان بر اساس مسئول پیگیری فعلی فیلتر می‌شوند؛ در صورت خالی بودن فهرست، مسئولیت‌های خود را بررسی کنید." : Model.DueOnly ? "در حال حاضر مشتری‌ای با موعد پیگیری گذشته وجود ندارد؛ فیلتر سررسید را بردارید تا همه مشتریان را ببینید." : Model.StaleOnly ? "برای تغییر وضعیت، با مشتریان این فهرست تماس بگیرید و فعالیت جدید ثبت کنید." : Model.TodayOnly ? "برای امروز موعد پیگیری ثبت نشده است؛ فیلتر را بردارید تا همه مشتریان نمایش داده شوند." : Model.UpcomingOnly ? "برای ۷ روز آینده پیگیری ثبت نشده است؛ فیلتر را بردارید تا همه مشتریان نمایش داده شوند." : "عبارت جستجو را تغییر دهید یا یک مشتری جدید ثبت کنید.")</p></div> }
+    else
+    {
+        <div class="crm-customer-table-wrap"><table class="crm-customer-table"><thead><tr><th>مشتری / مخاطب</th><th>شرکت</th><th>اطلاعات تماس</th><th>وضعیت</th><th>اولویت پیگیری</th><th>اقدام بعدی</th></tr></thead><tbody>
+        @foreach (var customer in Model.Customers)
+        {
+            var isDue = customer.NextFollowUpAt.HasValue && customer.NextFollowUpAt.Value <= DateTime.UtcNow;
+            <tr><td><strong>@customer.Name</strong><small><a class="crm-open-record" href="/CRM/Details/@customer.Id">مشاهده پرونده و سوابق</a></small></td><td>@(string.IsNullOrWhiteSpace(customer.Organization) ? "—" : customer.Organization)</td><td>@(string.IsNullOrWhiteSpace(customer.Phone) ? "—" : customer.Phone)<small>@customer.Email</small></td><td><span class="crm-status crm-status-@customer.Status.ToString().ToLowerInvariant()">@(customer.Status switch { SabaWorkPortal.Models.CrmCustomerStatus.Lead => "سرنخ", SabaWorkPortal.Models.CrmCustomerStatus.Active => "فعال", _ => "غیرفعال" })</span></td><td><span class="crm-priority crm-priority-@customer.PriorityKey">@customer.PriorityLabel</span></td><td>@if (customer.NextFollowUpAt.HasValue) { <span class="crm-followup @(isDue ? "is-due" : "")">@customer.NextFollowUpAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</span>@if(isDue){<small class="crm-due-label">نیازمند پیگیری</small>} } else { <span class="crm-no-followup">بدون موعد</span> }</td></tr>
+        }
+        </tbody></table></div>
+        <div class="crm-pagination" aria-label="صفحه‌بندی فهرست مشتریان">
+            <span>صفحه @Model.PageNumber از @Model.PageCount · @Model.MatchingCustomers نتیجه</span>
+            <nav class="crm-pagination-links">
+                @if (Model.PageNumber > 1)
+                {
+                    <a class="btn secondary" asp-page="/CRM/Index" asp-route-page="@(Model.PageNumber - 1)" asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly" asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly" asp-route-staleOnly="@Model.StaleOnly" asp-route-needsActionOnly="@Model.NeedsActionOnly">صفحه قبل</a>
+                }
+                @if (Model.PageNumber < Model.PageCount)
+                {
+                    <a class="btn secondary" asp-page="/CRM/Index" asp-route-page="@(Model.PageNumber + 1)" asp-route-search="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-myCustomers="@Model.MyCustomers" asp-route-dueOnly="@Model.DueOnly" asp-route-upcomingOnly="@Model.UpcomingOnly" asp-route-todayOnly="@Model.TodayOnly" asp-route-staleOnly="@Model.StaleOnly" asp-route-needsActionOnly="@Model.NeedsActionOnly">صفحه بعد</a>
+                }
+            </nav>
+        </div>
+    }
+</section>

@@ -17,6 +17,8 @@ public class ResetPasswordModel(UserManager<PortalUser> users) : PageModel
 
     public IActionResult OnGet(string user, string token)
     {
+        Response.Headers["Cache-Control"] = "no-store";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
         UserId = user;
         try
         {
@@ -32,6 +34,8 @@ public class ResetPasswordModel(UserManager<PortalUser> users) : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
+        Response.Headers["Cache-Control"] = "no-store";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
         if (string.IsNullOrWhiteSpace(UserId) || string.IsNullOrWhiteSpace(Token))
         {
             ModelState.AddModelError(string.Empty, "پیوند بازیابی معتبر نیست.");
