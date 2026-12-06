@@ -85,4 +85,49 @@ public sealed class SuperAdminCompanySelectionTests
             Assert.Empty(model.Companies);
         }
     }
+    [Fact]
+    public async Task CompanyContextMiddleware_AllowsSuperAdminOnlyIntoActiveCompanies()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ICompanyScope, EmptyCompanyScope>();
+        services.AddDbContext<PortalDbContext>(options =>
+            options.UseInMemoryDatabase(Guid.NewGuid().ToString("N")));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        db.Companies.AddRange(
+            new Company { Name = "فعال", Code = "ACTIVE", IsActive = true },
+            new Company { Name = "غیرفعال", Code = "INACTIVE", IsActive = false });
+        await db.SaveChangesAsync();
+
+        var activeId = await db.Companies.Where(c => c.Code == "ACTIVE").Select(c => c.Id).SingleAsync();
+        var inactiveId = await db.Companies.Where(c => c.Code == "INACTIVE").Select(c => c.Id).SingleAsync();
+        var middleware = new CompanyContextMiddleware(_ => Task.CompletedTask);
+
+        var activeContext = CreateAdminContext(scope.ServiceProvider, activeId);
+        await middleware.InvokeAsync(activeContext);
+        Assert.Equal(activeId.ToString(), activeContext.User.FindFirst("company_id")?.Value);
+        Assert.Equal(200, activeContext.Response.StatusCode);
+
+        var inactiveContext = CreateAdminContext(scope.ServiceProvider, inactiveId);
+        await middleware.InvokeAsync(inactiveContext);
+        Assert.Null(inactiveContext.User.FindFirst("company_id"));
+        Assert.Equal("/Companies/Select", inactiveContext.Response.Headers.Location.ToString());
+    }
+
+    private static DefaultHttpContext CreateAdminContext(IServiceProvider services, int companyId)
+    {
+        var context = new DefaultHttpContext
+        {
+            RequestServices = services,
+            User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, "global-admin"),
+                new Claim(ClaimTypes.Role, "SuperAdmin")
+            }, "Test"))
+        };
+        context.Request.Headers.Cookie = $"ActiveCompany={companyId}";
+        return context;
+    }
+
 }
