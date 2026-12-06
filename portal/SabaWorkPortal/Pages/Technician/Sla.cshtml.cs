@@ -21,6 +21,8 @@ public sealed class SlaModel(PortalDbContext db) : PageModel
         bool IsConfigured);
 
     public IReadOnlyList<PolicyRow> Policies { get; private set; } = [];
+    public sealed record HistoryRow(string UserName, string Priority, string Description, DateTime OccurredAtUtc);
+    public IReadOnlyList<HistoryRow> History { get; private set; } = [];
     public string? Feedback { get; private set; }
     public string? Error { get; private set; }
 
@@ -118,5 +120,19 @@ public sealed class SlaModel(PortalDbContext db) : PageModel
                         true);
             })
             .ToList();
+
+        History = await (
+            from activity in db.ActivityLogs.AsNoTracking()
+            join user in db.Users.AsNoTracking() on activity.UserId equals user.Id into users
+            from user in users.DefaultIfEmpty()
+            where activity.ActionKey == "ticket.sla-policy.updated"
+            orderby activity.OccurredAt descending
+            select new HistoryRow(
+                user == null || string.IsNullOrWhiteSpace(user.DisplayName) ? "کاربر" : user.DisplayName,
+                activity.EntityId ?? "",
+                activity.Description,
+                activity.OccurredAt))
+            .Take(50)
+            .ToListAsync();
     }
 }

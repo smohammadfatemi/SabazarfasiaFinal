@@ -50,3 +50,27 @@
         }
     </div>
 </section>
+
+<section class="form-panel">
+    <h2>تاریخچه تغییر سیاست‌های SLA</h2>
+    @if (Model.History.Count == 0)
+    {
+        <p class="empty-state">هنوز تغییری در سیاست‌های SLA ثبت نشده است.</p>
+    }
+    else
+    {
+        <div class="sla-history-list">
+            @foreach (var entry in Model.History)
+            {
+                <article class="sla-history-row">
+                    <div class="sla-history-meta">
+                        <strong>اولویت: @entry.Priority</strong>
+                        <small>@DateTime.SpecifyKind(entry.OccurredAtUtc, DateTimeKind.Utc).ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small>
+                    </div>
+                    <p>@entry.Description</p>
+                    <small>ثبت‌کننده: @entry.UserName</small>
+                </article>
+            }
+        </div>
+    }
+</section>
