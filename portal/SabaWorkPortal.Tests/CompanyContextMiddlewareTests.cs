@@ -108,7 +108,7 @@ public sealed class CompanyContextMiddlewareTests
         Assert.Equal("/Companies/Select", context.Response.Headers.Location.ToString());
         Assert.Null(context.User.FindFirst("company_id"));
         Assert.Null(context.User.FindFirst("company_name"));
-        Assert.Contains(context.Response.Headers.SetCookie.ToString(), "ActiveCompany=");
+        Assert.Contains("ActiveCompany=", context.Response.Headers.SetCookie.ToString());
     }
 
     [Fact]
