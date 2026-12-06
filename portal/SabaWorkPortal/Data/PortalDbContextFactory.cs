@@ -5,7 +5,8 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Data;
 
 /// <summary>
-/// Design-time factory for EF migration scaffolding only.
+/// Design-time factory for EF migration scaffolding and CI database validation.
+/// CI supplies ConnectionStrings__Portal; local development falls back to LocalDB.
 /// Runtime database configuration continues to come from the deployment secret store.
 /// </summary>
 public sealed class PortalDbContextFactory : IDesignTimeDbContextFactory<PortalDbContext>
@@ -17,9 +18,17 @@ public sealed class PortalDbContextFactory : IDesignTimeDbContextFactory<PortalD
 
     public PortalDbContext CreateDbContext(string[] args)
     {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Portal");
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            connectionString = "Server=(localdb)\\MSSQLLocalDB;Database=SabaWorkPortal_MigrationDesign;Trusted_Connection=True;TrustServerCertificate=True";
+        }
+
         var options = new DbContextOptionsBuilder<PortalDbContext>()
-            .UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=SabaWorkPortal_MigrationDesign;Trusted_Connection=True;TrustServerCertificate=True")
+            .UseSqlServer(connectionString)
             .Options;
+
         return new PortalDbContext(options, new DesignTimeCompanyScope());
     }
 }
