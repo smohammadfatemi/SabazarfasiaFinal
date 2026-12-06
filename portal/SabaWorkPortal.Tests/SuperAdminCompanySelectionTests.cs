@@ -126,7 +126,7 @@ public sealed class SuperAdminCompanySelectionTests
                 new Claim(ClaimTypes.Role, "SuperAdmin")
             }, "Test"))
         };
-        context.Request.Headers.Cookie = $"ActiveCompany={companyId}";
+        context.Request.Headers["Cookie"] = $"ActiveCompany={companyId}";
         return context;
     }
 
