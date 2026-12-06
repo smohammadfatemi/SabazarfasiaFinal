@@ -74,7 +74,7 @@ public sealed class InitialSetupTests
     }
 
     [Fact]
-    public async Task InitialSetup_CreatesFirstCompanyAndCompanyAdmin_ThenClosesSetup()
+    public async Task InitialSetup_CreatesFirstCompanyAndGlobalSuperAdmin_ThenClosesSetup()
     {
         await using var provider = BuildServices(Guid.NewGuid().ToString("N"));
         await using var scope = provider.CreateAsyncScope();
@@ -105,6 +105,8 @@ public sealed class InitialSetupTests
         Assert.Equal("CompanyAdmin", membership.Role);
         Assert.True(membership.IsActive);
         Assert.False(admin.EmailConfirmed);
+        Assert.True(await scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>()
+            .IsInRoleAsync(admin, "SuperAdmin"));
 
         var secondAttempt = CreatePageModel(scope.ServiceProvider);
         Assert.IsType<NotFoundResult>(await secondAttempt.OnGetAsync());

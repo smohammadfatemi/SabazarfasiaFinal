@@ -20,8 +20,6 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
         {
             foreach (var claim in identity.FindAll("company_id").ToList())
                 identity.RemoveClaim(claim);
-            foreach (var claim in identity.FindAll("company_name").ToList())
-                identity.RemoveClaim(claim);
         }
 
         var path = context.Request.Path;
@@ -30,32 +28,34 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
         var isErrorPage = path.StartsWithSegments("/Error", StringComparison.OrdinalIgnoreCase);
 
         var hasValidCompany = false;
-        string? activeCompanyName = null;
         if (int.TryParse(context.Request.Cookies["ActiveCompany"], out var companyId) && companyId > 0)
         {
             var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!string.IsNullOrWhiteSpace(userId))
             {
-                // Validate membership and retrieve the company label in the same tenant-scoped lookup.
+                // Validate the selected company against the current user's active membership on every request.
                 await using var scope = context.RequestServices.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
 
-                activeCompanyName = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
-                    .Where(m => m.UserId == userId
-                        && m.CompanyId == companyId
-                        && m.IsActive
-                        && m.Company != null
-                        && m.Company.IsActive)
-                    .Select(m => m.Company!.Name)
-                    .FirstOrDefaultAsync();
-
-                hasValidCompany = !string.IsNullOrWhiteSpace(activeCompanyName);
+                if (context.User.IsInRole("SuperAdmin"))
+                {
+                    // Global administrators may enter any active company without a local membership.
+                    // The company must still exist and be active; tenant filters remain scoped to this selection.
+                    hasValidCompany = await db.Companies.IgnoreQueryFilters().AsNoTracking()
+                        .AnyAsync(c => c.Id == companyId && c.IsActive);
+                }
+                else
+                {
+                    hasValidCompany = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                        .AnyAsync(m => m.UserId == userId
+                            && m.CompanyId == companyId
+                            && m.IsActive
+                            && m.Company != null
+                            && m.Company.IsActive);
+                }
 
                 if (hasValidCompany && context.User.Identity is ClaimsIdentity activeIdentity)
-                {
                     activeIdentity.AddClaim(new Claim("company_id", companyId.ToString()));
-                    activeIdentity.AddClaim(new Claim("company_name", activeCompanyName!));
-                }
             }
         }
 
