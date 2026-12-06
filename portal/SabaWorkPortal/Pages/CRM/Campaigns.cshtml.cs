@@ -10,7 +10,7 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Pages.CRM;
 
 [Authorize]
-public sealed class CampaignsModel(PortalDbContext db) : PageModel
+public sealed partial class CampaignsModel(PortalDbContext db) : PageModel
 {
     public sealed record GroupOption(int Id, string Name);
     public sealed record CampaignRow(int Id, string Name, string GroupName, CrmCampaignChannel Channel,

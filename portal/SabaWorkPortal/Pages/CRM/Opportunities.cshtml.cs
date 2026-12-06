@@ -10,7 +10,7 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Pages.CRM;
 
 [Authorize]
-public sealed class OpportunitiesModel(PortalDbContext db) : PageModel
+public sealed partial class OpportunitiesModel(PortalDbContext db) : PageModel
 {
     public sealed record CustomerOption(int Id, string Name, string Organization);
     public sealed record OpportunityRow(int Id, int CustomerId, string Title, string CustomerName, string Organization,
