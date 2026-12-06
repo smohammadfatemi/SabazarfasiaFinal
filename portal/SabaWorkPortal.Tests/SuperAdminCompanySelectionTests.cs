@@ -126,7 +126,8 @@ public sealed class SuperAdminCompanySelectionTests
                 new Claim(ClaimTypes.Role, "SuperAdmin")
             }, "Test"))
         };
-        context.Request.Cookies = new Microsoft.AspNetCore.Http.RequestCookieCollection(new Dictionary<string, string>\n        { ["ActiveCompany"] = companyId.ToString() });
+        context.Request.Cookies = new Microsoft.AspNetCore.Http.RequestCookieCollection(new Dictionary<string, string>
+        { ["ActiveCompany"] = companyId.ToString() });
         return context;
     }
 
