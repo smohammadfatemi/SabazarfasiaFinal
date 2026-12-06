@@ -680,4 +680,51 @@ public sealed class TenantBoundaryTests
         Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
     }
 
+
+
+    private static object[] CreateTenantOwnedEntities(int companyId) =>
+    [
+        new WorkProject { Id = 701, CompanyId = companyId, Name = "Project", OwnerId = "owner" },
+        new ProjectTask { Id = 702, CompanyId = companyId, ProjectId = 701, Title = "Task", AssigneeId = "member" },
+        new ProjectMember { Id = 703, CompanyId = companyId, ProjectId = 701, UserId = "member", AddedByUserId = "owner" },
+        new CompanyModuleSetting { Id = 704, CompanyId = companyId, ModuleKey = "projects", Enabled = true },
+        new PortalNotification { Id = 705, CompanyId = companyId, UserId = "member", Title = "Title", Message = "Message" },
+        new PortalDirectMessage { Id = 706, CompanyId = companyId, SenderId = "sender", RecipientId = "recipient", Body = "Body" },
+        new PortalMessageAttachment { Id = 707, CompanyId = companyId, MessageId = 706, StoredName = "file.txt", OriginalName = "file.txt" },
+        new PortalActivityLog { Id = 708, CompanyId = companyId, UserId = "member", ActionKey = "test", Description = "Description" },
+        new VoipCall { Id = 709, CompanyId = companyId, ExternalCallId = "call-709" },
+        new CrmCustomer { Id = 710, CompanyId = companyId, Name = "Customer", OwnerUserId = "owner" },
+        new CrmActivity { Id = 711, CompanyId = companyId, CustomerId = 710, UserId = "member" },
+        new CrmPriceRequest { Id = 712, CompanyId = companyId, TrackingCode = "PR-712", CustomerId = 710, OwnerUserId = "owner", CreatedByUserId = "owner", Subject = "Quote" },
+        new CrmTargetGroup { Id = 713, CompanyId = companyId, Name = "Group", CriteriaJson = "{}", CreatedByUserId = "owner" }
+    ];
+
+    [Fact]
+    public void EveryTenantOwnedEntity_RejectsCrossCompanyUpdate()
+    {
+        foreach (var entity in CreateTenantOwnedEntities(companyId: 31))
+        {
+            using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 32);
+            db.Attach(entity);
+            var companyProperty = db.Entry(entity).Property("CompanyId");
+            companyProperty.CurrentValue = 32;
+            companyProperty.IsModified = true;
+
+            Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+        }
+    }
+
+    [Fact]
+    public void EveryTenantOwnedEntity_RejectsCrossCompanyDelete()
+    {
+        foreach (var entity in CreateTenantOwnedEntities(companyId: 41))
+        {
+            using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 42);
+            db.Attach(entity);
+            db.Remove(entity);
+
+            Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+        }
+    }
+
 }
