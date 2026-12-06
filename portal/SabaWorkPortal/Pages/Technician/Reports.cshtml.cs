@@ -52,7 +52,10 @@ public class ReportsModel(PortalDbContext db) : PageModel
     {
         if (!await CanOperateAsync()) return Forbid();
         var requests = await LoadRequestsAsync();
-        var names = await db.Users.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.DisplayName);
+        var userIds = requests.SelectMany(t => new[] { t.RequesterId, t.AssignedTechnicianId })
+            .Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+        var names = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.DisplayName);
         if (!string.IsNullOrWhiteSpace(Search))
         {
             var term = Search.Trim();
