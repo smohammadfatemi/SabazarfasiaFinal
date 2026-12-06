@@ -18,7 +18,7 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
         // Never trust a company claim restored from an old authentication ticket.
         if (context.User.Identity is ClaimsIdentity identity)
         {
-            foreach (var claim in identity.FindAll("company_id").ToList())
+            foreach (var claim in identity.FindAll("company_id").Concat(identity.FindAll("company_name")).ToList())
                 identity.RemoveClaim(claim);
         }
 
@@ -37,25 +37,34 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
                 await using var scope = context.RequestServices.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
 
+                string? companyName;
                 if (context.User.IsInRole("SuperAdmin"))
                 {
                     // Global administrators may enter any active company without a local membership.
                     // The company must still exist and be active; tenant filters remain scoped to this selection.
-                    hasValidCompany = await db.Companies.IgnoreQueryFilters().AsNoTracking()
-                        .AnyAsync(c => c.Id == companyId && c.IsActive);
+                    companyName = await db.Companies.IgnoreQueryFilters().AsNoTracking()
+                        .Where(c => c.Id == companyId && c.IsActive)
+                        .Select(c => c.Name)
+                        .FirstOrDefaultAsync();
                 }
                 else
                 {
-                    hasValidCompany = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
-                        .AnyAsync(m => m.UserId == userId
+                    companyName = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                        .Where(m => m.UserId == userId
                             && m.CompanyId == companyId
                             && m.IsActive
                             && m.Company != null
-                            && m.Company.IsActive);
+                            && m.Company.IsActive)
+                        .Select(m => m.Company!.Name)
+                        .FirstOrDefaultAsync();
                 }
 
+                hasValidCompany = companyName is not null;
                 if (hasValidCompany && context.User.Identity is ClaimsIdentity activeIdentity)
+                {
                     activeIdentity.AddClaim(new Claim("company_id", companyId.ToString()));
+                    activeIdentity.AddClaim(new Claim("company_name", companyName!));
+                }
             }
         }
 
