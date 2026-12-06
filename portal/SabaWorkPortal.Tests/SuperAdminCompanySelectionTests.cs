@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -115,6 +117,22 @@ public sealed class SuperAdminCompanySelectionTests
         Assert.Equal("/Companies/Select", inactiveContext.Response.Headers.Location.ToString());
     }
 
+    private sealed class TestRequestCookiesFeature(IRequestCookieCollection cookies) : IRequestCookiesFeature
+    {
+        public IRequestCookieCollection Cookies { get; set; } = cookies;
+    }
+
+    private sealed class TestRequestCookieCollection(Dictionary<string, string> values) : IRequestCookieCollection
+    {
+        public string? this[string key] => values.TryGetValue(key, out var value) ? value : null;
+        public ICollection<string> Keys => values.Keys;
+        public int Count => values.Count;
+        public bool ContainsKey(string key) => values.ContainsKey(key);
+        public bool TryGetValue(string key, out string value) => values.TryGetValue(key, out value!);
+        public IEnumerator<KeyValuePair<string, string>> GetEnumerator() => values.GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     private static DefaultHttpContext CreateAdminContext(IServiceProvider services, int companyId)
     {
         var context = new DefaultHttpContext
@@ -126,8 +144,11 @@ public sealed class SuperAdminCompanySelectionTests
                 new Claim(ClaimTypes.Role, "SuperAdmin")
             }, "Test"))
         };
-        context.Request.Cookies = new Microsoft.AspNetCore.Http.RequestCookieCollection(new Dictionary<string, string>
-        { ["ActiveCompany"] = companyId.ToString() });
+        context.Features.Set<IRequestCookiesFeature>(new TestRequestCookiesFeature(
+            new TestRequestCookieCollection(new Dictionary<string, string>
+            {
+                ["ActiveCompany"] = companyId.ToString()
+            })));
         return context;
     }
 
