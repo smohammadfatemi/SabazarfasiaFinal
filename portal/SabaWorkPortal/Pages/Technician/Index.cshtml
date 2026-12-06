@@ -67,8 +67,8 @@
      @foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>())
      { <option value="@priority" selected="@(priority == t.Priority)">@priority</option> }
     </select></label>
-    <label>یادداشت برای کاربر (اختیاری)<input name="note" maxlength="300" placeholder="پیام کوتاه درباره پیگیری"/></label>
-    <button type="submit" class="btn primary">ثبت تغییر وضعیت</button>
+    <label>پاسخ یا توضیح برای کاربر (اختیاری)<input name="note" maxlength="300" placeholder="متن پاسخ برای ثبت زمان اولین پاسخ"/></label>
+    <button type="submit" class="btn primary">ثبت وضعیت و پاسخ</button>
    </form>
   </article>
  }
