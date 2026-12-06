@@ -1,8 +1,8 @@
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+﻿@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
-    var companyName = Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا";
-    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
-    var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
+    var companyName = Configuration["Portal:CompanyName"] ?? "ØµØ¨Ø§ Ø¸Ø±Ù Ø¢Ø³ÛŒØ§";
+    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "Ø³Ø§Ù…Ø§Ù†Ù‡ Ù…Ø¯ÛŒØ±ÛŒØª ÙÙ†Ø§ÙˆØ±ÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª";
+    var portalTagline = Configuration["Portal:Tagline"] ?? "ÙØ¶Ø§ÛŒ Ú©Ø§Ø±ÛŒ ÛŒÚ©Ù¾Ø§Ø±Ú†Ù‡ Ø³Ø§Ø²Ù…Ø§Ù†";
     var path = Context.Request.Path.Value ?? "/";
     var authenticated = User.Identity?.IsAuthenticated == true;
 }
@@ -18,78 +18,81 @@
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
 </head>
 <body data-theme="orange">
-<a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
+<a class="skip-to-content" href="#main-content">Ø±ÙØªÙ† Ø¨Ù‡ Ù…Ø­ØªÙˆØ§ÛŒ Ø§ØµÙ„ÛŒ</a>
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
-        <a class="sidebar-brand" href="/" aria-label="صفحه اصلی">
-            <span class="brand-mark">ص</span>
-            <span class="brand-copy"><strong>صبا ظرف آسیا</strong><small>WORKSPACE · PORTAL</small></span>
+        <a class="sidebar-brand" href="/" aria-label="ØµÙØ­Ù‡ Ø§ØµÙ„ÛŒ">
+            <span class="brand-mark">Øµ</span>
+            <span class="brand-copy"><strong>ØµØ¨Ø§ Ø¸Ø±Ù Ø¢Ø³ÛŒØ§</strong><small>WORKSPACE Â· PORTAL</small></span>
         </a>
         <div class="sidebar-company">
-            <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : "ص")</span>
-            <span><small>شرکت فعال</small><strong>@companyName</strong></span>
-            @if (authenticated) { <a href="/Companies/Select" title="تغییر شرکت" aria-label="تغییر شرکت">⌄</a> }
+            <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : "Øµ")</span>
+            <span><small>Ø´Ø±Ú©Øª ÙØ¹Ø§Ù„</small><strong>@companyName</strong></span>
+            @if (authenticated) { <a href="/Companies/Select" title="ØªØºÛŒÛŒØ± Ø´Ø±Ú©Øª" aria-label="ØªØºÛŒÛŒØ± Ø´Ø±Ú©Øª">âŒ„</a> }
         </div>
-        <nav class="sidebar-nav" aria-label="منوی اصلی">
-            <span class="nav-caption">فضای کاری</span>
-            <a class="side-link @(path == "/" ? "active" : "")" href="/"><span class="side-icon">⌂</span><span>داشبورد</span></a>
+        <nav class="sidebar-nav" aria-label="Ù…Ù†ÙˆÛŒ Ø§ØµÙ„ÛŒ">
+            <span class="nav-caption">ÙØ¶Ø§ÛŒ Ú©Ø§Ø±ÛŒ</span>
+            <a class="side-link @(path == "/" ? "active" : "")" href="/"><span class="side-icon">âŒ‚</span><span>Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯</span></a>
             @if (authenticated)
             {
-                <span class="nav-caption">عملیات و پشتیبانی</span>
-                <a class="side-link @(path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Requests"><span class="side-icon">◈</span><span>درخواست‌های IT</span></a>
-                <a class="side-link @(path.StartsWith("/Technician", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Technician"><span class="side-icon">⚙</span><span>میز کارشناسان</span></a>
-                <a class="side-link @(path.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Projects"><span class="side-icon">▦</span><span>پروژه‌ها و وظایف</span></a>
-                <span class="nav-caption">فروش و ارتباط با مشتری</span>
-                <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">♧</span><span>دفتر مشتریان</span></a>
-                <a class="side-link @(path.Contains("Opportunities", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Opportunities"><span class="side-icon">↗</span><span>فرصت‌های فروش</span></a>
-                <a class="side-link @(path.Contains("Campaigns", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Campaigns"><span class="side-icon">✧</span><span>کمپین‌های بازاریابی</span></a>
-                <a class="side-link @(path.Contains("FollowUps", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/FollowUps"><span class="side-icon">◷</span><span>میز پیگیری</span></a>
-                <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">☎</span><span>مرکز تماس</span></a>
-                <span class="nav-caption">ابزارهای شخصی</span>
-                <a class="side-link @(path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notes"><span class="side-icon">▤</span><span>یادداشت و یادآوری</span></a>
-                <a class="side-link @(path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notifications"><span class="side-icon">♢</span><span>اعلان‌ها</span></a>
-                <a class="side-link @(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Messages"><span class="side-icon">✉</span><span>پیام‌رسان داخلی</span></a>
-                <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Activity"><span class="side-icon">⟳</span><span>تاریخچه فعالیت</span></a>
-                <span class="nav-caption">مدیریت سامانه</span>
-                <a class="side-link @(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Overview"><span class="side-icon">▥</span><span>گزارش مدیریتی</span></a>
-                <a class="side-link @(path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>مدیریت کاربران</span></a>
-                <a class="side-link @(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Profile"><span class="side-icon">◉</span><span>پروفایل من</span></a>
-                <a class="side-link @(path.Contains("Roadmap", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>نقشه راه توسعه</span></a>
+                <span class="nav-caption">Ø¹Ù…Ù„ÛŒØ§Øª Ùˆ Ù¾Ø´ØªÛŒØ¨Ø§Ù†ÛŒ</span>
+                <a class="side-link @(path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Requests"><span class="side-icon">â—ˆ</span><span>Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§ÛŒ IT</span></a>
+                <a class="side-link @(path.StartsWith("/Technician", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Technician"><span class="side-icon">âš™</span><span>Ù…ÛŒØ² Ú©Ø§Ø±Ø´Ù†Ø§Ø³Ø§Ù†</span></a>
+                <a class="side-link @(path.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Projects"><span class="side-icon">â–¦</span><span>Ù¾Ø±ÙˆÚ˜Ù‡â€ŒÙ‡Ø§ Ùˆ ÙˆØ¸Ø§ÛŒÙ</span></a>
+                <span class="nav-caption">ÙØ±ÙˆØ´ Ùˆ Ø§Ø±ØªØ¨Ø§Ø· Ø¨Ø§ Ù…Ø´ØªØ±ÛŒ</span>
+                <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">â™§</span><span>Ø¯ÙØªØ± Ù…Ø´ØªØ±ÛŒØ§Ù†</span></a>
+                <a class="side-link @(path.Contains("Opportunities", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Opportunities"><span class="side-icon">â†—</span><span>ÙØ±ØµØªâ€ŒÙ‡Ø§ÛŒ ÙØ±ÙˆØ´</span></a>
+                <a class="side-link @(path.Contains("Campaigns", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Campaigns"><span class="side-icon">âœ§</span><span>Ú©Ù…Ù¾ÛŒÙ†â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ø²Ø§Ø±ÛŒØ§Ø¨ÛŒ</span></a>
+                <a class="side-link @(path.Contains("FollowUps", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/FollowUps"><span class="side-icon">â—·</span><span>Ù…ÛŒØ² Ù¾ÛŒÚ¯ÛŒØ±ÛŒ</span></a>
+                <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">â˜Ž</span><span>Ù…Ø±Ú©Ø² ØªÙ…Ø§Ø³</span></a>
+                <span class="nav-caption">Ø§Ø¨Ø²Ø§Ø±Ù‡Ø§ÛŒ Ø´Ø®ØµÛŒ</span>
+                <span class="nav-caption">دبیرخانه و مکاتبات</span>
+                <a class="side-link @(path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Correspondence"><span class="side-icon">✉</span><span>مکاتبات اداری</span></a>
+                <a class="side-link @(path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notes"><span class="side-icon">â–¤</span><span>ÛŒØ§Ø¯Ø¯Ø§Ø´Øª Ùˆ ÛŒØ§Ø¯Ø¢ÙˆØ±ÛŒ</span></a>
+                <a class="side-link @(path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notifications"><span class="side-icon">â™¢</span><span>Ø§Ø¹Ù„Ø§Ù†â€ŒÙ‡Ø§</span></a>
+                <a class="side-link @(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Messages"><span class="side-icon">âœ‰</span><span>Ù¾ÛŒØ§Ù…â€ŒØ±Ø³Ø§Ù† Ø¯Ø§Ø®Ù„ÛŒ</span></a>
+                <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Activity"><span class="side-icon">âŸ³</span><span>ØªØ§Ø±ÛŒØ®Ú†Ù‡ ÙØ¹Ø§Ù„ÛŒØª</span></a>
+                <span class="nav-caption">Ù…Ø¯ÛŒØ±ÛŒØª Ø³Ø§Ù…Ø§Ù†Ù‡</span>
+                <a class="side-link @(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Overview"><span class="side-icon">â–¥</span><span>Ú¯Ø²Ø§Ø±Ø´ Ù…Ø¯ÛŒØ±ÛŒØªÛŒ</span></a>
+                <a class="side-link @(path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">â™™</span><span>Ù…Ø¯ÛŒØ±ÛŒØª Ú©Ø§Ø±Ø¨Ø±Ø§Ù†</span></a>
+                <a class="side-link @(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Profile"><span class="side-icon">â—‰</span><span>Ù¾Ø±ÙˆÙØ§ÛŒÙ„ Ù…Ù†</span></a>
+                <a class="side-link @(path.Contains("Roadmap", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">âŒ</span><span>Ù†Ù‚Ø´Ù‡ Ø±Ø§Ù‡ ØªÙˆØ³Ø¹Ù‡</span></a>
             }
         </nav>
         <div class="sidebar-footer">
-            <span class="sidebar-footer-mark">✦</span>
-            <span><strong>صبا ورک‌پورتال</strong><small>توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا</small></span>
+            <span class="sidebar-footer-mark">âœ¦</span>
+            <span><strong>ØµØ¨Ø§ ÙˆØ±Ú©â€ŒÙ¾ÙˆØ±ØªØ§Ù„</strong><small>ØªÙˆØ³Ø¹Ù‡ Ùˆ Ø·Ø±Ø§Ø­ÛŒ Ø³Ø§Ù…Ø§Ù†Ù‡ Ù…Ø¯ÛŒØ±ÛŒØª ÙÙ†Ø§ÙˆØ±ÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª ØµØ¨Ø§ Ø¸Ø±Ù Ø¢Ø³ÛŒØ§</small></span>
         </div>
     </aside>
 
     <div class="app-main">
         <header class="app-topbar">
             <div class="topbar-leading">
-                <button class="mobile-menu-button" type="button" data-sidebar-toggle aria-controls="portal-sidebar" aria-expanded="false" aria-label="باز و بسته کردن منو">☰</button>
-                <div><span class="topbar-kicker">فضای کاری سازمان</span><strong>@portalDisplayName</strong></div>
+                <button class="mobile-menu-button" type="button" data-sidebar-toggle aria-controls="portal-sidebar" aria-expanded="false" aria-label="Ø¨Ø§Ø² Ùˆ Ø¨Ø³ØªÙ‡ Ú©Ø±Ø¯Ù† Ù…Ù†Ùˆ">â˜°</button>
+                <div><span class="topbar-kicker">ÙØ¶Ø§ÛŒ Ú©Ø§Ø±ÛŒ Ø³Ø§Ø²Ù…Ø§Ù†</span><strong>@portalDisplayName</strong></div>
             </div>
             <div class="topbar-tools">
                 <div class="live-clock"><span class="clock-dot"></span><time data-live-clock>--:--</time></div>
-                <div class="theme-picker" role="group" aria-label="انتخاب پوسته">
-                    <button type="button" data-theme-choice="orange" class="theme-swatch theme-orange" aria-label="تم سفید و نارنجی" aria-pressed="true"></button>
-                    <button type="button" data-theme-choice="blue" class="theme-swatch theme-blue" aria-label="تم آبی" aria-pressed="false"></button>
-                    <button type="button" data-theme-choice="green" class="theme-swatch theme-green" aria-label="تم سبز" aria-pressed="false"></button>
+                <div class="theme-picker" role="group" aria-label="Ø§Ù†ØªØ®Ø§Ø¨ Ù¾ÙˆØ³ØªÙ‡">
+                    <button type="button" data-theme-choice="orange" class="theme-swatch theme-orange" aria-label="ØªÙ… Ø³ÙÛŒØ¯ Ùˆ Ù†Ø§Ø±Ù†Ø¬ÛŒ" aria-pressed="true"></button>
+                    <button type="button" data-theme-choice="blue" class="theme-swatch theme-blue" aria-label="ØªÙ… Ø¢Ø¨ÛŒ" aria-pressed="false"></button>
+                    <button type="button" data-theme-choice="green" class="theme-swatch theme-green" aria-label="ØªÙ… Ø³Ø¨Ø²" aria-pressed="false"></button>
                 </div>
                 @if (authenticated)
                 {
-                    <a class="topbar-profile" href="/Profile"><span class="profile-avatar">@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[..1].ToUpperInvariant() : "ک")</span><span><small>حساب کاربری</small><strong>@(User.Identity?.Name ?? "کاربر")</strong></span></a>
+                    <a class="topbar-profile" href="/Profile"><span class="profile-avatar">@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[..1].ToUpperInvariant() : "Ú©")</span><span><small>Ø­Ø³Ø§Ø¨ Ú©Ø§Ø±Ø¨Ø±ÛŒ</small><strong>@(User.Identity?.Name ?? "Ú©Ø§Ø±Ø¨Ø±")</strong></span></a>
                 }
                 else
                 {
-                    <a class="btn primary topbar-login" href="/Account/Login">ورود کاربران</a>
+                    <a class="btn primary topbar-login" href="/Account/Login">ÙˆØ±ÙˆØ¯ Ú©Ø§Ø±Ø¨Ø±Ø§Ù†</a>
                 }
             </div>
         </header>
         <main class="app-content" id="main-content" tabindex="-1">@RenderBody()</main>
-        <footer class="app-footer"><span>© صبا ظرف آسیا</span><span>توسعه و طراحی سامانه مدیریت فناوری اطلاعات · <a href="https://www.vip-chef.com" target="_blank" rel="noopener">www.vip-chef.com</a></span></footer>
+        <footer class="app-footer"><span>Â© ØµØ¨Ø§ Ø¸Ø±Ù Ø¢Ø³ÛŒØ§</span><span>ØªÙˆØ³Ø¹Ù‡ Ùˆ Ø·Ø±Ø§Ø­ÛŒ Ø³Ø§Ù…Ø§Ù†Ù‡ Ù…Ø¯ÛŒØ±ÛŒØª ÙÙ†Ø§ÙˆØ±ÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª Â· <a href="https://www.vip-chef.com" target="_blank" rel="noopener">www.vip-chef.com</a></span></footer>
     </div>
 </div>
 <div class="sidebar-scrim" data-sidebar-toggle></div>
 </body>
 </html>
+
