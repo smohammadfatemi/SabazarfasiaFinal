@@ -270,3 +270,20 @@ public class AdministrativeCorrespondence
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public class AdministrativeCorrespondenceEvent
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int CorrespondenceId { get; set; }
+    public string ActorUserId { get; set; } = "";
+    public string EventType { get; set; } = "";
+    public string Description { get; set; } = "";
+    public CorrespondenceStatus? PreviousStatus { get; set; }
+    public CorrespondenceStatus? NewStatus { get; set; }
+    public string? AssignedToUserId { get; set; }
+    public string? Department { get; set; }
+    public DateTime OccurredAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
