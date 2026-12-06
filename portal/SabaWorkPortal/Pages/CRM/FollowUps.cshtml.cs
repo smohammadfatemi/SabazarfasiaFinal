@@ -9,7 +9,7 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Pages.CRM;
 
 [Authorize]
-public sealed class FollowUpsModel(PortalDbContext db) : PageModel
+public sealed partial class FollowUpsModel(PortalDbContext db) : PageModel
 {
     public sealed record FollowUpRow(int CustomerId, string CustomerName, string Organization, string Phone,
         string OwnerId, string OwnerName, CrmCustomerStatus Status, DateTime? DueAtUtc,
