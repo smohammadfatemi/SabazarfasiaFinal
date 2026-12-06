@@ -103,4 +103,40 @@ public sealed class AdministrativeCorrespondenceTenantTests
         noTenant.AdministrativeCorrespondences.Add(NewLetter("نامه بدون شرکت"));
         await Assert.ThrowsAsync<InvalidOperationException>(() => noTenant.SaveChangesAsync());
     }
+    [Fact]
+    public async Task CorrespondenceEvents_AreStampedToTheActiveCompany()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), 909);
+        var item = new AdministrativeCorrespondenceEvent
+        {
+            CompanyId = 1,
+            CorrespondenceId = 55,
+            ActorUserId = "test-user",
+            EventType = "StatusChanged",
+            Description = "تغییر وضعیت آزمایشی"
+        };
+        db.AdministrativeCorrespondenceEvents.Add(item);
+        await db.SaveChangesAsync();
+        Assert.Equal(909, item.CompanyId);
+    }
+
+    [Fact]
+    public void CrossCompanyCorrespondenceEventUpdate_IsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 1001);
+        var foreign = new AdministrativeCorrespondenceEvent
+        {
+            CompanyId = 2002,
+            Id = 17,
+            CorrespondenceId = 33,
+            ActorUserId = "foreign-user",
+            EventType = "StatusChanged",
+            Description = "رویداد متعلق به شرکت دیگر"
+        };
+        db.Attach(foreign);
+        db.Entry(foreign).Property(x => x.Description).CurrentValue = "تغییر غیرمجاز";
+        db.Entry(foreign).Property(x => x.Description).IsModified = true;
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
 }
