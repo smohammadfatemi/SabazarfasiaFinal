@@ -499,13 +499,6 @@ public sealed class MembershipsModel(
             var occupiedExtensions = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
                 .Where(x => x.CompanyId == companyId && x.VoipExtension != null)
                 .Select(x => new { x.UserId, x.VoipExtension }).ToListAsync(cancellationToken);
-            var extensionOwners = occupiedExtensions
-                .Where(x => !string.IsNullOrWhiteSpace(x.VoipExtension))
-                .GroupBy(x => x.VoipExtension!, StringComparer.Ordinal)
-                .ToDictionary(g => g.Key, g => g.Select(x => x.UserId).Distinct().ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
-
-            // Build the final extension ownership map before mutating memberships.
-            // Only accepted rows release their previous mapping; rejected rows keep it reserved.
             var eligibleRows = new List<(string Email, string Role, string Extension, PortalUser User, UserCompanyMembership? Existing)>();
             foreach (var row in parsed)
             {
@@ -526,45 +519,32 @@ public sealed class MembershipsModel(
                 eligibleRows.Add((row.Email, row.Role, row.Extension, user, existing));
             }
 
-            // Temporarily release mappings only for rows eligible to be changed. If a
-            // requested extension is still occupied, reject that row and restore its
-            // previous extension immediately so later rows cannot claim it.
-            foreach (var row in eligibleRows)
+            // Resolve all requested mappings as a final-state plan. If one row is
+            // rejected because its target extension is held by a non-imported member,
+            // its old extension becomes reserved again and may invalidate another row.
+            // Iterate until no further row must be rejected; this avoids row-order bugs.
+            var acceptedRows = eligibleRows.ToList();
+            while (true)
             {
-                var previousExtension = row.Existing?.VoipExtension;
-                if (!string.IsNullOrEmpty(previousExtension)
-                    && extensionOwners.TryGetValue(previousExtension, out var owners))
-                {
-                    owners.Remove(row.User.Id);
-                    if (owners.Count == 0)
-                        extensionOwners.Remove(previousExtension);
-                }
-            }
+                var candidateUserIds = acceptedRows.Select(x => x.User.Id).ToHashSet(StringComparer.Ordinal);
+                var fixedExtensionOwners = occupiedExtensions
+                    .Where(x => !candidateUserIds.Contains(x.UserId) && !string.IsNullOrWhiteSpace(x.VoipExtension))
+                    .GroupBy(x => x.VoipExtension!, StringComparer.Ordinal)
+                    .ToDictionary(g => g.Key, g => g.Select(x => x.UserId).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
 
-            var acceptedRows = new List<(string Role, string Extension, PortalUser User, UserCompanyMembership? Existing)>();
-            foreach (var row in eligibleRows)
-            {
-                if (row.Extension.Length > 0
-                    && extensionOwners.TryGetValue(row.Extension, out var owners)
-                    && owners.Any(owner => owner != row.User.Id))
+                var rejected = acceptedRows
+                    .Where(row => row.Extension.Length > 0
+                        && fixedExtensionOwners.TryGetValue(row.Extension, out var owners)
+                        && owners.Any(owner => owner != row.User.Id))
+                    .ToList();
+
+                if (rejected.Count == 0)
+                    break;
+
+                foreach (var row in rejected)
                 {
+                    acceptedRows.Remove(row);
                     duplicates++;
-                    var previousExtension = row.Existing?.VoipExtension;
-                    if (!string.IsNullOrEmpty(previousExtension))
-                    {
-                        if (!extensionOwners.TryGetValue(previousExtension, out var previousOwners))
-                            extensionOwners[previousExtension] = previousOwners = new HashSet<string>(StringComparer.Ordinal);
-                        previousOwners.Add(row.User.Id);
-                    }
-                    continue;
-                }
-
-                acceptedRows.Add((row.Role, row.Extension, row.User, row.Existing));
-                if (row.Extension.Length > 0)
-                {
-                    if (!extensionOwners.TryGetValue(row.Extension, out var currentOwners))
-                        extensionOwners[row.Extension] = currentOwners = new HashSet<string>(StringComparer.Ordinal);
-                    currentOwners.Add(row.User.Id);
                 }
             }
 
