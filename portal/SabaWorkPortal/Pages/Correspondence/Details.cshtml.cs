@@ -26,6 +26,8 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
 
     private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
     private bool IsAdministrator => User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
+    private bool CanManage(AdministrativeCorrespondence letter) => IsAdministrator
+        || letter.CreatedByUserId == CurrentUserId || letter.AssignedToUserId == CurrentUserId;
 
     public sealed record UserOption(string Id, string Name);
 
@@ -39,6 +41,7 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
     {
         var letter = await FindAccessibleAsync(cancellationToken);
         if (letter is null) return NotFound();
+        if (!CanManage(letter)) return Forbid();
         if (string.IsNullOrWhiteSpace(AssigneeUserId))
             ModelState.AddModelError(nameof(AssigneeUserId), "انتخاب مسئول ارجاع الزامی است.");
         else if (!await db.CompanyMemberships.AnyAsync(x =>
@@ -77,6 +80,7 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
     {
         var letter = await FindAccessibleAsync(cancellationToken);
         if (letter is null) return NotFound();
+        if (!CanManage(letter)) return Forbid();
         if (!Enum.IsDefined(NextStatus) || !CanTransition(letter.Status, NextStatus))
         {
             ModelState.AddModelError(string.Empty, "تغییر وضعیت انتخاب‌شده مجاز نیست.");
@@ -100,6 +104,7 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
     {
         var parent = await FindAccessibleAsync(cancellationToken);
         if (parent is null) return NotFound();
+        if (!CanManage(parent)) return Forbid();
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(ReplyBody))
         {
             ModelState.AddModelError(nameof(ReplyBody), "متن پاسخ الزامی است.");
