@@ -504,6 +504,27 @@ public sealed class MembershipsModel(
                 .GroupBy(x => x.VoipExtension!, StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.Select(x => x.UserId).Distinct().ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
 
+            // Release current mappings for all authorized members in this import before
+            // validating new assignments. This makes extension transfers independent of
+            // Excel row order while keeping mappings owned by other members reserved.
+            foreach (var row in parsed)
+            {
+                var normalized = userManager.NormalizeEmail(row.Email) ?? row.Email.ToUpperInvariant();
+                if (!users.TryGetValue(normalized, out var user)
+                    || !memberships.TryGetValue(user.Id, out var membership))
+                    continue;
+                if (membership.Role == "SuperAdmin" || (!CanAssignCompanyAdmin && membership.Role == "CompanyAdmin"))
+                    continue;
+                var previousExtension = membership.VoipExtension;
+                if (!string.IsNullOrEmpty(previousExtension)
+                    && extensionOwners.TryGetValue(previousExtension, out var owners))
+                {
+                    owners.Remove(user.Id);
+                    if (owners.Count == 0)
+                        extensionOwners.Remove(previousExtension);
+                }
+            }
+
             var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
             foreach (var row in parsed)
