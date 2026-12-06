@@ -1,58 +1,59 @@
-@page
+﻿@page
 @model SabaWorkPortal.Pages.Correspondence.IndexModel
 <section class="page-head">
-    <p class="eyebrow">دبیرخانه و گردش مکاتبات</p>
-    <h1>مکاتبات اداری</h1>
-    <p>ثبت و پیگیری نامه‌های وارده، صادره و داخلی در محدوده امن شرکت فعال.</p>
+    <p class="eyebrow">Ø¯Ø¨ÛŒØ±Ø®Ø§Ù†Ù‡ Ùˆ Ú¯Ø±Ø¯Ø´ Ù…Ú©Ø§ØªØ¨Ø§Øª</p>
+    <h1>Ù…Ú©Ø§ØªØ¨Ø§Øª Ø§Ø¯Ø§Ø±ÛŒ</h1>
+    <p>Ø«Ø¨Øª Ùˆ Ù¾ÛŒÚ¯ÛŒØ±ÛŒ Ù†Ø§Ù…Ù‡â€ŒÙ‡Ø§ÛŒ ÙˆØ§Ø±Ø¯Ù‡ØŒ ØµØ§Ø¯Ø±Ù‡ Ùˆ Ø¯Ø§Ø®Ù„ÛŒ Ø¯Ø± Ù…Ø­Ø¯ÙˆØ¯Ù‡ Ø§Ù…Ù† Ø´Ø±Ú©Øª ÙØ¹Ø§Ù„.</p>
 </section>
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success">@Model.Notice</div> }
 <div class="crm-metrics">
-    <article><span>نامه‌های وارده</span><strong>@Model.IncomingCount</strong><small>ثبت‌شده در دبیرخانه</small></article>
-    <article><span>نامه‌های صادره</span><strong>@Model.OutgoingCount</strong><small>مکاتبات خروجی</small></article>
-    <article><span>در جریان اقدام</span><strong>@Model.PendingCount</strong><small>نیازمند پیگیری یا پاسخ</small></article>
+    <article><span>Ù†Ø§Ù…Ù‡â€ŒÙ‡Ø§ÛŒ ÙˆØ§Ø±Ø¯Ù‡</span><strong>@Model.IncomingCount</strong><small>Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡ Ø¯Ø± Ø¯Ø¨ÛŒØ±Ø®Ø§Ù†Ù‡</small></article>
+    <article><span>Ù†Ø§Ù…Ù‡â€ŒÙ‡Ø§ÛŒ ØµØ§Ø¯Ø±Ù‡</span><strong>@Model.OutgoingCount</strong><small>Ù…Ú©Ø§ØªØ¨Ø§Øª Ø®Ø±ÙˆØ¬ÛŒ</small></article>
+    <article><span>Ø¯Ø± Ø¬Ø±ÛŒØ§Ù† Ø§Ù‚Ø¯Ø§Ù…</span><strong>@Model.PendingCount</strong><small>Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ Ù¾ÛŒÚ¯ÛŒØ±ÛŒ ÛŒØ§ Ù¾Ø§Ø³Ø®</small></article>
 </div>
 <section class="form-panel">
-    <div class="section-heading"><div><span class="crm-step">ثبت دبیرخانه</span><h2>ثبت نامه جدید</h2></div><p>شماره ثبت یکتا به‌صورت خودکار تولید می‌شود.</p></div>
+    <div class="section-heading"><div><span class="crm-step">Ø«Ø¨Øª Ø¯Ø¨ÛŒØ±Ø®Ø§Ù†Ù‡</span><h2>Ø«Ø¨Øª Ù†Ø§Ù…Ù‡ Ø¬Ø¯ÛŒØ¯</h2></div><p>Ø´Ù…Ø§Ø±Ù‡ Ø«Ø¨Øª ÛŒÚ©ØªØ§ Ø¨Ù‡â€ŒØµÙˆØ±Øª Ø®ÙˆØ¯Ú©Ø§Ø± ØªÙˆÙ„ÛŒØ¯ Ù…ÛŒâ€ŒØ´ÙˆØ¯.</p></div>
     <form method="post" asp-page-handler="Register" class="crm-register-grid">
-        <label>نوع مکاتبه<select asp-for="Direction"><option value="Incoming">وارده</option><option value="Outgoing">صادره</option><option value="Internal">داخلی</option></select></label>
-        <label>اولویت<select asp-for="Priority"><option value="Normal">عادی</option><option value="Important">مهم</option><option value="Urgent">فوری</option><option value="Immediate">آنی</option></select></label>
-        <label>موضوع نامه<input asp-for="Subject" maxlength="300" required /></label>
-        <label>نام فرستنده<input asp-for="SenderName" maxlength="200" required /></label>
-        <label>نام گیرنده<input asp-for="RecipientName" maxlength="200" required /></label>
-        <label>سازمان فرستنده<input asp-for="SenderOrganization" maxlength="200" /></label>
-        <label>سازمان گیرنده<input asp-for="RecipientOrganization" maxlength="200" /></label>
-        <label>واحد مقصد<input asp-for="DestinationDepartment" maxlength="120" /></label>
-        <label>موعد اقدام<input asp-for="DueAt" type="datetime-local" /></label>
-        <label class="crm-notes">متن / خلاصه نامه<textarea asp-for="Body" rows="4" maxlength="12000" required></textarea></label>
-        <label class="crm-due-filter"><input asp-for="IsConfidential" type="checkbox" /> محرمانه</label>
-        <button class="btn primary" type="submit">ثبت و دریافت شماره دبیرخانه</button>
+        <label>Ù†ÙˆØ¹ Ù…Ú©Ø§ØªØ¨Ù‡<select asp-for="Direction"><option value="Incoming">ÙˆØ§Ø±Ø¯Ù‡</option><option value="Outgoing">ØµØ§Ø¯Ø±Ù‡</option><option value="Internal">Ø¯Ø§Ø®Ù„ÛŒ</option></select></label>
+        <label>Ø§ÙˆÙ„ÙˆÛŒØª<select asp-for="Priority"><option value="Normal">Ø¹Ø§Ø¯ÛŒ</option><option value="Important">Ù…Ù‡Ù…</option><option value="Urgent">ÙÙˆØ±ÛŒ</option><option value="Immediate">Ø¢Ù†ÛŒ</option></select></label>
+        <label>Ù…ÙˆØ¶ÙˆØ¹ Ù†Ø§Ù…Ù‡<input asp-for="Subject" maxlength="300" required /></label>
+        <label>Ù†Ø§Ù… ÙØ±Ø³ØªÙ†Ø¯Ù‡<input asp-for="SenderName" maxlength="200" required /></label>
+        <label>Ù†Ø§Ù… Ú¯ÛŒØ±Ù†Ø¯Ù‡<input asp-for="RecipientName" maxlength="200" required /></label>
+        <label>Ø³Ø§Ø²Ù…Ø§Ù† ÙØ±Ø³ØªÙ†Ø¯Ù‡<input asp-for="SenderOrganization" maxlength="200" /></label>
+        <label>Ø³Ø§Ø²Ù…Ø§Ù† Ú¯ÛŒØ±Ù†Ø¯Ù‡<input asp-for="RecipientOrganization" maxlength="200" /></label>
+        <label>ÙˆØ§Ø­Ø¯ Ù…Ù‚ØµØ¯<input asp-for="DestinationDepartment" maxlength="120" /></label>
+        <label>Ù…ÙˆØ¹Ø¯ Ø§Ù‚Ø¯Ø§Ù…<input asp-for="DueAt" type="datetime-local" /></label>
+        <label class="crm-notes">Ù…ØªÙ† / Ø®Ù„Ø§ØµÙ‡ Ù†Ø§Ù…Ù‡<textarea asp-for="Body" rows="4" maxlength="12000" required></textarea></label>
+        <label class="crm-due-filter"><input asp-for="IsConfidential" type="checkbox" /> Ù…Ø­Ø±Ù…Ø§Ù†Ù‡</label>
+        <button class="btn primary" type="submit">Ø«Ø¨Øª Ùˆ Ø¯Ø±ÛŒØ§ÙØª Ø´Ù…Ø§Ø±Ù‡ Ø¯Ø¨ÛŒØ±Ø®Ø§Ù†Ù‡</button>
     </form>
     <div asp-validation-summary="All" class="form-message error"></div>
 </section>
 <section class="form-panel crm-list">
-    <div class="section-heading"><div><span class="crm-step">دفتر اندیکاتور</span><h2>فهرست مکاتبات</h2></div><span class="ticket-status">@Model.TotalCount نامه</span></div>
+    <div class="section-heading"><div><span class="crm-step">Ø¯ÙØªØ± Ø§Ù†Ø¯ÛŒÚ©Ø§ØªÙˆØ±</span><h2>ÙÙ‡Ø±Ø³Øª Ù…Ú©Ø§ØªØ¨Ø§Øª</h2></div><span class="ticket-status">@Model.TotalCount Ù†Ø§Ù…Ù‡</span></div>
     <form method="get" class="crm-search crm-filter-form">
-        <input type="search" name="search" value="@Model.Search" maxlength="100" placeholder="شماره ثبت، موضوع، فرستنده یا گیرنده" />
-        <select name="directionFilter"><option value="">همه انواع</option><option value="Incoming" selected="@(Model.DirectionFilter == CorrespondenceDirection.Incoming)">وارده</option><option value="Outgoing" selected="@(Model.DirectionFilter == CorrespondenceDirection.Outgoing)">صادره</option><option value="Internal" selected="@(Model.DirectionFilter == CorrespondenceDirection.Internal)">داخلی</option></select>
-        <select name="statusFilter"><option value="">همه وضعیت‌ها</option>@foreach (var s in Enum.GetValues<CorrespondenceStatus>()) { <option value="@s" selected="@(Model.StatusFilter == s)">@s</option> }</select>
-        <button class="btn secondary" type="submit">جستجو و فیلتر</button>
+        <input type="search" name="search" value="@Model.Search" maxlength="100" placeholder="Ø´Ù…Ø§Ø±Ù‡ Ø«Ø¨ØªØŒ Ù…ÙˆØ¶ÙˆØ¹ØŒ ÙØ±Ø³ØªÙ†Ø¯Ù‡ ÛŒØ§ Ú¯ÛŒØ±Ù†Ø¯Ù‡" />
+        <select name="directionFilter"><option value="">Ù‡Ù…Ù‡ Ø§Ù†ÙˆØ§Ø¹</option><option value="Incoming" selected="@(Model.DirectionFilter == CorrespondenceDirection.Incoming)">ÙˆØ§Ø±Ø¯Ù‡</option><option value="Outgoing" selected="@(Model.DirectionFilter == CorrespondenceDirection.Outgoing)">ØµØ§Ø¯Ø±Ù‡</option><option value="Internal" selected="@(Model.DirectionFilter == CorrespondenceDirection.Internal)">Ø¯Ø§Ø®Ù„ÛŒ</option></select>
+        <select name="statusFilter"><option value="">Ù‡Ù…Ù‡ ÙˆØ¶Ø¹ÛŒØªâ€ŒÙ‡Ø§</option>@foreach (var s in Enum.GetValues<CorrespondenceStatus>()) { <option value="@s" selected="@(Model.StatusFilter == s)">@s</option> }</select>
+        <button class="btn secondary" type="submit">Ø¬Ø³ØªØ¬Ùˆ Ùˆ ÙÛŒÙ„ØªØ±</button>
     </form>
-    @if (Model.Letters.Count == 0) { <div class="empty-state"><strong>مکاتبه‌ای با این شرایط پیدا نشد</strong><p>برای شروع، نامه جدید را از فرم بالا ثبت کنید.</p></div> }
+    @if (Model.Letters.Count == 0) { <div class="empty-state"><strong>Ù…Ú©Ø§ØªØ¨Ù‡â€ŒØ§ÛŒ Ø¨Ø§ Ø§ÛŒÙ† Ø´Ø±Ø§ÛŒØ· Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯</strong><p>Ø¨Ø±Ø§ÛŒ Ø´Ø±ÙˆØ¹ØŒ Ù†Ø§Ù…Ù‡ Ø¬Ø¯ÛŒØ¯ Ø±Ø§ Ø§Ø² ÙØ±Ù… Ø¨Ø§Ù„Ø§ Ø«Ø¨Øª Ú©Ù†ÛŒØ¯.</p></div> }
     else
     {
-        <div class="crm-customer-table-wrap"><table class="crm-customer-table"><thead><tr><th>شماره ثبت</th><th>نوع</th><th>موضوع و فرستنده</th><th>گیرنده</th><th>وضعیت</th><th>اولویت / موعد</th></tr></thead><tbody>
+        <div class="crm-customer-table-wrap"><table class="crm-customer-table"><thead><tr><th>Ø´Ù…Ø§Ø±Ù‡ Ø«Ø¨Øª</th><th>Ù†ÙˆØ¹</th><th>Ù…ÙˆØ¶ÙˆØ¹ Ùˆ ÙØ±Ø³ØªÙ†Ø¯Ù‡</th><th>Ú¯ÛŒØ±Ù†Ø¯Ù‡</th><th>ÙˆØ¶Ø¹ÛŒØª</th><th>Ø§ÙˆÙ„ÙˆÛŒØª / Ù…ÙˆØ¹Ø¯</th></tr></thead><tbody>
         @foreach (var x in Model.Letters)
         {
             <tr><td><strong>@x.RegistryNumber</strong><small>@x.RegisteredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small></td>
-            <td>@(x.Direction switch { CorrespondenceDirection.Incoming => "وارده", CorrespondenceDirection.Outgoing => "صادره", _ => "داخلی" })</td>
-            <td><strong>@x.Subject</strong><small>@x.SenderName @if(x.IsConfidential){<span> · محرمانه</span>}</small></td>
-            <td>@x.RecipientName<small>@x.DestinationDepartment</small></td><td>@x.Status</td>
-            <td>@x.Priority<small>@(x.DueAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "بدون موعد")</small></td></tr>
+            <td>@(x.Direction switch { CorrespondenceDirection.Incoming => "ÙˆØ§Ø±Ø¯Ù‡", CorrespondenceDirection.Outgoing => "ØµØ§Ø¯Ø±Ù‡", _ => "Ø¯Ø§Ø®Ù„ÛŒ" })</td>
+            <td><strong>@x.Subject</strong><small>@x.SenderName @if(x.IsConfidential){<span> Â· Ù…Ø­Ø±Ù…Ø§Ù†Ù‡</span>}</small></td>
+            <td>@x.RecipientName<small>@x.DestinationDepartment</small></td><td>@IndexModel.StatusLabel(x.Status)</td>
+            <td>@IndexModel.PriorityLabel(x.Priority)<small>@(x.DueAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "Ø¨Ø¯ÙˆÙ† Ù…ÙˆØ¹Ø¯")</small></td></tr>
         }
         </tbody></table></div>
-        <div class="crm-pagination"><span>صفحه @Model.PageNumber از @Math.Max(1, Model.TotalPages)</span><nav class="crm-pagination-links">
-            @if(Model.PageNumber>1){<a class="btn secondary" asp-route-pageNumber="@(Model.PageNumber-1)" asp-route-search="@Model.Search" asp-route-directionFilter="@Model.DirectionFilter" asp-route-statusFilter="@Model.StatusFilter">قبلی</a>}
-            @if(Model.PageNumber<Model.TotalPages){<a class="btn secondary" asp-route-pageNumber="@(Model.PageNumber+1)" asp-route-search="@Model.Search" asp-route-directionFilter="@Model.DirectionFilter" asp-route-statusFilter="@Model.StatusFilter">بعدی</a>}
+        <div class="crm-pagination"><span>ØµÙØ­Ù‡ @Model.PageNumber Ø§Ø² @Math.Max(1, Model.TotalPages)</span><nav class="crm-pagination-links">
+            @if(Model.PageNumber>1){<a class="btn secondary" asp-route-pageNumber="@(Model.PageNumber-1)" asp-route-search="@Model.Search" asp-route-directionFilter="@Model.DirectionFilter" asp-route-statusFilter="@Model.StatusFilter">Ù‚Ø¨Ù„ÛŒ</a>}
+            @if(Model.PageNumber<Model.TotalPages){<a class="btn secondary" asp-route-pageNumber="@(Model.PageNumber+1)" asp-route-search="@Model.Search" asp-route-directionFilter="@Model.DirectionFilter" asp-route-statusFilter="@Model.StatusFilter">Ø¨Ø¹Ø¯ÛŒ</a>}
         </nav></div>
     }
 </section>
+
