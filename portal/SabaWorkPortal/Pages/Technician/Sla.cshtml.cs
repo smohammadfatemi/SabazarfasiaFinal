@@ -67,6 +67,10 @@ public sealed class SlaModel(PortalDbContext db) : PageModel
         var selectedPriority = (TicketPriority)priority;
         var policy = await db.ServiceRequestSlaPolicies
             .FirstOrDefaultAsync(x => x.Priority == selectedPriority);
+        var wasConfigured = policy is not null;
+        var previousFirstResponse = policy?.FirstResponseTargetMinutes ?? 0;
+        var previousResolution = policy?.ResolutionTargetMinutes ?? 0;
+        var previousEnabled = policy?.IsEnabled ?? false;
 
         if (policy is null)
         {
@@ -86,7 +90,9 @@ public sealed class SlaModel(PortalDbContext db) : PageModel
             ActionKey = "ticket.sla-policy.updated",
             EntityType = "ServiceRequestSlaPolicy",
             EntityId = selectedPriority.ToString(),
-            Description = $"سیاست SLA اولویت «{selectedPriority}» به‌روزرسانی شد.",
+            Description = wasConfigured
+                ? $"سیاست SLA اولویت «{selectedPriority}» از پاسخ {previousFirstResponse} و حل {previousResolution} دقیقه ({(previousEnabled ? "فعال" : "غیرفعال")}) به پاسخ {firstResponseTargetMinutes} و حل {resolutionTargetMinutes} دقیقه ({(isEnabled ? "فعال" : "غیرفعال")}) تغییر یافت."
+                : $"سیاست SLA اولویت «{selectedPriority}» با مهلت پاسخ {firstResponseTargetMinutes} و حل {resolutionTargetMinutes} دقیقه ایجاد شد؛ وضعیت: {(isEnabled ? "فعال" : "غیرفعال")}.",
             OccurredAt = DateTime.UtcNow
         });
 
