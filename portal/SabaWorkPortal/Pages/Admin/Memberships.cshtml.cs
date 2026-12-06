@@ -527,6 +527,19 @@ public sealed class MembershipsModel(
                 }
                 else updated++;
 
+                // Release the member's previous extension in the in-memory ownership map
+                // before reserving the new one. Otherwise an extension cleared or changed
+                // earlier in this same import remains falsely marked as occupied.
+                var previousExtension = existing.VoipExtension;
+                if (!string.IsNullOrEmpty(previousExtension)
+                    && !string.Equals(previousExtension, row.Extension, StringComparison.Ordinal)
+                    && extensionOwners.TryGetValue(previousExtension, out var previousOwners))
+                {
+                    previousOwners.Remove(user.Id);
+                    if (previousOwners.Count == 0)
+                        extensionOwners.Remove(previousExtension);
+                }
+
                 existing.Role = row.Role;
                 existing.IsActive = true;
                 existing.VoipExtension = row.Extension.Length == 0 ? null : row.Extension;
