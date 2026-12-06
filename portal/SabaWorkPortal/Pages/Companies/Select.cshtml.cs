@@ -24,12 +24,15 @@ public class SelectModel(PortalDbContext db) : PageModel
         if (string.IsNullOrWhiteSpace(userId) || companyId <= 0)
             return Forbid();
 
-        var allowed = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
-            .AnyAsync(m => m.UserId == userId
-                && m.CompanyId == companyId
-                && m.IsActive
-                && m.Company != null
-                && m.Company.IsActive);
+        var allowed = User.IsInRole("SuperAdmin")
+            ? await db.Companies.IgnoreQueryFilters().AsNoTracking()
+                .AnyAsync(c => c.Id == companyId && c.IsActive)
+            : await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                .AnyAsync(m => m.UserId == userId
+                    && m.CompanyId == companyId
+                    && m.IsActive
+                    && m.Company != null
+                    && m.Company.IsActive);
 
         if (!allowed)
         {
@@ -57,6 +60,16 @@ public class SelectModel(PortalDbContext db) : PageModel
         if (string.IsNullOrWhiteSpace(userId))
         {
             Companies = [];
+            return;
+        }
+
+        if (User.IsInRole("SuperAdmin"))
+        {
+            Companies = await db.Companies.IgnoreQueryFilters().AsNoTracking()
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.Name)
+                .Select(c => new CompanyOption(c.Id, c.Name, c.Code))
+                .ToListAsync();
             return;
         }
 
