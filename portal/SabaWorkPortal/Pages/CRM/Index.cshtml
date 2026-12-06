@@ -4,14 +4,14 @@
     <p class="eyebrow">CRM سبک · ارتباط و فروش</p>
     <h1>مشتریان و پیگیری فروش</h1>
     <p>دید یکپارچه به مخاطبان، وضعیت ارتباط و اقدام بعدی تیم فروش.</p>
-    <div class="crm-dashboard-actions"><a class="btn secondary" href="/CRM/Calls">داشبورد تحلیل تماس‌ها</a><a class="btn secondary" href="/CRM/SalesReport">گزارش عملکرد فروش</a><a class="btn secondary" href="/CRM/Calls">ثبت دستی و گزارش تماس‌ها</a><a class="btn secondary" href="/CRM/PriceRequests">درخواست قیمت و پیش‌فاکتور</a><a class="btn secondary" href="/CRM/TargetGroups">گروه‌های هدف</a></div>
+    <div class="crm-dashboard-actions"><a class="btn secondary" href="/CRM/Opportunities">قیف فرصت‌های فروش</a><a class="btn secondary" href="/CRM/Campaigns">کمپین‌های بازاریابی</a><a class="btn secondary" href="/CRM/FollowUps">میز پیگیری مشتریان</a><a class="btn secondary" href="/CRM/Calls">داشبورد تحلیل تماس‌ها</a><a class="btn secondary" href="/CRM/SalesReport">گزارش عملکرد فروش</a><a class="btn secondary" href="/CRM/Calls">ثبت دستی و گزارش تماس‌ها</a><a class="btn secondary" href="/CRM/PriceRequests">درخواست قیمت و پیش‌فاکتور</a><a class="btn secondary" href="/CRM/TargetGroups">گروه‌های هدف</a></div>
 </section>
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
 <div class="crm-metrics">
     <article><span>کل مشتریان ثبت‌شده</span><strong>@Model.TotalCustomers</strong><small>مخاطبان در فضای کاری فعلی</small></article>
-    <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small><a class="btn secondary" href="/CRM?dueOnly=true">مشاهده فهرست پیگیری‌ها ←</a></article>
-    <article><span>پیگیری‌های ۷ روز آینده</span><strong>@Model.FollowUpsNext7Days</strong><small>برنامه اقدام هفته پیش‌رو</small><a class="btn secondary" href="/CRM?upcomingOnly=true">مشاهده برنامه هفته ←</a></article>
-    <article class="crm-metric-today"><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>موعدهای ثبت‌شده برای امروز</small><a class="btn secondary" href="/CRM?todayOnly=true">فهرست کارهای امروز ←</a></article>
+    <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>موارد نیازمند اقدام</small><a class="btn secondary" href="/CRM/FollowUps?bucket=overdue">مشاهده صف پیگیری ←</a></article>
+    <article><span>پیگیری‌های ۷ روز آینده</span><strong>@Model.FollowUpsNext7Days</strong><small>برنامه اقدام هفته پیش‌رو</small><a class="btn secondary" href="/CRM/FollowUps?bucket=upcoming">مشاهده برنامه هفته ←</a></article>
+    <article class="crm-metric-today"><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>موعدهای ثبت‌شده برای امروز</small><a class="btn secondary" href="/CRM/FollowUps?bucket=today">فهرست کارهای امروز ←</a></article>
     <article class="crm-metric-due"><span>پیگیری‌های عقب‌افتاده من</span><strong>@Model.MyFollowUpsDue</strong><small>اقدامات فوری اختصاص‌یافته به شما</small><a class="btn secondary" href="/CRM?myCustomers=true&dueOnly=true">فهرست پیگیری‌های من ←</a></article>
     <article><span>پیگیری‌های من · ۷ روز آینده</span><strong>@Model.MyFollowUpsNext7Days</strong><small>برنامه شخصی هفته پیش‌رو</small><a class="btn secondary" href="/CRM?myCustomers=true&upcomingOnly=true">برنامه هفته من ←</a></article>
     <article class="crm-metric-due"><span>مشتریان بدون فعالیت ۳۰ روز</span><strong>@Model.CustomersWithoutActivity30Days</strong><small>نیازمند بازبینی و تماس مجدد</small><a class="btn secondary" href="/CRM?staleOnly=true">بازبینی مشتریان ←</a></article>

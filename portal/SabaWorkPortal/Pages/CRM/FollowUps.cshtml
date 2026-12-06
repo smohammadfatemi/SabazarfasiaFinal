@@ -1,0 +1,51 @@
+@page
+@model SabaWorkPortal.Pages.CRM.FollowUpsModel
+<section class="page-head crm-head">
+    <p class="eyebrow">CRM · Follow-up desk</p>
+    <h1>میز پیگیری مشتریان</h1>
+    <p>فهرست یکپارچه پیگیری‌های معوق و آینده؛ ثبت نتیجه تماس و تعیین موعد بعدی در همان صفحه.</p>
+    <div class="crm-dashboard-actions"><a class="btn secondary" href="/CRM">دفتر مشتریان</a><a class="btn secondary" href="/CRM/Opportunities">فرصت‌های فروش</a><a class="btn secondary" href="/CRM/Campaigns">کمپین‌های بازاریابی</a></div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
+<section class="crm-metrics">
+    <article><span>پیگیری معوق</span><strong>@Model.OverdueCount</strong><small>نیازمند اقدام</small></article>
+    <article><span>موعد امروز</span><strong>@Model.TodayCount</strong><small>برنامه امروز</small></article>
+    <article><span>۷ روز آینده</span><strong>@Model.UpcomingCount</strong><small>پیگیری‌های زمان‌بندی‌شده</small></article>
+    <article><span>بدون موعد</span><strong>@Model.UnscheduledCount</strong><small>نیازمند برنامه‌ریزی</small></article>
+</section>
+<section class="form-panel crm-pipeline-panel">
+    <div class="crm-dashboard-actions">
+        <a class="btn @(Model.Bucket == "all" ? "primary" : "secondary")" href="/CRM/FollowUps">همه</a>
+        <a class="btn @(Model.Bucket == "overdue" ? "primary" : "secondary")" href="/CRM/FollowUps?bucket=overdue">معوق</a>
+        <a class="btn @(Model.Bucket == "today" ? "primary" : "secondary")" href="/CRM/FollowUps?bucket=today">امروز</a>
+        <a class="btn @(Model.Bucket == "upcoming" ? "primary" : "secondary")" href="/CRM/FollowUps?bucket=upcoming">۷ روز آینده</a>
+        <a class="btn @(Model.Bucket == "unscheduled" ? "primary" : "secondary")" href="/CRM/FollowUps?bucket=unscheduled">بدون موعد</a>
+    </div>
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">Follow-up queue</span><h2>صف پیگیری</h2></div><span class="ticket-status">@Model.Rows.Count مورد</span></div>
+    @if (Model.Rows.Count == 0) { <div class="empty-state"><strong>در این دسته پیگیری‌ای وجود ندارد.</strong><p>فیلتر دیگری را انتخاب کنید یا از پرونده مشتری موعد جدید بسازید.</p></div> }
+    else {
+        <div class="crm-customer-table-wrap"><table class="crm-customer-table">
+            <thead><tr><th>مشتری</th><th>مسئول</th><th>موعد پیگیری</th><th>آخرین فعالیت</th><th>ثبت نتیجه / موعد بعدی</th><th>تغییر موعد</th></tr></thead>
+            <tbody>@foreach (var row in Model.Rows) {
+                <tr>
+                    <td><strong><a href="/CRM/Details/@row.CustomerId">@row.CustomerName</a></strong><br/><span class="form-hint">@row.Organization</span><br/><span class="form-hint" dir="ltr">@row.Phone</span></td>
+                    <td>@row.OwnerName</td>
+                    <td>@(row.DueAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "تعیین نشده")</td>
+                    <td><span class="form-hint">@(row.LastActivity ?? "بدون سابقه")</span><br/><span class="form-hint">@(row.LastActivityAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "")</span></td>
+                    <td><form method="post" asp-page-handler="Complete" class="crm-register-grid">
+                        <input type="hidden" name="id" value="@row.CustomerId"/>
+                        <textarea name="ResultNote" rows="2" maxlength="1000" required placeholder="نتیجه تماس یا اقدام انجام‌شده"></textarea>
+                        <input name="NextFollowUpAt" type="datetime-local" aria-label="موعد بعدی اختیاری"/>
+                        <button class="btn primary" type="submit">ثبت نتیجه</button>
+                    </form></td>
+                    <td><form method="post" asp-page-handler="Reschedule" class="crm-register-grid">
+                        <input type="hidden" name="id" value="@row.CustomerId"/>
+                        <input name="RescheduledAt" type="datetime-local" required aria-label="موعد جدید"/>
+                        <button class="btn secondary" type="submit">ثبت موعد</button>
+                    </form></td>
+                </tr>
+            }</tbody>
+        </table></div>
+    }
+</section>
