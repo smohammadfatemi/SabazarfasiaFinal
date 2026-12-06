@@ -219,4 +219,3 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         }
     }
 }
-
