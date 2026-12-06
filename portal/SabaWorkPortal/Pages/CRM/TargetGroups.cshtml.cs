@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 using System.Text.Json;
 using ClosedXML.Excel;
@@ -28,7 +29,7 @@ public sealed class TargetGroupsModel(PortalDbContext db) : PageModel
 
     private sealed record Criteria(int Version, string Status, bool DueOnly, bool StaleOnly, bool UpcomingOnly);
 
-    private static bool IsValidCriteria(Criteria? criteria)
+    private static bool IsValidCriteria([NotNullWhen(true)] Criteria? criteria)
     {
         if (criteria is null || criteria.Version != 1 || criteria.Status is null) return false;
         if (criteria.Status.Length > 0 &&
