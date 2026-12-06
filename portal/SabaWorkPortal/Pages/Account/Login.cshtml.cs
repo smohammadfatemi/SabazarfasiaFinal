@@ -29,6 +29,14 @@ public class LoginModel(SignInManager<PortalUser> signIn, UserManager<PortalUser
         var result = await signIn.PasswordSignInAsync(Username, Password, RememberMe, lockoutOnFailure: true);
         if (result.Succeeded) return RedirectToPage("/Index");
 
+        // Never let the AD fallback bypass local account lockout, a required second
+        // factor, or an Identity "not allowed" decision for an existing local account.
+        if (result.IsLockedOut || result.RequiresTwoFactor || result.IsNotAllowed)
+        {
+            ModelState.AddModelError(string.Empty, "ورود مجاز نیست؛ وضعیت امنیتی حساب را بررسی کنید یا با مدیر سامانه تماس بگیرید.");
+            return Page();
+        }
+
         if (ad.Enabled)
         {
             var profile = await ad.AuthenticateAsync(Username, Password, HttpContext.RequestAborted);
