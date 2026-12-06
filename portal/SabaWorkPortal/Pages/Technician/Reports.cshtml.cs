@@ -23,6 +23,8 @@ public class ReportsModel(PortalDbContext db) : PageModel
     public int UnassignedCount { get; private set; }
     public int ResolvedCount { get; private set; }
     public double? AverageResolutionHours { get; private set; }
+    public int FirstResponseCount { get; private set; }
+    public double? AverageFirstResponseHours { get; private set; }
     public DateTime GeneratedAtUtc { get; private set; }
 
     private async Task<bool> CanOperateAsync()
@@ -68,6 +70,23 @@ public class ReportsModel(PortalDbContext db) : PageModel
                 .ToList();
         }
         SetSummary(requests);
+        var ticketCodes = requests.Select(t => t.TicketCode).Distinct().ToList();
+        if (ticketCodes.Count > 0)
+        {
+            var firstResponses = await db.ActivityLogs.AsNoTracking()
+                .Where(a => a.EntityType == "ServiceRequest"
+                    && a.ActionKey == "ticket.technician.response"
+                    && a.EntityId != null && ticketCodes.Contains(a.EntityId))
+                .GroupBy(a => a.EntityId!)
+                .Select(g => new { TicketCode = g.Key, At = g.Min(a => a.OccurredAt) })
+                .ToDictionaryAsync(x => x.TicketCode, x => x.At);
+            var responseHours = requests
+                .Where(t => firstResponses.TryGetValue(t.TicketCode, out var at) && at >= t.CreatedAt)
+                .Select(t => (firstResponses[t.TicketCode] - t.CreatedAt).TotalHours)
+                .ToList();
+            FirstResponseCount = responseHours.Count;
+            AverageFirstResponseHours = responseHours.Count == 0 ? null : responseHours.Average();
+        }
         return Page();
     }
 
