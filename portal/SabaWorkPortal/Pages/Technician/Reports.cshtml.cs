@@ -126,9 +126,23 @@ public class ReportsModel(PortalDbContext db) : PageModel
             .Select(t => (firstResponses[t.TicketCode] - t.CreatedAt).TotalHours)
             .ToList();
 
+        // Only explicit, structured status transitions are used for state-duration metrics.
+        // Old tickets without transition history are left blank rather than inferred from notes.
+        var statusEvents = ticketCodes.Count == 0
+            ? new List<StatusTransitionRow>()
+            : await db.ActivityLogs.AsNoTracking()
+                .Where(a => a.EntityType == "ServiceRequest"
+                    && a.ActionKey == "ticket.status.changed"
+                    && a.EntityId != null && ticketCodes.Contains(a.EntityId)
+                    && a.PreviousValue != null && a.NewValue != null)
+                .OrderBy(a => a.OccurredAt)
+                .Select(a => new StatusTransitionRow(a.EntityId!, a.PreviousValue!, a.NewValue!, a.OccurredAt))
+                .ToListAsync();
+        var statusDurations = CalculateStatusDurations(requests, statusEvents, DateTime.UtcNow);
+
         using var workbook = new XLWorkbook();
         var detail = workbook.Worksheets.Add("جزئیات درخواست‌ها");
-        var headers = new[] { "کد درخواست", "موضوع", "درخواست‌کننده", "واحد", "کارشناس مسئول", "اولویت", "وضعیت", "تاریخ ثبت (UTC)", "تاریخ بسته‌شدن (UTC)", "زمان حل (ساعت)", "سن درخواست (روز)", "اولین پاسخ کارشناس (UTC)", "زمان اولین پاسخ (ساعت)" };
+        var headers = new[] { "کد درخواست", "موضوع", "درخواست‌کننده", "واحد", "کارشناس مسئول", "اولویت", "وضعیت", "تاریخ ثبت (UTC)", "تاریخ بسته‌شدن (UTC)", "زمان حل (ساعت)", "سن درخواست (روز)", "اولین پاسخ کارشناس (UTC)", "زمان اولین پاسخ (ساعت)", "زمان انتظار کاربر (ساعت)", "زمان رسیدگی IT (ساعت)" };
         for (var i = 0; i < headers.Length; i++) detail.Cell(1, i + 1).Value = headers[i];
         var now = DateTime.UtcNow;
         for (var i = 0; i < requests.Count; i++)
@@ -152,6 +166,11 @@ public class ReportsModel(PortalDbContext db) : PageModel
                 detail.Cell(row, 12).Value = firstResponseAt;
                 if (firstResponseAt >= t.CreatedAt)
                     detail.Cell(row, 13).Value = Math.Round((firstResponseAt - t.CreatedAt).TotalHours, 2);
+            }
+            if (statusDurations.TryGetValue(t.TicketCode, out var duration))
+            {
+                detail.Cell(row, 14).Value = Math.Round(duration.WaitingForUserHours, 2);
+                detail.Cell(row, 15).Value = Math.Round(duration.ItHandlingHours, 2);
             }
         }
         detail.Row(1).Style.Font.Bold = true;
@@ -203,10 +222,18 @@ public class ReportsModel(PortalDbContext db) : PageModel
         summary.Cell(8, 1).Value = "میانگین زمان اولین پاسخ (ساعت)";
         if (responseHours.Count > 0)
             summary.Cell(8, 2).Value = Math.Round(responseHours.Average(), 2);
-        summary.Cell(9, 1).Value = "زمان تهیه گزارش (UTC)";
-        summary.Cell(9, 2).Value = DateTime.UtcNow;
-        summary.Cell(11, 1).Value = "محدودیت گزارش";
-        summary.Cell(11, 2).Value = "حداکثر ۱۰٬۰۰۰ درخواست در هر خروجی؛ فقط پاسخ‌های صریح ثبت‌شده توسط کارشناس در محاسبه اولین پاسخ لحاظ می‌شوند. درخواست‌های قدیمی‌تر از فعال‌شدن این قابلیت ممکن است پاسخ ثبت‌شده نداشته باشند.";
+        var measuredDurations = requests.Where(t => statusDurations.ContainsKey(t.TicketCode))
+            .Select(t => statusDurations[t.TicketCode]).ToList();
+        summary.Cell(9, 1).Value = "میانگین زمان انتظار کاربر (ساعت)";
+        if (measuredDurations.Count > 0)
+            summary.Cell(9, 2).Value = Math.Round(measuredDurations.Average(x => x.WaitingForUserHours), 2);
+        summary.Cell(10, 1).Value = "میانگین زمان رسیدگی IT (ساعت)";
+        if (measuredDurations.Count > 0)
+            summary.Cell(10, 2).Value = Math.Round(measuredDurations.Average(x => x.ItHandlingHours), 2);
+        summary.Cell(11, 1).Value = "زمان تهیه گزارش (UTC)";
+        summary.Cell(11, 2).Value = DateTime.UtcNow;
+        summary.Cell(13, 1).Value = "محدودیت گزارش";
+        summary.Cell(13, 2).Value = "حداکثر ۱۰٬۰۰۰ درخواست در هر خروجی؛ زمان انتظار کاربر و رسیدگی IT فقط از رویدادهای تغییر وضعیت ساختاریافته محاسبه می‌شود. درخواست‌های فاقد تاریخچه ساختاریافته خالی می‌مانند و از میانگین این دو شاخص حذف می‌شوند.";
         summary.Columns().AdjustToContents();
         summary.Column(2).Width = Math.Max(28, summary.Column(2).Width);
 
@@ -214,6 +241,76 @@ public class ReportsModel(PortalDbContext db) : PageModel
         workbook.SaveAs(stream);
         var filename = $"Saba-ITSM-Report-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx";
         return File(stream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", filename);
+    }
+
+    private sealed record StatusTransitionRow(string TicketCode, string PreviousValue, string NewValue, DateTime OccurredAt);
+    private sealed record StatusDuration(double WaitingForUserHours, double ItHandlingHours);
+
+    private static Dictionary<string, StatusDuration> CalculateStatusDurations(
+        IReadOnlyCollection<ServiceRequest> requests,
+        IReadOnlyCollection<StatusTransitionRow> events,
+        DateTime nowUtc)
+    {
+        var result = new Dictionary<string, StatusDuration>(StringComparer.Ordinal);
+        var eventsByTicket = events.GroupBy(e => e.TicketCode)
+            .ToDictionary(g => g.Key, g => g.OrderBy(e => e.OccurredAt).ToList(), StringComparer.Ordinal);
+
+        foreach (var ticket in requests)
+        {
+            if (!eventsByTicket.TryGetValue(ticket.TicketCode, out var ticketEvents) || ticketEvents.Count == 0)
+                continue;
+
+            if (!Enum.TryParse<TicketStatus>(ticketEvents[0].PreviousValue, out var currentStatus)
+                || !Enum.IsDefined(currentStatus))
+                continue;
+
+            var cursor = ticket.CreatedAt;
+            double waitingSeconds = 0;
+            double handlingSeconds = 0;
+            var valid = true;
+
+            foreach (var item in ticketEvents)
+            {
+                if (!Enum.TryParse<TicketStatus>(item.PreviousValue, out var previous)
+                    || !Enum.TryParse<TicketStatus>(item.NewValue, out var next)
+                    || !Enum.IsDefined(previous) || !Enum.IsDefined(next)
+                    || item.OccurredAt < cursor || item.OccurredAt > nowUtc)
+                {
+                    valid = false;
+                    break;
+                }
+
+                // A gap between events is attributed to the status active during that gap.
+                if (previous != currentStatus)
+                {
+                    valid = false;
+                    break;
+                }
+
+                var seconds = (item.OccurredAt - cursor).TotalSeconds;
+                if (currentStatus == TicketStatus.منتظر_کاربر)
+                    waitingSeconds += seconds;
+                else if (currentStatus is not TicketStatus.حل_شده and not TicketStatus.بسته)
+                    handlingSeconds += seconds;
+
+                cursor = item.OccurredAt;
+                currentStatus = next;
+            }
+
+            if (!valid) continue;
+            if (currentStatus is not TicketStatus.حل_شده and not TicketStatus.بسته)
+            {
+                var seconds = Math.Max(0, (nowUtc - cursor).TotalSeconds);
+                if (currentStatus == TicketStatus.منتظر_کاربر)
+                    waitingSeconds += seconds;
+                else
+                    handlingSeconds += seconds;
+            }
+
+            result[ticket.TicketCode] = new StatusDuration(waitingSeconds / 3600d, handlingSeconds / 3600d);
+        }
+
+        return result;
     }
 
     private void SetSummary(List<ServiceRequest> requests)
