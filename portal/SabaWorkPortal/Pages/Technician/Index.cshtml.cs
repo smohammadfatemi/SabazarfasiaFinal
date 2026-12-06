@@ -12,6 +12,12 @@ public class IndexModel(PortalDbContext db) : PageModel
 {
     public sealed record TicketRow(int Id, string TicketCode, string Subject, string RequesterId, string RequesterName, string Department, TicketPriority Priority, TicketStatus Status, string? AssignedTechnicianId, DateTime CreatedAt, int WaitingDays);
     public IReadOnlyList<TicketRow> Tickets { get; private set; } = [];
+    public int OpenCount { get; private set; }
+    public int UnassignedCount { get; private set; }
+    public int UrgentOpenCount { get; private set; }
+    public int OlderThanThreeDaysCount { get; private set; }
+    public int ResolvedLast30Days { get; private set; }
+    public double? AverageResolutionHours { get; private set; }
     public IReadOnlyList<AssigneeRow> Technicians { get; private set; } = [];
     public sealed record AssigneeRow(string Id, string Name);
     public string? Message { get; private set; }
@@ -43,6 +49,24 @@ public class IndexModel(PortalDbContext db) : PageModel
         }
         if (StatusFilter.HasValue && !Enum.IsDefined(StatusFilter.Value)) StatusFilter = null;
         if (PriorityFilter.HasValue && !Enum.IsDefined(PriorityFilter.Value)) PriorityFilter = null;
+        var now = DateTime.UtcNow;
+        var openTickets = db.ServiceRequests.AsNoTracking()
+            .Where(t => t.Status != TicketStatus.حل_شده && t.Status != TicketStatus.بسته);
+        OpenCount = await openTickets.CountAsync();
+        UnassignedCount = await openTickets.CountAsync(t => t.AssignedTechnicianId == null || t.AssignedTechnicianId == "");
+        UrgentOpenCount = await openTickets.CountAsync(t => t.Priority == TicketPriority.فوری);
+        OlderThanThreeDaysCount = await openTickets.CountAsync(t => t.CreatedAt <= now.AddDays(-3));
+        var resolvedSince = now.AddDays(-30);
+        var recentlyResolved = db.ServiceRequests.AsNoTracking()
+            .Where(t => (t.Status == TicketStatus.حل_شده || t.Status == TicketStatus.بسته)
+                && t.ClosedAt != null && t.ClosedAt >= resolvedSince);
+        ResolvedLast30Days = await recentlyResolved.CountAsync();
+        var resolutionSeconds = recentlyResolved.Select(t =>
+            (double)EF.Functions.DateDiffSecond(t.CreatedAt, t.ClosedAt!.Value));
+        AverageResolutionHours = ResolvedLast30Days == 0
+            ? null
+            : await resolutionSeconds.AverageAsync() / 3600d;
+
         var query = from t in db.ServiceRequests.AsNoTracking()
                     join u in db.Users.AsNoTracking() on t.RequesterId equals u.Id
                     select new TicketRow(t.Id, t.TicketCode, t.Subject, t.RequesterId,
