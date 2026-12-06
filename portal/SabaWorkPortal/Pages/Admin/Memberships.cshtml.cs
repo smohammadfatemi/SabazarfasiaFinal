@@ -493,8 +493,11 @@ public sealed class MembershipsModel(
                 foreach (var membership in found) memberships[membership.UserId] = membership;
             }
 
+            // The database unique index reserves an extension for every membership,
+            // including inactive memberships. Match that rule here to avoid a late
+            // unique-key exception during the import transaction.
             var occupiedExtensions = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
-                .Where(x => x.CompanyId == companyId && x.IsActive && x.VoipExtension != null)
+                .Where(x => x.CompanyId == companyId && x.VoipExtension != null)
                 .Select(x => new { x.UserId, x.VoipExtension }).ToListAsync(cancellationToken);
             var extensionOwners = occupiedExtensions
                 .Where(x => !string.IsNullOrWhiteSpace(x.VoipExtension))
