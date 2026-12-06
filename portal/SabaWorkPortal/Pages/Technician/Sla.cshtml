@@ -65,7 +65,7 @@
                 <article class="sla-history-row">
                     <div class="sla-history-meta">
                         <strong>اولویت: @entry.Priority</strong>
-                        <small>@entry.OccurredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small>
+                        <small>@DateTime.SpecifyKind(entry.OccurredAtUtc, DateTimeKind.Utc).ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small>
                     </div>
                     <p>@entry.Description</p>
                     <small>ثبت‌کننده: @entry.UserName</small>
