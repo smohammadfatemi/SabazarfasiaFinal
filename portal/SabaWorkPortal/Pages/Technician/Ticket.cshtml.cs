@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Technician;
 
@@ -15,6 +16,7 @@ public sealed class TicketModel(PortalDbContext db) : PageModel
     public string RequesterName { get; private set; } = "";
     public IReadOnlyList<MessageRow> Messages { get; private set; } = [];
     public string? Feedback { get; private set; }
+    public ServiceRequestSlaEvaluation? Sla { get; private set; }
 
     [BindProperty]
     public string Body { get; set; } = "";
@@ -103,6 +105,19 @@ public sealed class TicketModel(PortalDbContext db) : PageModel
     {
         Ticket = await db.ServiceRequests.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (Ticket is null) return;
+
+        var policy = await db.ServiceRequestSlaPolicies.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Priority == Ticket.Priority && x.IsEnabled);
+        if (policy is not null)
+        {
+            var firstResponseAt = await db.ServiceRequestMessages.AsNoTracking()
+                .Where(x => x.ServiceRequestId == id && !x.IsInternal && x.AuthorUserId != Ticket.RequesterId)
+                .OrderBy(x => x.CreatedAtUtc)
+                .Select(x => (DateTime?)x.CreatedAtUtc)
+                .FirstOrDefaultAsync();
+
+            Sla = ServiceRequestSlaEvaluator.Evaluate(Ticket, policy, firstResponseAt, DateTime.UtcNow);
+        }
 
         RequesterName = await db.Users.AsNoTracking()
             .Where(x => x.Id == Ticket.RequesterId)

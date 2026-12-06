@@ -4,6 +4,7 @@
  <p class="eyebrow">میز کار کارشناسان IT</p>
  <h1>پنل عملیاتی درخواست‌ها</h1>
  <p>درخواست‌های شرکت فعال، تغییر وضعیت، ثبت یادداشت و تخصیص اولیه درخواست به کارشناس رسیدگی‌کننده.</p>
+ @if (Model.CanManageSla) { <a class="btn" href="/Technician/Sla">تنظیم SLA</a> }
 </section>
 <form method="get" class="ticket-board-filters">
  <label>جستجو<input name="Search" value="@Model.Search" placeholder="کد، موضوع، نام کاربر یا واحد"/></label>
@@ -20,6 +21,7 @@
   @foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>())
   { <option value="@priority" selected="@(Model.PriorityFilter == priority)">@priority</option> }
  </select></label>
+ <label class="ticket-filter-check"><input type="checkbox" name="SlaBreachedOnly" value="true" checked="@(Model.SlaBreachedOnly)"/> فقط درخواست‌های خارج از SLA</label>
  <button type="submit" class="btn primary">اعمال فیلتر</button>
  <a class="btn" asp-page="/Technician/Index">پاک‌سازی</a>
 </form>
@@ -33,6 +35,7 @@
     <span class="ticket-status">@t.Status.ToString().Replace('_',' ')</span>
    </div>
    <div class="ticket-meta">اولویت: @t.Priority · ثبت: @t.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm") · مدت انتظار: @t.WaitingDays روز</div>
+   @if (!string.IsNullOrWhiteSpace(t.SlaStatus)) { <div class="ticket-meta sla-ticket-status">SLA: <strong>@t.SlaStatus</strong> · مهلت بعدی: @(t.SlaDueAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "—")</div> }
    <div class="ticket-meta">مسئول فعلی: @(Model.Technicians.FirstOrDefault(x => x.Id == t.AssignedTechnicianId)?.Name ?? "تخصیص‌نیافته")</div>
    <form method="post" asp-page-handler="Assign" class="ticket-assign-form">
     <input type="hidden" name="id" value="@t.Id"/>
