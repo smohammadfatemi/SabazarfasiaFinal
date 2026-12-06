@@ -40,6 +40,20 @@ else
             </ul>
         }
     </section>
+    <section class="form-panel">
+        <h2>گفت‌وگوی درخواست</h2>
+        @if (Model.Messages.Count == 0) { <p class="empty-state">هنوز پیامی ثبت نشده است.</p> }
+        @foreach (var message in Model.Messages)
+        {
+            <article class="technician-ticket">
+                <div class="technician-ticket-top">
+                    <strong>@(message.IsRequesterMessage ? "پیام شما" : "پاسخ کارشناس")</strong>
+                    <small>@message.CreatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small>
+                </div>
+                <p>@message.Body</p>
+            </article>
+        }
+    </section>
     @if (Model.Ticket.Status is not SabaWorkPortal.Models.TicketStatus.حل_شده and not SabaWorkPortal.Models.TicketStatus.بسته)
     {
         <section class="form-panel">
