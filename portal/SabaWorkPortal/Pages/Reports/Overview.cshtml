@@ -1,0 +1,41 @@
+@page
+@model SabaWorkPortal.Pages.Reports.OverviewModel
+<section class="page-head crm-head">
+    <p class="eyebrow">Management reports · Company overview</p>
+    <h1>نمای مدیریتی عملیات شرکت</h1>
+    <p>خلاصه درخواست‌های فناوری اطلاعات، پروژه‌ها و فروش؛ تمام شاخص‌ها محدود به شرکت فعال هستند.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn" href="/Reports/Overview?handler=Export" data-local-day-report>دریافت گزارش Excel</a>
+    <a class="btn secondary" href="/Activity">گزارش رویدادها</a>
+        <a class="btn secondary" href="/Projects/Report">گزارش پروژه‌ها</a>
+        <a class="btn secondary" href="/CRM/SalesReport">گزارش فروش</a>
+    </div>
+</section>
+<section class="crm-metrics">
+    <article><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>از مجموع @Model.TotalRequests درخواست</small></article>
+    <article class="crm-metric-due"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong><small>نیازمند رسیدگی سریع</small></article>
+    <article><span>ارجاع‌نشده</span><strong>@Model.UnassignedRequests</strong><small>درخواست بدون مسئول</small></article>
+    <article><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت جاری</small></article>
+</section>
+<section class="crm-metrics">
+    <article><span>وظایف باز</span><strong>@Model.OpenTasks</strong><small>در پروژه‌های شرکت</small></article>
+    <article class="crm-metric-due"><span>وظایف عقب‌افتاده</span><strong>@Model.OverdueTasks</strong><small>موعد گذشته</small></article>
+    <article class="crm-metric-due"><span>پیگیری فروش معوق</span><strong>@Model.OverdueFollowUps</strong><small>مشتریان فعال و سرنخ‌ها</small></article>
+    <article><span>پیگیری امروز</span><strong>@Model.FollowUpsToday</strong><small>موعد امروز</small></article>
+</section>
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">IT service desk</span><h2>درخواست‌ها بر اساس وضعیت</h2></div><a class="btn secondary" href="/Requests">مشاهده درخواست‌ها</a></div>
+    @if (Model.RequestStatuses.Count == 0) { <div class="empty-state">هنوز درخواستی ثبت نشده است.</div> }
+    else { <div class="crm-metrics">@foreach (var row in Model.RequestStatuses) { <article><span>@row.Status</span><strong>@row.Count</strong></article> }</div> }
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">Priority distribution</span><h2>توزیع اولویت درخواست‌ها</h2></div></div>
+    @if (Model.RequestPriorities.Count == 0) { <div class="empty-state">داده‌ای برای نمایش وجود ندارد.</div> }
+    else { <div class="crm-metrics">@foreach (var row in Model.RequestPriorities) { <article><span>@row.Priority</span><strong>@row.Count</strong></article> }</div> }
+</section>
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">Sales pipeline</span><h2>فرصت‌های فروش</h2></div><a class="btn secondary" href="/CRM/Opportunities">مشاهده قیف فروش</a></div>
+    <div class="crm-metrics">
+        <article><span>فرصت‌های باز</span><strong>@Model.OpenOpportunities</strong><small>در شرکت جاری</small></article>
+        <article><span>ارزش وزنی قیف</span><strong>@Model.WeightedPipeline.ToString("N0")</strong><small>@Model.CurrencyCode</small></article>
+    </div>
+    <p class="form-hint">اگر فرصت‌ها با چند ارز ثبت شده باشند، جمع ارزش وزنی عمداً نمایش داده نمی‌شود تا ارقام ناهم‌واحد با هم جمع نشوند.</p>
+</section>

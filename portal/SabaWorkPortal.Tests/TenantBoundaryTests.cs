@@ -356,4 +356,373 @@ public sealed class TenantBoundaryTests
 
         Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
     }
+
+    [Fact]
+    public async Task CrmCustomersAndActivities_AreIsolatedAndStampedByCompany()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var customer = new CrmCustomer
+            {
+                CompanyId = 999,
+                Name = $"Customer {companyId}",
+                OwnerUserId = $"owner-{companyId}",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            db.CrmCustomers.Add(customer);
+            await db.SaveChangesAsync();
+
+            var activity = new CrmActivity
+            {
+                CompanyId = 999,
+                CustomerId = customer.Id,
+                UserId = $"owner-{companyId}",
+                ActivityType = "تماس",
+                Summary = $"Activity {companyId}",
+                OccurredAt = DateTime.UtcNow
+            };
+            db.CrmActivities.Add(activity);
+            await db.SaveChangesAsync();
+
+            Assert.Equal(companyId, customer.CompanyId);
+            Assert.Equal(companyId, activity.CompanyId);
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var customers = await selected.CrmCustomers.AsNoTracking().ToListAsync();
+        var activities = await selected.CrmActivities.AsNoTracking().ToListAsync();
+
+        Assert.Single(customers);
+        Assert.Equal("Customer 1", customers[0].Name);
+        Assert.Single(activities);
+        Assert.Equal("Activity 1", activities[0].Summary);
+    }
+
+    [Fact]
+    public void CrmCustomer_UpdateFromAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 3);
+        var foreignCustomer = new CrmCustomer
+        {
+            Id = 41,
+            CompanyId = 4,
+            Name = "Foreign customer",
+            OwnerUserId = "foreign-owner"
+        };
+
+        db.Attach(foreignCustomer);
+        db.Entry(foreignCustomer).Property(x => x.Name).CurrentValue = "Tampered";
+        db.Entry(foreignCustomer).Property(x => x.Name).IsModified = true;
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public async Task CrmWritesWithoutCompanyScopeAreBlocked()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.CrmCustomers.Add(new CrmCustomer
+        {
+            Name = "Must not be saved",
+            OwnerUserId = "user-without-company"
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+
+    [Fact]
+    public async Task VoipCalls_AreTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            db.VoipCalls.Add(new VoipCall
+            {
+                CompanyId = 999,
+                Provider = "issabel-asterisk",
+                ExternalCallId = $"unique-call-{companyId}",
+                CallerNumber = "02111111111",
+                CallerNumberNormalized = "02111111111",
+                CalledNumber = "02122222222",
+                CalledNumberNormalized = "02122222222",
+                Direction = "inbound",
+                Disposition = "ANSWERED",
+                StartedAtUtc = DateTime.UtcNow,
+                DurationSeconds = 35
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var calls = await selected.VoipCalls.AsNoTracking().ToListAsync();
+        Assert.Single(calls);
+        Assert.Equal(1, calls[0].CompanyId);
+        Assert.Equal("unique-call-1", calls[0].ExternalCallId);
+    }
+
+    [Fact]
+    public async Task VoipCalls_WritesWithoutCompanyScopeAreBlocked()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.VoipCalls.Add(new VoipCall
+        {
+            ExternalCallId = "no-company",
+            CallerNumber = "100",
+            CalledNumber = "200",
+            StartedAtUtc = DateTime.UtcNow
+        });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+
+    [Fact]
+    public async Task CrmPriceRequests_AreTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var customer = new CrmCustomer { Name = $"Customer {companyId}", OwnerUserId = $"owner-{companyId}" };
+            db.CrmCustomers.Add(customer);
+            await db.SaveChangesAsync();
+            db.CrmPriceRequests.Add(new CrmPriceRequest
+            {
+                CompanyId = 999, CustomerId = customer.Id, TrackingCode = $"PR-{companyId}",
+                OwnerUserId = $"owner-{companyId}", CreatedByUserId = $"owner-{companyId}",
+                Subject = "Test quotation", Status = CrmPriceRequestStatus.Submitted
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var visible = await selected.CrmPriceRequests.AsNoTracking().ToListAsync();
+        Assert.Single(visible);
+        Assert.Equal(1, visible[0].CompanyId);
+        Assert.Equal("PR-1", visible[0].TrackingCode);
+    }
+
+    [Fact]
+    public void CrmPriceRequest_UpdateFromAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 3);
+        var foreignRequest = new CrmPriceRequest
+        {
+            Id = 41, CompanyId = 4, CustomerId = 1, TrackingCode = "PR-FOREIGN",
+            OwnerUserId = "foreign-owner", CreatedByUserId = "foreign-owner", Subject = "Foreign"
+        };
+        db.Attach(foreignRequest);
+        db.Entry(foreignRequest).Property(x => x.Subject).CurrentValue = "Tampered";
+        db.Entry(foreignRequest).Property(x => x.Subject).IsModified = true;
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public async Task CrmPriceRequest_WritesWithoutCompanyScopeAreBlocked()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.CrmPriceRequests.Add(new CrmPriceRequest
+        {
+            TrackingCode = "PR-NO-COMPANY", CustomerId = 1,
+            OwnerUserId = "user", CreatedByUserId = "user", Subject = "Must fail"
+        });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+
+    [Fact]
+    public void VoipExtensionMapping_UsesUniqueCompanyScopedIndex()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 1);
+        var entity = db.Model.FindEntityType(typeof(UserCompanyMembership));
+        Assert.NotNull(entity);
+        var property = entity!.FindProperty(nameof(UserCompanyMembership.VoipExtension));
+        Assert.NotNull(property);
+        Assert.Equal(32, property!.GetMaxLength());
+        var index = entity.GetIndexes().Single(x =>
+            x.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(UserCompanyMembership.CompanyId), nameof(UserCompanyMembership.VoipExtension) }));
+        Assert.True(index.IsUnique);
+        Assert.Equal("[VoipExtension] IS NOT NULL", index.GetFilter());
+    }
+    [Fact]
+    public async Task VoipOperatorAttribution_UsesOnlyActiveMappingsFromSelectedCompany()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        await using (var seed = CreateContext(databaseName, 1))
+        {
+            seed.Users.AddRange(
+                new PortalUser { Id = "operator-one", UserName = "operator-one", DisplayName = "اپراتور شرکت یک" },
+                new PortalUser { Id = "operator-two", UserName = "operator-two", DisplayName = "اپراتور شرکت دو" },
+                new PortalUser { Id = "inactive-operator", UserName = "inactive-operator", DisplayName = "کاربر غیرفعال" });
+
+            seed.CompanyMemberships.AddRange(
+                new UserCompanyMembership { CompanyId = 1, UserId = "operator-one", IsActive = true, VoipExtension = "200" },
+                new UserCompanyMembership { CompanyId = 2, UserId = "operator-two", IsActive = true, VoipExtension = "200" },
+                new UserCompanyMembership { CompanyId = 1, UserId = "inactive-operator", IsActive = false, VoipExtension = "201" });
+
+            await seed.SaveChangesAsync();
+            seed.VoipCalls.AddRange(
+                new VoipCall { CompanyId = 1, ExternalCallId = "company-one-call", Extension = "200", Direction = "inbound", Disposition = "ANSWERED", StartedAtUtc = DateTime.UtcNow },
+                new VoipCall { CompanyId = 1, ExternalCallId = "unmapped-call", Extension = "201", Direction = "inbound", Disposition = "NO ANSWER", StartedAtUtc = DateTime.UtcNow });
+            await seed.SaveChangesAsync();
+        }
+
+        await using (var otherCompany = CreateContext(databaseName, 2))
+        {
+            otherCompany.VoipCalls.Add(new VoipCall
+            {
+                CompanyId = 2, ExternalCallId = "company-two-call", Extension = "200",
+                Direction = "inbound", Disposition = "ANSWERED", StartedAtUtc = DateTime.UtcNow
+            });
+            await otherCompany.SaveChangesAsync();
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var extensionOwners = await (
+            from membership in selected.CompanyMemberships.AsNoTracking()
+            join user in selected.Users.AsNoTracking() on membership.UserId equals user.Id
+            where membership.CompanyId == selected.CurrentCompanyId!.Value
+                && membership.IsActive
+                && membership.VoipExtension != null
+            select new { Extension = membership.VoipExtension!, OperatorName = user.DisplayName })
+            .ToDictionaryAsync(x => x.Extension, x => x.OperatorName);
+
+        var calls = await selected.VoipCalls.AsNoTracking().ToListAsync();
+        Assert.Equal(2, calls.Count);
+        Assert.True(extensionOwners.TryGetValue("200", out var operatorName));
+        Assert.Equal("اپراتور شرکت یک", operatorName);
+        Assert.False(extensionOwners.ContainsKey("201"));
+        Assert.DoesNotContain(calls, x => x.ExternalCallId == "company-two-call");
+        Assert.Contains(calls, x => x.ExternalCallId == "unmapped-call" && !extensionOwners.ContainsKey(x.Extension!));
+    }
+
+
+    [Fact]
+    public async Task CrmTargetGroups_AreTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var group = new CrmTargetGroup
+            {
+                CompanyId = 999,
+                Name = $"Target group {companyId}",
+                Description = "Tenant isolation test",
+                CriteriaJson = """{"Version":1,"Status":"Lead","DueOnly":false,"StaleOnly":false,"UpcomingOnly":false}""",
+                CreatedByUserId = $"admin-{companyId}"
+            };
+            db.CrmTargetGroups.Add(group);
+            await db.SaveChangesAsync();
+            Assert.Equal(companyId, group.CompanyId);
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var visible = await selected.CrmTargetGroups.AsNoTracking().ToListAsync();
+        Assert.Single(visible);
+        Assert.Equal("Target group 1", visible[0].Name);
+    }
+
+    [Fact]
+    public void CrmTargetGroup_UpdateFromAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 3);
+        var foreignGroup = new CrmTargetGroup
+        {
+            Id = 41,
+            CompanyId = 4,
+            Name = "Foreign group",
+            CriteriaJson = "{}",
+            CreatedByUserId = "foreign-admin"
+        };
+
+        db.Attach(foreignGroup);
+        db.Entry(foreignGroup).Property(x => x.Name).CurrentValue = "Tampered";
+        db.Entry(foreignGroup).Property(x => x.Name).IsModified = true;
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public async Task CrmTargetGroup_WritesWithoutCompanyScopeAreBlocked()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.CrmTargetGroups.Add(new CrmTargetGroup
+        {
+            Name = "Must not be saved",
+            CriteriaJson = "{}",
+            CreatedByUserId = "user-without-company"
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public void CrmTargetGroup_DeleteFromAnotherCompanyIsRejected()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), 5);
+        var foreignGroup = new CrmTargetGroup
+        {
+            Id = 51,
+            CompanyId = 6,
+            Name = "Foreign group",
+            CriteriaJson = """{"Version":1,"Status":"","DueOnly":false,"StaleOnly":false,"UpcomingOnly":false}""",
+            CreatedByUserId = "foreign-admin"
+        };
+
+        db.Attach(foreignGroup);
+        db.Remove(foreignGroup);
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+
+
+    private static object[] CreateTenantOwnedEntities(int companyId) =>
+    [
+        new WorkProject { Id = 701, CompanyId = companyId, Name = "Project", OwnerId = "owner" },
+        new ProjectTask { Id = 702, CompanyId = companyId, ProjectId = 701, Title = "Task", AssigneeId = "member" },
+        new ProjectMember { Id = 703, CompanyId = companyId, ProjectId = 701, UserId = "member", AddedByUserId = "owner" },
+        new CompanyModuleSetting { Id = 704, CompanyId = companyId, ModuleKey = "projects", Enabled = true },
+        new PortalNotification { Id = 705, CompanyId = companyId, UserId = "member", Title = "Title", Message = "Message" },
+        new PortalDirectMessage { Id = 706, CompanyId = companyId, SenderId = "sender", RecipientId = "recipient", Body = "Body" },
+        new PortalMessageAttachment { Id = 707, CompanyId = companyId, MessageId = 706, StoredName = "file.txt", OriginalName = "file.txt" },
+        new PortalActivityLog { Id = 708, CompanyId = companyId, UserId = "member", ActionKey = "test", Description = "Description" },
+        new VoipCall { Id = 709, CompanyId = companyId, ExternalCallId = "call-709" },
+        new CrmCustomer { Id = 710, CompanyId = companyId, Name = "Customer", OwnerUserId = "owner" },
+        new CrmActivity { Id = 711, CompanyId = companyId, CustomerId = 710, UserId = "member" },
+        new CrmPriceRequest { Id = 712, CompanyId = companyId, TrackingCode = "PR-712", CustomerId = 710, OwnerUserId = "owner", CreatedByUserId = "owner", Subject = "Quote" },
+        new CrmTargetGroup { Id = 713, CompanyId = companyId, Name = "Group", CriteriaJson = "{}", CreatedByUserId = "owner" }
+    ];
+
+    [Fact]
+    public void EveryTenantOwnedEntity_RejectsCrossCompanyUpdate()
+    {
+        foreach (var entity in CreateTenantOwnedEntities(companyId: 31))
+        {
+            using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 32);
+            db.Attach(entity);
+            db.Entry(entity).State = EntityState.Modified;
+
+            Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+        }
+    }
+
+    [Fact]
+    public void EveryTenantOwnedEntity_RejectsCrossCompanyDelete()
+    {
+        foreach (var entity in CreateTenantOwnedEntities(companyId: 41))
+        {
+            using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 42);
+            db.Attach(entity);
+            db.Remove(entity);
+
+            Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+        }
+    }
+
 }

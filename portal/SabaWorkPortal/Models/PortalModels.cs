@@ -82,6 +82,7 @@ public class UserCompanyMembership
     public int CompanyId { get; set; }
     public string Role { get; set; } = "Employee";
     public bool IsActive { get; set; } = true;
+    public string? VoipExtension { get; set; }
     public Company? Company { get; set; }
 }
 public class CompanyModuleSetting
@@ -133,8 +134,105 @@ public class PortalActivityLog
     public long Id { get; set; }
     public string UserId { get; set; } = "";
     public string ActionKey { get; set; } = "";
+    public string? PreviousValue { get; set; }
+    public string? NewValue { get; set; }
     public string Description { get; set; } = "";
     public string? EntityType { get; set; }
     public string? EntityId { get; set; }
     public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
+}
+
+public enum CrmCustomerStatus { Lead, Active, Inactive }
+public class CrmCustomer
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Organization { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string OwnerUserId { get; set; } = "";
+    public CrmCustomerStatus Status { get; set; } = CrmCustomerStatus.Lead;
+    public DateTime? NextFollowUpAt { get; set; }
+    public string Notes { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+public class CrmActivity
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int CustomerId { get; set; }
+    public string UserId { get; set; } = "";
+    public string ActivityType { get; set; } = "تماس";
+    public string Summary { get; set; } = "";
+    public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
+    public DateTime? NextFollowUpAt { get; set; }
+}
+
+/// <summary>
+/// Read-only call detail imported from the existing Issabel/Asterisk PBX.
+/// Recording media stays on the PBX; this table stores only its reference.
+/// </summary>
+public class VoipCall
+{
+    public int CompanyId { get; set; }
+    public long Id { get; set; }
+    public string Provider { get; set; } = "issabel-asterisk";
+    public string ExternalCallId { get; set; } = "";
+    public int? CustomerId { get; set; }
+    public string CallerNumber { get; set; } = "";
+    public string CallerNumberNormalized { get; set; } = "";
+    public string CalledNumber { get; set; } = "";
+    public string CalledNumberNormalized { get; set; } = "";
+    public string? Extension { get; set; }
+    public string Direction { get; set; } = "unknown";
+    public string Disposition { get; set; } = "unknown";
+    public DateTime StartedAtUtc { get; set; }
+    public DateTime? AnsweredAtUtc { get; set; }
+    public DateTime? EndedAtUtc { get; set; }
+    public int DurationSeconds { get; set; }
+    public string? RecordingReference { get; set; }
+    public DateTime ImportedAtUtc { get; set; } = DateTime.UtcNow;
+    public CrmCustomer? Customer { get; set; }
+}
+
+
+public enum CrmPriceRequestStatus { Draft, Submitted, Quoted, Accepted, Rejected, Expired, Cancelled }
+
+public class CrmPriceRequest
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string TrackingCode { get; set; } = "";
+    public int CustomerId { get; set; }
+    public string OwnerUserId { get; set; } = "";
+    public string CreatedByUserId { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public string Description { get; set; } = "";
+    public decimal? Amount { get; set; }
+    public string? CurrencyCode { get; set; }
+    public CrmPriceRequestStatus Status { get; set; } = CrmPriceRequestStatus.Draft;
+    public DateTime RequestedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? QuotedAtUtc { get; set; }
+    public DateTime? ValidUntilUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+    public string InternalNotes { get; set; } = "";
+    public CrmCustomer? Customer { get; set; }
+}
+
+
+/// <summary>Private, tenant-scoped notes and optional reminders for a portal user.</summary>
+public class PortalNote
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string UserId { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Body { get; set; } = "";
+    public DateTime? ReminderAtUtc { get; set; }
+    public bool IsCompleted { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
