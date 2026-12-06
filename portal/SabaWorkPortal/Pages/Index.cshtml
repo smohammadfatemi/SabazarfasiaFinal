@@ -1,75 +1,69 @@
 @page
-@model SabaWorkPortal.Pages.IndexModel
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
-    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "پورتال مدیریت و همکاری";
-    var companyName = string.IsNullOrWhiteSpace(Model.CompanyName)
-        ? (Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا")
-        : Model.CompanyName;
+    var companyName = Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا";
+    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
+    var authenticated = User.Identity?.IsAuthenticated == true;
 }
-@if (!Model.IsAuthenticated)
-{
-    <section class="hero">
-        <div class="hero-copy"><p class="eyebrow">محیط کاری یکپارچه</p><h1>@portalDisplayName @companyName</h1>
-            <p>سامانه یکپارچه خدمات فناوری اطلاعات، مدیریت پروژه، مکاتبات و همکاری سازمانی.</p>
-            <div class="hero-actions"><a class="btn primary" href="/Account/Login">ورود به سامانه</a><a class="btn secondary" href="/Requests">پیگیری خدمات</a></div>
-        </div><div class="hero-art"><div class="orb orb1"></div><div class="orb orb2"></div><div class="dashboard-card"><span>صبا ظرف آسیا</span><b>همه امور سازمان، یکجا</b><div class="dashline"></div><div class="dashline short"></div><div class="minirow"><i></i><i></i><i></i></div></div></div>
-    </section>
-}
-else if (!Model.HasCompany)
-{
-    <section class="page-head"><h1>سلام @Model.DisplayName</h1><p>برای مشاهده اطلاعات و داشبورد شرکت، ابتدا شرکت فعال خود را انتخاب کنید.</p><a class="btn primary" href="/Companies/Select">انتخاب شرکت فعال</a></section>
-}
-else
-{
-    <section class="page-head dashboard-heading">
-        <div><p class="eyebrow">داشبورد مدیریتی و عملیاتی</p><h1>سلام @Model.DisplayName 👋</h1><p>خلاصه وضعیت امروز در <strong>@Model.CompanyName</strong></p></div>
-        <div class="dashboard-actions"><a class="btn primary" href="/Requests/New">＋ ثبت درخواست IT</a><a class="btn secondary" href="/Projects">مدیریت پروژه‌ها</a></div>
-    </section>
-    <section class="dashboard-metrics" aria-label="شاخص‌های سامانه">
-        <a class="dashboard-metric metric-orange" href="/Requests"><span>درخواست‌های باز @(Model.CanSeeTeamQueue ? "شرکت" : "من")</span><strong>@Model.OpenRequests</strong><small>در انتظار رسیدگی یا تکمیل</small></a>
-        <a class="dashboard-metric metric-red" href="/Technician"><span>درخواست‌های فوری</span><strong>@Model.UrgentRequests</strong><small>نیازمند توجه سریع</small></a>
-        <a class="dashboard-metric metric-blue" href="/Projects"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در حال اجرا در شرکت</small></a>
-        <a class="dashboard-metric metric-green" href="/Projects"><span>کارهای واگذارشده به من</span><strong>@Model.MyPendingTasks</strong><small>وظایف تکمیل‌نشده</small></a>
-        <a class="dashboard-metric metric-purple" href="/Notifications"><span>اعلان‌های خوانده‌نشده</span><strong>@Model.UnreadNotifications</strong><small>پیام‌های سیستمی جدید</small></a>
-        <a class="dashboard-metric metric-teal" href="/Messages"><span>پیام‌های خوانده‌نشده</span><strong>@Model.UnreadMessages</strong><small>گفت‌وگوهای داخلی</small></a>
-    </section>
-    <section class="dashboard-columns">
-        <article class="dashboard-panel">
-            <div class="dashboard-panel-head"><div><h2>آخرین درخواست‌های خدمات IT</h2><p>آخرین وضعیت درخواست‌ها و پیگیری‌ها</p></div><a href="/Requests">مشاهده همه ←</a></div>
-            @if (Model.RecentRequests.Count == 0) { <div class="dashboard-empty">درخواستی برای نمایش وجود ندارد. اولین درخواست را ثبت کنید.</div> }
-            else { <div class="dashboard-list">
-                @foreach (var item in Model.RecentRequests) {
-                    <a class="dashboard-list-row" href="/Requests/Details?code=@Uri.EscapeDataString(item.Code)">
-                        <span class="dashboard-row-icon">⌘</span><span class="dashboard-row-main"><strong>@item.Subject</strong><small>@item.Code · @item.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small></span>
-                        <span class="dashboard-row-status">@item.Status.ToString().Replace('_',' ')</span>
-                    </a>
-                }
-            </div> }
-        </article>
-        <article class="dashboard-panel">
-            <div class="dashboard-panel-head"><div><h2>پروژه‌های در جریان</h2><p>نمای کلی پیشرفت پروژه‌ها</p></div><a href="/Projects">همه پروژه‌ها ←</a></div>
-            @if (Model.Projects.Count == 0) { <div class="dashboard-empty">هنوز پروژه‌ای ثبت نشده است.</div> }
-            else { <div class="dashboard-project-list">
-                @foreach (var project in Model.Projects) {
-                    <div class="dashboard-project"><div class="dashboard-project-title"><strong>@project.Name</strong><span>@project.Progress٪</span></div><div class="dashboard-progress"><span style="width:@(Math.Clamp(project.Progress, 0, 100))%"></span></div><small>@project.Status</small></div>
-                }
-            </div> }
-        </article>
-        <article class="dashboard-panel dashboard-tasks-panel">
-            <div class="dashboard-panel-head"><div><h2>کارهای پیش روی من</h2><p>وظایف نزدیک به موعد</p></div><a href="/Projects">مشاهده وظایف ←</a></div>
-            @if (Model.DueTasks.Count == 0) { <div class="dashboard-empty">وظیفه باز و واگذارشده‌ای ندارید.</div> }
-            else { <div class="dashboard-list">
-                @foreach (var task in Model.DueTasks) {
-                    <div class="dashboard-list-row"><span class="dashboard-row-icon task-icon">✓</span><span class="dashboard-row-main"><strong>@task.Title</strong><small>@task.ProjectName · @(task.DueAt?.ToLocalTime().ToString("yyyy/MM/dd") ?? "بدون موعد")</small></span><span class="dashboard-row-status">@task.Status</span></div>
-                }
-            </div> }
-        </article>
-    </section>
-    <section class="dashboard-quick-links">
-        <a href="/Requests/New"><b>＋</b><span><strong>درخواست جدید</strong><small>ثبت مشکل یا نیاز فناوری اطلاعات</small></span></a>
-        <a href="/Messages"><b>✉</b><span><strong>پیام‌رسان سازمانی</strong><small>گفت‌وگو و تبادل فایل</small></span></a>
-        <a href="/Notes"><b>▤</b><span><strong>یادداشت و یادآوری</strong><small>برنامه‌ریزی کارهای روزانه</small></span></a>
-        <a href="/Activity"><b>◷</b><span><strong>تاریخچه فعالیت‌ها</strong><small>پیگیری رویدادهای حساب کاربری</small></span></a>
-    </section>
-}
+<section class="workspace-welcome">
+    <div class="welcome-copy">
+        <span class="welcome-chip"><i></i> فضای کاری یکپارچه سازمان</span>
+        <h1>به فضای کاری <em>صبا</em> خوش آمدید</h1>
+        <p>@portalDisplayName؛ جایی برای مدیریت خدمات فناوری اطلاعات، پروژه‌ها، ارتباط با مشتریان و همکاری روزانه تیم‌ها.</p>
+        <div class="welcome-actions">
+            @if (authenticated)
+            {
+                <a class="btn primary" href="/Requests/New">＋ ثبت درخواست جدید</a>
+                <a class="btn welcome-secondary" href="/Projects">مشاهده پروژه‌ها <span>←</span></a>
+            }
+            else
+            {
+                <a class="btn primary" href="/Account/Login">ورود به سامانه <span>←</span></a>
+            }
+        </div>
+    </div>
+    <div class="welcome-visual" aria-hidden="true">
+        <div class="visual-glow"></div>
+        <div class="visual-window">
+            <div class="visual-window-head"><span></span><span></span><span></span><b>WORKSPACE</b></div>
+            <div class="visual-window-body">
+                <div class="visual-side"></div>
+                <div class="visual-panels"><i></i><i></i><i></i><strong></strong><small></small><small></small></div>
+            </div>
+        </div>
+        <div class="visual-float visual-float-top">✦ <span>مدیریت هوشمند</span></div>
+        <div class="visual-float visual-float-bottom">✓ <span>همه‌چیز در یک‌جا</span></div>
+    </div>
+</section>
+
+<section class="home-section-head">
+    <div><span class="section-kicker">WORKSPACE MODULES</span><h2>ابزارهای فضای کاری</h2><p>برای شروع، یکی از بخش‌های زیر را انتخاب کنید.</p></div>
+    <span class="home-company-chip">◉ @companyName</span>
+</section>
+
+<section class="workspace-module-grid">
+    <a class="workspace-module module-it" href="@(authenticated ? "/Requests" : "/Account/Login")">
+        <span class="module-icon">◈</span><span class="module-arrow">↗</span><small>پشتیبانی و خدمات</small><strong>درخواست‌های فناوری اطلاعات</strong><p>ثبت، پیگیری و مشاهده وضعیت درخواست‌های پشتیبانی و تجهیزات.</p><b>ورود به بخش <span>←</span></b>
+    </a>
+    <a class="workspace-module module-project" href="@(authenticated ? "/Projects" : "/Account/Login")">
+        <span class="module-icon">▦</span><span class="module-arrow">↗</span><small>برنامه‌ریزی و اجرا</small><strong>مدیریت پروژه و وظایف</strong><p>پروژه‌ها، مسئولیت‌ها، موعدها و پیگیری کارهای تیمی.</p><b>ورود به بخش <span>←</span></b>
+    </a>
+    <a class="workspace-module module-crm" href="@(authenticated ? "/CRM" : "/Account/Login")">
+        <span class="module-icon">♧</span><span class="module-arrow">↗</span><small>مشتری و فروش</small><strong>مدیریت ارتباط با مشتریان</strong><p>پرونده مشتری، فعالیت‌ها، فرصت‌های فروش و پیگیری‌ها.</p><b>ورود به بخش <span>←</span></b>
+    </a>
+    <a class="workspace-module module-marketing" href="@(authenticated ? "/CRM/Campaigns" : "/Account/Login")">
+        <span class="module-icon">✧</span><span class="module-arrow">↗</span><small>بازاریابی و ارتباطات</small><strong>کمپین‌های بازاریابی</strong><p>برنامه‌ریزی کمپین‌ها و گروه‌های هدف در یک محیط یکپارچه.</p><b>ورود به بخش <span>←</span></b>
+    </a>
+    <a class="workspace-module module-notes" href="@(authenticated ? "/Notes" : "/Account/Login")">
+        <span class="module-icon">▤</span><span class="module-arrow">↗</span><small>برنامه روزانه</small><strong>یادداشت و یادآوری</strong><p>ثبت نکته‌ها، زمان‌بندی کارهای شخصی و پیگیری سررسیدها.</p><b>ورود به بخش <span>←</span></b>
+    </a>
+    <a class="workspace-module module-reports" href="@(authenticated ? "/Reports/Overview" : "/Account/Login")">
+        <span class="module-icon">▥</span><span class="module-arrow">↗</span><small>مدیریت و تحلیل</small><strong>داشبورد و گزارش مدیریتی</strong><p>نمای یکپارچه عملیات شرکت و دریافت خروجی Excel.</p><b>ورود به بخش <span>←</span></b>
+    </a>
+</section>
+
+<section class="home-bottom-strip">
+    <div class="home-bottom-icon">✦</div>
+    <div><strong>یک محیط کاری، چندین ابزار متصل</strong><p>اطلاعات هر شرکت در محدوده دسترسی خودش نگهداری می‌شود و فعالیت‌های مهم قابل پیگیری هستند.</p></div>
+    @if (authenticated) { <a href="/Projects/Roadmap">مشاهده نقشه راه توسعه <span>←</span></a> }
+</section>

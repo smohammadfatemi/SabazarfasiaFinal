@@ -50,7 +50,7 @@
                         {
                             <a class="message-file" href="/Messages?handler=Download&id=@file.Id"><span>📎</span> @file.Name <small>(@((file.SizeBytes / 1024.0).ToString("N0")) KB)</small></a>
                         }
-                        <time>@msg.SentAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm") @if (msg.SenderId == Model.CurrentUserId) { <span class="message-read-status">@(msg.ReadAt.HasValue ? "خوانده شد" : "ارسال شد")</span> }</time>
+                        <time data-utc-time="@DateTime.SpecifyKind(msg.SentAt, DateTimeKind.Utc).ToString("O")" datetime="@DateTime.SpecifyKind(msg.SentAt, DateTimeKind.Utc).ToString("O")">UTC: @msg.SentAt.ToString("yyyy/MM/dd HH:mm") @if (msg.SenderId == Model.CurrentUserId) { <span class="message-read-status">@(msg.ReadAt.HasValue ? "خوانده شد" : "ارسال شد")</span> }</time>
                     </article>
                 }
             </div>
