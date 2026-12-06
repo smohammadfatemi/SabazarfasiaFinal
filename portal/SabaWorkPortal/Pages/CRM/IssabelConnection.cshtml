@@ -1,0 +1,27 @@
+@page
+@model SabaWorkPortal.Pages.CRM.IssabelConnectionModel
+<section class="page-head crm-head">
+    <p class="eyebrow">اتصال امن تلفنی</p>
+    <h1>آزمون ارتباط با Issabel</h1>
+    <p>این آزمون فقط با درخواست صریح مدیر کل اجرا می‌شود و نتیجه ورود امن به AMI را بررسی می‌کند.</p>
+</section>
+@if (Model.Result is not null)
+{
+    <div class="form-message @(Model.Result.Succeeded ? "success" : "error")" role="status">
+        @Model.Result.Message
+    </div>
+}
+<section class="form-panel">
+    <h2>آزمون اتصال TLS</h2>
+    <p>اطلاعات اتصال از تنظیمات امن سرور خوانده می‌شود؛ هیچ رمز عبوری در این صفحه نمایش داده یا ذخیره نمی‌شود.</p>
+    <ul>
+        <li>گواهی TLS و نام میزبان اعتبارسنجی می‌شوند.</li>
+        <li>فقط ورود AMI با رویدادها در حالت خاموش انجام می‌شود.</li>
+        <li>هیچ فرمان مدیریتی، تماس خروجی یا دریافت فایل ضبطی انجام نمی‌شود.</li>
+        <li>اگر اتصال غیرفعال باشد، هیچ ارتباط شبکه‌ای برقرار نخواهد شد.</li>
+    </ul>
+    <form method="post" asp-page-handler="Test">
+        <button class="btn primary" type="submit">آزمون اتصال امن</button>
+        <a class="btn secondary" href="/CRM/ImportCalls">بازگشت به ورود CDR</a>
+    </form>
+</section>

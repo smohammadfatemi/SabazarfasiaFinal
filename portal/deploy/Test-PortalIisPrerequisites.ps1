@@ -7,7 +7,8 @@ param(
     [string]$SqlHost,
     [ValidateRange(1, 65535)]
     [int]$SqlPort = 1433,
-    [string]$PublicBaseUrl
+    [string]$PublicBaseUrl,
+    [string]$DataProtectionKeysPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,7 +28,7 @@ function Write-Check {
     }
 }
 
-Write-Host 'Saba Work Portal - IIS deployment preflight' -ForegroundColor Cyan
+Write-Host 'Work Portal - IIS deployment preflight' -ForegroundColor Cyan
 Write-Host 'Read-only checks only; this script does not change IIS, SQL Server, or file permissions.'
 Write-Host ''
 
@@ -46,8 +47,21 @@ try {
     else {
         Write-Check 'Published application' 'FAIL' 'SabaWorkPortal.dll was not found in the supplied publish folder.'
     }
-    if (Test-Path -LiteralPath (Join-Path $resolvedAppPath 'web.config') -PathType Leaf) {
-        Write-Check 'IIS web.config' 'PASS' 'web.config exists.'
+    $webConfigPath = Join-Path $resolvedAppPath 'web.config'
+    if (Test-Path -LiteralPath $webConfigPath -PathType Leaf) {
+        try {
+            [xml]$webConfig = Get-Content -LiteralPath $webConfigPath -Raw
+            $aspNetCoreNode = $webConfig.SelectSingleNode("//*[local-name()='system.webServer']/*[local-name()='aspNetCore']")
+            if ($null -ne $aspNetCoreNode) {
+                Write-Check 'IIS web.config' 'PASS' 'ASP.NET Core handler element exists, including inside a location wrapper.'
+            }
+            else {
+                Write-Check 'IIS web.config' 'FAIL' 'The system.webServer/aspNetCore element was not found.'
+            }
+        }
+        catch {
+            Write-Check 'IIS web.config' 'FAIL' 'web.config could not be parsed as XML.'
+        }
     }
     else {
         Write-Check 'IIS web.config' 'FAIL' 'web.config is missing from the publish output.'
@@ -89,7 +103,8 @@ if (-not [string]::IsNullOrWhiteSpace($AppPoolName) -and $webAdministrationAvail
     $poolPath = "IIS:\AppPools\$AppPoolName"
     if (Test-Path $poolPath) {
         $pool = Get-ItemProperty $poolPath
-        if ([int]$pool.processModel.identityType -eq 0) {
+        $identityType = [string]$pool.processModel.identityType
+        if ($identityType -eq '0' -or $identityType -eq 'LocalSystem') {
             Write-Check 'Application Pool identity' 'FAIL' 'LocalSystem is not acceptable. Use ApplicationPoolIdentity or a dedicated low-privilege service account.'
         }
         else {
@@ -134,6 +149,38 @@ if (-not [string]::IsNullOrWhiteSpace($SqlHost)) {
     }
     catch {
         Write-Check 'SQL network path' 'FAIL' "The TCP connectivity check to $endpoint could not run."
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($DataProtectionKeysPath)) {
+    $DataProtectionKeysPath = [Environment]::GetEnvironmentVariable('DataProtection__KeysPath', 'Machine')
+}
+if ([string]::IsNullOrWhiteSpace($DataProtectionKeysPath)) {
+    $DataProtectionKeysPath = [Environment]::GetEnvironmentVariable('DataProtection__KeysPath', 'Process')
+}
+if ([string]::IsNullOrWhiteSpace($DataProtectionKeysPath)) {
+    Write-Check 'Data Protection key storage' 'WARN' 'DataProtection__KeysPath was not found. Production startup requires a persistent key directory outside the web root.'
+}
+else {
+    try {
+        $keysPath = [IO.Path]::GetFullPath($DataProtectionKeysPath)
+        $webRoot = [IO.Path]::GetFullPath((Join-Path $resolvedAppPath 'wwwroot'))
+        $webRootPrefix = $webRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+        if ($keysPath.Equals($webRoot, [StringComparison]::OrdinalIgnoreCase) -or $keysPath.StartsWith($webRootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            Write-Check 'Data Protection key storage' 'FAIL' 'The key directory must be outside the application web root.'
+        }
+        elseif (Test-Path -LiteralPath $keysPath -PathType Container) {
+            Write-Check 'Data Protection key storage' 'PASS' 'The persistent key directory exists and is outside the web root.'
+            if (-not [string]::IsNullOrWhiteSpace($AppPoolName)) {
+                Write-Check 'Data Protection NTFS permissions' 'WARN' "Confirm IIS AppPool\$AppPoolName has Modify permission on the key directory; this script does not change or impersonate the pool identity."
+            }
+        }
+        else {
+            Write-Check 'Data Protection key storage' 'FAIL' 'The configured key directory does not exist. Create it and grant least-privilege NTFS access before starting the application.'
+        }
+    }
+    catch {
+        Write-Check 'Data Protection key storage' 'FAIL' 'The configured key directory path is invalid or cannot be resolved.'
     }
 }
 

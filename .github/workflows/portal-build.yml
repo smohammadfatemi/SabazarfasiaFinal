@@ -1,7 +1,8 @@
 name: Portal build and tenant security tests
 on:
+  workflow_dispatch:
   push:
-    branches: [upgrade-v2-persian-multisource]
+    branches: [feature/lightweight-crm]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'

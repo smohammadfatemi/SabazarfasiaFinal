@@ -19,28 +19,124 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<UserCompanyMembership> CompanyMemberships => Set<UserCompanyMembership>();
     public DbSet<CompanyModuleSetting> CompanyModuleSettings => Set<CompanyModuleSetting>();
     public DbSet<PortalNotification> Notifications => Set<PortalNotification>();
+    public DbSet<PortalNote> Notes => Set<PortalNote>();
     public DbSet<PortalDirectMessage> DirectMessages => Set<PortalDirectMessage>();
     public DbSet<PortalMessageAttachment> MessageAttachments => Set<PortalMessageAttachment>();
     public DbSet<PortalActivityLog> ActivityLogs => Set<PortalActivityLog>();
+    public DbSet<CrmCustomer> CrmCustomers => Set<CrmCustomer>();
+    public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
+    public DbSet<VoipCall> VoipCalls => Set<VoipCall>();
+    public DbSet<CrmPriceRequest> CrmPriceRequests => Set<CrmPriceRequest>();
+    public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
+    public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
+    public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
-        builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
-        builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.UserId, x.CompanyId }).IsUnique();
-        builder.Entity<CompanyModuleSetting>().HasIndex(x => new { x.CompanyId, x.ModuleKey }).IsUnique();
-        // Include tenant ownership in EF UPDATE/DELETE predicates. This protects detached-entity
-        // writes too: a forged OriginalValue cannot update a row stored under another CompanyId.
+        // Bind tenant ownership into UPDATE/DELETE predicates. A detached entity cannot
+        // spoof CompanyId to another tenant and still match the stored row.
         builder.Entity<ServiceRequest>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<WorkProject>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<ProjectTask>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<ProjectMember>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<CompanyModuleSetting>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<PortalNotification>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalNote>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<PortalDirectMessage>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<PortalMessageAttachment>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<PortalActivityLog>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<UserCompanyMembership>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmCustomer>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmActivity>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<VoipCall>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmPriceRequest>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmTargetGroup>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmOpportunity>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmCampaign>().Property(x => x.CompanyId).IsConcurrencyToken();
+
+        builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
+        builder.Entity<CrmCustomer>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmActivity>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.Name });
+        builder.Entity<CrmCustomer>().HasIndex(x => new { x.CompanyId, x.NextFollowUpAt });
+        builder.Entity<CrmActivity>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.OccurredAt });
+        builder.Entity<CrmPriceRequest>().Property(x => x.TrackingCode).HasMaxLength(40).IsRequired();
+        builder.Entity<CrmPriceRequest>().Property(x => x.Subject).HasMaxLength(160).IsRequired();
+        builder.Entity<CrmPriceRequest>().Property(x => x.CurrencyCode).HasMaxLength(3);
+        builder.Entity<CrmPriceRequest>().Property(x => x.Amount).HasPrecision(18, 2);
+        builder.Entity<CrmPriceRequest>().Property(x => x.InternalNotes).HasMaxLength(2000);
+        builder.Entity<CrmPriceRequest>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.TrackingCode }).IsUnique();
+        builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.RequestedAtUtc });
+        builder.Entity<CrmPriceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmTargetGroup>().Property(x => x.Name).HasMaxLength(100).IsRequired();
+        builder.Entity<CrmTargetGroup>().Property(x => x.Description).HasMaxLength(500);
+        builder.Entity<CrmTargetGroup>().Property(x => x.CriteriaJson).HasMaxLength(2000).IsRequired();
+        builder.Entity<CrmTargetGroup>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmTargetGroup>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmTargetGroup>().HasIndex(x => new { x.CompanyId, x.Name }).IsUnique();
+        builder.Entity<CrmTargetGroup>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmOpportunity>().Property(x => x.Title).HasMaxLength(160).IsRequired();
+        builder.Entity<CrmOpportunity>().Property(x => x.Description).HasMaxLength(4000);
+        builder.Entity<CrmOpportunity>().Property(x => x.Amount).HasPrecision(18, 2);
+        builder.Entity<CrmOpportunity>().Property(x => x.CurrencyCode).HasMaxLength(3);
+        builder.Entity<CrmOpportunity>().Property(x => x.OwnerUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmOpportunity>().Property(x => x.Source).HasMaxLength(100);
+        builder.Entity<CrmOpportunity>().Property(x => x.Competitor).HasMaxLength(160);
+        builder.Entity<CrmOpportunity>().Property(x => x.LossReason).HasMaxLength(500);
+        builder.Entity<CrmOpportunity>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmOpportunity>().HasIndex(x => new { x.CompanyId, x.Stage, x.ExpectedCloseAtUtc });
+        builder.Entity<CrmOpportunity>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.CreatedAtUtc });
+        builder.Entity<CrmOpportunity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmCampaign>().Property(x => x.Name).HasMaxLength(140).IsRequired();
+        builder.Entity<CrmCampaign>().Property(x => x.Subject).HasMaxLength(180);
+        builder.Entity<CrmCampaign>().Property(x => x.Message).HasMaxLength(4000);
+        builder.Entity<CrmCampaign>().Property(x => x.Objective).HasMaxLength(500);
+        builder.Entity<CrmCampaign>().Property(x => x.Budget).HasPrecision(18, 2);
+        builder.Entity<CrmCampaign>().Property(x => x.CurrencyCode).HasMaxLength(3);
+        builder.Entity<CrmCampaign>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmCampaign>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.Status, x.ScheduledAtUtc });
+        builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.TargetGroupId });
+        builder.Entity<CrmCampaign>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmCampaign>().HasOne<CrmTargetGroup>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.TargetGroupId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmOpportunity>().HasOne<CrmCustomer>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmActivity>().HasOne<CrmCustomer>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmPriceRequest>().HasOne(x => x.Customer).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<VoipCall>().Property(x => x.Provider).HasMaxLength(40).IsRequired();
+        builder.Entity<VoipCall>().Property(x => x.ExternalCallId).HasMaxLength(128).IsRequired();
+        builder.Entity<VoipCall>().Property(x => x.CallerNumberNormalized).HasMaxLength(32);
+        builder.Entity<VoipCall>().Property(x => x.CalledNumberNormalized).HasMaxLength(32);
+        builder.Entity<VoipCall>().Property(x => x.Extension).HasMaxLength(32);
+        builder.Entity<VoipCall>().Property(x => x.Direction).HasMaxLength(16);
+        builder.Entity<VoipCall>().Property(x => x.Disposition).HasMaxLength(32);
+        builder.Entity<VoipCall>().Property(x => x.RecordingReference).HasMaxLength(512);
+        builder.Entity<VoipCall>().HasIndex(x => new { x.CompanyId, x.Provider, x.ExternalCallId }).IsUnique();
+        builder.Entity<VoipCall>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.StartedAtUtc });
+        builder.Entity<VoipCall>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<VoipCall>().HasOne(x => x.Customer).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<UserCompanyMembership>().Property(x => x.VoipExtension).HasMaxLength(32);
+        builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.UserId, x.CompanyId }).IsUnique();
+        builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.CompanyId, x.VoipExtension })
+            .IsUnique().HasFilter("[VoipExtension] IS NOT NULL");
+        builder.Entity<CompanyModuleSetting>().HasIndex(x => new { x.CompanyId, x.ModuleKey }).IsUnique();
         // Composite alternate key makes task-to-project links tenant-bound at the database level.
         builder.Entity<WorkProject>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ProjectMember>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.UserId }).IsUnique();
@@ -60,9 +156,16 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ProjectMember>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyModuleSetting>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalNotification>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalNote>().Property(x => x.UserId).HasMaxLength(450).IsRequired();
+        builder.Entity<PortalNote>().Property(x => x.Title).HasMaxLength(160).IsRequired();
+        builder.Entity<PortalNote>().Property(x => x.Body).HasMaxLength(4000).IsRequired();
+        builder.Entity<PortalNote>().HasIndex(x => new { x.CompanyId, x.UserId, x.IsCompleted, x.ReminderAtUtc });
+        builder.Entity<PortalNote>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalMessageAttachment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalActivityLog>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmCustomer>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmActivity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<PortalDirectMessage>().HasIndex(x => new { x.CompanyId, x.SenderId, x.RecipientId, x.SentAt });
         builder.Entity<PortalMessageAttachment>().HasOne(x => x.Message).WithMany(x => x.Attachments)
@@ -95,7 +198,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
                 continue;
 
             if (tenantId is null || tenantId <= 0)

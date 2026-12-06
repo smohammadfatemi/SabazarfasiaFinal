@@ -101,4 +101,25 @@ public sealed class TenantWriteBoundaryTests
         Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
     }
 
+
+    [Fact]
+    public void TenantOwnedCompanyIdProperties_AreConcurrencyTokens()
+    {
+        using var db = CreateContext(42);
+        var tenantTypes = new[]
+        {
+            typeof(ServiceRequest), typeof(WorkProject), typeof(ProjectTask), typeof(ProjectMember),
+            typeof(CompanyModuleSetting), typeof(PortalNotification), typeof(PortalNote),
+            typeof(PortalDirectMessage), typeof(PortalMessageAttachment), typeof(PortalActivityLog),
+            typeof(UserCompanyMembership), typeof(CrmCustomer), typeof(CrmActivity), typeof(VoipCall),
+            typeof(CrmPriceRequest), typeof(CrmTargetGroup), typeof(CrmOpportunity), typeof(CrmCampaign)
+        };
+
+        foreach (var type in tenantTypes)
+        {
+            var property = db.Model.FindEntityType(type)?.FindProperty("CompanyId");
+            Assert.NotNull(property);
+            Assert.True(property!.IsConcurrencyToken, $"{type.Name}.CompanyId must be a concurrency token.");
+        }
+    }
 }

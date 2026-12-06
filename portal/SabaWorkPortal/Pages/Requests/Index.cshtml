@@ -3,9 +3,23 @@
 <section class="page-head"><h1>درخواست‌های خدمات فناوری اطلاعات</h1><p>درخواست‌های خود را ثبت و وضعیت رسیدگی را پیگیری کنید.</p><a class="btn primary" href="/Requests/New">+ درخواست تازه</a></section>
 <section class="tiles"><article><span class="tile-icon blue">⌘</span><h2>کامپیوتر و لپ‌تاپ</h2><p>عیب‌یابی، کندی، روشن نشدن و مشکلات سخت‌افزاری.</p></article><article><span class="tile-icon green">⌁</span><h2>شبکه و اینترنت</h2><p>اتصال، وای‌فای، شبکه داخلی و دسترسی به سامانه‌ها.</p></article><article><span class="tile-icon orange">▤</span><h2>نرم‌افزار و دسترسی</h2><p>نصب نرم‌افزار، حساب کاربری، ایمیل و مجوزها.</p></article></section>
 <section class="form-panel"><h2>درخواست‌های ثبت‌شده</h2>
-<form method="get" class="ticket-board-filters"><label>فیلتر بر اساس وضعیت<select name="StatusFilter"><option value="">همه وضعیت‌ها</option>@foreach (var status in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>()) { <option value="@status" selected="@(Model.StatusFilter == status)">@status.ToString().Replace('_',' ')</option> }</select></label><button class="btn secondary" type="submit">فیلتر</button><a class="btn" href="/Requests">پاک‌سازی</a></form>
-@if (Model.Requests.Count == 0) { <div class="empty-state"><p>@(Model.StatusFilter.HasValue ? "درخواستی با این وضعیت یافت نشد." : "هنوز درخواستی ثبت نشده است.")</p></div> }
-else { <table><thead><tr><th>کد</th><th>عنوان</th><th>نوع</th><th>اولویت</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead><tbody>
-@foreach (var item in Model.Requests) { <tr><td><a href="/Requests/Details?code=@Uri.EscapeDataString(item.TicketCode)">@item.TicketCode</a></td><td>@item.Subject</td><td>@item.Category</td><td>@item.Priority</td><td>@item.Status</td><td>@item.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
-</tbody></table> }
+<form method="get" class="ticket-board-filters">
+<label>جستجو<input type="search" name="Search" value="@Model.Search" maxlength="80" placeholder="کد درخواست، عنوان یا نوع خدمت"/></label>
+<label>فیلتر بر اساس وضعیت<select name="StatusFilter"><option value="">همه وضعیت‌ها</option>@foreach (var status in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>()) { <option value="@status" selected="@(Model.StatusFilter == status)">@status.ToString().Replace('_',' ')</option> }</select></label>
+<button class="btn secondary" type="submit">جستجو / فیلتر</button><a class="btn" href="/Requests">پاک‌سازی</a>
+</form>
+@if (Model.Requests.Count == 0) { <div class="empty-state"><p>@(!string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue ? "درخواستی با این جستجو یا وضعیت یافت نشد." : "هنوز درخواستی ثبت نشده است.")</p></div> }
+else {
+<p class="muted">تعداد نتایج: @Model.TotalCount | صفحه @Model.PageNumber از @Math.Max(1, Model.TotalPages)</p>
+<table><thead><tr><th>کد</th><th>عنوان</th><th>نوع</th><th>اولویت</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead><tbody>
+@foreach (var item in Model.Requests) { <tr><td><a href="/Requests/Details?code=@Uri.EscapeDataString(item.TicketCode)">@item.TicketCode</a></td><td>@item.Subject</td><td>@item.Category</td><td>@item.Priority</td><td>@item.Status.ToString().Replace('_',' ')</td><td><time data-utc-time="@DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O")" datetime="@DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O")">UTC: @item.CreatedAt.ToString("yyyy/MM/dd HH:mm")</time></td></tr> }
+</tbody></table>
+@if (Model.TotalPages > 1)
+{
+<nav class="ticket-board-pagination" aria-label="صفحه‌بندی درخواست‌ها">
+@if (Model.PageNumber > 1) { <a class="btn secondary" asp-page="/Requests/Index" asp-route-PageNumber="@(Model.PageNumber - 1)" asp-route-StatusFilter="@Model.StatusFilter" asp-route-Search="@Model.Search">صفحه قبل</a> }
+@if (Model.PageNumber < Model.TotalPages) { <a class="btn secondary" asp-page="/Requests/Index" asp-route-PageNumber="@(Model.PageNumber + 1)" asp-route-StatusFilter="@Model.StatusFilter" asp-route-Search="@Model.Search">صفحه بعد</a> }
+</nav>
+}
+}
 </section>

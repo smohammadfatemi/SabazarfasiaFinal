@@ -3,7 +3,6 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
@@ -11,7 +10,7 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Pages.Messages;
 
 [Authorize]
-public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebHostEnvironment env) : PageModel
+public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
 {
     private const long MaxFileBytes = 8 * 1024 * 1024;
     private const long MaxMessageFilesBytes = 16 * 1024 * 1024;
@@ -20,14 +19,21 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
     public List<MessageRow> Messages { get; private set; } = [];
     public string CurrentUserId { get; private set; } = "";
     public string SelectedContactId { get; private set; } = "";
+    public string? ContactSearch { get; private set; }
+    public string? MessageSearch { get; private set; }
+    public int UnreadTotal { get; private set; }
     public string? Error { get; private set; }
-    public sealed record ContactRow(string Id, string Name, string Department);
+    public sealed record ContactRow(string Id, string Name, string Department, int UnreadCount);
     public sealed record AttachmentRow(int Id, string Name, long SizeBytes);
-    public sealed record MessageRow(int Id, string SenderId, string SenderName, string Body, DateTime SentAt, List<AttachmentRow> Files);
+    public sealed record MessageRow(int Id, string SenderId, string SenderName, string Body, DateTime SentAt, DateTime? ReadAt, List<AttachmentRow> Files);
 
-    public async Task<IActionResult> OnGetAsync(string? contact, string? error)
+    public async Task<IActionResult> OnGetAsync(string? contact, string? error, string? contactSearch, string? messageSearch)
     {
         CurrentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        ContactSearch = (contactSearch ?? "").Trim();
+        if (ContactSearch.Length > 60) ContactSearch = ContactSearch[..60];
+        MessageSearch = (messageSearch ?? "").Trim();
+        if (MessageSearch.Length > 100) MessageSearch = MessageSearch[..100];
         Error = error switch { "badfile" => "فایل انتخاب‌شده با محتوای واقعی آن مطابقت ندارد.", "invalid" => "اطلاعات پیام یا فایل معتبر نیست؛ محدودیت‌ها را بررسی کنید.", _ => null };
         if (string.IsNullOrWhiteSpace(CurrentUserId)) return Challenge();
         var companyId = db.CurrentCompanyId;
@@ -39,13 +45,27 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         var memberIds = await db.CompanyMemberships.AsNoTracking()
             .Where(m => m.CompanyId == companyId && m.IsActive && m.UserId != CurrentUserId)
             .Select(m => m.UserId).Distinct().ToListAsync();
-        foreach (var memberId in memberIds)
-        {
-            var person = await users.FindByIdAsync(memberId);
-            if (person is not null)
-                Contacts.Add(new ContactRow(person.Id, string.IsNullOrWhiteSpace(person.DisplayName) ? "کاربر" : person.DisplayName, person.Department ?? ""));
-        }
-        if (contact is not null && Contacts.Any(x => x.Id == contact))
+
+        var people = await db.Users.AsNoTracking().Where(u => memberIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.DisplayName, u.Department }).ToListAsync();
+        var unreadBySender = await db.DirectMessages.AsNoTracking()
+            .Where(m => m.CompanyId == companyId && m.RecipientId == CurrentUserId && m.ReadAt == null)
+            .GroupBy(m => m.SenderId)
+            .Select(g => new { SenderId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.SenderId, x => x.Count);
+        UnreadTotal = unreadBySender.Values.Sum();
+
+        Contacts = people
+            .Select(p => new ContactRow(p.Id, string.IsNullOrWhiteSpace(p.DisplayName) ? "کاربر" : p.DisplayName,
+                p.Department ?? "", unreadBySender.GetValueOrDefault(p.Id, 0)))
+            .Where(p => string.IsNullOrWhiteSpace(ContactSearch)
+                || p.Name.Contains(ContactSearch, StringComparison.OrdinalIgnoreCase)
+                || p.Department.Contains(ContactSearch, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(p => p.UnreadCount)
+            .ThenBy(p => p.Name)
+            .ToList();
+
+        if (contact is not null && memberIds.Contains(contact))
             SelectedContactId = contact;
         if (!string.IsNullOrEmpty(SelectedContactId))
         {
@@ -53,16 +73,20 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
                 .Where(m => m.CompanyId == companyId &&
                     ((m.SenderId == CurrentUserId && m.RecipientId == SelectedContactId) ||
                      (m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId)))
-                .OrderByDescending(m => m.SentAt).Take(250);
-            var rows = await thread.Select(m => new { m.Id, m.SenderId, m.Body, m.SentAt,
+                .Where(m => string.IsNullOrEmpty(MessageSearch) || m.Body.Contains(MessageSearch))
+                .OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id).Take(250);
+            var rows = await thread.Select(m => new { m.Id, m.SenderId, m.Body, m.SentAt, m.ReadAt,
                 Files = m.Attachments.Select(a => new AttachmentRow(a.Id, a.OriginalName, a.SizeBytes)).ToList() }).ToListAsync();
+            var senderIds = rows.Select(m => m.SenderId).Distinct().ToList();
+            var senderNames = await db.Users.AsNoTracking().Where(u => senderIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.DisplayName);
             foreach (var m in rows)
             {
-                var sender = await users.FindByIdAsync(m.SenderId);
                 Messages.Add(new MessageRow(m.Id, m.SenderId,
-                    sender?.DisplayName ?? "کاربر", m.Body, m.SentAt, m.Files));
+                    senderNames.GetValueOrDefault(m.SenderId, "کاربر"), m.Body, m.SentAt, m.ReadAt, m.Files));
             }
-            var unread = await db.DirectMessages.Where(m => m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId && m.ReadAt == null).ToListAsync();
+            Messages.Reverse(); // Show the most recent 250 messages in chronological order.
+            var unread = await db.DirectMessages.Where(m => m.CompanyId == companyId && m.SenderId == SelectedContactId && m.RecipientId == CurrentUserId && m.ReadAt == null).ToListAsync();
             foreach (var message in unread) message.ReadAt = DateTime.UtcNow;
             if (unread.Count > 0) await db.SaveChangesAsync();
         }
@@ -90,7 +114,7 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         foreach (var file in files)
         {
             if (file.Length == 0 || file.Length > MaxFileBytes || !AllowedExtensions.Contains(Path.GetExtension(file.FileName)))
-                ModelState.AddModelError(string.Empty, "فایل نامعتبر یا بزرگ‌تر از ۸ مگابایت است. PDF، PNG، JPG، TXT و CSV مجاز هستند.");
+                ModelState.AddModelError(string.Empty, "فایل نامعتبر یا بزرگ‌تر از ۸ مگابایت است. PDF، PNG، JPG، TXT و CSV مجاز هستند");
         }
         if (!ModelState.IsValid)
         {
@@ -157,8 +181,6 @@ public class IndexModel(PortalDbContext db, UserManager<PortalUser> users, IWebH
         var companyId = db.CurrentCompanyId;
         if (companyId is null) return Forbid();
 
-        // Defense in depth: explicitly bind both attachment and parent message to the
-        // validated active company, then verify the caller is a conversation participant.
         var callerIsActiveMember = await db.CompanyMemberships.AsNoTracking()
             .AnyAsync(m => m.CompanyId == companyId && m.UserId == uid && m.IsActive);
         if (!callerIsActiveMember) return Forbid();

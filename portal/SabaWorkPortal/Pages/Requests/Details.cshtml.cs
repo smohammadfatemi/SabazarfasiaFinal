@@ -97,9 +97,20 @@ public class DetailsModel(PortalDbContext db) : PageModel
             TechnicianName = await db.Users.AsNoTracking()
                 .Where(u => u.Id == Ticket.AssignedTechnicianId)
                 .Select(u => u.DisplayName).FirstOrDefaultAsync();
+        // The request itself is already scoped to its owner and active company.
+        // Show operational events authored by technicians/admins as well as the requester,
+        // while keeping the event set restricted to this exact request.
         History = await db.ActivityLogs.AsNoTracking()
             .Where(a => a.EntityType == "ServiceRequest" && a.EntityId == Ticket.TicketCode
-                && a.UserId == userId && (a.ActionKey == "request.status.updated" || a.ActionKey == "request.priority.updated" || a.ActionKey == "request.assigned" || a.ActionKey == "request.reassigned" || a.ActionKey == "request.user.note"))
+                && (a.ActionKey == "request.status.updated"
+                    || a.ActionKey == "request.priority.updated"
+                    || a.ActionKey == "request.assigned"
+                    || a.ActionKey == "request.reassigned"
+                    || a.ActionKey == "request.user.note"
+                    || a.ActionKey == "ticket.status.changed"
+                    || a.ActionKey == "ticket.priority.changed"
+                    || a.ActionKey == "ticket.assigned"
+                    || a.ActionKey == "ticket.technician.response"))
             .OrderByDescending(a => a.OccurredAt).Take(50)
             .Select(a => new HistoryRow(a.Description, a.OccurredAt))
             .ToListAsync();

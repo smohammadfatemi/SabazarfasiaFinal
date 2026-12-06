@@ -1,0 +1,97 @@
+name: Portal SQL Server integration smoke test
+
+on:
+  push:
+    branches: [feature/lightweight-crm]
+    paths:
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/SabaWorkPortal.IntegrationTests/**'
+      - 'portal/deploy/Test-PortalHttpHealth.ps1'
+      - '.github/workflows/portal-integration-smoke.yml'
+  pull_request:
+    branches: [feature/internal-correspondence-inbox]
+    paths:
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/deploy/Test-PortalHttpHealth.ps1'
+      - '.github/workflows/portal-integration-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sql-server-smoke:
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: "PortalCI!Passw0rd_2026"
+        options: >-
+          --health-cmd "grep -qi 'Recovery is complete' /var/opt/mssql/log/errorlog"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+          --health-start-period 40s
+        ports:
+          - 1433:1433
+    env:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://127.0.0.1:5080
+      ConnectionStrings__Portal: "Server=127.0.0.1,1433;Database=WorkPortalIntegration;User Id=sa;Password=PortalCI!Passw0rd_2026;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;Connect Timeout=5"
+      DataProtection__KeysPath: /tmp/WorkPortalIntegrationKeys
+      DataProtection__ApplicationName: SabaWorkPortal.Integration
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore and build
+        run: |
+          dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
+          dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
+      - name: Install matching EF Core CLI
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.15
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+      - name: Apply migrations to disposable SQL Server
+        run: |
+          dotnet ef database update \
+            --project portal/SabaWorkPortal/SabaWorkPortal.csproj \
+            --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+      - name: Run SQL Server-backed tenant isolation tests
+        run: dotnet test portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj --configuration Release
+      - name: Start portal and verify readiness
+        shell: bash
+        run: |
+          dotnet portal/SabaWorkPortal/bin/Release/net10.0/SabaWorkPortal.dll > "$RUNNER_TEMP/portal-integration.log" 2>&1 &
+          app_pid=$!
+          echo "$app_pid" > "$RUNNER_TEMP/portal-integration.pid"
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:5080/health/live > /dev/null; then
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/portal-integration.log"
+              exit 1
+            fi
+            sleep 2
+          done
+          if ! curl --silent --fail http://127.0.0.1:5080/health/ready; then
+            cat "$RUNNER_TEMP/portal-integration.log"
+            exit 1
+          fi
+      - name: Run packaged HTTP health smoke test
+        shell: pwsh
+        run: |
+          ./portal/deploy/Test-PortalHttpHealth.ps1 -BaseUrl "http://127.0.0.1:5080" -AllowHttpForTesting
+      - name: Stop portal process
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/portal-integration.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/portal-integration.pid")" 2>/dev/null || true
+          fi

@@ -25,7 +25,7 @@ public interface IActiveDirectoryAuthenticator
 public sealed class ActiveDirectoryAuthenticator(IOptions<ActiveDirectoryOptions> options) : IActiveDirectoryAuthenticator
 {
     private readonly ActiveDirectoryOptions settings = options.Value;
-    public bool Enabled => settings.Enabled && !string.IsNullOrWhiteSpace(settings.Server) && !string.IsNullOrWhiteSpace(settings.BaseDn);
+    public bool Enabled => settings.Enabled && settings.UseSsl && settings.Port is > 0 and <= 65535 && !string.IsNullOrWhiteSpace(settings.Server) && !string.IsNullOrWhiteSpace(settings.BaseDn);
 
     public Task<ActiveDirectoryProfile?> AuthenticateAsync(string username, string password, CancellationToken cancellationToken = default)
     {

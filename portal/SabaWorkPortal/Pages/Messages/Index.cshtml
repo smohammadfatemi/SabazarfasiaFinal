@@ -2,18 +2,26 @@
 @model SabaWorkPortal.Pages.Messages.IndexModel
 <section class="page-head messages-header">
     <p class="eyebrow">ارتباطات داخلی شرکت</p>
-    <h1>پیام‌رسان سازمانی</h1>
-    <p>پیام خصوصی بین اعضای شرکت فعال؛ فایل‌ها فقط برای طرفین گفتگو قابل دریافت هستند.</p>
+    <h1>مکاتبات سازمانی</h1>
+    <p>گفتگوی خصوصی با همکاران، ارسال فایل و پیگیری پیام‌های خوانده‌نشده.</p>
+    @if (Model.UnreadTotal > 0) { <p class="muted">پیام خوانده‌نشده: <strong>@Model.UnreadTotal</strong></p> }
 </section>
 <div class="messages-shell">
     <aside class="messages-contacts">
         <h2>همکاران</h2>
-        @if (Model.Contacts.Count == 0) { <p class="empty-state">همکار فعالی یافت نشد.</p> }
+        <form method="get" class="message-contact-search">
+            <label>جستجوی همکار<input type="search" name="contactSearch" value="@Model.ContactSearch" maxlength="60" placeholder="نام یا واحد سازمانی"/></label>
+            @if (!string.IsNullOrWhiteSpace(Model.SelectedContactId)) { <input type="hidden" name="contact" value="@Model.SelectedContactId"/> }
+            <button type="submit" class="btn secondary">جستجو</button>
+            @if (!string.IsNullOrWhiteSpace(Model.ContactSearch)) { <a class="btn" href="/Messages">پاک‌کردن جستجو</a> }
+        </form>
+        @if (Model.Contacts.Count == 0) { <p class="empty-state">همکار فعالی با این جستجو یافت نشد.</p> }
         @foreach (var contact in Model.Contacts)
         {
-            <a class="message-contact @(Model.SelectedContactId == contact.Id ? "selected" : "")" href="/Messages?contact=@contact.Id">
+            <a class="message-contact @(Model.SelectedContactId == contact.Id ? "selected" : "")" href="/Messages?contact=@contact.Id@(string.IsNullOrWhiteSpace(Model.ContactSearch) ? "" : "&contactSearch=" + Uri.EscapeDataString(Model.ContactSearch))">
                 <span class="contact-avatar">@contact.Name.Substring(0, Math.Min(1, contact.Name.Length))</span>
                 <span><strong>@contact.Name</strong><small>@contact.Department</small></span>
+                @if (contact.UnreadCount > 0) { <span class="message-unread-badge" title="پیام خوانده‌نشده">@contact.UnreadCount</span> }
             </a>
         }
     </aside>
@@ -25,6 +33,12 @@
         }
         else
         {
+            <form method="get" class="message-thread-search">
+                <input type="hidden" name="contact" value="@Model.SelectedContactId"/>
+                <label>جستجو در گفتگو<input type="search" name="messageSearch" value="@Model.MessageSearch" maxlength="100" placeholder="عبارت داخل پیام‌ها"/></label>
+                <button type="submit" class="btn secondary">جستجو</button>
+                @if (!string.IsNullOrWhiteSpace(Model.MessageSearch)) { <a class="btn" href="/Messages?contact=@Model.SelectedContactId">پاک‌کردن</a> }
+            </form>
             <div class="messages-list">
                 @if (Model.Messages.Count == 0) { <div class="messages-empty"><p>هنوز پیامی ارسال نشده؛ اولین پیام را شما بفرستید.</p></div> }
                 @foreach (var msg in Model.Messages)
@@ -36,7 +50,7 @@
                         {
                             <a class="message-file" href="/Messages?handler=Download&id=@file.Id"><span>📎</span> @file.Name <small>(@((file.SizeBytes / 1024.0).ToString("N0")) KB)</small></a>
                         }
-                        <time>@msg.SentAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</time>
+                        <time data-utc-time="@DateTime.SpecifyKind(msg.SentAt, DateTimeKind.Utc).ToString("O")" datetime="@DateTime.SpecifyKind(msg.SentAt, DateTimeKind.Utc).ToString("O")">UTC: @msg.SentAt.ToString("yyyy/MM/dd HH:mm") @if (msg.SenderId == Model.CurrentUserId) { <span class="message-read-status">@(msg.ReadAt.HasValue ? "خوانده شد" : "ارسال شد")</span> }</time>
                     </article>
                 }
             </div>
