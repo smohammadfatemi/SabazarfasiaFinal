@@ -1,8 +1,10 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
-    var companyName = Configuration["Portal:CompanyName"] ?? "نام شرکت";
-    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "پورتال سازمانی";
-    var portalTagline = Configuration["Portal:Tagline"] ?? "سامانه مدیریت و همکاری سازمانی";
+    var companyName = User.FindFirst("company_name")?.Value
+        ?? Configuration["Portal:CompanyName"]
+        ?? "صبا ظرف آسیا";
+    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "پورتال مدیریت و همکاری";
+    var portalTagline = Configuration["Portal:Tagline"] ?? "سامانه یکپارچه مدیریت فناوری اطلاعات و همکاری سازمانی";
 }
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
