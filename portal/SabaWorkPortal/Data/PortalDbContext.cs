@@ -83,6 +83,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<AdministrativeCorrespondence>().HasIndex(x => new { x.CompanyId, x.Direction, x.Status, x.RegisteredAtUtc });
         builder.Entity<AdministrativeCorrespondence>().HasIndex(x => new { x.CompanyId, x.AssignedToUserId, x.DueAtUtc });
         builder.Entity<AdministrativeCorrespondence>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<AdministrativeCorrespondence>().HasOne<AdministrativeCorrespondence>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ParentCorrespondenceId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<AdministrativeCorrespondenceEvent>().Property(x => x.ActorUserId).HasMaxLength(450).IsRequired();
         builder.Entity<AdministrativeCorrespondenceEvent>().Property(x => x.EventType).HasMaxLength(40).IsRequired();
         builder.Entity<AdministrativeCorrespondenceEvent>().Property(x => x.Description).HasMaxLength(1000).IsRequired();
