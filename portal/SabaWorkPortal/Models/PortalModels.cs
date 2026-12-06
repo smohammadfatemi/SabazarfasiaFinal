@@ -236,3 +236,37 @@ public class PortalNote
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public enum CorrespondenceDirection { Incoming, Outgoing, Internal }
+public enum CorrespondenceStatus { Draft, Registered, InReview, Referred, AwaitingResponse, Answered, Archived, Cancelled }
+public enum CorrespondencePriority { Normal, Important, Urgent, Immediate }
+
+/// <summary>Tenant-scoped official correspondence register item.</summary>
+public class AdministrativeCorrespondence
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string RegistryNumber { get; set; } = "";
+    public CorrespondenceDirection Direction { get; set; }
+    public string Subject { get; set; } = "";
+    public string Body { get; set; } = "";
+    public string SenderName { get; set; } = "";
+    public string RecipientName { get; set; } = "";
+    public string? SenderOrganization { get; set; }
+    public string? RecipientOrganization { get; set; }
+    public string? OriginDepartment { get; set; }
+    public string? DestinationDepartment { get; set; }
+    public string CreatedByUserId { get; set; } = "";
+    public string? AssignedToUserId { get; set; }
+    public CorrespondenceStatus Status { get; set; } = CorrespondenceStatus.Draft;
+    public CorrespondencePriority Priority { get; set; } = CorrespondencePriority.Normal;
+    public bool IsConfidential { get; set; }
+    public DateTime RegisteredAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? DueAtUtc { get; set; }
+    public DateTime? AnsweredAtUtc { get; set; }
+    public int? ParentCorrespondenceId { get; set; }
+    public string? ExternalReference { get; set; }
+    public string? Tags { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
