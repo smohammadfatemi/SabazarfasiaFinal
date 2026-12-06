@@ -1,0 +1,103 @@
+@page "{id:int}"
+@model SabaWorkPortal.Pages.Correspondence.DetailsModel
+<section class="page-head">
+    <p class="eyebrow">دبیرخانه و گردش مکاتبات</p>
+    <h1>جزئیات و گردش نامه</h1>
+    <p>مشاهده سوابق، ارجاع به مسئول، تغییر وضعیت و ثبت پاسخ مرتبط</p>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success">@Model.Notice</div> }
+@if (Model.Letter is not null)
+{
+    <section class="form-panel">
+        <div class="section-heading">
+            <div><span class="crm-step">شماره دبیرخانه</span><h2>@Model.Letter.RegistryNumber</h2></div>
+            <a class="btn secondary" asp-page="/Correspondence/Index">بازگشت به فهرست</a>
+        </div>
+        <div class="crm-metrics">
+            <article><span>موضوع</span><strong>@Model.Letter.Subject</strong><small>@Model.Letter.RegisteredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small></article>
+            <article><span>وضعیت</span><strong>@DetailsModel.StatusLabel(Model.Letter.Status)</strong><small>اولویت: @Model.Letter.Priority</small></article>
+            <article><span>مسئول فعلی</span><strong>@(Model.Assignees.FirstOrDefault(x => x.Id == Model.Letter.AssignedToUserId)?.Name ?? "تعیین نشده")</strong><small>@(Model.Letter.DestinationDepartment ?? "بدون واحد مقصد")</small></article>
+        </div>
+        <div class="crm-register-grid">
+            <label>فرستنده<strong>@Model.Letter.SenderName</strong></label>
+            <label>گیرنده<strong>@Model.Letter.RecipientName</strong></label>
+            <label>سازمان فرستنده<strong>@(Model.Letter.SenderOrganization ?? "—")</strong></label>
+            <label>سازمان گیرنده<strong>@(Model.Letter.RecipientOrganization ?? "—")</strong></label>
+            <label class="crm-notes">متن / خلاصه نامه<p style="white-space:pre-wrap">@Model.Letter.Body</p></label>
+        </div>
+    </section>
+
+    <section class="form-panel">
+        <div class="section-heading"><div><span class="crm-step">گردش دبیرخانه</span><h2>ارجاع به کارمند یا واحد</h2></div></div>
+        <form method="post" asp-page-handler="Refer" asp-route-id="@Model.Id" class="crm-register-grid">
+            <label>مسئول ارجاع
+                <select asp-for="AssigneeUserId" required>
+                    <option value="">انتخاب کاربر عضو شرکت</option>
+                    @foreach (var person in Model.Assignees) { <option value="@person.Id">@person.Name</option> }
+                </select>
+            </label>
+            <label>واحد مقصد<input asp-for="Department" maxlength="120" placeholder="مثلاً امور مالی" /></label>
+            <button class="btn primary" type="submit">ثبت ارجاع و افزودن به تاریخچه</button>
+        </form>
+        <div asp-validation-summary="All" class="form-message error"></div>
+    </section>
+
+    <section class="form-panel">
+        <div class="section-heading"><div><span class="crm-step">کنترل وضعیت</span><h2>به‌روزرسانی وضعیت نامه</h2></div></div>
+        <form method="post" asp-page-handler="Status" asp-route-id="@Model.Id" class="crm-search">
+            <select asp-for="NextStatus">
+                <option value="InReview">در بررسی</option>
+                <option value="Referred">ارجاع‌شده</option>
+                <option value="AwaitingResponse">منتظر پاسخ</option>
+                <option value="Answered">پاسخ داده‌شده</option>
+                <option value="Archived">بایگانی‌شده</option>
+                <option value="Cancelled">لغوشده</option>
+            </select>
+            <button class="btn secondary" type="submit">ثبت تغییر وضعیت</button>
+        </form>
+    </section>
+
+    <section class="form-panel">
+        <div class="section-heading"><div><span class="crm-step">مکاتبه مرتبط</span><h2>ثبت پاسخ یا نامه پیرو</h2></div></div>
+        <form method="post" asp-page-handler="Reply" asp-route-id="@Model.Id" class="crm-register-grid">
+            <label class="crm-notes">متن پاسخ<textarea asp-for="ReplyBody" rows="5" maxlength="12000" required></textarea></label>
+            <button class="btn primary" type="submit">ثبت پاسخ با شماره دبیرخانه مستقل</button>
+        </form>
+    </section>
+
+    <section class="form-panel">
+        <div class="section-heading"><div><span class="crm-step">سوابق ثبت‌شده</span><h2>تاریخچه گردش نامه</h2></div><span class="ticket-status">@Model.History.Count رویداد</span></div>
+        @if (Model.History.Count == 0) { <div class="empty-state">هنوز رویدادی برای این نامه ثبت نشده است.</div> }
+        else
+        {
+            <div class="crm-customer-table-wrap"><table class="crm-customer-table">
+                <thead><tr><th>زمان</th><th>رویداد</th><th>شرح</th><th>واحد</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.History)
+                {
+                    <tr><td>@item.OccurredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td><td>@item.EventType</td><td>@item.Description</td><td>@(item.Department ?? "—")</td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    </section>
+
+    <section class="form-panel">
+        <div class="section-heading"><div><span class="crm-step">زنجیره مکاتبات</span><h2>پاسخ‌ها و نامه‌های پیرو</h2></div><span class="ticket-status">@Model.Replies.Count مورد</span></div>
+        @if (Model.Replies.Count == 0) { <div class="empty-state">هنوز پاسخ مرتبطی ثبت نشده است.</div> }
+        else
+        {
+            <div class="crm-customer-table-wrap"><table class="crm-customer-table">
+                <thead><tr><th>شماره ثبت</th><th>موضوع</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
+                <tbody>
+                @foreach (var reply in Model.Replies)
+                {
+                    <tr><td><a asp-page="/Correspondence/Details" asp-route-id="@reply.Id">@reply.RegistryNumber</a></td><td>@reply.Subject</td><td>@reply.RegisteredAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</td><td>@DetailsModel.StatusLabel(reply.Status)</td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    </section>
+}
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
