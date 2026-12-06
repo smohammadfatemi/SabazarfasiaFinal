@@ -134,6 +134,8 @@ public class PortalActivityLog
     public long Id { get; set; }
     public string UserId { get; set; } = "";
     public string ActionKey { get; set; } = "";
+    public string? PreviousValue { get; set; }
+    public string? NewValue { get; set; }
     public string Description { get; set; } = "";
     public string? EntityType { get; set; }
     public string? EntityId { get; set; }
@@ -219,3 +221,5 @@ public class CrmPriceRequest
     public string InternalNotes { get; set; } = "";
     public CrmCustomer? Customer { get; set; }
 }
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]

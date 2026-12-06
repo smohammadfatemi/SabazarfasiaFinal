@@ -266,6 +266,8 @@ public class IndexModel(PortalDbContext db) : PageModel
             {
                 UserId = userId,
                 ActionKey = "ticket.status.changed",
+                PreviousValue = previousStatus.ToString(),
+                NewValue = status.ToString(),
                 Description = $"وضعیت درخواست {ticket.TicketCode} از «{previousStatus}» به «{status}» تغییر یافت.",
                 EntityType = "ServiceRequest",
                 EntityId = ticket.TicketCode,
@@ -277,6 +279,8 @@ public class IndexModel(PortalDbContext db) : PageModel
                 {
                     UserId = ticket.RequesterId,
                     ActionKey = "request.status.updated",
+                    PreviousValue = previousStatus.ToString(),
+                    NewValue = status.ToString(),
                     Description = $"وضعیت درخواست شما {ticket.TicketCode} از «{previousStatus}» به «{status}» تغییر یافت.",
                     EntityType = "ServiceRequest",
                     EntityId = ticket.TicketCode,
@@ -292,6 +296,8 @@ public class IndexModel(PortalDbContext db) : PageModel
             {
                 UserId = userId,
                 ActionKey = "ticket.priority.changed",
+                PreviousValue = previousPriority.ToString(),
+                NewValue = priority.Value.ToString(),
                 Description = $"اولویت درخواست {ticket.TicketCode} از «{previousPriority}» به «{priority.Value}» تغییر یافت.",
                 EntityType = "ServiceRequest",
                 EntityId = ticket.TicketCode,
@@ -303,6 +309,8 @@ public class IndexModel(PortalDbContext db) : PageModel
                 {
                     UserId = ticket.RequesterId,
                     ActionKey = "request.priority.updated",
+                    PreviousValue = previousPriority.ToString(),
+                    NewValue = priority.Value.ToString(),
                     Description = $"اولویت درخواست شما از «{previousPriority}» به «{priority.Value}» تغییر یافت.",
                     EntityType = "ServiceRequest",
                     EntityId = ticket.TicketCode,
@@ -323,3 +331,5 @@ public class IndexModel(PortalDbContext db) : PageModel
         return RedirectToPage();
     }
 }
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
