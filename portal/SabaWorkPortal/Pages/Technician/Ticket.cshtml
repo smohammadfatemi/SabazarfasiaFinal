@@ -1,0 +1,55 @@
+@page "{id:int}"
+@model SabaWorkPortal.Pages.Technician.TicketModel
+@if (Model.Ticket is null)
+{
+    <section class="page-head"><h1>درخواست پیدا نشد</h1><a href="/Technician/Index">بازگشت به صف درخواست‌ها</a></section>
+}
+else
+{
+    <section class="page-head">
+        <p class="eyebrow">میز خدمت فناوری اطلاعات</p>
+        <h1>@Model.Ticket.Subject</h1>
+        <p>@Model.Ticket.TicketCode · @Model.RequesterName · @Model.Ticket.Department</p>
+        <a class="btn" href="/Technician/Index">بازگشت به صف درخواست‌ها</a>
+    </section>
+    <section class="form-panel">
+        <h2>شرح درخواست</h2>
+        <p>@Model.Ticket.Description</p>
+        <div class="ticket-meta">وضعیت: @Model.Ticket.Status.ToString().Replace('_', ' ') · اولویت: @Model.Ticket.Priority</div>
+    </section>
+    <section class="form-panel">
+        <h2>گفت‌وگوی درخواست</h2>
+        @if (Model.Messages.Count == 0)
+        {
+            <p class="empty-state">هنوز پیامی برای این درخواست ثبت نشده است.</p>
+        }
+        @foreach (var message in Model.Messages)
+        {
+            <article class="technician-ticket @(message.IsInternal ? "ticket-message-internal" : "ticket-message-public")">
+                <div class="technician-ticket-top">
+                    <strong>@message.AuthorName</strong>
+                    <span class="ticket-status">@(message.IsInternal ? "یادداشت داخلی" : "پاسخ قابل مشاهده")</span>
+                </div>
+                <small class="ticket-meta">@message.CreatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small>
+                <p>@message.Body</p>
+            </article>
+        }
+    </section>
+    <section class="form-panel">
+        <h2>ثبت پاسخ یا یادداشت</h2>
+        @if (!string.IsNullOrWhiteSpace(Model.Feedback))
+        {
+            <p class="empty-state" role="status">@Model.Feedback</p>
+        }
+        <form method="post" asp-page-handler="Send">
+            <input type="hidden" name="id" value="@Model.Ticket.Id" />
+            <label for="Body">متن پیام</label>
+            <textarea id="Body" name="Body" rows="5" maxlength="4000" required></textarea>
+            <label class="ticket-filter-check">
+                <input type="checkbox" name="IsInternal" value="true" checked="@(Model.IsInternal)" />
+                یادداشت داخلی (فقط کارشناسان IT می‌بینند)
+            </label>
+            <button type="submit" class="btn primary">ثبت پیام</button>
+        </form>
+    </section>
+}

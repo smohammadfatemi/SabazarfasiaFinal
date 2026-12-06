@@ -29,7 +29,7 @@
  {
   <article class="technician-ticket">
    <div class="technician-ticket-top">
-    <div><strong>@t.Subject</strong><small>@t.TicketCode · @t.RequesterName · @t.Department</small></div>
+    <div><strong><a href="/Technician/Ticket/@t.Id">@t.Subject</a></strong><small>@t.TicketCode · @t.RequesterName · @t.Department</small></div>
     <span class="ticket-status">@t.Status.ToString().Replace('_',' ')</span>
    </div>
    <div class="ticket-meta">اولویت: @t.Priority · ثبت: @t.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm") · مدت انتظار: @t.WaitingDays روز</div>

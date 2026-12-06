@@ -13,6 +13,8 @@ public class DetailsModel(PortalDbContext db) : PageModel
     public ServiceRequest? Ticket { get; private set; }
     public string? TechnicianName { get; private set; }
     public IReadOnlyList<HistoryRow> History { get; private set; } = [];
+    public IReadOnlyList<MessageRow> Messages { get; private set; } = [];
+    public sealed record MessageRow(int Id, string Body, DateTime CreatedAtUtc, bool IsRequesterMessage);
     [BindProperty]
     public string Note { get; set; } = "";
     public string? Feedback { get; private set; }
@@ -50,6 +52,10 @@ public class DetailsModel(PortalDbContext db) : PageModel
         }
 
         var now = DateTime.UtcNow;
+        db.ServiceRequestMessages.Add(new ServiceRequestMessage
+        {
+            ServiceRequestId = ticket.Id, AuthorUserId = userId, Body = note, IsInternal = false, CreatedAtUtc = now
+        });
         db.ActivityLogs.Add(new PortalActivityLog
         {
             UserId = userId,
@@ -93,6 +99,11 @@ public class DetailsModel(PortalDbContext db) : PageModel
         Ticket = await db.ServiceRequests.AsNoTracking()
             .FirstOrDefaultAsync(t => t.TicketCode == code && t.RequesterId == userId);
         if (Ticket is null) return;
+        Messages = await db.ServiceRequestMessages.AsNoTracking()
+            .Where(m => m.ServiceRequestId == Ticket.Id && !m.IsInternal)
+            .OrderBy(m => m.CreatedAtUtc)
+            .Select(m => new MessageRow(m.Id, m.Body, m.CreatedAtUtc, m.AuthorUserId == userId))
+            .ToListAsync();
         if (!string.IsNullOrWhiteSpace(Ticket.AssignedTechnicianId))
             TechnicianName = await db.Users.AsNoTracking()
                 .Where(u => u.Id == Ticket.AssignedTechnicianId)
