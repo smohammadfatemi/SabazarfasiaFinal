@@ -293,7 +293,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         var role = await ActiveRoleAsync();
         var isManager = User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "Technician";
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userId) || db.CurrentCompanyId is null) return Forbid();
+        if (string.IsNullOrWhiteSpace(userId) || db.CurrentCompanyId is null || !await IsActiveCompanyMemberAsync(userId)) return Forbid();
         if (string.IsNullOrWhiteSpace(TaskTitle) || TaskTitle.Trim().Length > 160 || TaskDescription?.Length > 1500
             || !Enum.IsDefined(TaskPriority)) return BadRequest("اطلاعات وظیفه معتبر نیست.");
 
@@ -331,7 +331,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         var role = await ActiveRoleAsync();
         var isManager = User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "Technician";
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userId) || db.CurrentCompanyId is null) return Forbid();
+        if (string.IsNullOrWhiteSpace(userId) || db.CurrentCompanyId is null || !await IsActiveCompanyMemberAsync(userId)) return Forbid();
         if (!TaskStatuses.Contains(TaskStatus)) return BadRequest("وضعیت وظیفه معتبر نیست.");
 
         var task = await db.ProjectTasks.FirstOrDefaultAsync(t => t.Id == TaskId);
