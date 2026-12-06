@@ -92,9 +92,24 @@ public class ReportsModel(PortalDbContext db) : PageModel
                 .ToList();
         }
 
+        var ticketCodes = requests.Select(t => t.TicketCode).Distinct().ToList();
+        var firstResponses = ticketCodes.Count == 0
+            ? new Dictionary<string, DateTime>()
+            : await db.ActivityLogs.AsNoTracking()
+                .Where(a => a.EntityType == "ServiceRequest"
+                    && a.ActionKey == "ticket.technician.response"
+                    && a.EntityId != null && ticketCodes.Contains(a.EntityId))
+                .GroupBy(a => a.EntityId!)
+                .Select(g => new { TicketCode = g.Key, At = g.Min(a => a.OccurredAt) })
+                .ToDictionaryAsync(x => x.TicketCode, x => x.At);
+        var responseHours = requests
+            .Where(t => firstResponses.ContainsKey(t.TicketCode) && firstResponses[t.TicketCode] >= t.CreatedAt)
+            .Select(t => (firstResponses[t.TicketCode] - t.CreatedAt).TotalHours)
+            .ToList();
+
         using var workbook = new XLWorkbook();
         var detail = workbook.Worksheets.Add("جزئیات درخواست‌ها");
-        var headers = new[] { "کد درخواست", "موضوع", "درخواست‌کننده", "واحد", "کارشناس مسئول", "اولویت", "وضعیت", "تاریخ ثبت (UTC)", "تاریخ بسته‌شدن (UTC)", "زمان حل (ساعت)", "سن درخواست (روز)" };
+        var headers = new[] { "کد درخواست", "موضوع", "درخواست‌کننده", "واحد", "کارشناس مسئول", "اولویت", "وضعیت", "تاریخ ثبت (UTC)", "تاریخ بسته‌شدن (UTC)", "زمان حل (ساعت)", "سن درخواست (روز)", "اولین پاسخ کارشناس (UTC)", "زمان اولین پاسخ (ساعت)" };
         for (var i = 0; i < headers.Length; i++) detail.Cell(1, i + 1).Value = headers[i];
         var now = DateTime.UtcNow;
         for (var i = 0; i < requests.Count; i++)
@@ -113,6 +128,12 @@ public class ReportsModel(PortalDbContext db) : PageModel
             if (t.ClosedAt.HasValue && t.ClosedAt.Value >= t.CreatedAt)
                 detail.Cell(row, 10).Value = Math.Round((t.ClosedAt.Value - t.CreatedAt).TotalHours, 2);
             detail.Cell(row, 11).Value = Math.Max(0, (int)(now - t.CreatedAt).TotalDays);
+            if (firstResponses.TryGetValue(t.TicketCode, out var firstResponseAt))
+            {
+                detail.Cell(row, 12).Value = firstResponseAt;
+                if (firstResponseAt >= t.CreatedAt)
+                    detail.Cell(row, 13).Value = Math.Round((firstResponseAt - t.CreatedAt).TotalHours, 2);
+            }
         }
         detail.Row(1).Style.Font.Bold = true;
         detail.Row(1).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE4D6");
@@ -158,10 +179,15 @@ public class ReportsModel(PortalDbContext db) : PageModel
                                            t.ClosedAt.HasValue && t.ClosedAt.Value >= t.CreatedAt).ToList();
         summary.Cell(6, 1).Value = "میانگین زمان حل (ساعت)";
         if (resolved.Count > 0) summary.Cell(6, 2).Value = Math.Round(resolved.Average(t => (t.ClosedAt!.Value - t.CreatedAt).TotalHours), 2);
-        summary.Cell(7, 1).Value = "زمان تهیه گزارش (UTC)";
-        summary.Cell(7, 2).Value = DateTime.UtcNow;
-        summary.Cell(9, 1).Value = "محدودیت گزارش";
-        summary.Cell(9, 2).Value = "حداکثر ۱۰٬۰۰۰ درخواست در هر خروجی؛ زمان پاسخ اولیه در داده‌های فعلی ثبت نشده است.";
+        summary.Cell(7, 1).Value = "درخواست‌های دارای پاسخ ثبت‌شده";
+        summary.Cell(7, 2).Value = firstResponses.Count;
+        summary.Cell(8, 1).Value = "میانگین زمان اولین پاسخ (ساعت)";
+        if (responseHours.Count > 0)
+            summary.Cell(8, 2).Value = Math.Round(responseHours.Average(), 2);
+        summary.Cell(9, 1).Value = "زمان تهیه گزارش (UTC)";
+        summary.Cell(9, 2).Value = DateTime.UtcNow;
+        summary.Cell(11, 1).Value = "محدودیت گزارش";
+        summary.Cell(11, 2).Value = "حداکثر ۱۰٬۰۰۰ درخواست در هر خروجی؛ فقط پاسخ‌های صریح ثبت‌شده توسط کارشناس در محاسبه اولین پاسخ لحاظ می‌شوند. درخواست‌های قدیمی‌تر از فعال‌شدن این قابلیت ممکن است پاسخ ثبت‌شده نداشته باشند.";
         summary.Columns().AdjustToContents();
         summary.Column(2).Width = Math.Max(28, summary.Column(2).Width);
 
