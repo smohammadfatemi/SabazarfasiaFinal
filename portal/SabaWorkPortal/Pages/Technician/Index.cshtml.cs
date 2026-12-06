@@ -177,7 +177,9 @@ public class IndexModel(PortalDbContext db) : PageModel
         var previousPriority = ticket.Priority;
         var statusChanged = previousStatus != status;
         var priorityChanged = priority.HasValue && previousPriority != priority.Value;
-        if (!statusChanged && !priorityChanged) return RedirectToPage();
+        var responseNote = note?.Trim();
+        var hasResponseNote = !string.IsNullOrWhiteSpace(responseNote);
+        if (!statusChanged && !priorityChanged && !hasResponseNote) return RedirectToPage();
 
         var now = DateTime.UtcNow;
         // Claim an unassigned ticket only when a technician changes its status.
@@ -213,6 +215,32 @@ public class IndexModel(PortalDbContext db) : PageModel
                     UserId = ticket.RequesterId,
                     Title = "کارشناس درخواست شما مشخص شد",
                     Message = $"درخواست {ticket.TicketCode} توسط کارشناس «{technicianName}» پذیرفته شد.",
+                    Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}",
+                    CreatedAt = now
+                });
+            }
+        }
+
+        if (hasResponseNote)
+        {
+            // A first-response timestamp is derived from this explicit technician
+            // response event, never from assignment or an administrative status change.
+            db.ActivityLogs.Add(new PortalActivityLog
+            {
+                UserId = userId,
+                ActionKey = "ticket.technician.response",
+                Description = responseNote!,
+                EntityType = "ServiceRequest",
+                EntityId = ticket.TicketCode,
+                OccurredAt = now
+            });
+            if (ticket.RequesterId != userId)
+            {
+                db.Notifications.Add(new PortalNotification
+                {
+                    UserId = ticket.RequesterId,
+                    Title = "پاسخ کارشناس به درخواست شما",
+                    Message = $"برای درخواست {ticket.TicketCode}: {responseNote}",
                     Link = $"/Requests/Details?code={Uri.EscapeDataString(ticket.TicketCode)}",
                     CreatedAt = now
                 });
