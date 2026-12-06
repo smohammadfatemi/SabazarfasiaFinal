@@ -17,6 +17,16 @@ else
         <p>@Model.Ticket.Description</p>
         <div class="ticket-meta">وضعیت: @Model.Ticket.Status.ToString().Replace('_', ' ') · اولویت: @Model.Ticket.Priority</div>
     </section>
+    @if (Model.Sla is not null)
+    {
+        <section class="form-panel sla-ticket-summary">
+            <h2>وضعیت توافق‌نامه سطح خدمت</h2>
+            <div class="sla-ticket-grid">
+                <article><strong>پاسخ اولیه</strong><span>@Model.Sla.FirstResponseStatus</span><small>مهلت: @Model.Sla.FirstResponseDueAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small></article>
+                <article><strong>حل درخواست</strong><span>@Model.Sla.ResolutionStatus</span><small>مهلت: @Model.Sla.ResolutionDueAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small></article>
+            </div>
+        </section>
+    }
     <section class="form-panel">
         <h2>گفت‌وگوی درخواست</h2>
         @if (Model.Messages.Count == 0)

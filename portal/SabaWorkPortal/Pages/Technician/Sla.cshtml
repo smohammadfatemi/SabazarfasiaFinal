@@ -1,0 +1,52 @@
+@page
+@model SabaWorkPortal.Pages.Technician.SlaModel
+
+<section class="page-head">
+    <p class="eyebrow">مدیریت میز خدمت</p>
+    <h1>تنظیم توافق‌نامه سطح خدمت (SLA)</h1>
+    <p>برای هر اولویت، مهلت پاسخ اولیه و مهلت نهایی رسیدگی را جداگانه تعیین کنید.</p>
+    <a class="btn" href="/Technician/Index">بازگشت به صف درخواست‌ها</a>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Feedback))
+{
+    <p class="empty-state" role="status">@Model.Feedback</p>
+}
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <p class="empty-state" role="alert">@Model.Error</p>
+}
+
+<section class="form-panel">
+    <p class="ticket-meta">
+        زمان‌ها بر حسب دقیقه پیوسته محاسبه می‌شوند؛ در این نسخه تقویم کاری، ساعات اداری و تعطیلات لحاظ نمی‌شوند.
+        تنظیمات فقط برای شرکت فعال ذخیره می‌شوند. اولویت‌های غیرفعال در محاسبه SLA لحاظ نخواهند شد.
+    </p>
+    <div class="sla-policy-list">
+        @foreach (var policy in Model.Policies)
+        {
+            <form method="post" asp-page-handler="Save" class="sla-policy-row">
+                <input type="hidden" name="priority" value="@((int)policy.Priority)" />
+                <div class="sla-policy-title">
+                    <strong>@policy.Priority</strong>
+                    <small>@(policy.IsConfigured ? "تنظیم‌شده" : "هنوز تنظیم نشده")</small>
+                </div>
+                <label>
+                    مهلت پاسخ اولیه (دقیقه)
+                    <input type="number" name="firstResponseTargetMinutes" min="1" max="525600" required
+                           value="@(policy.IsConfigured ? policy.FirstResponseTargetMinutes : "")" />
+                </label>
+                <label>
+                    مهلت حل درخواست (دقیقه)
+                    <input type="number" name="resolutionTargetMinutes" min="1" max="525600" required
+                           value="@(policy.IsConfigured ? policy.ResolutionTargetMinutes : "")" />
+                </label>
+                <label class="ticket-filter-check">
+                    <input type="checkbox" name="isEnabled" value="true" checked="@policy.IsEnabled" />
+                    فعال
+                </label>
+                <button type="submit" class="btn primary">ذخیره</button>
+            </form>
+        }
+    </div>
+</section>

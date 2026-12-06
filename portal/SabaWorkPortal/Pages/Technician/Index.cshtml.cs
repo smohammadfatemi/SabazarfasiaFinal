@@ -5,22 +5,25 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Technician;
 [Authorize]
 public class IndexModel(PortalDbContext db) : PageModel
 {
-    public sealed record TicketRow(int Id, string TicketCode, string Subject, string RequesterId, string RequesterName, string Department, TicketPriority Priority, TicketStatus Status, string? AssignedTechnicianId, DateTime CreatedAt, int WaitingDays);
+    public sealed record TicketRow(int Id, string TicketCode, string Subject, string RequesterId, string RequesterName, string Department, TicketPriority Priority, TicketStatus Status, string? AssignedTechnicianId, DateTime CreatedAt, int WaitingDays, DateTime? ClosedAt = null, string? SlaStatus = null, DateTime? SlaDueAtUtc = null);
     public IReadOnlyList<TicketRow> Tickets { get; private set; } = [];
     public IReadOnlyList<AssigneeRow> Technicians { get; private set; } = [];
     public sealed record AssigneeRow(string Id, string Name);
     public string? Message { get; private set; }
+    public bool CanManageSla { get; private set; }
     [BindProperty(SupportsGet = true)] public TicketStatus? StatusFilter { get; set; }
     [BindProperty(SupportsGet = true)] public TicketPriority? PriorityFilter { get; set; }
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
     [BindProperty(SupportsGet = true)] public bool AssignedToMe { get; set; }
     [BindProperty(SupportsGet = true)] public int? WaitingDaysFilter { get; set; }
     [BindProperty(SupportsGet = true)] public bool UnassignedOnly { get; set; }
+    [BindProperty(SupportsGet = true)] public bool SlaBreachedOnly { get; set; }
 
     private async Task<bool> CanOperateAsync()
     {
@@ -36,6 +39,10 @@ public class IndexModel(PortalDbContext db) : PageModel
     {
         if (!await CanOperateAsync()) return Forbid();
         var companyId = db.CurrentCompanyId;
+        CanManageSla = User.IsInRole("SuperAdmin") || (!string.IsNullOrWhiteSpace(User.FindFirstValue(ClaimTypes.NameIdentifier))
+            && companyId is not null && await db.CompanyMemberships.AsNoTracking().AnyAsync(m =>
+                m.CompanyId == companyId && m.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier)
+                && m.IsActive && m.Role == "CompanyAdmin"));
         if (companyId is not null)
         {
             var ids = await db.CompanyMemberships.AsNoTracking().Where(m => m.CompanyId == companyId && m.IsActive && (m.Role == "Technician" || m.Role == "CompanyAdmin")).Select(m => m.UserId).Distinct().ToListAsync();
@@ -46,7 +53,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         var query = from t in db.ServiceRequests.AsNoTracking()
                     join u in db.Users.AsNoTracking() on t.RequesterId equals u.Id
                     select new TicketRow(t.Id, t.TicketCode, t.Subject, t.RequesterId,
-                        u.DisplayName, t.Department, t.Priority, t.Status, t.AssignedTechnicianId, t.CreatedAt, EF.Functions.DateDiffDay(t.CreatedAt, DateTime.UtcNow));
+                        u.DisplayName, t.Department, t.Priority, t.Status, t.AssignedTechnicianId, t.CreatedAt, EF.Functions.DateDiffDay(t.CreatedAt, DateTime.UtcNow), t.ClosedAt);
         if (StatusFilter.HasValue) query = query.Where(x => x.Status == StatusFilter.Value);
         if (AssignedToMe && !string.IsNullOrWhiteSpace(User.FindFirstValue(ClaimTypes.NameIdentifier)))
             query = query.Where(x => x.AssignedTechnicianId == User.FindFirstValue(ClaimTypes.NameIdentifier));
@@ -62,7 +69,59 @@ public class IndexModel(PortalDbContext db) : PageModel
         }
         Tickets = await query.OrderBy(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته ? 0 : 1)
             .ThenByDescending(x => x.Priority)
-            .ThenBy(x => x.CreatedAt).Take(200).ToListAsync();
+            .ThenBy(x => x.CreatedAt).Take(SlaBreachedOnly ? 1000 : 200).ToListAsync();
+
+        var enabledPolicies = await db.ServiceRequestSlaPolicies.AsNoTracking()
+            .Where(x => x.IsEnabled)
+            .ToDictionaryAsync(x => x.Priority);
+        if (Tickets.Count > 0 && enabledPolicies.Count > 0)
+        {
+            var ticketById = Tickets.ToDictionary(x => x.Id);
+            var ticketIds = Tickets.Select(x => x.Id).ToArray();
+            var publicMessages = await db.ServiceRequestMessages.AsNoTracking()
+                .Where(x => ticketIds.Contains(x.ServiceRequestId) && !x.IsInternal)
+                .Select(x => new { x.ServiceRequestId, x.AuthorUserId, x.CreatedAtUtc })
+                .ToListAsync();
+
+            var firstResponses = publicMessages
+                .Where(x => ticketById.TryGetValue(x.ServiceRequestId, out var ticket)
+                    && x.AuthorUserId != ticket.RequesterId)
+                .GroupBy(x => x.ServiceRequestId)
+                .ToDictionary(x => x.Key, x => x.Min(message => message.CreatedAtUtc));
+
+            var now = DateTime.UtcNow;
+            Tickets = Tickets.Select(ticket =>
+            {
+                if (!enabledPolicies.TryGetValue(ticket.Priority, out var policy)) return ticket;
+
+                DateTime? firstResponseAt = firstResponses.TryGetValue(ticket.Id, out var responseAt)
+                    ? responseAt
+                    : null;
+                var request = new ServiceRequest
+                {
+                    CreatedAt = ticket.CreatedAt,
+                    ClosedAt = ticket.ClosedAt
+                };
+                var evaluation = ServiceRequestSlaEvaluator.Evaluate(request, policy, firstResponseAt, now);
+                var label = evaluation.IsBreached
+                    ? "خارج از SLA"
+                    : firstResponseAt is null
+                        ? "در انتظار پاسخ"
+                        : ticket.ClosedAt is null
+                            ? "در حال رسیدگی"
+                            : "به‌موقع تکمیل شده";
+
+                return ticket with
+                {
+                    SlaStatus = label,
+                    SlaDueAtUtc = evaluation.NextDueAtUtc
+                };
+            }).ToList();
+        }
+
+        if (SlaBreachedOnly)
+            Tickets = Tickets.Where(x => x.SlaStatus == "خارج از SLA").ToList();
+
         return Page();
     }
 
