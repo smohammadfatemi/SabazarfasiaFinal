@@ -3,7 +3,7 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm]
+    branches: [feature/lightweight-crm, feature/crm-parity-secure]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'

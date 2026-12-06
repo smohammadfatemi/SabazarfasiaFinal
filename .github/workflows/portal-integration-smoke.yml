@@ -2,7 +2,7 @@ name: Portal SQL Server integration smoke test
 
 on:
   push:
-    branches: [feature/lightweight-crm]
+    branches: [feature/lightweight-crm, feature/crm-parity-secure]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
