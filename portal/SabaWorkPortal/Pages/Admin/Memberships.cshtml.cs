@@ -186,6 +186,44 @@ public sealed class MembershipsModel(
         return Page();
     }
 
+    public async Task<IActionResult> OnPostActivateAsync(string memberUserId)
+    {
+        if (!await CanManageAsync()) return Forbid();
+
+        var companyId = companyScope.CompanyId!.Value;
+        var target = await db.CompanyMemberships.IgnoreQueryFilters()
+            .SingleOrDefaultAsync(m => m.UserId == memberUserId && m.CompanyId == companyId);
+
+        if (target is null || target.IsActive)
+        {
+            ModelState.AddModelError(string.Empty, "عضویت موردنظر پیدا نشد یا قبلاً فعال شده است.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        // Company admins may reactivate ordinary members only. Privileged memberships
+        // remain under the control of the global system administrator.
+        if (!CanAssignCompanyAdmin && target.Role is "CompanyAdmin" or "SuperAdmin")
+            return Forbid();
+
+        target.IsActive = true;
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            ActionKey = "company.member.activated",
+            Description = "عضویت کاربر در شرکت دوباره فعال شد؛ نقش: " + target.Role + ".",
+            EntityType = "PortalUser",
+            EntityId = target.UserId,
+            OccurredAt = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync();
+        Message = "عضویت کاربر در شرکت با موفقیت فعال شد.";
+        await LoadMembersAsync();
+        return Page();
+    }
+
     private void AddMembershipDeactivationAudit(int companyId, string targetUserId, string role)
     {
         db.ActivityLogs.Add(new PortalActivityLog
@@ -427,7 +465,8 @@ public sealed class MembershipsModel(
                 user.Id,
                 user.DisplayName,
                 user.Email ?? "",
-                membership.Role == "CompanyAdmin" ? "مدیر شرکت"
+                membership.Role == "SuperAdmin" ? "مدیرکل سامانه"
+                    : membership.Role == "CompanyAdmin" ? "مدیر شرکت"
                     : membership.Role == "Technician" ? "کارشناس فناوری اطلاعات" : "کارمند",
                 membership.IsActive,
                 membership.VoipExtension))
