@@ -162,7 +162,9 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
             .Where(x => x.CorrespondenceId == Id)
             .OrderByDescending(x => x.OccurredAtUtc).ToListAsync(cancellationToken);
         Replies = await db.AdministrativeCorrespondences.AsNoTracking()
-            .Where(x => x.ParentCorrespondenceId == Id)
+            .Where(x => x.ParentCorrespondenceId == Id
+                && (!x.IsConfidential || IsAdministrator
+                    || x.CreatedByUserId == CurrentUserId || x.AssignedToUserId == CurrentUserId))
             .OrderByDescending(x => x.RegisteredAtUtc).ToListAsync(cancellationToken);
         Assignees = await (from membership in db.CompanyMemberships.AsNoTracking()
                            join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
