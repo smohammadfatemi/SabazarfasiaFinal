@@ -39,10 +39,11 @@ public class IndexModel(PortalDbContext db) : PageModel
     {
         if (!await CanOperateAsync()) return Forbid();
         var companyId = db.CurrentCompanyId;
-        CanManageSla = User.IsInRole("SuperAdmin") || (!string.IsNullOrWhiteSpace(User.FindFirstValue(ClaimTypes.NameIdentifier))
-            && companyId is not null && await db.CompanyMemberships.AsNoTracking().AnyAsync(m =>
-                m.CompanyId == companyId && m.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier)
-                && m.IsActive && m.Role == "CompanyAdmin"));
+        CanManageSla = companyId is not null && (User.IsInRole("SuperAdmin")
+            || (!string.IsNullOrWhiteSpace(User.FindFirstValue(ClaimTypes.NameIdentifier))
+                && await db.CompanyMemberships.AsNoTracking().AnyAsync(m =>
+                    m.CompanyId == companyId && m.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier)
+                    && m.IsActive && m.Role == "CompanyAdmin")));
         if (companyId is not null)
         {
             var ids = await db.CompanyMemberships.AsNoTracking().Where(m => m.CompanyId == companyId && m.IsActive && (m.Role == "Technician" || m.Role == "CompanyAdmin")).Select(m => m.UserId).Distinct().ToListAsync();
