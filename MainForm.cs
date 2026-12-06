@@ -215,10 +215,17 @@ public sealed class MainForm : Form
 
         running = true;
         runButton.Enabled = settingsButton.Enabled = false;
+        progress.Style = ProgressBarStyle.Continuous;
+        progress.Minimum = 0;
+        progress.Maximum = 100;
         progress.Value = 0;
-        progress.Style = ProgressBarStyle.Marquee;
-        progress.MarqueeAnimationSpeed = 25;
-        statusLabel.Text = "Backup running…";
+        statusLabel.Text = "Backup running… 0%";
+        var reporter = new Progress<int>(p =>
+        {
+            int v = Math.Clamp(p, 0, 100);
+            progress.Value = v;
+            statusLabel.Text = $"Backup running… {v}%";
+        });
         bool tadbirOk = false;
         bool sqlOk = false;
 
@@ -227,11 +234,15 @@ public sealed class MainForm : Form
             await Task.Run(() =>
             {
                 Directory.CreateDirectory(settings.Destination);
-                tadbirOk = CopyLatest(settings.TadbirSource, Path.Combine(settings.Destination, "Tadbir-Backup"), "Tadbir");
-                sqlOk = CopyLatest(settings.SqlSource, Path.Combine(settings.Destination, "Sql-Backup"), "SQL");
+                IProgress<int> r = reporter;
+                tadbirOk = CopyLatest(settings.TadbirSource, Path.Combine(settings.Destination, "Tadbir-Backup"), "Tadbir",
+                    f => r.Report((int)(f * 50)));
+                r.Report(50);
+                sqlOk = CopyLatest(settings.SqlSource, Path.Combine(settings.Destination, "Sql-Backup"), "SQL",
+                    f => r.Report(50 + (int)(f * 50)));
+                r.Report(100);
             });
 
-            progress.Style = ProgressBarStyle.Continuous;
             progress.Value = 100;
             if (tadbirOk && sqlOk)
             {
@@ -252,15 +263,13 @@ public sealed class MainForm : Form
         }
         finally
         {
-            progress.Style = ProgressBarStyle.Continuous;
-            progress.Value = 0;
             running = false;
             runButton.Enabled = settingsButton.Enabled = true;
             RefreshLog();
         }
     }
 
-    private bool CopyLatest(string source, string destination, string label)
+    private bool CopyLatest(string source, string destination, string label, Action<double>? onProgress = null)
     {
         if (string.IsNullOrWhiteSpace(source) || !Directory.Exists(source))
         {
@@ -305,12 +314,29 @@ public sealed class MainForm : Form
         try
         {
             Log($"[{label}] Copying {file.Name} ({file.Length:N0} bytes)…");
-            using (var src = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read))
+            // Copy is 80% of this source's share of the bar; verification is the remaining 20%.
+            using (var src = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
             using (var dst = new FileStream(tempTarget, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                src.CopyTo(dst);
+                var buffer = new byte[1024 * 1024];
+                long total = Math.Max(1, file.Length);
+                long copied = 0;
+                int lastPercent = -1;
+                int read;
+                while ((read = src.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    dst.Write(buffer, 0, read);
+                    copied += read;
+                    int percent = (int)(copied * 100 / total);
+                    if (percent != lastPercent)
+                    {
+                        lastPercent = percent;
+                        onProgress?.Invoke(0.8 * copied / total);
+                    }
+                }
                 dst.Flush(true);
             }
+            onProgress?.Invoke(0.8);
 
             var copiedInfo = new FileInfo(tempTarget);
             if (copiedInfo.Length != file.Length)
@@ -319,6 +345,7 @@ public sealed class MainForm : Form
                 throw new IOException($"Verification failed for {file.Name}: SHA-256 mismatch.");
 
             File.Move(tempTarget, target);
+            onProgress?.Invoke(1.0);
             Log($"[{label}] VERIFIED: {Path.GetFileName(target)}");
             return true;
         }
@@ -333,8 +360,8 @@ public sealed class MainForm : Form
     private static bool FilesEqualByHash(string a, string b)
     {
         using var sha = SHA256.Create();
-        using var fa = File.OpenRead(a);
-        using var fb = File.OpenRead(b);
+        using var fa = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var fb = new FileStream(b, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         byte[] hashA = sha.ComputeHash(fa);
         byte[] hashB = sha.ComputeHash(fb);
         return hashA.SequenceEqual(hashB);
