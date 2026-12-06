@@ -706,9 +706,7 @@ public sealed class TenantBoundaryTests
         {
             using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 32);
             db.Attach(entity);
-            var companyProperty = db.Entry(entity).Property("CompanyId");
-            companyProperty.CurrentValue = 32;
-            companyProperty.IsModified = true;
+            db.Entry(entity).State = EntityState.Modified;
 
             Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
         }
