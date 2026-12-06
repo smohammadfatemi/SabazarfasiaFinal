@@ -221,3 +221,18 @@ public class CrmPriceRequest
     public string InternalNotes { get; set; } = "";
     public CrmCustomer? Customer { get; set; }
 }
+
+
+/// <summary>Private, tenant-scoped notes and optional reminders for a portal user.</summary>
+public class PortalNote
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string UserId { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Body { get; set; } = "";
+    public DateTime? ReminderAtUtc { get; set; }
+    public bool IsCompleted { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
