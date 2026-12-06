@@ -331,5 +331,3 @@ public class IndexModel(PortalDbContext db) : PageModel
         return RedirectToPage();
     }
 }
-
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
