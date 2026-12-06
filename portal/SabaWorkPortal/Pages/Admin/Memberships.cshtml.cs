@@ -504,72 +504,86 @@ public sealed class MembershipsModel(
                 .GroupBy(x => x.VoipExtension!, StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.Select(x => x.UserId).Distinct().ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
 
-            // Release current mappings for all authorized members in this import before
-            // validating new assignments. This makes extension transfers independent of
-            // Excel row order while keeping mappings owned by other members reserved.
+            // Build the final extension ownership map before mutating memberships.
+            // Only accepted rows release their previous mapping; rejected rows keep it reserved.
+            var eligibleRows = new List<(string Email, string Role, string Extension, PortalUser User, UserCompanyMembership? Existing)>();
             foreach (var row in parsed)
             {
                 var normalized = userManager.NormalizeEmail(row.Email) ?? row.Email.ToUpperInvariant();
-                if (!users.TryGetValue(normalized, out var user)
-                    || !memberships.TryGetValue(user.Id, out var membership))
+                if (!users.TryGetValue(normalized, out var user))
+                {
+                    missing++;
                     continue;
-                if (membership.Role == "SuperAdmin" || (!CanAssignCompanyAdmin && membership.Role == "CompanyAdmin"))
+                }
+
+                memberships.TryGetValue(user.Id, out var existing);
+                if (existing?.Role == "SuperAdmin" || (!CanAssignCompanyAdmin && existing?.Role == "CompanyAdmin"))
+                {
+                    invalid++;
                     continue;
-                var previousExtension = membership.VoipExtension;
+                }
+
+                eligibleRows.Add((row.Email, row.Role, row.Extension, user, existing));
+            }
+
+            // Temporarily release mappings only for rows eligible to be changed. If a
+            // requested extension is still occupied, reject that row and restore its
+            // previous extension immediately so later rows cannot claim it.
+            foreach (var row in eligibleRows)
+            {
+                var previousExtension = row.Existing?.VoipExtension;
                 if (!string.IsNullOrEmpty(previousExtension)
                     && extensionOwners.TryGetValue(previousExtension, out var owners))
                 {
-                    owners.Remove(user.Id);
+                    owners.Remove(row.User.Id);
                     if (owners.Count == 0)
                         extensionOwners.Remove(previousExtension);
                 }
             }
 
-            var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-            foreach (var row in parsed)
+            var acceptedRows = new List<(string Role, string Extension, PortalUser User, UserCompanyMembership? Existing)>();
+            foreach (var row in eligibleRows)
             {
-                var normalized = userManager.NormalizeEmail(row.Email) ?? row.Email.ToUpperInvariant();
-                if (!users.TryGetValue(normalized, out var user)) { missing++; continue; }
-                memberships.TryGetValue(user.Id, out var existing);
-                if (existing?.Role == "SuperAdmin" || (!CanAssignCompanyAdmin && existing?.Role == "CompanyAdmin"))
-                { invalid++; continue; }
-
-                if (row.Extension.Length > 0 && extensionOwners.TryGetValue(row.Extension, out var owners)
-                    && owners.Any(owner => owner != user.Id))
-                { duplicates++; continue; }
-
-                if (existing is null)
+                if (row.Extension.Length > 0
+                    && extensionOwners.TryGetValue(row.Extension, out var owners)
+                    && owners.Any(owner => owner != row.User.Id))
                 {
-                    existing = new UserCompanyMembership { UserId = user.Id, CompanyId = companyId };
-                    db.CompanyMemberships.Add(existing);
-                    memberships[user.Id] = existing;
-                    created++;
-                }
-                else updated++;
-
-                // Release the member's previous extension in the in-memory ownership map
-                // before reserving the new one. Otherwise an extension cleared or changed
-                // earlier in this same import remains falsely marked as occupied.
-                var previousExtension = existing.VoipExtension;
-                if (!string.IsNullOrEmpty(previousExtension)
-                    && !string.Equals(previousExtension, row.Extension, StringComparison.Ordinal)
-                    && extensionOwners.TryGetValue(previousExtension, out var previousOwners))
-                {
-                    previousOwners.Remove(user.Id);
-                    if (previousOwners.Count == 0)
-                        extensionOwners.Remove(previousExtension);
+                    duplicates++;
+                    var previousExtension = row.Existing?.VoipExtension;
+                    if (!string.IsNullOrEmpty(previousExtension))
+                    {
+                        if (!extensionOwners.TryGetValue(previousExtension, out var previousOwners))
+                            extensionOwners[previousExtension] = previousOwners = new HashSet<string>(StringComparer.Ordinal);
+                        previousOwners.Add(row.User.Id);
+                    }
+                    continue;
                 }
 
-                existing.Role = row.Role;
-                existing.IsActive = true;
-                existing.VoipExtension = row.Extension.Length == 0 ? null : row.Extension;
+                acceptedRows.Add((row.Role, row.Extension, row.User, row.Existing));
                 if (row.Extension.Length > 0)
                 {
                     if (!extensionOwners.TryGetValue(row.Extension, out var currentOwners))
                         extensionOwners[row.Extension] = currentOwners = new HashSet<string>(StringComparer.Ordinal);
-                    currentOwners.Add(user.Id);
+                    currentOwners.Add(row.User.Id);
                 }
+            }
+
+            var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+            foreach (var row in acceptedRows)
+            {
+                var existing = row.Existing;
+                if (existing is null)
+                {
+                    existing = new UserCompanyMembership { UserId = row.User.Id, CompanyId = companyId };
+                    db.CompanyMemberships.Add(existing);
+                    created++;
+                }
+                else updated++;
+
+                existing.Role = row.Role;
+                existing.IsActive = true;
+                existing.VoipExtension = row.Extension.Length == 0 ? null : row.Extension;
             }
 
             if (created + updated > 0)
