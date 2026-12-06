@@ -1,0 +1,32 @@
+@page
+@model SabaWorkPortal.Pages.Technician.ReportsModel
+<section class="page-head">
+ <p class="eyebrow">گزارش‌گیری و تحلیل</p>
+ <h1>گزارش میز خدمت فناوری اطلاعات</h1>
+ <p>گزارش‌ها بر اساس شرکت فعال تهیه می‌شوند. خروجی Excel شامل جزئیات درخواست‌ها، خلاصه مدیریتی و عملکرد کارشناسان است.</p>
+</section>
+<section class="service-desk-kpis" aria-label="خلاصه گزارش">
+ <article><span>کل درخواست‌ها</span><strong>@Model.TotalCount</strong><small>مطابق فیلترهای انتخابی</small></article>
+ <article><span>درخواست‌های باز</span><strong>@Model.OpenCount</strong><small>در صف رسیدگی</small></article>
+ <article><span>بدون مسئول</span><strong>@Model.UnassignedCount</strong><small>نیازمند تخصیص</small></article>
+ <article><span>حل‌شده یا بسته</span><strong>@Model.ResolvedCount</strong><small>در بازه انتخابی</small></article>
+ <article><span>میانگین زمان حل</span><strong>@(Model.AverageResolutionHours.HasValue ? Model.AverageResolutionHours.Value.ToString("N1") + " ساعت" : "—")</strong><small>از ثبت تا بسته‌شدن</small></article>
+</section>
+<form method="get" class="ticket-board-filters">
+ <label>از تاریخ ثبت<input type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")"/></label>
+ <label>تا تاریخ ثبت<input type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")"/></label>
+ <label>وضعیت<select name="Status"><option value="">همه وضعیت‌ها</option>
+ @foreach (var s in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>()) { <option value="@s" selected="@(Model.Status == s)">@s.ToString().Replace('_',' ')</option> }
+ </select></label>
+ <label>اولویت<select name="Priority"><option value="">همه اولویت‌ها</option>
+ @foreach (var p in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>()) { <option value="@p" selected="@(Model.Priority == p)">@p</option> }
+ </select></label>
+ <label>جستجو<input name="Search" value="@Model.Search" placeholder="کد، موضوع، کاربر، واحد یا کارشناس"/></label>
+ <button type="submit" class="btn primary">نمایش گزارش</button>
+ <a class="btn" asp-page="/Technician/Reports">پاک‌سازی</a>
+</form>
+<div class="ticket-board-filters">
+ <a class="btn primary" asp-page-handler="Export" asp-route-From="@Model.From?.ToString("yyyy-MM-dd")" asp-route-To="@Model.To?.ToString("yyyy-MM-dd")" asp-route-Status="@Model.Status" asp-route-Priority="@Model.Priority" asp-route-Search="@Model.Search">دریافت فایل Excel</a>
+ <a class="btn" asp-page="/Technician/Index">بازگشت به میز خدمت</a>
+</div>
+<p class="muted">برای جلوگیری از گزارش‌سازی غیرواقعی، شاخص «زمان پاسخ اولیه» در این نسخه درج نشده است؛ ثبت رویداد پاسخ اولیه باید ابتدا در گردش‌کار درخواست‌ها پیاده‌سازی شود. خروجی هر بار حداکثر ۱۰٬۰۰۰ درخواست را شامل می‌شود.</p>
