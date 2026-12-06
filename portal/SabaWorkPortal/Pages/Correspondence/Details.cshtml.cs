@@ -39,7 +39,6 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
     {
         var letter = await FindAccessibleAsync(cancellationToken);
         if (letter is null) return NotFound();
-        if (!CanManage(letter)) return Forbid();
         if (string.IsNullOrWhiteSpace(AssigneeUserId))
             ModelState.AddModelError(nameof(AssigneeUserId), "انتخاب مسئول ارجاع الزامی است.");
         else if (!await db.CompanyMemberships.AnyAsync(x =>
@@ -60,6 +59,15 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
         db.AdministrativeCorrespondenceEvents.Add(NewEvent(letter, "Referred",
             $"نامه به مسئول انتخاب‌شده ارجاع شد: {letter.DestinationDepartment ?? "بدون تعیین واحد"}",
             previous, letter.Status, AssigneeUserId, letter.DestinationDepartment));
+        db.Notifications.Add(new PortalNotification
+        {
+            CompanyId = letter.CompanyId,
+            UserId = AssigneeUserId!,
+            Title = "نامه جدید برای اقدام",
+            Message = $"نامه {letter.RegistryNumber} به شما ارجاع شد: {letter.Subject}",
+            Link = $"/Correspondence/Details/{letter.Id}",
+            CreatedAt = DateTime.UtcNow
+        });
         await db.SaveChangesAsync(cancellationToken);
         TempData["CorrespondenceDetailsNotice"] = "ارجاع نامه ثبت شد و در تاریخچه گردش قرار گرفت.";
         return RedirectToPage("/Correspondence/Details", new { id = Id });
@@ -69,7 +77,6 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
     {
         var letter = await FindAccessibleAsync(cancellationToken);
         if (letter is null) return NotFound();
-        if (!CanManage(letter)) return Forbid();
         if (!Enum.IsDefined(NextStatus) || !CanTransition(letter.Status, NextStatus))
         {
             ModelState.AddModelError(string.Empty, "تغییر وضعیت انتخاب‌شده مجاز نیست.");
@@ -93,7 +100,6 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
     {
         var parent = await FindAccessibleAsync(cancellationToken);
         if (parent is null) return NotFound();
-        if (!CanManage(parent)) return Forbid();
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(ReplyBody))
         {
             ModelState.AddModelError(nameof(ReplyBody), "متن پاسخ الزامی است.");
@@ -130,8 +136,12 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
             UpdatedAtUtc = now
         };
         db.AdministrativeCorrespondences.Add(reply);
+        var previousParentStatus = parent.Status;
+        parent.Status = CorrespondenceStatus.Answered;
+        parent.AnsweredAtUtc = now;
+        parent.UpdatedAtUtc = now;
         db.AdministrativeCorrespondenceEvents.Add(NewEvent(parent, "ReplyCreated",
-            $"پاسخ مرتبط با شماره {reply.RegistryNumber} ثبت شد.", parent.Status, parent.Status,
+            $"پاسخ مرتبط با شماره {reply.RegistryNumber} ثبت شد.", previousParentStatus, parent.Status,
             parent.AssignedToUserId, parent.DestinationDepartment));
         await db.SaveChangesAsync(cancellationToken);
         TempData["CorrespondenceDetailsNotice"] = $"پاسخ با شماره {reply.RegistryNumber} ثبت شد.";
@@ -157,9 +167,6 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
             .ToListAsync(cancellationToken);
         return true;
     }
-
-    private bool CanManage(AdministrativeCorrespondence letter) => IsAdministrator
-        || letter.CreatedByUserId == CurrentUserId || letter.AssignedToUserId == CurrentUserId;
 
     private async Task<AdministrativeCorrespondence?> FindAccessibleAsync(CancellationToken cancellationToken)
     {
