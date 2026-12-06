@@ -1,0 +1,125 @@
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
+using Xunit;
+
+namespace SabaWorkPortal.Tests;
+
+public sealed class TenantWriteBoundaryTests
+{
+    private sealed class FixedCompanyScope(int? companyId) : ICompanyScope
+    {
+        public int? CompanyId => companyId;
+    }
+
+    private static PortalDbContext CreateContext(int? companyId, string? databaseName = null)
+    {
+        var options = new DbContextOptionsBuilder<PortalDbContext>()
+            .UseInMemoryDatabase(databaseName ?? Guid.NewGuid().ToString("N"))
+            .Options;
+        return new PortalDbContext(options, new FixedCompanyScope(companyId));
+    }
+
+    [Fact]
+    public void SaveChanges_BoolOverload_RejectsTenantWriteWithoutCompany()
+    {
+        using var db = CreateContext(null);
+        db.Projects.Add(new WorkProject { Name = "نباید ذخیره شود" });
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges(acceptAllChangesOnSuccess: false));
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_BoolOverload_RejectsTenantWriteWithoutCompany()
+    {
+        await using var db = CreateContext(null);
+        db.Projects.Add(new WorkProject { Name = "نباید ذخیره شود" });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => db.SaveChangesAsync(acceptAllChangesOnSuccess: false, CancellationToken.None));
+    }
+
+    [Fact]
+    public void SaveChanges_WithValidatedCompany_AssignsServerOwnedCompanyId()
+    {
+        using var db = CreateContext(42);
+        var project = new WorkProject { CompanyId = 7, Name = "پروژه آزمایشی" };
+
+        db.Projects.Add(project);
+        db.SaveChanges();
+
+        Assert.Equal(42, project.CompanyId);
+    }
+
+    [Fact]
+    public void Projects_QueryFilter_ReturnsOnlyActiveCompanyRecords()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+
+        using (var companyA = CreateContext(42, databaseName))
+        {
+            companyA.Projects.Add(new WorkProject { Name = "پروژه شرکت الف" });
+            companyA.SaveChanges();
+        }
+
+        using (var companyB = CreateContext(7, databaseName))
+        {
+            companyB.Projects.Add(new WorkProject { Name = "پروژه شرکت ب" });
+            companyB.SaveChanges();
+        }
+
+        using var reader = CreateContext(42, databaseName);
+        var visibleProjects = reader.Projects.AsNoTracking().ToList();
+
+        var visibleProject = Assert.Single(visibleProjects);
+        Assert.Equal("پروژه شرکت الف", visibleProject.Name);
+        Assert.Equal(42, visibleProject.CompanyId);
+    }
+
+    [Fact]
+    public void SaveChanges_RejectsDetachedUpdateFromAnotherCompany()
+    {
+        using var db = CreateContext(42);
+        var foreignProject = new WorkProject { Id = 15, CompanyId = 7, Name = "رکورد شرکت دیگر" };
+
+        db.Attach(foreignProject);
+        db.Entry(foreignProject).State = EntityState.Modified;
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public void SaveChanges_RejectsDetachedDeleteFromAnotherCompany()
+    {
+        using var db = CreateContext(42);
+        var foreignProject = new WorkProject { Id = 15, CompanyId = 7, Name = "رکورد شرکت دیگر" };
+
+        db.Attach(foreignProject);
+        db.Entry(foreignProject).State = EntityState.Deleted;
+
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+
+    [Fact]
+    public void TenantOwnedCompanyIdProperties_AreConcurrencyTokens()
+    {
+        using var db = CreateContext(42);
+        var tenantTypes = new[]
+        {
+            typeof(ServiceRequest), typeof(WorkProject), typeof(ProjectTask), typeof(ProjectMember),
+            typeof(CompanyModuleSetting), typeof(PortalNotification), typeof(PortalNote),
+            typeof(PortalDirectMessage), typeof(PortalMessageAttachment), typeof(PortalActivityLog),
+            typeof(UserCompanyMembership), typeof(CrmCustomer), typeof(CrmActivity), typeof(VoipCall),
+            typeof(CrmPriceRequest), typeof(CrmTargetGroup), typeof(CrmOpportunity), typeof(CrmCampaign)
+        };
+
+        foreach (var type in tenantTypes)
+        {
+            var property = db.Model.FindEntityType(type)?.FindProperty("CompanyId");
+            Assert.NotNull(property);
+            Assert.True(property!.IsConcurrencyToken, $"{type.Name}.CompanyId must be a concurrency token.");
+        }
+    }
+}

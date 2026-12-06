@@ -183,6 +183,41 @@ public sealed class SqlServerTenantBoundaryTests
                 Assert.Throws<InvalidOperationException>(() => crossTenantWrite.SaveChanges());
             }
 
+            // A forged detached entity can claim the current tenant while its primary key
+            // belongs to another tenant. CompanyId concurrency tokens must make UPDATE/DELETE
+            // predicates include the stored tenant id, not only the forged in-memory value.
+            await using (var forgedCompanyIdUpdate = CreateContext(companyTwo))
+            {
+                var forgedCustomer = new CrmCustomer
+                {
+                    Id = customerOneId,
+                    CompanyId = companyTwo,
+                    Name = "Forged cross-tenant update",
+                    OwnerUserId = "attacker"
+                };
+                forgedCompanyIdUpdate.Attach(forgedCustomer);
+                forgedCompanyIdUpdate.Entry(forgedCustomer).Property(x => x.Name).IsModified = true;
+
+                await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
+                    () => forgedCompanyIdUpdate.SaveChangesAsync());
+            }
+
+            await using (var forgedCompanyIdDelete = CreateContext(companyTwo))
+            {
+                var forgedCustomer = new CrmCustomer { Id = customerOneId, CompanyId = companyTwo };
+                forgedCompanyIdDelete.Attach(forgedCustomer);
+                forgedCompanyIdDelete.Entry(forgedCustomer).State = EntityState.Deleted;
+
+                await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
+                    () => forgedCompanyIdDelete.SaveChangesAsync());
+            }
+
+            await using (var tenantOneVerify = CreateContext(companyOne))
+            {
+                var unchanged = await tenantOneVerify.CrmCustomers.SingleAsync(x => x.Id == customerOneId);
+                Assert.StartsWith("SQL integration customer", unchanged.Name);
+            }
+
             await using (var missingScope = CreateContext(null))
             {
                 missingScope.CrmCustomers.Add(new CrmCustomer

@@ -35,6 +35,27 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     {
         base.OnModelCreating(builder);
 
+        // Bind tenant ownership into UPDATE/DELETE predicates. A detached entity cannot
+        // spoof CompanyId to another tenant and still match the stored row.
+        builder.Entity<ServiceRequest>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<WorkProject>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<ProjectTask>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<ProjectMember>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CompanyModuleSetting>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalNotification>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalNote>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalDirectMessage>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalMessageAttachment>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<PortalActivityLog>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<UserCompanyMembership>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmCustomer>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmActivity>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<VoipCall>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmPriceRequest>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmTargetGroup>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmOpportunity>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CrmCampaign>().Property(x => x.CompanyId).IsConcurrencyToken();
+
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<CrmCustomer>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<CrmActivity>().HasAlternateKey(x => new { x.CompanyId, x.Id });
