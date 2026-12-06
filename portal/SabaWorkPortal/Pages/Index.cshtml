@@ -1,8 +1,75 @@
 @page
+@model SabaWorkPortal.Pages.IndexModel
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
-    var companyName = Configuration["Portal:CompanyName"] ?? "نام شرکت";
-    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "پورتال سازمانی";
+    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "پورتال مدیریت و همکاری";
+    var companyName = string.IsNullOrWhiteSpace(Model.CompanyName)
+        ? (Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا")
+        : Model.CompanyName;
 }
-<section class="hero"><div class="hero-copy"><p class="eyebrow">محیط کاری یکپارچه</p><h1>@portalDisplayName @companyName</h1><p>درخواست خدمات، مدیریت پروژه‌ها و ابزارهای روزانه در یک محیط یکپارچه و قابل تنظیم برای سازمان شما.</p><div class="hero-actions"><a class="btn primary" href="/Requests/New">ثبت درخواست خدمات IT</a><a class="btn secondary" href="/Projects">ورود به مدیریت پروژه</a></div></div><div class="hero-art"><div class="orb orb1"></div><div class="orb orb2"></div><div class="dashboard-card"><span>امروز</span><b>محیط کاری شما</b><div class="dashline"></div><div class="dashline short"></div><div class="minirow"><i></i><i></i><i></i></div></div></div></section>
-<section class="tiles"><article><span class="tile-icon blue">✦</span><h2>خدمات فناوری اطلاعات</h2><p>ثبت و پیگیری درخواست‌های کامپیوتری، نرم‌افزار، شبکه و تجهیزات.</p><a href="/Requests/New">ثبت درخواست ←</a></article><article><span class="tile-icon green">▦</span><h2>مدیریت پروژه</h2><p>پروژه‌ها، مسئولیت‌ها، موعدها، پیشرفت و کارهای تیمی.</p><a href="/Projects">مشاهده پروژه‌ها ←</a></article><article><span class="tile-icon orange">◷</span><h2>یادداشت و یادآوری</h2><p>دفتر شخصی برای برنامه روزانه، یادداشت‌ها و قرارها.</p><a href="/Notes">رفتن به دفتر کار ←</a></article><article><span class="tile-icon orange">◷</span><h2>نقشه راه پورتال</h2><p>مشاهده مرحله فعلی توسعه، کارهای باقی‌مانده و برآورد زمان تحویل.</p><a href="/Projects/Roadmap">مشاهده وضعیت پروژه ←</a></article></section>
+@if (!Model.IsAuthenticated)
+{
+    <section class="hero">
+        <div class="hero-copy"><p class="eyebrow">محیط کاری یکپارچه</p><h1>@portalDisplayName @companyName</h1>
+            <p>سامانه یکپارچه خدمات فناوری اطلاعات، مدیریت پروژه، مکاتبات و همکاری سازمانی.</p>
+            <div class="hero-actions"><a class="btn primary" href="/Account/Login">ورود به سامانه</a><a class="btn secondary" href="/Requests">پیگیری خدمات</a></div>
+        </div><div class="hero-art"><div class="orb orb1"></div><div class="orb orb2"></div><div class="dashboard-card"><span>صبا ظرف آسیا</span><b>همه امور سازمان، یکجا</b><div class="dashline"></div><div class="dashline short"></div><div class="minirow"><i></i><i></i><i></i></div></div></div>
+    </section>
+}
+else if (!Model.HasCompany)
+{
+    <section class="page-head"><h1>سلام @Model.DisplayName</h1><p>برای مشاهده اطلاعات و داشبورد شرکت، ابتدا شرکت فعال خود را انتخاب کنید.</p><a class="btn primary" href="/Companies/Select">انتخاب شرکت فعال</a></section>
+}
+else
+{
+    <section class="page-head dashboard-heading">
+        <div><p class="eyebrow">داشبورد مدیریتی و عملیاتی</p><h1>سلام @Model.DisplayName 👋</h1><p>خلاصه وضعیت امروز در <strong>@Model.CompanyName</strong></p></div>
+        <div class="dashboard-actions"><a class="btn primary" href="/Requests/New">＋ ثبت درخواست IT</a><a class="btn secondary" href="/Projects">مدیریت پروژه‌ها</a></div>
+    </section>
+    <section class="dashboard-metrics" aria-label="شاخص‌های سامانه">
+        <a class="dashboard-metric metric-orange" href="/Requests"><span>درخواست‌های باز @(Model.CanSeeTeamQueue ? "شرکت" : "من")</span><strong>@Model.OpenRequests</strong><small>در انتظار رسیدگی یا تکمیل</small></a>
+        <a class="dashboard-metric metric-red" href="/Technician"><span>درخواست‌های فوری</span><strong>@Model.UrgentRequests</strong><small>نیازمند توجه سریع</small></a>
+        <a class="dashboard-metric metric-blue" href="/Projects"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در حال اجرا در شرکت</small></a>
+        <a class="dashboard-metric metric-green" href="/Projects"><span>کارهای واگذارشده به من</span><strong>@Model.MyPendingTasks</strong><small>وظایف تکمیل‌نشده</small></a>
+        <a class="dashboard-metric metric-purple" href="/Notifications"><span>اعلان‌های خوانده‌نشده</span><strong>@Model.UnreadNotifications</strong><small>پیام‌های سیستمی جدید</small></a>
+        <a class="dashboard-metric metric-teal" href="/Messages"><span>پیام‌های خوانده‌نشده</span><strong>@Model.UnreadMessages</strong><small>گفت‌وگوهای داخلی</small></a>
+    </section>
+    <section class="dashboard-columns">
+        <article class="dashboard-panel">
+            <div class="dashboard-panel-head"><div><h2>آخرین درخواست‌های خدمات IT</h2><p>آخرین وضعیت درخواست‌ها و پیگیری‌ها</p></div><a href="/Requests">مشاهده همه ←</a></div>
+            @if (Model.RecentRequests.Count == 0) { <div class="dashboard-empty">درخواستی برای نمایش وجود ندارد. اولین درخواست را ثبت کنید.</div> }
+            else { <div class="dashboard-list">
+                @foreach (var item in Model.RecentRequests) {
+                    <a class="dashboard-list-row" href="/Requests/Details?code=@Uri.EscapeDataString(item.Code)">
+                        <span class="dashboard-row-icon">⌘</span><span class="dashboard-row-main"><strong>@item.Subject</strong><small>@item.Code · @item.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small></span>
+                        <span class="dashboard-row-status">@item.Status.ToString().Replace('_',' ')</span>
+                    </a>
+                }
+            </div> }
+        </article>
+        <article class="dashboard-panel">
+            <div class="dashboard-panel-head"><div><h2>پروژه‌های در جریان</h2><p>نمای کلی پیشرفت پروژه‌ها</p></div><a href="/Projects">همه پروژه‌ها ←</a></div>
+            @if (Model.Projects.Count == 0) { <div class="dashboard-empty">هنوز پروژه‌ای ثبت نشده است.</div> }
+            else { <div class="dashboard-project-list">
+                @foreach (var project in Model.Projects) {
+                    <div class="dashboard-project"><div class="dashboard-project-title"><strong>@project.Name</strong><span>@project.Progress٪</span></div><div class="dashboard-progress"><span style="width:@(Math.Clamp(project.Progress, 0, 100))%"></span></div><small>@project.Status</small></div>
+                }
+            </div> }
+        </article>
+        <article class="dashboard-panel dashboard-tasks-panel">
+            <div class="dashboard-panel-head"><div><h2>کارهای پیش روی من</h2><p>وظایف نزدیک به موعد</p></div><a href="/Projects">مشاهده وظایف ←</a></div>
+            @if (Model.DueTasks.Count == 0) { <div class="dashboard-empty">وظیفه باز و واگذارشده‌ای ندارید.</div> }
+            else { <div class="dashboard-list">
+                @foreach (var task in Model.DueTasks) {
+                    <div class="dashboard-list-row"><span class="dashboard-row-icon task-icon">✓</span><span class="dashboard-row-main"><strong>@task.Title</strong><small>@task.ProjectName · @(task.DueAt?.ToLocalTime().ToString("yyyy/MM/dd") ?? "بدون موعد")</small></span><span class="dashboard-row-status">@task.Status</span></div>
+                }
+            </div> }
+        </article>
+    </section>
+    <section class="dashboard-quick-links">
+        <a href="/Requests/New"><b>＋</b><span><strong>درخواست جدید</strong><small>ثبت مشکل یا نیاز فناوری اطلاعات</small></span></a>
+        <a href="/Messages"><b>✉</b><span><strong>پیام‌رسان سازمانی</strong><small>گفت‌وگو و تبادل فایل</small></span></a>
+        <a href="/Notes"><b>▤</b><span><strong>یادداشت و یادآوری</strong><small>برنامه‌ریزی کارهای روزانه</small></span></a>
+        <a href="/Activity"><b>◷</b><span><strong>تاریخچه فعالیت‌ها</strong><small>پیگیری رویدادهای حساب کاربری</small></span></a>
+    </section>
+}

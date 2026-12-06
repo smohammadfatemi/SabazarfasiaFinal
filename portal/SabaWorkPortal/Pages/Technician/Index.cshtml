@@ -5,6 +5,14 @@
  <h1>پنل عملیاتی درخواست‌ها</h1>
  <p>درخواست‌های شرکت فعال، تغییر وضعیت، ثبت یادداشت و تخصیص اولیه درخواست به کارشناس رسیدگی‌کننده.</p>
 </section>
+<section class="service-desk-kpis" aria-label="شاخص‌های عملیاتی میز خدمت">
+ <article><span>درخواست‌های باز</span><strong>@Model.OpenCount</strong><small>کل درخواست‌های باز شرکت</small></article>
+ <article><span>بدون کارشناس</span><strong>@Model.UnassignedCount</strong><small>نیازمند تخصیص مسئول</small></article>
+ <article><span>اولویت فوری</span><strong>@Model.UrgentOpenCount</strong><small>در صف رسیدگی فعال</small></article>
+ <article><span>بیش از ۳ روز</span><strong>@Model.OlderThanThreeDaysCount</strong><small>درخواست‌های قدیمی باز</small></article>
+ <article><span>حل‌شده در ۳۰ روز</span><strong>@Model.ResolvedLast30Days</strong><small>عملکرد ماه اخیر</small></article>
+ <article><span>میانگین زمان حل</span><strong>@(Model.AverageResolutionHours.HasValue ? Model.AverageResolutionHours.Value.ToString("N1") + " ساعت" : "—")</strong><small>فقط درخواست‌های بسته‌شده در ۳۰ روز اخیر</small></article>
+</section>
 <form method="get" class="ticket-board-filters">
  <label>جستجو<input name="Search" value="@Model.Search" placeholder="کد، موضوع، نام کاربر یا واحد"/></label>
  <label class="ticket-filter-check"><input type="checkbox" name="AssignedToMe" value="true" checked="@(Model.AssignedToMe)"/> فقط درخواست‌های ارجاع‌شده به من</label>
@@ -23,6 +31,7 @@
  <button type="submit" class="btn primary">اعمال فیلتر</button>
  <a class="btn" asp-page="/Technician/Index">پاک‌سازی</a>
 </form>
+<div class="ticket-board-filters"><a class="btn primary" asp-page="/Technician/Reports">گزارش‌های مدیریتی و خروجی Excel</a></div>
 <section class="technician-board">
  @if (Model.Tickets.Count == 0) { <div class="empty-state">درخواستی با این فیلترها پیدا نشد.</div> }
  @foreach (var t in Model.Tickets)
@@ -33,6 +42,12 @@
     <span class="ticket-status">@t.Status.ToString().Replace('_',' ')</span>
    </div>
    <div class="ticket-meta">اولویت: @t.Priority · ثبت: @t.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm") · مدت انتظار: @t.WaitingDays روز</div>
+   @if (t.Status is not SabaWorkPortal.Models.TicketStatus.حل_شده and not SabaWorkPortal.Models.TicketStatus.بسته)
+   {
+    <div class="ticket-aging @(t.WaitingDays >= 3 ? "ticket-aging-alert" : "ticket-aging-normal")">
+     @(t.WaitingDays >= 3 ? "نیازمند بررسی: بیش از ۳ روز در صف" : "در جریان رسیدگی")
+    </div>
+   }
    <div class="ticket-meta">مسئول فعلی: @(Model.Technicians.FirstOrDefault(x => x.Id == t.AssignedTechnicianId)?.Name ?? "تخصیص‌نیافته")</div>
    <form method="post" asp-page-handler="Assign" class="ticket-assign-form">
     <input type="hidden" name="id" value="@t.Id"/>
@@ -52,8 +67,8 @@
      @foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>())
      { <option value="@priority" selected="@(priority == t.Priority)">@priority</option> }
     </select></label>
-    <label>یادداشت برای کاربر (اختیاری)<input name="note" maxlength="300" placeholder="پیام کوتاه درباره پیگیری"/></label>
-    <button type="submit" class="btn primary">ثبت تغییر وضعیت</button>
+    <label>پاسخ یا توضیح برای کاربر (اختیاری)<input name="note" maxlength="300" placeholder="متن پاسخ برای ثبت زمان اولین پاسخ"/></label>
+    <button type="submit" class="btn primary">ثبت وضعیت و پاسخ</button>
    </form>
   </article>
  }

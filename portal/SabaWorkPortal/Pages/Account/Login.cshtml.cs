@@ -56,6 +56,17 @@ public class LoginModel(SignInManager<PortalUser> signIn, UserManager<PortalUser
                 }
                 else
                 {
+                    // AD authentication must not become an alternate route around the
+                    // canonical local account's lockout, sign-in eligibility, or MFA policy.
+                    if (await users.IsLockedOutAsync(local)
+                        || !await signIn.CanSignInAsync(local)
+                        || local.TwoFactorEnabled)
+                    {
+                        ModelState.AddModelError(string.Empty,
+                            "ورود سازمانی برای این حساب به دلیل محدودیت امنیتی یا نیاز به تأیید دومرحله‌ای مجاز نیست؛ با مدیر سامانه تماس بگیرید.");
+                        return Page();
+                    }
+
                     local.DisplayName = profile.DisplayName;
                     local.Department = profile.Department ?? local.Department;
                     if (!string.IsNullOrWhiteSpace(profile.Email) && local.Email != profile.Email) local.Email = profile.Email;

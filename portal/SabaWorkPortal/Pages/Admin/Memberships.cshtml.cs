@@ -77,6 +77,8 @@ public sealed class MembershipsModel(
             return Page();
         }
 
+        var previousRole = existing?.Role;
+        var wasActive = existing?.IsActive ?? false;
         if (existing is null)
         {
             db.CompanyMemberships.Add(new UserCompanyMembership
@@ -92,6 +94,20 @@ public sealed class MembershipsModel(
             existing.Role = role;
             existing.IsActive = true;
         }
+
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            ActionKey = existing is null ? "company.member.membership_created" : "company.member.membership_updated",
+            Description = existing is null
+                ? "عضویت کاربر در شرکت ایجاد شد؛ نقش: " + role + "."
+                : "عضویت کاربر در شرکت تغییر کرد؛ نقش قبلی: " + previousRole + "؛ نقش جدید: " + role
+                    + "؛ وضعیت قبلی: " + (wasActive ? "فعال" : "غیرفعال") + "؛ وضعیت جدید: فعال.",
+            EntityType = "PortalUser",
+            EntityId = user.Id,
+            OccurredAt = DateTime.UtcNow
+        });
 
         await db.SaveChangesAsync();
         Message = "عضویت با موفقیت ثبت یا به‌روزرسانی شد.";
@@ -155,17 +171,71 @@ public sealed class MembershipsModel(
             }
 
             target.IsActive = false;
+            AddMembershipDeactivationAudit(companyId, target.UserId, target.Role);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
         }
         else
         {
             target.IsActive = false;
+            AddMembershipDeactivationAudit(companyId, target.UserId, target.Role);
             await db.SaveChangesAsync();
         }
         Message = "عضویت این کاربر در شرکت فعال غیرفعال شد.";
         await LoadMembersAsync();
         return Page();
+    }
+
+    public async Task<IActionResult> OnPostActivateAsync(string memberUserId)
+    {
+        if (!await CanManageAsync()) return Forbid();
+
+        var companyId = companyScope.CompanyId!.Value;
+        var target = await db.CompanyMemberships.IgnoreQueryFilters()
+            .SingleOrDefaultAsync(m => m.UserId == memberUserId && m.CompanyId == companyId);
+
+        if (target is null || target.IsActive)
+        {
+            ModelState.AddModelError(string.Empty, "عضویت موردنظر پیدا نشد یا قبلاً فعال شده است.");
+            await LoadMembersAsync();
+            return Page();
+        }
+
+        // Company admins may reactivate ordinary members only. Privileged memberships
+        // remain under the control of the global system administrator.
+        if (!CanAssignCompanyAdmin && target.Role is "CompanyAdmin" or "SuperAdmin")
+            return Forbid();
+
+        target.IsActive = true;
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            ActionKey = "company.member.activated",
+            Description = "عضویت کاربر در شرکت دوباره فعال شد؛ نقش: " + target.Role + ".",
+            EntityType = "PortalUser",
+            EntityId = target.UserId,
+            OccurredAt = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync();
+        Message = "عضویت کاربر در شرکت با موفقیت فعال شد.";
+        await LoadMembersAsync();
+        return Page();
+    }
+
+    private void AddMembershipDeactivationAudit(int companyId, string targetUserId, string role)
+    {
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            ActionKey = "company.member.deactivated",
+            Description = "عضویت کاربر در شرکت غیرفعال شد؛ نقش هنگام غیرفعال‌سازی: " + role + ".",
+            EntityType = "PortalUser",
+            EntityId = targetUserId,
+            OccurredAt = DateTime.UtcNow
+        });
     }
 
     public async Task<IActionResult> OnPostSetVoipExtensionAsync(string memberUserId, string? voipExtension)
@@ -395,7 +465,8 @@ public sealed class MembershipsModel(
                 user.Id,
                 user.DisplayName,
                 user.Email ?? "",
-                membership.Role == "CompanyAdmin" ? "مدیر شرکت"
+                membership.Role == "SuperAdmin" ? "مدیرکل سامانه"
+                    : membership.Role == "CompanyAdmin" ? "مدیر شرکت"
                     : membership.Role == "Technician" ? "کارشناس فناوری اطلاعات" : "کارمند",
                 membership.IsActive,
                 membership.VoipExtension))
@@ -499,77 +570,71 @@ public sealed class MembershipsModel(
             var occupiedExtensions = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
                 .Where(x => x.CompanyId == companyId && x.VoipExtension != null)
                 .Select(x => new { x.UserId, x.VoipExtension }).ToListAsync(cancellationToken);
-            var extensionOwners = occupiedExtensions
-                .Where(x => !string.IsNullOrWhiteSpace(x.VoipExtension))
-                .GroupBy(x => x.VoipExtension!, StringComparer.Ordinal)
-                .ToDictionary(g => g.Key, g => g.Select(x => x.UserId).Distinct().ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
-
-            // Release current mappings for all authorized members in this import before
-            // validating new assignments. This makes extension transfers independent of
-            // Excel row order while keeping mappings owned by other members reserved.
+            var eligibleRows = new List<(string Email, string Role, string Extension, PortalUser User, UserCompanyMembership? Existing)>();
             foreach (var row in parsed)
             {
                 var normalized = userManager.NormalizeEmail(row.Email) ?? row.Email.ToUpperInvariant();
-                if (!users.TryGetValue(normalized, out var user)
-                    || !memberships.TryGetValue(user.Id, out var membership))
-                    continue;
-                if (membership.Role == "SuperAdmin" || (!CanAssignCompanyAdmin && membership.Role == "CompanyAdmin"))
-                    continue;
-                var previousExtension = membership.VoipExtension;
-                if (!string.IsNullOrEmpty(previousExtension)
-                    && extensionOwners.TryGetValue(previousExtension, out var owners))
+                if (!users.TryGetValue(normalized, out var user))
                 {
-                    owners.Remove(user.Id);
-                    if (owners.Count == 0)
-                        extensionOwners.Remove(previousExtension);
+                    missing++;
+                    continue;
+                }
+
+                memberships.TryGetValue(user.Id, out var existing);
+                if (existing?.Role == "SuperAdmin" || (!CanAssignCompanyAdmin && existing?.Role == "CompanyAdmin"))
+                {
+                    invalid++;
+                    continue;
+                }
+
+                eligibleRows.Add((row.Email, row.Role, row.Extension, user, existing));
+            }
+
+            // Resolve all requested mappings as a final-state plan. If one row is
+            // rejected because its target extension is held by a non-imported member,
+            // its old extension becomes reserved again and may invalidate another row.
+            // Iterate until no further row must be rejected; this avoids row-order bugs.
+            var acceptedRows = eligibleRows.ToList();
+            while (true)
+            {
+                var candidateUserIds = acceptedRows.Select(x => x.User.Id).ToHashSet(StringComparer.Ordinal);
+                var fixedExtensionOwners = occupiedExtensions
+                    .Where(x => !candidateUserIds.Contains(x.UserId) && !string.IsNullOrWhiteSpace(x.VoipExtension))
+                    .GroupBy(x => x.VoipExtension!, StringComparer.Ordinal)
+                    .ToDictionary(g => g.Key, g => g.Select(x => x.UserId).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
+
+                var rejected = acceptedRows
+                    .Where(row => row.Extension.Length > 0
+                        && fixedExtensionOwners.TryGetValue(row.Extension, out var owners)
+                        && owners.Any(owner => owner != row.User.Id))
+                    .ToList();
+
+                if (rejected.Count == 0)
+                    break;
+
+                foreach (var row in rejected)
+                {
+                    acceptedRows.Remove(row);
+                    duplicates++;
                 }
             }
 
             var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-            foreach (var row in parsed)
+            foreach (var row in acceptedRows)
             {
-                var normalized = userManager.NormalizeEmail(row.Email) ?? row.Email.ToUpperInvariant();
-                if (!users.TryGetValue(normalized, out var user)) { missing++; continue; }
-                memberships.TryGetValue(user.Id, out var existing);
-                if (existing?.Role == "SuperAdmin" || (!CanAssignCompanyAdmin && existing?.Role == "CompanyAdmin"))
-                { invalid++; continue; }
-
-                if (row.Extension.Length > 0 && extensionOwners.TryGetValue(row.Extension, out var owners)
-                    && owners.Any(owner => owner != user.Id))
-                { duplicates++; continue; }
-
+                var existing = row.Existing;
                 if (existing is null)
                 {
-                    existing = new UserCompanyMembership { UserId = user.Id, CompanyId = companyId };
+                    existing = new UserCompanyMembership { UserId = row.User.Id, CompanyId = companyId };
                     db.CompanyMemberships.Add(existing);
-                    memberships[user.Id] = existing;
                     created++;
                 }
                 else updated++;
 
-                // Release the member's previous extension in the in-memory ownership map
-                // before reserving the new one. Otherwise an extension cleared or changed
-                // earlier in this same import remains falsely marked as occupied.
-                var previousExtension = existing.VoipExtension;
-                if (!string.IsNullOrEmpty(previousExtension)
-                    && !string.Equals(previousExtension, row.Extension, StringComparison.Ordinal)
-                    && extensionOwners.TryGetValue(previousExtension, out var previousOwners))
-                {
-                    previousOwners.Remove(user.Id);
-                    if (previousOwners.Count == 0)
-                        extensionOwners.Remove(previousExtension);
-                }
-
                 existing.Role = row.Role;
                 existing.IsActive = true;
                 existing.VoipExtension = row.Extension.Length == 0 ? null : row.Extension;
-                if (row.Extension.Length > 0)
-                {
-                    if (!extensionOwners.TryGetValue(row.Extension, out var currentOwners))
-                        extensionOwners[row.Extension] = currentOwners = new HashSet<string>(StringComparer.Ordinal);
-                    currentOwners.Add(user.Id);
-                }
             }
 
             if (created + updated > 0)

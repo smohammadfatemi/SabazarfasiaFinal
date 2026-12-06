@@ -241,4 +241,254 @@ public sealed class MembershipsAccountCreationTests
         Assert.Null(await users.FindByEmailAsync("forbidden@example.test"));
         Assert.Empty(await db.CompanyMemberships.Where(x => x.UserId != admin.Id).ToListAsync());
     }
+
+    [Fact]
+    public async Task CompanyAdmin_RoleChangeIsRecordedInCompanyActivityLog()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
+
+        var employee = new PortalUser
+        {
+            UserName = "role-target@example.test",
+            Email = "role-target@example.test",
+            DisplayName = "کاربر تغییر نقش"
+        };
+        Assert.True((await users.CreateAsync(employee, "Employee!StrongPass123")).Succeeded);
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = employee.Id,
+            CompanyId = companyId,
+            Role = "Employee",
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var model = new MembershipsModel(db, users,
+            scope.ServiceProvider.GetRequiredService<ICompanyScope>(),
+            new ConfigurationBuilder().Build());
+        ConfigurePageContext(model, admin.Id);
+
+        var result = await model.OnPostAsync(employee.Email!, "Technician");
+
+        Assert.IsType<PageResult>(result);
+        var membership = await db.CompanyMemberships.SingleAsync(x => x.UserId == employee.Id);
+        Assert.Equal("Technician", membership.Role);
+        var audit = await db.ActivityLogs.SingleAsync(x => x.ActionKey == "company.member.membership_updated");
+        Assert.Equal(companyId, audit.CompanyId);
+        Assert.Equal(admin.Id, audit.UserId);
+        Assert.Equal(employee.Id, audit.EntityId);
+        Assert.Contains("Employee", audit.Description);
+        Assert.Contains("Technician", audit.Description);
+    }
+
+    [Fact]
+    public async Task CompanyAdmin_DeactivationIsRecordedInCompanyActivityLog()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
+
+        var employee = new PortalUser
+        {
+            UserName = "deactivate-target@example.test",
+            Email = "deactivate-target@example.test",
+            DisplayName = "کاربر غیرفعال‌شونده"
+        };
+        Assert.True((await users.CreateAsync(employee, "Employee!StrongPass123")).Succeeded);
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = employee.Id,
+            CompanyId = companyId,
+            Role = "Employee",
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var model = new MembershipsModel(db, users,
+            scope.ServiceProvider.GetRequiredService<ICompanyScope>(),
+            new ConfigurationBuilder().Build());
+        ConfigurePageContext(model, admin.Id);
+
+        var result = await model.OnPostDeactivateAsync(employee.Id);
+
+        Assert.IsType<PageResult>(result);
+        Assert.False((await db.CompanyMemberships.SingleAsync(x => x.UserId == employee.Id)).IsActive);
+        var audit = await db.ActivityLogs.SingleAsync(x => x.ActionKey == "company.member.deactivated");
+        Assert.Equal(companyId, audit.CompanyId);
+        Assert.Equal(admin.Id, audit.UserId);
+        Assert.Equal(employee.Id, audit.EntityId);
+        Assert.Contains("Employee", audit.Description);
+    }
+
+    [Fact]
+    public async Task CompanyAdmin_CannotDeactivateMembershipFromAnotherCompany()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
+        var otherCompany = new Company { Name = "شرکت دوم", Code = "TEST-02", IsActive = true };
+        db.Companies.Add(otherCompany);
+        await db.SaveChangesAsync();
+
+        var employee = new PortalUser
+        {
+            UserName = "other-company-member@example.test",
+            Email = "other-company-member@example.test",
+            DisplayName = "عضو شرکت دوم"
+        };
+        Assert.True((await users.CreateAsync(employee, "Employee!StrongPass123")).Succeeded);
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = employee.Id,
+            CompanyId = otherCompany.Id,
+            Role = "Employee",
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var model = new MembershipsModel(db, users,
+            scope.ServiceProvider.GetRequiredService<ICompanyScope>(),
+            new ConfigurationBuilder().Build());
+        ConfigurePageContext(model, admin.Id);
+
+        var result = await model.OnPostDeactivateAsync(employee.Id);
+
+        Assert.IsType<PageResult>(result);
+        Assert.True((await db.CompanyMemberships.SingleAsync(x =>
+            x.UserId == employee.Id && x.CompanyId == otherCompany.Id)).IsActive);
+        Assert.Empty(await db.ActivityLogs.Where(x => x.ActionKey == "company.member.deactivated").ToListAsync());
+        Assert.Equal(companyId, scope.ServiceProvider.GetRequiredService<ICompanyScope>().CompanyId);
+    }
+
+    [Fact]
+    public async Task CompanyAdmin_AddingExistingOtherCompanyUser_CreatesOnlyCurrentCompanyMembership()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
+        var otherCompany = new Company { Name = "شرکت دوم", Code = "TEST-02", IsActive = true };
+        db.Companies.Add(otherCompany);
+        await db.SaveChangesAsync();
+
+        var employee = new PortalUser
+        {
+            UserName = "shared-member@example.test",
+            Email = "shared-member@example.test",
+            DisplayName = "عضو مشترک"
+        };
+        Assert.True((await users.CreateAsync(employee, "Employee!StrongPass123")).Succeeded);
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = employee.Id,
+            CompanyId = otherCompany.Id,
+            Role = "Technician",
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var model = new MembershipsModel(db, users,
+            scope.ServiceProvider.GetRequiredService<ICompanyScope>(),
+            new ConfigurationBuilder().Build());
+        ConfigurePageContext(model, admin.Id);
+
+        var result = await model.OnPostAsync(employee.Email!, "Employee");
+
+        Assert.IsType<PageResult>(result);
+        var memberships = await db.CompanyMemberships.Where(x => x.UserId == employee.Id)
+            .OrderBy(x => x.CompanyId).ToListAsync();
+        Assert.Equal(2, memberships.Count);
+        Assert.Equal("Employee", memberships.Single(x => x.CompanyId == companyId).Role);
+        Assert.Equal("Technician", memberships.Single(x => x.CompanyId == otherCompany.Id).Role);
+        Assert.True(memberships.All(x => x.IsActive));
+        Assert.Contains(await db.ActivityLogs.ToListAsync(), x =>
+            x.CompanyId == companyId && x.EntityId == employee.Id
+            && x.ActionKey == "company.member.membership_created");
+    }
+
+    [Fact]
+    public async Task CompanyAdmin_CanReactivateOrdinaryMemberAndAuditIt()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
+
+        var employee = new PortalUser
+        {
+            UserName = "reactivate-target@example.test",
+            Email = "reactivate-target@example.test",
+            DisplayName = "کاربر فعال‌شونده"
+        };
+        Assert.True((await users.CreateAsync(employee, "Employee!StrongPass123")).Succeeded);
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = employee.Id,
+            CompanyId = companyId,
+            Role = "Employee",
+            IsActive = false
+        });
+        await db.SaveChangesAsync();
+
+        var model = new MembershipsModel(db, users,
+            scope.ServiceProvider.GetRequiredService<ICompanyScope>(),
+            new ConfigurationBuilder().Build());
+        ConfigurePageContext(model, admin.Id);
+
+        var result = await model.OnPostActivateAsync(employee.Id);
+
+        Assert.IsType<PageResult>(result);
+        Assert.True((await db.CompanyMemberships.SingleAsync(x => x.UserId == employee.Id)).IsActive);
+        var audit = await db.ActivityLogs.SingleAsync(x => x.ActionKey == "company.member.activated");
+        Assert.Equal(companyId, audit.CompanyId);
+        Assert.Equal(admin.Id, audit.UserId);
+        Assert.Equal(employee.Id, audit.EntityId);
+    }
+
+    [Fact]
+    public async Task CompanyAdmin_CannotReactivateAnotherCompanyAdmin()
+    {
+        await using var provider = BuildServices(Guid.NewGuid().ToString("N"), 1);
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PortalDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
+        var (admin, companyId) = await SeedCompanyAdminAsync(db, users);
+
+        var peerAdmin = new PortalUser
+        {
+            UserName = "inactive-peer-admin@example.test",
+            Email = "inactive-peer-admin@example.test",
+            DisplayName = "مدیر غیرفعال"
+        };
+        Assert.True((await users.CreateAsync(peerAdmin, "PeerAdmin!Strong123")).Succeeded);
+        db.CompanyMemberships.Add(new UserCompanyMembership
+        {
+            UserId = peerAdmin.Id,
+            CompanyId = companyId,
+            Role = "CompanyAdmin",
+            IsActive = false
+        });
+        await db.SaveChangesAsync();
+
+        var model = new MembershipsModel(db, users,
+            scope.ServiceProvider.GetRequiredService<ICompanyScope>(),
+            new ConfigurationBuilder().Build());
+        ConfigurePageContext(model, admin.Id);
+
+        var result = await model.OnPostActivateAsync(peerAdmin.Id);
+
+        Assert.IsType<ForbidResult>(result);
+        Assert.False((await db.CompanyMemberships.SingleAsync(x => x.UserId == peerAdmin.Id)).IsActive);
+        Assert.Empty(await db.ActivityLogs.Where(x => x.ActionKey == "company.member.activated").ToListAsync());
+    }
 }

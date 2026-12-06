@@ -117,6 +117,13 @@
                                     <button class="btn" type="submit">غیرفعال‌سازی عضویت</button>
                                 </form>
                             }
+                            else
+                            {
+                                <form method="post" asp-page-handler="Activate">
+                                    <input type="hidden" name="memberUserId" value="@member.UserId" />
+                                    <button class="btn secondary" type="submit">فعال‌سازی مجدد عضویت</button>
+                                </form>
+                            }
                         </td>
                     </tr>
                 }
