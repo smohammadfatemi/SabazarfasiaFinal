@@ -250,6 +250,8 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId", "ParentCorrespondenceId");
+
                     b.HasIndex("CompanyId", "RegistryNumber")
                         .IsUnique();
 
@@ -996,5 +998,3 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
