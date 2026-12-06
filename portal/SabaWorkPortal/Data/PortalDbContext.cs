@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
@@ -30,6 +30,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
+    public DbSet<AdministrativeCorrespondence> AdministrativeCorrespondences => Set<AdministrativeCorrespondence>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -69,6 +70,18 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmOpportunity>().HasIndex(x => new { x.CompanyId, x.Stage, x.ExpectedCloseAtUtc });
         builder.Entity<CrmOpportunity>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.CreatedAtUtc });
         builder.Entity<CrmOpportunity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<AdministrativeCorrespondence>().Property(x => x.RegistryNumber).HasMaxLength(64).IsRequired();
+        builder.Entity<AdministrativeCorrespondence>().Property(x => x.Subject).HasMaxLength(300).IsRequired();
+        builder.Entity<AdministrativeCorrespondence>().Property(x => x.Body).HasMaxLength(12000).IsRequired();
+        builder.Entity<AdministrativeCorrespondence>().Property(x => x.SenderName).HasMaxLength(200).IsRequired();
+        builder.Entity<AdministrativeCorrespondence>().Property(x => x.RecipientName).HasMaxLength(200).IsRequired();
+        builder.Entity<AdministrativeCorrespondence>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<AdministrativeCorrespondence>().Property(x => x.AssignedToUserId).HasMaxLength(450);
+        builder.Entity<AdministrativeCorrespondence>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<AdministrativeCorrespondence>().HasIndex(x => new { x.CompanyId, x.RegistryNumber }).IsUnique();
+        builder.Entity<AdministrativeCorrespondence>().HasIndex(x => new { x.CompanyId, x.Direction, x.Status, x.RegisteredAtUtc });
+        builder.Entity<AdministrativeCorrespondence>().HasIndex(x => new { x.CompanyId, x.AssignedToUserId, x.DueAtUtc });
+        builder.Entity<AdministrativeCorrespondence>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmCampaign>().Property(x => x.Name).HasMaxLength(140).IsRequired();
         builder.Entity<CrmCampaign>().Property(x => x.Subject).HasMaxLength(180);
         builder.Entity<CrmCampaign>().Property(x => x.Message).HasMaxLength(4000);
@@ -177,7 +190,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not AdministrativeCorrespondence)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
@@ -200,3 +213,4 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         }
     }
 }
+
