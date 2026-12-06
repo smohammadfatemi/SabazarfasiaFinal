@@ -77,6 +77,8 @@ public sealed class MembershipsModel(
             return Page();
         }
 
+        var previousRole = existing?.Role;
+        var wasActive = existing?.IsActive ?? false;
         if (existing is null)
         {
             db.CompanyMemberships.Add(new UserCompanyMembership
@@ -92,6 +94,20 @@ public sealed class MembershipsModel(
             existing.Role = role;
             existing.IsActive = true;
         }
+
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            ActionKey = existing is null ? "company.member.membership_created" : "company.member.membership_updated",
+            Description = existing is null
+                ? "عضویت کاربر در شرکت ایجاد شد؛ نقش: " + role + "."
+                : "عضویت کاربر در شرکت تغییر کرد؛ نقش قبلی: " + previousRole + "؛ نقش جدید: " + role
+                    + "؛ وضعیت قبلی: " + (wasActive ? "فعال" : "غیرفعال") + "؛ وضعیت جدید: فعال.",
+            EntityType = "PortalUser",
+            EntityId = user.Id,
+            OccurredAt = DateTime.UtcNow
+        });
 
         await db.SaveChangesAsync();
         Message = "عضویت با موفقیت ثبت یا به‌روزرسانی شد.";
@@ -155,17 +171,33 @@ public sealed class MembershipsModel(
             }
 
             target.IsActive = false;
+            AddMembershipDeactivationAudit(companyId, target.UserId, target.Role);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
         }
         else
         {
             target.IsActive = false;
+            AddMembershipDeactivationAudit(companyId, target.UserId, target.Role);
             await db.SaveChangesAsync();
         }
         Message = "عضویت این کاربر در شرکت فعال غیرفعال شد.";
         await LoadMembersAsync();
         return Page();
+    }
+
+    private void AddMembershipDeactivationAudit(int companyId, string targetUserId, string role)
+    {
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            ActionKey = "company.member.deactivated",
+            Description = "عضویت کاربر در شرکت غیرفعال شد؛ نقش هنگام غیرفعال‌سازی: " + role + ".",
+            EntityType = "PortalUser",
+            EntityId = targetUserId,
+            OccurredAt = DateTime.UtcNow
+        });
     }
 
     public async Task<IActionResult> OnPostSetVoipExtensionAsync(string memberUserId, string? voipExtension)
