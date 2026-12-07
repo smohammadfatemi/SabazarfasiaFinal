@@ -94,6 +94,7 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         var previousStatus = source.Status.ToString();
         var previousDocumentNumber = source.DocumentNumber;
         var revision = new CrmQuotation {
+            DocumentNumber = "TMP-" + Guid.NewGuid().ToString("N"),
             CompanyId = companyId, PriceRequestId = source.PriceRequestId,
             CustomerId = source.CustomerId, OwnerUserId = source.OwnerUserId,
             CreatedByUserId = userId, IssuedAtUtc = now, ValidUntilUtc = source.ValidUntilUtc,
