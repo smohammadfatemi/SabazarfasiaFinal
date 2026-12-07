@@ -10,6 +10,10 @@
                 <button class="btn primary" type="submit">Submit for commercial approval</button>
             </form>
         }
+        <a class="btn primary" asp-page-handler="DownloadDocx" asp-route-id="@ViewContext.RouteData.Values["id"]">Download Word using company template</a>
+        @if (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")) {
+            <a class="btn secondary" href="/CRM/QuotationTemplate">Quotation template settings</a>
+        }
         <a class="btn secondary" href="/CRM/Quotations">Back to quotations</a>
         <button class="btn primary" type="button" onclick="window.print()">Print</button>
     </div>
