@@ -316,3 +316,16 @@
 .home-bottom-icon{width:37px;height:37px;display:grid;place-items:center;flex:none;border-radius:11px;background:#fff;color:var(--brand);font-size:19px}.home-bottom-strip>div:nth-child(2){flex:1}.home-bottom-strip strong{font-size:13px}.home-bottom-strip p{margin:3px 0 0;color:var(--muted);font-size:10px}.home-bottom-strip>a{font-size:11px;font-weight:800;color:var(--brand-dark);white-space:nowrap}
 @media(max-width:1000px){.workspace-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-welcome{padding:27px}.welcome-visual{min-height:180px}}
 @media(max-width:680px){.workspace-welcome{margin:18px 5vw;padding:23px 20px;grid-template-columns:1fr}.welcome-visual{min-height:150px}.visual-window{height:150px;width:250px}.visual-window-body{height:118px}.home-section-head{margin-inline:5vw;align-items:flex-start;flex-direction:column}.workspace-module-grid{margin-inline:5vw;grid-template-columns:1fr}.workspace-module{min-height:168px}.home-bottom-strip{margin-inline:5vw;align-items:flex-start;flex-wrap:wrap}.home-bottom-strip>a{margin-right:50px}}
+/* CRM quotation workspace */
+.quotation-line{margin:14px 0;padding:16px;border:1px solid var(--border,#e4eaf2);border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbff);display:grid;gap:12px}
+.quotation-line label{display:flex;flex-direction:column;gap:7px;min-width:0}
+.quotation-line input,.quotation-line select{width:100%;min-width:0}
+.quotation-line [data-remove-line]{justify-self:start;align-self:end}
+.quotation-detail-actions,.quotation-approval-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.quotation-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.quotation-summary>div{padding:14px;border:1px solid var(--border,#e4eaf2);border-radius:14px;background:#fff}
+.quotation-summary strong{display:block;font-size:18px;margin-top:6px}
+.quotation-timeline{display:grid;gap:12px}
+.quotation-timeline>article{padding:14px 16px;border-inline-start:3px solid var(--brand,#f07818);border-radius:12px;background:#fff8f0}
+.quotation-template-panel{max-width:900px}
+@media(max-width:680px){.quotation-line{padding:12px}.quotation-detail-actions,.quotation-approval-actions{flex-direction:column}.quotation-detail-actions .btn,.quotation-approval-actions .btn{width:100%}}
