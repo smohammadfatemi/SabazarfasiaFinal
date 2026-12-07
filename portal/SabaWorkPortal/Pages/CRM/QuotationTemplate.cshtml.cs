@@ -15,8 +15,9 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
     public string? Error { get; private set; }
 
     private bool IsTemplateAdmin => User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
-    private string TemplatePath(int companyId) => Path.Combine(environment.ContentRootPath,
-        "App_Data", "CrmQuotationTemplates", companyId.ToString(), "active-template.docx");
+    private string TemplateDirectory(int companyId) => Path.Combine(environment.ContentRootPath,
+        "App_Data", "CrmQuotationTemplates", companyId.ToString());
+    private string TemplatePath(int companyId) => Path.Combine(TemplateDirectory(companyId), "active-template.docx");
 
     public IActionResult OnGetSample()
     {
@@ -31,7 +32,9 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
     {
         if (!IsTemplateAdmin) return Forbid();
         if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
-        HasTemplate = System.IO.File.Exists(TemplatePath(companyId));
+        var path = TemplatePath(companyId);
+        EnsureSafeExistingPath(companyId);
+        HasTemplate = System.IO.File.Exists(path);
         return Page();
     }
 
@@ -46,14 +49,27 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
         if (!string.Equals(extension, ".docx", StringComparison.OrdinalIgnoreCase))
             return BadRequest("فقط فایل Word با فرمت DOCX پذیرفته می‌شود.");
 
+        // Enforce the limit while reading; do not trust the multipart Content-Length metadata.
         await using var input = template.OpenReadStream();
-        using var buffer = new MemoryStream();
-        await input.CopyToAsync(buffer, ct);
+        using var buffer = new MemoryStream((int)Math.Min(template.Length, MaxTemplateBytes));
+        var chunk = new byte[81920];
+        long totalBytes = 0;
+        while (true)
+        {
+            var read = await input.ReadAsync(chunk, ct);
+            if (read == 0) break;
+            totalBytes += read;
+            if (totalBytes > MaxTemplateBytes)
+                return BadRequest("حجم فایل قالب نباید بیشتر از ۵ مگابایت باشد.");
+            await buffer.WriteAsync(chunk.AsMemory(0, read), ct);
+        }
+
         var bytes = buffer.ToArray();
         if (!IsValidDocx(bytes)) return BadRequest("ساختار فایل DOCX معتبر نیست.");
 
+        EnsureSafeTemplateDirectory(companyId);
         var path = TemplatePath(companyId);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        EnsureNotReparsePointIfPresent(path);
         var tempPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -71,9 +87,47 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
     {
         if (!IsTemplateAdmin) return Forbid();
         if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        EnsureSafeExistingPath(companyId);
         var path = TemplatePath(companyId);
+        EnsureNotReparsePointIfPresent(path);
         if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
         return RedirectToPage();
+    }
+
+    private void EnsureSafeTemplateDirectory(int companyId)
+    {
+        var current = environment.ContentRootPath;
+        EnsureNotReparsePointIfPresent(current);
+        foreach (var segment in new[] { "App_Data", "CrmQuotationTemplates", companyId.ToString() })
+        {
+            current = Path.Combine(current, segment);
+            if (!Directory.Exists(current)) Directory.CreateDirectory(current);
+            EnsureNotReparsePointIfPresent(current);
+        }
+    }
+
+    private void EnsureSafeExistingPath(int companyId)
+    {
+        var current = environment.ContentRootPath;
+        EnsureNotReparsePointIfPresent(current);
+        foreach (var segment in new[] { "App_Data", "CrmQuotationTemplates", companyId.ToString() })
+        {
+            current = Path.Combine(current, segment);
+            if (!Directory.Exists(current)) return;
+            EnsureNotReparsePointIfPresent(current);
+        }
+        EnsureNotReparsePointIfPresent(TemplatePath(companyId));
+    }
+
+    private static void EnsureNotReparsePointIfPresent(string path)
+    {
+        try
+        {
+            if ((System.IO.File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("CRM quotation template storage cannot contain symbolic links or reparse points.");
+        }
+        catch (FileNotFoundException) { }
+        catch (DirectoryNotFoundException) { }
     }
 
     private static bool IsValidDocx(byte[] bytes)
