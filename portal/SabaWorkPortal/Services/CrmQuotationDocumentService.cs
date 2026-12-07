@@ -206,14 +206,14 @@ public static class CrmQuotationDocumentService
 
         static TableCell Cell(string value, bool bold, string? fill = null, string color = "222222")
         {
+            var runProperties = new RunProperties(
+                new RunFonts { Ascii = "B Nazanin", HighAnsi = "B Nazanin", ComplexScript = "B Nazanin" },
+                new FontSize { Val = "18" }, new Color { Val = color });
+            if (bold) runProperties.Append(new Bold());
             var paragraph = new Paragraph(
                 new ParagraphProperties(new BiDi(), new Justification { Val = JustificationValues.Center },
                     new SpacingBetweenLines { Before = "70", After = "70" }),
-                new Run(new RunProperties(
-                    new RunFonts { Ascii = "B Nazanin", HighAnsi = "B Nazanin", ComplexScript = "B Nazanin" },
-                    new FontSize { Val = "18" }, new Color { Val = color },
-                    bold ? new Bold() : new RunPropertiesChange())),
-                new Run(new Text(value) { Space = SpaceProcessingModeValues.Preserve }));
+                new Run(runProperties, new Text(value) { Space = SpaceProcessingModeValues.Preserve }));
             var cell = new TableCell(paragraph);
             var props = new TableCellProperties(new TableCellVerticalAlignment { Val = TableCellVerticalAlignmentValues.Center });
             if (!string.IsNullOrEmpty(fill))
