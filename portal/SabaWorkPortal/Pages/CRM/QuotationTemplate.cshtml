@@ -6,26 +6,26 @@
 <div class="page-header">
     <div>
         <h1>قالب اختصاصی پیش‌فاکتور</h1>
-        <p>قالب Word شرکت را بارگذاری کنید تا اطلاعات پیش‌فاکتورهای ثبت‌شده در همان قالب قرار بگیرد.</p>
+        <p>قالب Word را مطابق سربرگ و فرم رسمی شرکت طراحی کنید یا نمونه را دانلود و ویرایش کنید. با بارگذاری نسخه جدید، قالب فعال همین شرکت جایگزین می‌شود.</p>
     </div>
     <a class="btn btn-outline-secondary" href="/CRM/Quotations">بازگشت به پیش‌فاکتورها</a>
 </div>
 
 <section class="card p-4 mb-4">
-    <h2 class="h5">بارگذاری قالب DOCX</h2>
+    <h2 class="h5">مدیریت قالب قابل‌جایگزینی DOCX</h2>
     <p><a class="btn btn-outline-primary" asp-page-handler="Sample">دانلود قالب نمونه Word و راهنمای جایگذاری فیلدها</a></p>
-    <p>فایل باید از نوع DOCX و حداکثر ۵ مگابایت باشد. قالب فعلی فقط برای شرکت فعال شما ذخیره می‌شود.</p>
+    <p>فایل باید DOCX و حداکثر ۵ مگابایت باشد. قالب هر شرکت جداگانه نگهداری می‌شود و بارگذاری قالب جدید، فقط قالب فعال همان شرکت را جایگزین می‌کند. پیش از جایگزینی، نسخه قبلی را نزد خود نگه دارید.</p>
     <form method="post" asp-page-handler="Upload" enctype="multipart/form-data">
         <div class="mb-3">
-            <label class="form-label" for="template">انتخاب فایل قالب Word</label>
+            <label class="form-label" for="template">انتخاب قالب جدید یا نسخهٔ ویرایش‌شده</label>
             <input class="form-control" id="template" name="template" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required />
         </div>
-        <button class="btn btn-primary" type="submit">بارگذاری و فعال‌سازی قالب</button>
+        <button class="btn btn-primary" type="submit">ذخیره و جایگزینی قالب فعال</button>
     </form>
     @if (Model.HasTemplate)
     {
         <hr />
-        <p class="text-success mb-2">برای این شرکت یک قالب فعال ثبت شده است.</p>
+        <p class="text-success mb-2">قالب اختصاصی این شرکت فعال است؛ پیش‌فاکتورهای جدید با همین قالب تولید می‌شوند.</p>
         <form method="post" asp-page-handler="Remove" onsubmit="return confirm('قالب فعلی حذف شود؟');">
             <button class="btn btn-outline-danger" type="submit">حذف قالب فعال</button>
         </form>
@@ -41,7 +41,7 @@
             <tbody>
                 <tr><td><code>{{DocumentNumber}}</code></td><td>شماره پیش‌فاکتور</td></tr>
                 <tr><td><code>{{CustomerName}}</code></td><td>نام مشتری</td></tr>
-                <tr><td><code>{{CustomerSubject}}</code></td><td>موضوع درخواست قیمت</td></tr>
+                <tr><td><code>{{CustomerSubject}}</code></td><td>موضوع درخواست قیمت</td></tr>\n                <tr><td><code>{{BuyerContact}}</code></td><td>مخاطب خریدار</td></tr>
                 <tr><td><code>{{IssueDate}}</code></td><td>تاریخ صدور</td></tr>
                 <tr><td><code>{{ValidUntil}}</code></td><td>اعتبار پیش‌فاکتور تا تاریخ</td></tr>
                 <tr><td><code>{{Currency}}</code></td><td>واحد پول</td></tr>
@@ -52,6 +52,6 @@
         </table>
     </div>
     <h3 class="h6 mt-3">ردیف‌های کالا</h3>
-    <p>در جدول Word یک ردیف نمونه بسازید و عبارت <code>{{#Lines}}</code> را در همان ردیف قرار دهید. فیلدهای ردیف را در سلول‌های همان ردیف بگذارید؛ ردیف به تعداد کالاها تکرار می‌شود.</p>
+    <p>در جدول Word یک ردیف نمونه برای کالا بسازید؛ عبارت <code>{{#Lines}}</code> را در ابتدای همان ردیف و <code>{{/Lines}}</code> را در انتهای همان ردیف قرار دهید. ردیف به تعداد اقلام پیش‌فاکتور تکرار می‌شود. سربرگ، لوگو، رنگ، حاشیه‌ها، متن ثابت، امضا و پابرگ فایل Word شما حفظ می‌شوند.</p>
     <p class="mb-0"><code>{{Line.Number}}</code>، <code>{{Line.ProductGroup}}</code>، <code>{{Line.ProductCode}}</code>، <code>{{Line.ProductName}}</code>، <code>{{Line.Description}}</code>، <code>{{Line.TechnicalSpecifications}}</code>، <code>{{Line.Unit}}</code>، <code>{{Line.Quantity}}</code>، <code>{{Line.UnitPrice}}</code>، <code>{{Line.Discount}}</code>، <code>{{Line.Tax}}</code>، <code>{{Line.Fees}}</code>، <code>{{Line.Total}}</code></p>
 </section>
