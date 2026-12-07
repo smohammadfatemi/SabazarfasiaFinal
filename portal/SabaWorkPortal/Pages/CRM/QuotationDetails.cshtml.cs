@@ -434,7 +434,9 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
                 x.ProductNameSnapshot, x.Description,
                 string.Join("; ", x.TechnicalSpecifications.OrderBy(spec => spec.DisplayOrder)
                     .Select(spec => $"{spec.Name}: {spec.Value} {spec.Unit}".Trim())),
-                x.Unit, x.Quantity, x.UnitPrice, x.DiscountAmount, x.TaxAmount, x.FeesAmount, x.LineTotal)).ToList();
+                x.Unit, x.Quantity, x.UnitPrice, x.DiscountAmount, x.TaxAmount, x.FeesAmount, x.LineTotal,
+                x.TechnicalSpecifications.OrderBy(spec => spec.DisplayOrder)
+                    .Select(spec => $"{spec.Value} {spec.Unit}".Trim()).ToList())).ToList();
         var template = await System.IO.File.ReadAllBytesAsync(templatePath, ct);
         var document = CrmQuotationDocumentService.Render(template, fields, lines);
         return File(document, "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
