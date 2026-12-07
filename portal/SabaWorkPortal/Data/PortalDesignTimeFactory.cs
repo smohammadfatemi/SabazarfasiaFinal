@@ -11,10 +11,7 @@ public sealed class PortalDesignTimeFactory : IDesignTimeDbContextFactory<Portal
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Portal");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            if (!OperatingSystem.IsWindows())
-                throw new InvalidOperationException("Set ConnectionStrings__Portal before running EF Core tooling on non-Windows platforms.");
-
-            connectionString = "Server=(localdb)\mssqllocaldb;Database=SabaWorkPortalDesignTime;Trusted_Connection=True;TrustServerCertificate=True";
+            connectionString = @"Server=(localdb)\mssqllocaldb;Database=SabaWorkPortalDesignTime;Trusted_Connection=True;TrustServerCertificate=True";
         }
 
         var options = new DbContextOptionsBuilder<PortalDbContext>()
