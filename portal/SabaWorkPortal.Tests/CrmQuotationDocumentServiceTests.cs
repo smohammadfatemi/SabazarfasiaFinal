@@ -81,6 +81,12 @@ public sealed class CrmQuotationDocumentServiceTests
                     new Run(new FieldCode(" DOCPROPERTY Name \\* MERGEFORMAT ")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text("old product")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }))),
+                new TableCell(new Paragraph(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" DOCPROPERTY CrmProperty15 \\* MERGEFORMAT ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("old spec")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
             main.Document = new Document(new Body(new Table(
                 new TableRow(new TableCell(new Paragraph(new Run(new Text("header"))))),
@@ -90,8 +96,8 @@ public sealed class CrmQuotationDocumentServiceTests
 
         var result = CrmQuotationDocumentService.Render(source.ToArray(),
             new Dictionary<string, string>(),
-            [new(1, "Group", "P-01", "محصول اول", "", "", "عدد", 2, 100, 0, 0, 0, 200),
-             new(2, "Group", "P-02", "محصول دوم", "", "", "عدد", 3, 100, 0, 0, 0, 300)]);
+            [new(1, "Group", "P-01", "محصول اول", "", "", "عدد", 2, 100, 0, 0, 0, 200, ["گرید 304"]),
+             new(2, "Group", "P-02", "محصول دوم", "", "", "عدد", 3, 100, 0, 0, 0, 300, ["گرید 316"])]);
 
         using var output = new MemoryStream(result);
         using var rendered = WordprocessingDocument.Open(output, false);
@@ -99,7 +105,10 @@ public sealed class CrmQuotationDocumentServiceTests
         var text = string.Concat(body.Descendants<Text>().Select(node => node.Text));
         Assert.Contains("محصول اول", text);
         Assert.Contains("محصول دوم", text);
+        Assert.Contains("گرید 304", text);
+        Assert.Contains("گرید 316", text);
         Assert.DoesNotContain("old product", text);
+        Assert.DoesNotContain("old spec", text);
         Assert.Equal(3, body.Descendants<Table>().Single().Elements<TableRow>().Count());
     }
 
