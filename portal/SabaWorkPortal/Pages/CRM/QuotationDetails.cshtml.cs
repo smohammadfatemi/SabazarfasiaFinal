@@ -177,6 +177,10 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
             revision.Lines.Add(line);
         }
 
+        // Revisions copy line inputs, but financial aggregates are not copied from the source.
+        // Recalculate them before persisting so the new revision remains financially consistent.
+        CrmQuotationCalculator.Recalculate(revision);
+
         source.Status = CrmQuotationStatus.Superseded;
         source.UpdatedAtUtc = now;
         db.CrmQuotations.Add(revision);
