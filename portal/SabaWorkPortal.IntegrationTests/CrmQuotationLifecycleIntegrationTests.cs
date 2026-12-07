@@ -234,7 +234,7 @@ public sealed class CrmQuotationLifecycleIntegrationTests
             {
                 var prematureRevision = new QuotationDetailsModel(db, environment);
                 ConfigurePageContext(prematureRevision, "quotation-owner");
-                Assert.IsType<BadRequestObjectResult>(
+                Assert.IsType<ForbidResult>(
                     await prematureRevision.OnPostRecordCustomerResponseAsync(
                         quotationId, accepted: true, CancellationToken.None));
                 var response = new QuotationDetailsModel(db, environment);
