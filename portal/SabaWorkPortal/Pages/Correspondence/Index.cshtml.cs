@@ -31,6 +31,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             || record.CreatedByUserId == userId
             || record.AssignedToUserId == userId;
 
+    public static bool CanManage(CorrespondenceRecord record, string userId, bool isCompanyAdmin)
+        => isCompanyAdmin || record.CreatedByUserId == userId || record.AssignedToUserId == userId;
+
+    public static string CreateTrackingNumber(DateTime utcNow, Guid token)
+        => $"COR-{utcNow:yyyyMMdd}-{token:N}"[..40].ToUpperInvariant();
+
     private async Task<bool> HasActiveMembershipAsync()
         => db.CurrentCompanyId is > 0
             && !string.IsNullOrWhiteSpace(UserId)
@@ -76,7 +82,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var now = DateTime.UtcNow;
         var item = new CorrespondenceRecord
         {
-            TrackingNumber = $"COR-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..21].ToUpperInvariant(),
+            TrackingNumber = CreateTrackingNumber(now, Guid.NewGuid()),
             Direction = Direction,
             Subject = Subject,
             Counterparty = Counterparty,
@@ -112,6 +118,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (!Enum.IsDefined(status)) return BadRequest();
         var item = await db.CorrespondenceRecords.Where(VisibilityFor(UserId)).FirstOrDefaultAsync(x => x.Id == id);
         if (item is null) return NotFound();
+        if (!CanManage(item, UserId, User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin"))) return Forbid();
         var previous = item.Status;
         if (previous == status) return RedirectToPage();
         var now = DateTime.UtcNow;
@@ -119,6 +126,6 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         item.UpdatedAtUtc = now;
         db.ActivityLogs.Add(new PortalActivityLog { UserId = UserId, ActionKey = "correspondence.status_changed", Description = $"Correspondence {item.TrackingNumber}: {previous} -> {status}", EntityType = nameof(CorrespondenceRecord), EntityId = item.TrackingNumber, OccurredAt = now });
         await db.SaveChangesAsync();
-        TempData["Notice"] = "Correspondence status updated.";
+        TempData["Notice"] = "وضعیت مکاتبه به‌روزرسانی شد.";
         return RedirectToPage();
     }}

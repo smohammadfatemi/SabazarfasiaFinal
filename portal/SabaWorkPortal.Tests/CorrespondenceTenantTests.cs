@@ -18,6 +18,27 @@ public sealed class CorrespondenceTenantTests
         => new(new DbContextOptionsBuilder<PortalDbContext>().UseInMemoryDatabase(name).Options, new Scope(id));
 
     [Fact]
+    public void TrackingNumber_UsesFortyCharactersAndAHighEntropySuffix()
+    {
+        var now = new DateTime(2026, 12, 7, 8, 0, 0, DateTimeKind.Utc);
+        var first = IndexModel.CreateTrackingNumber(now, Guid.NewGuid());
+        var second = IndexModel.CreateTrackingNumber(now, Guid.NewGuid());
+        Assert.Equal(40, first.Length);
+        Assert.StartsWith("COR-20261207-", first);
+        Assert.NotEqual(first, second);
+    }
+
+    [Fact]
+    public void StatusChanges_AreLimitedToCreatorAssigneeOrCompanyAdmin()
+    {
+        var record = new CorrespondenceRecord { CreatedByUserId = "creator", AssignedToUserId = "assignee" };
+        Assert.True(IndexModel.CanManage(record, "creator", false));
+        Assert.True(IndexModel.CanManage(record, "assignee", false));
+        Assert.True(IndexModel.CanManage(record, "other", true));
+        Assert.False(IndexModel.CanManage(record, "other", false));
+    }
+
+    [Fact]
     public async Task QueryFilter_IsolatesCompanies()
     {
         var name = Guid.NewGuid().ToString("N");

@@ -60,6 +60,7 @@
                     <th>طرف مکاتبه</th>
                     <th>اولویت</th>
                     <th>تاریخ ثبت</th>
+                    <th>وضعیت / عملیات</th>
                 </tr>
             </thead>
             <tbody>
@@ -76,12 +77,12 @@
                         <form method="post" asp-page-handler="ChangeStatus" class="inline-form">
                             <input type="hidden" name="id" value="@item.Id" />
                             <select name="status" aria-label="Correspondence status">
-                                <option value="Registered" selected="@(item.Status == CorrespondenceStatus.Registered)">Registered</option>
-                                <option value="UnderReview" selected="@(item.Status == CorrespondenceStatus.UnderReview)">Under review</option>
-                                <option value="Replied" selected="@(item.Status == CorrespondenceStatus.Replied)">Replied</option>
-                                <option value="Closed" selected="@(item.Status == CorrespondenceStatus.Closed)">Closed</option>
+                                <option value="Registered" selected="@(item.Status == CorrespondenceStatus.Registered)">ثبت‌شده</option>
+                                <option value="UnderReview" selected="@(item.Status == CorrespondenceStatus.UnderReview)">در حال بررسی</option>
+                                <option value="Replied" selected="@(item.Status == CorrespondenceStatus.Replied)">پاسخ داده‌شده</option>
+                                <option value="Closed" selected="@(item.Status == CorrespondenceStatus.Closed)">مختومه</option>
                             </select>
-                            <button class="btn secondary" type="submit">Save status</button>
+                            <button class="btn secondary" type="submit">ذخیره وضعیت</button>
                         </form>
                     </td>
                 </tr>
