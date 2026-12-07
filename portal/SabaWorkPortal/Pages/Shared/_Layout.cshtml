@@ -32,8 +32,12 @@
             <a class="side-link @(path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Requests"><span class="side-icon">IT</span><span>درخواست‌های IT</span></a>
             <a class="side-link @(path.StartsWith("/Technician", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Technician"><span class="side-icon">⚙</span><span>پنل کارشناسان</span></a>
             <a class="side-link @(path.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Projects"><span class="side-icon">▦</span><span>پروژه‌ها و وظایف</span></a>
+
+            <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">â–¤</span><span>Ø§Ù†Ø¨Ø§Ø± Ùˆ Ù…ÙˆØ¬ÙˆØ¯ÛŒ</span></a>
             <span class="nav-caption">فروش و ارتباط با مشتری</span>
             <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">CRM</span><span>مدیریت مشتریان</span></a>
+
+            <a class="side-link @(path.StartsWith("/CRM/SalesReport", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/SalesReport"><span class="side-icon">â–¥</span><span>Ú¯Ø²Ø§Ø±Ø´ ÙØ±ÙˆØ´</span></a>
             <a class="side-link @(path.Contains("Opportunities", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Opportunities"><span class="side-icon">◎</span><span>فرصت‌های فروش</span></a>
             <a class="side-link @(path.Contains("Campaigns", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Campaigns"><span class="side-icon">◈</span><span>کمپین‌های بازاریابی</span></a>
             <a class="side-link @(path.Contains("FollowUps", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/FollowUps"><span class="side-icon">◷</span><span>پیگیری‌ها</span></a>

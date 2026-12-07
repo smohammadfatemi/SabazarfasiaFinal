@@ -1,0 +1,129 @@
+@page
+@model SabaWorkPortal.Pages.Warehouse.IndexModel
+<section class="page-head">
+    <p class="eyebrow">WAREHOUSE · INVENTORY CONTROL</p>
+    <h1>انبار و مدیریت موجودی</h1>
+    <p>کالاها، محل‌های نگهداری و گردش ورود و خروج موجودی در محدوده شرکت فعال.</p>
+</section>
+
+@if (Model.Notice is not null)
+{
+    <div class="form-message success" role="status">@Model.Notice</div>
+}
+
+<section class="crm-metrics">
+    <article><span>تعداد کالاهای فعال</span><strong>@Model.Items.Count(x => x.IsActive)</strong><small>کدهای کالای ثبت‌شده</small></article>
+    <article><span>محل‌های نگهداری فعال</span><strong>@Model.Locations.Count(x => x.IsActive)</strong><small>انبارها و قفسه‌ها</small></article>
+    <article><span>ردیف‌های دارای موجودی</span><strong>@Model.Balances.Count(x => x.Quantity > 0)</strong><small>کالا در محل نگهداری</small></article>
+    <article class="crm-metric-due"><span>اقلام زیر نقطه سفارش</span><strong>@Model.Balances.Count(x => x.ReorderPoint > 0 && x.Quantity <= x.ReorderPoint)</strong><small>نیازمند بررسی تأمین</small></article>
+</section>
+
+<section class="form-panel">
+    <h2>ثبت کالای جدید</h2>
+    <form method="post" asp-page-handler="CreateItem" class="crm-register-grid">
+        <label>کد کالا / SKU<input asp-for="Sku" maxlength="64" required /></label>
+        <label>نام کالا<input asp-for="ItemName" maxlength="200" required /></label>
+        <label>واحد سنجش<input asp-for="Unit" maxlength="30" required /></label>
+        <label>نقطه سفارش<input asp-for="ReorderPoint" type="number" min="0" step="0.001" required /></label>
+        <button class="btn primary" type="submit">ثبت کالا</button>
+    </form>
+</section>
+
+<section class="form-panel">
+    <h2>تعریف انبار یا محل نگهداری</h2>
+    <form method="post" asp-page-handler="CreateLocation" class="crm-register-grid">
+        <label>کد محل<input asp-for="LocationCode" maxlength="32" required /></label>
+        <label>نام محل نگهداری<input asp-for="LocationName" maxlength="120" required /></label>
+        <label>توضیحات<input asp-for="LocationDescription" maxlength="500" /></label>
+        <button class="btn primary" type="submit">ثبت محل نگهداری</button>
+    </form>
+</section>
+
+<section class="form-panel">
+    <h2>ثبت گردش انبار</h2>
+    @if (Model.Items.Count == 0 || Model.Locations.Count == 0)
+    {
+        <div class="empty-state"><strong>ابتدا کالا و محل نگهداری تعریف کنید.</strong><p>برای ثبت رسید یا حواله، وجود هر دو مورد الزامی است.</p></div>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="RegisterMovement" class="crm-register-grid">
+            <label>کالا
+                <select asp-for="InventoryItemId" required>
+                    <option value="">انتخاب کالا</option>
+                    @foreach (var item in Model.Items.Where(x => x.IsActive))
+                    {
+                        <option value="@item.Id">@item.Sku — @item.Name</option>
+                    }
+                </select>
+            </label>
+            <label>محل نگهداری
+                <select asp-for="WarehouseLocationId" required>
+                    <option value="">انتخاب محل</option>
+                    @foreach (var location in Model.Locations.Where(x => x.IsActive))
+                    {
+                        <option value="@location.Id">@location.Code — @location.Name</option>
+                    }
+                </select>
+            </label>
+            <label>نوع عملیات
+                <select asp-for="MovementType" required>
+                    <option value="Receipt">رسید ورود</option>
+                    <option value="Issue">حواله خروج</option>
+                    <option value="CountIncrease">افزایش موجودی شمارش</option>
+                    <option value="CountDecrease">کاهش موجودی شمارش</option>
+                </select>
+            </label>
+            <label>مقدار<input asp-for="Quantity" type="number" min="0.001" step="0.001" required /></label>
+            <label>شماره سند / مرجع<input asp-for="ReferenceNumber" maxlength="80" /></label>
+            <label>توضیحات<input asp-for="MovementNotes" maxlength="1000" /></label>
+            <button class="btn primary" type="submit">ثبت گردش و به‌روزرسانی موجودی</button>
+        </form>
+    }
+    <p class="crm-voip-note">خروجی و کاهش شمارش بیش از موجودی قابل ثبت نیست. هر گردش به‌صورت سابقه مستقل ذخیره می‌شود و موجودی از جمع گردش‌ها محاسبه می‌شود.</p>
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">موجودی لحظه‌ای</span><h2>موجودی کالا به تفکیک محل نگهداری</h2></div></div>
+    <div class="crm-customer-table-wrap">
+        <table class="crm-customer-table">
+            <thead><tr><th>کد کالا</th><th>نام کالا</th><th>محل نگهداری</th><th>موجودی</th><th>نقطه سفارش</th><th>وضعیت</th></tr></thead>
+            <tbody>
+            @if (Model.Balances.Count == 0)
+            {
+                <tr><td colspan="6">هنوز گردش موجودی ثبت نشده است.</td></tr>
+            }
+            @foreach (var balance in Model.Balances)
+            {
+                var item = Model.Items.First(x => x.Id == balance.InventoryItemId);
+                <tr>
+                    <td>@item.Sku</td><td>@balance.ItemName</td><td>@balance.LocationName</td>
+                    <td>@balance.Quantity.ToString("N3") @balance.Unit</td>
+                    <td>@balance.ReorderPoint.ToString("N3") @balance.Unit</td>
+                    <td>@(balance.ReorderPoint > 0 && balance.Quantity <= balance.ReorderPoint ? "نیازمند تأمین" : "عادی")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">Ø¯ÙØªØ± Ú¯Ø±Ø¯Ø´ Ú©Ø§Ù„Ø§</span><h2>Ø¢Ø®Ø±ÛŒÙ† ÛµÛ° Ø¹Ù…Ù„ÛŒØ§Øª Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡</h2></div></div>
+    <div class="crm-customer-table-wrap">
+        <table class="crm-customer-table">
+            <thead><tr><th>Ø²Ù…Ø§Ù† Ø«Ø¨Øª</th><th>Ú©Ø¯ Ú©Ø§Ù„Ø§</th><th>Ù†Ø§Ù… Ú©Ø§Ù„Ø§</th><th>Ù…Ø­Ù„</th><th>Ù†ÙˆØ¹ Ø¹Ù…Ù„ÛŒØ§Øª</th><th>Ù…Ù‚Ø¯Ø§Ø±</th><th>Ø´Ù…Ø§Ø±Ù‡ Ù…Ø±Ø¬Ø¹</th><th>Ø«Ø¨Øªâ€ŒÚ©Ù†Ù†Ø¯Ù‡</th></tr></thead>
+            <tbody>
+            @if (Model.RecentMovements.Count == 0) { <tr><td colspan="8">Ú¯Ø±Ø¯Ø´ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</td></tr> }
+            @foreach (var movement in Model.RecentMovements)
+            {
+                <tr>
+                    <td>@movement.OccurredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                    <td>@movement.Sku</td><td>@movement.ItemName</td><td>@movement.LocationName</td>
+                    <td>@(movement.Type switch { InventoryMovementType.Receipt => "Ø±Ø³ÛŒØ¯ ÙˆØ±ÙˆØ¯", InventoryMovementType.Issue => "Ø­ÙˆØ§Ù„Ù‡ Ø®Ø±ÙˆØ¬", InventoryMovementType.CountIncrease => "Ø§ÙØ²Ø§ÛŒØ´ Ø´Ù…Ø§Ø±Ø´", _ => "Ú©Ø§Ù‡Ø´ Ø´Ù…Ø§Ø±Ø´" })</td>
+                    <td>@movement.Quantity.ToString("N3")</td><td>@movement.ReferenceNumber</td><td>@movement.CreatedByUserId</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+</section>

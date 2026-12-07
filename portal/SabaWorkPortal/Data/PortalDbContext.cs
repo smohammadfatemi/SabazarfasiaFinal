@@ -38,6 +38,9 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
     public DbSet<CorrespondenceRecord> CorrespondenceRecords => Set<CorrespondenceRecord>();
+    public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
+    public DbSet<WarehouseLocation> WarehouseLocations => Set<WarehouseLocation>();
+    public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -117,6 +120,36 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CorrespondenceRecord>().HasIndex(x => new { x.CompanyId, x.TrackingNumber }).IsUnique();
         builder.Entity<CorrespondenceRecord>().HasIndex(x => new { x.CompanyId, x.Direction, x.Status, x.RegisteredAtUtc });
         builder.Entity<CorrespondenceRecord>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryItem>().ToTable(t => t.HasCheckConstraint("CK_InventoryItems_ReorderPoint_NonNegative", "[ReorderPoint] >= 0"));
+        builder.Entity<InventoryItem>().Property(x => x.Sku).HasMaxLength(64).IsRequired();
+        builder.Entity<InventoryItem>().Property(x => x.Name).HasMaxLength(200).IsRequired();
+        builder.Entity<InventoryItem>().Property(x => x.Unit).HasMaxLength(30).IsRequired();
+        builder.Entity<InventoryItem>().Property(x => x.ReorderPoint).HasPrecision(18, 3);
+        builder.Entity<InventoryItem>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryItem>().HasIndex(x => new { x.CompanyId, x.Sku }).IsUnique();
+        builder.Entity<InventoryItem>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<WarehouseLocation>().Property(x => x.Code).HasMaxLength(32).IsRequired();
+        builder.Entity<WarehouseLocation>().Property(x => x.Name).HasMaxLength(120).IsRequired();
+        builder.Entity<WarehouseLocation>().Property(x => x.Description).HasMaxLength(500);
+        builder.Entity<WarehouseLocation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<WarehouseLocation>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<WarehouseLocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryMovement>().ToTable(t => {
+            t.HasCheckConstraint("CK_InventoryMovements_Quantity_Positive", "[Quantity] > 0");
+            t.HasCheckConstraint("CK_InventoryMovements_Type_Valid", "[Type] IN (1, 2, 3, 4)");
+        });
+        builder.Entity<InventoryMovement>().Property(x => x.Quantity).HasPrecision(18, 3);
+        builder.Entity<InventoryMovement>().Property(x => x.ReferenceNumber).HasMaxLength(80);
+        builder.Entity<InventoryMovement>().Property(x => x.Notes).HasMaxLength(1000);
+        builder.Entity<InventoryMovement>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryMovement>().HasIndex(x => new { x.CompanyId, x.InventoryItemId, x.WarehouseLocationId, x.OccurredAtUtc });
+        builder.Entity<InventoryMovement>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryMovement>().HasOne(x => x.InventoryItem).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.InventoryItemId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryMovement>().HasOne(x => x.WarehouseLocation).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<CrmOpportunity>().Property(x => x.Title).HasMaxLength(160).IsRequired();
         builder.Entity<CrmOpportunity>().Property(x => x.Description).HasMaxLength(4000);
         builder.Entity<CrmOpportunity>().Property(x => x.Amount).HasPrecision(18, 2);
@@ -277,7 +310,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval)
+            if (entry.Entity is not ServiceRequest and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord and not InventoryItem and not WarehouseLocation and not InventoryMovement and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
