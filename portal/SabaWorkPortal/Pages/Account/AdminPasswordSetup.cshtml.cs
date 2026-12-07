@@ -25,14 +25,14 @@ public sealed class AdminPasswordSetupModel(
 
     public void OnGet()
     {
-        Response.Headers.CacheControl = "no-store";
-        Response.Headers.Pragma = "no-cache";
+        Response.Headers["Cache-Control"] = "no-store";
+        Response.Headers["Pragma"] = "no-cache";
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        Response.Headers.CacheControl = "no-store";
-        Response.Headers.Pragma = "no-cache";
+        Response.Headers["Cache-Control"] = "no-store";
+        Response.Headers["Pragma"] = "no-cache";
         Response.Headers["Referrer-Policy"] = "no-referrer";
 
         var configuredKey = GetConfiguredKey();
