@@ -1,0 +1,74 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+
+namespace SabaWorkPortal.Pages.CRM;
+
+[Authorize]
+public sealed class QuotationDetailsModel(PortalDbContext db) : PageModel
+{
+    public sealed record LineRow(int Number, string Name, string Code, string Unit, decimal Quantity,
+        decimal UnitPrice, decimal Discount, decimal Tax, decimal Fees, decimal Total,
+        IReadOnlyList<SpecRow> Specs);
+    public sealed record SpecRow(string Label, string Value, string Unit, string Source);
+    public sealed record ApprovalRow(string Type, bool Approved, string Actor, string Comments, DateTime Date);
+    public sealed record AuditRow(string Action, string? Previous, string? Next, int Revision, string Actor, string Details, DateTime Date);
+    public string Number { get; private set; } = "";
+    public string Customer { get; private set; } = "";
+    public string Subject { get; private set; } = "";
+    public string Owner { get; private set; } = "";
+    public string Currency { get; private set; } = "";
+    public string PaymentTerms { get; private set; } = "";
+    public string DeliveryTerms { get; private set; } = "";
+    public string Notes { get; private set; } = "";
+    public string Status { get; private set; } = "";
+    public decimal Subtotal { get; private set; }
+    public decimal Discount { get; private set; }
+    public decimal Tax { get; private set; }
+    public decimal Fees { get; private set; }
+    public decimal Total { get; private set; }
+    public DateTime Issued { get; private set; }
+    public DateTime? ValidUntil { get; private set; }
+    public int Revision { get; private set; }
+    public IReadOnlyList<LineRow> Lines { get; private set; } = [];
+    public IReadOnlyList<ApprovalRow> Approvals { get; private set; } = [];
+    public IReadOnlyList<AuditRow> History { get; private set; } = [];
+
+    public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId) || db.CurrentCompanyId is null) return Forbid();
+        var admin = User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
+        var q = await db.CrmQuotations.AsNoTracking()
+            .Include(x => x.Lines).ThenInclude(x => x.TechnicalSpecifications)
+            .Include(x => x.Approvals).Include(x => x.AuditEvents)
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (q is null) return NotFound();
+        if (!admin && q.OwnerUserId != userId && q.CreatedByUserId != userId) return Forbid();
+
+        Customer = await db.CrmCustomers.AsNoTracking()
+            .Where(x => x.Id == q.CustomerId).Select(x => x.Name).FirstOrDefaultAsync(ct) ?? "";
+        Subject = await db.CrmPriceRequests.AsNoTracking()
+            .Where(x => x.Id == q.PriceRequestId).Select(x => x.Subject).FirstOrDefaultAsync(ct) ?? "";
+        Number = q.DocumentNumber; Owner = q.OwnerUserId; Currency = q.CurrencyCode;
+        PaymentTerms = q.PaymentTerms; DeliveryTerms = q.DeliveryTerms; Notes = q.CommercialNotes;
+        Status = q.Status.ToString(); Subtotal = q.Subtotal; Discount = q.DiscountTotal;
+        Tax = q.TaxTotal; Fees = q.FeesTotal; Total = q.GrandTotal;
+        Issued = q.IssuedAtUtc; ValidUntil = q.ValidUntilUtc; Revision = q.RevisionNumber;
+        Lines = q.Lines.OrderBy(x => x.LineNumber).Select(x => new LineRow(x.LineNumber,
+            x.ProductNameSnapshot, x.ProductCodeSnapshot, x.Unit, x.Quantity, x.UnitPrice,
+            x.DiscountAmount, x.TaxAmount, x.FeesAmount, x.LineTotal,
+            x.TechnicalSpecifications.OrderBy(s => s.DisplayOrder).Select(s =>
+                new SpecRow(s.Label, s.Value, s.Unit, s.SourceNote)).ToList())).ToList();
+        Approvals = q.Approvals.OrderBy(x => x.ActedAtUtc).Select(x =>
+            new ApprovalRow(x.ApprovalType.ToString(), x.Approved, x.ActorUserId, x.Comments, x.ActedAtUtc)).ToList();
+        History = q.AuditEvents.OrderByDescending(x => x.OccurredAtUtc).Select(x =>
+            new AuditRow(x.Action, x.PreviousStatus, x.NewStatus, x.RevisionNumber,
+                x.ActorUserId, x.Details, x.OccurredAtUtc)).ToList();
+        return Page();
+    }
+}
