@@ -61,6 +61,46 @@ public static class CrmQuotationDocumentService
         return output.ToArray();
     }
 
+    public static byte[] CreateStarterTemplate()
+    {
+        using var stream = new MemoryStream();
+        using (var document = WordprocessingDocument.Create(stream, WordprocessingDocumentType.Document, true))
+        {
+            var main = document.AddMainDocumentPart();
+            var body = new Body();
+            body.Append(new Paragraph(new ParagraphProperties(new Justification { Val = JustificationValues.Center }),
+                new Run(new RunProperties(new Bold(), new FontSize { Val = "32" }), new Text("پیش‌فاکتور"))));
+            body.Append(new Paragraph(new Run(new Text("شماره: {{DocumentNumber}}    تاریخ: {{IssueDate}}    اعتبار: {{ValidUntil}}"))));
+            body.Append(new Paragraph(new Run(new Text("مشتری: {{CustomerName}}"))));
+            body.Append(new Paragraph(new Run(new Text("موضوع: {{CustomerSubject}}    ارز: {{Currency}}"))));
+            var table = new Table();
+            table.Append(new TableProperties(new TableBorders(
+                new TopBorder { Val = BorderValues.Single, Size = 6 },
+                new BottomBorder { Val = BorderValues.Single, Size = 6 },
+                new LeftBorder { Val = BorderValues.Single, Size = 6 },
+                new RightBorder { Val = BorderValues.Single, Size = 6 },
+                new InsideHorizontalBorder { Val = BorderValues.Single, Size = 4 },
+                new InsideVerticalBorder { Val = BorderValues.Single, Size = 4 })));
+            table.Append(new TableRow(Cell("ردیف"), Cell("کد کالا"), Cell("شرح کالا"), Cell("تعداد"), Cell("قیمت واحد"), Cell("مبلغ")));
+            table.Append(new TableRow(Cell("{{#Lines}}{{Line.Number}}"), Cell("{{Line.ProductCode}}"),
+                Cell("{{Line.ProductName}}"), Cell("{{Line.Quantity}}"), Cell("{{Line.UnitPrice}}"),
+                Cell("{{Line.Total}}{{/Lines}}")));
+            body.Append(table);
+            body.Append(new Paragraph(new Run(new Text("جمع جزء: {{Subtotal}}    تخفیف: {{DiscountTotal}}"))));
+            body.Append(new Paragraph(new Run(new Text("مالیات: {{TaxTotal}}    هزینه‌ها: {{FeesTotal}}"))));
+            body.Append(new Paragraph(new Run(new Text("مبلغ نهایی: {{GrandTotal}} {{Currency}}"))));
+            body.Append(new Paragraph(new Run(new Text("شرایط پرداخت: {{PaymentTerms}}"))));
+            body.Append(new Paragraph(new Run(new Text("شرایط تحویل: {{DeliveryTerms}}"))));
+            body.Append(new Paragraph(new Run(new Text("توضیحات: {{CommercialNotes}}"))));
+            main.Document = new Document(body);
+            main.Document.Save();
+        }
+        return stream.ToArray();
+
+        static TableCell Cell(string value) => new(new TableCellProperties(new TableCellWidth
+            { Type = TableWidthUnitValues.Auto }), new Paragraph(new Run(new Text(value))));
+    }
+
     private static Dictionary<string, string> LineFields(QuotationDocumentLine line) => new(StringComparer.Ordinal)
     {
         ["Line.Number"] = line.Number.ToString(Invariant),
