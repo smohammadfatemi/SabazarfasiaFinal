@@ -18,6 +18,15 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
     private string TemplatePath(int companyId) => Path.Combine(environment.ContentRootPath,
         "App_Data", "CrmQuotationTemplates", companyId.ToString(), "active-template.docx");
 
+    public IActionResult OnGetSample()
+    {
+        if (!IsTemplateAdmin) return Forbid();
+        var bytes = SabaWorkPortal.Services.CrmQuotationDocumentService.CreateStarterTemplate();
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "Saba-Quotation-Template-Sample.docx");
+    }
+
     public IActionResult OnGet()
     {
         if (!IsTemplateAdmin) return Forbid();
