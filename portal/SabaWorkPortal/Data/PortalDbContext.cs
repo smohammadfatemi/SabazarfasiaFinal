@@ -190,7 +190,30 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<InventoryMovement>().HasOne(x => x.InventoryItem).WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<InventoryMovement>().HasOne(x => x.WarehouseLocation).WithMany().HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<InventoryMovement>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
-        builder.Entity<VoipCall>().Property(x => x.Provider).HasMaxLength(40).IsRequired();
+        builder.Entity<CrmQuotation>().HasOne(x => x.Customer).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmQuotation>().HasOne<CrmPriceRequest>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PriceRequestId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmQuotation>().HasOne<CrmQuotation>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.SupersedesQuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmQuotationLine>().HasOne(x => x.Quotation).WithMany(x => x.Lines)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmQuotationTechnicalSpecification>().HasOne<CrmQuotation>().WithMany(x => x.TechnicalSpecifications)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmQuotationTechnicalSpecification>().HasOne<CrmQuotationLine>().WithMany(x => x.TechnicalSpecifications)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId, x.QuotationLineId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.QuotationId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmQuotationAuditEvent>().HasOne<CrmQuotation>().WithMany(x => x.AuditEvents)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmQuotationApproval>().HasOne<CrmQuotation>().WithMany(x => x.Approvals)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);        builder.Entity<VoipCall>().Property(x => x.Provider).HasMaxLength(40).IsRequired();
         builder.Entity<VoipCall>().Property(x => x.ExternalCallId).HasMaxLength(128).IsRequired();
         builder.Entity<VoipCall>().Property(x => x.CallerNumberNormalized).HasMaxLength(32);
         builder.Entity<VoipCall>().Property(x => x.CalledNumberNormalized).HasMaxLength(32);
