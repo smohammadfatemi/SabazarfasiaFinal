@@ -84,17 +84,35 @@ public sealed class OpportunitiesModel(PortalDbContext db) : PageModel
                     join user in db.Users.AsNoTracking()
                         on opportunity.OwnerUserId equals user.Id into users
                     from user in users.DefaultIfEmpty()
-                    select new OpportunityRow(opportunity.Id, customer.Id, opportunity.Title, customer.Name,
-                        customer.Organization, opportunity.Amount, opportunity.CurrencyCode,
-                        opportunity.ProbabilityPercent, opportunity.Stage, opportunity.ExpectedCloseAtUtc,
-                        user == null || string.IsNullOrWhiteSpace(user.DisplayName)
-                            ? (user == null ? "کاربر نامشخص" : user.UserName ?? "کاربر")
-                            : user.DisplayName,
-                        opportunity.Source, opportunity.Competitor);
-        if (StageFilter.HasValue) query = query.Where(x => x.Stage == StageFilter.Value);
-        Opportunities = await query.OrderBy(x => x.Stage)
-            .ThenBy(x => x.ExpectedCloseAtUtc == null).ThenBy(x => x.ExpectedCloseAtUtc)
-            .ThenByDescending(x => x.Id).Take(300).ToListAsync();
+                    select new { Opportunity = opportunity, Customer = customer, Owner = user };
+        if (StageFilter.HasValue)
+            query = query.Where(x => x.Opportunity.Stage == StageFilter.Value);
+
+        Opportunities = await query
+            .OrderBy(x => x.Opportunity.Stage)
+            .ThenBy(x => x.Opportunity.ExpectedCloseAtUtc == null)
+            .ThenBy(x => x.Opportunity.ExpectedCloseAtUtc)
+            .ThenByDescending(x => x.Opportunity.Id)
+            .Take(300)
+            .Select(x => new OpportunityRow(
+                x.Opportunity.Id,
+                x.Customer.Id,
+                x.Opportunity.Title,
+                x.Customer.Name,
+                x.Customer.Organization,
+                x.Opportunity.Amount,
+                x.Opportunity.CurrencyCode,
+                x.Opportunity.ProbabilityPercent,
+                x.Opportunity.Stage,
+                x.Opportunity.ExpectedCloseAtUtc,
+                x.Owner == null
+                    ? "کاربر نامشخص"
+                    : (x.Owner.DisplayName != null && x.Owner.DisplayName != ""
+                        ? x.Owner.DisplayName
+                        : (x.Owner.UserName ?? "کاربر")),
+                x.Opportunity.Source,
+                x.Opportunity.Competitor))
+            .ToListAsync();
         return Page();
     }
 
