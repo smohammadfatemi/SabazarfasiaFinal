@@ -38,6 +38,7 @@
                 <span class="nav-caption">عملیات و پشتیبانی</span>
                 <a class="side-link @(path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Requests"><span class="side-icon">◈</span><span>درخواست‌های IT</span></a>
                 <a class="side-link @(path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Correspondence"><span class="side-icon">✉</span><span>دبیرخانه و مکاتبات</span></a>
+                <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">▦</span><span>انبار و کنترل موجودی</span></a>
                 <a class="side-link @(path == "/Requests/New" ? "active" : "")" href="/Requests/New"><span class="side-icon">＋</span><span>ثبت درخواست جدید</span></a>
                 <a class="side-link @(path.StartsWith("/Technician", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Technician"><span class="side-icon">⚙</span><span>میز کارشناسان</span></a>
                 <a class="side-link @(path == "/Technician/Reports" ? "active" : "")" href="/Technician/Reports"><span class="side-icon">▥</span><span>گزارش کارشناسان</span></a>
