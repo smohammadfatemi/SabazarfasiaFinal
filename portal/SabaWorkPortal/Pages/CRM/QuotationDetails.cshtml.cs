@@ -69,6 +69,61 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         return RedirectToPage(new { id });
     }
 
+    [BindProperty] public string ApprovalComments { get; set; } = "";
+
+    private async Task<IActionResult> RecordApprovalAsync(int id, CrmQuotationApprovalType type,
+        CrmQuotationStatus requiredStatus, bool approved, CancellationToken ct)
+    {
+        var userId = UserId;
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+        if (!User.IsInRole("CompanyAdmin") && !User.IsInRole("SuperAdmin")) return Forbid();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        ApprovalComments = (ApprovalComments ?? "").Trim();
+        if (ApprovalComments.Length > 1000) return BadRequest("Approval comments cannot exceed 1000 characters.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, ct);
+        var quotation = await db.CrmQuotations
+            .FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct);
+        if (quotation is null) return NotFound();
+        if (quotation.Status != requiredStatus)
+            return BadRequest("The quotation is not waiting for this approval stage.");
+        if (await db.CrmQuotationApprovals.AnyAsync(
+            x => x.CompanyId == companyId && x.QuotationId == id && x.ApprovalType == type, ct))
+            return BadRequest("A decision for this approval stage has already been recorded.");
+
+        var now = DateTime.UtcNow;
+        db.CrmQuotationApprovals.Add(new CrmQuotationApproval {
+            CompanyId = companyId, QuotationId = id, ApprovalType = type,
+            Approved = approved, ActorUserId = userId, Comments = ApprovalComments, ActedAtUtc = now
+        });
+        var next = !approved ? CrmQuotationStatus.Rejected :
+            type == CrmQuotationApprovalType.Commercial
+                ? CrmQuotationStatus.PendingFinanceApproval
+                : CrmQuotationStatus.Approved;
+        var previous = quotation.Status;
+        quotation.Status = next;
+        quotation.UpdatedAtUtc = now;
+        db.CrmQuotationAuditEvents.Add(new CrmQuotationAuditEvent {
+            CompanyId = companyId, QuotationId = id,
+            Action = type + (approved ? "Approved" : "Rejected"),
+            PreviousStatus = previous.ToString(), NewStatus = next.ToString(),
+            RevisionNumber = quotation.RevisionNumber, ActorUserId = userId,
+            Details = ApprovalComments, OccurredAtUtc = now
+        });
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return RedirectToPage(new { id });
+    }
+
+    public Task<IActionResult> OnPostCommercialDecisionAsync(int id, bool approved, CancellationToken ct) =>
+        RecordApprovalAsync(id, CrmQuotationApprovalType.Commercial,
+            CrmQuotationStatus.PendingCommercialApproval, approved, ct);
+
+    public Task<IActionResult> OnPostFinanceDecisionAsync(int id, bool approved, CancellationToken ct) =>
+        RecordApprovalAsync(id, CrmQuotationApprovalType.Finance,
+            CrmQuotationStatus.PendingFinanceApproval, approved, ct);
+
     public async Task<IActionResult> OnGetDownloadDocxAsync(int id, CancellationToken ct)
     {
         var userId = UserId;
