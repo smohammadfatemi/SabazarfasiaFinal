@@ -73,9 +73,21 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
         {
             using var stream = new MemoryStream(bytes, writable: false);
             using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
-            return archive.GetEntry("[Content_Types].xml") is not null &&
-                   archive.GetEntry("word/document.xml") is not null;
+            if (archive.Entries.Count > 1000 ||
+                archive.Entries.Sum(x => x.Length) > 25 * 1024 * 1024 ||
+                archive.GetEntry("[Content_Types].xml") is null ||
+                archive.GetEntry("word/document.xml") is null)
+                return false;
+
+            using var documentStream = new MemoryStream(bytes, writable: false);
+            using var document = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(documentStream, false);
+            return document.MainDocumentPart?.Document is not null;
         }
-        catch (InvalidDataException) { return false; }
+        catch (Exception ex) when (ex is InvalidDataException or
+                                   DocumentFormat.OpenXml.Packaging.OpenXmlPackageException or
+                                   System.Xml.XmlException)
+        {
+            return false;
+        }
     }
 }
