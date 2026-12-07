@@ -43,6 +43,21 @@
     </div>
     <h2>Payment and delivery</h2><p>@Model.PaymentTerms</p><p>@Model.DeliveryTerms</p><p>@Model.Notes</p>
 </section>
+@if (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")) {
+    @if (Model.Status == "PendingCommercialApproval" || Model.Status == "PendingFinanceApproval") {
+        <section class="form-panel crm-list">
+            <h2>@(Model.Status == "PendingCommercialApproval" ? "Commercial approval" : "Finance approval")</h2>
+            <form method="post" asp-page-handler="@(Model.Status == "PendingCommercialApproval" ? "CommercialDecision" : "FinanceDecision")" asp-route-id="@ViewContext.RouteData.Values["id"]">
+                <label for="ApprovalComments">Comments (optional)</label>
+                <textarea id="ApprovalComments" name="ApprovalComments" maxlength="1000" rows="3"></textarea>
+                <div class="crm-dashboard-actions">
+                    <button class="btn primary" type="submit" name="approved" value="true">Approve</button>
+                    <button class="btn secondary" type="submit" name="approved" value="false">Reject</button>
+                </div>
+            </form>
+        </section>
+    }
+}
 <section class="form-panel crm-list">
     <h2>Approval history</h2>
     @if (Model.Approvals.Count == 0) { <p class="empty-state">No approval decisions recorded.</p> }
