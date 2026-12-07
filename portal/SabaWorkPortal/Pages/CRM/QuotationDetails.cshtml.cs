@@ -132,19 +132,20 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userId) || db.CurrentCompanyId is null) return Forbid();
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
         var admin = User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
         var q = await db.CrmQuotations.AsNoTracking()
             .Include(x => x.Lines).ThenInclude(x => x.TechnicalSpecifications)
             .Include(x => x.Approvals).Include(x => x.AuditEvents)
-            .FirstOrDefaultAsync(x => x.Id == id, ct);
+            .FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct);
         if (q is null) return NotFound();
         if (!admin && q.OwnerUserId != userId && q.CreatedByUserId != userId) return Forbid();
 
         Customer = await db.CrmCustomers.AsNoTracking()
-            .Where(x => x.Id == q.CustomerId).Select(x => x.Name).FirstOrDefaultAsync(ct) ?? "";
+            .Where(x => x.Id == q.CustomerId && x.CompanyId == companyId).Select(x => x.Name).FirstOrDefaultAsync(ct) ?? "";
         Subject = await db.CrmPriceRequests.AsNoTracking()
-            .Where(x => x.Id == q.PriceRequestId).Select(x => x.Subject).FirstOrDefaultAsync(ct) ?? "";
+            .Where(x => x.Id == q.PriceRequestId && x.CompanyId == companyId).Select(x => x.Subject).FirstOrDefaultAsync(ct) ?? "";
         Number = q.DocumentNumber; Owner = q.OwnerUserId; Currency = q.CurrencyCode;
         PaymentTerms = q.PaymentTerms; DeliveryTerms = q.DeliveryTerms; Notes = q.CommercialNotes;
         Status = q.Status.ToString(); Subtotal = q.Subtotal; Discount = q.DiscountTotal;
