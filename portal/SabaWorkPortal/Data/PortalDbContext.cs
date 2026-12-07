@@ -30,6 +30,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
+    public DbSet<CorrespondenceRecord> CorrespondenceRecords => Set<CorrespondenceRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -128,6 +129,21 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Entity<CorrespondenceRecord>().Property(x => x.ReferenceNumber).HasMaxLength(40).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.Direction).HasMaxLength(16).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.Subject).HasMaxLength(200).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.SenderName).HasMaxLength(160).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.RecipientName).HasMaxLength(160).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.ExternalReference).HasMaxLength(80);
+        builder.Entity<CorrespondenceRecord>().Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.Priority).HasMaxLength(16).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.Summary).HasMaxLength(4000).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.AssignedToUserId).HasMaxLength(450);
+        builder.Entity<CorrespondenceRecord>().HasIndex(x => new { x.CompanyId, x.ReferenceNumber }).IsUnique();
+        builder.Entity<CorrespondenceRecord>().HasIndex(x => new { x.CompanyId, x.Direction, x.Status, x.RegisteredAtUtc });
+        builder.Entity<CorrespondenceRecord>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
         // Fail-closed: tenant-owned records are invisible without a validated active company.
         builder.Entity<ServiceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<WorkProject>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -177,7 +193,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord)
                 continue;
 
             if (tenantId is null || tenantId <= 0)

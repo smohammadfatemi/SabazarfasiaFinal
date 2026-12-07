@@ -18,6 +18,7 @@
         <article class="admin-stat"><span class="admin-stat-icon green">▤</span><small>پروژه‌ها</small><strong>@Model.ProjectCount</strong><a asp-page="/Projects/Index">مدیریت پروژه‌ها ←</a></article>
         <article class="admin-stat"><span class="admin-stat-icon violet">◎</span><small>مشتریان CRM</small><strong>@Model.CustomerCount</strong><a asp-page="/CRM/Index">ورود به CRM ←</a></article>
         <article class="admin-stat"><span class="admin-stat-icon blue">◈</span><small>فرصت‌های فروش CRM</small><strong>@Model.OpportunityCount</strong><a asp-page="/CRM/Opportunities">مشاهده فرصت‌ها ←</a></article>
+        <article class="admin-stat"><span class="admin-stat-icon orange">✉</span><small>مکاتبات ثبت‌شده</small><strong>@Model.CorrespondenceCount</strong><a asp-page="/Correspondence/Index">مشاهده دبیرخانه ←</a></article>
         <article class="admin-stat"><span class="admin-stat-icon orange">◷</span><small>رویدادهای ثبت‌شده</small><strong>@Model.ActivityCount</strong><a asp-page="/Activity/Index">مشاهده سوابق ←</a></article>
     </div>
     <div class="admin-section-title"><div><span class="section-kicker">ADMINISTRATION</span><h2>مدیریت و پیکربندی</h2></div><span>دسترسی بر اساس نقش مدیریتی</span></div>
@@ -34,7 +35,7 @@
         <a class="admin-module available" asp-page="/CRM/Index"><span>◎</span><strong>CRM و ارتباط با مشتری</strong><small>فعال · مشتری، فرصت، کمپین و پیگیری</small></a>
         <a class="admin-module available" asp-page="/Projects/Index"><span>▤</span><strong>پروژه و وظایف</strong><small>فعال · مدیریت پروژه و کارها</small></a>
         <a class="admin-module available" asp-page="/Requests/Index"><span>⌘</span><strong>خدمات فناوری اطلاعات</strong><small>فعال · درخواست و پیگیری خدمات</small></a>
-        <div class="admin-module planned"><span>✉</span><strong>مکاتبات اداری</strong><small>در نقشه توسعه · دبیرخانه، ارجاع و کارتابل</small></div>
+        <a class="admin-module available" asp-page="/Correspondence/Index"><span>✉</span><strong>مکاتبات اداری</strong><small>فعال · ثبت، جست‌وجو و پیگیری نامه‌ها</small></a>
         <div class="admin-module planned"><span>▦</span><strong>انبار و موجودی</strong><small>در نقشه توسعه · کالا، رسید، حواله و گردش</small></div>
         <div class="admin-module planned"><span>◈</span><strong>فروش و بازرگانی</strong><small>در نقشه توسعه · سفارش، پیش‌فاکتور و فروش</small></div>
     </div>
