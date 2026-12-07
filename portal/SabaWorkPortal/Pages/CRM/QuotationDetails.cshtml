@@ -29,7 +29,7 @@
         @if (Model.Status == "Accepted") {
             <p class="status-success"><strong>Customer accepted:</strong> this quotation is ready for the manufacturing-order stage.</p>
         }
-        @if (Model.Status == "Approved" || Model.Status == "SentToCustomer" || Model.Status == "Rejected" || Model.Status == "Expired") {
+        @if (Model.Status == "Approved" || Model.Status == "SentToCustomer" || Model.Status == "Accepted" || Model.Status == "Rejected" || Model.Status == "Expired") {
             <form method="post" asp-page-handler="CreateRevision" asp-route-id="@ViewContext.RouteData.Values["id"]">
                 <button class="btn secondary" type="submit">Create next revision</button>
             </form>
