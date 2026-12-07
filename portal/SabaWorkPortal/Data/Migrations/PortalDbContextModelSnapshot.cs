@@ -605,8 +605,6 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("CompanyId", "Id");
-
                     b.HasIndex("CompanyId", "TrackingCode")
                         .IsUnique();
 
@@ -718,9 +716,11 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("CompanyId", "Id");
+                    b.HasIndex("CompanyId", "CustomerId");
 
-                    b.HasIndex("CustomerId");
+                    b.HasIndex("CompanyId", "PriceRequestId");
+
+                    b.HasIndex("CompanyId", "SupersedesQuotationId");
 
                     b.HasIndex("CompanyId", "DocumentNumber", "RevisionNumber")
                         .IsUnique();
@@ -753,9 +753,6 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("CrmQuotationId")
-                        .HasColumnType("int");
-
                     b.Property<int>("Decision")
                         .HasColumnType("int");
 
@@ -766,8 +763,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("CrmQuotationId");
 
                     b.HasIndex("CompanyId", "QuotationId", "ApprovalType")
                         .IsUnique();
@@ -796,9 +791,6 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("CrmQuotationId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Details")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -819,8 +811,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("CrmQuotationId");
 
                     b.HasIndex("CompanyId", "QuotationId", "OccurredAtUtc");
 
@@ -894,10 +884,6 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("CompanyId", "QuotationId", "Id");
-
-                    b.HasIndex("QuotationId");
-
                     b.HasIndex("CompanyId", "QuotationId", "LineNumber")
                         .IsUnique();
 
@@ -913,12 +899,6 @@ namespace SabaWorkPortal.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("CompanyId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("CrmQuotationId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("CrmQuotationLineId")
                         .HasColumnType("int");
 
                     b.Property<int>("DisplayOrder")
@@ -950,11 +930,9 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CrmQuotationId");
-
-                    b.HasIndex("CrmQuotationLineId");
-
                     b.HasIndex("CompanyId", "QuotationId", "DisplayOrder");
+
+                    b.HasIndex("CompanyId", "QuotationId", "QuotationLineId");
 
                     b.ToTable("CrmQuotationTechnicalSpecifications");
                 });
@@ -997,6 +975,7 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
                     b.HasIndex("CompanyId", "Name")
                         .IsUnique();
 
@@ -1912,9 +1891,22 @@ namespace SabaWorkPortal.Data.Migrations
                 {
                     b.HasOne("SabaWorkPortal.Models.CrmCustomer", "Customer")
                         .WithMany()
-                        .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("CompanyId", "CustomerId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.CrmPriceRequest", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PriceRequestId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.CrmQuotation", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "SupersedesQuotationId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Customer");
                 });
@@ -1923,21 +1915,28 @@ namespace SabaWorkPortal.Data.Migrations
                 {
                     b.HasOne("SabaWorkPortal.Models.CrmQuotation", null)
                         .WithMany("Approvals")
-                        .HasForeignKey("CrmQuotationId");
+                        .HasForeignKey("CompanyId", "QuotationId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.CrmQuotationAuditEvent", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.CrmQuotation", null)
                         .WithMany("AuditEvents")
-                        .HasForeignKey("CrmQuotationId");
+                        .HasForeignKey("CompanyId", "QuotationId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.CrmQuotationLine", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.CrmQuotation", "Quotation")
                         .WithMany("Lines")
-                        .HasForeignKey("QuotationId")
+                        .HasForeignKey("CompanyId", "QuotationId")
+                        .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1948,11 +1947,16 @@ namespace SabaWorkPortal.Data.Migrations
                 {
                     b.HasOne("SabaWorkPortal.Models.CrmQuotation", null)
                         .WithMany("TechnicalSpecifications")
-                        .HasForeignKey("CrmQuotationId");
+                        .HasForeignKey("CompanyId", "QuotationId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("SabaWorkPortal.Models.CrmQuotationLine", null)
                         .WithMany("TechnicalSpecifications")
-                        .HasForeignKey("CrmQuotationLineId");
+                        .HasForeignKey("CompanyId", "QuotationId", "QuotationLineId")
+                        .HasPrincipalKey("CompanyId", "QuotationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.InventoryMovement", b =>
@@ -1996,6 +2000,7 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
                     b.Navigation("Project");
                 });
 
