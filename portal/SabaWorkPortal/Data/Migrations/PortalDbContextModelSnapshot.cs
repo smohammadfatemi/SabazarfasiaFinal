@@ -997,7 +997,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
-
                     b.HasIndex("CompanyId", "Name")
                         .IsUnique();
 
@@ -1997,3 +1996,79 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProjectTask", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.WorkProject", "Project")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProjectId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ServiceRequestMessage", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ServiceRequest", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ServiceRequestId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.UserCompanyMembership", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.Company", "Company")
+                        .WithMany("Memberships")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.VoipCall", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.CrmCustomer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CustomerId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.Company", b =>
+                {
+                    b.Navigation("Memberships");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.CrmQuotation", b =>
+                {
+                    b.Navigation("Approvals");
+
+                    b.Navigation("AuditEvents");
+
+                    b.Navigation("Lines");
+
+                    b.Navigation("TechnicalSpecifications");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.CrmQuotationLine", b =>
+                {
+                    b.Navigation("TechnicalSpecifications");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
+                {
+                    b.Navigation("Attachments");
+                });
+#pragma warning restore 612, 618
+        }
+    }
+}
