@@ -241,7 +241,7 @@ public static class CrmQuotationDocumentService
             body.Append(info, StyledParagraph("شرح اقلام و خدمات", 20, true, "17365D", JustificationValues.Right));
 
             var items = CreateTable();
-            items.Append(CreateRow(
+            var itemHeader = CreateRow(
                 Cell("ردیف", true, "17365D", "FFFFFF"),
                 Cell("شرح کالا / کد", true, "17365D", "FFFFFF"),
                 Cell("مشخصات فنی", true, "17365D", "FFFFFF"),
@@ -249,7 +249,9 @@ public static class CrmQuotationDocumentService
                 Cell("تعداد", true, "17365D", "FFFFFF"),
                 Cell("قیمت واحد", true, "17365D", "FFFFFF"),
                 Cell("تخفیف", true, "17365D", "FFFFFF"),
-                Cell("مبلغ کل", true, "17365D", "FFFFFF")));
+                Cell("مبلغ کل", true, "17365D", "FFFFFF"));
+            itemHeader.PrependChild(new TableRowProperties(new TableHeader()));
+            items.Append(itemHeader);
             items.Append(CreateRow(
                 Cell("{{#Lines}}{{Line.Number}}", false),
                 Cell("{{Line.ProductName}}\n{{Line.ProductCode}}", false),
