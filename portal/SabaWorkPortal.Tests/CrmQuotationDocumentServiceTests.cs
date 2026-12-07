@@ -38,6 +38,19 @@ public sealed class CrmQuotationDocumentServiceTests
         Assert.Equal(2, body.Descendants<Table>().Single().Elements<TableRow>().Count());
     }
 
+    [Fact]
+    public void CreateStarterTemplate_ProducesValidDocxWithRequiredPlaceholders()
+    {
+        var bytes = CrmQuotationDocumentService.CreateStarterTemplate();
+        using var stream = new MemoryStream(bytes);
+        using var document = WordprocessingDocument.Open(stream, false);
+        var text = string.Concat(document.MainDocumentPart!.Document.Descendants<Text>().Select(x => x.Text));
+        Assert.Contains("{{DocumentNumber}}", text);
+        Assert.Contains("{{CustomerName}}", text);
+        Assert.Contains("{{#Lines}}", text);
+        Assert.Contains("{{GrandTotal}}", text);
+    }
+
     private static byte[] CreateTemplate()
     {
         using var stream = new MemoryStream();
