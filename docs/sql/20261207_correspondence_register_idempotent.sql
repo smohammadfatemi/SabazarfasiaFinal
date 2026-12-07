@@ -1,4 +1,4 @@
-﻿IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
+IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
 BEGIN
     CREATE TABLE [__EFMigrationsHistory] (
         [MigrationId] nvarchar(150) NOT NULL,
@@ -1023,7 +1023,7 @@ GO
 BEGIN TRANSACTION;
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261207130330_AddOfficialCorrespondenceRegistry'
+    WHERE [MigrationId] = N'20261207054451_AddOfficialCorrespondenceRegistryOnCrmParity'
 )
 BEGIN
     CREATE TABLE [CorrespondenceRecords] (
@@ -1051,7 +1051,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261207130330_AddOfficialCorrespondenceRegistry'
+    WHERE [MigrationId] = N'20261207054451_AddOfficialCorrespondenceRegistryOnCrmParity'
 )
 BEGIN
     CREATE INDEX [IX_CorrespondenceRecords_CompanyId_Direction_Status_RegisteredAtUtc] ON [CorrespondenceRecords] ([CompanyId], [Direction], [Status], [RegisteredAtUtc]);
@@ -1059,7 +1059,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261207130330_AddOfficialCorrespondenceRegistry'
+    WHERE [MigrationId] = N'20261207054451_AddOfficialCorrespondenceRegistryOnCrmParity'
 )
 BEGIN
     CREATE UNIQUE INDEX [IX_CorrespondenceRecords_CompanyId_TrackingNumber] ON [CorrespondenceRecords] ([CompanyId], [TrackingNumber]);
@@ -1067,11 +1067,11 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261207130330_AddOfficialCorrespondenceRegistry'
+    WHERE [MigrationId] = N'20261207054451_AddOfficialCorrespondenceRegistryOnCrmParity'
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261207130330_AddOfficialCorrespondenceRegistry', N'10.0.15');
+    VALUES (N'20261207054451_AddOfficialCorrespondenceRegistryOnCrmParity', N'10.0.15');
 END;
 
 COMMIT;
