@@ -1,6 +1,10 @@
 name: Scaffold pending portal EF migration
 
 on:
+  push:
+    branches: [feature/payamgostar-crm-parity]
+    paths:
+      - '.github/workflows/portal-scaffold-migration.yml'
   workflow_dispatch:
     inputs:
       migration_name:
@@ -30,7 +34,7 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Validate migration name
         env:
-          MIGRATION_NAME: ${{ inputs.migration_name }}
+          MIGRATION_NAME: ${{ inputs.migration_name || 'AddCrmQuotations' }}
         run: |
           if [[ ! "$MIGRATION_NAME" =~ ^[A-Za-z][A-Za-z0-9_]*$ ]]; then
             echo "Invalid migration name" >&2
@@ -42,7 +46,7 @@ jobs:
         run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
       - name: Scaffold migration
         env:
-          MIGRATION_NAME: ${{ inputs.migration_name }}
+          MIGRATION_NAME: ${{ inputs.migration_name || 'AddCrmQuotations' }}
         run: ./.tools/dotnet-ef migrations add "$MIGRATION_NAME" --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
       - name: Build and run regression tests
         run: |
@@ -51,6 +55,7 @@ jobs:
       - name: Commit generated migration
         env:
           GH_TOKEN: ${{ github.token }}
+          MIGRATION_NAME: ${{ inputs.migration_name || 'AddCrmQuotations' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
