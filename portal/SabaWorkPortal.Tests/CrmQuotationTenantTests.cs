@@ -68,4 +68,78 @@ public sealed class CrmQuotationTenantTests
         noTenant.CrmQuotations.Add(new CrmQuotation { DocumentNumber = "Q-none", PriceRequestId = 4, CustomerId = 4, CurrencyCode = "IRR" });
         Assert.Throws<InvalidOperationException>(() => noTenant.SaveChanges());
     }
+
+    [Fact]
+    public async Task QuotationApprovalsAndAuditEvents_AreTenantScoped()
+    {
+        var database = Guid.NewGuid().ToString("N");
+        await using (var tenant = CreateContext(database, 1))
+        {
+            var quotation = new CrmQuotation
+            {
+                DocumentNumber = "Q-TENANT-1",
+                PriceRequestId = 101,
+                CustomerId = 201,
+                CurrencyCode = "IRR"
+            };
+            quotation.Approvals.Add(new CrmQuotationApproval
+            {
+                ApprovalType = CrmQuotationApprovalType.Commercial,
+                Approved = true,
+                ActorUserId = "reviewer-1",
+                Comments = "Approved for tenant one"
+            });
+            quotation.AuditEvents.Add(new CrmQuotationAuditEvent
+            {
+                Action = "CommercialApproved",
+                NewStatus = CrmQuotationStatus.PendingFinanceApproval.ToString(),
+                RevisionNumber = 1,
+                ActorUserId = "reviewer-1",
+                Details = "Tenant one approval",
+                OccurredAtUtc = DateTime.UtcNow
+            });
+            tenant.CrmQuotations.Add(quotation);
+            await tenant.SaveChangesAsync();
+            Assert.Equal(1, quotation.CompanyId);
+            Assert.All(quotation.Approvals, item => Assert.Equal(1, item.CompanyId));
+            Assert.All(quotation.AuditEvents, item => Assert.Equal(1, item.CompanyId));
+        }
+
+        await using (var tenant = CreateContext(database, 2))
+        {
+            var quotation = new CrmQuotation
+            {
+                DocumentNumber = "Q-TENANT-2",
+                PriceRequestId = 102,
+                CustomerId = 202,
+                CurrencyCode = "IRR"
+            };
+            quotation.Approvals.Add(new CrmQuotationApproval
+            {
+                ApprovalType = CrmQuotationApprovalType.Finance,
+                Approved = false,
+                ActorUserId = "reviewer-2",
+                Comments = "Rejected for tenant two"
+            });
+            quotation.AuditEvents.Add(new CrmQuotationAuditEvent
+            {
+                Action = "FinanceRejected",
+                NewStatus = CrmQuotationStatus.Rejected.ToString(),
+                RevisionNumber = 1,
+                ActorUserId = "reviewer-2",
+                Details = "Tenant two decision",
+                OccurredAtUtc = DateTime.UtcNow
+            });
+            tenant.CrmQuotations.Add(quotation);
+            await tenant.SaveChangesAsync();
+        }
+
+        await using var selected = CreateContext(database, 1);
+        var approvals = await selected.CrmQuotationApprovals.AsNoTracking().ToListAsync();
+        var auditEvents = await selected.CrmQuotationAuditEvents.AsNoTracking().ToListAsync();
+        Assert.Single(approvals);
+        Assert.Equal("reviewer-1", approvals[0].ActorUserId);
+        Assert.Single(auditEvents);
+        Assert.Equal("Tenant one approval", auditEvents[0].Details);
+    }
 }
