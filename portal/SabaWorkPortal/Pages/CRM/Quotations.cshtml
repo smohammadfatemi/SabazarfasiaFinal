@@ -108,7 +108,7 @@
                 <tbody>
                 @foreach (var q in Model.Rows)
                 {
-                    <tr><td dir="ltr">@q.Number</td><td>@q.Customer</td><td>@q.Subject</td><td>@q.Total.ToString("N2") @q.Currency</td><td>@q.Status</td><td>@q.Date.ToLocalTime().ToString("yyyy/MM/dd")</td></tr>
+                    <tr><td dir="ltr"><a href="/CRM/QuotationDetails/@q.Id">@q.Number</a></td><td>@q.Customer</td><td>@q.Subject</td><td>@q.Total.ToString("N2") @q.Currency</td><td>@q.Status</td><td>@q.Date.ToLocalTime().ToString("yyyy/MM/dd")</td></tr>
                 }
                 </tbody>
             </table>
