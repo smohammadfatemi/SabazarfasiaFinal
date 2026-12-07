@@ -73,6 +73,8 @@ public sealed class SqlServerTenantBoundaryTests
         foreach (var companyId in companyIds)
         {
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [VoipCalls] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [CrmQuotationApprovals] WHERE [CompanyId] = {companyId};");
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [CrmQuotationAuditEvents] WHERE [CompanyId] = {companyId};");
@@ -82,7 +84,6 @@ public sealed class SqlServerTenantBoundaryTests
                 $"DELETE FROM [CrmQuotationLines] WHERE [CompanyId] = {companyId};");
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [CrmQuotations] WHERE [CompanyId] = {companyId};");
-            await cleanup.Database.ExecuteSqlInterpolatedAsync(
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [CrmPriceRequests] WHERE [CompanyId] = {companyId};");
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
