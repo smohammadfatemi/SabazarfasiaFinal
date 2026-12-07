@@ -1,0 +1,19 @@
+@page
+@model SabaWorkPortal.Pages.Correspondence.IndexModel
+<section class="page-head"><p class="eyebrow">OFFICIAL CORRESPONDENCE</p><h1>دبیرخانه و مکاتبات اداری</h1><p>ثبت و پیگیری نامه‌های وارده و صادره</p></section>
+@if(Model.Notice is not null){<div class="form-message success">@Model.Notice</div>}
+<section class="form-panel"><h2>ثبت مکاتبه</h2>
+<form method="post" asp-page-handler="Register" class="crm-register-grid">
+<label>نوع<select asp-for="Direction"><option value="Incoming">وارده</option><option value="Outgoing">صادره</option></select></label>
+<label>موضوع<input asp-for="Subject" maxlength="200" required /></label>
+<label>طرف مکاتبه<input asp-for="Counterparty" maxlength="160" required /></label>
+<label>شماره نامه مرجع<input asp-for="ExternalReference" maxlength="100" /></label>
+<label>واحد مرتبط<input asp-for="Department" maxlength="100" /></label>
+<label>اولویت<select asp-for="Priority"><option value="Normal">عادی</option><option value="Important">مهم</option><option value="Urgent">فوری</option></select></label>
+<label>شرح<textarea asp-for="Body" rows="3" maxlength="8000"></textarea></label>
+<label><input asp-for="IsConfidential" type="checkbox" /> محرمانه</label>
+<button class="btn primary" type="submit">ثبت و دریافت شماره پیگیری</button></form></section>
+<section class="form-panel"><h2>سوابق مکاتبات</h2><div class="crm-customer-table-wrap"><table class="crm-customer-table">
+<thead><tr><th>شماره</th><th>نوع</th><th>موضوع</th><th>طرف مکاتبه</th><th>اولویت</th><th>تاریخ</th></tr></thead><tbody>
+@foreach(var x in Model.Records){<tr><td>@x.TrackingNumber @if(x.IsConfidential){<strong>محرمانه</strong>}</td><td>@(x.Direction==CorrespondenceDirection.Incoming?"وارده":"صادره")</td><td>@x.Subject</td><td>@x.Counterparty</td><td>@(x.Priority==CorrespondencePriority.Urgent?"فوری":x.Priority==CorrespondencePriority.Important?"مهم":"عادی")</td><td>@x.RegisteredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr>}
+</tbody></table></div></section>
