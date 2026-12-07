@@ -1,0 +1,47 @@
+@page
+@model SabaWorkPortal.Pages.Correspondence.IndexModel
+<section class="page-head">
+    <p class="eyebrow">OFFICIAL CORRESPONDENCE</p>
+    <h1>دبیرخانه و مکاتبات اداری</h1>
+    <p>ثبت، شماره‌گذاری و پیگیری نامه‌های وارده و صادره در محدوده شرکت فعال</p>
+</section>
+@if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
+<div asp-validation-summary="ModelOnly" class="form-message error"></div>
+<section class="form-panel">
+    <h2>ثبت مکاتبه جدید</h2>
+    <form method="post" asp-page-handler="Register" class="crm-register-grid">
+        <label>نوع مکاتبه
+            <select asp-for="Direction"><option value="Incoming">وارده</option><option value="Outgoing">صادره</option></select>
+        </label>
+        <label>موضوع<input asp-for="Subject" maxlength="200" required /></label>
+        <label>طرف مکاتبه<input asp-for="Counterparty" maxlength="160" required /></label>
+        <label>شماره نامه مرجع<input asp-for="ExternalReference" maxlength="100" /></label>
+        <label>واحد مرتبط<input asp-for="Department" maxlength="100" /></label>
+        <label>اولویت
+            <select asp-for="Priority"><option value="Normal">عادی</option><option value="Important">مهم</option><option value="Urgent">فوری</option></select>
+        </label>
+        <label>شرح مختصر<textarea asp-for="Body" rows="3" maxlength="8000"></textarea></label>
+        <label class="checkbox-label"><input asp-for="IsConfidential" type="checkbox" /> محرمانه (فقط ثبت‌کننده، مسئول ارجاع و مدیر شرکت)</label>
+        <button class="btn primary" type="submit">ثبت و دریافت شماره پیگیری</button>
+    </form>
+</section>
+<section class="form-panel">
+    <div class="section-heading"><div><h2>دفتر ثبت مکاتبات</h2><p class="ticket-meta">حداکثر ۲۵۰ رکورد اخیر شرکت فعال</p></div><span class="ticket-status">@Model.Records.Count رکورد</span></div>
+    <div class="crm-customer-table-wrap"><table class="crm-customer-table">
+        <thead><tr><th>شماره پیگیری</th><th>نوع</th><th>موضوع</th><th>طرف مکاتبه</th><th>اولویت</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead>
+        <tbody>
+        @if (Model.Records.Count == 0) { <tr><td colspan="7">هنوز مکاتبه‌ای ثبت نشده است.</td></tr> }
+        @foreach (var item in Model.Records)
+        {
+            <tr>
+                <td><strong>@item.TrackingNumber</strong>@if (item.IsConfidential) { <span class="ticket-status">محرمانه</span> }</td>
+                <td>@(item.Direction == CorrespondenceDirection.Incoming ? "وارده" : "صادره")</td>
+                <td>@item.Subject</td><td>@item.Counterparty</td>
+                <td>@(item.Priority == CorrespondencePriority.Urgent ? "فوری" : item.Priority == CorrespondencePriority.Important ? "مهم" : "عادی")</td>
+                <td>@(item.Status == CorrespondenceStatus.Closed ? "بسته" : item.Status == CorrespondenceStatus.Replied ? "پاسخ داده‌شده" : item.Status == CorrespondenceStatus.UnderReview ? "در بررسی" : "ثبت‌شده")</td>
+                <td>@item.RegisteredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+</section>
