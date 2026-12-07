@@ -51,6 +51,32 @@ public sealed class CrmQuotationDocumentServiceTests
         Assert.Contains("{{GrandTotal}}", text);
     }
 
+    [Fact]
+    public void Render_ReplacesPlaceholderSplitAcrossWordRuns_AndRemovesLineMarkerWhenNoLines()
+    {
+        using var stream = new MemoryStream();
+        using (var document = WordprocessingDocument.Create(stream, WordprocessingDocumentType.Document, true))
+        {
+            var main = document.AddMainDocumentPart();
+            main.Document = new Document(new Body(
+                new Paragraph(new Run(new Text("{{Customer")), new Run(new Text("Name}}"))),
+                new Table(new TableRow(new TableCell(new Paragraph(new Run(new Text("{{#Lines}}{{Line.ProductName}}{{/Lines}}"))))))));
+            main.Document.Save();
+        }
+
+        var result = CrmQuotationDocumentService.Render(stream.ToArray(),
+            new Dictionary<string, string> { ["CustomerName"] = "Split Token Customer" },
+            Array.Empty<QuotationDocumentLine>());
+        using var output = new MemoryStream(result);
+        using var rendered = WordprocessingDocument.Open(output, false);
+        var body = rendered.MainDocumentPart!.Document.Body!;
+        var text = string.Concat(body.Descendants<Text>().Select(x => x.Text));
+
+        Assert.Contains("Split Token Customer", text);
+        Assert.DoesNotContain("{{", text);
+        Assert.Empty(body.Descendants<Table>().Single().Elements<TableRow>());
+    }
+
     private static byte[] CreateTemplate()
     {
         using var stream = new MemoryStream();
