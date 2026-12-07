@@ -11,13 +11,32 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
 {
     private const long MaxTemplateBytes = 5 * 1024 * 1024;
     public bool HasTemplate { get; private set; }
+    [BindProperty(SupportsGet = true)] public string TemplateKind { get; set; } = "quotation";
+    public string TemplateKindLabel => TemplateKind switch
+    {
+        "manufacturing-order" => "دستور ساخت",
+        "goods-release" => "ترخیص کالا",
+        _ => "پیش‌فاکتور"
+    };
     public string? Message { get; private set; }
     public string? Error { get; private set; }
 
     private bool IsTemplateAdmin => User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
     private string TemplateDirectory(int companyId) => Path.Combine(environment.ContentRootPath,
         "App_Data", "CrmQuotationTemplates", companyId.ToString());
-    private string TemplatePath(int companyId) => Path.Combine(TemplateDirectory(companyId), "active-template.docx");
+    private static string NormalizeTemplateKind(string? value) => value switch
+    {
+        "manufacturing-order" => "manufacturing-order",
+        "goods-release" => "goods-release",
+        _ => "quotation"
+    };
+    private string TemplatePath(int companyId, string? kind = null) => Path.Combine(TemplateDirectory(companyId),
+        NormalizeTemplateKind(kind ?? TemplateKind) switch
+        {
+            "manufacturing-order" => "manufacturing-order.docx",
+            "goods-release" => "goods-release.docx",
+            _ => "active-template.docx"
+        });
 
     public IActionResult OnGetSample()
     {
@@ -32,8 +51,9 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
     {
         if (!IsTemplateAdmin) return Forbid();
         if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
-        var path = TemplatePath(companyId);
-        EnsureSafeExistingPath(companyId);
+        TemplateKind = NormalizeTemplateKind(TemplateKind);
+        var path = TemplatePath(companyId, TemplateKind);
+        EnsureSafeExistingPath(companyId, TemplateKind);
         HasTemplate = System.IO.File.Exists(path);
         return Page();
     }
@@ -42,6 +62,7 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
     {
         if (!IsTemplateAdmin) return Forbid();
         if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        TemplateKind = NormalizeTemplateKind(TemplateKind);
         if (template is null || template.Length is <= 0 or > MaxTemplateBytes)
             return BadRequest("فایل قالب باید DOCX و حداکثر ۵ مگابایت باشد.");
 
@@ -68,7 +89,7 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
         if (!IsValidDocx(bytes)) return BadRequest("ساختار فایل DOCX معتبر نیست.");
 
         EnsureSafeTemplateDirectory(companyId);
-        var path = TemplatePath(companyId);
+        var path = TemplatePath(companyId, TemplateKind);
         EnsureNotReparsePointIfPresent(path);
         var tempPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
@@ -80,18 +101,19 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
         {
             if (System.IO.File.Exists(tempPath)) System.IO.File.Delete(tempPath);
         }
-        return RedirectToPage();
+        return RedirectToPage(new { kind = TemplateKind });
     }
 
     public IActionResult OnPostRemoveAsync()
     {
         if (!IsTemplateAdmin) return Forbid();
         if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
-        EnsureSafeExistingPath(companyId);
-        var path = TemplatePath(companyId);
+        TemplateKind = NormalizeTemplateKind(TemplateKind);
+        EnsureSafeExistingPath(companyId, TemplateKind);
+        var path = TemplatePath(companyId, TemplateKind);
         EnsureNotReparsePointIfPresent(path);
         if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
-        return RedirectToPage();
+        return RedirectToPage(new { kind = TemplateKind });
     }
 
     private void EnsureSafeTemplateDirectory(int companyId)
@@ -106,7 +128,7 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
         }
     }
 
-    private void EnsureSafeExistingPath(int companyId)
+    private void EnsureSafeExistingPath(int companyId, string? kind = null)
     {
         var current = environment.ContentRootPath;
         EnsureNotReparsePointIfPresent(current);
@@ -116,7 +138,7 @@ public sealed class QuotationTemplateModel(PortalDbContext db, IWebHostEnvironme
             if (!Directory.Exists(current)) return;
             EnsureNotReparsePointIfPresent(current);
         }
-        EnsureNotReparsePointIfPresent(TemplatePath(companyId));
+        EnsureNotReparsePointIfPresent(TemplatePath(companyId, kind));
     }
 
     private static void EnsureNotReparsePointIfPresent(string path)
