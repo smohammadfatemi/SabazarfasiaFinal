@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
@@ -11,6 +11,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public int? CurrentCompanyId => scope.CompanyId;
 
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
+    public DbSet<ServiceRequestMessage> ServiceRequestMessages => Set<ServiceRequestMessage>();
+    public DbSet<ServiceRequestSlaPolicy> ServiceRequestSlaPolicies => Set<ServiceRequestSlaPolicy>();
     public DbSet<WorkProject> Projects => Set<WorkProject>();
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
@@ -27,6 +29,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
     public DbSet<VoipCall> VoipCalls => Set<VoipCall>();
     public DbSet<CrmPriceRequest> CrmPriceRequests => Set<CrmPriceRequest>();
+    public DbSet<CrmQuotation> CrmQuotations => Set<CrmQuotation>();
+    public DbSet<CrmQuotationLine> CrmQuotationLines => Set<CrmQuotationLine>();
+    public DbSet<CrmQuotationTechnicalSpecification> CrmQuotationTechnicalSpecifications => Set<CrmQuotationTechnicalSpecification>();
+    public DbSet<CrmQuotationAuditEvent> CrmQuotationAuditEvents => Set<CrmQuotationAuditEvent>();
+    public DbSet<CrmQuotationApproval> CrmQuotationApprovals => Set<CrmQuotationApproval>();
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
@@ -54,6 +61,47 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.TrackingCode }).IsUnique();
         builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.RequestedAtUtc });
         builder.Entity<CrmPriceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotation>().Property(x => x.DocumentNumber).HasMaxLength(40).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.BuyerContact).HasMaxLength(160);
+        builder.Entity<CrmQuotation>().Property(x => x.OwnerUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.PaymentTerms).HasMaxLength(500).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.DeliveryTerms).HasMaxLength(500).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.CommercialNotes).HasMaxLength(4000).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.Subtotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().Property(x => x.DiscountTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().Property(x => x.TaxTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().Property(x => x.FeesTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().Property(x => x.GrandTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmQuotation>().HasIndex(x => new { x.CompanyId, x.DocumentNumber, x.RevisionNumber }).IsUnique();
+        builder.Entity<CrmQuotation>().HasIndex(x => new { x.CompanyId, x.Status, x.IssueDateUtc });
+        builder.Entity<CrmQuotationLine>().Property(x => x.ProductGroup).HasMaxLength(100).IsRequired();
+        builder.Entity<CrmQuotationLine>().Property(x => x.ProductCode).HasMaxLength(100);
+        builder.Entity<CrmQuotationLine>().Property(x => x.ProductNameSnapshot).HasMaxLength(200).IsRequired();
+        builder.Entity<CrmQuotationLine>().Property(x => x.Description).HasMaxLength(2000).IsRequired();
+        builder.Entity<CrmQuotationLine>().Property(x => x.Unit).HasMaxLength(40).IsRequired();
+        builder.Entity<CrmQuotationLine>().Property(x => x.Quantity).HasPrecision(18, 4);
+        builder.Entity<CrmQuotationLine>().Property(x => x.UnitPrice).HasPrecision(18, 4);
+        builder.Entity<CrmQuotationLine>().Property(x => x.DiscountAmount).HasPrecision(18, 2);
+        builder.Entity<CrmQuotationLine>().Property(x => x.TaxAmount).HasPrecision(18, 2);
+        builder.Entity<CrmQuotationLine>().Property(x => x.FeesAmount).HasPrecision(18, 2);
+        builder.Entity<CrmQuotationLine>().Property(x => x.LineTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotationLine>().HasAlternateKey(x => new { x.CompanyId, x.QuotationId, x.Id });
+        builder.Entity<CrmQuotationLine>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.LineNumber }).IsUnique();
+        builder.Entity<CrmQuotationTechnicalSpecification>().Property(x => x.Name).HasMaxLength(120).IsRequired();
+        builder.Entity<CrmQuotationTechnicalSpecification>().Property(x => x.Value).HasMaxLength(500).IsRequired();
+        builder.Entity<CrmQuotationTechnicalSpecification>().Property(x => x.Unit).HasMaxLength(40);
+        builder.Entity<CrmQuotationTechnicalSpecification>().Property(x => x.SourceNote).HasMaxLength(500);
+        builder.Entity<CrmQuotationTechnicalSpecification>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.DisplayOrder });
+        builder.Entity<CrmQuotationAuditEvent>().Property(x => x.ActorUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmQuotationAuditEvent>().Property(x => x.ActionKey).HasMaxLength(80).IsRequired();
+        builder.Entity<CrmQuotationAuditEvent>().Property(x => x.Details).HasMaxLength(1000);
+        builder.Entity<CrmQuotationAuditEvent>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.OccurredAtUtc });
+        builder.Entity<CrmQuotationApproval>().Property(x => x.ActorUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmQuotationApproval>().Property(x => x.Comment).HasMaxLength(1000);
+        builder.Entity<CrmQuotationApproval>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.ApprovalType }).IsUnique();
         builder.Entity<CrmTargetGroup>().Property(x => x.Name).HasMaxLength(100).IsRequired();
         builder.Entity<CrmTargetGroup>().Property(x => x.Description).HasMaxLength(500);
         builder.Entity<CrmTargetGroup>().Property(x => x.CriteriaJson).HasMaxLength(2000).IsRequired();
@@ -84,6 +132,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.Status, x.ScheduledAtUtc });
         builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.TargetGroupId });
         builder.Entity<CrmCampaign>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationTechnicalSpecification>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationAuditEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationApproval>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmCampaign>().HasOne<CrmTargetGroup>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.TargetGroupId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
@@ -170,7 +223,20 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .OnDelete(DeleteBehavior.Restrict);
 
         // Fail-closed: tenant-owned records are invisible without a validated active company.
+        builder.Entity<ServiceRequest>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ServiceRequestMessage>().Property(x => x.AuthorUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ServiceRequestMessage>().Property(x => x.Body).HasMaxLength(4000).IsRequired();
+        builder.Entity<ServiceRequestMessage>().HasIndex(x => new { x.CompanyId, x.ServiceRequestId, x.CreatedAtUtc });
+        builder.Entity<ServiceRequestSlaPolicy>().Property(x => x.UpdatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ServiceRequestSlaPolicy>().HasIndex(x => new { x.CompanyId, x.Priority }).IsUnique();
+        builder.Entity<ServiceRequestMessage>().HasOne<ServiceRequest>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ServiceRequestId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        // Fail-closed: tenant-owned records are invisible without a validated active company.
         builder.Entity<ServiceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ServiceRequestMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ServiceRequestSlaPolicy>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<WorkProject>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProjectTask>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProjectMember>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -218,7 +284,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord and not InventoryItem and not WarehouseLocation and not InventoryMovement)
+            if (entry.Entity is not ServiceRequest and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
