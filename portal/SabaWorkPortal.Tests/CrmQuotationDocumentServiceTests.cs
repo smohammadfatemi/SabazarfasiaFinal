@@ -41,6 +41,28 @@ public sealed class CrmQuotationDocumentServiceTests
     }
 
     [Fact]
+    public void CreateStarterTemplate_ContainsRtlFormalLayoutAndReplaceableEightColumnItems()
+    {
+        var bytes = CrmQuotationDocumentService.CreateStarterTemplate();
+        Assert.True(CrmQuotationDocumentService.IsValidTemplate(bytes));
+
+        using var stream = new MemoryStream(bytes);
+        using var document = WordprocessingDocument.Open(stream, false);
+        var body = document.MainDocumentPart!.Document.Body!;
+        var text = string.Concat(body.Descendants<Text>().Select(node => node.Text));
+        var tables = body.Elements<Table>().ToList();
+
+        Assert.Contains("پیش‌فاکتور فروش", text);
+        Assert.Contains("{{DocumentNumber}}", text);
+        Assert.Contains("{{BuyerContact}}", text);
+        Assert.Contains("{{#Lines}}", text);
+        Assert.Contains("{{/Lines}}", text);
+        Assert.Contains("{{GrandTotal}}", text);
+        Assert.Equal(8, tables[1].Elements<TableRow>().Last().Elements<TableCell>().Count());
+        Assert.NotEmpty(body.Descendants<BiDi>());
+    }
+
+    [Fact]
     public void IsValidTemplate_RejectsInvalidOrOversizedInput()
     {
         Assert.False(CrmQuotationDocumentService.IsValidTemplate(new byte[] { 1, 2, 3 }));
