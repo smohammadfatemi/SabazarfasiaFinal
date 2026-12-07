@@ -411,6 +411,19 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         var fields = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["DocumentNumber"] = quotation.DocumentNumber,
+            // Legacy Word DOCPROPERTY aliases used by the supplied company templates.
+            ["Number"] = quotation.DocumentNumber,
+            ["InvoiceDatePersianReverse"] = DateText(quotation.IssueDateUtc),
+            ["TotalValueCommaInt"] = Amount(quotation.Subtotal),
+            ["TotalValueInt"] = Amount(quotation.Subtotal),
+            ["DiscountCommaInt"] = Amount(quotation.DiscountTotal),
+            ["DiscountInt"] = Amount(quotation.DiscountTotal),
+            ["VatComma"] = Amount(quotation.TaxTotal),
+            ["FinalValueComma"] = Amount(quotation.GrandTotal),
+            ["FinalValueLetter"] = "",
+            ["CrmProperty32"] = quotation.ProductionLeadTimeDays?.ToString(culture) ?? "",
+            ["CrmProperty34"] = quotation.PaymentTerms,
+            ["CrmProperty33"] = quotation.ValidUntilUtc is { } expiry ? expiry.ToString("yyyy/MM/dd", culture) : "",
             ["CustomerName"] = customer,
             ["CustomerSubject"] = subject,
             ["BuyerContact"] = quotation.BuyerContact,
