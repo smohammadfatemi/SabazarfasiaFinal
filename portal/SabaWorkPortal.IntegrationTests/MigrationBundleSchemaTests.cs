@@ -31,7 +31,7 @@ public sealed class MigrationBundleSchemaTests
                 Assert.Equal(expectedDatabase, connection.Database);
 
             var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-            var known = (await db.Database.GetMigrationsAsync()).ToArray();
+            var known = db.Database.GetMigrations().ToArray();
             Assert.NotEmpty(applied);
             Assert.NotEmpty(known);
             Assert.Equal(known.Take(applied.Length), applied);
