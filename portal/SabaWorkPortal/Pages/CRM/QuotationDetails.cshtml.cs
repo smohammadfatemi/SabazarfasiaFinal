@@ -413,6 +413,7 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
             ["DocumentNumber"] = quotation.DocumentNumber,
             ["CustomerName"] = customer,
             ["CustomerSubject"] = subject,
+            ["BuyerContact"] = quotation.BuyerContact,
             ["IssueDate"] = DateText(quotation.IssueDateUtc),
             ["ValidUntil"] = DateText(quotation.ValidUntilUtc),
             ["Currency"] = quotation.CurrencyCode,
