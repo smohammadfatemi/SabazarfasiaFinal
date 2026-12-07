@@ -112,6 +112,42 @@ public sealed class CrmQuotationDocumentServiceTests
         Assert.Equal(3, body.Descendants<Table>().Single().Elements<TableRow>().Count());
     }
 
+    [Theory]
+    [InlineData(0, "صفر ریال")]
+    [InlineData(125, "یکصد و بیست و پنج ریال")]
+    [InlineData(1250000, "یک میلیون و دویست و پنجاه هزار ریال")]
+    [InlineData(42.5, "چهل و دو و پنجاه صدم ریال")]
+    public void AmountInPersianWords_ConvertsWholeAndFractionalAmounts(decimal amount, string expected)
+    {
+        Assert.Equal(expected, CrmQuotationDocumentService.AmountInPersianWords(amount, "IRR"));
+    }
+
+    [Fact]
+    public void Render_MarksExpandedLegacyRowsAsNonSplittable()
+    {
+        using var source = new MemoryStream();
+        using (var document = WordprocessingDocument.Create(source, WordprocessingDocumentType.Document, true))
+        {
+            var main = document.AddMainDocumentPart();
+            var row = new TableRow(
+                new TableCell(new Paragraph(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" DOCPROPERTY Name ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("old")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
+            main.Document = new Document(new Body(new Table(row)));
+            main.Document.Save();
+        }
+
+        var result = CrmQuotationDocumentService.Render(source.ToArray(), new Dictionary<string, string>(),
+            [new(1, "", "", "کالای آزمایشی", "", "", "عدد", 1, 100, 0, 0, 0, 100)]);
+        using var output = new MemoryStream(result);
+        using var rendered = WordprocessingDocument.Open(output, false);
+        var expanded = rendered.MainDocumentPart!.Document.Body!.Descendants<TableRow>().Single();
+        Assert.NotNull(expanded.GetFirstChild<TableRowProperties>()?.GetFirstChild<CantSplit>());
+    }
+
     [Fact]
     public void IsValidTemplate_RejectsInvalidOrOversizedInput()
     {
