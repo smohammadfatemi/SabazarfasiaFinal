@@ -59,6 +59,7 @@ public sealed class CrmQuotationDocumentServiceTests
         Assert.Contains("{{/Lines}}", text);
         Assert.Contains("{{GrandTotal}}", text);
         Assert.Equal(8, tables[1].Elements<TableRow>().Last().Elements<TableCell>().Count());
+        Assert.NotNull(tables[1].Elements<TableRow>().First().GetFirstChild<TableRowProperties>()?.GetFirstChild<TableHeader>());
         Assert.NotEmpty(body.Descendants<BiDi>());
     }
 
