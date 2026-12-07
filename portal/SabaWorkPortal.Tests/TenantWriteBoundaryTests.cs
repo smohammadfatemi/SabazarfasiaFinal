@@ -78,6 +78,31 @@ public sealed class TenantWriteBoundaryTests
     }
 
     [Fact]
+    public void CompanyMemberships_QueryFilter_ReturnsOnlyActiveCompanyMemberships()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+
+        using (var companyA = CreateContext(42, databaseName))
+        {
+            companyA.CompanyMemberships.Add(new UserCompanyMembership { UserId = "user-a", Role = "Employee" });
+            companyA.SaveChanges();
+        }
+
+        using (var companyB = CreateContext(7, databaseName))
+        {
+            companyB.CompanyMemberships.Add(new UserCompanyMembership { UserId = "user-b", Role = "Employee" });
+            companyB.SaveChanges();
+        }
+
+        using var reader = CreateContext(42, databaseName);
+        var visibleMemberships = reader.CompanyMemberships.AsNoTracking().ToList();
+
+        var visibleMembership = Assert.Single(visibleMemberships);
+        Assert.Equal("user-a", visibleMembership.UserId);
+        Assert.Equal(42, visibleMembership.CompanyId);
+    }
+
+    [Fact]
     public void SaveChanges_RejectsDetachedUpdateFromAnotherCompany()
     {
         using var db = CreateContext(42);
