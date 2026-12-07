@@ -2,7 +2,7 @@ name: Portal SQL Server integration smoke test
 
 on:
   push:
-    branches: [feature/lightweight-crm]
+    branches: [feature/lightweight-crm, feature/payamgostar-crm-parity]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
@@ -10,7 +10,7 @@ on:
       - 'portal/deploy/Test-PortalHttpHealth.ps1'
       - '.github/workflows/portal-integration-smoke.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox]
+    branches: [feature/internal-correspondence-inbox, feature/payamgostar-crm-parity]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
