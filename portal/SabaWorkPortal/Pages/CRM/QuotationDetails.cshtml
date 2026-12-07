@@ -5,6 +5,11 @@
     <h1>Quotation @Model.Number</h1>
     <p>@Model.Customer — @Model.Subject</p>
     <div class="crm-dashboard-actions">
+        @if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)) {
+            <form method="post" asp-page-handler="SubmitForApproval" asp-route-id="@ViewContext.RouteData.Values["id"]">
+                <button class="btn primary" type="submit">Submit for commercial approval</button>
+            </form>
+        }
         <a class="btn secondary" href="/CRM/Quotations">Back to quotations</a>
         <button class="btn primary" type="button" onclick="window.print()">Print</button>
     </div>
