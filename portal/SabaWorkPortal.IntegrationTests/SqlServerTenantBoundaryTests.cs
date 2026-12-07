@@ -28,13 +28,61 @@ public sealed class SqlServerTenantBoundaryTests
         return new PortalDbContext(options, new TestCompanyScope(companyId));
     }
 
+    private static CrmQuotation CreateQuotation(CrmCustomer customer, string owner)
+    {
+        var quotation = new CrmQuotation
+        {
+            Customer = customer,
+            CustomerId = customer.Id,
+            DocumentNumber = $"IT-{Guid.NewGuid():N}",
+            CurrencyCode = "IRR",
+            OwnerUserId = owner,
+            CreatedByUserId = owner,
+            IssueDateUtc = DateTime.UtcNow
+        };
+        quotation.Lines.Add(new CrmQuotationLine
+        {
+            LineNumber = 1,
+            ProductGroup = "integration",
+            ProductNameSnapshot = "Tenant test product",
+            Description = "SQL tenant isolation test",
+            Unit = "item",
+            Quantity = 2m,
+            UnitPrice = 12.50m
+        });
+        quotation.TechnicalSpecifications.Add(new CrmQuotationTechnicalSpecification
+        {
+            Name = "Power",
+            Value = "5",
+            Unit = "kW",
+            DisplayOrder = 1
+        });
+        quotation.AuditEvents.Add(new CrmQuotationAuditEvent
+        {
+            ActorUserId = owner,
+            ActionKey = "quotation.created",
+            NewStatus = CrmQuotationStatus.Draft,
+            RevisionNumber = 1
+        });
+        CrmQuotationCalculator.Recalculate(quotation);
+        return quotation;
+    }
     private static async Task CleanupAsync(params int[] companyIds)
     {
         await using var cleanup = CreateContext(null);
         foreach (var companyId in companyIds)
         {
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
-                $"DELETE FROM [VoipCalls] WHERE [CompanyId] = {companyId};");
+                $"DELETE FROM [CrmQuotationApprovals] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [CrmQuotationAuditEvents] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [CrmQuotationTechnicalSpecifications] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [CrmQuotationLines] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [CrmQuotations] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [CrmPriceRequests] WHERE [CompanyId] = {companyId};");
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
@@ -54,7 +102,9 @@ public sealed class SqlServerTenantBoundaryTests
         try
         {
             int customerOneId;
+            int quotationOneId;
             int customerTwoId;
+            int quotationTwoId;
 
             await using (var tenantOne = CreateContext(companyOne))
             {
@@ -102,6 +152,12 @@ public sealed class SqlServerTenantBoundaryTests
                 Assert.Equal(companyOne, customer.CompanyId);
                 Assert.Equal(companyOne, call.CompanyId);
                 Assert.Equal(companyOne, priceRequest.CompanyId);
+                var quotation = CreateQuotation(customer, "integration-owner-one");
+                tenantOne.CrmQuotations.Add(quotation);
+                await tenantOne.SaveChangesAsync();
+                quotationOneId = quotation.Id;
+                Assert.Equal(companyOne, quotation.CompanyId);
+                Assert.Equal(companyOne, quotation.Lines.Single().CompanyId);
             }
 
             await using (var tenantTwo = CreateContext(companyTwo))
@@ -150,6 +206,12 @@ public sealed class SqlServerTenantBoundaryTests
                 Assert.Equal(companyTwo, customer.CompanyId);
                 Assert.Equal(companyTwo, call.CompanyId);
                 Assert.Equal(companyTwo, priceRequest.CompanyId);
+                var quotation = CreateQuotation(customer, "integration-owner-two");
+                tenantTwo.CrmQuotations.Add(quotation);
+                await tenantTwo.SaveChangesAsync();
+                quotationTwoId = quotation.Id;
+                Assert.Equal(companyTwo, quotation.CompanyId);
+                Assert.Equal(companyTwo, quotation.Lines.Single().CompanyId);
             }
 
             await using (var tenantOneRead = CreateContext(companyOne))
@@ -157,6 +219,10 @@ public sealed class SqlServerTenantBoundaryTests
                 Assert.Single(await tenantOneRead.CrmCustomers.AsNoTracking().ToListAsync());
                 Assert.Single(await tenantOneRead.VoipCalls.AsNoTracking().ToListAsync());
                 Assert.Single(await tenantOneRead.CrmPriceRequests.AsNoTracking().ToListAsync());
+                Assert.Single(await tenantOneRead.CrmQuotations.AsNoTracking().ToListAsync());
+                Assert.Single(await tenantOneRead.CrmQuotationLines.AsNoTracking().ToListAsync());
+                Assert.Single(await tenantOneRead.CrmQuotationTechnicalSpecifications.AsNoTracking().ToListAsync());
+                Assert.Single(await tenantOneRead.CrmQuotationAuditEvents.AsNoTracking().ToListAsync());
                 Assert.Equal(customerOneId, (await tenantOneRead.CrmCustomers.AsNoTracking().SingleAsync()).Id);
             }
 
@@ -165,6 +231,10 @@ public sealed class SqlServerTenantBoundaryTests
                 Assert.Single(await tenantTwoRead.CrmCustomers.AsNoTracking().ToListAsync());
                 Assert.Single(await tenantTwoRead.VoipCalls.AsNoTracking().ToListAsync());
                 Assert.Single(await tenantTwoRead.CrmPriceRequests.AsNoTracking().ToListAsync());
+                Assert.Single(await tenantTwoRead.CrmQuotations.AsNoTracking().ToListAsync());
+                Assert.Single(await tenantTwoRead.CrmQuotationLines.AsNoTracking().ToListAsync());
+                Assert.Single(await tenantTwoRead.CrmQuotationTechnicalSpecifications.AsNoTracking().ToListAsync());
+                Assert.Single(await tenantTwoRead.CrmQuotationAuditEvents.AsNoTracking().ToListAsync());
                 Assert.Equal(customerTwoId, (await tenantTwoRead.CrmCustomers.AsNoTracking().SingleAsync()).Id);
             }
 
@@ -183,6 +253,22 @@ public sealed class SqlServerTenantBoundaryTests
                 Assert.Throws<InvalidOperationException>(() => crossTenantWrite.SaveChanges());
             }
 
+            await using (var crossTenantQuotationWrite = CreateContext(companyTwo))
+            {
+                var foreignQuotation = new CrmQuotation
+                {
+                    Id = quotationOneId,
+                    CompanyId = companyOne,
+                    CustomerId = customerOneId,
+                    DocumentNumber = "tampered",
+                    CurrencyCode = "IRR",
+                    OwnerUserId = "attacker",
+                    CreatedByUserId = "attacker"
+                };
+                crossTenantQuotationWrite.Attach(foreignQuotation);
+                crossTenantQuotationWrite.Entry(foreignQuotation).Property(x => x.DocumentNumber).IsModified = true;
+                Assert.Throws<InvalidOperationException>(() => crossTenantQuotationWrite.SaveChanges());
+            }
             await using (var missingScope = CreateContext(null))
             {
                 missingScope.CrmCustomers.Add(new CrmCustomer
@@ -192,6 +278,9 @@ public sealed class SqlServerTenantBoundaryTests
                 });
                 await Assert.ThrowsAsync<InvalidOperationException>(() => missingScope.SaveChangesAsync());
                 Assert.Empty(await missingScope.CrmCustomers.AsNoTracking().ToListAsync());
+                missingScope.CrmQuotations.Add(new CrmQuotation { DocumentNumber = "NO-TENANT", CurrencyCode = "IRR", OwnerUserId = "no-company", CreatedByUserId = "no-company" });
+                await Assert.ThrowsAsync<InvalidOperationException>(() => missingScope.SaveChangesAsync());
+                Assert.Empty(await missingScope.CrmQuotations.AsNoTracking().ToListAsync());
             }
         }
         finally
