@@ -420,7 +420,7 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
             ["DiscountInt"] = Amount(quotation.DiscountTotal),
             ["VatComma"] = Amount(quotation.TaxTotal),
             ["FinalValueComma"] = Amount(quotation.GrandTotal),
-            ["FinalValueLetter"] = "",
+            ["FinalValueLetter"] = CrmQuotationDocumentService.AmountInPersianWords(quotation.GrandTotal, quotation.CurrencyCode),
             ["CrmProperty32"] = quotation.ProductionLeadTimeDays?.ToString(culture) ?? "",
             ["CrmProperty34"] = quotation.PaymentTerms,
             ["CrmProperty33"] = quotation.ValidUntilUtc is { } expiry ? expiry.ToString("yyyy/MM/dd", culture) : "",
