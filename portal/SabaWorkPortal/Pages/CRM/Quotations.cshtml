@@ -1,12 +1,12 @@
-@page
+﻿@page
 @model SabaWorkPortal.Pages.CRM.QuotationsModel
 <section class="page-head crm-head">
-    <p class="eyebrow">CRM · فروش</p>
-    <h1>پیش‌فاکتورهای فروش</h1>
-    <p>ایجاد پیش‌فاکتور چندردیفی بر پایه درخواست قیمت، با محاسبه مبلغ در سمت سرور.</p>
+    <p class="eyebrow">CRM Â· ÙØ±ÙˆØ´</p>
+    <h1>Ù¾ÛŒØ´â€ŒÙØ§Ú©ØªÙˆØ±Ù‡Ø§ÛŒ ÙØ±ÙˆØ´</h1>
+    <p>Ø§ÛŒØ¬Ø§Ø¯ Ù¾ÛŒØ´â€ŒÙØ§Ú©ØªÙˆØ± Ú†Ù†Ø¯Ø±Ø¯ÛŒÙÛŒ Ø¨Ø± Ù¾Ø§ÛŒÙ‡ Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ù‚ÛŒÙ…ØªØŒ Ø¨Ø§ Ù…Ø­Ø§Ø³Ø¨Ù‡ Ù…Ø¨Ù„Øº Ø¯Ø± Ø³Ù…Øª Ø³Ø±ÙˆØ±.</p>
     <div class="crm-dashboard-actions">
-        <a class="btn secondary" href="/CRM/PriceRequests">درخواست‌های قیمت</a>
-        <a class="btn secondary" href="/CRM">داشبورد CRM</a>
+        <a class="btn secondary" href="/CRM/PriceRequests">Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§ÛŒ Ù‚ÛŒÙ…Øª</a>
+        <a class="btn secondary" href="/CRM">Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ CRM</a>
     </div>
 </section>
 @if (!string.IsNullOrWhiteSpace(Model.Message))
@@ -14,58 +14,97 @@
     <div class="form-message success crm-feedback">@Model.Message</div>
 }
 <section class="form-panel crm-register">
-    <div class="crm-panel-heading"><div><span class="crm-step">ثبت سند</span><h2>ایجاد پیش‌فاکتور</h2></div></div>
+    <div class="crm-panel-heading"><div><span class="crm-step">Ø«Ø¨Øª Ø³Ù†Ø¯</span><h2>Ø§ÛŒØ¬Ø§Ø¯ Ù¾ÛŒØ´â€ŒÙØ§Ú©ØªÙˆØ±</h2></div></div>
     @if (Model.Requests.Count == 0)
     {
-        <div class="empty-state">درخواست قیمت قابل تبدیل به پیش‌فاکتور وجود ندارد.</div>
+        <div class="empty-state">Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ù‚ÛŒÙ…Øª Ù‚Ø§Ø¨Ù„ ØªØ¨Ø¯ÛŒÙ„ Ø¨Ù‡ Ù¾ÛŒØ´â€ŒÙØ§Ú©ØªÙˆØ± ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯.</div>
     }
     else
     {
-        <form method="post" asp-page-handler="Create" class="crm-register-grid">
-            <label>درخواست قیمت
+        <form method="post" asp-page-handler="Create" class="crm-register-grid" id="quotation-form">
+            <label>Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ù‚ÛŒÙ…Øª
                 <select asp-for="PriceRequestId" required>
-                    <option value="">انتخاب درخواست</option>
+                    <option value="">Ø§Ù†ØªØ®Ø§Ø¨ Ø¯Ø±Ø®ÙˆØ§Ø³Øª</option>
                     @foreach (var r in Model.Requests)
                     {
-                        <option value="@r.Id">@r.Code — @r.Customer — @r.Subject</option>
+                        <option value="@r.Id">@r.Code â€” @r.Customer â€” @r.Subject</option>
                     }
                 </select>
             </label>
-            <label>واحد پول (کد سه‌حرفی)<input asp-for="CurrencyCode" maxlength="3" required placeholder="IRR / EUR / USD" /></label>
-            <label>اعتبار (روز)<input asp-for="ValidityDays" type="number" min="1" max="3650" /></label>
-            <label>زمان تولید (روز)<input asp-for="ProductionLeadTimeDays" type="number" min="0" max="3650" /></label>
-            <label>شرایط پرداخت<input asp-for="PaymentTerms" maxlength="2000" /></label>
-            <label>شرایط تحویل<input asp-for="DeliveryTerms" maxlength="2000" /></label>
-            <label class="crm-notes">توضیحات تجاری<textarea asp-for="CommercialNotes" rows="2" maxlength="4000"></textarea></label>
-            <div class="crm-notes"><h3>ردیف‌های کالا</h3><p class="form-hint">حداقل یک ردیف را تکمیل کنید؛ برای ردیف دوم، اطلاعات بخش دوم را وارد کنید.</p></div>
-            @for (var i = 0; i < 2; i++)
-            {
-                <div class="crm-notes"><strong>ردیف @(i + 1)</strong></div>
-                <label>نام کالا<input asp-for="Lines[i].Name" maxlength="240" required="@(i == 0)" /></label>
-                <label>گروه کالا<input asp-for="Lines[i].ProductGroup" maxlength="100" /></label>
-                <label>کد کالا<input asp-for="Lines[i].ProductCode" maxlength="100" /></label>
-                <label>واحد<input asp-for="Lines[i].Unit" maxlength="32" /></label>
-                <label>تعداد<input asp-for="Lines[i].Quantity" type="number" min="0.01" step="0.01" /></label>
-                <label>قیمت واحد<input asp-for="Lines[i].UnitPrice" type="number" min="0" step="0.01" /></label>
-                <label>تخفیف<input asp-for="Lines[i].Discount" type="number" min="0" step="0.01" /></label>
-                <label>مالیات<input asp-for="Lines[i].Tax" type="number" min="0" step="0.01" /></label>
-                <label>هزینه‌ها<input asp-for="Lines[i].Fees" type="number" min="0" step="0.01" /></label>
-            }
-            <button class="btn primary" type="submit">ثبت پیش‌فاکتور</button>
+            <label>ÙˆØ§Ø­Ø¯ Ù¾ÙˆÙ„ (Ú©Ø¯ Ø³Ù‡â€ŒØ­Ø±ÙÛŒ)<input asp-for="CurrencyCode" maxlength="3" required placeholder="IRR / EUR / USD" /></label>
+            <label>Ø§Ø¹ØªØ¨Ø§Ø± (Ø±ÙˆØ²)<input asp-for="ValidityDays" type="number" min="1" max="3650" /></label>
+            <label>Ø²Ù…Ø§Ù† ØªÙˆÙ„ÛŒØ¯ (Ø±ÙˆØ²)<input asp-for="ProductionLeadTimeDays" type="number" min="0" max="3650" /></label>
+            <label>Ø´Ø±Ø§ÛŒØ· Ù¾Ø±Ø¯Ø§Ø®Øª<input asp-for="PaymentTerms" maxlength="2000" /></label>
+            <label>Ø´Ø±Ø§ÛŒØ· ØªØ­ÙˆÛŒÙ„<input asp-for="DeliveryTerms" maxlength="2000" /></label>
+            <label class="crm-notes">ØªÙˆØ¶ÛŒØ­Ø§Øª ØªØ¬Ø§Ø±ÛŒ<textarea asp-for="CommercialNotes" rows="2" maxlength="4000"></textarea></label>
+            <div class="crm-notes"><h3>Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ Ú©Ø§Ù„Ø§</h3><p class="form-hint">Ø¨Ø±Ø§ÛŒ Ø§ÙØ²ÙˆØ¯Ù† Ú©Ø§Ù„Ø§ Ø§Ø² Ø¯Ú©Ù…Ù‡ Â«Ø§ÙØ²ÙˆØ¯Ù† Ø±Ø¯ÛŒÙÂ» Ø§Ø³ØªÙØ§Ø¯Ù‡ Ú©Ù†ÛŒØ¯.</p></div>
+            <div id="quotation-lines" class="crm-notes">
+                @for (var i = 0; i < 1; i++)
+                {
+                    <div class="crm-register-grid quotation-line">
+                        <strong class="crm-notes">Ø±Ø¯ÛŒÙ @(i + 1)</strong>
+                        <label>Ù†Ø§Ù… Ú©Ø§Ù„Ø§<input asp-for="Lines[i].Name" maxlength="240" required /></label>
+                        <label>Ú¯Ø±ÙˆÙ‡ Ú©Ø§Ù„Ø§<input asp-for="Lines[i].ProductGroup" maxlength="100" /></label>
+                        <label>Ú©Ø¯ Ú©Ø§Ù„Ø§<input asp-for="Lines[i].ProductCode" maxlength="100" /></label>
+                        <label>ÙˆØ§Ø­Ø¯<input asp-for="Lines[i].Unit" maxlength="32" /></label>
+                        <label>ØªØ¹Ø¯Ø§Ø¯<input asp-for="Lines[i].Quantity" type="number" min="0.01" step="0.01" /></label>
+                        <label>Ù‚ÛŒÙ…Øª ÙˆØ§Ø­Ø¯<input asp-for="Lines[i].UnitPrice" type="number" min="0" step="0.01" /></label>
+                        <label>ØªØ®ÙÛŒÙ<input asp-for="Lines[i].Discount" type="number" min="0" step="0.01" /></label>
+                        <label>Ù…Ø§Ù„ÛŒØ§Øª<input asp-for="Lines[i].Tax" type="number" min="0" step="0.01" /></label>
+                        <label>Ù‡Ø²ÛŒÙ†Ù‡â€ŒÙ‡Ø§<input asp-for="Lines[i].Fees" type="number" min="0" step="0.01" /></label>
+                    </div>
+                }
+            </div>
+            <button class="btn secondary" type="button" id="add-quotation-line">Ø§ÙØ²ÙˆØ¯Ù† Ø±Ø¯ÛŒÙ Ú©Ø§Ù„Ø§</button>
+            <button class="btn primary" type="submit">Ø«Ø¨Øª Ù¾ÛŒØ´â€ŒÙØ§Ú©ØªÙˆØ±</button>
         </form>
+        <template id="quotation-line-template">
+            <div class="crm-register-grid quotation-line">
+                <strong class="crm-notes">Ø±Ø¯ÛŒÙ __number__</strong>
+                <label>Ù†Ø§Ù… Ú©Ø§Ù„Ø§<input name="Lines[__index__].Name" maxlength="240" required /></label>
+                <label>Ú¯Ø±ÙˆÙ‡ Ú©Ø§Ù„Ø§<input name="Lines[__index__].ProductGroup" maxlength="100" /></label>
+                <label>Ú©Ø¯ Ú©Ø§Ù„Ø§<input name="Lines[__index__].ProductCode" maxlength="100" /></label>
+                <label>ÙˆØ§Ø­Ø¯<input name="Lines[__index__].Unit" maxlength="32" value="Ø¹Ø¯Ø¯" /></label>
+                <label>ØªØ¹Ø¯Ø§Ø¯<input name="Lines[__index__].Quantity" type="number" min="0.01" step="0.01" value="1" /></label>
+                <label>Ù‚ÛŒÙ…Øª ÙˆØ§Ø­Ø¯<input name="Lines[__index__].UnitPrice" type="number" min="0" step="0.01" value="0" /></label>
+                <label>ØªØ®ÙÛŒÙ<input name="Lines[__index__].Discount" type="number" min="0" step="0.01" value="0" /></label>
+                <label>Ù…Ø§Ù„ÛŒØ§Øª<input name="Lines[__index__].Tax" type="number" min="0" step="0.01" value="0" /></label>
+                <label>Ù‡Ø²ÛŒÙ†Ù‡â€ŒÙ‡Ø§<input name="Lines[__index__].Fees" type="number" min="0" step="0.01" value="0" /></label>
+                <button class="btn secondary remove-quotation-line" type="button">Ø­Ø°Ù Ø±Ø¯ÛŒÙ</button>
+            </div>
+        </template>
+        <script>
+        (() => {
+            const container = document.getElementById('quotation-lines');
+            const template = document.getElementById('quotation-line-template');
+            const add = document.getElementById('add-quotation-line');
+            if (!container || !template || !add) return;
+            let nextIndex = 1;
+            add.addEventListener('click', () => {
+                if (container.querySelectorAll('.quotation-line').length >= 100) return;
+                const html = template.innerHTML.replaceAll('__index__', String(nextIndex)).replaceAll('__number__', String(nextIndex + 1));
+                container.insertAdjacentHTML('beforeend', html);
+                nextIndex++;
+            });
+            document.getElementById('quotation-form').addEventListener('submit', () => {\n                container.querySelectorAll('.quotation-line').forEach((row, index) => {\n                    row.querySelectorAll('[name]').forEach(input => { input.name = input.name.replace(/Lines\\[\\d+\\]/, `Lines[${index}]`); });\n                });\n            });\n            container.addEventListener('click', event => {
+                const button = event.target.closest('.remove-quotation-line');
+                if (button) button.closest('.quotation-line').remove();
+            });
+        })();
+        </script>
     }
 </section>
 <section class="form-panel crm-list">
-    <div class="section-heading crm-list-heading"><div><span class="crm-step">سوابق</span><h2>پیش‌فاکتورهای ثبت‌شده</h2></div><span class="ticket-status">@Model.Rows.Count مورد</span></div>
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">Ø³ÙˆØ§Ø¨Ù‚</span><h2>Ù¾ÛŒØ´â€ŒÙØ§Ú©ØªÙˆØ±Ù‡Ø§ÛŒ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡</h2></div><span class="ticket-status">@Model.Rows.Count Ù…ÙˆØ±Ø¯</span></div>
     @if (Model.Rows.Count == 0)
     {
-        <div class="empty-state">هنوز پیش‌فاکتوری ثبت نشده است.</div>
+        <div class="empty-state">Ù‡Ù†ÙˆØ² Ù¾ÛŒØ´â€ŒÙØ§Ú©ØªÙˆØ±ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</div>
     }
     else
     {
         <div class="crm-voip-table-wrap">
             <table class="crm-voip-table">
-                <thead><tr><th>شماره</th><th>مشتری</th><th>موضوع</th><th>مبلغ کل</th><th>وضعیت</th><th>تاریخ</th></tr></thead>
+                <thead><tr><th>Ø´Ù…Ø§Ø±Ù‡</th><th>Ù…Ø´ØªØ±ÛŒ</th><th>Ù…ÙˆØ¶ÙˆØ¹</th><th>Ù…Ø¨Ù„Øº Ú©Ù„</th><th>ÙˆØ¶Ø¹ÛŒØª</th><th>ØªØ§Ø±ÛŒØ®</th></tr></thead>
                 <tbody>
                 @foreach (var q in Model.Rows)
                 {
