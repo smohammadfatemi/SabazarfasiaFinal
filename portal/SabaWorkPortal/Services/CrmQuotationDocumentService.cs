@@ -6,7 +6,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 namespace SabaWorkPortal.Services;
 
 public sealed record QuotationDocumentLine(int Number, string ProductGroup, string ProductCode,
-    string ProductName, string Description, string Unit, decimal Quantity, decimal UnitPrice,
+    string ProductName, string Description, string TechnicalSpecifications, string Unit, decimal Quantity, decimal UnitPrice,
     decimal Discount, decimal Tax, decimal Fees, decimal Total);
 
 public static class CrmQuotationDocumentService
@@ -68,6 +68,7 @@ public static class CrmQuotationDocumentService
         ["Line.ProductCode"] = line.ProductCode,
         ["Line.ProductName"] = line.ProductName,
         ["Line.Description"] = line.Description,
+        ["Line.TechnicalSpecifications"] = line.TechnicalSpecifications,
         ["Line.Unit"] = line.Unit,
         ["Line.Quantity"] = line.Quantity.ToString("N2", Invariant),
         ["Line.UnitPrice"] = line.UnitPrice.ToString("N2", Invariant),
