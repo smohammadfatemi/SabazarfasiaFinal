@@ -194,6 +194,9 @@ public static class CrmQuotationDocumentService
                                 ReplaceParagraph(paragraph, replacements);
                                 ReplaceLegacyFields(paragraph, replacements);
                             }
+                            var rowProperties = row.GetFirstChild<TableRowProperties>() ?? row.PrependChild(new TableRowProperties());
+                            if (rowProperties.GetFirstChild<CantSplit>() is null)
+                                rowProperties.AppendChild(new CantSplit());
                             table.InsertBefore(row, templateRow);
                         }
                         templateRow.Remove();
@@ -366,7 +369,7 @@ public static class CrmQuotationDocumentService
         ["VatComma"] = line.Tax.ToString("N0", Invariant),
         ["FinalPriceWithDiscountAndTaxInt"] = line.Total.ToString("N0", Invariant),
         ["FinalValueComma"] = line.Total.ToString("N0", Invariant),
-        ["FinalValueLetter"] = "",
+        ["FinalValueLetter"] = AmountInPersianWords(line.Total, ""),
         ["CrmProperty19"] = line.ProductGroup,
         ["CrmProperty20"] = line.Description
         };
