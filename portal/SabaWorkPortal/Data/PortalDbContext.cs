@@ -170,7 +170,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmQuotation>().HasOne<CrmQuotation>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.SupersedesQuotationId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
-        builder.Entity<CrmQuotationLine>().HasOne<CrmQuotation>().WithMany(x => x.Lines)
+        builder.Entity<CrmQuotationLine>().HasOne(x => x.Quotation).WithMany(x => x.Lines)
             .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<CrmQuotationTechnicalSpecification>().HasOne<CrmQuotation>().WithMany(x => x.TechnicalSpecifications)

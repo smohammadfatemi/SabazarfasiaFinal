@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   scaffold-quotation:
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/payamgostar-crm-parity' && startsWith(github.event.head_commit.message, 'Scaffold migration for quotation model') }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/payamgostar-crm-parity' && startsWith(github.event.head_commit.message, 'Regenerate quotation migration') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: feature/payamgostar-crm-parity
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
@@ -41,7 +42,11 @@ jobs:
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
       - name: Install matching EF Core CLI
         run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
-      - name: Scaffold quotation migration
+      - name: Restore pre-quotation migration snapshot
+        run: |
+          git rm portal/SabaWorkPortal/Data/Migrations/20261207061121_AddCrmQuotations.cs portal/SabaWorkPortal/Data/Migrations/20261207061121_AddCrmQuotations.Designer.cs
+          git show 960688cb3a7692ea43035817bf38b77058bb6893:portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs > portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs
+      - name: Scaffold corrected quotation migration
         env:
           ConnectionStrings__Portal: "Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True"
         run: ./.tools/dotnet-ef migrations add AddCrmQuotations --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
@@ -52,7 +57,7 @@ jobs:
           ./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
           dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
           dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release --no-restore
-      - name: Commit generated migration
+      - name: Commit corrected migration
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,12 +68,12 @@ jobs:
             echo "No migration changes to commit."
             exit 0
           fi
-          git commit -m "database: add CRM quotation entities"
+          git commit -m "database: correct CRM quotation relationship"
           auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.https://github.com/.extraheader="$auth_header" push origin HEAD:feature/payamgostar-crm-parity
 
   validate-model:
-    if: ${{ !startsWith(github.event.head_commit.message || '', 'Scaffold migration for quotation model') }}
+    if: ${{ !startsWith(github.event.head_commit.message || '', 'Regenerate quotation migration') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +85,6 @@ jobs:
       - name: Install matching EF Core CLI
         run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
       - name: Verify model snapshot is synchronized
-        # A non-routable placeholder is sufficient for EF model metadata; this job never opens a SQL connection.
         env:
           ConnectionStrings__Portal: "Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True"
         run: ./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
