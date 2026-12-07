@@ -128,11 +128,15 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         revision.DocumentNumber = $"QT-{companyId:D3}-{now:yyyyMMdd}-{revision.Id:D6}-R{revision.RevisionNumber}";
         db.CrmQuotationAuditEvents.Add(new CrmQuotationAuditEvent {
             CompanyId = companyId, QuotationId = source.Id, Action = "SupersededByRevision",
-undefined
+            PreviousStatus = previousStatus, NewStatus = CrmQuotationStatus.Superseded.ToString(),
+            RevisionNumber = source.RevisionNumber, ActorUserId = userId,
+            Details = "Superseded by " + revision.DocumentNumber, OccurredAtUtc = now
         });
         db.CrmQuotationAuditEvents.Add(new CrmQuotationAuditEvent {
             CompanyId = companyId, QuotationId = revision.Id, Action = "RevisionCreated",
-undefined
+            PreviousStatus = null, NewStatus = CrmQuotationStatus.Draft.ToString(),
+            RevisionNumber = revision.RevisionNumber, ActorUserId = userId,
+            Details = "Created from " + previousDocumentNumber, OccurredAtUtc = now
         });
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
