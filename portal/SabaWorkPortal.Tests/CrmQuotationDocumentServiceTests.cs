@@ -19,8 +19,8 @@ public sealed class CrmQuotationDocumentServiceTests
         };
         var lines = new[]
         {
-            new QuotationDocumentLine(1, "Cookware", "P-01", "Pan", "", "pcs", 2, 100, 0, 0, 0, 200),
-            new QuotationDocumentLine(2, "Cookware", "P-02", "Pot", "", "pcs", 1, 250, 0, 0, 0, 250)
+            new QuotationDocumentLine(1, "Cookware", "P-01", "Pan", "", "Thickness: 3 mm", "pcs", 2, 100, 0, 0, 0, 200),
+            new QuotationDocumentLine(2, "Cookware", "P-02", "Pot", "", "Capacity: 5 L", "pcs", 1, 250, 0, 0, 0, 250)
         };
 
         var result = CrmQuotationDocumentService.Render(template, fields, lines);
@@ -33,6 +33,7 @@ public sealed class CrmQuotationDocumentServiceTests
         Assert.Contains("Saba Zarf Asia", text);
         Assert.Contains("Pan", text);
         Assert.Contains("Pot", text);
+        Assert.Contains("Thickness: 3 mm", text);
         Assert.DoesNotContain("{{", text);
         Assert.Equal(2, body.Descendants<Table>().Single().Elements<TableRow>().Count());
     }
