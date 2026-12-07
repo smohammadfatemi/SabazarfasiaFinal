@@ -61,6 +61,25 @@ public sealed class CrmQuotationWorkflowTests
         Assert.Equal(CrmQuotationStatus.Rejected, quotation.Status);
     }
 
+    [Fact]
+    public void CustomerDispatchAndResponseRequireCorrectLifecycleOrder()
+    {
+        var quotation = Draft("owner", "creator");
+        Assert.Throws<InvalidOperationException>(() => CrmQuotationWorkflow.MarkSentToCustomer(quotation));
+        quotation.Status = CrmQuotationStatus.Approved;
+        CrmQuotationWorkflow.MarkSentToCustomer(quotation);
+        Assert.Equal(CrmQuotationStatus.SentToCustomer, quotation.Status);
+        Assert.Throws<InvalidOperationException>(() => CrmQuotationWorkflow.MarkSentToCustomer(quotation));
+        CrmQuotationWorkflow.RecordCustomerResponse(quotation, accepted: true);
+        Assert.Equal(CrmQuotationStatus.Accepted, quotation.Status);
+        Assert.True(CrmQuotationWorkflow.CanCreateRevision(quotation.Status));
+
+        var rejected = Draft("owner", "creator");
+        rejected.Status = CrmQuotationStatus.SentToCustomer;
+        CrmQuotationWorkflow.RecordCustomerResponse(rejected, accepted: false);
+        Assert.Equal(CrmQuotationStatus.Rejected, rejected.Status);
+    }
+
     [Theory]
     [InlineData(CrmQuotationStatus.Approved, true)]
     [InlineData(CrmQuotationStatus.SentToCustomer, true)]
