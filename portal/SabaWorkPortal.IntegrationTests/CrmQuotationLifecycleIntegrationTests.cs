@@ -222,6 +222,35 @@ public sealed class CrmQuotationLifecycleIntegrationTests
                     await finance.OnPostFinanceDecisionAsync(quotationId, true, CancellationToken.None));
             }
 
+            await using (var db = CreateContext(companyId))
+            {
+                var send = new QuotationDetailsModel(db, environment);
+                ConfigurePageContext(send, "finance-reviewer", isAdmin: true);
+                Assert.IsType<RedirectToPageResult>(
+                    await send.OnPostMarkSentToCustomerAsync(quotationId, CancellationToken.None));
+            }
+
+            await using (var db = CreateContext(companyId))
+            {
+                var prematureRevision = new QuotationDetailsModel(db, environment);
+                ConfigurePageContext(prematureRevision, "quotation-owner");
+                Assert.IsType<BadRequestObjectResult>(
+                    await prematureRevision.OnPostRecordCustomerResponseAsync(
+                        quotationId, accepted: true, CancellationToken.None));
+                var response = new QuotationDetailsModel(db, environment);
+                ConfigurePageContext(response, "company-admin", isAdmin: true);
+                response.CustomerResponseNotes = "Customer accepted quotation reference PO-IT-01";
+                Assert.IsType<RedirectToPageResult>(
+                    await response.OnPostRecordCustomerResponseAsync(
+                        quotationId, accepted: true, CancellationToken.None));
+                Assert.Equal(CrmQuotationStatus.Accepted,
+                    await db.CrmQuotations.Where(x => x.Id == quotationId)
+                        .Select(x => x.Status).SingleAsync());
+                Assert.Contains("CustomerAccepted",
+                    await db.CrmQuotationAuditEvents.Where(x => x.QuotationId == quotationId)
+                        .Select(x => x.ActionKey).ToListAsync());
+            }
+
             int revisionId;
             await using (var db = CreateContext(companyId))
             {
