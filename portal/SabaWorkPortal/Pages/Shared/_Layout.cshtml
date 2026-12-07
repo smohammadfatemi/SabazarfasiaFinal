@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/correspondence.css" asp-append-version="true" />
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
 </head>
 <body data-theme="orange">
@@ -36,7 +37,7 @@
             @if (authenticated)
             {
                 <span class="nav-caption">عملیات سازمانی</span>
-                <span class="side-link side-link-disabled"><span class="side-icon">✉</span><span>مکاتبات اداری</span><small class="nav-status">در نقشه راه</small></span>
+                <a class="side-link @(path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Correspondence"><span class="side-icon">✉</span><span>مکاتبات اداری</span></a>
                 <span class="side-link side-link-disabled"><span class="side-icon">▦</span><span>انبار و کالا</span><small class="nav-status">در نقشه راه</small></span>
                 <span class="side-link side-link-disabled"><span class="side-icon">◈</span><span>فروش و بازرگانی</span><small class="nav-status">در نقشه راه</small></span>
                 <a class="side-link @(path.StartsWith("/CRM", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM"><span class="side-icon">◎</span><span>مدیریت ارتباط با مشتری</span></a>

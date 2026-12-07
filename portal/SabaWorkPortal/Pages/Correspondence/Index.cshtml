@@ -1,0 +1,47 @@
+@page
+@model SabaWorkPortal.Pages.Correspondence.IndexModel
+@{
+    ViewData["Title"] = "دبیرخانه و مکاتبات";
+}
+<section class="correspondence-page">
+    <div class="correspondence-heading">
+        <div><span class="section-kicker">OFFICE CORRESPONDENCE</span><h1>دبیرخانه و مکاتبات اداری</h1><p>ثبت و پیگیری نامه‌های وارده، صادره و مکاتبات داخلی</p></div>
+        <a class="btn primary" asp-page="New">＋ ثبت مکاتبه جدید</a>
+    </div>
+    <div class="correspondence-stats">
+        <article><small>نامه‌های وارده</small><strong>@Model.IncomingCount</strong></article>
+        <article><small>نامه‌های صادره</small><strong>@Model.OutgoingCount</strong></article>
+        <article><small>مکاتبات داخلی</small><strong>@Model.InternalCount</strong></article>
+    </div>
+    <div class="correspondence-list-panel">
+        <form method="get" class="correspondence-search">
+            <label for="q">جست‌وجو در شماره، موضوع، فرستنده یا گیرنده</label>
+            <div><input id="q" name="q" value="@Model.Search" placeholder="عبارت مورد نظر..." /><button class="btn secondary" type="submit">جست‌وجو</button></div>
+        </form>
+        @if (Model.Records.Count == 0)
+        {
+            <div class="correspondence-empty"><span>✉</span><strong>هنوز مکاتبه‌ای ثبت نشده است</strong><p>اولین نامه یا مکاتبه سازمان را ثبت کنید تا در دفتر دبیرخانه قابل پیگیری باشد.</p><a class="btn primary" asp-page="New">ثبت اولین مکاتبه</a></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="correspondence-table">
+                    <thead><tr><th>شماره ثبت</th><th>نوع</th><th>موضوع</th><th>فرستنده</th><th>گیرنده</th><th>تاریخ ثبت</th><th>وضعیت</th><th>اولویت</th></tr></thead>
+                    <tbody>
+                    @foreach (var record in Model.Records)
+                    {
+                        <tr>
+                            <td dir="ltr">@record.ReferenceNumber</td>
+                            <td>@(record.Direction == "Incoming" ? "وارده" : record.Direction == "Outgoing" ? "صادره" : "داخلی")</td>
+                            <td><strong>@record.Subject</strong></td><td>@record.SenderName</td><td>@record.RecipientName</td>
+                            <td>@record.RegisteredAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</td>
+                            <td>@(record.Status == "Registered" ? "ثبت‌شده" : record.Status)</td>
+                            <td>@(record.Priority == "Urgent" ? "فوری" : record.Priority == "High" ? "زیاد" : "عادی")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

@@ -19,6 +19,7 @@ public sealed class IndexModel(PortalDbContext db, ICompanyScope companyScope) :
     public int OpportunityCount { get; private set; }
     public int CampaignCount { get; private set; }
     public int ActivityCount { get; private set; }
+    public int CorrespondenceCount { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
@@ -51,6 +52,7 @@ public sealed class IndexModel(PortalDbContext db, ICompanyScope companyScope) :
         OpportunityCount = await db.CrmOpportunities.CountAsync(cancellationToken);
         CampaignCount = await db.CrmCampaigns.CountAsync(cancellationToken);
         ActivityCount = await db.ActivityLogs.CountAsync(cancellationToken);
+        CorrespondenceCount = await db.CorrespondenceRecords.CountAsync(cancellationToken);
 
         return Page();
     }

@@ -1,0 +1,27 @@
+@page
+@model SabaWorkPortal.Pages.Correspondence.NewModel
+@{
+    ViewData["Title"] = "ثبت مکاتبه جدید";
+}
+<section class="correspondence-page">
+    <div class="correspondence-heading">
+        <div><span class="section-kicker">NEW CORRESPONDENCE</span><h1>ثبت مکاتبه جدید</h1><p>اطلاعات پایه نامه را وارد کنید؛ شماره ثبت در هر شرکت باید یکتا باشد.</p></div>
+        <a class="btn secondary" asp-page="Index">بازگشت به دبیرخانه</a>
+    </div>
+    <form method="post" class="correspondence-form">
+        <div asp-validation-summary="All" class="validation"></div>
+        <div class="correspondence-form-grid">
+            <label asp-for="ReferenceNumber">شماره ثبت دبیرخانه<input asp-for="ReferenceNumber" maxlength="40" required dir="ltr" placeholder="IN-1405-0001" /></label>
+            <label asp-for="Direction">نوع مکاتبه<select asp-for="Direction"><option value="Incoming">وارده</option><option value="Outgoing">صادره</option><option value="Internal">داخلی</option></select></label>
+            <label asp-for="Subject">موضوع نامه<input asp-for="Subject" maxlength="200" required /></label>
+            <label asp-for="ExternalReference">شماره نامه مرجع<input asp-for="ExternalReference" maxlength="80" /></label>
+            <label asp-for="SenderName">فرستنده<input asp-for="SenderName" maxlength="160" required /></label>
+            <label asp-for="RecipientName">گیرنده<input asp-for="RecipientName" maxlength="160" required /></label>
+            <label asp-for="DocumentDate">تاریخ نامه<input asp-for="DocumentDate" type="date" required /></label>
+            <label asp-for="DueDate">موعد پیگیری<input asp-for="DueDate" type="date" /></label>
+            <label asp-for="Priority">اولویت<select asp-for="Priority"><option value="Normal">عادی</option><option value="High">زیاد</option><option value="Urgent">فوری</option></select></label>
+            <label class="wide" asp-for="Summary">خلاصه و توضیحات<textarea asp-for="Summary" rows="4" maxlength="4000"></textarea></label>
+        </div>
+        <div class="correspondence-form-actions"><a class="btn secondary" asp-page="Index">انصراف</a><button class="btn primary" type="submit">ثبت در دبیرخانه</button></div>
+    </form>
+</section>
