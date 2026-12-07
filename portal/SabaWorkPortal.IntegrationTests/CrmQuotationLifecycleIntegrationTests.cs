@@ -53,7 +53,7 @@ public sealed class CrmQuotationLifecycleIntegrationTests
     private static PortalDbContext CreateContext(int? companyId)
     {
         var options = new DbContextOptionsBuilder<PortalDbContext>()
-            .UseSqlServer(ConnectionString, sql => sql.EnableRetryOnFailure())
+            .UseSqlServer(ConnectionString)
             .Options;
         return new PortalDbContext(options, new TestCompanyScope(companyId));
     }
