@@ -24,7 +24,51 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  scaffold-quotation:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/payamgostar-crm-parity' && startsWith(github.event.head_commit.message, 'Scaffold migration for quotation model') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/payamgostar-crm-parity
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore application and tests
+        run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+      - name: Install matching EF Core CLI
+        run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
+      - name: Scaffold quotation migration
+        env:
+          ConnectionStrings__Portal: "Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True"
+        run: ./.tools/dotnet-ef migrations add AddCrmQuotations --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
+      - name: Verify model snapshot and run regression tests
+        env:
+          ConnectionStrings__Portal: "Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True"
+        run: |
+          ./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+          dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
+          dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release --no-restore
+      - name: Commit generated migration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add portal/SabaWorkPortal/Data/Migrations
+          if git diff --cached --quiet; then
+            echo "No migration changes to commit."
+            exit 0
+          fi
+          git commit -m "database: add CRM quotation entities"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.https://github.com/.extraheader="$auth_header" push origin HEAD:feature/payamgostar-crm-parity
+
   validate-model:
+    if: ${{ !startsWith(github.event.head_commit.message || '', 'Scaffold migration for quotation model') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
