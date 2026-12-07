@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -56,9 +57,11 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
         var now = DateTime.UtcNow;
         var prefix = Direction switch { CorrespondenceDirection.Incoming => "IN", CorrespondenceDirection.Outgoing => "OUT", _ => "INT" };
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var registryNumber = await NextRegistryNumberAsync(prefix, now, cancellationToken);
         var letter = new AdministrativeCorrespondence
         {
-            RegistryNumber = $"{prefix}-{now:yyyyMMdd}-{Guid.NewGuid():N}".ToUpperInvariant(),
+            RegistryNumber = registryNumber,
             Direction = Direction, Subject = Subject.Trim(), Body = Body.Trim(),
             SenderName = SenderName.Trim(), RecipientName = RecipientName.Trim(),
             SenderOrganization = Clean(SenderOrganization), RecipientOrganization = Clean(RecipientOrganization),
@@ -79,8 +82,28 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             OccurredAtUtc = now
         });
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         TempData["CorrespondenceNotice"] = $"نامه با شماره ثبت {letter.RegistryNumber} ثبت شد."; 
         return RedirectToPage("/Correspondence/Index");
+    }
+
+    private async Task<string> NextRegistryNumberAsync(string prefix, DateTime now, CancellationToken cancellationToken)
+    {
+        // Called inside a serializable transaction; the tenant-scoped indexed range
+        // prevents concurrent registrations from receiving the same daily number.
+        var stem = $"{prefix}-{now:yyyyMMdd}-";
+        var existing = await db.AdministrativeCorrespondences.AsNoTracking()
+            .Where(x => x.RegistryNumber.StartsWith(stem))
+            .Select(x => x.RegistryNumber)
+            .ToListAsync(cancellationToken);
+        var maximum = existing
+            .Select(value => value.StartsWith(stem, StringComparison.Ordinal)
+                && int.TryParse(value.AsSpan(stem.Length), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : 0)
+            .DefaultIfEmpty(0)
+            .Max();
+        if (maximum == int.MaxValue) throw new InvalidOperationException("شماره‌های ثبت این روز به حد مجاز رسیده‌اند.");
+        return $"{stem}{maximum + 1:D6}";
     }
 
     private async Task LoadAsync(CancellationToken cancellationToken)
