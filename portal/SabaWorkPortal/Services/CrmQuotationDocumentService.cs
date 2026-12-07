@@ -119,7 +119,7 @@ public static class CrmQuotationDocumentService
                 new Paragraph(new Run(new Text("شماره: {{DocumentNumber}} | تاریخ: {{IssueDate}} | مشتری: {{CustomerName}}"))),
                 new Paragraph(new Run(new Text("موضوع: {{CustomerSubject}} | ارز: {{Currency}}"))));
             var table = new Table();
-            table.Append(new TableRow(Cell("ردیف"), Cell("شرح کالا"), Cell("تعداد"), Cell("قیمت واحد"), Cell("مبلغ")));
+            table.Append(new TableRow(Cell("ردیف"), Cell("شرح کالا"), Cell("مشخصات فنی"), Cell("تعداد"), Cell("قیمت واحد"), Cell("مبلغ کل")));
             table.Append(new TableRow(Cell("{{#Lines}}{{Line.Number}}"), Cell("{{Line.ProductName}}"), Cell("{{Line.TechnicalSpecifications}}"),
                 Cell("{{Line.Quantity}}"), Cell("{{Line.UnitPrice}}"), Cell("{{Line.Total}}{{/Lines}}")));
             body.Append(table);
