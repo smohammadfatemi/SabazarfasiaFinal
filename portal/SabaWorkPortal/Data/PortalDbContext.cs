@@ -29,6 +29,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
     public DbSet<VoipCall> VoipCalls => Set<VoipCall>();
     public DbSet<CrmPriceRequest> CrmPriceRequests => Set<CrmPriceRequest>();
+    public DbSet<CrmQuotation> CrmQuotations => Set<CrmQuotation>();
+    public DbSet<CrmQuotationLine> CrmQuotationLines => Set<CrmQuotationLine>();
+    public DbSet<CrmQuotationTechnicalSpecification> CrmQuotationTechnicalSpecifications => Set<CrmQuotationTechnicalSpecification>();
+    public DbSet<CrmQuotationAuditEvent> CrmQuotationAuditEvents => Set<CrmQuotationAuditEvent>();
+    public DbSet<CrmQuotationApproval> CrmQuotationApprovals => Set<CrmQuotationApproval>();
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
@@ -53,7 +58,47 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.TrackingCode }).IsUnique();
         builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.RequestedAtUtc });
         builder.Entity<CrmPriceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
-        builder.Entity<CrmTargetGroup>().Property(x => x.Name).HasMaxLength(100).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.DocumentNumber).HasMaxLength(40).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.BuyerContact).HasMaxLength(160);
+        builder.Entity<CrmQuotation>().Property(x => x.OwnerUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.PaymentTerms).HasMaxLength(500).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.DeliveryTerms).HasMaxLength(500).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.CommercialNotes).HasMaxLength(4000).IsRequired();
+        builder.Entity<CrmQuotation>().Property(x => x.Subtotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().Property(x => x.DiscountTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().Property(x => x.TaxTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().Property(x => x.FeesTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().Property(x => x.GrandTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmQuotation>().HasIndex(x => new { x.CompanyId, x.DocumentNumber, x.RevisionNumber }).IsUnique();
+        builder.Entity<CrmQuotation>().HasIndex(x => new { x.CompanyId, x.Status, x.IssueDateUtc });
+        builder.Entity<CrmQuotationLine>().Property(x => x.ProductGroup).HasMaxLength(100).IsRequired();
+        builder.Entity<CrmQuotationLine>().Property(x => x.ProductCode).HasMaxLength(100);
+        builder.Entity<CrmQuotationLine>().Property(x => x.ProductNameSnapshot).HasMaxLength(200).IsRequired();
+        builder.Entity<CrmQuotationLine>().Property(x => x.Description).HasMaxLength(2000).IsRequired();
+        builder.Entity<CrmQuotationLine>().Property(x => x.Unit).HasMaxLength(40).IsRequired();
+        builder.Entity<CrmQuotationLine>().Property(x => x.Quantity).HasPrecision(18, 4);
+        builder.Entity<CrmQuotationLine>().Property(x => x.UnitPrice).HasPrecision(18, 4);
+        builder.Entity<CrmQuotationLine>().Property(x => x.DiscountAmount).HasPrecision(18, 2);
+        builder.Entity<CrmQuotationLine>().Property(x => x.TaxAmount).HasPrecision(18, 2);
+        builder.Entity<CrmQuotationLine>().Property(x => x.FeesAmount).HasPrecision(18, 2);
+        builder.Entity<CrmQuotationLine>().Property(x => x.LineTotal).HasPrecision(18, 2);
+        builder.Entity<CrmQuotationLine>().HasAlternateKey(x => new { x.CompanyId, x.QuotationId, x.Id });
+        builder.Entity<CrmQuotationLine>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.LineNumber }).IsUnique();
+        builder.Entity<CrmQuotationTechnicalSpecification>().Property(x => x.Name).HasMaxLength(120).IsRequired();
+        builder.Entity<CrmQuotationTechnicalSpecification>().Property(x => x.Value).HasMaxLength(500).IsRequired();
+        builder.Entity<CrmQuotationTechnicalSpecification>().Property(x => x.Unit).HasMaxLength(40);
+        builder.Entity<CrmQuotationTechnicalSpecification>().Property(x => x.SourceNote).HasMaxLength(500);
+        builder.Entity<CrmQuotationTechnicalSpecification>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.DisplayOrder });
+        builder.Entity<CrmQuotationAuditEvent>().Property(x => x.ActorUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmQuotationAuditEvent>().Property(x => x.ActionKey).HasMaxLength(80).IsRequired();
+        builder.Entity<CrmQuotationAuditEvent>().Property(x => x.Details).HasMaxLength(1000);
+        builder.Entity<CrmQuotationAuditEvent>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.OccurredAtUtc });
+        builder.Entity<CrmQuotationApproval>().Property(x => x.ActorUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmQuotationApproval>().Property(x => x.Comment).HasMaxLength(1000);
+        builder.Entity<CrmQuotationApproval>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.ApprovalType }).IsUnique();        builder.Entity<CrmTargetGroup>().Property(x => x.Name).HasMaxLength(100).IsRequired();
         builder.Entity<CrmTargetGroup>().Property(x => x.Description).HasMaxLength(500);
         builder.Entity<CrmTargetGroup>().Property(x => x.CriteriaJson).HasMaxLength(2000).IsRequired();
         builder.Entity<CrmTargetGroup>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
@@ -95,6 +140,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.Status, x.ScheduledAtUtc });
         builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.TargetGroupId });
         builder.Entity<CrmCampaign>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationTechnicalSpecification>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationAuditEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationApproval>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmCampaign>().HasOne<CrmTargetGroup>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.TargetGroupId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
@@ -111,7 +161,30 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
             .OnDelete(DeleteBehavior.Restrict);
-        builder.Entity<VoipCall>().Property(x => x.Provider).HasMaxLength(40).IsRequired();
+        builder.Entity<CrmQuotation>().HasOne(x => x.Customer).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmQuotation>().HasOne<CrmPriceRequest>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PriceRequestId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmQuotation>().HasOne<CrmQuotation>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.SupersedesQuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmQuotationLine>().HasOne<CrmQuotation>().WithMany(x => x.Lines)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmQuotationTechnicalSpecification>().HasOne<CrmQuotation>().WithMany(x => x.TechnicalSpecifications)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmQuotationTechnicalSpecification>().HasOne<CrmQuotationLine>().WithMany(x => x.TechnicalSpecifications)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId, x.QuotationLineId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.QuotationId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmQuotationAuditEvent>().HasOne<CrmQuotation>().WithMany(x => x.AuditEvents)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmQuotationApproval>().HasOne<CrmQuotation>().WithMany(x => x.Approvals)
+            .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);        builder.Entity<VoipCall>().Property(x => x.Provider).HasMaxLength(40).IsRequired();
         builder.Entity<VoipCall>().Property(x => x.ExternalCallId).HasMaxLength(128).IsRequired();
         builder.Entity<VoipCall>().Property(x => x.CallerNumberNormalized).HasMaxLength(32);
         builder.Entity<VoipCall>().Property(x => x.CalledNumberNormalized).HasMaxLength(32);
@@ -204,7 +277,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord)
+            if (entry.Entity is not ServiceRequest and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
