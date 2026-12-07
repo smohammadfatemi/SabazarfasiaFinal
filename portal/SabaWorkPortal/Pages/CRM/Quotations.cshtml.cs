@@ -26,7 +26,7 @@ public sealed class QuotationsModel(PortalDbContext db) : PageModel
     }
 
     public sealed record RequestOption(int Id, string Code, string Customer, string Subject);
-    public sealed record Row(string Number, string Customer, string Subject, decimal Total, string Currency, CrmQuotationStatus Status, DateTime Date);
+    public sealed record Row(int Id, string Number, string Customer, string Subject, decimal Total, string Currency, CrmQuotationStatus Status, DateTime Date);
     public IReadOnlyList<RequestOption> Requests { get; private set; } = [];
     public IReadOnlyList<Row> Rows { get; private set; } = [];
     public string? Message { get; private set; }
@@ -158,7 +158,7 @@ public sealed class QuotationsModel(PortalDbContext db) : PageModel
             join r in db.CrmPriceRequests.AsNoTracking()
                 on new { q.CompanyId, PriceRequestId = q.PriceRequestId } equals new { r.CompanyId, PriceRequestId = r.Id }
             orderby q.IssuedAtUtc descending
-            select new Row(q.DocumentNumber, c.Name, r.Subject, q.GrandTotal, q.CurrencyCode, q.Status, q.IssuedAtUtc))
+            select new Row(q.Id, q.DocumentNumber, c.Name, r.Subject, q.GrandTotal, q.CurrencyCode, q.Status, q.IssuedAtUtc))
             .Take(250).ToListAsync();
     }
 }
