@@ -64,7 +64,6 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmQuotationLine>().HasOne(x => x.Quotation).WithMany(x => x.Lines).HasForeignKey(x => new { x.CompanyId, x.QuotationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<CrmQuotationTechnicalSpec>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmQuotationTechnicalSpec>().HasOne<CrmQuotationLine>().WithMany(x => x.TechnicalSpecifications).HasForeignKey(x => new { x.CompanyId, QuotationLineId = x.QuotationLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
-        builder.Entity<CrmQuotationApproval>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.ApprovalType }).IsUnique();
         builder.Entity<CrmQuotationApproval>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmQuotationApproval>().HasOne<CrmQuotation>().WithMany(x => x.Approvals).HasForeignKey(x => new { x.CompanyId, x.QuotationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<CrmQuotationAuditEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
