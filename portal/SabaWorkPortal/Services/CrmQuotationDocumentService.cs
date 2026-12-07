@@ -51,6 +51,77 @@ public static class CrmQuotationDocumentService
         }
     }
 
+    public static string AmountInPersianWords(decimal amount, string currencyCode)
+    {
+        if (amount < 0 || amount > 999_999_999_999_999_999m)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Amount is outside the supported range.");
+
+        var whole = decimal.ToInt64(decimal.Truncate(amount));
+        var fraction = (int)decimal.Round((amount - whole) * 100m, 0, MidpointRounding.AwayFromZero);
+        if (fraction == 100)
+        {
+            whole = checked(whole + 1);
+            fraction = 0;
+        }
+
+        var currency = currencyCode.Trim().ToUpperInvariant() switch
+        {
+            "IRR" => "ریال",
+            "IRT" => "تومان",
+            "" => "",
+            _ => currencyCode.Trim().ToUpperInvariant()
+        };
+        var result = NumberToPersianWords(whole);
+        if (fraction > 0)
+            result += " و " + NumberToPersianWords(fraction) + " صدم";
+        if (!string.IsNullOrWhiteSpace(currency))
+            result += " " + currency;
+        return result;
+    }
+
+    private static string NumberToPersianWords(long value)
+    {
+        string[] ones = ["", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه"];
+        string[] teens = ["ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده"];
+        string[] tens = ["", "", "بیست", "سی", "چهل", "پنجاه", "شصت", "هفتاد", "هشتاد", "نود"];
+        string[] hundreds = ["", "یکصد", "دویست", "سیصد", "چهارصد", "پانصد", "ششصد", "هفتصد", "هشتصد", "نهصد"];
+        string[] scales = ["", "هزار", "میلیون", "میلیارد", "تریلیون", "کوادریلیون"];
+
+        string UnderThousand(int number)
+        {
+            var parts = new List<string>();
+            var h = number / 100;
+            var rest = number % 100;
+            if (h > 0) parts.Add(hundreds[h]);
+            if (rest >= 10 && rest < 20) parts.Add(teens[rest - 10]);
+            else
+            {
+                var t = rest / 10;
+                var o = rest % 10;
+                if (t > 0) parts.Add(tens[t]);
+                if (o > 0) parts.Add(ones[o]);
+            }
+            return string.Join(" و ", parts);
+        }
+
+        if (value == 0) return "صفر";
+        var groups = new List<string>();
+        var scale = 0;
+        while (value > 0)
+        {
+            var group = (int)(value % 1000);
+            if (group > 0)
+            {
+                var words = UnderThousand(group);
+                if (scale > 0) words += " " + scales[scale];
+                groups.Insert(0, words);
+            }
+            value /= 1000;
+            scale++;
+        }
+        return string.Join(" و ", groups);
+    }
+
     public static byte[] Render(byte[] template, IReadOnlyDictionary<string, string> fields,
         IReadOnlyList<QuotationDocumentLine> lines)
     {
@@ -98,6 +169,9 @@ public static class CrmQuotationDocumentService
                                 ReplaceParagraph(paragraph, replacements);
                                 ReplaceLegacyFields(paragraph, replacements);
                             }
+                            var rowProperties = row.GetFirstChild<TableRowProperties>() ?? row.PrependChild(new TableRowProperties());
+                            if (rowProperties.GetFirstChild<CantSplit>() is null)
+                                rowProperties.AppendChild(new CantSplit());
                             table.InsertBefore(row, templateRow);
                         }
                         templateRow.Remove();
