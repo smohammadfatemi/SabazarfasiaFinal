@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +11,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.CRM;
 
 [Authorize]
-public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironment environment) : PageModel
+public sealed class QuotationDetailsModel(PortalDbContext db) : PageModel
 {
     public sealed record LineRow(int Number, string Name, string Code, string Unit, decimal Quantity,
         decimal UnitPrice, decimal Discount, decimal Tax, decimal Fees, decimal Total,
@@ -618,16 +618,15 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
             Details = details
         });
 
-    private string TemplateDirectory(int companyId) => Path.Combine(environment.ContentRootPath,
-        "App_Data", "CrmQuotationTemplates", companyId.ToString());
+    private string TemplateDirectory(int companyId) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal", "CrmQuotationTemplates", companyId.ToString());
 
     private string TemplatePath(int companyId) => Path.Combine(TemplateDirectory(companyId), "active-template.docx");
 
     private void EnsureSafeTemplatePath(int companyId)
     {
-        var current = environment.ContentRootPath;
+        var current = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal");
         EnsureNotReparsePoint(current);
-        foreach (var segment in new[] { "App_Data", "CrmQuotationTemplates", companyId.ToString() })
+        foreach (var segment in new[] { "CrmQuotationTemplates", companyId.ToString() })
         {
             current = Path.Combine(current, segment);
             if (!Directory.Exists(current)) return;
@@ -635,7 +634,6 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         }
         EnsureNotReparsePoint(TemplatePath(companyId));
     }
-
     private static void EnsureNotReparsePoint(string path)
     {
         try
