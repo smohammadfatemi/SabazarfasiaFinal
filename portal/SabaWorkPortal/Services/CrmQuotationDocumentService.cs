@@ -120,13 +120,13 @@ public static class CrmQuotationDocumentService
                 new Paragraph(new Run(new Text("موضوع: {{CustomerSubject}} | ارز: {{Currency}}"))));
             var table = new Table();
             table.Append(new TableRow(Cell("ردیف"), Cell("شرح کالا"), Cell("تعداد"), Cell("قیمت واحد"), Cell("مبلغ")));
-            table.Append(new TableRow(Cell("{{#Lines}}{{Line.Number}}"), Cell("{{Line.ProductName}}"),
+            table.Append(new TableRow(Cell("{{#Lines}}{{Line.Number}}"), Cell("{{Line.ProductName}}"), Cell("{{Line.TechnicalSpecifications}}"),
                 Cell("{{Line.Quantity}}"), Cell("{{Line.UnitPrice}}"), Cell("{{Line.Total}}{{/Lines}}")));
             body.Append(table);
             body.Append(new Paragraph(new Run(new Text("جمع جزء: {{Subtotal}} | تخفیف: {{DiscountTotal}} | مالیات: {{TaxTotal}}"))));
             body.Append(new Paragraph(new Run(new Text("هزینه‌ها: {{FeesTotal}} | مبلغ نهایی: {{GrandTotal}} {{Currency}}"))));
             body.Append(new Paragraph(new Run(new Text("شرایط پرداخت: {{PaymentTerms}} | شرایط تحویل: {{DeliveryTerms}}"))));
-            body.Append(new Paragraph(new Run(new Text("مشخصات فنی ردیف: {{Line.TechnicalSpecifications}}"))));
+
             main.Document = new Document(body);
             main.Document.Save();
         }

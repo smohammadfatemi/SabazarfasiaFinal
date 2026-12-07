@@ -57,7 +57,7 @@ public sealed class CrmQuotationDocumentServiceTests
             var body = new Body(new Paragraph(new Run(new Text("{{Customer"), new Text("Name}}"))));
             var table = new Table();
             table.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text("header"))))));
-            table.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text("{{#Lines}}{{Line.ProductName}}{{/Lines}}"))))));
+            table.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text("{{#Lines}}{{Line.ProductName}} | {{Line.TechnicalSpecifications}}{{/Lines}}"))))));
             body.Append(table);
             main.Document = new Document(body);
             main.Document.Save();
