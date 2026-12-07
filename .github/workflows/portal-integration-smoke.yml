@@ -10,7 +10,7 @@ on:
       - 'portal/deploy/Test-PortalHttpHealth.ps1'
       - '.github/workflows/portal-integration-smoke.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox]
+    branches: [feature/lightweight-crm, feature/internal-correspondence-inbox]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
