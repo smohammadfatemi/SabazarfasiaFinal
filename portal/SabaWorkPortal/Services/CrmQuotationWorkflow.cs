@@ -51,7 +51,7 @@ public static class CrmQuotationWorkflow
 
     public static bool CanCreateRevision(CrmQuotationStatus status) => status is
         CrmQuotationStatus.Approved or CrmQuotationStatus.SentToCustomer or
-        CrmQuotationStatus.Rejected or CrmQuotationStatus.Expired;
+        CrmQuotationStatus.Accepted or CrmQuotationStatus.Rejected or CrmQuotationStatus.Expired;
 }
 
 public static class CrmQuotationPolicy
