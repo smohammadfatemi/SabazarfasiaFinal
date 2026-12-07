@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -9,7 +10,7 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Pages.CRM;
 
 [Authorize]
-public sealed class QuotationDetailsModel(PortalDbContext db) : PageModel
+public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironment environment) : PageModel
 {
     public sealed record LineRow(int Number, string Name, string Code, string Unit, decimal Quantity,
         decimal UnitPrice, decimal Discount, decimal Tax, decimal Fees, decimal Total,
@@ -66,6 +67,64 @@ public sealed class QuotationDetailsModel(PortalDbContext db) : PageModel
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return RedirectToPage(new { id });
+    }
+
+    public async Task<IActionResult> OnGetDownloadDocxAsync(int id, CancellationToken ct)
+    {
+        var userId = UserId;
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        var q = await db.CrmQuotations.AsNoTracking()
+            .Include(x => x.Lines).ThenInclude(x => x.TechnicalSpecifications)
+            .FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct);
+        if (q is null) return NotFound();
+        var admin = User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
+        if (!admin && q.OwnerUserId != userId && q.CreatedByUserId != userId) return Forbid();
+
+        var templatePath = Path.Combine(environment.ContentRootPath, "App_Data",
+            "CrmQuotationTemplates", companyId.ToString(), "active-template.docx");
+        if (!System.IO.File.Exists(templatePath))
+            return RedirectToPage("/CRM/QuotationTemplate");
+
+        var customer = await db.CrmCustomers.AsNoTracking()
+            .Where(x => x.Id == q.CustomerId && x.CompanyId == companyId)
+            .Select(x => x.Name).FirstOrDefaultAsync(ct) ?? "";
+        var subject = await db.CrmPriceRequests.AsNoTracking()
+            .Where(x => x.Id == q.PriceRequestId && x.CompanyId == companyId)
+            .Select(x => x.Subject).FirstOrDefaultAsync(ct) ?? "";
+        var culture = CultureInfo.GetCultureInfo("fa-IR");
+        string DateText(DateTime? date) => date.HasValue
+            ? date.Value.ToString("yyyy/MM/dd", culture) : "";
+        string Amount(decimal value) => value.ToString("N0", culture);
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["DocumentNumber"] = q.DocumentNumber,
+            ["CustomerName"] = customer,
+            ["CustomerSubject"] = subject,
+            ["IssueDate"] = DateText(q.IssuedAtUtc),
+            ["ValidUntil"] = DateText(q.ValidUntilUtc),
+            ["Currency"] = q.CurrencyCode,
+            ["Subtotal"] = Amount(q.Subtotal),
+            ["DiscountTotal"] = Amount(q.DiscountTotal),
+            ["TaxTotal"] = Amount(q.TaxTotal),
+            ["FeesTotal"] = Amount(q.FeesTotal),
+            ["GrandTotal"] = Amount(q.GrandTotal),
+            ["PaymentTerms"] = q.PaymentTerms,
+            ["DeliveryTerms"] = q.DeliveryTerms,
+            ["CommercialNotes"] = q.CommercialNotes,
+            ["ProductionLeadTimeDays"] = q.ProductionLeadTimeDays?.ToString(culture) ?? "",
+            ["RevisionNumber"] = q.RevisionNumber.ToString(culture),
+            ["Status"] = q.Status.ToString()
+        };
+        var lines = q.Lines.OrderBy(x => x.LineNumber).Select(x =>
+            new SabaWorkPortal.Services.QuotationDocumentLine(x.LineNumber, x.ProductGroup,
+                x.ProductCodeSnapshot, x.ProductNameSnapshot, x.Description, x.Unit,
+                x.Quantity, x.UnitPrice, x.DiscountAmount, x.TaxAmount, x.FeesAmount, x.LineTotal)).ToList();
+        var template = await System.IO.File.ReadAllBytesAsync(templatePath, ct);
+        var document = SabaWorkPortal.Services.CrmQuotationDocumentService.Render(template, fields, lines);
+        return File(document,
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            q.DocumentNumber + ".docx");
     }
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
