@@ -1,6 +1,7 @@
 name: Portal SQL Server integration smoke test
 
 on:
+  workflow_dispatch:
   push:
     branches: [feature/lightweight-crm, feature/payamgostar-crm-parity]
     paths:
