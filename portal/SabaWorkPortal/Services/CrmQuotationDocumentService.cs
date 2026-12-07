@@ -19,7 +19,8 @@ public sealed record QuotationDocumentLine(
     decimal Discount,
     decimal Tax,
     decimal Fees,
-    decimal Total);
+    decimal Total,
+    IReadOnlyList<string>? TechnicalSpecificationValues = null);
 
 public static class CrmQuotationDocumentService
 {
@@ -251,8 +252,10 @@ public static class CrmQuotationDocumentService
         }
     }
 
-    private static Dictionary<string, string> LineFields(QuotationDocumentLine line) => new(StringComparer.Ordinal)
+    private static Dictionary<string, string> LineFields(QuotationDocumentLine line)
     {
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
         ["Line.Number"] = line.Number.ToString(Invariant),
         ["Line.ProductGroup"] = line.ProductGroup,
         ["Line.ProductCode"] = line.ProductCode,
@@ -289,8 +292,21 @@ public static class CrmQuotationDocumentService
         ["VatComma"] = line.Tax.ToString("N0", Invariant),
         ["FinalPriceWithDiscountAndTaxInt"] = line.Total.ToString("N0", Invariant),
         ["FinalValueComma"] = line.Total.ToString("N0", Invariant),
-        ["FinalValueLetter"] = line.Total.ToString("N0", Invariant)
-    };
+        ["FinalValueLetter"] = "",
+        ["CrmProperty19"] = line.ProductGroup,
+        ["CrmProperty20"] = line.Description
+        };
+
+        var specifications = line.TechnicalSpecificationValues ?? [];
+        for (var index = 0; index < LegacySpecificationPropertyOrder.Length; index++)
+            fields["CrmProperty" + LegacySpecificationPropertyOrder[index]] =
+                index < specifications.Count ? specifications[index] : "";
+
+        return fields;
+    }
+
+    private static readonly string[] LegacySpecificationPropertyOrder =
+        ["15", "16", "0", "18", "3", "4", "5", "6", "7", "8", "9", "17", "21", "22", "23", "24"];
 
     private static bool IsLegacyLineField(string instruction)
     {
