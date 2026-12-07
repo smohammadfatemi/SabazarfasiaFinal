@@ -76,6 +76,7 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
     public IReadOnlyList<ApprovalRow> Approvals { get; private set; } = [];
     public IReadOnlyList<AuditRow> History { get; private set; } = [];
     [BindProperty] public string ApprovalComments { get; set; } = "";
+    [BindProperty] public string CustomerResponseNotes { get; set; } = "";
     [BindProperty] public DraftEditInput Edit { get; set; } = new();
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private bool IsAdmin => User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
@@ -98,6 +99,59 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         quotation.UpdatedAtUtc = now;
         AddAudit(quotation, UserId, "SubmittedForCommercialApproval", previous, quotation.Status,
             "Quotation submitted for commercial review.", now);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return RedirectToPage(new { id });
+    }
+
+    public async Task<IActionResult> OnPostMarkSentToCustomerAsync(int id, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (!IsAdmin) return Forbid();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, ct);
+        var quotation = await db.CrmQuotations.FirstOrDefaultAsync(
+            x => x.Id == id && x.CompanyId == companyId, ct);
+        if (quotation is null) return NotFound();
+        if (quotation.Status != CrmQuotationStatus.Approved)
+            return BadRequest("Only a finance-approved quotation can be marked as sent to the customer.");
+
+        var now = DateTime.UtcNow;
+        var previous = quotation.Status;
+        CrmQuotationWorkflow.MarkSentToCustomer(quotation);
+        quotation.UpdatedAtUtc = now;
+        AddAudit(quotation, UserId, "SentToCustomer", previous, quotation.Status,
+            "Quotation formally marked as sent to the customer.", now);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return RedirectToPage(new { id });
+    }
+
+    public async Task<IActionResult> OnPostRecordCustomerResponseAsync(int id, bool accepted, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (!IsAdmin) return Forbid();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        CustomerResponseNotes = (CustomerResponseNotes ?? "").Trim();
+        if (CustomerResponseNotes.Length > 1000)
+            return BadRequest("Customer response notes cannot exceed 1000 characters.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, ct);
+        var quotation = await db.CrmQuotations.FirstOrDefaultAsync(
+            x => x.Id == id && x.CompanyId == companyId, ct);
+        if (quotation is null) return NotFound();
+        if (quotation.Status != CrmQuotationStatus.SentToCustomer)
+            return BadRequest("A customer response can only be recorded for a quotation already sent.");
+
+        var now = DateTime.UtcNow;
+        var previous = quotation.Status;
+        CrmQuotationWorkflow.RecordCustomerResponse(quotation, accepted);
+        quotation.UpdatedAtUtc = now;
+        AddAudit(quotation, UserId, accepted ? "CustomerAccepted" : "CustomerRejected",
+            previous, quotation.Status, CustomerResponseNotes, now);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return RedirectToPage(new { id });
