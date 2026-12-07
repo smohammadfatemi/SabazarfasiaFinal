@@ -14,8 +14,12 @@ public sealed class CrmQuotationWorkflowTests
         Assert.True(CrmQuotationPolicy.CanView(quotation, "creator", false));
         Assert.False(CrmQuotationPolicy.CanView(quotation, "other", false));
         Assert.True(CrmQuotationPolicy.CanView(quotation, "admin", true));
+        Assert.True(CrmQuotationPolicy.CanEditDraft(quotation, "owner", false));
+        Assert.True(CrmQuotationPolicy.CanEditDraft(quotation, "creator", false));
+        Assert.False(CrmQuotationPolicy.CanEditDraft(quotation, "other", false));
 
         quotation.Status = CrmQuotationStatus.PendingCommercialApproval;
+        Assert.False(CrmQuotationPolicy.CanEditDraft(quotation, "owner", false));
         Assert.False(CrmQuotationPolicy.CanApprove(quotation, "creator", true,
             CrmQuotationApprovalType.Commercial, []));
         Assert.True(CrmQuotationPolicy.CanApprove(quotation, "commercial-admin", true,

@@ -46,6 +46,9 @@ public static class CrmQuotationPolicy
     public static bool CanSubmit(CrmQuotation quotation, string userId, bool isAdministrator) =>
         CanView(quotation, userId, isAdministrator) && quotation.Status == CrmQuotationStatus.Draft && quotation.Lines.Count > 0;
 
+    public static bool CanEditDraft(CrmQuotation quotation, string userId, bool isAdministrator) =>
+        CanView(quotation, userId, isAdministrator) && quotation.Status == CrmQuotationStatus.Draft;
+
     public static bool CanApprove(CrmQuotation quotation, string actorUserId, bool isAdministrator,
         CrmQuotationApprovalType type, IReadOnlyCollection<CrmQuotationApproval> approvals)
     {

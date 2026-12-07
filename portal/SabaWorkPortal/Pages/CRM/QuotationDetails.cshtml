@@ -5,7 +5,7 @@
     <h1>Quotation @Model.Number</h1>
     <p>@Model.Customer — @Model.Subject</p>
     <div class="crm-dashboard-actions">
-        @if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)) {
+        @if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value || Model.CreatedBy == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)) {
             <form method="post" asp-page-handler="SubmitForApproval" asp-route-id="@ViewContext.RouteData.Values["id"]">
                 <button class="btn primary" type="submit">Submit for commercial approval</button>
             </form>
@@ -23,6 +23,89 @@
         <button class="btn primary" type="button" onclick="window.print()">Print</button>
     </div>
 </section>
+@if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value || Model.CreatedBy == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)) {
+    <section class="form-panel crm-list crm-no-print">
+        <h2>Edit draft quotation</h2>
+        <form method="post" asp-page-handler="UpdateDraft" asp-route-id="@ViewContext.RouteData.Values["id"]">
+            <div asp-validation-summary="All" class="validation-summary"></div>
+            <div class="crm-register-grid">
+                <label>Currency <input asp-for="Edit.CurrencyCode" maxlength="3" required /></label>
+                <label>Valid until <input name="Edit.ValidUntilUtc" type="date" value="@(Model.Edit.ValidUntilUtc?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))" /></label>
+                <label>Production lead time (days) <input asp-for="Edit.ProductionLeadTimeDays" type="number" min="0" max="3650" /></label>
+                <label>Buyer contact <input asp-for="Edit.BuyerContact" maxlength="160" /></label>
+                <label>Payment terms <input asp-for="Edit.PaymentTerms" maxlength="500" /></label>
+                <label>Delivery terms <input asp-for="Edit.DeliveryTerms" maxlength="500" /></label>
+                <label class="crm-notes">Commercial notes <textarea asp-for="Edit.CommercialNotes" maxlength="4000" rows="2"></textarea></label>
+            </div>
+            <h3>Items and technical specifications</h3>
+            <div id="draft-quotation-lines" data-next-line-index="@Model.Edit.Lines.Count">
+                @for (var lineIndex = 0; lineIndex < Model.Edit.Lines.Count; lineIndex++) {
+                    var line = Model.Edit.Lines[lineIndex];
+                    <div class="draft-quotation-line form-grid" data-line-index="@lineIndex" data-next-spec-index="@line.Specifications.Count">
+                        <input type="hidden" name="Edit.Lines.index" value="@lineIndex" />
+                        <label>Item <input name="Edit.Lines[@lineIndex].Name" value="@line.Name" maxlength="200" required /></label>
+                        <label>Group <input name="Edit.Lines[@lineIndex].ProductGroup" value="@line.ProductGroup" maxlength="100" /></label>
+                        <label>Product code <input name="Edit.Lines[@lineIndex].ProductCode" value="@line.ProductCode" maxlength="100" /></label>
+                        <label>Description <input name="Edit.Lines[@lineIndex].Description" value="@line.Description" maxlength="2000" /></label>
+                        <label>Unit <input name="Edit.Lines[@lineIndex].Unit" value="@line.Unit" maxlength="40" required /></label>
+                        <label>Quantity <input name="Edit.Lines[@lineIndex].Quantity" value="@line.Quantity" type="number" min="0.0001" step="0.0001" required /></label>
+                        <label>Unit price <input name="Edit.Lines[@lineIndex].UnitPrice" value="@line.UnitPrice" type="number" min="0" step="0.01" required /></label>
+                        <label>Discount <input name="Edit.Lines[@lineIndex].Discount" value="@line.Discount" type="number" min="0" step="0.01" /></label>
+                        <label>Tax <input name="Edit.Lines[@lineIndex].Tax" value="@line.Tax" type="number" min="0" step="0.01" /></label>
+                        <label>Fees <input name="Edit.Lines[@lineIndex].Fees" value="@line.Fees" type="number" min="0" step="0.01" /></label>
+                        <div class="draft-spec-list">
+                            @for (var specIndex = 0; specIndex < line.Specifications.Count; specIndex++) {
+                                var spec = line.Specifications[specIndex];
+                                <div class="draft-quotation-spec">
+                                    <input type="hidden" name="Edit.Lines[@lineIndex].Specifications.index" value="@specIndex" />
+                                    <label>Spec name <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].Name" value="@spec.Name" maxlength="120" required /></label>
+                                    <label>Value <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].Value" value="@spec.Value" maxlength="500" required /></label>
+                                    <label>Unit <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].Unit" value="@spec.Unit" maxlength="40" /></label>
+                                    <label>Source note <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].SourceNote" value="@spec.SourceNote" maxlength="500" /></label>
+                                    <button class="btn secondary" type="button" data-remove-draft-spec>Remove spec</button>
+                                </div>
+                            }
+                        </div>
+                        <button class="btn secondary" type="button" data-add-draft-spec>Add specification</button>
+                        <button class="btn secondary" type="button" data-remove-draft-line>Remove item</button>
+                    </div>
+                }
+            </div>
+            <template id="draft-quotation-line-template">
+                <div class="draft-quotation-line form-grid" data-line-index="__line__" data-next-spec-index="0">
+                    <input type="hidden" name="Edit.Lines.index" value="__line__" />
+                    <label>Item <input name="Edit.Lines[__line__].Name" maxlength="200" required /></label>
+                    <label>Group <input name="Edit.Lines[__line__].ProductGroup" maxlength="100" /></label>
+                    <label>Product code <input name="Edit.Lines[__line__].ProductCode" maxlength="100" /></label>
+                    <label>Description <input name="Edit.Lines[__line__].Description" maxlength="2000" /></label>
+                    <label>Unit <input name="Edit.Lines[__line__].Unit" value="عدد" maxlength="40" required /></label>
+                    <label>Quantity <input name="Edit.Lines[__line__].Quantity" type="number" min="0.0001" step="0.0001" value="1" required /></label>
+                    <label>Unit price <input name="Edit.Lines[__line__].UnitPrice" type="number" min="0" step="0.01" value="0" required /></label>
+                    <label>Discount <input name="Edit.Lines[__line__].Discount" type="number" min="0" step="0.01" value="0" /></label>
+                    <label>Tax <input name="Edit.Lines[__line__].Tax" type="number" min="0" step="0.01" value="0" /></label>
+                    <label>Fees <input name="Edit.Lines[__line__].Fees" type="number" min="0" step="0.01" value="0" /></label>
+                    <div class="draft-spec-list"></div>
+                    <button class="btn secondary" type="button" data-add-draft-spec>Add specification</button>
+                    <button class="btn secondary" type="button" data-remove-draft-line>Remove item</button>
+                </div>
+            </template>
+            <template id="draft-quotation-spec-template">
+                <div class="draft-quotation-spec">
+                    <input type="hidden" name="Edit.Lines[__line__].Specifications.index" value="__spec__" />
+                    <label>Spec name <input name="Edit.Lines[__line__].Specifications[__spec__].Name" maxlength="120" required /></label>
+                    <label>Value <input name="Edit.Lines[__line__].Specifications[__spec__].Value" maxlength="500" required /></label>
+                    <label>Unit <input name="Edit.Lines[__line__].Specifications[__spec__].Unit" maxlength="40" /></label>
+                    <label>Source note <input name="Edit.Lines[__line__].Specifications[__spec__].SourceNote" maxlength="500" /></label>
+                    <button class="btn secondary" type="button" data-remove-draft-spec>Remove spec</button>
+                </div>
+            </template>
+            <div class="crm-dashboard-actions">
+                <button class="btn secondary" type="button" id="add-draft-quotation-line">Add item</button>
+                <button class="btn primary" type="submit">Save draft changes</button>
+            </div>
+        </form>
+    </section>
+}
 <section class="form-panel crm-list">
     <h2>Commercial summary</h2>
     <div class="crm-register-grid">
@@ -50,7 +133,7 @@
 </section>
 @if (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")) {
     @if (Model.Status == "PendingCommercialApproval" || Model.Status == "PendingFinanceApproval") {
-        <section class="form-panel crm-list">
+        <section class="form-panel crm-list crm-no-print">
             <h2>@(Model.Status == "PendingCommercialApproval" ? "Commercial approval" : "Finance approval")</h2>
             <form method="post" asp-page-handler="@(Model.Status == "PendingCommercialApproval" ? "CommercialDecision" : "FinanceDecision")" asp-route-id="@ViewContext.RouteData.Values["id"]">
                 <label for="ApprovalComments">Comments (optional)</label>
@@ -75,4 +158,5 @@
     @foreach (var h in Model.History) { <tr><td>@h.Action</td><td>@h.Previous</td><td>@h.Next</td><td>@h.Revision</td><td>@h.Actor</td><td>@h.Details</td><td>@h.Date.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
     </tbody></table></div> }
 </section>
-<style media="print">.crm-dashboard-actions,button,a.btn{display:none!important}.form-panel{break-inside:avoid}body{background:white!important}</style>
+<style media="print">.crm-dashboard-actions,button,a.btn,.crm-no-print{display:none!important}.form-panel{break-inside:avoid}body{background:white!important}</style>
+<script defer src="~/js/crm-quotation-draft.js" asp-append-version="true"></script>
