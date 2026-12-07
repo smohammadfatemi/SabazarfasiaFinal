@@ -63,6 +63,47 @@ public sealed class CrmQuotationDocumentServiceTests
     }
 
     [Fact]
+    public void Render_ReplacesLegacyDocPropertyFieldsAndExpandsLegacyItemRows()
+    {
+        using var source = new MemoryStream();
+        using (var document = WordprocessingDocument.Create(source, WordprocessingDocumentType.Document, true))
+        {
+            var main = document.AddMainDocumentPart();
+            var itemRow = new TableRow(
+                new TableCell(new Paragraph(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" DOCPROPERTY DisplayIndex \\* MERGEFORMAT ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("0")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }))),
+                new TableCell(new Paragraph(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" DOCPROPERTY Name \\* MERGEFORMAT ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("old product")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
+            main.Document = new Document(new Body(new Table(
+                new TableRow(new TableCell(new Paragraph(new Run(new Text("header"))))),
+                itemRow)));
+            main.Document.Save();
+        }
+
+        var result = CrmQuotationDocumentService.Render(source.ToArray(),
+            new Dictionary<string, string>(),
+            [new(1, "Group", "P-01", "محصول اول", "", "", "عدد", 2, 100, 0, 0, 0, 200),
+             new(2, "Group", "P-02", "محصول دوم", "", "", "عدد", 3, 100, 0, 0, 0, 300)]);
+
+        using var output = new MemoryStream(result);
+        using var rendered = WordprocessingDocument.Open(output, false);
+        var body = rendered.MainDocumentPart!.Document.Body!;
+        var text = string.Concat(body.Descendants<Text>().Select(node => node.Text));
+        Assert.Contains("محصول اول", text);
+        Assert.Contains("محصول دوم", text);
+        Assert.DoesNotContain("old product", text);
+        Assert.Equal(3, body.Descendants<Table>().Single().Elements<TableRow>().Count());
+    }
+
+    [Fact]
     public void IsValidTemplate_RejectsInvalidOrOversizedInput()
     {
         Assert.False(CrmQuotationDocumentService.IsValidTemplate(new byte[] { 1, 2, 3 }));
