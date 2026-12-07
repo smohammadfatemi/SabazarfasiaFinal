@@ -63,8 +63,60 @@ jobs:
           dotnet ef database update \
             --project portal/SabaWorkPortal/SabaWorkPortal.csproj \
             --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+      - name: Build Linux migration bundle
+        run: dotnet ef migrations bundle --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --self-contained --runtime linux-x64 --output "$RUNNER_TEMP/portal-migrations"
+      - name: Verify the migration bundle targets only the disposable empty database
+        env:
+          ConnectionStrings__Portal: "Server=127.0.0.1,1433;Database=PortalMigrationFresh;User Id=sa;Password=PortalCI!Passw0rd_2026;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;Connect Timeout=5"
+          PORTAL_EXPECTED_DATABASE: PortalMigrationFresh
+        shell: bash
+        run: |
+          case "$ConnectionStrings__Portal" in
+            "Server=127.0.0.1,1433;Database=PortalMigrationFresh;"*) ;;
+            *) echo "Refusing migration: target is not the local disposable SQL Server database." >&2; exit 1 ;;
+          esac
+          "$RUNNER_TEMP/portal-migrations"
+          dotnet test portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj --configuration Release --no-build --filter FullyQualifiedName~MigrationBundleSchemaTests
+      - name: Create a previous-version database and verify its baseline
+        env:
+          ConnectionStrings__Portal: "Server=127.0.0.1,1433;Database=PortalMigrationUpgrade;User Id=sa;Password=PortalCI!Passw0rd_2026;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;Connect Timeout=5"
+          PORTAL_EXPECTED_DATABASE: PortalMigrationUpgrade
+          PORTAL_EXPECTED_LAST_MIGRATION: AddOfficialCorrespondenceRegistryOnCrmParity
+        shell: bash
+        run: |
+          case "$ConnectionStrings__Portal" in
+            "Server=127.0.0.1,1433;Database=PortalMigrationUpgrade;"*) ;;
+            *) echo "Refusing upgrade test: target is not the local disposable SQL Server database." >&2; exit 1 ;;
+          esac
+          dotnet ef database update AddOfficialCorrespondenceRegistryOnCrmParity --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+          dotnet test portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj --configuration Release --no-build --filter FullyQualifiedName~MigrationBundleSchemaTests
+      - name: Upgrade the previous-version database with the bundle
+        env:
+          ConnectionStrings__Portal: "Server=127.0.0.1,1433;Database=PortalMigrationUpgrade;User Id=sa;Password=PortalCI!Passw0rd_2026;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;Connect Timeout=5"
+          PORTAL_EXPECTED_DATABASE: PortalMigrationUpgrade
+        shell: bash
+        run: |
+          case "$ConnectionStrings__Portal" in
+            "Server=127.0.0.1,1433;Database=PortalMigrationUpgrade;"*) ;;
+            *) echo "Refusing upgrade: target is not the local disposable SQL Server database." >&2; exit 1 ;;
+          esac
+          "$RUNNER_TEMP/portal-migrations"
+          dotnet test portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj --configuration Release --no-build --filter FullyQualifiedName~MigrationBundleSchemaTests
       - name: Run SQL Server-backed tenant isolation tests
         run: dotnet test portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj --configuration Release
+      - name: Remove disposable migration databases
+        if: always()
+        shell: bash
+        run: |
+          set -e
+          for database in PortalMigrationFresh PortalMigrationUpgrade; do
+            connection="Server=127.0.0.1,1433;Database=${database};User Id=sa;Password=PortalCI!Passw0rd_2026;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;Connect Timeout=5"
+            case "$connection" in
+              "Server=127.0.0.1,1433;Database=${database};"*) ;;
+              *) echo "Refusing cleanup for an unrecognized database target." >&2; exit 1 ;;
+            esac
+            ConnectionStrings__Portal="$connection" dotnet ef database drop --force --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+          done
       - name: Start portal and verify readiness
         shell: bash
         run: |
