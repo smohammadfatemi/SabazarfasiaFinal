@@ -1,0 +1,78 @@
+@page
+@model SabaWorkPortal.Pages.CRM.QuotationsModel
+<section class="page-head crm-head">
+    <p class="eyebrow">CRM · فروش</p>
+    <h1>پیش‌فاکتورهای فروش</h1>
+    <p>ایجاد پیش‌فاکتور چندردیفی بر پایه درخواست قیمت، با محاسبه مبلغ در سمت سرور.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" href="/CRM/PriceRequests">درخواست‌های قیمت</a>
+        <a class="btn secondary" href="/CRM">داشبورد CRM</a>
+    </div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="form-message success crm-feedback">@Model.Message</div>
+}
+<section class="form-panel crm-register">
+    <div class="crm-panel-heading"><div><span class="crm-step">ثبت سند</span><h2>ایجاد پیش‌فاکتور</h2></div></div>
+    @if (Model.Requests.Count == 0)
+    {
+        <div class="empty-state">درخواست قیمت قابل تبدیل به پیش‌فاکتور وجود ندارد.</div>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Create" class="crm-register-grid">
+            <label>درخواست قیمت
+                <select asp-for="PriceRequestId" required>
+                    <option value="">انتخاب درخواست</option>
+                    @foreach (var r in Model.Requests)
+                    {
+                        <option value="@r.Id">@r.Code — @r.Customer — @r.Subject</option>
+                    }
+                </select>
+            </label>
+            <label>واحد پول (کد سه‌حرفی)<input asp-for="CurrencyCode" maxlength="3" required placeholder="IRR / EUR / USD" /></label>
+            <label>اعتبار (روز)<input asp-for="ValidityDays" type="number" min="1" max="3650" /></label>
+            <label>زمان تولید (روز)<input asp-for="ProductionLeadTimeDays" type="number" min="0" max="3650" /></label>
+            <label>شرایط پرداخت<input asp-for="PaymentTerms" maxlength="2000" /></label>
+            <label>شرایط تحویل<input asp-for="DeliveryTerms" maxlength="2000" /></label>
+            <label class="crm-notes">توضیحات تجاری<textarea asp-for="CommercialNotes" rows="2" maxlength="4000"></textarea></label>
+            <div class="crm-notes"><h3>ردیف‌های کالا</h3><p class="form-hint">حداقل یک ردیف را تکمیل کنید؛ برای ردیف دوم، اطلاعات بخش دوم را وارد کنید.</p></div>
+            @for (var i = 0; i < 2; i++)
+            {
+                <div class="crm-notes"><strong>ردیف @(i + 1)</strong></div>
+                <label>نام کالا<input asp-for="Lines[i].Name" maxlength="240" required="@(i == 0)" /></label>
+                <label>گروه کالا<input asp-for="Lines[i].ProductGroup" maxlength="100" /></label>
+                <label>کد کالا<input asp-for="Lines[i].ProductCode" maxlength="100" /></label>
+                <label>واحد<input asp-for="Lines[i].Unit" maxlength="32" /></label>
+                <label>تعداد<input asp-for="Lines[i].Quantity" type="number" min="0.01" step="0.01" /></label>
+                <label>قیمت واحد<input asp-for="Lines[i].UnitPrice" type="number" min="0" step="0.01" /></label>
+                <label>تخفیف<input asp-for="Lines[i].Discount" type="number" min="0" step="0.01" /></label>
+                <label>مالیات<input asp-for="Lines[i].Tax" type="number" min="0" step="0.01" /></label>
+                <label>هزینه‌ها<input asp-for="Lines[i].Fees" type="number" min="0" step="0.01" /></label>
+            }
+            <button class="btn primary" type="submit">ثبت پیش‌فاکتور</button>
+        </form>
+    }
+</section>
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">سوابق</span><h2>پیش‌فاکتورهای ثبت‌شده</h2></div><span class="ticket-status">@Model.Rows.Count مورد</span></div>
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty-state">هنوز پیش‌فاکتوری ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="crm-voip-table-wrap">
+            <table class="crm-voip-table">
+                <thead><tr><th>شماره</th><th>مشتری</th><th>موضوع</th><th>مبلغ کل</th><th>وضعیت</th><th>تاریخ</th></tr></thead>
+                <tbody>
+                @foreach (var q in Model.Rows)
+                {
+                    <tr><td dir="ltr">@q.Number</td><td>@q.Customer</td><td>@q.Subject</td><td>@q.Total.ToString("N2") @q.Currency</td><td>@q.Status</td><td>@q.Date.ToLocalTime().ToString("yyyy/MM/dd")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
