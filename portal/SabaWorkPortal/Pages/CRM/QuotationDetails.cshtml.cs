@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.CRM;
 
@@ -166,6 +167,16 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         if (await db.CrmQuotationApprovals.AnyAsync(
             x => x.CompanyId == companyId && x.QuotationId == id && x.ApprovalType == type, ct))
             return BadRequest("A decision for this approval stage has already been recorded.");
+
+        if (type == CrmQuotationApprovalType.Finance)
+        {
+            var commercialApprover = await db.CrmQuotationApprovals.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.QuotationId == id
+                    && x.ApprovalType == CrmQuotationApprovalType.Commercial && x.Approved)
+                .Select(x => x.ActorUserId).SingleOrDefaultAsync(ct);
+            if (!CrmQuotationApprovalPolicy.CanApproveFinance(userId, commercialApprover))
+                return Forbid();
+        }
 
         var now = DateTime.UtcNow;
         db.CrmQuotationApprovals.Add(new CrmQuotationApproval {
