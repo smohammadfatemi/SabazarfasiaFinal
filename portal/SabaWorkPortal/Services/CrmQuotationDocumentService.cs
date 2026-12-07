@@ -114,25 +114,113 @@ public static class CrmQuotationDocumentService
         using (var document = WordprocessingDocument.Create(stream, WordprocessingDocumentType.Document, true))
         {
             var main = document.AddMainDocumentPart();
-            var body = new Body(
-                new Paragraph(new Run(new Text("پیش‌فاکتور"))),
-                new Paragraph(new Run(new Text("شماره: {{DocumentNumber}} | تاریخ: {{IssueDate}} | مشتری: {{CustomerName}}"))),
-                new Paragraph(new Run(new Text("موضوع: {{CustomerSubject}} | ارز: {{Currency}}"))));
-            var table = new Table();
-            table.Append(new TableRow(Cell("ردیف"), Cell("شرح کالا"), Cell("مشخصات فنی"), Cell("تعداد"), Cell("قیمت واحد"), Cell("مبلغ کل")));
-            table.Append(new TableRow(Cell("{{#Lines}}{{Line.Number}}"), Cell("{{Line.ProductName}}"), Cell("{{Line.TechnicalSpecifications}}"),
-                Cell("{{Line.Quantity}}"), Cell("{{Line.UnitPrice}}"), Cell("{{Line.Total}}{{/Lines}}")));
-            body.Append(table);
-            body.Append(new Paragraph(new Run(new Text("جمع جزء: {{Subtotal}} | تخفیف: {{DiscountTotal}} | مالیات: {{TaxTotal}}"))));
-            body.Append(new Paragraph(new Run(new Text("هزینه‌ها: {{FeesTotal}} | مبلغ نهایی: {{GrandTotal}} {{Currency}}"))));
-            body.Append(new Paragraph(new Run(new Text("شرایط پرداخت: {{PaymentTerms}} | شرایط تحویل: {{DeliveryTerms}}"))));
+            var body = new Body();
+            var section = new SectionProperties(
+                new PageSize { Width = 11906, Height = 16838 },
+                new PageMargin { Top = 620, Right = 620, Bottom = 620, Left = 620, Header = 300, Footer = 300, Gutter = 0 });
+            body.Append(
+                StyledParagraph("پیش‌فاکتور فروش", 32, true, "17365D", JustificationValues.Center),
+                StyledParagraph("شماره: {{DocumentNumber}}     تاریخ صدور: {{IssueDate}}     بازنگری: {{RevisionNumber}}", 20, true, "FFFFFF", JustificationValues.Center, "17365D"),
+                StyledParagraph("فروشنده: نام و مشخصات شرکت خود را در این قسمت وارد کنید", 18, true, "17365D", JustificationValues.Right),
+                StyledParagraph("خریدار: {{CustomerName}}     موضوع: {{CustomerSubject}}", 18, true, "17365D", JustificationValues.Right),
+                StyledParagraph("مخاطب: {{BuyerContact}}     اعتبار پیشنهاد تا: {{ValidUntil}}", 18, false, "333333", JustificationValues.Right));
+
+            var info = CreateTable();
+            info.Append(CreateRow(
+                Cell("مشخصات خریدار", true, "D9EAF7"),
+                Cell("اطلاعات پیش‌فاکتور", true, "D9EAF7")));
+            info.Append(CreateRow(
+                Cell("نام مشتری: {{CustomerName}}\nمخاطب: {{BuyerContact}}", false),
+                Cell("شماره: {{DocumentNumber}}\nتاریخ: {{IssueDate}}\nاعتبار: {{ValidUntil}}", false)));
+            body.Append(info, StyledParagraph("شرح اقلام و خدمات", 20, true, "17365D", JustificationValues.Right));
+
+            var items = CreateTable();
+            items.Append(CreateRow(
+                Cell("ردیف", true, "17365D", "FFFFFF"),
+                Cell("شرح کالا / کد", true, "17365D", "FFFFFF"),
+                Cell("مشخصات فنی", true, "17365D", "FFFFFF"),
+                Cell("واحد", true, "17365D", "FFFFFF"),
+                Cell("تعداد", true, "17365D", "FFFFFF"),
+                Cell("قیمت واحد", true, "17365D", "FFFFFF"),
+                Cell("تخفیف", true, "17365D", "FFFFFF"),
+                Cell("مبلغ کل", true, "17365D", "FFFFFF")));
+            items.Append(CreateRow(
+                Cell("{{#Lines}}{{Line.Number}}", false),
+                Cell("{{Line.ProductName}}\n{{Line.ProductCode}}", false),
+                Cell("{{Line.TechnicalSpecifications}}\n{{Line.Description}}", false),
+                Cell("{{Line.Unit}}", false),
+                Cell("{{Line.Quantity}}", false),
+                Cell("{{Line.UnitPrice}}", false),
+                Cell("{{Line.Discount}}", false),
+                Cell("{{Line.Total}}{{/Lines}}", false)));
+            body.Append(items);
+
+            var totals = CreateTable();
+            totals.Append(CreateRow(Cell("جمع جزء", true, "EAF1F8"), Cell("{{Subtotal}} {{Currency}}", false)));
+            totals.Append(CreateRow(Cell("جمع تخفیف", true, "EAF1F8"), Cell("{{DiscountTotal}} {{Currency}}", false)));
+            totals.Append(CreateRow(Cell("مالیات و عوارض", true, "EAF1F8"), Cell("{{TaxTotal}} {{Currency}}", false)));
+            totals.Append(CreateRow(Cell("هزینه‌های جانبی", true, "EAF1F8"), Cell("{{FeesTotal}} {{Currency}}", false)));
+            totals.Append(CreateRow(Cell("مبلغ نهایی قابل پرداخت", true, "17365D", "FFFFFF"), Cell("{{GrandTotal}} {{Currency}}", true, "17365D", "FFFFFF")));
+            body.Append(StyledParagraph("خلاصه مالی", 20, true, "17365D", JustificationValues.Right), totals,
+                StyledParagraph("شرایط پرداخت: {{PaymentTerms}}", 18, false, "333333", JustificationValues.Right),
+                StyledParagraph("شرایط تحویل: {{DeliveryTerms}}     زمان آماده‌سازی: {{ProductionLeadTimeDays}} روز", 18, false, "333333", JustificationValues.Right),
+                StyledParagraph("توضیحات و تعهدات: {{CommercialNotes}}", 18, false, "333333", JustificationValues.Right),
+                StyledParagraph("این سند پیش‌فاکتور است و صدور آن به‌تنهایی به منزله دریافت وجه یا تأیید سفارش نیست.", 16, false, "666666", JustificationValues.Center),
+                section);
 
             main.Document = new Document(body);
             main.Document.Save();
         }
         return stream.ToArray();
 
-        static TableCell Cell(string value) => new(new Paragraph(new Run(new Text(value))));
+        static Paragraph StyledParagraph(string value, int halfPoints, bool bold, string color,
+            JustificationValues alignment, string? fill = null)
+        {
+            var properties = new ParagraphProperties(
+                new BiDi(),
+                new Justification { Val = alignment },
+                new SpacingBetweenLines { Before = "80", After = "80" });
+            var runProperties = new RunProperties(
+                new RunFonts { Ascii = "B Nazanin", HighAnsi = "B Nazanin", ComplexScript = "B Nazanin" },
+                new FontSize { Val = halfPoints.ToString(Invariant) },
+                new Color { Val = color });
+            if (bold) runProperties.Append(new Bold());
+            if (!string.IsNullOrEmpty(fill))
+                properties.Append(new Shading { Val = ShadingPatternValues.Clear, Fill = fill });
+            return new Paragraph(properties, new Run(runProperties, new Text(value) { Space = SpaceProcessingModeValues.Preserve }));
+        }
+
+        static Table CreateTable() => new(
+            new TableProperties(
+                new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct },
+                new TableLayout { Type = TableLayoutValues.Fixed },
+                new TableBorders(
+                    new TopBorder { Val = BorderValues.Single, Size = 8, Color = "52677D" },
+                    new BottomBorder { Val = BorderValues.Single, Size = 8, Color = "52677D" },
+                    new LeftBorder { Val = BorderValues.Single, Size = 8, Color = "52677D" },
+                    new RightBorder { Val = BorderValues.Single, Size = 8, Color = "52677D" },
+                    new InsideHorizontalBorder { Val = BorderValues.Single, Size = 5, Color = "AAB7C4" },
+                    new InsideVerticalBorder { Val = BorderValues.Single, Size = 5, Color = "AAB7C4" })));
+
+        static TableRow CreateRow(params TableCell[] cells) => new(cells);
+
+        static TableCell Cell(string value, bool bold, string? fill = null, string color = "222222")
+        {
+            var paragraph = new Paragraph(
+                new ParagraphProperties(new BiDi(), new Justification { Val = JustificationValues.Center },
+                    new SpacingBetweenLines { Before = "70", After = "70" }),
+                new Run(new RunProperties(
+                    new RunFonts { Ascii = "B Nazanin", HighAnsi = "B Nazanin", ComplexScript = "B Nazanin" },
+                    new FontSize { Val = "18" }, new Color { Val = color },
+                    bold ? new Bold() : new RunPropertiesChange())),
+                new Run(new Text(value) { Space = SpaceProcessingModeValues.Preserve }));
+            var cell = new TableCell(paragraph);
+            var props = new TableCellProperties(new TableCellVerticalAlignment { Val = TableCellVerticalAlignmentValues.Center });
+            if (!string.IsNullOrEmpty(fill))
+                props.Append(new Shading { Val = ShadingPatternValues.Clear, Fill = fill });
+            cell.Append(props);
+            return cell;
+        }
     }
 
     private static Dictionary<string, string> LineFields(QuotationDocumentLine line) => new(StringComparer.Ordinal)
