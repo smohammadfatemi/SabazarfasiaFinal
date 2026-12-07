@@ -11,6 +11,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public int? CurrentCompanyId => scope.CompanyId;
 
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
+    public DbSet<ServiceRequestMessage> ServiceRequestMessages => Set<ServiceRequestMessage>();
+    public DbSet<ServiceRequestSlaPolicy> ServiceRequestSlaPolicies => Set<ServiceRequestSlaPolicy>();
     public DbSet<WorkProject> Projects => Set<WorkProject>();
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
@@ -221,7 +223,20 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .OnDelete(DeleteBehavior.Restrict);
 
         // Fail-closed: tenant-owned records are invisible without a validated active company.
+        builder.Entity<ServiceRequest>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ServiceRequestMessage>().Property(x => x.AuthorUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ServiceRequestMessage>().Property(x => x.Body).HasMaxLength(4000).IsRequired();
+        builder.Entity<ServiceRequestMessage>().HasIndex(x => new { x.CompanyId, x.ServiceRequestId, x.CreatedAtUtc });
+        builder.Entity<ServiceRequestSlaPolicy>().Property(x => x.UpdatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ServiceRequestSlaPolicy>().HasIndex(x => new { x.CompanyId, x.Priority }).IsUnique();
+        builder.Entity<ServiceRequestMessage>().HasOne<ServiceRequest>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ServiceRequestId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        // Fail-closed: tenant-owned records are invisible without a validated active company.
         builder.Entity<ServiceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ServiceRequestMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ServiceRequestSlaPolicy>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<WorkProject>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProjectTask>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProjectMember>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -269,7 +284,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord and not InventoryItem and not WarehouseLocation and not InventoryMovement)
+            if (entry.Entity is not ServiceRequest and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
