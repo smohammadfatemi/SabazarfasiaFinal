@@ -105,7 +105,6 @@ public sealed class SqlServerTenantBoundaryTests
             int customerOneId;
             int quotationOneId;
             int customerTwoId;
-            int quotationTwoId;
 
             await using (var tenantOne = CreateContext(companyOne))
             {
@@ -210,7 +209,6 @@ public sealed class SqlServerTenantBoundaryTests
                 var quotation = CreateQuotation(customer, "integration-owner-two");
                 tenantTwo.CrmQuotations.Add(quotation);
                 await tenantTwo.SaveChangesAsync();
-                quotationTwoId = quotation.Id;
                 Assert.Equal(companyTwo, quotation.CompanyId);
                 Assert.Equal(companyTwo, quotation.Lines.Single().CompanyId);
             }
