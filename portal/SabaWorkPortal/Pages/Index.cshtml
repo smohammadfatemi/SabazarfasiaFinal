@@ -2,68 +2,47 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var companyName = Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا";
-    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
+    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "پورتال مدیریت و همکاری";
     var authenticated = User.Identity?.IsAuthenticated == true;
 }
 <section class="workspace-welcome">
     <div class="welcome-copy">
         <span class="welcome-chip"><i></i> فضای کاری یکپارچه سازمان</span>
         <h1>به فضای کاری <em>صبا</em> خوش آمدید</h1>
-        <p>@portalDisplayName؛ جایی برای مدیریت خدمات فناوری اطلاعات، پروژه‌ها، ارتباط با مشتریان و همکاری روزانه تیم‌ها.</p>
+        <p>@portalDisplayName؛ محیطی یکپارچه برای مدیریت خدمات فناوری اطلاعات، ارتباطات سازمانی، مشتریان و فرایندهای کاری صبا ظرف آسیا.</p>
         <div class="welcome-actions">
-            @if (authenticated)
-            {
-                <a class="btn primary" href="/Requests/New">＋ ثبت درخواست جدید</a>
+            @if (authenticated) {
+                <a class="btn primary" href="/Requests/New">ثبت درخواست جدید</a>
                 <a class="btn welcome-secondary" href="/Projects">مشاهده پروژه‌ها <span>←</span></a>
-            }
-            else
-            {
-                <a class="btn primary" href="/Account/Login">ورود به سامانه <span>←</span></a>
+            } else {
+                <a class="btn primary" href="/Account/Login">ورود کاربران <span>←</span></a>
             }
         </div>
     </div>
     <div class="welcome-visual" aria-hidden="true">
         <div class="visual-glow"></div>
         <div class="visual-window">
-            <div class="visual-window-head"><span></span><span></span><span></span><b>WORKSPACE</b></div>
-            <div class="visual-window-body">
-                <div class="visual-side"></div>
-                <div class="visual-panels"><i></i><i></i><i></i><strong></strong><small></small><small></small></div>
-            </div>
+            <div class="visual-window-head"><span></span><span></span><span></span><b>صبا | WORKSPACE</b></div>
+            <div class="visual-window-body"><div class="visual-side"></div><div class="visual-panels"><i></i><i></i><i></i><strong></strong><small></small><small></small></div></div>
         </div>
-        <div class="visual-float visual-float-top">✦ <span>مدیریت هوشمند</span></div>
-        <div class="visual-float visual-float-bottom">✓ <span>همه‌چیز در یک‌جا</span></div>
+        <div class="visual-float visual-float-top">✓ <span>محیط کاری یکپارچه</span></div>
+        <div class="visual-float visual-float-bottom">◷ <span>مدیریت هوشمند فرایندها</span></div>
     </div>
 </section>
-
 <section class="home-section-head">
-    <div><span class="section-kicker">WORKSPACE MODULES</span><h2>ابزارهای فضای کاری</h2><p>برای شروع، یکی از بخش‌های زیر را انتخاب کنید.</p></div>
-    <span class="home-company-chip">◉ @companyName</span>
+    <div><span class="section-kicker">بخش‌های سامانه</span><h2>ابزارهای کاری صبا</h2><p>برای ورود به هر بخش، کارت مربوطه را انتخاب کنید.</p></div>
+    <span class="home-company-chip">✦ @companyName</span>
 </section>
-
 <section class="workspace-module-grid">
-    <a class="workspace-module module-it" href="@(authenticated ? "/Requests" : "/Account/Login")">
-        <span class="module-icon">◈</span><span class="module-arrow">↗</span><small>پشتیبانی و خدمات</small><strong>درخواست‌های فناوری اطلاعات</strong><p>ثبت، پیگیری و مشاهده وضعیت درخواست‌های پشتیبانی و تجهیزات.</p><b>ورود به بخش <span>←</span></b>
-    </a>
-    <a class="workspace-module module-project" href="@(authenticated ? "/Projects" : "/Account/Login")">
-        <span class="module-icon">▦</span><span class="module-arrow">↗</span><small>برنامه‌ریزی و اجرا</small><strong>مدیریت پروژه و وظایف</strong><p>پروژه‌ها، مسئولیت‌ها، موعدها و پیگیری کارهای تیمی.</p><b>ورود به بخش <span>←</span></b>
-    </a>
-    <a class="workspace-module module-crm" href="@(authenticated ? "/CRM" : "/Account/Login")">
-        <span class="module-icon">♧</span><span class="module-arrow">↗</span><small>مشتری و فروش</small><strong>مدیریت ارتباط با مشتریان</strong><p>پرونده مشتری، فعالیت‌ها، فرصت‌های فروش و پیگیری‌ها.</p><b>ورود به بخش <span>←</span></b>
-    </a>
-    <a class="workspace-module module-marketing" href="@(authenticated ? "/CRM/Campaigns" : "/Account/Login")">
-        <span class="module-icon">✧</span><span class="module-arrow">↗</span><small>بازاریابی و ارتباطات</small><strong>کمپین‌های بازاریابی</strong><p>برنامه‌ریزی کمپین‌ها و گروه‌های هدف در یک محیط یکپارچه.</p><b>ورود به بخش <span>←</span></b>
-    </a>
-    <a class="workspace-module module-notes" href="@(authenticated ? "/Notes" : "/Account/Login")">
-        <span class="module-icon">▤</span><span class="module-arrow">↗</span><small>برنامه روزانه</small><strong>یادداشت و یادآوری</strong><p>ثبت نکته‌ها، زمان‌بندی کارهای شخصی و پیگیری سررسیدها.</p><b>ورود به بخش <span>←</span></b>
-    </a>
-    <a class="workspace-module module-reports" href="@(authenticated ? "/Reports/Overview" : "/Account/Login")">
-        <span class="module-icon">▥</span><span class="module-arrow">↗</span><small>مدیریت و تحلیل</small><strong>داشبورد و گزارش مدیریتی</strong><p>نمای یکپارچه عملیات شرکت و دریافت خروجی Excel.</p><b>ورود به بخش <span>←</span></b>
-    </a>
+    <a class="workspace-module module-it" href="@(authenticated ? "/Requests" : "/Account/Login")"><span class="module-icon">IT</span><span class="module-arrow">↗</span><small>خدمات فناوری اطلاعات</small><strong>درخواست‌ها و پشتیبانی</strong><p>ثبت درخواست، پیگیری وضعیت و ارتباط با کارشناسان فناوری اطلاعات.</p><b>ورود به بخش <span>←</span></b></a>
+    <a class="workspace-module module-project" href="@(authenticated ? "/Projects" : "/Account/Login")"><span class="module-icon">▦</span><span class="module-arrow">↗</span><small>برنامه‌ریزی و اجرا</small><strong>پروژه‌ها و وظایف</strong><p>مدیریت پروژه‌ها، برنامه‌ها، مسئولیت‌ها و روند پیشرفت کار.</p><b>ورود به بخش <span>←</span></b></a>
+    <a class="workspace-module module-crm" href="@(authenticated ? "/CRM" : "/Account/Login")"><span class="module-icon">CRM</span><span class="module-arrow">↗</span><small>فروش و مشتریان</small><strong>مدیریت ارتباط با مشتریان</strong><p>مدیریت مشتریان، فرصت‌های فروش، پیگیری‌ها و پیش‌فاکتورها.</p><b>ورود به بخش <span>←</span></b></a>
+    <a class="workspace-module module-marketing" href="@(authenticated ? "/Correspondence" : "/Account/Login")"><span class="module-icon">✉</span><span class="module-arrow">↗</span><small>ارتباطات سازمانی</small><strong>مکاتبات اداری</strong><p>ثبت، ارجاع و پیگیری مکاتبات و سوابق ارتباطات سازمانی.</p><b>ورود به بخش <span>←</span></b></a>
+    <a class="workspace-module module-notes" href="@(authenticated ? "/Notes" : "/Account/Login")"><span class="module-icon">✎</span><span class="module-arrow">↗</span><small>یادآوری و پیگیری</small><strong>یادداشت‌ها و یادآورها</strong><p>ثبت یادداشت‌های شخصی و پیگیری کارهای مهم و زمان‌بندی‌شده.</p><b>ورود به بخش <span>←</span></b></a>
+    <a class="workspace-module module-reports" href="@(authenticated ? "/Reports/Overview" : "/Account/Login")"><span class="module-icon">▤</span><span class="module-arrow">↗</span><small>تحلیل و گزارش</small><strong>گزارش‌ها و داشبوردها</strong><p>مشاهده گزارش‌های مدیریتی و دریافت خروجی‌های اطلاعاتی.</p><b>ورود به بخش <span>←</span></b></a>
 </section>
-
 <section class="home-bottom-strip">
     <div class="home-bottom-icon">✦</div>
-    <div><strong>یک محیط کاری، چندین ابزار متصل</strong><p>اطلاعات هر شرکت در محدوده دسترسی خودش نگهداری می‌شود و فعالیت‌های مهم قابل پیگیری هستند.</p></div>
-    @if (authenticated) { <a href="/Projects/Roadmap">مشاهده نقشه راه توسعه <span>←</span></a> }
+    <div><strong>همه بخش‌های سازمان، در یک فضای کاری</strong><p>با حساب کاربری سازمانی خود وارد شوید و به امکانات متناسب با سطح دسترسی‌تان دسترسی داشته باشید.</p></div>
+    @if (authenticated) { <a href="/Projects/Roadmap">مشاهده نقشه راه <span>←</span></a> } else { <a href="/Account/Login">ورود به سامانه <span>←</span></a> }
 </section>
