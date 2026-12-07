@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -113,15 +114,18 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
         }
 
         var now = DateTime.UtcNow;
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var replyDirection = parent.Direction switch
         {
             CorrespondenceDirection.Incoming => CorrespondenceDirection.Outgoing,
             CorrespondenceDirection.Outgoing => CorrespondenceDirection.Incoming,
             _ => CorrespondenceDirection.Internal
         };
+        var replyPrefix = replyDirection switch { CorrespondenceDirection.Incoming => "IN", CorrespondenceDirection.Outgoing => "OUT", _ => "INT" };
+        var replyRegistryNumber = await NextRegistryNumberAsync(replyPrefix, now, cancellationToken);
         var reply = new AdministrativeCorrespondence
         {
-            RegistryNumber = $"{(replyDirection == CorrespondenceDirection.Incoming ? "IN" : replyDirection == CorrespondenceDirection.Outgoing ? "OUT" : "INT")}-{now:yyyyMMdd}-{Guid.NewGuid():N}".ToUpperInvariant(),
+            RegistryNumber = replyRegistryNumber,
             Direction = replyDirection,
             Subject = $"پاسخ: {parent.Subject}"[..Math.Min(300, $"پاسخ: {parent.Subject}".Length)],
             Body = ReplyBody.Trim(),
@@ -149,8 +153,26 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
             $"پاسخ مرتبط با شماره {reply.RegistryNumber} ثبت شد.", previousParentStatus, parent.Status,
             parent.AssignedToUserId, parent.DestinationDepartment));
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         TempData["CorrespondenceDetailsNotice"] = $"پاسخ با شماره {reply.RegistryNumber} ثبت شد.";
         return RedirectToPage("/Correspondence/Details", new { id = Id });
+    }
+
+    private async Task<string> NextRegistryNumberAsync(string prefix, DateTime now, CancellationToken cancellationToken)
+    {
+        var stem = $"{prefix}-{now:yyyyMMdd}-";
+        var existing = await db.AdministrativeCorrespondences.AsNoTracking()
+            .Where(x => x.RegistryNumber.StartsWith(stem))
+            .Select(x => x.RegistryNumber)
+            .ToListAsync(cancellationToken);
+        var maximum = existing
+            .Select(value => value.StartsWith(stem, StringComparison.Ordinal)
+                && int.TryParse(value.AsSpan(stem.Length), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : 0)
+            .DefaultIfEmpty(0)
+            .Max();
+        if (maximum == int.MaxValue) throw new InvalidOperationException("شماره‌های ثبت این روز به حد مجاز رسیده‌اند.");
+        return $"{stem}{maximum + 1:D6}";
     }
 
     private async Task<bool> LoadAsync(CancellationToken cancellationToken)
