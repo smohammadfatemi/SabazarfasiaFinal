@@ -33,6 +33,22 @@ public static class CrmQuotationWorkflow
                 : CrmQuotationStatus.Approved;
     }
 
+    public static void MarkSentToCustomer(CrmQuotation quotation)
+    {
+        ArgumentNullException.ThrowIfNull(quotation);
+        if (quotation.Status != CrmQuotationStatus.Approved)
+            throw new InvalidOperationException("Only an approved quotation can be sent to the customer.");
+        quotation.Status = CrmQuotationStatus.SentToCustomer;
+    }
+
+    public static void RecordCustomerResponse(CrmQuotation quotation, bool accepted)
+    {
+        ArgumentNullException.ThrowIfNull(quotation);
+        if (quotation.Status != CrmQuotationStatus.SentToCustomer)
+            throw new InvalidOperationException("A customer response can only be recorded after the quotation is sent.");
+        quotation.Status = accepted ? CrmQuotationStatus.Accepted : CrmQuotationStatus.Rejected;
+    }
+
     public static bool CanCreateRevision(CrmQuotationStatus status) => status is
         CrmQuotationStatus.Approved or CrmQuotationStatus.SentToCustomer or
         CrmQuotationStatus.Rejected or CrmQuotationStatus.Expired;
