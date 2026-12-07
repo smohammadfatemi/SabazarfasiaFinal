@@ -66,7 +66,7 @@ jobs:
             --project portal/SabaWorkPortal/SabaWorkPortal.csproj \
             --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
       - name: Build Linux migration bundle
-        run: dotnet ef migrations bundle --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --self-contained --runtime linux-x64 --output "$RUNNER_TEMP/portal-migrations"
+        run: dotnet ef migrations bundle --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --output "$RUNNER_TEMP/portal-migrations"
       - name: Verify the migration bundle targets only the disposable empty database
         env:
           ConnectionStrings__Portal: "Server=127.0.0.1,1433;Database=PortalMigrationFresh;User Id=sa;Password=PortalCI!Passw0rd_2026;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;Connect Timeout=5"
