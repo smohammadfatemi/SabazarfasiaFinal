@@ -27,9 +27,15 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
     public DbSet<VoipCall> VoipCalls => Set<VoipCall>();
     public DbSet<CrmPriceRequest> CrmPriceRequests => Set<CrmPriceRequest>();
+    public DbSet<CrmQuotation> CrmQuotations => Set<CrmQuotation>();
+    public DbSet<CrmQuotationLine> CrmQuotationLines => Set<CrmQuotationLine>();
+    public DbSet<CrmQuotationTechnicalSpec> CrmQuotationTechnicalSpecs => Set<CrmQuotationTechnicalSpec>();
+    public DbSet<CrmQuotationApproval> CrmQuotationApprovals => Set<CrmQuotationApproval>();
+    public DbSet<CrmQuotationAuditEvent> CrmQuotationAuditEvents => Set<CrmQuotationAuditEvent>();
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
+    public DbSet<CorrespondenceRecord> CorrespondenceRecords => Set<CorrespondenceRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -49,6 +55,20 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmPriceRequest>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.TrackingCode }).IsUnique();
         builder.Entity<CrmPriceRequest>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.RequestedAtUtc });
+        builder.Entity<CrmQuotation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmQuotation>().HasIndex(x => new { x.CompanyId, x.DocumentNumber }).IsUnique();
+        builder.Entity<CrmQuotation>().HasIndex(x => new { x.CompanyId, x.PriceRequestId, x.RevisionNumber }).IsUnique();
+        builder.Entity<CrmQuotation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmQuotationLine>().HasIndex(x => new { x.CompanyId, x.QuotationId, x.LineNumber }).IsUnique();
+        builder.Entity<CrmQuotationLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationLine>().HasOne(x => x.Quotation).WithMany(x => x.Lines).HasForeignKey(x => new { x.CompanyId, x.QuotationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmQuotationTechnicalSpec>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationTechnicalSpec>().HasOne<CrmQuotationLine>().WithMany(x => x.TechnicalSpecifications).HasForeignKey(x => new { x.CompanyId, QuotationLineId = x.QuotationLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmQuotationApproval>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationApproval>().HasOne<CrmQuotation>().WithMany(x => x.Approvals).HasForeignKey(x => new { x.CompanyId, x.QuotationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmQuotationAuditEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmQuotationAuditEvent>().HasOne<CrmQuotation>().WithMany(x => x.AuditEvents).HasForeignKey(x => new { x.CompanyId, x.QuotationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<CrmPriceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmTargetGroup>().Property(x => x.Name).HasMaxLength(100).IsRequired();
         builder.Entity<CrmTargetGroup>().Property(x => x.Description).HasMaxLength(500);
@@ -57,6 +77,18 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmTargetGroup>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<CrmTargetGroup>().HasIndex(x => new { x.CompanyId, x.Name }).IsUnique();
         builder.Entity<CrmTargetGroup>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CorrespondenceRecord>().Property(x => x.TrackingNumber).HasMaxLength(40).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.Subject).HasMaxLength(200).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.Counterparty).HasMaxLength(160).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.ExternalReference).HasMaxLength(100);
+        builder.Entity<CorrespondenceRecord>().Property(x => x.Department).HasMaxLength(100);
+        builder.Entity<CorrespondenceRecord>().Property(x => x.Body).HasMaxLength(8000);
+        builder.Entity<CorrespondenceRecord>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CorrespondenceRecord>().Property(x => x.AssignedToUserId).HasMaxLength(450);
+        builder.Entity<CorrespondenceRecord>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CorrespondenceRecord>().HasIndex(x => new { x.CompanyId, x.TrackingNumber }).IsUnique();
+        builder.Entity<CorrespondenceRecord>().HasIndex(x => new { x.CompanyId, x.Direction, x.Status, x.RegisteredAtUtc });
+        builder.Entity<CorrespondenceRecord>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmOpportunity>().Property(x => x.Title).HasMaxLength(160).IsRequired();
         builder.Entity<CrmOpportunity>().Property(x => x.Description).HasMaxLength(4000);
         builder.Entity<CrmOpportunity>().Property(x => x.Amount).HasPrecision(18, 2);
@@ -177,7 +209,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpec and not CrmQuotationApproval and not CrmQuotationAuditEvent and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord)
                 continue;
 
             if (tenantId is null || tenantId <= 0)

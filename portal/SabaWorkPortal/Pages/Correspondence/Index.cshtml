@@ -1,0 +1,93 @@
+@page
+@model SabaWorkPortal.Pages.Correspondence.IndexModel
+
+<section class="page-head">
+    <p class="eyebrow">OFFICIAL CORRESPONDENCE</p>
+    <h1>دبیرخانه و مکاتبات اداری</h1>
+    <p>ثبت و پیگیری مکاتبات وارده و صادره در محدوده شرکت فعال</p>
+</section>
+
+@if (Model.Notice is not null)
+{
+    <div class="form-message success" role="status">@Model.Notice</div>
+}
+
+<section class="form-panel">
+    <h2>ثبت مکاتبه جدید</h2>
+    <form method="post" asp-page-handler="Register" class="crm-register-grid">
+        <label>نوع مکاتبه
+            <select asp-for="Direction">
+                <option value="Incoming">وارده</option>
+                <option value="Outgoing">صادره</option>
+            </select>
+        </label>
+        <label>موضوع
+            <input asp-for="Subject" maxlength="200" required />
+        </label>
+        <label>فرستنده / گیرنده
+            <input asp-for="Counterparty" maxlength="160" required />
+        </label>
+        <label>شماره مرجع بیرونی
+            <input asp-for="ExternalReference" maxlength="100" />
+        </label>
+        <label>واحد مرتبط
+            <input asp-for="Department" maxlength="100" />
+        </label>
+        <label>اولویت
+            <select asp-for="Priority">
+                <option value="Normal">عادی</option>
+                <option value="Important">مهم</option>
+                <option value="Urgent">فوری</option>
+            </select>
+        </label>
+        <label>خلاصه / توضیحات
+            <textarea asp-for="Body" rows="3" maxlength="8000"></textarea>
+        </label>
+        <label><input asp-for="IsConfidential" type="checkbox" /> محرمانه</label>
+        <button class="btn primary" type="submit">ثبت مکاتبه</button>
+    </form>
+</section>
+
+<section class="form-panel">
+    <h2>سوابق قابل مشاهده</h2>
+    <div class="crm-customer-table-wrap">
+        <table class="crm-customer-table">
+            <thead>
+                <tr>
+                    <th>شناسه پیگیری</th>
+                    <th>نوع</th>
+                    <th>موضوع</th>
+                    <th>طرف مکاتبه</th>
+                    <th>اولویت</th>
+                    <th>تاریخ ثبت</th>
+                    <th>وضعیت / عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model.Records)
+            {
+                <tr>
+                    <td>@item.TrackingNumber @if (item.IsConfidential) { <strong>محرمانه</strong> }</td>
+                    <td>@(item.Direction == CorrespondenceDirection.Incoming ? "وارده" : "صادره")</td>
+                    <td>@item.Subject</td>
+                    <td>@item.Counterparty</td>
+                    <td>@(item.Priority == CorrespondencePriority.Urgent ? "فوری" : item.Priority == CorrespondencePriority.Important ? "مهم" : "عادی")</td>
+                    <td>@item.RegisteredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                    <td>
+                        <form method="post" asp-page-handler="ChangeStatus" class="inline-form">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <select name="status" aria-label="Correspondence status">
+                                <option value="Registered" selected="@(item.Status == CorrespondenceStatus.Registered)">ثبت‌شده</option>
+                                <option value="UnderReview" selected="@(item.Status == CorrespondenceStatus.UnderReview)">در حال بررسی</option>
+                                <option value="Replied" selected="@(item.Status == CorrespondenceStatus.Replied)">پاسخ داده‌شده</option>
+                                <option value="Closed" selected="@(item.Status == CorrespondenceStatus.Closed)">مختومه</option>
+                            </select>
+                            <button class="btn secondary" type="submit">ذخیره وضعیت</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
