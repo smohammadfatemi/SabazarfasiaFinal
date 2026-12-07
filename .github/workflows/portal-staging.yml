@@ -1,0 +1,105 @@
+name: SabaWorkPortal Staging package and deployment
+
+on:
+  push:
+    branches: [feature/payamgostar-crm-parity]
+    paths:
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/deploy/**'
+      - '.github/workflows/portal-staging.yml'
+  workflow_dispatch:
+    inputs:
+      deploy_staging:
+        description: 'Deploy to the isolated SabaWorkPortal-Staging IIS site'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore, build, and test
+        shell: pwsh
+        run: |
+          dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
+          if ($LASTEXITCODE -ne 0) { throw 'Portal restore failed.' }
+          dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
+          if ($LASTEXITCODE -ne 0) { throw 'Portal build failed.' }
+          dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release
+          if ($LASTEXITCODE -ne 0) { throw 'Portal regression tests failed.' }
+      - name: Publish and bundle database migrations
+        shell: pwsh
+        run: |
+          dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/staging/site
+          if ($LASTEXITCODE -ne 0) { throw 'Staging application publish failed.' }
+          New-Item -ItemType Directory -Force ./artifacts/staging/deploy | Out-Null
+          $toolPath = Join-Path $env:RUNNER_TEMP 'ef-tools'
+          dotnet tool install dotnet-ef --tool-path $toolPath --version 10.0.15
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned EF Core CLI installation failed.' }
+          $ef = Join-Path $toolPath 'dotnet-ef.exe'
+          & $ef migrations bundle --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --self-contained --runtime win-x64 --output ./artifacts/staging/deploy/PortalStaging.Migrations.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Staging migration bundle creation failed.' }
+          if (-not (Test-Path ./artifacts/staging/site/SabaWorkPortal.dll)) { throw 'Published portal is missing.' }
+      - name: Package staging scripts
+        shell: pwsh
+        run: |
+          Copy-Item portal/deploy/Install-PortalIIS.ps1 ./artifacts/staging/deploy/ -Force
+          Copy-Item portal/deploy/Install-PortalStagingIIS.ps1 ./artifacts/staging/deploy/ -Force
+          Copy-Item portal/deploy/Initialize-PortalStagingDatabase.ps1 ./artifacts/staging/deploy/ -Force
+          Copy-Item portal/deploy/Test-PortalHttpHealth.ps1 ./artifacts/staging/deploy/ -Force
+          $files = @('portal/deploy/Install-PortalIIS.ps1','portal/deploy/Install-PortalStagingIIS.ps1','portal/deploy/Initialize-PortalStagingDatabase.ps1')
+          foreach ($file in $files) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error }
+          }
+          if (-not (Test-Path ./artifacts/staging/deploy/PortalStaging.Migrations.exe)) { throw 'Migration bundle is missing from the staging package.' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SabaWorkPortal-Staging
+          path: ./artifacts/staging
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy-staging:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/payamgostar-crm-parity' && inputs.deploy_staging
+    needs: package
+    runs-on: [self-hosted, Windows, X64, saba-staging]
+    environment: SabaWorkPortal-Staging
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SabaWorkPortal-Staging
+          path: ./staging-package
+      - name: Initialize isolated staging database, then install IIS site
+        shell: powershell
+        env:
+          ConnectionStrings__Portal_Staging: ${{ secrets.ConnectionStrings__Portal_Staging }}
+          ConnectionStrings__Portal_StagingMigration: ${{ secrets.ConnectionStrings__Portal_StagingMigration }}
+          STAGING_HOST_NAME: ${{ vars.STAGING_HOST_NAME }}
+          STAGING_CERTIFICATE_THUMBPRINT: ${{ vars.STAGING_CERTIFICATE_THUMBPRINT }}
+          STAGING_IIS_HOST: ${{ vars.STAGING_IIS_HOST }}
+          PRODUCTION_IIS_HOST: ${{ vars.PRODUCTION_IIS_HOST }}
+          STAGING_SQL_SERVER: ${{ vars.STAGING_SQL_SERVER }}
+          PRODUCTION_SQL_SERVER: ${{ vars.PRODUCTION_SQL_SERVER }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:ConnectionStrings__Portal_Staging) -or [string]::IsNullOrWhiteSpace($env:ConnectionStrings__Portal_StagingMigration)) { throw 'Configure both staging SQL connection strings as SabaWorkPortal-Staging environment secrets.' }
+          $requiredVariables = @('STAGING_HOST_NAME','STAGING_CERTIFICATE_THUMBPRINT','STAGING_IIS_HOST','PRODUCTION_IIS_HOST','STAGING_SQL_SERVER','PRODUCTION_SQL_SERVER')
+          foreach ($name in $requiredVariables) { if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { throw "Configure $name in the SabaWorkPortal-Staging environment." } }
+          $deploy = Join-Path $PWD 'staging-package/deploy'
+          $site = Join-Path $PWD 'staging-package/site'
+          & (Join-Path $deploy 'Install-PortalStagingIIS.ps1') -PublishPath $site -HostName $env:STAGING_HOST_NAME -CertificateThumbprint $env:STAGING_CERTIFICATE_THUMBPRINT -WhatIf
+          & (Join-Path $deploy 'Initialize-PortalStagingDatabase.ps1') -MigrationBundlePath (Join-Path $deploy 'PortalStaging.Migrations.exe') -Confirm:$false
+          & (Join-Path $deploy 'Install-PortalStagingIIS.ps1') -PublishPath $site -HostName $env:STAGING_HOST_NAME -CertificateThumbprint $env:STAGING_CERTIFICATE_THUMBPRINT -Confirm:$false
+          & (Join-Path $deploy 'Test-PortalHttpHealth.ps1') -BaseUrl ('https://{0}:8081' -f $env:STAGING_HOST_NAME)
+          $loginPage = Invoke-WebRequest -Uri ('https://{0}:8081/Account/Login' -f $env:STAGING_HOST_NAME) -UseBasicParsing -TimeoutSec 20
+          if ($loginPage.StatusCode -ne 200) { throw 'The staging login page did not return HTTP 200.' }
+          Write-Host 'Staging login page is reachable; this does not verify a user credential.'

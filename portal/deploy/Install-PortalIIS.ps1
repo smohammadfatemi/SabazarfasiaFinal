@@ -12,6 +12,8 @@ param(
     [ValidateRange(1, 65535)][int]$HttpPort = 8080,
     [string]$ApplicationName,
     [string]$SqlHost,
+    [ValidateSet('Production', 'Staging')][string]$EnvironmentName = 'Production',
+    [ValidateSet('ConnectionStrings__Portal', 'ConnectionStrings__Portal_Staging')][string]$ConnectionStringEnvironmentVariableName = 'ConnectionStrings__Portal',
     [switch]$AllowHttpForTesting
 )
 
@@ -79,6 +81,17 @@ if (-not (Test-Path -LiteralPath (Join-Path $PublishPath 'web.config') -PathType
 
 $PhysicalPath = [IO.Path]::GetFullPath($PhysicalPath)
 $DataProtectionKeysPath = [IO.Path]::GetFullPath($DataProtectionKeysPath)
+if ($EnvironmentName -eq 'Staging') {
+    if (-not $PhysicalPath.Equals('C:\SabaWorkPortal-Staging', [StringComparison]::OrdinalIgnoreCase) -or
+        $SiteName -ne 'SabaWorkPortal-Staging' -or $AppPoolName -ne 'SabaWorkPortal-Staging' -or
+        $ConnectionStringEnvironmentVariableName -ne 'ConnectionStrings__Portal_Staging' -or
+        $AllowHttpForTesting -or $HttpsPort -ne 8081) {
+        throw 'Staging installs are restricted to the dedicated path, site, pool, staging connection string, and HTTPS port 8081.'
+    }
+}
+elseif ($ConnectionStringEnvironmentVariableName -ne 'ConnectionStrings__Portal') {
+    throw 'Production installs must use ConnectionStrings__Portal.'
+}
 $siteRootPrefix = $PhysicalPath.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
 if ($DataProtectionKeysPath.Equals($PhysicalPath, [StringComparison]::OrdinalIgnoreCase) -or
     $DataProtectionKeysPath.StartsWith($siteRootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
@@ -120,11 +133,32 @@ else {
 
 # The application connection string must be provisioned outside this script and
 # must be available to IIS at machine scope. Never print or persist it here.
-$machineConnectionString = [Environment]::GetEnvironmentVariable('ConnectionStrings__Portal', 'Machine')
+$machineConnectionString = [Environment]::GetEnvironmentVariable($ConnectionStringEnvironmentVariableName, 'Process')
 if ([string]::IsNullOrWhiteSpace($machineConnectionString)) {
-    throw 'Set ConnectionStrings__Portal as a protected Machine environment variable before installation. The value is never displayed by this script.'
+    $machineConnectionString = [Environment]::GetEnvironmentVariable($ConnectionStringEnvironmentVariableName, 'Machine')
 }
-$machineConnectionString = $null
+if ([string]::IsNullOrWhiteSpace($machineConnectionString)) {
+    throw "Set $ConnectionStringEnvironmentVariableName in a protected process or Machine secret store before installation. The value is never displayed by this script."
+}
+if ($EnvironmentName -eq 'Staging') {
+    try {
+        $stagingConnectionBuilder = [System.Data.Common.DbConnectionStringBuilder]::new()
+        $stagingConnectionBuilder.ConnectionString = $machineConnectionString
+    }
+    catch {
+        throw 'The staging database connection string is malformed; no IIS or database changes were made.'
+    }
+    $stagingCatalog = $null
+    foreach ($catalogKey in @('Initial Catalog', 'Database')) {
+        if ($stagingConnectionBuilder.ContainsKey($catalogKey)) { $stagingCatalog = [string]$stagingConnectionBuilder[$catalogKey]; break }
+    }
+    if ($stagingCatalog -ne 'SabaWorkPortal_Staging') {
+        throw 'The staging connection string must target SabaWorkPortal_Staging; no IIS or database changes were made.'
+    }
+}
+elseif ($EnvironmentName -eq 'Production') {
+    $machineConnectionString = $null
+}
 
 Import-Module WebAdministration -ErrorAction Stop
 
@@ -175,13 +209,17 @@ if ($PSCmdlet.ShouldProcess($webConfigPath, 'Configure Production and persistent
     $webConfig = New-Object System.Xml.XmlDocument
     $webConfig.PreserveWhitespace = $true
     $webConfig.Load($webConfigPath)
-    Set-WebConfigEnvironmentVariable -Document $webConfig -Name 'ASPNETCORE_ENVIRONMENT' -Value 'Production'
+    Set-WebConfigEnvironmentVariable -Document $webConfig -Name 'ASPNETCORE_ENVIRONMENT' -Value $EnvironmentName
     Set-WebConfigEnvironmentVariable -Document $webConfig -Name 'DataProtection__KeysPath' -Value $DataProtectionKeysPath
     Set-WebConfigEnvironmentVariable -Document $webConfig -Name 'DataProtection__ApplicationName' -Value $ApplicationName
+    if ($EnvironmentName -eq 'Staging') {
+        Set-WebConfigEnvironmentVariable -Document $webConfig -Name 'ConnectionStrings__Portal' -Value $machineConnectionString
+    }
     if (-not $AllowHttpForTesting) {
         Set-WebConfigEnvironmentVariable -Document $webConfig -Name 'PublicBaseUrl' -Value $PublicBaseUrl.TrimEnd('/')
     }
     $webConfig.Save($webConfigPath)
+    $machineConnectionString = $null
 }
 
 $poolIdentity = "IIS AppPool\$AppPoolName"
@@ -200,6 +238,11 @@ if ($PSCmdlet.ShouldProcess($DataProtectionKeysPath, 'Restrict Data Protection k
     $administratorsGrant = 'BUILTIN\Administrators:(OI)(CI)F'
     & icacls.exe $DataProtectionKeysPath /grant:r $systemGrant $administratorsGrant $modifyGrant /T /C | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'icacls failed while applying restricted Data Protection key permissions.' }
+}
+if ($EnvironmentName -eq 'Staging' -and $PSCmdlet.ShouldProcess($webConfigPath, 'Restrict the staging connection string to SYSTEM, Administrators, and the staging Application Pool')) {
+    $poolReadGrant = '{0}:R' -f $poolIdentity
+    & icacls.exe $webConfigPath /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' $poolReadGrant /C | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'icacls failed while protecting the staging web.config connection string.' }
 }
 
 $existingSite = Test-Path -LiteralPath "IIS:\Sites\$SiteName"
