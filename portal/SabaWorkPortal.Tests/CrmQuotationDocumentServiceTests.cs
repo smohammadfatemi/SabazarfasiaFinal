@@ -47,7 +47,7 @@ public sealed class CrmQuotationDocumentServiceTests
             main.Document = new Document(new Body(
                 new Paragraph(new Run(new Text("Invoice {{DocumentNumber}} for {{CustomerName}}"))),
                 new Table(new TableRow(new TableCell(new Paragraph(new Run(new Text(
-                    "{{#Lines}}{{Line.Number}} - {{Line.ProductName}} : {{Line.Total}}{{/Lines}}"))))))
+                    "{{#Lines}}{{Line.Number}} - {{Line.ProductName}} : {{Line.Total}} ({{Line.TechnicalSpecifications}}){{/Lines}}"))))))
             ));
             main.Document.Save();
         }
