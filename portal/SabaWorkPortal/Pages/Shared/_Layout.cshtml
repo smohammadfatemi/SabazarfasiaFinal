@@ -1,10 +1,14 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject SabaWorkPortal.Services.ICompanyScope CompanyScope
 @{
     var companyName = Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا";
     var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
     var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
     var path = Context.Request.Path.Value ?? "/";
     var authenticated = User.Identity?.IsAuthenticated == true;
+    var companyId = CompanyScope.CompanyId;
+    var brandingDirectory = companyId is > 0 ? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal", "Branding", companyId.Value.ToString()) : null;
+    var uploadedLogo = brandingDirectory is not null && System.IO.Directory.Exists(brandingDirectory) && System.IO.Directory.GetFiles(brandingDirectory, "logo.*").Length > 0;
 }
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -22,7 +26,7 @@
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
         <a class="sidebar-brand" href="/" aria-label="صفحه اصلی">
-            <span class="brand-mark">ص</span>
+            @if (uploadedLogo) { <img class="brand-logo" src="/Admin/Branding?handler=Logo" alt="لوگوی شرکت" /> } else { <span class="brand-mark">ص</span> }
             <span class="brand-copy"><strong>صبا ظرف آسیا</strong><small>WORKSPACE · PORTAL</small></span>
         </a>
         <div class="sidebar-company">
@@ -48,6 +52,11 @@
                 <a class="side-link @(path.Contains("Campaigns", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Campaigns"><span class="side-icon">✧</span><span>کمپین‌های بازاریابی</span></a>
                 <a class="side-link @(path.Contains("FollowUps", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/FollowUps"><span class="side-icon">◷</span><span>میز پیگیری</span></a>
                 <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">☎</span><span>مرکز تماس</span></a>
+                <a class="side-link @(path.Contains("Quotations", StringComparison.OrdinalIgnoreCase) || path.Contains("QuotationDetails", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Quotations"><span class="side-icon">▧</span><span>پیش‌فاکتورها</span></a>
+                @if (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin"))
+                {
+                    <a class="side-link @(path.Contains("QuotationTemplate", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/QuotationTemplate"><span class="side-icon">▤</span><span>قالب پیش‌فاکتور</span></a>
+                }
                 <span class="nav-caption">ابزارهای شخصی</span>
                 <a class="side-link @(path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notes"><span class="side-icon">▤</span><span>یادداشت و یادآوری</span></a>
                 <a class="side-link @(path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notifications"><span class="side-icon">♢</span><span>اعلان‌ها</span></a>
@@ -55,7 +64,8 @@
                 <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Activity"><span class="side-icon">⟳</span><span>تاریخچه فعالیت</span></a>
                 <span class="nav-caption">مدیریت سامانه</span>
                 <a class="side-link @(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Overview"><span class="side-icon">▥</span><span>گزارش مدیریتی</span></a>
-                <a class="side-link @(path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>مدیریت کاربران</span></a>
+                <a class="side-link @(path.StartsWith("/Admin/Memberships", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>مدیریت کاربران</span></a>
+                <a class="side-link @(path.StartsWith("/Admin/Branding", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Branding"><span class="side-icon">▧</span><span>تنظیمات ظاهر و لوگو</span></a>
                 <a class="side-link @(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Profile"><span class="side-icon">◉</span><span>پروفایل من</span></a>
                 <a class="side-link @(path.Contains("Roadmap", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>نقشه راه توسعه</span></a>
             }

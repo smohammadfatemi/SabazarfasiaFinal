@@ -1,0 +1,78 @@
+@page "{id:int}"
+@model SabaWorkPortal.Pages.CRM.QuotationDetailsModel
+<section class="page-head crm-head">
+    <p class="eyebrow">CRM / Quotation</p>
+    <h1>Quotation @Model.Number</h1>
+    <p>@Model.Customer — @Model.Subject</p>
+    <div class="crm-dashboard-actions">
+        @if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)) {
+            <form method="post" asp-page-handler="SubmitForApproval" asp-route-id="@ViewContext.RouteData.Values["id"]">
+                <button class="btn primary" type="submit">Submit for commercial approval</button>
+            </form>
+        }
+        <a class="btn primary" asp-page-handler="DownloadDocx" asp-route-id="@ViewContext.RouteData.Values["id"]">Download Word using company template</a>
+        @if (Model.Status == "Approved" || Model.Status == "SentToCustomer" || Model.Status == "Rejected" || Model.Status == "Expired") {
+            <form method="post" asp-page-handler="CreateRevision" asp-route-id="@ViewContext.RouteData.Values["id"]">
+                <button class="btn secondary" type="submit">Create next revision</button>
+            </form>
+        }
+        @if (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")) {
+            <a class="btn secondary" href="/CRM/QuotationTemplate">Quotation template settings</a>
+        }
+        <a class="btn secondary" href="/CRM/Quotations">Back to quotations</a>
+        <button class="btn primary" type="button" onclick="window.print()">Print</button>
+    </div>
+</section>
+<section class="form-panel crm-list">
+    <h2>Commercial summary</h2>
+    <div class="crm-register-grid">
+        <p><strong>Status:</strong> @Model.Status</p><p><strong>Revision:</strong> @Model.Revision</p>
+        <p><strong>Issued:</strong> @Model.Issued.ToLocalTime().ToString("yyyy/MM/dd")</p>
+        <p><strong>Valid until:</strong> @(Model.ValidUntil?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</p>
+        <p><strong>Owner:</strong> @Model.Owner</p><p><strong>Currency:</strong> @Model.Currency</p>
+    </div>
+    <h2>Items and technical specifications</h2>
+    <div class="crm-voip-table-wrap"><table class="crm-voip-table">
+        <thead><tr><th>#</th><th>Product</th><th>Code</th><th>Qty</th><th>Unit price</th><th>Discount</th><th>Tax</th><th>Fees</th><th>Total</th></tr></thead>
+        <tbody>
+        @foreach (var line in Model.Lines) {
+            <tr><td>@line.Number</td><td>@line.Name</td><td>@line.Code</td><td>@line.Quantity</td><td>@line.UnitPrice.ToString("N2")</td><td>@line.Discount.ToString("N2")</td><td>@line.Tax.ToString("N2")</td><td>@line.Fees.ToString("N2")</td><td>@line.Total.ToString("N2")</td></tr>
+            @if (line.Specs.Count > 0) { <tr><td colspan="9"><strong>Technical specs — @line.Name</strong><ul>@foreach (var spec in line.Specs) { <li>@spec.Label: @spec.Value @spec.Unit <small>@spec.Source</small></li> }</ul></td></tr> }
+        }
+        </tbody>
+    </table></div>
+    <div class="crm-register-grid">
+        <p>Subtotal: @Model.Subtotal.ToString("N2")</p><p>Discount: @Model.Discount.ToString("N2")</p>
+        <p>Tax: @Model.Tax.ToString("N2")</p><p>Fees: @Model.Fees.ToString("N2")</p>
+        <h2>Grand total: @Model.Total.ToString("N2") @Model.Currency</h2>
+    </div>
+    <h2>Payment and delivery</h2><p>@Model.PaymentTerms</p><p>@Model.DeliveryTerms</p><p>@Model.Notes</p>
+</section>
+@if (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")) {
+    @if (Model.Status == "PendingCommercialApproval" || Model.Status == "PendingFinanceApproval") {
+        <section class="form-panel crm-list">
+            <h2>@(Model.Status == "PendingCommercialApproval" ? "Commercial approval" : "Finance approval")</h2>
+            <form method="post" asp-page-handler="@(Model.Status == "PendingCommercialApproval" ? "CommercialDecision" : "FinanceDecision")" asp-route-id="@ViewContext.RouteData.Values["id"]">
+                <label for="ApprovalComments">Comments (optional)</label>
+                <textarea id="ApprovalComments" name="ApprovalComments" maxlength="1000" rows="3"></textarea>
+                <div class="crm-dashboard-actions">
+                    <button class="btn primary" type="submit" name="approved" value="true">Approve</button>
+                    <button class="btn secondary" type="submit" name="approved" value="false">Reject</button>
+                </div>
+            </form>
+        </section>
+    }
+}
+<section class="form-panel crm-list">
+    <h2>Approval history</h2>
+    @if (Model.Approvals.Count == 0) { <p class="empty-state">No approval decisions recorded.</p> }
+    else { <div class="crm-voip-table-wrap"><table class="crm-voip-table"><thead><tr><th>Type</th><th>Decision</th><th>Actor</th><th>Comments</th><th>Date</th></tr></thead><tbody>
+    @foreach (var a in Model.Approvals) { <tr><td>@a.Type</td><td>@(a.Approved ? "Approved" : "Rejected")</td><td>@a.Actor</td><td>@a.Comments</td><td>@a.Date.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
+    </tbody></table></div> }
+    <h2>Audit trail</h2>
+    @if (Model.History.Count == 0) { <p class="empty-state">No history available.</p> }
+    else { <div class="crm-voip-table-wrap"><table class="crm-voip-table"><thead><tr><th>Action</th><th>Previous</th><th>New</th><th>Revision</th><th>Actor</th><th>Details</th><th>Date</th></tr></thead><tbody>
+    @foreach (var h in Model.History) { <tr><td>@h.Action</td><td>@h.Previous</td><td>@h.Next</td><td>@h.Revision</td><td>@h.Actor</td><td>@h.Details</td><td>@h.Date.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
+    </tbody></table></div> }
+</section>
+<style media="print">.crm-dashboard-actions,button,a.btn{display:none!important}.form-panel{break-inside:avoid}body{background:white!important}</style>
