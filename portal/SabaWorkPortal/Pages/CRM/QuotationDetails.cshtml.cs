@@ -38,6 +38,36 @@ public sealed class QuotationDetailsModel(PortalDbContext db) : PageModel
     public IReadOnlyList<ApprovalRow> Approvals { get; private set; } = [];
     public IReadOnlyList<AuditRow> History { get; private set; } = [];
 
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+    public async Task<IActionResult> OnPostSubmitForApprovalAsync(int id, CancellationToken ct)
+    {
+        var userId = UserId;
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        var quotation = await db.CrmQuotations.Include(x => x.Lines)
+            .FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct);
+        if (quotation is null) return NotFound();
+        var isAdmin = User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
+        if (!isAdmin && quotation.OwnerUserId != userId && quotation.CreatedByUserId != userId) return Forbid();
+        if (quotation.Status != CrmQuotationStatus.Draft) return BadRequest("Only draft quotations can be submitted for approval.");
+        if (quotation.Lines.Count == 0) return BadRequest("A quotation must contain at least one line.");
+        var now = DateTime.UtcNow;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        quotation.Status = CrmQuotationStatus.PendingCommercialApproval;
+        quotation.UpdatedAtUtc = now;
+        db.CrmQuotationAuditEvents.Add(new CrmQuotationAuditEvent {
+            CompanyId = companyId, QuotationId = quotation.Id, Action = "SubmittedForCommercialApproval",
+            PreviousStatus = CrmQuotationStatus.Draft.ToString(),
+            NewStatus = CrmQuotationStatus.PendingCommercialApproval.ToString(),
+            RevisionNumber = quotation.RevisionNumber, ActorUserId = userId,
+            Details = "Quotation submitted for commercial review.", OccurredAtUtc = now
+        });
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return RedirectToPage(new { id });
+    }
+
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
