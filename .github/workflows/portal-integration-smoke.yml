@@ -58,6 +58,8 @@ jobs:
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.15
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+      - name: Build SQL integration tests
+        run: dotnet build portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj --configuration Release
       - name: Apply migrations to disposable SQL Server
         run: |
           dotnet ef database update \
