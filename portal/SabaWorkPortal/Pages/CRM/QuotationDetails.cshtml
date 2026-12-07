@@ -11,6 +11,11 @@
             </form>
         }
         <a class="btn primary" asp-page-handler="DownloadDocx" asp-route-id="@ViewContext.RouteData.Values["id"]">Download Word using company template</a>
+        @if (Model.Status == "Approved" || Model.Status == "SentToCustomer" || Model.Status == "Rejected" || Model.Status == "Expired") {
+            <form method="post" asp-page-handler="CreateRevision" asp-route-id="@ViewContext.RouteData.Values["id"]">
+                <button class="btn secondary" type="submit">Create next revision</button>
+            </form>
+        }
         @if (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")) {
             <a class="btn secondary" href="/CRM/QuotationTemplate">Quotation template settings</a>
         }
