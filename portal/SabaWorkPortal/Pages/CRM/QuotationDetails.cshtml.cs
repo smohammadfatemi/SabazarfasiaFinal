@@ -118,8 +118,10 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         };
         var lines = q.Lines.OrderBy(x => x.LineNumber).Select(x =>
             new SabaWorkPortal.Services.QuotationDocumentLine(x.LineNumber, x.ProductGroup,
-                x.ProductCodeSnapshot, x.ProductNameSnapshot, x.Description, x.Unit,
-                x.Quantity, x.UnitPrice, x.DiscountAmount, x.TaxAmount, x.FeesAmount, x.LineTotal)).ToList();
+                x.ProductCodeSnapshot, x.ProductNameSnapshot, x.Description,
+                string.Join("; ", x.TechnicalSpecifications.OrderBy(spec => spec.DisplayOrder)
+                    .Select(spec => $"{spec.Label}: {spec.Value} {spec.Unit}".Trim())),
+                x.Unit, x.Quantity, x.UnitPrice, x.DiscountAmount, x.TaxAmount, x.FeesAmount, x.LineTotal)).ToList();
         var template = await System.IO.File.ReadAllBytesAsync(templatePath, ct);
         var document = SabaWorkPortal.Services.CrmQuotationDocumentService.Render(template, fields, lines);
         return File(document,
