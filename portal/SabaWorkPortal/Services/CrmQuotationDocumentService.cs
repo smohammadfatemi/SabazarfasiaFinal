@@ -93,7 +93,32 @@ public static class CrmQuotationDocumentService
                                 replacements[pair.Key] = pair.Value;
                             var row = (TableRow)templateRow.CloneNode(true);
                             foreach (var paragraph in row.Descendants<Paragraph>())
+                            {
                                 ReplaceParagraph(paragraph, replacements);
+                                ReplaceLegacyFields(paragraph, replacements);
+                            }
+                            table.InsertBefore(row, templateRow);
+                        }
+                        templateRow.Remove();
+                    }
+
+                    // Older company templates store their line-item cells as Word DOCPROPERTY fields.
+                    // Expand that legacy row once per quotation line while preserving the original styling.
+                    foreach (var templateRow in table.Elements<TableRow>()
+                                 .Where(row => ReadFieldCodes(row).Any(IsLegacyLineField))
+                                 .ToList())
+                    {
+                        foreach (var line in lines)
+                        {
+                            var replacements = new Dictionary<string, string>(fields, StringComparer.Ordinal);
+                            foreach (var pair in LineFields(line))
+                                replacements[pair.Key] = pair.Value;
+                            var row = (TableRow)templateRow.CloneNode(true);
+                            foreach (var paragraph in row.Descendants<Paragraph>())
+                            {
+                                ReplaceParagraph(paragraph, replacements);
+                                ReplaceLegacyFields(paragraph, replacements);
+                            }
                             table.InsertBefore(row, templateRow);
                         }
                         templateRow.Remove();
@@ -101,7 +126,10 @@ public static class CrmQuotationDocumentService
                 }
 
                 foreach (var paragraph in root.Descendants<Paragraph>())
+                {
                     ReplaceParagraph(paragraph, fields);
+                    ReplaceLegacyFields(paragraph, fields);
+                }
             }
             main.Document.Save();
         }
@@ -237,8 +265,132 @@ public static class CrmQuotationDocumentService
         ["Line.Discount"] = line.Discount.ToString("N2", Invariant),
         ["Line.Tax"] = line.Tax.ToString("N2", Invariant),
         ["Line.Fees"] = line.Fees.ToString("N2", Invariant),
-        ["Line.Total"] = line.Total.ToString("N2", Invariant)
+        ["Line.Total"] = line.Total.ToString("N2", Invariant),
+        // Legacy DOCPROPERTY aliases used by the uploaded Persian quotation templates.
+        ["DisplayIndex"] = line.Number.ToString(Invariant),
+        ["DisplayIndexInt"] = line.Number.ToString(Invariant),
+        ["Serial"] = line.ProductCode,
+        ["ProductNumber"] = line.ProductCode,
+        ["Name"] = line.ProductName,
+        ["NameDescription"] = string.IsNullOrWhiteSpace(line.Description)
+            ? line.ProductName : line.ProductName + " - " + line.Description,
+        ["Count"] = line.Quantity.ToString("N2", Invariant),
+        ["CountInt"] = line.Quantity.ToString("N0", Invariant),
+        ["ProductUnitType"] = line.Unit,
+        ["BaseUnitPriceComma"] = line.UnitPrice.ToString("N0", Invariant),
+        ["BaseUnitPriceCommaInt"] = line.UnitPrice.ToString("N0", Invariant),
+        ["TotalUnitPriceComma"] = (line.Quantity * line.UnitPrice).ToString("N0", Invariant),
+        ["TotalValueCommaInt"] = (line.Quantity * line.UnitPrice).ToString("N0", Invariant),
+        ["DiscountCommaInt"] = line.Discount.ToString("N0", Invariant),
+        ["TotalDiscountInt"] = line.Discount.ToString("N0", Invariant),
+        ["FinalPriceWithDiscountInt"] = (line.Quantity * line.UnitPrice - line.Discount).ToString("N0", Invariant),
+        ["TotalTaxInt"] = line.Tax.ToString("N0", Invariant),
+        ["TotalTollCommaInt"] = line.Fees.ToString("N0", Invariant),
+        ["VatComma"] = line.Tax.ToString("N0", Invariant),
+        ["FinalPriceWithDiscountAndTaxInt"] = line.Total.ToString("N0", Invariant),
+        ["FinalValueComma"] = line.Total.ToString("N0", Invariant),
+        ["FinalValueLetter"] = line.Total.ToString("N0", Invariant)
     };
+
+    private static bool IsLegacyLineField(string instruction)
+    {
+        var name = ReadDocPropertyName(instruction);
+        return name is not null && name is
+            "DisplayIndex" or "DisplayIndexInt" or "Serial" or "ProductNumber" or
+            "Name" or "NameDescription" or "Count" or "CountInt" or "ProductUnitType" or
+            "BaseUnitPriceComma" or "BaseUnitPriceCommaInt" or "TotalUnitPriceComma" or
+            "TotalValueCommaInt" or "DiscountCommaInt" or "TotalDiscountInt" or
+            "FinalPriceWithDiscountInt" or "TotalTaxInt" or "TotalTollCommaInt" or
+            "VatComma" or "FinalPriceWithDiscountAndTaxInt" or "FinalValueComma" or "FinalValueLetter";
+    }
+
+    private static IEnumerable<string> ReadFieldCodes(OpenXmlElement element) =>
+        element.Descendants<FieldCode>().Select(code => code.Text ?? "");
+
+    private static string? ReadDocPropertyName(string instruction)
+    {
+        var value = instruction.Trim();
+        if (!value.StartsWith("DOCPROPERTY", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        value = value["DOCPROPERTY".Length..].TrimStart();
+        if (value.StartsWith('"'))
+        {
+            var end = value.IndexOf('"', 1);
+            return end > 1 ? value[1..end] : null;
+        }
+
+        var parts = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return null;
+        if (parts[0].Equals("CrmProperty", StringComparison.OrdinalIgnoreCase) &&
+            parts.Length > 1 && int.TryParse(parts[1], out var propertyNumber))
+            return "CrmProperty" + propertyNumber.ToString(Invariant);
+        return parts[0];
+    }
+
+    private static void ReplaceLegacyFields(Paragraph paragraph, IReadOnlyDictionary<string, string> fields)
+    {
+        foreach (var simpleField in paragraph.Descendants<SimpleField>().ToList())
+        {
+            var name = ReadDocPropertyName(simpleField.Instruction?.Value ?? "");
+            if (name is null || !fields.TryGetValue(name, out var value)) continue;
+            var resultTexts = simpleField.Descendants<Text>().ToList();
+            if (resultTexts.Count == 0)
+                simpleField.AppendChild(new Run(new Text(value) { Space = SpaceProcessingModeValues.Preserve }));
+            else
+            {
+                resultTexts[0].Text = value ?? "";
+                resultTexts[0].Space = SpaceProcessingModeValues.Preserve;
+                foreach (var extra in resultTexts.Skip(1)) extra.Text = "";
+            }
+        }
+
+        var inField = false;
+        var inResult = false;
+        var instruction = new System.Text.StringBuilder();
+        var resultTextsForField = new List<Text>();
+        foreach (var child in paragraph.Descendants<Run>().SelectMany(run => run.ChildElements).ToList())
+        {
+            if (child is FieldChar fieldChar)
+            {
+                var type = fieldChar.FieldCharType?.Value;
+                if (type == FieldCharValues.Begin)
+                {
+                    inField = true;
+                    inResult = false;
+                    instruction.Clear();
+                    resultTextsForField.Clear();
+                }
+                else if (type == FieldCharValues.Separate && inField)
+                    inResult = true;
+                else if (type == FieldCharValues.End && inField)
+                {
+                    var name = ReadDocPropertyName(instruction.ToString());
+                    if (inResult && name is not null && fields.TryGetValue(name, out var value))
+                    {
+                        if (resultTextsForField.Count == 0)
+                        {
+                            var run = fieldChar.Parent as Run;
+                            run?.InsertBeforeSelf(new Run(new Text(value ?? "")
+                                { Space = SpaceProcessingModeValues.Preserve }));
+                        }
+                        else
+                        {
+                            resultTextsForField[0].Text = value ?? "";
+                            resultTextsForField[0].Space = SpaceProcessingModeValues.Preserve;
+                            foreach (var extra in resultTextsForField.Skip(1)) extra.Text = "";
+                        }
+                    }
+                    inField = false;
+                    inResult = false;
+                }
+            }
+            else if (child is FieldCode fieldCode && inField && !inResult)
+                instruction.Append(fieldCode.Text);
+            else if (child is Text text && inField && inResult)
+                resultTextsForField.Add(text);
+        }
+    }
 
     private static void ReplaceParagraph(Paragraph paragraph, IReadOnlyDictionary<string, string> fields)
     {
