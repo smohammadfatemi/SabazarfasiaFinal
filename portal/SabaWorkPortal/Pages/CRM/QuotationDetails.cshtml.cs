@@ -69,6 +69,78 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         return RedirectToPage(new { id });
     }
 
+    public async Task<IActionResult> OnPostCreateRevisionAsync(int id, CancellationToken ct)
+    {
+        var userId = UserId;
+        if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        var admin = User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, ct);
+        var source = await db.CrmQuotations
+            .Include(x => x.Lines).ThenInclude(x => x.TechnicalSpecifications)
+            .FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct);
+        if (source is null) return NotFound();
+        if (!admin && source.OwnerUserId != userId && source.CreatedByUserId != userId) return Forbid();
+        if (source.Status is not (CrmQuotationStatus.Approved or CrmQuotationStatus.SentToCustomer
+            or CrmQuotationStatus.Rejected or CrmQuotationStatus.Expired))
+            return BadRequest("A revision can only be created from an approved, sent, rejected or expired quotation.");
+        if (await db.CrmQuotations.AnyAsync(x => x.CompanyId == companyId
+            && x.SupersedesQuotationId == source.Id, ct))
+            return BadRequest("A newer revision already exists. Open the latest revision to continue.");
+
+        var now = DateTime.UtcNow;
+        var revision = new CrmQuotation {
+            CompanyId = companyId, PriceRequestId = source.PriceRequestId,
+            CustomerId = source.CustomerId, OwnerUserId = source.OwnerUserId,
+            CreatedByUserId = userId, IssuedAtUtc = now, ValidUntilUtc = source.ValidUntilUtc,
+            ValidityDays = source.ValidityDays, ProductionLeadTimeDays = source.ProductionLeadTimeDays,
+            PaymentTerms = source.PaymentTerms, DeliveryTerms = source.DeliveryTerms,
+            CommercialNotes = source.CommercialNotes, CurrencyCode = source.CurrencyCode,
+            RevisionNumber = checked(source.RevisionNumber + 1), SupersedesQuotationId = source.Id,
+            Status = CrmQuotationStatus.Draft, CreatedAtUtc = now, UpdatedAtUtc = now
+        };
+        foreach (var oldLine in source.Lines.OrderBy(x => x.LineNumber))
+        {
+            var line = new CrmQuotationLine {
+                CompanyId = companyId, LineNumber = oldLine.LineNumber,
+                ProductGroup = oldLine.ProductGroup, ProductCodeSnapshot = oldLine.ProductCodeSnapshot,
+                ProductNameSnapshot = oldLine.ProductNameSnapshot, Description = oldLine.Description,
+                Unit = oldLine.Unit, Quantity = oldLine.Quantity, UnitPrice = oldLine.UnitPrice,
+                DiscountAmount = oldLine.DiscountAmount, TaxAmount = oldLine.TaxAmount,
+                FeesAmount = oldLine.FeesAmount, LineTotal = oldLine.LineTotal
+            };
+            foreach (var spec in oldLine.TechnicalSpecifications.OrderBy(x => x.DisplayOrder))
+                line.TechnicalSpecifications.Add(new CrmQuotationTechnicalSpec {
+                    CompanyId = companyId, DisplayOrder = spec.DisplayOrder,
+                    Label = spec.Label, Value = spec.Value, Unit = spec.Unit, SourceNote = spec.SourceNote
+                });
+            revision.Lines.Add(line);
+        }
+
+        source.Status = CrmQuotationStatus.Superseded;
+        source.UpdatedAtUtc = now;
+        db.CrmQuotations.Add(revision);
+        await db.SaveChangesAsync(ct);
+        revision.DocumentNumber = $"QT-{companyId:D3}-{now:yyyyMMdd}-{revision.Id:D6}-R{revision.RevisionNumber}";
+        db.CrmQuotationAuditEvents.Add(new CrmQuotationAuditEvent {
+            CompanyId = companyId, QuotationId = source.Id, Action = "SupersededByRevision",
+            PreviousStatus = source.Status == CrmQuotationStatus.Superseded ? "ApprovedOrIssued" : source.Status.ToString(),
+            NewStatus = CrmQuotationStatus.Superseded.ToString(), RevisionNumber = source.RevisionNumber,
+            ActorUserId = userId, Details = $"Superseded by {revision.DocumentNumber}", OccurredAtUtc = now
+        });
+        db.CrmQuotationAuditEvents.Add(new CrmQuotationAuditEvent {
+            CompanyId = companyId, QuotationId = revision.Id, Action = "RevisionCreated",
+            PreviousStatus = null, NewStatus = CrmQuotationStatus.Draft.ToString(),
+            RevisionNumber = revision.RevisionNumber, ActorUserId = userId,
+            Details = $"Created from {source.DocumentNumber}", OccurredAtUtc = now
+        });
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return RedirectToPage(new { id = revision.Id });
+    }
+
     [BindProperty] public string ApprovalComments { get; set; } = "";
 
     private async Task<IActionResult> RecordApprovalAsync(int id, CrmQuotationApprovalType type,
