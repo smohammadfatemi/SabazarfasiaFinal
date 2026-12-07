@@ -54,7 +54,7 @@ public sealed class CrmQuotationDocumentServiceTests
         using (var document = WordprocessingDocument.Create(stream, WordprocessingDocumentType.Document, true))
         {
             var main = document.AddMainDocumentPart();
-            var body = new Body(new Paragraph(new Run(new Text("{{Customer"), new Text("Name}}"))));
+            var body = new Body(new Paragraph(new Run(new Text("{{Customer"), new Text("Name}}"))), new Paragraph(new Run(new Text("{{GrandTotal}}"))));
             var table = new Table();
             table.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text("header"))))));
             table.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text("{{#Lines}}{{Line.ProductName}} | {{Line.TechnicalSpecifications}}{{/Lines}}"))))));
