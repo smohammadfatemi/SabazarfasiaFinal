@@ -91,6 +91,8 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
             return BadRequest("A newer revision already exists. Open the latest revision to continue.");
 
         var now = DateTime.UtcNow;
+        var previousStatus = source.Status.ToString();
+        var previousDocumentNumber = source.DocumentNumber;
         var revision = new CrmQuotation {
             CompanyId = companyId, PriceRequestId = source.PriceRequestId,
             CustomerId = source.CustomerId, OwnerUserId = source.OwnerUserId,
@@ -126,15 +128,11 @@ public sealed class QuotationDetailsModel(PortalDbContext db, IWebHostEnvironmen
         revision.DocumentNumber = $"QT-{companyId:D3}-{now:yyyyMMdd}-{revision.Id:D6}-R{revision.RevisionNumber}";
         db.CrmQuotationAuditEvents.Add(new CrmQuotationAuditEvent {
             CompanyId = companyId, QuotationId = source.Id, Action = "SupersededByRevision",
-            PreviousStatus = source.Status == CrmQuotationStatus.Superseded ? "ApprovedOrIssued" : source.Status.ToString(),
-            NewStatus = CrmQuotationStatus.Superseded.ToString(), RevisionNumber = source.RevisionNumber,
-            ActorUserId = userId, Details = $"Superseded by {revision.DocumentNumber}", OccurredAtUtc = now
+undefined
         });
         db.CrmQuotationAuditEvents.Add(new CrmQuotationAuditEvent {
             CompanyId = companyId, QuotationId = revision.Id, Action = "RevisionCreated",
-            PreviousStatus = null, NewStatus = CrmQuotationStatus.Draft.ToString(),
-            RevisionNumber = revision.RevisionNumber, ActorUserId = userId,
-            Details = $"Created from {source.DocumentNumber}", OccurredAtUtc = now
+undefined
         });
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
