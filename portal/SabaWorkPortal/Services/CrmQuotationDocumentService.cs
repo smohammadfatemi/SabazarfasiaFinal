@@ -215,7 +215,7 @@ public static class CrmQuotationDocumentService
                     new SpacingBetweenLines { Before = "70", After = "70" }),
                 new Run(runProperties, new Text(value) { Space = SpaceProcessingModeValues.Preserve }));
             var cell = new TableCell(paragraph);
-            var props = new TableCellProperties(new TableCellVerticalAlignment { Val = TableCellVerticalAlignmentValues.Center });
+            var props = new TableCellProperties(new TableCellVerticalAlignment { Val = TableVerticalAlignmentValues.Center });
             if (!string.IsNullOrEmpty(fill))
                 props.Append(new Shading { Val = ShadingPatternValues.Clear, Fill = fill });
             cell.Append(props);
