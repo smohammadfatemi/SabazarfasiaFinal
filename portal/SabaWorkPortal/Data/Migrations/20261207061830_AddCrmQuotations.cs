@@ -149,12 +149,6 @@ namespace SabaWorkPortal.Data.Migrations
                         principalTable: "CrmQuotations",
                         principalColumns: new[] { "CompanyId", "Id" },
                         onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_CrmQuotationLines_CrmQuotations_QuotationId",
-                        column: x => x.QuotationId,
-                        principalTable: "CrmQuotations",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -205,11 +199,6 @@ namespace SabaWorkPortal.Data.Migrations
                 table: "CrmQuotationLines",
                 columns: new[] { "CompanyId", "QuotationId", "LineNumber" },
                 unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CrmQuotationLines_QuotationId",
-                table: "CrmQuotationLines",
-                column: "QuotationId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CrmQuotations_CompanyId_CustomerId",

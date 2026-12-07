@@ -12,7 +12,7 @@ using SabaWorkPortal.Data;
 namespace SabaWorkPortal.Data.Migrations
 {
     [DbContext(typeof(PortalDbContext))]
-    [Migration("20261207061121_AddCrmQuotations")]
+    [Migration("20261207061830_AddCrmQuotations")]
     partial class AddCrmQuotations
     {
         /// <inheritdoc />
@@ -886,8 +886,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("decimal(18,4)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("QuotationId");
 
                     b.HasIndex("CompanyId", "QuotationId", "LineNumber")
                         .IsUnique();
@@ -1793,12 +1791,6 @@ namespace SabaWorkPortal.Data.Migrations
             modelBuilder.Entity("SabaWorkPortal.Models.CrmQuotationLine", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.CrmQuotation", "Quotation")
-                        .WithMany()
-                        .HasForeignKey("QuotationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("SabaWorkPortal.Models.CrmQuotation", null)
                         .WithMany("Lines")
                         .HasForeignKey("CompanyId", "QuotationId")
                         .HasPrincipalKey("CompanyId", "Id")

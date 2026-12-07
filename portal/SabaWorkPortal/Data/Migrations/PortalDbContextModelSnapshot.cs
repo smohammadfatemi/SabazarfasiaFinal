@@ -884,8 +884,6 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("QuotationId");
-
                     b.HasIndex("CompanyId", "QuotationId", "LineNumber")
                         .IsUnique();
 
@@ -1790,12 +1788,6 @@ namespace SabaWorkPortal.Data.Migrations
             modelBuilder.Entity("SabaWorkPortal.Models.CrmQuotationLine", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.CrmQuotation", "Quotation")
-                        .WithMany()
-                        .HasForeignKey("QuotationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("SabaWorkPortal.Models.CrmQuotation", null)
                         .WithMany("Lines")
                         .HasForeignKey("CompanyId", "QuotationId")
                         .HasPrincipalKey("CompanyId", "Id")
