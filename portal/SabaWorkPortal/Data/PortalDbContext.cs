@@ -39,6 +39,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CorrespondenceLetter> CorrespondenceLetters => Set<CorrespondenceLetter>();
     public DbSet<CorrespondenceRoute> CorrespondenceRoutes => Set<CorrespondenceRoute>();
     public DbSet<CorrespondenceAttachment> CorrespondenceAttachments => Set<CorrespondenceAttachment>();
+    public DbSet<UserEquipment> UserEquipment => Set<UserEquipment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -83,6 +84,23 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CorrespondenceAttachment>().Property(x => x.UploadedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<CorrespondenceAttachment>().HasOne<CorrespondenceLetter>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.LetterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<UserEquipment>().Property(x => x.AssetTag).HasMaxLength(40).IsRequired();
+        builder.Entity<UserEquipment>().Property(x => x.Title).HasMaxLength(160).IsRequired();
+        builder.Entity<UserEquipment>().Property(x => x.Category).HasMaxLength(80).IsRequired();
+        builder.Entity<UserEquipment>().Property(x => x.Manufacturer).HasMaxLength(100);
+        builder.Entity<UserEquipment>().Property(x => x.Model).HasMaxLength(100);
+        builder.Entity<UserEquipment>().Property(x => x.SerialNumber).HasMaxLength(120);
+        builder.Entity<UserEquipment>().Property(x => x.Location).HasMaxLength(160);
+        builder.Entity<UserEquipment>().Property(x => x.Condition).HasMaxLength(40).IsRequired();
+        builder.Entity<UserEquipment>().Property(x => x.Status).HasMaxLength(40).IsRequired();
+        builder.Entity<UserEquipment>().Property(x => x.AssignedUserId).HasMaxLength(450);
+        builder.Entity<UserEquipment>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<UserEquipment>().Property(x => x.Notes).HasMaxLength(2000);
+        builder.Entity<UserEquipment>().Property(x => x.PurchasePrice).HasPrecision(18, 2);
+        builder.Entity<UserEquipment>().HasIndex(x => new { x.CompanyId, x.AssetTag }).IsUnique();
+        builder.Entity<UserEquipment>().HasIndex(x => new { x.CompanyId, x.AssignedUserId, x.Status });
+        builder.Entity<UserEquipment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<CrmCustomer>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -284,7 +302,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not UserEquipment)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
