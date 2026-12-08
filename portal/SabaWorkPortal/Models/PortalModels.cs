@@ -236,3 +236,88 @@ public class PortalNote
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+
+public class ProjectPhase
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public int SequenceOrder { get; set; }
+    public DateTime PlannedStart { get; set; }
+    public DateTime PlannedEnd { get; set; }
+    public DateTime? ActualStart { get; set; }
+    public DateTime? ActualEnd { get; set; }
+    public int ProgressPercent { get; set; }
+    public string Status { get; set; } = "برنامه‌ریزی‌شده";
+    public string OwnerUserId { get; set; } = "";
+    public WorkProject? Project { get; set; }
+}
+
+public class ProjectMilestone
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public int? PhaseId { get; set; }
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public DateTime PlannedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public string OwnerUserId { get; set; } = "";
+    public WorkProject? Project { get; set; }
+    public ProjectPhase? Phase { get; set; }
+}
+
+public class ProjectRisk
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public int Probability { get; set; } = 3;
+    public int Impact { get; set; } = 3;
+    public string ResponsePlan { get; set; } = "";
+    public string OwnerUserId { get; set; } = "";
+    public string Status { get; set; } = "باز";
+    public DateTime IdentifiedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ReviewAt { get; set; }
+    public WorkProject? Project { get; set; }
+}
+
+public class ProjectBaseline
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public int Version { get; set; }
+    public string Name { get; set; } = "";
+    public DateTime BaselineStart { get; set; }
+    public DateTime? BaselineEnd { get; set; }
+    public decimal ApprovedBudget { get; set; }
+    public string CurrencyCode { get; set; } = "IRR";
+    public string Notes { get; set; } = "";
+    public string CreatedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public bool IsCurrent { get; set; }
+    public WorkProject? Project { get; set; }
+}
+
+public class ProjectProgressReport
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public DateTime ReportDate { get; set; }
+    public int PlannedPercent { get; set; }
+    public int ActualPercent { get; set; }
+    public decimal ActualCost { get; set; }
+    public string CurrencyCode { get; set; } = "IRR";
+    public string Notes { get; set; } = "";
+    public string ReportedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public WorkProject? Project { get; set; }
+}
