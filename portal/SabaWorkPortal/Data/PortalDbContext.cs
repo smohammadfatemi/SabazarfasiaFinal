@@ -47,6 +47,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CorrespondenceRegistry>().Property(x => x.Name).HasMaxLength(120).IsRequired();
         builder.Entity<CorrespondenceRegistry>().Property(x => x.Code).HasMaxLength(20).IsRequired();
         builder.Entity<CorrespondenceRegistry>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CorrespondenceRegistry>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<CorrespondenceRegistry>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
         builder.Entity<CorrespondenceLetter>().Property(x => x.Direction).HasMaxLength(16).IsRequired();
         builder.Entity<CorrespondenceLetter>().Property(x => x.Status).HasMaxLength(20).IsRequired();
