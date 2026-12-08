@@ -700,8 +700,41 @@ public sealed class TenantBoundaryTests
         new CorrespondenceRegistry { Id = 714, CompanyId = companyId, Name = "Registry", Code = "MAIN", CreatedByUserId = "owner" },
         new CorrespondenceLetter { Id = 715, CompanyId = companyId, RegistryId = 714, Subject = "Letter", CreatedByUserId = "owner" },
         new CorrespondenceRoute { Id = 716, CompanyId = companyId, LetterId = 715, FromUserId = "owner", ToUserId = "member" },
-        new CorrespondenceAttachment { Id = 717, CompanyId = companyId, LetterId = 715, StoredName = "stored.pdf", OriginalName = "letter.pdf", UploadedByUserId = "owner" }
+        new CorrespondenceAttachment { Id = 717, CompanyId = companyId, LetterId = 715, StoredName = "stored.pdf", OriginalName = "letter.pdf", UploadedByUserId = "owner" },
+        new UserEquipment { Id = 718, CompanyId = companyId, AssetTag = "ASSET-718", Title = "Laptop", Category = "IT", CreatedByUserId = "owner" }
     ];
+
+
+    [Fact]
+    public async Task UserEquipment_IsTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var item = new UserEquipment
+            {
+                CompanyId = 999, AssetTag = $"ASSET-{companyId}", Title = $"Laptop {companyId}",
+                Category = "IT", CreatedByUserId = $"owner-{companyId}"
+            };
+            db.UserEquipment.Add(item);
+            await db.SaveChangesAsync();
+            Assert.Equal(companyId, item.CompanyId);
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var visible = await selected.UserEquipment.AsNoTracking().ToListAsync();
+        Assert.Single(visible);
+        Assert.Equal("ASSET-1", visible[0].AssetTag);
+    }
+
+    [Fact]
+    public void UserEquipment_WriteWithoutCompanyScopeIsBlocked()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.UserEquipment.Add(new UserEquipment { AssetTag = "ASSET-NO-TENANT", Title = "Laptop", Category = "IT", CreatedByUserId = "user" });
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
 
     [Fact]
     public void EveryTenantOwnedEntity_RejectsCrossCompanyUpdate()
