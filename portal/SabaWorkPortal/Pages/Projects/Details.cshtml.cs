@@ -80,6 +80,12 @@ public class DetailsModel(PortalDbContext db) : PageModel
     [BindProperty] public decimal ReportActualCost { get; set; }
     [BindProperty] public string ReportCurrency { get; set; } = "IRR";
     [BindProperty] public string ReportNotes { get; set; } = "";
+    [BindProperty] public int PhaseId { get; set; }
+    [BindProperty] public int PhaseProgress { get; set; }
+    [BindProperty] public string PhaseStatus { get; set; } = "برنامه‌ریزی‌شده";
+    [BindProperty] public int MilestoneId { get; set; }
+    [BindProperty] public int RiskId { get; set; }
+    [BindProperty] public string RiskStatus { get; set; } = "باز";
 
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -299,8 +305,18 @@ public class DetailsModel(PortalDbContext db) : PageModel
             ReportActualCost < 0 || ReportNotes?.Length > 2000 ||
             ReportCurrency?.Length != 3 || !ReportCurrency.All(char.IsLetter))
             return BadRequest("مقادیر گزارش پیشرفت معتبر نیست.");
-        if (!await db.ProjectBaselines.AnyAsync(x => x.ProjectId == id && x.IsCurrent))
+        var currentBaseline = await db.ProjectBaselines.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ProjectId == id && x.IsCurrent);
+        if (currentBaseline is null)
             return BadRequest("قبل از ثبت گزارش کنترل پروژه، ابتدا خط مبنای مصوب را ثبت کنید.");
+        if (!string.Equals(ReportCurrency, currentBaseline.CurrencyCode, StringComparison.OrdinalIgnoreCase))
+            return BadRequest("واحد پول گزارش باید با واحد پول خط مبنای جاری یکسان باشد.");
+        var previousReport = await db.ProjectProgressReports.AsNoTracking()
+            .Where(x => x.ProjectId == id && x.ReportDate < ReportDate.Date)
+            .OrderByDescending(x => x.ReportDate).ThenByDescending(x => x.Id)
+            .FirstOrDefaultAsync();
+        if (previousReport is not null && ReportActualCost < previousReport.ActualCost)
+            return BadRequest("هزینه واقعی تجمعی نمی‌تواند از گزارش دوره قبل کمتر باشد.");
         db.ProjectProgressReports.Add(new ProjectProgressReport { CompanyId = db.CurrentCompanyId!.Value,
             ProjectId = id, ReportDate = ReportDate.Date, PlannedPercent = PlannedPercent,
             ActualPercent = ActualPercent, ActualCost = ReportActualCost,
@@ -311,6 +327,63 @@ public class DetailsModel(PortalDbContext db) : PageModel
         db.ActivityLogs.Add(new PortalActivityLog { CompanyId = db.CurrentCompanyId.Value, UserId = UserId!,
             ActionKey = "project.progress.reported", EntityType = "WorkProject", EntityId = id.ToString(),
             Description = $"گزارش پیشرفت پروژه «{project.Name}» ثبت شد؛ پیشرفت واقعی {ActualPercent} درصد." });
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id });
+    }
+
+    public async Task<IActionResult> OnPostUpdatePhaseAsync(int id)
+    {
+        var (project, error) = await GetWritableProjectAsync(id);
+        if (error is not null) return error;
+        if (PhaseProgress is < 0 or > 100 || PhaseStatus is not ("برنامه‌ریزی‌شده" or "در حال اجرا" or "متوقف" or "تکمیل‌شده"))
+            return BadRequest("وضعیت یا درصد پیشرفت فاز معتبر نیست.");
+        var phase = await db.ProjectPhases.FirstOrDefaultAsync(x => x.Id == PhaseId && x.ProjectId == id);
+        if (phase is null) return NotFound();
+        phase.ProgressPercent = PhaseStatus == "تکمیل‌شده" ? 100 : PhaseProgress;
+        phase.Status = PhaseStatus;
+        if (PhaseStatus == "در حال اجرا" && phase.ActualStart is null) phase.ActualStart = DateTime.UtcNow.Date;
+        if (PhaseStatus == "تکمیل‌شده")
+        {
+            if (phase.ActualStart is null) phase.ActualStart = DateTime.UtcNow.Date;
+            phase.ActualEnd = DateTime.UtcNow.Date;
+        }
+        else phase.ActualEnd = null;
+        db.ActivityLogs.Add(new PortalActivityLog { CompanyId = db.CurrentCompanyId!.Value, UserId = UserId!,
+            ActionKey = "project.phase.progress.updated", EntityType = "WorkProject", EntityId = id.ToString(),
+            Description = $"پیشرفت فاز «{phase.Name}» در پروژه «{project!.Name}» به {phase.ProgressPercent} درصد رسید." });
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id });
+    }
+
+    public async Task<IActionResult> OnPostCompleteMilestoneAsync(int id)
+    {
+        var (project, error) = await GetWritableProjectAsync(id);
+        if (error is not null) return error;
+        var milestone = await db.ProjectMilestones.FirstOrDefaultAsync(x => x.Id == MilestoneId && x.ProjectId == id);
+        if (milestone is null) return NotFound();
+        if (milestone.CompletedAt is null)
+        {
+            milestone.CompletedAt = DateTime.UtcNow;
+            db.ActivityLogs.Add(new PortalActivityLog { CompanyId = db.CurrentCompanyId!.Value, UserId = UserId!,
+                ActionKey = "project.milestone.completed", EntityType = "WorkProject", EntityId = id.ToString(),
+                Description = $"نقطه عطف «{milestone.Title}» در پروژه «{project!.Name}» تکمیل شد." });
+            await db.SaveChangesAsync();
+        }
+        return RedirectToPage(new { id });
+    }
+
+    public async Task<IActionResult> OnPostUpdateRiskStatusAsync(int id)
+    {
+        var (project, error) = await GetWritableProjectAsync(id);
+        if (error is not null) return error;
+        if (RiskStatus is not ("باز" or "در حال اقدام" or "محقق‌شده" or "بسته")) return BadRequest("وضعیت ریسک معتبر نیست.");
+        var risk = await db.ProjectRisks.FirstOrDefaultAsync(x => x.Id == RiskId && x.ProjectId == id);
+        if (risk is null) return NotFound();
+        var previous = risk.Status;
+        risk.Status = RiskStatus;
+        db.ActivityLogs.Add(new PortalActivityLog { CompanyId = db.CurrentCompanyId!.Value, UserId = UserId!,
+            ActionKey = "project.risk.status.updated", EntityType = "WorkProject", EntityId = id.ToString(),
+            Description = $"وضعیت ریسک «{risk.Title}» در پروژه «{project!.Name}» از «{previous}» به «{RiskStatus}» تغییر کرد." });
         await db.SaveChangesAsync();
         return RedirectToPage(new { id });
     }
