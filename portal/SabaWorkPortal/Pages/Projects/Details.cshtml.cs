@@ -23,7 +23,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
         decimal Budget, string Currency, DateTime CreatedAt, bool IsCurrent, string Notes);
     public sealed record ReportRow(int Id, DateTime ReportDate, int PlannedPercent, int ActualPercent,
         decimal ActualCost, string Currency, string Notes, string ReporterName);
-    public sealed record TaskRow(int Id, string Title, string Assignee, DateTime? DueAt, string Status, int Priority);
+    public sealed record TaskRow(int Id, string Title, string Assignee, DateTime? DueAt, string Status, string Priority);
 
     public int Id { get; private set; }
     public string ProjectName { get; private set; } = "";
@@ -197,7 +197,7 @@ public class DetailsModel(PortalDbContext db) : PageModel
         var taskUsers = await db.Users.AsNoTracking().Where(u => taskUserIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => u.DisplayName);
         Tasks = tasks.Select(x => new TaskRow(x.Id, x.Title,
-            taskUsers.GetValueOrDefault(x.AssigneeId, "کاربر نامشخص"), x.DueAt, x.Status, (int)x.Priority)).ToList();
+            taskUsers.GetValueOrDefault(x.AssigneeId, "کاربر نامشخص"), x.DueAt, x.Status, x.Priority.ToString())).ToList();
     }
 
     public async Task<IActionResult> OnGetAsync(int id)
