@@ -466,8 +466,24 @@ public sealed class QuotationDetailsModel(PortalDbContext db) : PageModel
         var culture = CultureInfo.GetCultureInfo("fa-IR");
         string DateText(DateTime? date) => date.HasValue ? date.Value.ToString("yyyy/MM/dd", culture) : "";
         string Amount(decimal value) => value.ToString("N2", culture);
+        var profile = await CompanyDocumentProfileStore.LoadAsync(companyId, ct);
         var fields = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["SellerName"] = profile.SellerName,
+            ["SellerAddress"] = profile.SellerAddress,
+            ["SellerPhone"] = profile.SellerPhone,
+            ["SellerEmail"] = profile.SellerEmail,
+            ["SellerWebsite"] = profile.SellerWebsite,
+            ["SellerBankName"] = profile.BankName,
+            ["BankName"] = profile.BankName,
+            ["SellerAccountHolder"] = profile.AccountHolder,
+            ["AccountHolder"] = profile.AccountHolder,
+            ["SellerBankAccount"] = profile.BankAccount,
+            ["BankAccount"] = profile.BankAccount,
+            ["PlaceOfSigning"] = profile.PlaceOfSigning,
+            ["ExecutionDate"] = DateText(quotation.IssueDateUtc),
+            ["AcceptanceTerms"] = profile.AcceptanceTerms,
+            ["GrandTotalWords"] = CrmQuotationDocumentService.AmountInPersianWords(quotation.GrandTotal, quotation.CurrencyCode),
             ["DocumentNumber"] = quotation.DocumentNumber,
             // Legacy Word DOCPROPERTY aliases used by the supplied company templates.
             ["Number"] = quotation.DocumentNumber,
