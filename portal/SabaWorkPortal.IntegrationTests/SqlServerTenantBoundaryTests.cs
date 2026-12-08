@@ -34,6 +34,8 @@ public sealed class SqlServerTenantBoundaryTests
         foreach (var companyId in companyIds)
         {
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [CompanyMenuPermissions] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [VoipCalls] WHERE [CompanyId] = {companyId};");
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [CrmPriceRequests] WHERE [CompanyId] = {companyId};");
@@ -198,5 +200,80 @@ public sealed class SqlServerTenantBoundaryTests
         {
             await CleanupAsync(companyOne, companyTwo);
         }
+    }
+
+    [Fact]
+    public async Task CompanyMenuPermissions_AreTenantScoped_AndRejectCrossTenantWrites()
+    {
+        var companyOne = NewCompanyId();
+        var companyTwo = NewCompanyId();
+        while (companyTwo == companyOne) companyTwo = NewCompanyId();
+
+        try
+        {
+            await using (var tenantOne = CreateContext(companyOne))
+            {
+                tenantOne.CompanyMenuPermissions.Add(new CompanyMenuPermission
+                {
+                    Role = "Employee",
+                    MenuKey = "CRM",
+                    IsAllowed = false,
+                    UpdatedByUserId = "integration-test"
+                });
+                await tenantOne.SaveChangesAsync();
+            }
+
+            await using (var tenantTwo = CreateContext(companyTwo))
+            {
+                tenantTwo.CompanyMenuPermissions.Add(new CompanyMenuPermission
+                {
+                    Role = "Employee",
+                    MenuKey = "CRM",
+                    IsAllowed = true,
+                    UpdatedByUserId = "integration-test"
+                });
+                await tenantTwo.SaveChangesAsync();
+            }
+
+            await using (var tenantOneRead = CreateContext(companyOne))
+            {
+                var permission = await tenantOneRead.CompanyMenuPermissions.AsNoTracking().SingleAsync();
+                Assert.Equal(companyOne, permission.CompanyId);
+                Assert.False(permission.IsAllowed);
+            }
+
+            await using (var tenantTwoRead = CreateContext(companyTwo))
+            {
+                var permission = await tenantTwoRead.CompanyMenuPermissions.AsNoTracking().SingleAsync();
+                Assert.Equal(companyTwo, permission.CompanyId);
+                Assert.True(permission.IsAllowed);
+            }
+
+            await using (var crossTenantWrite = CreateContext(companyOne))
+            {
+                var foreignPermission = await crossTenantWrite.CompanyMenuPermissions.IgnoreQueryFilters()
+                    .SingleAsync(x => x.CompanyId == companyTwo && x.Role == "Employee" && x.MenuKey == "CRM");
+                foreignPermission.IsAllowed = false;
+                await Assert.ThrowsAsync<InvalidOperationException>(() => crossTenantWrite.SaveChangesAsync());
+            }
+        }
+        finally
+        {
+            await CleanupAsync(companyOne, companyTwo);
+        }
+    }
+
+    [Theory]
+    [InlineData("/", "Dashboard")]
+    [InlineData("/CRM/Quotations", "CRM")]
+    [InlineData("/Projects/Roadmap", "Roadmap")]
+    [InlineData("/Admin/RolePermissions", "RolePermissions")]
+    [InlineData("/CRMish", null)]
+    public void MenuCatalog_ResolvesRoutesBySegment(string path, string? expectedKey)
+    {
+        var found = PortalMenuCatalog.TryResolve(new Microsoft.AspNetCore.Http.PathString(path), out var actualKey);
+        Assert.Equal(expectedKey is not null, found);
+        if (expectedKey is not null)
+            Assert.Equal(expectedKey, actualKey);
     }
 }
