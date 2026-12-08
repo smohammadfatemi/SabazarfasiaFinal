@@ -15,6 +15,7 @@ on:
       - 'portal/SabaWorkPortal/Data/**'
       - 'portal/SabaWorkPortal/Models/**'
       - 'portal/SabaWorkPortal/SabaWorkPortal.csproj'
+      - 'global.json'
       - '.github/workflows/portal-ef-migration-validation.yml'
 
 permissions:
@@ -41,7 +42,4 @@ jobs:
         env:
           ConnectionStrings__Portal: "Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True"
         run: ./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
-      - name: Build and run regression tests
-        run: |
-          dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
-          dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release --no-restore
+      # Build and regression tests run in the dedicated Windows CI workflow; this job verifies the EF snapshot only.
