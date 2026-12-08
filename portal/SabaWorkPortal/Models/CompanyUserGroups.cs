@@ -15,6 +15,7 @@ public sealed class CompanyUserGroup
     public ICollection<CompanyUserGroupMember> Members { get; set; } = new List<CompanyUserGroupMember>();
 }
 
+// Membership records are tenant-scoped and are resolved against active company membership in the admin workflow.
 public sealed class CompanyUserGroupMember
 {
     public int CompanyId { get; set; }
