@@ -12,27 +12,30 @@ public partial class AddPortalNotes : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.CreateTable(
-            name: "Notes",
-            columns: table => new
-            {
-                Id = table.Column<int>(type: "int", nullable: false).Annotation("SqlServer:Identity", "1, 1"),
-                CompanyId = table.Column<int>(type: "int", nullable: false),
-                UserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
-                Title = table.Column<string>(type: "nvarchar(160)", maxLength: 160, nullable: false),
-                Body = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
-                ReminderAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                IsCompleted = table.Column<bool>(type: "bit", nullable: false),
-                CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
-            },
-            constraints: table => table.PrimaryKey("PK_Notes", x => x.Id));
+        migrationBuilder.Sql("""
+            IF OBJECT_ID(N'dbo.Notes', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [dbo].[Notes] (
+                    [Id] int IDENTITY(1,1) NOT NULL,
+                    [CompanyId] int NOT NULL,
+                    [UserId] nvarchar(450) NOT NULL,
+                    [Title] nvarchar(160) NOT NULL,
+                    [Body] nvarchar(4000) NOT NULL,
+                    [ReminderAtUtc] datetime2 NULL,
+                    [IsCompleted] bit NOT NULL,
+                    [CreatedAtUtc] datetime2 NOT NULL,
+                    [UpdatedAtUtc] datetime2 NOT NULL,
+                    CONSTRAINT [PK_Notes] PRIMARY KEY ([Id])
+                );
+            END;
 
-        migrationBuilder.CreateIndex(
-            name: "IX_Notes_CompanyId_UserId_IsCompleted_ReminderAtUtc",
-            table: "Notes",
-            columns: new[] { "CompanyId", "UserId", "IsCompleted", "ReminderAtUtc" });
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Notes_CompanyId_UserId_IsCompleted_ReminderAtUtc' AND object_id = OBJECT_ID(N'dbo.Notes'))
+                CREATE INDEX [IX_Notes_CompanyId_UserId_IsCompleted_ReminderAtUtc] ON [dbo].[Notes] ([CompanyId], [UserId], [IsCompleted], [ReminderAtUtc]);
+            """);
     }
 
-    protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.DropTable(name: "Notes");
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        // Forward-only compatibility migration: preserve notes across historical migration lineages.
+    }
 }
