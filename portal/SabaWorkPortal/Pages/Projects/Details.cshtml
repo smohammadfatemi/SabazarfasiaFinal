@@ -8,6 +8,9 @@
     <div class="project-control-actions">
         <a class="btn secondary" href="/Projects">بازگشت به فهرست پروژه‌ها</a>
         <span class="ticket-status">@Model.ProjectStatus</span>
+        <span class="project-date-chip">شروع: @Model.ProjectStart.ToString("yyyy/MM/dd")</span>
+        <span class="project-date-chip">پایان: @(Model.ProjectEnd?.ToString("yyyy/MM/dd") ?? "تعیین نشده")</span>
+        <span class="project-date-chip">مدیر پروژه: @Model.OwnerName</span>
     </div>
 </section>
 
@@ -47,6 +50,36 @@
         }
         </div>
     }
+
+    @if (Model.Phases.Count > 0)
+    {
+        var ganttStart = Model.ProjectStart.Date;
+        var ganttEnd = Model.ProjectEnd.HasValue && Model.ProjectEnd.Value.Date > ganttStart
+            ? Model.ProjectEnd.Value.Date
+            : Model.Phases.Max(x => x.PlannedEnd.Date);
+        if (ganttEnd <= ganttStart) { ganttEnd = ganttStart.AddDays(1); }
+        var ganttSpan = Math.Max(1, (ganttEnd - ganttStart).TotalDays + 1);
+        <div class="project-gantt">
+            <div class="project-gantt-heading"><strong>نمودار گانت فازهای پروژه</strong><span>بازه برنامه‌ای نسبت به تاریخ شروع پروژه</span></div>
+            <div class="project-gantt-axis"><span>@ganttStart.ToString("yyyy/MM/dd")</span><span>@ganttEnd.ToString("yyyy/MM/dd")</span></div>
+            @foreach (var phase in Model.Phases)
+            {
+                var offset = Math.Clamp((phase.PlannedStart.Date - ganttStart).TotalDays / ganttSpan * 100, 0, 96);
+                var duration = Math.Max(1, (phase.PlannedEnd.Date - phase.PlannedStart.Date).TotalDays + 1);
+                var width = Math.Clamp(duration / ganttSpan * 100, 3, 100 - offset);
+                <div class="project-gantt-row">
+                    <div class="project-gantt-label"><strong>@phase.Name</strong><small>@phase.PlannedStart.ToString("MM/dd") تا @phase.PlannedEnd.ToString("MM/dd")</small></div>
+                    <div class="project-gantt-lane">
+                        <div class="project-gantt-bar" style="right:@(offset.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%;width:@(width.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%">
+                            <span style="width:@(phase.ProgressPercent)%"></span>
+                        </div>
+                    </div>
+                </div>
+            }
+            <div class="project-gantt-legend"><span><i></i>بازه برنامه‌ریزی‌شده</span><span><i></i>پیشرفت واقعی فاز</span></div>
+        </div>
+    }
+
     @if (Model.CanManage)
     {
         <details class="project-control-form">
