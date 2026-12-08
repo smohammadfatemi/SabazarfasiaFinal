@@ -58,20 +58,25 @@ public sealed class TaskDeskModel(PortalDbContext db) : PageModel
                         equals new { project.CompanyId, ProjectId = project.Id }
                     join user in db.Users.AsNoTracking() on task.AssigneeId equals user.Id into assignees
                     from assignee in assignees.DefaultIfEmpty()
-                    select new TaskRow(task.Id, project.Id, project.Name, task.Title, task.Description,
-                        task.AssigneeId, assignee == null ? "تخصیص‌نیافته" :
-                            (string.IsNullOrWhiteSpace(assignee.DisplayName) ? (assignee.UserName ?? "کاربر") : assignee.DisplayName),
-                        task.DueAt, task.Status, task.Priority);
+                    select new { Task = task, Project = project, Assignee = assignee };
         query = Filter switch
         {
-            "overdue" => query.Where(x => x.DueAt != null && x.DueAt < now && x.Status != "تکمیل‌شده"),
-            "today" => query.Where(x => x.DueAt >= now.Date && x.DueAt < now.Date.AddDays(1) && x.Status != "تکمیل‌شده"),
-            "open" => query.Where(x => x.Status != "تکمیل‌شده"),
-            "completed" => query.Where(x => x.Status == "تکمیل‌شده"),
+            "overdue" => query.Where(x => x.Task.DueAt != null && x.Task.DueAt < now && x.Task.Status != "تکمیل‌شده"),
+            "today" => query.Where(x => x.Task.DueAt >= now.Date && x.Task.DueAt < now.Date.AddDays(1) && x.Task.Status != "تکمیل‌شده"),
+            "open" => query.Where(x => x.Task.Status != "تکمیل‌شده"),
+            "completed" => query.Where(x => x.Task.Status == "تکمیل‌شده"),
             _ => query
         };
-        Tasks = await query.OrderBy(x => x.Status == "تکمیل‌شده").ThenBy(x => x.DueAt == null)
-            .ThenBy(x => x.DueAt).ThenByDescending(x => x.Priority).Take(500).ToListAsync();
+        Tasks = await query.OrderBy(x => x.Task.Status == "تکمیل‌شده")
+            .ThenBy(x => x.Task.DueAt == null)
+            .ThenBy(x => x.Task.DueAt)
+            .ThenByDescending(x => x.Task.Priority)
+            .Take(500)
+            .Select(x => new TaskRow(x.Task.Id, x.Project.Id, x.Project.Name, x.Task.Title, x.Task.Description,
+                x.Task.AssigneeId, x.Assignee == null ? "تخصیص‌نیافته" :
+                    (string.IsNullOrWhiteSpace(x.Assignee.DisplayName) ? (x.Assignee.UserName ?? "کاربر") : x.Assignee.DisplayName),
+                x.Task.DueAt, x.Task.Status, x.Task.Priority))
+            .ToListAsync();
         return Page();
     }
 
