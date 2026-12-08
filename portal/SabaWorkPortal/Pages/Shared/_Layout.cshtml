@@ -85,7 +85,7 @@
                         <a class="side-link @(path == "/Projects/Roadmap" ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>نقشه راه توسعه</span></a>
                     </div>
                 </details>
-                <details class="nav-group" open="@(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group" open="@(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">✉</span><span>ارتباطات و کارتابل</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Messages"><span class="side-icon">✉</span><span>پیام‌رسان داخلی</span></a>
