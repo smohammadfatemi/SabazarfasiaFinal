@@ -85,6 +85,7 @@
                         <a class="side-link @(path == "/Projects/Roadmap" ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>نقشه راه توسعه</span></a>
                     </div>
                 </details>
+                <a class="side-link @(path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Equipment"><span class="side-icon">▣</span><span>دفتر تجهیزات و اموال</span></a>
                 <details class="nav-group" open="@(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">✉</span><span>ارتباطات و کارتابل</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
