@@ -53,7 +53,8 @@
                 <details class="nav-group" open="@(path.StartsWith("/CRM", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">♧</span><span>مشتریان و فروش</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
-                        <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">◉</span><span>دفتر مشتریان</span></a>
+                        <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">⌂</span><span>نمای کلی مشتریان</span></a>
+                        <a class="side-link @(path.StartsWith("/CRM/Customers", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Customers"><span class="side-icon">◉</span><span>دفتر مشتریان</span></a>
                         <a class="side-link @(path.Contains("Opportunities", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Opportunities"><span class="side-icon">↗</span><span>فرصت‌های فروش</span></a>
                         <a class="side-link @(path.Contains("TargetGroups", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/TargetGroups"><span class="side-icon">◎</span><span>گروه‌های هدف</span></a>
                         <a class="side-link @(path.Contains("Campaigns", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Campaigns"><span class="side-icon">✧</span><span>کمپین‌های بازاریابی</span></a>
