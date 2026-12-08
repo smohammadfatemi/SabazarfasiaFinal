@@ -100,6 +100,9 @@
                 <div class="progress-track" role="progressbar" aria-valuenow="@project.ProgressPercent" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-fill" style="width:@(project.ProgressPercent)%"></div>
                 </div>
+                <div class="project-card-actions">
+                    <a class="btn primary" asp-page="Details" asp-route-id="@project.Id">ورود به مرکز کنترل پروژه ←</a>
+                </div>
 
                 <h3>وظایف پروژه</h3>
                 @if (project.Tasks.Count == 0)
