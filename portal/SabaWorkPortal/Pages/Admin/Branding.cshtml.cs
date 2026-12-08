@@ -72,10 +72,20 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         Directory.CreateDirectory(directory);
         var temporary = Path.Combine(directory, "logo-" + Guid.NewGuid().ToString("N") + ".tmp");
         var destination = Path.Combine(directory, "logo" + extension);
-        await System.IO.File.WriteAllBytesAsync(temporary, bytes, cancellationToken);
-        foreach (var old in Directory.GetFiles(directory, "logo.*"))
-            System.IO.File.Delete(old);
-        System.IO.File.Move(temporary, destination, true);
+        try
+        {
+            await System.IO.File.WriteAllBytesAsync(temporary, bytes, cancellationToken);
+            System.IO.File.Move(temporary, destination, true);
+            foreach (var old in Directory.GetFiles(directory, "logo.*"))
+            {
+                if (!old.Equals(destination, StringComparison.OrdinalIgnoreCase))
+                    System.IO.File.Delete(old);
+            }
+        }
+        finally
+        {
+            if (System.IO.File.Exists(temporary)) System.IO.File.Delete(temporary);
+        }
 
         TempData["BrandingNotice"] = "لوگوی شرکت با موفقیت بارگذاری شد.";
         return RedirectToPage();
