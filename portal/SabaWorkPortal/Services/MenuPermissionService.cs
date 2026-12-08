@@ -12,9 +12,16 @@ public static class PortalMenuCatalog
 {
     private static readonly (string Prefix, string Key)[] RestrictedCrmRoutes =
     [
+        ("/CRM/Customers", "CRM"),
+        ("/CRM/Opportunities", "CRM"),
+        ("/CRM/TargetGroups", "CRM"),
+        ("/CRM/Campaigns", "CRM"),
+        ("/CRM/FollowUps", "CRM"),
+        ("/CRM/PriceRequests", "CRM"),
         ("/CRM/Calls", "CrmAdmin"),
         ("/CRM/ImportCalls", "CrmAdmin"),
         ("/CRM/SalesReport", "CrmAdmin"),
+        ("/CRM/Quotations", "Quotations"),
         ("/CRM/QuotationDetails", "Quotations"),
         ("/CRM/QuotationTemplate", "QuotationTemplates")
     ];
@@ -59,7 +66,9 @@ public static class PortalMenuCatalog
         var match = All
             .Where(x => x.Path == "/"
                 ? value == "/"
-                : path.StartsWithSegments(new PathString(x.Path), StringComparison.OrdinalIgnoreCase))
+                : x.Key == "CRM"
+                    ? string.Equals(value, x.Path, StringComparison.OrdinalIgnoreCase)
+                    : path.StartsWithSegments(new PathString(x.Path), StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(x => x.Path.Length)
             .FirstOrDefault();
         menuKey = match?.Key ?? "";
