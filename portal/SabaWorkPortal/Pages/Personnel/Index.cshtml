@@ -11,6 +11,7 @@
     <article class="dashboard-metric metric-green"><span>پرسنل فعال</span><strong>@Model.ActiveCount</strong></article>
     <article class="dashboard-metric metric-orange"><span>مرخصی / عدم حضور</span><strong>@Model.OnLeaveCount</strong></article>
     <article class="dashboard-metric metric-blue"><span>خاتمه همکاری</span><strong>@Model.TerminatedCount</strong></article>
+    <article class="dashboard-metric metric-orange"><span>غیرفعال در تدبیر</span><strong>@Model.InactiveCount</strong></article>
 </section>
 @if (Model.CanManage)
 {
@@ -23,7 +24,7 @@
         <label>نام خانوادگی<input asp-for="LastName" maxlength="80" required /></label>
         <label>واحد سازمانی<input asp-for="Department" maxlength="100" /></label>
         <label>سمت<input asp-for="PositionTitle" maxlength="100" /></label>
-        <label>وضعیت همکاری<select asp-for="EmploymentStatus" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.PersonnelEmploymentStatus>()"></select></label>
+        <label>وضعیت همکاری<select asp-for="EmploymentStatus"><option value="1">فعال</option><option value="2">مرخصی / عدم حضور</option><option value="3">تعلیق</option><option value="4">خاتمه همکاری</option><option value="5">غیرفعال در تدبیر</option></select></label>
         <label>تاریخ شروع همکاری<input asp-for="HireDate" type="date" /></label>
         <label>ایمیل سازمانی<input asp-for="WorkEmail" type="email" maxlength="160" /></label>
         <label>تلفن سازمانی<input asp-for="WorkPhone" maxlength="32" /></label>

@@ -5,7 +5,8 @@ public enum PersonnelEmploymentStatus
     Active = 1,
     OnLeave = 2,
     Suspended = 3,
-    Terminated = 4
+    Terminated = 4,
+    Inactive = 5
 }
 
 /// <summary>

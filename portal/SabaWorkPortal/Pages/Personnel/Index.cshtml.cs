@@ -16,6 +16,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public int ActiveCount { get; private set; }
     public int OnLeaveCount { get; private set; }
     public int TerminatedCount { get; private set; }
+    public int InactiveCount { get; private set; }
 
     [BindProperty] public string EmployeeNumber { get; set; } = "";
     [BindProperty] public string FirstName { get; set; } = "";
@@ -56,6 +57,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         ActiveCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active);
         OnLeaveCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.OnLeave);
         TerminatedCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated);
+        InactiveCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Inactive);
     }
 
     public async Task<IActionResult> OnGetAsync(string? q, int? edit)

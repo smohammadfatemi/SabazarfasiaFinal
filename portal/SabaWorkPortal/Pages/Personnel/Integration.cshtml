@@ -3,23 +3,46 @@
 @{
     ViewData["Title"] = "اتصال تدبیر";
 }
-<section class="page-head"><div><h1>اتصال پرسنلی تدبیر</h1><p>منبع فعلی: بانک حقوق و دستمزد SABACOLL</p></div><a class="btn secondary" href="/Personnel">بازگشت به فهرست پرسنل</a></section>
+<section class="page-head">
+    <div><h1>یکپارچه‌سازی پرسنلی تدبیر</h1><p>منبع اطلاعات: بانک حقوق و دستمزد SABACOLL</p></div>
+    <a class="btn secondary" href="/Personnel">بازگشت به پرونده‌های محلی</a>
+</section>
 <section class="panel" style="padding:1.25rem">
-    <h2>وضعیت یکپارچه‌سازی</h2>
+    <h2>وضعیت اتصال</h2>
     <p>@Model.Status</p>
     <div class="dashboard-grid">
-        <article class="dashboard-metric metric-blue"><span>پرونده‌های محلی</span><strong>@Model.LocalPersonnelCount</strong></article>
-        <article class="dashboard-metric metric-orange"><span>بانک مبدأ</span><strong style="font-size:1.25rem">@Model.SourceDatabase</strong></article>
-        <article class="dashboard-metric metric-green"><span>اتصال امن</span><strong style="font-size:1.25rem">@(Model.IsConfigured && Model.HasDedicatedReadOnlyLogin ? "نیازمند آزمون" : "آماده نیست")</strong></article>
+        <article class="dashboard-metric metric-blue"><span>پرونده‌های محلی پورتال</span><strong>@Model.LocalPersonnelCount</strong></article>
+        <article class="dashboard-metric metric-green"><span>پرسنل فعال تدبیر</span><strong>@(Model.ConnectionTested ? Model.TadbirActiveCount : "—")</strong></article>
+        <article class="dashboard-metric metric-orange"><span>پرسنل غیرفعال تدبیر</span><strong>@(Model.ConnectionTested ? Model.TadbirInactiveCount : "—")</strong></article>
     </div>
-    <h3>دامنه اطلاعاتی شناسایی‌شده در تدبیر</h3>
-    <ul>
-        <li>پرونده پایه پرسنل و شماره پرسنلی</li>
-        <li>احکام و تاریخ صدور / اجرا</li>
-        <li>کارکرد ماهانه و جزئیات عوامل کارکرد</li>
-        <li>فیش حقوقی و جزئیات عوامل پرداخت</li>
-        <li>سوابق تحصیلی، تجربی، دوره‌ها و افراد خانواده</li>
-        <li>واحد سازمانی، پست، شغل و گروه پرداخت</li>
-    </ul>
-    <p class="warning">تا زمان ایجاد و آزمون حساب اختصاصی فقط‌خواندنی، هیچ اتصال برنامه‌ای به بانک عملیاتی برقرار نمی‌شود. اطلاعات محرمانه هویتی، بانکی و رمزهای ذخیره‌شده در تدبیر خارج از دامنه این ماژول هستند.</p>
+    @if (!Model.ConnectionTested)
+    {
+        <p class="warning">برای جلوگیری از اتصال برنامه با حساب مدیر SQL، این صفحه فقط پس از تأیید حساب اختصاصی محدود و فقط‌خواندنی، داده‌های تدبیر را بارگذاری می‌کند.</p>
+    }
 </section>
+@if (Model.ConnectionTested)
+{
+<section class="panel" style="padding:1rem;margin-top:1rem">
+    <h2>فهرست پرسنل زنده تدبیر</h2>
+    <p class="hint">این فهرست فقط شامل شماره پرسنلی، نام، واحد، سمت، نوع استخدام و وضعیت فعالیت است. کد ملی، شناسنامه، اطلاعات بانکی، بیمه، حقوق و گذرواژه‌ها خوانده نمی‌شوند.</p>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>شماره پرسنلی</th><th>نام و نام خانوادگی</th><th>واحد</th><th>سمت</th><th>نوع استخدام</th><th>تاریخ اجرای آخرین حکم</th><th>وضعیت</th></tr></thead>
+            <tbody>
+            @foreach (var person in Model.TadbirPeople)
+            {
+                <tr>
+                    <td>@person.EmployeeNumber</td>
+                    <td>@person.FirstName @person.LastName</td>
+                    <td>@(person.Department ?? "—")</td>
+                    <td>@(person.PositionTitle ?? "—")</td>
+                    <td>@(person.EmploymentType ?? "—")</td>
+                    <td>@(person.EmploymentEffectiveDate?.ToString("yyyy/MM/dd") ?? "—")</td>
+                    <td>@(person.IsActive ? "فعال" : "غیرفعال")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+}

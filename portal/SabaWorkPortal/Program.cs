@@ -75,6 +75,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal.Services.CompanyScope>();
 builder.Services.AddScoped<MenuPermissionService>();
+builder.Services.AddScoped<TadbirPersonnelReadService>();
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IPPanelSmsOptions>, IPPanelSmsOptionsValidator>();
 builder.Services.AddOptions<IPPanelSmsOptions>()
     .Bind(builder.Configuration.GetSection(IPPanelSmsOptions.SectionName))
