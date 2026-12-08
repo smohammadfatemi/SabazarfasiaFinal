@@ -2,150 +2,150 @@
 @model SabaWorkPortal.Pages.CRM.QuotationDetailsModel
 <section class="page-head crm-head">
     <p class="eyebrow">CRM / Quotation</p>
-    <h1>Quotation @Model.Number</h1>
+    <h1>پیش‌فاکتور @Model.Number</h1>
     <p>@Model.Customer — @Model.Subject</p>
     <div class="crm-dashboard-actions">
-        @if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value || Model.CreatedBy == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)) {
-            <form method="post" asp-page-handler="SubmitForApproval" asp-route-id="@ViewContext.RouteData.Values["id"]">
-                <button class="btn primary" type="submit">Submit for commercial approval</button>
+        @if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.مقدار || Model.CreatedBy == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.مقدار)) {
+            <form method="post" asp-page-handler="SubmitForApproval" asp-route-id="@ViewContext.RouteData.مقدارs["id"]">
+                <button class="btn primary" type="submit">ارسال برای تأیید بازرگانی</button>
             </form>
         }
-        <a class="btn primary" asp-page-handler="DownloadDocx" asp-route-id="@ViewContext.RouteData.Values["id"]">Download Word using company template</a>
+        <a class="btn primary" asp-page-handler="DownloadDocx" asp-route-id="@ViewContext.RouteData.مقدارs["id"]">دریافت فایل Word با قالب شرکت</a>
         @if (Model.Status == "Approved" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin"))) {
-            <form method="post" asp-page-handler="MarkSentToCustomer" asp-route-id="@ViewContext.RouteData.Values["id"]">
-                <button class="btn primary" type="submit">Record sent to customer</button>
+            <form method="post" asp-page-handler="MarkSentToCustomer" asp-route-id="@ViewContext.RouteData.مقدارs["id"]">
+                <button class="btn primary" type="submit">ثبت ارسال برای مشتری</button>
             </form>
         }
         @if (Model.Status == "SentToCustomer" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin"))) {
-            <form method="post" asp-page-handler="RecordCustomerResponse" asp-route-id="@ViewContext.RouteData.Values["id"]" class="crm-no-print">
-                <label for="CustomerResponseNotes">Customer response / reference</label>
+            <form method="post" asp-page-handler="RecordCustomerResponse" asp-route-id="@ViewContext.RouteData.مقدارs["id"]" class="crm-no-print">
+                <label for="CustomerResponseNotes">پاسخ مشتری / شماره پیگیری</label>
                 <input id="CustomerResponseNotes" name="CustomerResponseNotes" maxlength="1000" />
                 <div class="crm-dashboard-actions">
-                    <button class="btn primary" type="submit" name="accepted" value="true">Customer accepted</button>
-                    <button class="btn secondary" type="submit" name="accepted" value="false">Customer rejected</button>
+                    <button class="btn primary" type="submit" name="accepted" value="true">تأیید مشتری</button>
+                    <button class="btn secondary" type="submit" name="accepted" value="false">رد توسط مشتری</button>
                 </div>
             </form>
         }
         @if (Model.Status == "Accepted") {
-            <p class="status-success"><strong>Customer accepted:</strong> this quotation is ready for the manufacturing-order stage.</p>
+            <p class="status-success"><strong>تأیید مشتری:</strong> این پیش‌فاکتور برای ورود به مرحله دستور ساخت آماده است.</p>
         }
         @if (Model.Status == "Approved" || Model.Status == "SentToCustomer" || Model.Status == "Accepted" || Model.Status == "Rejected" || Model.Status == "Expired") {
-            <form method="post" asp-page-handler="CreateRevision" asp-route-id="@ViewContext.RouteData.Values["id"]">
-                <button class="btn secondary" type="submit">Create next revision</button>
+            <form method="post" asp-page-handler="CreateRevision" asp-route-id="@ViewContext.RouteData.مقدارs["id"]">
+                <button class="btn secondary" type="submit">ایجاد بازنگری جدید</button>
             </form>
         }
         @if (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")) {
-            <a class="btn secondary" href="/CRM/QuotationTemplate">Quotation template settings</a>
+            <a class="btn secondary" href="/CRM/QuotationTemplate">تنظیم قالب پیش‌فاکتور</a>
         }
-        <a class="btn secondary" href="/CRM/Quotations">Back to quotations</a>
-        <button class="btn primary" type="button" onclick="window.print()">Print</button>
+        <a class="btn secondary" href="/CRM/Quotations">بازگشت به فهرست پیش‌فاکتورها</a>
+        <button class="btn primary" type="button" onclick="window.print()">چاپ</button>
     </div>
 </section>
-@if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value || Model.CreatedBy == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)) {
+@if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.مقدار || Model.CreatedBy == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.مقدار)) {
     <section class="form-panel crm-list crm-no-print">
-        <h2>Edit draft quotation</h2>
-        <form method="post" asp-page-handler="UpdateDraft" asp-route-id="@ViewContext.RouteData.Values["id"]">
+        <h2>ویرایش پیش‌نویس پیش‌فاکتور</h2>
+        <form method="post" asp-page-handler="UpdateDraft" asp-route-id="@ViewContext.RouteData.مقدارs["id"]">
             <div asp-validation-summary="All" class="validation-summary"></div>
             <div class="crm-register-grid">
-                <label>Currency <input asp-for="Edit.CurrencyCode" maxlength="3" required /></label>
-                <label>Valid until <input name="Edit.ValidUntilUtc" type="date" value="@(Model.Edit.ValidUntilUtc?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))" /></label>
-                <label>Production lead time (days) <input asp-for="Edit.ProductionLeadTimeDays" type="number" min="0" max="3650" /></label>
-                <label>Buyer contact <input asp-for="Edit.BuyerContact" maxlength="160" /></label>
-                <label>Payment terms <input asp-for="Edit.PaymentTerms" maxlength="500" /></label>
-                <label>Delivery terms <input asp-for="Edit.DeliveryTerms" maxlength="500" /></label>
-                <label class="crm-notes">Commercial notes <textarea asp-for="Edit.CommercialNotes" maxlength="4000" rows="2"></textarea></label>
+                <label>ارز <input asp-for="Edit.ارزکد" maxlength="3" required /></label>
+                <label>اعتبار تا <input name="Edit.ValidUntilUtc" type="date" value="@(Model.Edit.ValidUntilUtc?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))" /></label>
+                <label>زمان آماده‌سازی (روز) <input asp-for="Edit.کالاionLeadTimeDays" type="number" min="0" max="3650" /></label>
+                <label>مخاطب خریدار <input asp-for="Edit.BuyerContact" maxlength="160" /></label>
+                <label>شرایط پرداخت <input asp-for="Edit.PaymentTerms" maxlength="500" /></label>
+                <label>شرایط تحویل <input asp-for="Edit.DeliveryTerms" maxlength="500" /></label>
+                <label class="crm-notes">توضیحات بازرگانی <textarea asp-for="Edit.CommercialNotes" maxlength="4000" rows="2"></textarea></label>
             </div>
-            <h3>Items and technical specifications</h3>
+            <h3>اقلام و مشخصات فنی</h3>
             <div id="draft-quotation-lines" data-next-line-index="@Model.Edit.Lines.Count">
                 @for (var lineIndex = 0; lineIndex < Model.Edit.Lines.Count; lineIndex++) {
                     var line = Model.Edit.Lines[lineIndex];
                     <div class="draft-quotation-line form-grid" data-line-index="@lineIndex" data-next-spec-index="@line.Specifications.Count">
                         <input type="hidden" name="Edit.Lines.index" value="@lineIndex" />
-                        <label>Item <input name="Edit.Lines[@lineIndex].Name" value="@line.Name" maxlength="200" required /></label>
-                        <label>Group <input name="Edit.Lines[@lineIndex].ProductGroup" value="@line.ProductGroup" maxlength="100" /></label>
-                        <label>Product code <input name="Edit.Lines[@lineIndex].ProductCode" value="@line.ProductCode" maxlength="100" /></label>
-                        <label>Description <input name="Edit.Lines[@lineIndex].Description" value="@line.Description" maxlength="2000" /></label>
-                        <label>Unit <input name="Edit.Lines[@lineIndex].Unit" value="@line.Unit" maxlength="40" required /></label>
-                        <label>Quantity <input name="Edit.Lines[@lineIndex].Quantity" value="@line.Quantity" type="number" min="0.0001" step="0.0001" required /></label>
-                        <label>Unit price <input name="Edit.Lines[@lineIndex].UnitPrice" value="@line.UnitPrice" type="number" min="0" step="0.01" required /></label>
-                        <label>Discount <input name="Edit.Lines[@lineIndex].Discount" value="@line.Discount" type="number" min="0" step="0.01" /></label>
-                        <label>Tax <input name="Edit.Lines[@lineIndex].Tax" value="@line.Tax" type="number" min="0" step="0.01" /></label>
-                        <label>Fees <input name="Edit.Lines[@lineIndex].Fees" value="@line.Fees" type="number" min="0" step="0.01" /></label>
+                        <label>نام کالا <input name="Edit.Lines[@lineIndex].Name" value="@line.Name" maxlength="200" required /></label>
+                        <label>گروه کالا <input name="Edit.Lines[@lineIndex].کالاگروه کالا" value="@line.کالاگروه کالا" maxlength="100" /></label>
+                        <label>کد کالا <input name="Edit.Lines[@lineIndex].کالاکد" value="@line.کالاکد" maxlength="100" /></label>
+                        <label>شرح <input name="Edit.Lines[@lineIndex].شرح" value="@line.شرح" maxlength="2000" /></label>
+                        <label>واحد <input name="Edit.Lines[@lineIndex].واحد" value="@line.واحد" maxlength="40" required /></label>
+                        <label>تعداد <input name="Edit.Lines[@lineIndex].تعداد" value="@line.تعداد" type="number" min="0.0001" step="0.0001" required /></label>
+                        <label>واحد price <input name="Edit.Lines[@lineIndex].واحدPrice" value="@line.واحدPrice" type="number" min="0" step="0.01" required /></label>
+                        <label>تخفیف <input name="Edit.Lines[@lineIndex].تخفیف" value="@line.تخفیف" type="number" min="0" step="0.01" /></label>
+                        <label>مالیات <input name="Edit.Lines[@lineIndex].مالیات" value="@line.مالیات" type="number" min="0" step="0.01" /></label>
+                        <label>هزینه‌ها <input name="Edit.Lines[@lineIndex].هزینه‌ها" value="@line.هزینه‌ها" type="number" min="0" step="0.01" /></label>
                         <div class="draft-spec-list">
                             @for (var specIndex = 0; specIndex < line.Specifications.Count; specIndex++) {
                                 var spec = line.Specifications[specIndex];
                                 <div class="draft-quotation-spec">
                                     <input type="hidden" name="Edit.Lines[@lineIndex].Specifications.index" value="@specIndex" />
-                                    <label>Spec name <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].Name" value="@spec.Name" maxlength="120" required /></label>
-                                    <label>Value <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].Value" value="@spec.Value" maxlength="500" required /></label>
-                                    <label>Unit <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].Unit" value="@spec.Unit" maxlength="40" /></label>
-                                    <label>Source note <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].SourceNote" value="@spec.SourceNote" maxlength="500" /></label>
-                                    <button class="btn secondary" type="button" data-remove-draft-spec>Remove spec</button>
+                                    <label>عنوان مشخصه <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].Name" value="@spec.Name" maxlength="120" required /></label>
+                                    <label>مقدار <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].مقدار" value="@spec.مقدار" maxlength="500" required /></label>
+                                    <label>واحد <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].واحد" value="@spec.واحد" maxlength="40" /></label>
+                                    <label>یادداشت مرجع <input name="Edit.Lines[@lineIndex].Specifications[@specIndex].SourceNote" value="@spec.SourceNote" maxlength="500" /></label>
+                                    <button class="btn secondary" type="button" data-remove-draft-spec>حذف مشخصه</button>
                                 </div>
                             }
                         </div>
-                        <button class="btn secondary" type="button" data-add-draft-spec>Add specification</button>
-                        <button class="btn secondary" type="button" data-remove-draft-line>Remove item</button>
+                        <button class="btn secondary" type="button" data-add-draft-spec>افزودن مشخصه</button>
+                        <button class="btn secondary" type="button" data-remove-draft-line>حذف ردیف</button>
                     </div>
                 }
             </div>
             <template id="draft-quotation-line-template">
                 <div class="draft-quotation-line form-grid" data-line-index="__line__" data-next-spec-index="0">
                     <input type="hidden" name="Edit.Lines.index" value="__line__" />
-                    <label>Item <input name="Edit.Lines[__line__].Name" maxlength="200" required /></label>
-                    <label>Group <input name="Edit.Lines[__line__].ProductGroup" maxlength="100" /></label>
-                    <label>Product code <input name="Edit.Lines[__line__].ProductCode" maxlength="100" /></label>
-                    <label>Description <input name="Edit.Lines[__line__].Description" maxlength="2000" /></label>
-                    <label>Unit <input name="Edit.Lines[__line__].Unit" value="عدد" maxlength="40" required /></label>
-                    <label>Quantity <input name="Edit.Lines[__line__].Quantity" type="number" min="0.0001" step="0.0001" value="1" required /></label>
-                    <label>Unit price <input name="Edit.Lines[__line__].UnitPrice" type="number" min="0" step="0.01" value="0" required /></label>
-                    <label>Discount <input name="Edit.Lines[__line__].Discount" type="number" min="0" step="0.01" value="0" /></label>
-                    <label>Tax <input name="Edit.Lines[__line__].Tax" type="number" min="0" step="0.01" value="0" /></label>
-                    <label>Fees <input name="Edit.Lines[__line__].Fees" type="number" min="0" step="0.01" value="0" /></label>
+                    <label>نام کالا <input name="Edit.Lines[__line__].Name" maxlength="200" required /></label>
+                    <label>گروه کالا <input name="Edit.Lines[__line__].کالاگروه کالا" maxlength="100" /></label>
+                    <label>کد کالا <input name="Edit.Lines[__line__].کالاکد" maxlength="100" /></label>
+                    <label>شرح <input name="Edit.Lines[__line__].شرح" maxlength="2000" /></label>
+                    <label>واحد <input name="Edit.Lines[__line__].واحد" value="عدد" maxlength="40" required /></label>
+                    <label>تعداد <input name="Edit.Lines[__line__].تعداد" type="number" min="0.0001" step="0.0001" value="1" required /></label>
+                    <label>واحد price <input name="Edit.Lines[__line__].واحدPrice" type="number" min="0" step="0.01" value="0" required /></label>
+                    <label>تخفیف <input name="Edit.Lines[__line__].تخفیف" type="number" min="0" step="0.01" value="0" /></label>
+                    <label>مالیات <input name="Edit.Lines[__line__].مالیات" type="number" min="0" step="0.01" value="0" /></label>
+                    <label>هزینه‌ها <input name="Edit.Lines[__line__].هزینه‌ها" type="number" min="0" step="0.01" value="0" /></label>
                     <div class="draft-spec-list"></div>
-                    <button class="btn secondary" type="button" data-add-draft-spec>Add specification</button>
-                    <button class="btn secondary" type="button" data-remove-draft-line>Remove item</button>
+                    <button class="btn secondary" type="button" data-add-draft-spec>افزودن مشخصه</button>
+                    <button class="btn secondary" type="button" data-remove-draft-line>حذف ردیف</button>
                 </div>
             </template>
             <template id="draft-quotation-spec-template">
                 <div class="draft-quotation-spec">
                     <input type="hidden" name="Edit.Lines[__line__].Specifications.index" value="__spec__" />
-                    <label>Spec name <input name="Edit.Lines[__line__].Specifications[__spec__].Name" maxlength="120" required /></label>
-                    <label>Value <input name="Edit.Lines[__line__].Specifications[__spec__].Value" maxlength="500" required /></label>
-                    <label>Unit <input name="Edit.Lines[__line__].Specifications[__spec__].Unit" maxlength="40" /></label>
-                    <label>Source note <input name="Edit.Lines[__line__].Specifications[__spec__].SourceNote" maxlength="500" /></label>
-                    <button class="btn secondary" type="button" data-remove-draft-spec>Remove spec</button>
+                    <label>عنوان مشخصه <input name="Edit.Lines[__line__].Specifications[__spec__].Name" maxlength="120" required /></label>
+                    <label>مقدار <input name="Edit.Lines[__line__].Specifications[__spec__].مقدار" maxlength="500" required /></label>
+                    <label>واحد <input name="Edit.Lines[__line__].Specifications[__spec__].واحد" maxlength="40" /></label>
+                    <label>یادداشت مرجع <input name="Edit.Lines[__line__].Specifications[__spec__].SourceNote" maxlength="500" /></label>
+                    <button class="btn secondary" type="button" data-remove-draft-spec>حذف مشخصه</button>
                 </div>
             </template>
             <div class="crm-dashboard-actions">
-                <button class="btn secondary" type="button" id="add-draft-quotation-line">Add item</button>
-                <button class="btn primary" type="submit">Save draft changes</button>
+                <button class="btn secondary" type="button" id="add-draft-quotation-line">افزودن ردیف</button>
+                <button class="btn primary" type="submit">ذخیره تغییرات پیش‌نویس</button>
             </div>
         </form>
     </section>
 }
 <section class="form-panel crm-list">
-    <h2>Commercial summary</h2>
+    <h2>خلاصه تجاری</h2>
     <div class="crm-register-grid">
-        <p><strong>Status:</strong> @Model.Status</p><p><strong>Revision:</strong> @Model.Revision</p>
-        <p><strong>Issued:</strong> @Model.Issued.ToLocalTime().ToString("yyyy/MM/dd")</p>
-        <p><strong>Valid until:</strong> @(Model.ValidUntil?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</p>
-        <p><strong>Owner:</strong> @Model.Owner</p><p><strong>Currency:</strong> @Model.Currency</p>
+        <p><strong>وضعیت:</strong> @(Model.Status switch { "Draft" => "پیش‌نویس", "Submitted" => "ارسال‌شده", "Quoted" => "قیمت‌گذاری‌شده", "PendingCommercialApproval" => "در انتظار تأیید بازرگانی", "PendingFinanceApproval" => "در انتظار تأیید مالی", "Approved" => "تأییدشده", "SentToCustomer" => "ارسال‌شده برای مشتری", "Accepted" => "پذیرفته‌شده", "Rejected" => "ردشده", "Expired" => "منقضی‌شده", "Cancelled" => "لغوشده", "Superseded" => "جایگزین‌شده", _ => Model.Status })</p><p><strong>شماره بازنگری:</strong> @Model.Revision</p>
+        <p><strong>تاریخ صدور:</strong> @Model.Issued.ToLocalTime().ToString("yyyy/MM/dd")</p>
+        <p><strong>اعتبار تا:</strong> @(Model.ValidUntil?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</p>
+        <p><strong>مسئول:</strong> @Model.Owner</p><p><strong>ارز:</strong> @Model.ارز</p>
     </div>
-    <h2>Items and technical specifications</h2>
+    <h2>اقلام و مشخصات فنی</h2>
     <div class="crm-voip-table-wrap"><table class="crm-voip-table">
-        <thead><tr><th>#</th><th>Product</th><th>Code</th><th>Qty</th><th>Unit price</th><th>Discount</th><th>Tax</th><th>Fees</th><th>Total</th></tr></thead>
+        <thead><tr><th>#</th><th>کالا</th><th>کد</th><th>تعداد</th><th>واحد price</th><th>تخفیف</th><th>مالیات</th><th>هزینه‌ها</th><th>جمع</th></tr></thead>
         <tbody>
         @foreach (var line in Model.Lines) {
-            <tr><td>@line.Number</td><td>@line.Name</td><td>@line.Code</td><td>@line.Quantity</td><td>@line.UnitPrice.ToString("N2")</td><td>@line.Discount.ToString("N2")</td><td>@line.Tax.ToString("N2")</td><td>@line.Fees.ToString("N2")</td><td>@line.Total.ToString("N2")</td></tr>
-            @if (line.Specs.Count > 0) { <tr><td colspan="9"><strong>Technical specs — @line.Name</strong><ul>@foreach (var spec in line.Specs) { <li>@spec.Label: @spec.Value @spec.Unit <small>@spec.Source</small></li> }</ul></td></tr> }
+            <tr><td>@line.Number</td><td>@line.Name</td><td>@line.کد</td><td>@line.تعداد</td><td>@line.واحدPrice.ToString("N2")</td><td>@line.تخفیف.ToString("N2")</td><td>@line.مالیات.ToString("N2")</td><td>@line.هزینه‌ها.ToString("N2")</td><td>@line.جمع.ToString("N2")</td></tr>
+            @if (line.Specs.Count > 0) { <tr><td colspan="9"><strong>Technical specs — @line.Name</strong><ul>@foreach (var spec in line.Specs) { <li>@spec.Label: @spec.مقدار @spec.واحد <small>@spec.Source</small></li> }</ul></td></tr> }
         }
         </tbody>
     </table></div>
     <div class="crm-register-grid">
-        <p>Subtotal: @Model.Subtotal.ToString("N2")</p><p>Discount: @Model.Discount.ToString("N2")</p>
-        <p>Tax: @Model.Tax.ToString("N2")</p><p>Fees: @Model.Fees.ToString("N2")</p>
-        <h2>Grand total: @Model.Total.ToString("N2") @Model.Currency</h2>
+        <p>Subtotal: @Model.Subtotal.ToString("N2")</p><p>تخفیف: @Model.تخفیف.ToString("N2")</p>
+        <p>مالیات: @Model.مالیات.ToString("N2")</p><p>هزینه‌ها: @Model.هزینه‌ها.ToString("N2")</p>
+        <h2>Grand total: @Model.جمع.ToString("N2") @Model.ارز</h2>
     </div>
     <h2>Payment and delivery</h2><p>@Model.PaymentTerms</p><p>@Model.DeliveryTerms</p><p>@Model.Notes</p>
 </section>
@@ -153,7 +153,7 @@
     @if (Model.Status == "PendingCommercialApproval" || Model.Status == "PendingFinanceApproval") {
         <section class="form-panel crm-list crm-no-print">
             <h2>@(Model.Status == "PendingCommercialApproval" ? "Commercial approval" : "Finance approval")</h2>
-            <form method="post" asp-page-handler="@(Model.Status == "PendingCommercialApproval" ? "CommercialDecision" : "FinanceDecision")" asp-route-id="@ViewContext.RouteData.Values["id"]">
+            <form method="post" asp-page-handler="@(Model.Status == "PendingCommercialApproval" ? "CommercialDecision" : "FinanceDecision")" asp-route-id="@ViewContext.RouteData.مقدارs["id"]">
                 <label for="ApprovalComments">Comments (optional)</label>
                 <textarea id="ApprovalComments" name="ApprovalComments" maxlength="1000" rows="3"></textarea>
                 <div class="crm-dashboard-actions">
@@ -165,12 +165,12 @@
     }
 }
 <section class="form-panel crm-list">
-    <h2>Approval history</h2>
+    <h2>تاریخچه تأییدها</h2>
     @if (Model.Approvals.Count == 0) { <p class="empty-state">No approval decisions recorded.</p> }
     else { <div class="crm-voip-table-wrap"><table class="crm-voip-table"><thead><tr><th>Type</th><th>Decision</th><th>Actor</th><th>Comments</th><th>Date</th></tr></thead><tbody>
     @foreach (var a in Model.Approvals) { <tr><td>@a.Type</td><td>@(a.Approved ? "Approved" : "Rejected")</td><td>@a.Actor</td><td>@a.Comments</td><td>@a.Date.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
     </tbody></table></div> }
-    <h2>Audit trail</h2>
+    <h2>تاریخچه رویدادها</h2>
     @if (Model.History.Count == 0) { <p class="empty-state">No history available.</p> }
     else { <div class="crm-voip-table-wrap"><table class="crm-voip-table"><thead><tr><th>Action</th><th>Previous</th><th>New</th><th>Revision</th><th>Actor</th><th>Details</th><th>Date</th></tr></thead><tbody>
     @foreach (var h in Model.History) { <tr><td>@h.Action</td><td>@h.Previous</td><td>@h.Next</td><td>@h.Revision</td><td>@h.Actor</td><td>@h.Details</td><td>@h.Date.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
