@@ -58,6 +58,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     {
         base.OnModelCreating(builder);
 
+        // Keep tenant query filters and the generated EF model snapshot synchronized across releases.
+
         // Keep the current EF model aligned with the already-shipped service-desk migrations.
         builder.Entity<ServiceRequest>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ServiceRequestMessage>().Property(x => x.AuthorUserId).HasMaxLength(450).IsRequired();
