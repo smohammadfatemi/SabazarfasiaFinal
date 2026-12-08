@@ -329,3 +329,4 @@
 .quotation-timeline>article{padding:14px 16px;border-inline-start:3px solid var(--brand,#f07818);border-radius:12px;background:#fff8f0}
 .quotation-template-panel{max-width:900px}
 @media(max-width:680px){.quotation-line{padding:12px}.quotation-detail-actions,.quotation-approval-actions{flex-direction:column}.quotation-detail-actions .btn,.quotation-approval-actions .btn{width:100%}}
+.permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem}.permission-option{display:flex;align-items:center;gap:.65rem;padding:.75rem 1rem;border:1px solid var(--line,#eadfd4);border-radius:14px;background:var(--surface,#fff);cursor:pointer}.permission-option input{width:18px;height:18px;accent-color:var(--accent,#f97316)}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}

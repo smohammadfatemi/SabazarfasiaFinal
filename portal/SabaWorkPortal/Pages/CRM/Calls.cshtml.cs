@@ -9,7 +9,7 @@ using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.CRM;
 
-[Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+[Authorize]
 public sealed class CallsModel(PortalDbContext db) : PageModel
 {
     public sealed record ExtensionRow(string Extension, string? OperatorName, bool IsMapped, int Total, int Answered, int Missed, int AnswerRate);

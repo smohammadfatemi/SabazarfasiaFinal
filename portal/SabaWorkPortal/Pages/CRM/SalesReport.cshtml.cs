@@ -7,7 +7,7 @@ using SabaWorkPortal.Data;
 
 namespace SabaWorkPortal.Pages.CRM;
 
-[Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+[Authorize]
 public class SalesReportModel(PortalDbContext db) : PageModel
 {
     public sealed record CurrencyValueRow(string CurrencyCode, decimal QuotedAmount, decimal AcceptedAmount);
