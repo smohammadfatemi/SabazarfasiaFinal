@@ -1,0 +1,120 @@
+@page
+@model SabaWorkPortal.Pages.Correspondence.IndexModel
+@{
+    ViewData["Title"] = "دبیرخانه و مکاتبات سازمانی";
+}
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">ثبت، شماره‌گذاری و گردش مکاتبات</span>
+        <h1>دبیرخانه و مکاتبات سازمانی</h1>
+        <p>ثبت نامه‌های وارده و صادره، شماره دبیرخانه و ارجاع به کارتابل همکاران</p>
+    </div>
+</section>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<section class="panel" style="margin-bottom:1.25rem">
+    <div class="panel-header">
+        <div><h2>ثبت نامه جدید</h2><p>ابتدا پیش‌نویس بسازید؛ شماره رسمی فقط هنگام ثبت نهایی صادر می‌شود.</p></div>
+    </div>
+    <form method="post" asp-page-handler="CreateDraft" class="form-grid">
+        <label>نوع نامه
+            <select name="direction" required>
+                <option value="Incoming">وارده</option>
+                <option value="Outgoing">صادره</option>
+            </select>
+        </label>
+        <label class="span-2">موضوع نامه
+            <input name="subject" maxlength="300" required placeholder="موضوع دقیق و قابل جست‌وجوی نامه" />
+        </label>
+        <label>نام فرستنده
+            <input name="senderName" maxlength="200" />
+        </label>
+        <label>سازمان فرستنده
+            <input name="senderOrganization" maxlength="200" />
+        </label>
+        <label>شماره نامه مبدأ
+            <input name="senderReferenceNumber" maxlength="80" />
+        </label>
+        <label>تاریخ نامه مبدأ
+            <input name="senderLetterDate" type="date" />
+        </label>
+        <label>نام گیرنده
+            <input name="recipientName" maxlength="200" />
+        </label>
+        <label>سازمان گیرنده
+            <input name="recipientOrganization" maxlength="200" />
+        </label>
+        <label>محرمانگی
+            <select name="classification">
+                <option value="">عادی</option>
+                <option value="محرمانه">محرمانه</option>
+                <option value="خیلی محرمانه">خیلی محرمانه</option>
+                <option value="فوری">فوری</option>
+            </select>
+        </label>
+        <div class="form-actions"><button class="btn primary" type="submit">ذخیره پیش‌نویس</button></div>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div><h2>دفتر ثبت و کارتابل مکاتبات</h2><p>۱۰۰ نامه اخیر این شرکت</p></div>
+        <span class="badge">دبیرخانه مرکزی</span>
+    </div>
+    @if (Model.Letters.Count == 0)
+    {
+        <div class="empty-state"><h3>هنوز نامه‌ای ثبت نشده است</h3><p>از فرم بالا اولین نامه وارده یا صادره را ایجاد کنید.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>شماره دبیرخانه</th><th>نوع</th><th>موضوع</th><th>فرستنده / گیرنده</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                <tbody>
+                @foreach (var letter in Model.Letters)
+                {
+                    <tr>
+                        <td><strong>@(letter.RegisterCode ?? "پیش‌نویس")</strong><small>@letter.CreatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small></td>
+                        <td>@(letter.Direction == "Incoming" ? "وارده" : "صادره")</td>
+                        <td>@letter.Subject<small>@letter.Classification</small></td>
+                        <td>@(letter.Direction == "Incoming" ? letter.SenderName : letter.RecipientName)<small>@(letter.Direction == "Incoming" ? letter.SenderOrganization : letter.RecipientOrganization)</small></td>
+                        <td>@(letter.Status switch { "Draft" => "پیش‌نویس", "Registered" => "ثبت‌شده", "Closed" => "مختومه", "Annulled" => "ابطال‌شده", _ => letter.Status })</td>
+                        <td>
+                            @if (letter.Status == "Draft")
+                            {
+                                <form method="post" asp-page-handler="Register" class="inline-form">
+                                    <input type="hidden" name="id" value="@letter.Id" />
+                                    <button class="btn small primary" type="submit">ثبت نهایی و شماره‌گذاری</button>
+                                </form>
+                            }
+                            else if (letter.Status == "Registered")
+                            {
+                                <form method="post" asp-page-handler="Route" class="route-form">
+                                    <input type="hidden" name="id" value="@letter.Id" />
+                                    <select name="toUserId" required aria-label="انتخاب گیرنده ارجاع">
+                                        <option value="">ارجاع به همکار...</option>
+                                        @foreach (var colleague in Model.Colleagues)
+                                        {
+                                            <option value="@colleague.Id">@colleague.DisplayName</option>
+                                        }
+                                    </select>
+                                    <input name="note" maxlength="2000" placeholder="دستور یا توضیح ارجاع" />
+                                    <button class="btn small" type="submit">ارجاع</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
