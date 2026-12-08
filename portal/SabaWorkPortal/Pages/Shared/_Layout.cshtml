@@ -8,11 +8,12 @@
     var logoPath = Configuration["Portal:LogoPath"];
     var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
     var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
+    var developerWebsite = Configuration["Portal:DeveloperWebsite"];
     var path = Context.Request.Path.Value ?? "/";
     var authenticated = User.Identity?.IsAuthenticated == true;
-    if (authenticated && CompanyScope.CompanyId is int activeCompanyId)
+    if (authenticated && CompanyScope.CompanyId is int tenantCompanyId)
     {
-        var tenantName = await PortalDb.Companies.AsNoTracking().Where(c => c.Id == activeCompanyId && c.IsActive).Select(c => c.Name).FirstOrDefaultAsync();
+        var tenantName = await PortalDb.Companies.AsNoTracking().Where(c => c.Id == tenantCompanyId && c.IsActive).Select(c => c.Name).FirstOrDefaultAsync();
         if (!string.IsNullOrWhiteSpace(tenantName)) companyName = tenantName;
     }
     var isSuperAdmin = User.IsInRole("SuperAdmin");
@@ -144,7 +145,7 @@
             </div>
         </header>
         <main class="app-content" id="main-content" tabindex="-1">@RenderBody()</main>
-        <footer class="app-footer"><span>© @companyName</span><span>@(Configuration["Portal:DeveloperCredit"] ?? "پرتال سازمانی چندماژوله") @if (!string.IsNullOrWhiteSpace(Configuration["Portal:DeveloperWebsite"])) { <a href="@Configuration["Portal:DeveloperWebsite"]" target="_blank" rel="noopener">@Configuration["Portal:DeveloperWebsite"]</a> }</span></footer>
+        <footer class="app-footer"><span>© @companyName</span><span>@(Configuration["Portal:DeveloperCredit"] ?? "پرتال سازمانی چندماژوله") @if (!string.IsNullOrWhiteSpace(developerWebsite)) { <a href="@developerWebsite" target="_blank" rel="noopener">@developerWebsite</a> }</span></footer>
     </div>
 </div>
 <div class="sidebar-scrim" data-sidebar-toggle></div>
