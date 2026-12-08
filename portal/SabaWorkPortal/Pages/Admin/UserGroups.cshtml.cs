@@ -152,17 +152,17 @@ public sealed class UserGroupsModel(PortalDbContext db) : PageModel
         var names = await db.Users.AsNoTracking().Where(x => managerIds.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.DisplayName);
         var rows = new List<GroupRow>();
-        foreach (var group in groups)
+        foreach (var groupItem in groups)
         {
             var members = await (from gm in db.CompanyUserGroupMembers.AsNoTracking()
                                  join u in db.Users.AsNoTracking() on gm.UserId equals u.Id
                                  join m in db.CompanyMemberships.AsNoTracking() on new { gm.CompanyId, gm.UserId } equals new { m.CompanyId, m.UserId }
-                                 where gm.GroupId == group.Id && m.IsActive
+                                 where gm.GroupId == groupItem.Id && m.IsActive
                                  orderby u.DisplayName
                                  select new MemberRow(u.Id, u.DisplayName, m.Role)).ToListAsync();
-            rows.Add(new GroupRow(group.Id, group.Code, group.Name, group.GroupType, group.Description,
-                group.ManagerUserId, group.ManagerUserId is not null && names.TryGetValue(group.ManagerUserId, out var manager) ? manager : "—",
-                group.IsActive, members));
+            rows.Add(new GroupRow(groupItem.Id, groupItem.Code, groupItem.Name, groupItem.GroupType, groupItem.Description,
+                groupItem.ManagerUserId, groupItem.ManagerUserId is not null && names.TryGetValue(groupItem.ManagerUserId, out var manager) ? manager : "—",
+                groupItem.IsActive, members));
         }
         Groups = rows;
         ActiveGroups = groups.Count(x => x.IsActive);
