@@ -5,7 +5,7 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var companyName = Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا";
-    var logoPath = Configuration["Portal:LogoPath"] ?? "/images/saba-zarf-asia-logo.svg";
+    var logoPath = string.IsNullOrWhiteSpace(Configuration["Portal:LogoPath"]) ? "/images/saba-zarf-asia-logo.svg" : Configuration["Portal:LogoPath"];
     var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
     var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
     var path = Context.Request.Path.Value ?? "/";
