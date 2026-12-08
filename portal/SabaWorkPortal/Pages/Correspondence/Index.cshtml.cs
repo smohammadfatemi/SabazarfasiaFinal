@@ -19,14 +19,31 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public List<PortalUser> Colleagues { get; private set; } = [];
     public List<InboxItem> Inbox { get; private set; } = [];
     public int RegistryId { get; private set; }
+    public bool CanManage { get; private set; }
+    [BindProperty(SupportsGet = true)] public string? Search { get; set; }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)
         ?? throw new InvalidOperationException("شناسه کاربر واردشده معتبر نیست.");
+
+    private async Task<string?> GetActiveRoleAsync()
+    {
+        if (_db.CurrentCompanyId is not int companyId || string.IsNullOrWhiteSpace(UserId)) return null;
+        return await _db.CompanyMemberships.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.UserId == UserId && x.IsActive)
+            .Select(x => x.Role).FirstOrDefaultAsync();
+    }
+
+    private static bool IsCorrespondenceManager(string? role) =>
+        role is "CompanyAdmin" or "Secretariat" or "CorrespondenceAdmin";
 
     public async Task<IActionResult> OnGetAsync()
     {
         if (_db.CurrentCompanyId is not int companyId || companyId <= 0)
             return Forbid();
+
+        var role = await GetActiveRoleAsync();
+        if (role is null && !User.IsInRole("SuperAdmin")) return Forbid();
+        CanManage = User.IsInRole("SuperAdmin") || IsCorrespondenceManager(role);
 
         var registry = await _db.CorrespondenceRegistries.OrderBy(x => x.Id).FirstOrDefaultAsync();
         if (registry is null)
@@ -44,9 +61,26 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         }
 
         RegistryId = registry.Id;
-        Letters = await _db.CorrespondenceLetters.AsNoTracking()
-            .Where(x => x.RegistryId == RegistryId)
-            .OrderByDescending(x => x.CreatedAtUtc).Take(100).ToListAsync();
+        var letterQuery = _db.CorrespondenceLetters.AsNoTracking().Where(x => x.RegistryId == RegistryId);
+        if (!CanManage)
+        {
+            letterQuery = letterQuery.Where(x =>
+                (x.Status == "Draft" && x.CreatedByUserId == UserId) ||
+                (x.Status != "Draft" &&
+                 ((x.Classification != "محرمانه" && x.Classification != "خیلی محرمانه") ||
+                  x.CreatedByUserId == UserId ||
+                  _db.CorrespondenceRoutes.Any(route => route.LetterId == x.Id && route.ToUserId == UserId))));
+        }
+        if (!string.IsNullOrWhiteSpace(Search))
+        {
+            var term = Search.Trim();
+            letterQuery = letterQuery.Where(x =>
+                (x.RegisterCode != null && x.RegisterCode.Contains(term)) || x.Subject.Contains(term) ||
+                (x.SenderName != null && x.SenderName.Contains(term)) ||
+                (x.RecipientName != null && x.RecipientName.Contains(term)) ||
+                (x.SenderReferenceNumber != null && x.SenderReferenceNumber.Contains(term)));
+        }
+        Letters = await letterQuery.OrderByDescending(x => x.CreatedAtUtc).Take(100).ToListAsync();
 
         Inbox = await (from route in _db.CorrespondenceRoutes.AsNoTracking()
                        join letter in _db.CorrespondenceLetters.AsNoTracking()
@@ -60,7 +94,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                            RoutedAtUtc = route.RoutedAtUtc
                        }).ToListAsync();
 
-        Colleagues = await (from membership in _db.CompanyMemberships.AsNoTracking()
+        if (CanManage) Colleagues = await (from membership in _db.CompanyMemberships.AsNoTracking()
                             join user in _db.Users.AsNoTracking() on membership.UserId equals user.Id
                             where membership.CompanyId == companyId && membership.IsActive
                             orderby user.DisplayName
@@ -74,6 +108,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         string? classification)
     {
         if (_db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        var role = await GetActiveRoleAsync();
+        if (role is null && !User.IsInRole("SuperAdmin")) return Forbid();
         direction = direction == "Outgoing" ? "Outgoing" : "Incoming";
         subject = (subject ?? "").Trim();
         if (subject.Length is < 2 or > 300)
@@ -106,6 +142,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostRegisterAsync(long id)
     {
         if (_db.CurrentCompanyId is null) return Forbid();
+        var role = await GetActiveRoleAsync();
+        if (!User.IsInRole("SuperAdmin") && !IsCorrespondenceManager(role)) return Forbid();
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var letter = await _db.CorrespondenceLetters.SingleOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
@@ -144,6 +182,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostRouteAsync(long id, string toUserId, string? note, DateTime? dueAtUtc)
     {
         if (_db.CurrentCompanyId is not int companyId) return Forbid();
+        var role = await GetActiveRoleAsync();
+        if (!User.IsInRole("SuperAdmin") && !IsCorrespondenceManager(role)) return Forbid();
         var letter = await _db.CorrespondenceLetters.SingleOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         if (letter.Status is not ("Registered" or "Closed"))
