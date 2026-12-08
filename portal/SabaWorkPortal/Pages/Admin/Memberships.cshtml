@@ -49,6 +49,10 @@
             <select asp-for="NewUserRole">
                 <option value="Employee">کارمند</option>
                 <option value="Technician">کارشناس فناوری اطلاعات</option>
+            <option value="WarehouseStaff">انباردار</option>
+            <option value="WarehouseManager">مدیر انبار</option>
+                <option value="WarehouseStaff">انباردار</option>
+                <option value="WarehouseManager">مدیر انبار</option>
                 @if (Model.CanAssignCompanyAdmin)
                 {
                     <option value="CompanyAdmin">مدیر شرکت</option>
