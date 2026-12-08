@@ -1,0 +1,32 @@
+name: Temporary user group model snapshot capture
+on:
+  push:
+    branches: [feature/lightweight-crm]
+    paths:
+      - '.github/workflows/temp-user-group-snapshot.yml'
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
+      - run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
+      - name: Build and generate temporary migration
+        env:
+          ConnectionStrings__Portal: Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True
+        run: |
+          dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore
+          ./.tools/dotnet-ef migrations add TemporaryUserGroupSnapshot --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs
+          git diff --cached --quiet && exit 0
+          git commit -m "Synchronize EF model snapshot for organizational user groups"
+          git fetch origin feature/lightweight-crm
+          git rebase origin/feature/lightweight-crm
+          git push origin HEAD:feature/lightweight-crm
