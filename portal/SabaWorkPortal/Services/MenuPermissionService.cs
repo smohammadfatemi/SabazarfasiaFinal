@@ -26,6 +26,8 @@ public static class PortalMenuCatalog
         new("CRM", "مدیریت ارتباط با مشتری و فروش", "فروش و ارتباط با مشتری", "/CRM"),
         new("CrmAdmin", "مرکز تماس، ورود تماس‌ها و گزارش فروش", "فروش و ارتباط با مشتری", "/CRM/Calls"),
         new("Correspondence", "مکاتبات اداری", "عملیات اداری", "/Correspondence"),
+        new("Equipment", "دفتر تجهیزات و اموال", "عملیات اداری", "/Equipment"),
+        new("Quotations", "پیش‌فاکتورها", "فروش و ارتباط با مشتری", "/CRM/Quotation"),
         new("Warehouse", "انبار و موجودی", "عملیات اداری", "/Warehouse"),
         new("Reports", "گزارش مدیریتی", "مدیریت سامانه", "/Reports"),
         new("Notes", "یادداشت و یادآوری", "ابزارهای شخصی", "/Notes"),
