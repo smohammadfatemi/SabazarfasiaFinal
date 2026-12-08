@@ -15,6 +15,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
     public bool HasLogo { get; private set; }
     public string? Notice { get; private set; }
     [BindProperty] public IFormFile? LogoFile { get; set; }
+    [BindProperty] public CompanyDocumentProfile Profile { get; set; } = new();
 
     private string DirectoryPath(int companyId) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
@@ -34,8 +35,44 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
     {
         if (!await CanManageAsync()) return Forbid();
         HasLogo = FindLogo(CompanyId!.Value) is not null;
+        Profile = await CompanyDocumentProfileStore.LoadAsync(CompanyId.Value);
         Notice = TempData["BrandingNotice"] as string;
         return Page();
+    }
+
+    public async Task<IActionResult> OnPostSaveProfileAsync(CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        if (CompanyId is not int companyId || companyId <= 0) return Forbid();
+
+        Profile.SellerName = Clean(Profile.SellerName, 160);
+        Profile.SellerAddress = Clean(Profile.SellerAddress, 500);
+        Profile.SellerPhone = Clean(Profile.SellerPhone, 80);
+        Profile.SellerEmail = Clean(Profile.SellerEmail, 160);
+        Profile.SellerWebsite = Clean(Profile.SellerWebsite, 160);
+        Profile.BankName = Clean(Profile.BankName, 120);
+        Profile.AccountHolder = Clean(Profile.AccountHolder, 160);
+        Profile.BankAccount = Clean(Profile.BankAccount, 160);
+        Profile.PlaceOfSigning = Clean(Profile.PlaceOfSigning, 120);
+        Profile.AcceptanceTerms = Clean(Profile.AcceptanceTerms, 2000);
+
+        if (!string.IsNullOrWhiteSpace(Profile.SellerEmail) &&
+            !System.Net.Mail.MailAddress.TryCreate(Profile.SellerEmail, out _))
+        {
+            ModelState.AddModelError("Profile.SellerEmail", "نشانی ایمیل معتبر نیست.");
+            HasLogo = FindLogo(companyId) is not null;
+            return Page();
+        }
+
+        await CompanyDocumentProfileStore.SaveAsync(companyId, Profile, cancellationToken);
+        TempData["BrandingNotice"] = "مشخصات فروشنده و اطلاعات بانکی برای اسناد شرکت ذخیره شد.";
+        return RedirectToPage();
+    }
+
+    private static string Clean(string? value, int max)
+    {
+        var cleaned = (value ?? "").Trim();
+        return cleaned.Length <= max ? cleaned : cleaned[..max];
     }
 
     public IActionResult OnGetLogo()
