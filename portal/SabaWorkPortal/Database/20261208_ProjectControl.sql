@@ -28,7 +28,7 @@ BEGIN
         ActualStart datetime2 NULL,
         ActualEnd datetime2 NULL,
         ProgressPercent int NOT NULL,
-        Status nvarchar(max) NOT NULL,
+        Status nvarchar(32) NOT NULL,
         OwnerUserId nvarchar(450) NOT NULL,
         CONSTRAINT AK_ProjectPhases_CompanyId_Id UNIQUE (CompanyId, Id),
         CONSTRAINT FK_ProjectPhases_Projects_CompanyId_ProjectId FOREIGN KEY (CompanyId, ProjectId)
