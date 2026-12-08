@@ -14,6 +14,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<WorkProject> Projects => Set<WorkProject>();
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+    public DbSet<ProjectPhase> ProjectPhases => Set<ProjectPhase>();
+    public DbSet<ProjectMilestone> ProjectMilestones => Set<ProjectMilestone>();
+    public DbSet<ProjectRisk> ProjectRisks => Set<ProjectRisk>();
+    public DbSet<ProjectBaseline> ProjectBaselines => Set<ProjectBaseline>();
+    public DbSet<ProjectProgressReport> ProjectProgressReports => Set<ProjectProgressReport>();
     public DbSet<PortalModule> PortalModules => Set<PortalModule>();
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<UserCompanyMembership> CompanyMemberships => Set<UserCompanyMembership>();
@@ -128,11 +133,64 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
+
+        // Project-control records are tenant-scoped and linked to their parent project
+        // through composite keys so a record cannot point to another company's project.
+        builder.Entity<ProjectPhase>().Property(x => x.Name).HasMaxLength(140).IsRequired();
+        builder.Entity<ProjectPhase>().Property(x => x.Description).HasMaxLength(2000);
+        builder.Entity<ProjectPhase>().Property(x => x.OwnerUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProjectPhase>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.SequenceOrder });
+        builder.Entity<ProjectPhase>().HasOne(x => x.Project).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProjectId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProjectMilestone>().Property(x => x.Title).HasMaxLength(160).IsRequired();
+        builder.Entity<ProjectMilestone>().Property(x => x.Description).HasMaxLength(1000);
+        builder.Entity<ProjectMilestone>().Property(x => x.OwnerUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProjectMilestone>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.PlannedAt });
+        builder.Entity<ProjectMilestone>().HasOne(x => x.Project).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProjectId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProjectMilestone>().HasOne(x => x.Phase).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PhaseId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProjectRisk>().Property(x => x.Title).HasMaxLength(160).IsRequired();
+        builder.Entity<ProjectRisk>().Property(x => x.Description).HasMaxLength(2000);
+        builder.Entity<ProjectRisk>().Property(x => x.ResponsePlan).HasMaxLength(2000);
+        builder.Entity<ProjectRisk>().Property(x => x.OwnerUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProjectRisk>().Property(x => x.Status).HasMaxLength(32).IsRequired();
+        builder.Entity<ProjectRisk>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.Status, x.Impact, x.Probability });
+        builder.Entity<ProjectRisk>().HasOne(x => x.Project).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProjectId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProjectBaseline>().Property(x => x.Name).HasMaxLength(140).IsRequired();
+        builder.Entity<ProjectBaseline>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<ProjectBaseline>().Property(x => x.Notes).HasMaxLength(2000);
+        builder.Entity<ProjectBaseline>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProjectBaseline>().Property(x => x.ApprovedBudget).HasPrecision(18, 2);
+        builder.Entity<ProjectBaseline>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.Version }).IsUnique();
+        builder.Entity<ProjectBaseline>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.IsCurrent });
+        builder.Entity<ProjectBaseline>().HasOne(x => x.Project).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProjectId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProjectProgressReport>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<ProjectProgressReport>().Property(x => x.Notes).HasMaxLength(2000);
+        builder.Entity<ProjectProgressReport>().Property(x => x.ReportedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProjectProgressReport>().Property(x => x.ActualCost).HasPrecision(18, 2);
+        builder.Entity<ProjectProgressReport>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.ReportDate });
+        builder.Entity<ProjectProgressReport>().HasOne(x => x.Project).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProjectId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+
         // Fail-closed: tenant-owned records are invisible without a validated active company.
         builder.Entity<ServiceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<WorkProject>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProjectTask>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProjectMember>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProjectPhase>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProjectMilestone>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProjectRisk>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProjectBaseline>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProjectProgressReport>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyModuleSetting>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalNotification>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalNote>().Property(x => x.UserId).HasMaxLength(450).IsRequired();
@@ -177,7 +235,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
