@@ -696,7 +696,11 @@ public sealed class TenantBoundaryTests
         new CrmCustomer { Id = 710, CompanyId = companyId, Name = "Customer", OwnerUserId = "owner" },
         new CrmActivity { Id = 711, CompanyId = companyId, CustomerId = 710, UserId = "member" },
         new CrmPriceRequest { Id = 712, CompanyId = companyId, TrackingCode = "PR-712", CustomerId = 710, OwnerUserId = "owner", CreatedByUserId = "owner", Subject = "Quote" },
-        new CrmTargetGroup { Id = 713, CompanyId = companyId, Name = "Group", CriteriaJson = "{}", CreatedByUserId = "owner" }
+        new CrmTargetGroup { Id = 713, CompanyId = companyId, Name = "Group", CriteriaJson = "{}", CreatedByUserId = "owner" },
+        new CorrespondenceRegistry { Id = 714, CompanyId = companyId, Name = "Registry", Code = "MAIN", CreatedByUserId = "owner" },
+        new CorrespondenceLetter { Id = 715, CompanyId = companyId, RegistryId = 714, Subject = "Letter", CreatedByUserId = "owner" },
+        new CorrespondenceRoute { Id = 716, CompanyId = companyId, LetterId = 715, FromUserId = "owner", ToUserId = "member" },
+        new CorrespondenceAttachment { Id = 717, CompanyId = companyId, LetterId = 715, StoredName = "stored.pdf", OriginalName = "letter.pdf", UploadedByUserId = "owner" }
     ];
 
     [Fact]
