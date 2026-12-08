@@ -2,13 +2,14 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var companyName = Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا";
+    var logoPath = Configuration["Portal:LogoPath"];
     var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
     var authenticated = User.Identity?.IsAuthenticated == true;
 }
 <section class="workspace-welcome">
     <div class="welcome-copy">
         <span class="welcome-chip"><i></i> فضای کاری یکپارچه سازمان</span>
-        <h1>به فضای کاری <em>صبا</em> خوش آمدید</h1>
+        <h1>به فضای کاری <em>صبا ظرف آسیا</em> خوش آمدید</h1>
         <p>@portalDisplayName؛ جایی برای مدیریت خدمات فناوری اطلاعات، پروژه‌ها، ارتباط با مشتریان و همکاری روزانه تیم‌ها.</p>
         <div class="welcome-actions">
             @if (authenticated)
@@ -22,7 +23,8 @@
             }
         </div>
     </div>
-    <div class="welcome-visual" aria-hidden="true">
+    <div class="welcome-visual" aria-label="هویت بصری صبا ظرف آسیا">
+        <div class="home-brand-logo">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی صبا ظرف آسیا" /> } else { <span class="home-brand-monogram">ص</span><strong>صبا ظرف آسیا</strong><small>محل درج نشان رسمی شرکت</small> }</div>
         <div class="visual-glow"></div>
         <div class="visual-window">
             <div class="visual-window-head"><span></span><span></span><span></span><b>WORKSPACE</b></div>
