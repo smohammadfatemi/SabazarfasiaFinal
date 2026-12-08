@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -36,7 +37,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                 CompanyId = companyId,
                 Name = "دبیرخانه مرکزی",
                 Code = "MAIN",
-                CurrentYear = DateTime.UtcNow.Year,
+                CurrentYear = new PersianCalendar().GetYear(DateTime.UtcNow),
                 CreatedByUserId = UserId
             };
             _db.CorrespondenceRegistries.Add(registry);
@@ -116,7 +117,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         }
 
         var registry = await _db.CorrespondenceRegistries.SingleAsync(x => x.Id == letter.RegistryId);
-        var year = DateTime.UtcNow.Year;
+        var year = new PersianCalendar().GetYear(DateTime.UtcNow);
         if (registry.CurrentYear != year)
         {
             registry.CurrentYear = year;
