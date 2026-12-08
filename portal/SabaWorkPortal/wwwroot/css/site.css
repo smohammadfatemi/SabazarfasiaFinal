@@ -87,7 +87,7 @@ a:hover{color:var(--brand-dark)}
 
 
 /* Visual identity inspired by the supplied ModirPayamak reference */
-:root{--brand:#ff555b;--brand-dark:#e33f47;--brand-soft:#ffe1e2;--shell-bg:#fff;--sidebar-bg:#fff;--surface:#fff;--text:#292929;--muted:#777b80;--border:#ececec}
+:root{--brand:#ff555b;--brand-dark:#e33f47;--brand-soft:#ffe1e2;--orange:#ff555b;--line:#ececec;--ink:#292929;--shell-bg:#fff;--sidebar-bg:#fff;--surface:#fff;--text:#292929;--muted:#777b80;--border:#ececec}
 html,body{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,sans-serif}
 body{background:#fff;color:#292929;font-size:14px}
 .app-sidebar{background:#fff;border-left-color:#ededed}
