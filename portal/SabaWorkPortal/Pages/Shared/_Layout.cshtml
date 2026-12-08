@@ -4,12 +4,17 @@
 @inject SabaWorkPortal.Services.ICompanyScope CompanyScope
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
-    var companyName = Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا";
-    var logoPath = string.IsNullOrWhiteSpace(Configuration["Portal:LogoPath"]) ? "/images/saba-zarf-asia-logo.svg" : Configuration["Portal:LogoPath"];
+    var companyName = Configuration["Portal:CompanyName"] ?? "سازمان شما";
+    var logoPath = Configuration["Portal:LogoPath"];
     var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
     var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
     var path = Context.Request.Path.Value ?? "/";
     var authenticated = User.Identity?.IsAuthenticated == true;
+    if (authenticated && CompanyScope.CompanyId is int activeCompanyId)
+    {
+        var tenantName = await PortalDb.Companies.AsNoTracking().Where(c => c.Id == activeCompanyId && c.IsActive).Select(c => c.Name).FirstOrDefaultAsync();
+        if (!string.IsNullOrWhiteSpace(tenantName)) companyName = tenantName;
+    }
     var isSuperAdmin = User.IsInRole("SuperAdmin");
     var isCompanyAdmin = false;
     if (authenticated && !isSuperAdmin && CompanyScope.CompanyId is int activeCompanyId)
@@ -39,8 +44,8 @@
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
         <a class="sidebar-brand" href="/" aria-label="صفحه اصلی">
-            <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی صبا ظرف آسیا" /> } else { <span class="brand-mark">ص</span> }</span>
-            <span class="brand-copy"><strong>صبا ظرف آسیا</strong><small>WORKSPACE · PORTAL</small></span>
+            <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی @companyName" /> } else { <span class="brand-mark">@(companyName.Length > 0 ? companyName[..1] : "س")</span> }</span>
+            <span class="brand-copy"><strong>@companyName</strong><small>WORKSPACE · PORTAL</small></span>
         </a>
         <div class="sidebar-company">
             <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : "ص")</span>
@@ -110,7 +115,7 @@
         </nav>
         <div class="sidebar-footer">
             <span class="sidebar-footer-mark">✦</span>
-            <span><strong>صبا ورک‌پورتال</strong><small>توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا</small></span>
+            <span><strong>@portalDisplayName</strong><small>@(Configuration["Portal:DeveloperCredit"] ?? "پرتال سازمانی چندماژوله")</small></span>
         </div>
     </aside>
 
@@ -139,7 +144,7 @@
             </div>
         </header>
         <main class="app-content" id="main-content" tabindex="-1">@RenderBody()</main>
-        <footer class="app-footer"><span>© صبا ظرف آسیا</span><span>توسعه و طراحی سامانه مدیریت فناوری اطلاعات · <a href="https://www.vip-chef.com" target="_blank" rel="noopener">www.vip-chef.com</a></span></footer>
+        <footer class="app-footer"><span>© @companyName</span><span>@(Configuration["Portal:DeveloperCredit"] ?? "پرتال سازمانی چندماژوله") @if (!string.IsNullOrWhiteSpace(Configuration["Portal:DeveloperWebsite"])) { <a href="@Configuration["Portal:DeveloperWebsite"]" target="_blank" rel="noopener">@Configuration["Portal:DeveloperWebsite"]</a> }</span></footer>
     </div>
 </div>
 <div class="sidebar-scrim" data-sidebar-toggle></div>
