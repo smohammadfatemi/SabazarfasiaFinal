@@ -32,7 +32,7 @@ function Test-HttpEndpoint {
     param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$ExpectedCode)
     $bodyFile = Join-Path ([IO.Path]::GetTempPath()) ("portal-health-" + [guid]::NewGuid().ToString('N') + '.txt')
     try {
-        $code = & curl.exe --silent --show-error --insecure --max-time 20 --output $bodyFile --write-out '%{http_code}' $Url
+        $code = & curl.exe --ipv4 --silent --show-error --insecure --max-time 20 --output $bodyFile --write-out '%{http_code}' $Url
         if ($LASTEXITCODE -ne 0 -or (($code -join '').Trim() -ne $ExpectedCode)) {
             $body = if (Test-Path $bodyFile) { Get-Content $bodyFile -Raw } else { '' }
             throw "HTTP check failed for '$Url'. Expected $ExpectedCode, got $code. Body: $body"
