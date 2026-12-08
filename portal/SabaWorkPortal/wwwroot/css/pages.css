@@ -357,3 +357,18 @@
 .project-gantt-legend{display:flex;gap:18px;justify-content:flex-end;margin-top:12px;font-size:10px;color:var(--muted)}.project-gantt-legend span{display:flex;align-items:center;gap:6px}.project-gantt-legend i{display:inline-block;width:12px;height:7px;border-radius:6px;background:#f2b15d}.project-gantt-legend span:first-child i{background:#f8dfc2;border:1px solid #edc28f}
 .project-control-inline-edit{margin-top:10px;padding-top:8px;border-top:1px dashed #e6eaf0}.project-control-inline-edit summary{cursor:pointer;color:#a95e18;font-size:10px;font-weight:800}.project-control-inline-edit form,.project-inline-action{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.project-control-inline-edit label{display:flex;align-items:center;gap:6px;font-size:10px}.project-control-inline-edit input,.project-control-inline-edit select,.project-inline-action select{border:1px solid #dce5ed;border-radius:8px;padding:6px;background:#fff;font:inherit;font-size:10px}.project-inline-action{margin:4px 0}.project-inline-action button,.project-control-inline-edit button{font-size:10px;padding:6px 10px}
 @media(max-width:700px){.project-gantt-row{grid-template-columns:1fr;gap:5px}.project-gantt-axis{margin:0}.project-gantt-heading{display:grid}.project-date-chip{font-size:10px}.project-control-inline-edit form{align-items:flex-start}}
+
+
+/* Official Saba Zarf Asia identity and refined landing presentation */
+.brand-logo-frame{width:54px;height:48px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:13px;background:#fff;padding:3px}
+.brand-logo-frame img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.brand-mark{width:100%;height:100%;border-radius:11px}
+.home-brand-logo{position:absolute;z-index:3;top:-16px;left:5px;min-width:170px;min-height:112px;padding:13px 17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(255,255,255,.94);border:1px solid #f1e4d4;border-radius:19px;box-shadow:0 15px 40px #7b5b3518;backdrop-filter:blur(12px)}
+.home-brand-logo img{max-width:190px;max-height:65px;object-fit:contain}
+.home-brand-monogram{width:43px;height:43px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#f18b25,#ffc16e);color:#fff;font-size:28px;font-weight:900}
+.home-brand-logo strong{font-size:13px;color:#31445a}
+.home-brand-logo small{font-size:9px;color:#9a8064}
+.topbar-back{display:inline-flex!important;align-items:center;gap:7px;min-height:36px;padding:7px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:#5d6e80;font-size:11px;font-weight:800;white-space:nowrap;transition:all .16s ease}
+.topbar-back:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark);transform:translateX(2px)}
+.topbar-back span{font-size:17px;color:var(--brand)}
+@media(max-width:700px){.home-brand-logo{top:-6px;left:0;min-width:130px;min-height:90px;padding:9px}.home-brand-logo img{max-width:135px;max-height:48px}.topbar-back{padding:6px 8px;font-size:10px}}
