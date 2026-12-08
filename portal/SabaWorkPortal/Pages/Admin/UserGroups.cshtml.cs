@@ -42,7 +42,7 @@ public sealed class UserGroupsModel(PortalDbContext db) : PageModel
         if (!Regex.IsMatch(Code, "^[A-Z0-9-]{2,40}$")) ModelState.AddModelError(nameof(Code), "کد گروه باید ۲ تا ۴۰ نویسه انگلیسی، عدد یا خط تیره باشد.");
         if (Name.Length is < 2 or > 120) ModelState.AddModelError(nameof(Name), "نام گروه باید بین ۲ تا ۱۲۰ نویسه باشد.");
         if (Description?.Length > 1000) ModelState.AddModelError(nameof(Description), "توضیحات بیش از حد مجاز است.");
-        if (GroupType is not ("Department" or "Team" or "Project" or "Access")) ModelState.AddModelError(nameof(GroupType), "نوع گروه معتبر نیست.");
+        if (GroupType is not ("Department" or "Team" or "Project" or "Functional")) ModelState.AddModelError(nameof(GroupType), "نوع گروه معتبر نیست.");
         var companyId = db.CurrentCompanyId!.Value;
         if (await db.CompanyUserGroups.AnyAsync(x => x.Code == Code))
             ModelState.AddModelError(nameof(Code), "این کد گروه در شرکت جاری قبلاً ثبت شده است.");
