@@ -372,3 +372,6 @@
 .topbar-back:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark);transform:translateX(2px)}
 .topbar-back span{font-size:17px;color:var(--brand)}
 @media(max-width:700px){.home-brand-logo{top:-6px;left:0;min-width:130px;min-height:90px;padding:9px}.home-brand-logo img{max-width:135px;max-height:48px}.topbar-back{padding:6px 8px;font-size:10px}}
+
+.brand-logo-frame{width:76px;height:48px;flex:none}
+.brand-logo-frame img{max-width:70px;max-height:42px;width:100%;height:auto;object-fit:contain}
