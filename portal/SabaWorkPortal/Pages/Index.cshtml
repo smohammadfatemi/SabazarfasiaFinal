@@ -25,7 +25,7 @@
         </div>
     </div>
     <div class="welcome-visual" aria-label="هویت بصری @companyName">
-        <div class="home-brand-logo">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی @companyName" /> } else { <span class="home-brand-monogram">ص</span><strong>@companyName</strong> }</div>
+        <div class="home-brand-logo">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی @companyName" /> } else { <span class="home-brand-monogram">@(companyName.Length > 0 ? companyName[..1] : "س")</span><strong>@companyName</strong> }</div>
         <div class="visual-glow"></div>
         <div class="visual-window">
             <div class="visual-window-head"><span></span><span></span><span></span><b>WORKSPACE</b></div>
