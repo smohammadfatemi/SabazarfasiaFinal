@@ -2,7 +2,7 @@
 @model SabaWorkPortal.Pages.CRM.QuotationDetailsModel
 <section class="page-head crm-head">
     <p class="eyebrow">CRM / Quotation</p>
-    <h1>پیش‌فاکتور @Model.Number</h1>
+    <h1>Quotation @Model.Number</h1>
     <p>@Model.Customer — @Model.Subject</p>
     <div class="crm-dashboard-actions">
         @if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value || Model.CreatedBy == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)) {
@@ -27,7 +27,7 @@
             </form>
         }
         @if (Model.Status == "Accepted") {
-            <p class="status-success"><strong>تأیید مشتری:</strong> این پیش‌فاکتور برای ورود به مرحله دستور ساخت آماده است.</p>
+            <p class="status-success"><strong>Customer accepted:</strong> this quotation is ready for the manufacturing-order stage.</p>
         }
         @if (Model.Status == "Approved" || Model.Status == "SentToCustomer" || Model.Status == "Accepted" || Model.Status == "Rejected" || Model.Status == "Expired") {
             <form method="post" asp-page-handler="CreateRevision" asp-route-id="@ViewContext.RouteData.Values["id"]">
@@ -129,12 +129,12 @@
     <div class="crm-register-grid">
         <p><strong>وضعیت:</strong> @(Model.Status switch { "Draft" => "پیش‌نویس", "Submitted" => "ارسال‌شده", "Quoted" => "قیمت‌گذاری‌شده", "PendingCommercialApproval" => "در انتظار تأیید بازرگانی", "PendingFinanceApproval" => "در انتظار تأیید مالی", "Approved" => "تأییدشده", "SentToCustomer" => "ارسال‌شده برای مشتری", "Accepted" => "پذیرفته‌شده", "Rejected" => "ردشده", "Expired" => "منقضی‌شده", "Cancelled" => "لغوشده", "Superseded" => "جایگزین‌شده", _ => Model.Status })</p><p><strong>شماره بازنگری:</strong> @Model.Revision</p>
         <p><strong>تاریخ صدور:</strong> @Model.Issued.ToLocalTime().ToString("yyyy/MM/dd")</p>
-        <p><strong>اعتبار تا:</strong> @(Model.ValidUntil?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</p>
-        <p><strong>مسئول:</strong> @Model.Owner</p><p><strong>ارز:</strong> @Model.Currency</p>
+        <p><strong>Valid until:</strong> @(Model.ValidUntil?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</p>
+        <p><strong>مسئول:</strong> @Model.Owner</p><p><strong>Currency:</strong> @Model.Currency</p>
     </div>
     <h2>اقلام و مشخصات فنی</h2>
     <div class="crm-voip-table-wrap"><table class="crm-voip-table">
-        <thead><tr><th>#</th><th>کالا</th><th>کد</th><th>تعداد</th><th>واحد price</th><th>تخفیف</th><th>مالیات</th><th>هزینه‌ها</th><th>جمع</th></tr></thead>
+        <thead><tr><th>#</th><th>Product</th><th>Code</th><th>Qty</th><th>واحد price</th><th>تخفیف</th><th>مالیات</th><th>هزینه‌ها</th><th>جمع</th></tr></thead>
         <tbody>
         @foreach (var line in Model.Lines) {
             <tr><td>@line.Number</td><td>@line.Name</td><td>@line.Code</td><td>@line.Quantity</td><td>@line.UnitPrice.ToString("N2")</td><td>@line.Discount.ToString("N2")</td><td>@line.Tax.ToString("N2")</td><td>@line.Fees.ToString("N2")</td><td>@line.Total.ToString("N2")</td></tr>
@@ -143,8 +143,8 @@
         </tbody>
     </table></div>
     <div class="crm-register-grid">
-        <p>Subtotal: @Model.Subtotal.ToString("N2")</p><p>تخفیف: @Model.Discount.ToString("N2")</p>
-        <p>مالیات: @Model.Tax.ToString("N2")</p><p>هزینه‌ها: @Model.Fees.ToString("N2")</p>
+        <p>Subtotal: @Model.Subtotal.ToString("N2")</p><p>Discount: @Model.Discount.ToString("N2")</p>
+        <p>Tax: @Model.Tax.ToString("N2")</p><p>Fees: @Model.Fees.ToString("N2")</p>
         <h2>Grand total: @Model.Total.ToString("N2") @Model.Currency</h2>
     </div>
     <h2>Payment and delivery</h2><p>@Model.PaymentTerms</p><p>@Model.DeliveryTerms</p><p>@Model.Notes</p>
