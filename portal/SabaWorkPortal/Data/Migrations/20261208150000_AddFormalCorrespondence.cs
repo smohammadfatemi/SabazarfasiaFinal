@@ -27,8 +27,11 @@ public sealed class AddFormalCorrespondence : Migration
                 CreatedByUserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
                 CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
-            constraints: table => table.PrimaryKey("PK_CorrespondenceRegistries", x => x.Id);
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_CorrespondenceRegistries", x => x.Id);
                 table.UniqueConstraint("AK_CorrespondenceRegistries_CompanyId_Id", x => new { x.CompanyId, x.Id });
+            });
 
         migrationBuilder.CreateIndex(name: "IX_CorrespondenceRegistries_CompanyId_Code",
             table: "CorrespondenceRegistries", columns: new[] { "CompanyId", "Code" }, unique: true);
