@@ -483,3 +483,14 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
   tfoot{display:table-footer-group}
   @page{size:A4;margin:12mm}
 }
+
+
+.portal-ad-slot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:22px;overflow:hidden;margin:24px 0 34px;padding:24px 28px;min-height:170px;border:1px solid #f1c5c3;border-radius:24px;background:linear-gradient(115deg,#fff 0%,#fff2f1 54%,#fde3e3 100%);box-shadow:0 16px 38px #d94f5812}
+.portal-ad-copy{position:relative;z-index:1;max-width:720px}
+.portal-ad-copy h2{margin:8px 0;color:#3c3540;font-size:1.35rem}
+.portal-ad-copy p{margin:0 0 12px;color:#756872}
+.portal-ad-note{display:inline-flex;padding:6px 12px;border-radius:99px;background:#fff;color:#c95d62;font-size:.82rem}
+.portal-ad-art{position:relative;display:grid;place-items:center;flex:0 0 150px;width:150px;height:120px;border-radius:32px;background:linear-gradient(145deg,#f06d68,#e6a2b5);color:#fff;font-size:2rem;font-weight:900;transform:rotate(-5deg);box-shadow:0 16px 32px #d94f5833;animation:portalFloat 6s ease-in-out infinite}
+.portal-ad-art i,.portal-ad-art b{position:absolute;border:1px solid #ffffff80;border-radius:50%;width:84px;height:84px;inset:-18px auto auto -18px}
+.portal-ad-art b{width:34px;height:34px;inset:auto -10px -10px auto;background:#fff5}
+@media(max-width:650px){.portal-ad-slot{padding:18px;min-height:140px}.portal-ad-art{flex-basis:90px;width:90px;height:90px;font-size:1.3rem}}
