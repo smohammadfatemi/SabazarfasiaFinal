@@ -1,0 +1,76 @@
+@page
+@model SabaWorkPortal.Pages.CRM.QuotationsModel
+@{
+    ViewData["Title"] = "پیش‌فاکتورهای فروش";
+}
+<section class="page-head">
+    <p class="eyebrow">CRM · فروش</p>
+    <h1>پیش‌فاکتورها</h1>
+    <p>پیش‌فاکتورهای ثبت‌شده و درخواست‌های قیمت مجاز در شرکت فعال.</p>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Message)) { <div class="form-message success">@Model.Message</div> }
+<section class="form-panel">
+    <h2>ثبت پیش‌فاکتور</h2>
+    <form method="post" asp-page-handler="Create">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>درخواست قیمت
+                <select asp-for="PriceRequestId" required>
+                    <option value="">انتخاب درخواست</option>
+                    @foreach (var request in Model.Requests) { <option value="@request.Id">@request.Code · @request.Customer · @request.Subject</option> }
+                </select>
+            </label>
+            <label>ارز <input asp-for="CurrencyCode" maxlength="3" required placeholder="IRR" /></label>
+            <label>اعتبار (روز) <input asp-for="ValidityDays" type="number" min="1" max="3650" /></label>
+            <label>زمان تولید (روز) <input asp-for="ProductionLeadTimeDays" type="number" min="0" max="3650" /></label>
+            <label>تماس خریدار <input asp-for="BuyerContact" maxlength="160" /></label>
+            <label>شرایط پرداخت <input asp-for="PaymentTerms" maxlength="500" /></label>
+            <label>شرایط تحویل <input asp-for="DeliveryTerms" maxlength="500" /></label>
+            <label class="crm-notes">توضیحات تجاری <textarea asp-for="CommercialNotes" maxlength="4000" rows="2"></textarea></label>
+        </div>
+        <h3>ردیف‌های کالا</h3>
+        <div id="quotation-lines" data-next-index="1">
+            <div class="quotation-line form-grid">
+                <label>نام کالا <input name="Lines[0].Name" maxlength="200" required /></label>
+                <label>گروه <input name="Lines[0].ProductGroup" maxlength="100" /></label>
+                <label>کد کالا <input name="Lines[0].ProductCode" maxlength="100" /></label>
+                <label>شرح <input name="Lines[0].Description" maxlength="2000" /></label>
+                <label>واحد <input name="Lines[0].Unit" value="عدد" maxlength="40" required /></label>
+                <label>تعداد <input name="Lines[0].Quantity" type="number" min="0.0001" step="0.0001" value="1" required /></label>
+                <label>قیمت واحد <input name="Lines[0].UnitPrice" type="number" min="0" step="0.01" value="0" required /></label>
+                <label>تخفیف <input name="Lines[0].Discount" type="number" min="0" step="0.01" value="0" /></label>
+                <label>مالیات <input name="Lines[0].Tax" type="number" min="0" step="0.01" value="0" /></label>
+                <label>هزینه‌ها <input name="Lines[0].Fees" type="number" min="0" step="0.01" value="0" /></label>
+            </div>
+        </div>
+        <template id="quotation-line-template">
+            <div class="quotation-line form-grid">
+                <label>نام کالا <input name="Lines[__index__].Name" maxlength="200" required /></label>
+                <label>گروه <input name="Lines[__index__].ProductGroup" maxlength="100" /></label>
+                <label>کد کالا <input name="Lines[__index__].ProductCode" maxlength="100" /></label>
+                <label>شرح <input name="Lines[__index__].Description" maxlength="2000" /></label>
+                <label>واحد <input name="Lines[__index__].Unit" value="عدد" maxlength="40" required /></label>
+                <label>تعداد <input name="Lines[__index__].Quantity" type="number" min="0.0001" step="0.0001" value="1" required /></label>
+                <label>قیمت واحد <input name="Lines[__index__].UnitPrice" type="number" min="0" step="0.01" value="0" required /></label>
+                <label>تخفیف <input name="Lines[__index__].Discount" type="number" min="0" step="0.01" value="0" /></label>
+                <label>مالیات <input name="Lines[__index__].Tax" type="number" min="0" step="0.01" value="0" /></label>
+                <label>هزینه‌ها <input name="Lines[__index__].Fees" type="number" min="0" step="0.01" value="0" /></label>
+                <button type="button" class="btn secondary" data-remove-line>حذف ردیف</button>
+            </div>
+        </template>
+        <div class="crm-dashboard-actions">
+            <button type="button" class="btn secondary" id="add-quotation-line">افزودن ردیف</button>
+            <button type="submit" class="btn primary">ثبت پیش‌فاکتور</button>
+        </div>
+    </form>
+</section>
+<section class="form-panel">
+    <h2>فهرست پیش‌فاکتورها</h2>
+    @if (Model.Rows.Count == 0) { <div class="empty-state">پیش‌فاکتوری ثبت نشده است.</div> }
+    else {
+        <div class="table-responsive"><table class="data-table"><thead><tr><th>شماره</th><th>مشتری</th><th>درخواست</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ</th><th></th></tr></thead><tbody>
+        @foreach (var row in Model.Rows) { <tr><td>@row.Number</td><td>@row.Customer</td><td>@row.Subject</td><td>@row.Total.ToString("N2") @row.Currency</td><td>@row.StatusLabel</td><td>@row.Date.ToLocalTime().ToString("yyyy/MM/dd")</td><td><a class="btn secondary" asp-page="/CRM/QuotationDetails" asp-route-id="@row.Id">جزئیات</a></td></tr> }
+        </tbody></table></div>
+    }
+</section>
+<script defer src="~/js/crm-quotations.js" asp-append-version="true"></script>
