@@ -1,5 +1,6 @@
 using System.Data;
 using System.Security.Claims;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -77,6 +78,91 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         await LoadDataAsync();
         Notice = TempData["Notice"] as string;
         return Page();
+    }
+
+    public async Task<IActionResult> OnGetExportAsync(CancellationToken cancellationToken)
+    {
+        var role = await ActiveRoleAsync();
+        if (role is null) return Forbid();
+
+        SetPermissions(role);
+        await LoadDataAsync();
+
+        using var workbook = new XLWorkbook();
+        var stock = workbook.Worksheets.Add("\u062e\u0644\u0627\u0635\u0647 \u0645\u0648\u062c\u0648\u062f\u06cc");
+        var stockHeaders = new[] { "\u06a9\u062f \u06a9\u0627\u0644\u0627", "\u0646\u0627\u0645 \u06a9\u0627\u0644\u0627", "\u0648\u0627\u062d\u062f", "\u0645\u0648\u062c\u0648\u062f\u06cc \u06a9\u0644", "\u0646\u0642\u0637\u0647 \u0633\u0641\u0627\u0631\u0634", "\u0648\u0636\u0639\u06cc\u062a" };
+        for (var column = 0; column < stockHeaders.Length; column++)
+            stock.Cell(1, column + 1).Value = stockHeaders[column];
+
+        for (var index = 0; index < ItemStocks.Count; index++)
+        {
+            var row = index + 2;
+            var item = ItemStocks[index];
+            stock.Cell(row, 1).Value = item.Sku;
+            stock.Cell(row, 2).Value = item.Name;
+            stock.Cell(row, 3).Value = item.Unit;
+            stock.Cell(row, 4).Value = item.OnHand;
+            stock.Cell(row, 5).Value = item.ReorderPoint;
+            stock.Cell(row, 6).Value = item.IsLow ? "\u0646\u06cc\u0627\u0632\u0645\u0646\u062f \u062a\u0623\u0645\u06cc\u0646" : "\u0639\u0627\u062f\u06cc";
+        }
+
+        var locations = workbook.Worksheets.Add("\u0645\u0627\u0646\u062f\u0647 \u0645\u062d\u0644\u200c\u0647\u0627");
+        var locationHeaders = new[] { "\u06a9\u062f \u06a9\u0627\u0644\u0627", "\u0646\u0627\u0645 \u06a9\u0627\u0644\u0627", "\u0645\u062d\u0644 \u0627\u0646\u0628\u0627\u0631", "\u0648\u0627\u062d\u062f", "\u0645\u0627\u0646\u062f\u0647" };
+        for (var column = 0; column < locationHeaders.Length; column++)
+            locations.Cell(1, column + 1).Value = locationHeaders[column];
+
+        for (var index = 0; index < LocationBalances.Count; index++)
+        {
+            var row = index + 2;
+            var item = LocationBalances[index];
+            locations.Cell(row, 1).Value = item.Sku;
+            locations.Cell(row, 2).Value = item.ItemName;
+            locations.Cell(row, 3).Value = item.LocationName;
+            locations.Cell(row, 4).Value = item.Unit;
+            locations.Cell(row, 5).Value = item.OnHand;
+        }
+
+        var movements = workbook.Worksheets.Add("\u062f\u0641\u062a\u0631 \u06af\u0631\u062f\u0634");
+        var movementHeaders = new[] { "\u0632\u0645\u0627\u0646 \u062b\u0628\u062a UTC", "\u0634\u0645\u0627\u0631\u0647 \u0645\u0631\u062c\u0639", "\u06a9\u062f \u06a9\u0627\u0644\u0627", "\u0646\u0627\u0645 \u06a9\u0627\u0644\u0627", "\u0645\u062d\u0644 \u0627\u0646\u0628\u0627\u0631", "\u0646\u0648\u0639 \u06af\u0631\u062f\u0634", "\u0645\u0642\u062f\u0627\u0631" };
+        for (var column = 0; column < movementHeaders.Length; column++)
+            movements.Cell(1, column + 1).Value = movementHeaders[column];
+
+        for (var index = 0; index < RecentMovements.Count; index++)
+        {
+            var row = index + 2;
+            var movement = RecentMovements[index];
+            movements.Cell(row, 1).Value = movement.OccurredAtUtc;
+            movements.Cell(row, 1).Style.DateFormat.Format = "yyyy-mm-dd hh:mm:ss";
+            movements.Cell(row, 2).Value = movement.ReferenceNumber ?? "";
+            movements.Cell(row, 3).Value = movement.Sku;
+            movements.Cell(row, 4).Value = movement.ItemName;
+            movements.Cell(row, 5).Value = movement.LocationName;
+            movements.Cell(row, 6).Value = movement.Type switch
+            {
+                InventoryMovementType.Receipt => "\u0648\u0631\u0648\u062f",
+                InventoryMovementType.Issue => "\u062e\u0631\u0648\u062c",
+                InventoryMovementType.AdjustmentIncrease => "\u0627\u0641\u0632\u0627\u06cc\u0634 \u0627\u0635\u0644\u0627\u062d\u06cc",
+                _ => "\u06a9\u0627\u0647\u0634 \u0627\u0635\u0644\u0627\u062d\u06cc"
+            };
+            movements.Cell(row, 7).Value = movement.Quantity;
+        }
+
+        foreach (var sheet in workbook.Worksheets)
+        {
+            var used = sheet.RangeUsed();
+            if (used is null) continue;
+            used.Row(1).Style.Font.Bold = true;
+            used.Row(1).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
+            used.SetAutoFilter();
+            sheet.SheetView.FreezeRows(1);
+            sheet.Columns().AdjustToContents(1, 60);
+        }
+
+        using var output = new MemoryStream();
+        workbook.SaveAs(output);
+        return File(output.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Saba-Warehouse-Report-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
     }
 
     public async Task<IActionResult> OnPostCreateItemAsync()
