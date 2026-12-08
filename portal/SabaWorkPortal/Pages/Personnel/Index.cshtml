@@ -1,0 +1,52 @@
+@page
+@model SabaWorkPortal.Pages.Personnel.IndexModel
+@{
+    ViewData["Title"] = "مدیریت پرسنلی";
+}
+<section class="page-head">
+    <div><h1>مدیریت پرسنلی</h1><p>پرونده پایه کارکنان، واحد سازمانی، سمت و وضعیت همکاری</p></div>
+    <a class="btn secondary" href="/Personnel/Integration">وضعیت اتصال تدبیر</a>
+</section>
+<section class="dashboard-grid">
+    <article class="dashboard-metric metric-green"><span>پرسنل فعال</span><strong>@Model.ActiveCount</strong></article>
+    <article class="dashboard-metric metric-orange"><span>مرخصی / عدم حضور</span><strong>@Model.OnLeaveCount</strong></article>
+    <article class="dashboard-metric metric-blue"><span>خاتمه همکاری</span><strong>@Model.TerminatedCount</strong></article>
+</section>
+@if (Model.CanManage)
+{
+<section class="panel" style="margin:1rem 0;padding:1rem">
+    <h2>@(Model.EditId > 0 ? "ویرایش پرونده پرسنلی" : "ثبت پرسنل جدید")</h2>
+    <form method="post" asp-page-handler="Save" class="form-grid">
+        <input type="hidden" asp-for="EditId" />
+        <label>شماره پرسنلی<input asp-for="EmployeeNumber" maxlength="32" required /></label>
+        <label>نام<input asp-for="FirstName" maxlength="80" required /></label>
+        <label>نام خانوادگی<input asp-for="LastName" maxlength="80" required /></label>
+        <label>واحد سازمانی<input asp-for="Department" maxlength="100" /></label>
+        <label>سمت<input asp-for="PositionTitle" maxlength="100" /></label>
+        <label>وضعیت همکاری<select asp-for="EmploymentStatus" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.PersonnelEmploymentStatus>()"></select></label>
+        <label>تاریخ شروع همکاری<input asp-for="HireDate" type="date" /></label>
+        <label>ایمیل سازمانی<input asp-for="WorkEmail" type="email" maxlength="160" /></label>
+        <label>تلفن سازمانی<input asp-for="WorkPhone" maxlength="32" /></label>
+        <label class="wide">یادداشت داخلی<textarea asp-for="Notes" maxlength="1000" rows="2"></textarea></label>
+        <div class="wide"><button class="btn primary" type="submit">ذخیره پرونده</button>@if(Model.EditId>0){<a class="btn secondary" href="/Personnel">انصراف از ویرایش</a>}</div>
+        <div asp-validation-summary="All" class="wide"></div>
+    </form>
+</section>
+}
+<section class="panel" style="padding:1rem">
+    <div class="panel-head"><h2>فهرست کارکنان</h2><form method="get"><input name="q" value="@Model.SearchTerm" placeholder="جست‌وجوی نام، شماره یا واحد" /><button class="btn secondary" type="submit">جست‌وجو</button></form></div>
+    <div class="table-wrap"><table>
+        <thead><tr><th>شماره پرسنلی</th><th>نام و نام خانوادگی</th><th>واحد</th><th>سمت</th><th>وضعیت</th><th>شروع همکاری</th>@if(Model.CanManage){<th>عملیات</th>}</tr></thead>
+        <tbody>
+        @foreach (var person in Model.People)
+        {
+            <tr><td>@person.EmployeeNumber</td><td>@person.FirstName @person.LastName</td><td>@person.Department</td><td>@person.PositionTitle</td>
+                <td>@(person.EmploymentStatus switch { SabaWorkPortal.Models.PersonnelEmploymentStatus.Active => "فعال", SabaWorkPortal.Models.PersonnelEmploymentStatus.OnLeave => "مرخصی / عدم حضور", SabaWorkPortal.Models.PersonnelEmploymentStatus.Suspended => "تعلیق", _ => "خاتمه همکاری" })</td>
+                <td>@(person.HireDate?.ToString("yyyy/MM/dd") ?? "—")</td>
+                @if(Model.CanManage){<td><a class="btn secondary" href="/Personnel?edit=@person.Id">ویرایش</a><form method="post" asp-page-handler="Deactivate" asp-route-id="@person.Id" style="display:inline"><button class="btn secondary" type="submit" onclick="return confirm('وضعیت همکاری این پرونده خاتمه یابد؟')">خاتمه همکاری</button></form></td>}
+            </tr>
+        }
+        @if (Model.People.Count == 0) { <tr><td colspan="7">هنوز پرونده‌ای ثبت نشده است.</td></tr> }
+        </tbody>
+    </table></div>
+</section>

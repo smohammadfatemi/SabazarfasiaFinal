@@ -28,12 +28,14 @@
     if (uploadedLogo) logoPath = "/Admin/Branding?handler=Logo";
     var isSuperAdmin = User.IsInRole("SuperAdmin");
     var isCompanyAdmin = false;
+    var isHrManager = false;
     if (authenticated && !isSuperAdmin && CompanyScope.CompanyId is int activeCompanyId)
     {
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!string.IsNullOrWhiteSpace(currentUserId))
         {
             isCompanyAdmin = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "CompanyAdmin");
+            isHrManager = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "HRManager");
         }
     }
 }
@@ -112,6 +114,7 @@
                     </div>
                 </details>
                 }
+                @if (isHrManager || isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.StartsWith("/Personnel", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel"><span class="side-icon">♙</span><span>مدیریت پرسنلی</span></a> }
                 @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">▣</span><span>انبار و موجودی</span></a> }
                 @if (visibleMenuKeys.Contains("Equipment"))
                 {

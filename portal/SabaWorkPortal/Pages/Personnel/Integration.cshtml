@@ -1,0 +1,25 @@
+@page
+@model SabaWorkPortal.Pages.Personnel.IntegrationModel
+@{
+    ViewData["Title"] = "اتصال تدبیر";
+}
+<section class="page-head"><div><h1>اتصال پرسنلی تدبیر</h1><p>منبع فعلی: بانک حقوق و دستمزد SABACOLL</p></div><a class="btn secondary" href="/Personnel">بازگشت به فهرست پرسنل</a></section>
+<section class="panel" style="padding:1.25rem">
+    <h2>وضعیت یکپارچه‌سازی</h2>
+    <p>@Model.Status</p>
+    <div class="dashboard-grid">
+        <article class="dashboard-metric metric-blue"><span>پرونده‌های محلی</span><strong>@Model.LocalPersonnelCount</strong></article>
+        <article class="dashboard-metric metric-orange"><span>بانک مبدأ</span><strong style="font-size:1.25rem">@Model.SourceDatabase</strong></article>
+        <article class="dashboard-metric metric-green"><span>اتصال امن</span><strong style="font-size:1.25rem">@(Model.IsConfigured && Model.HasDedicatedReadOnlyLogin ? "نیازمند آزمون" : "آماده نیست")</strong></article>
+    </div>
+    <h3>دامنه اطلاعاتی شناسایی‌شده در تدبیر</h3>
+    <ul>
+        <li>پرونده پایه پرسنل و شماره پرسنلی</li>
+        <li>احکام و تاریخ صدور / اجرا</li>
+        <li>کارکرد ماهانه و جزئیات عوامل کارکرد</li>
+        <li>فیش حقوقی و جزئیات عوامل پرداخت</li>
+        <li>سوابق تحصیلی، تجربی، دوره‌ها و افراد خانواده</li>
+        <li>واحد سازمانی، پست، شغل و گروه پرداخت</li>
+    </ul>
+    <p class="warning">تا زمان ایجاد و آزمون حساب اختصاصی فقط‌خواندنی، هیچ اتصال برنامه‌ای به بانک عملیاتی برقرار نمی‌شود. اطلاعات محرمانه هویتی، بانکی و رمزهای ذخیره‌شده در تدبیر خارج از دامنه این ماژول هستند.</p>
+</section>

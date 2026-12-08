@@ -135,7 +135,7 @@ if (app.Configuration.GetValue<bool>("Bootstrap:EnableSuperAdmin"))
     var roleManager = bootstrapScope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = bootstrapScope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
 
-    foreach (var roleName in new[] { "SuperAdmin", "CompanyAdmin", "Employee", "Technician" })
+    foreach (var roleName in new[] { "SuperAdmin", "CompanyAdmin", "HRManager", "Employee", "Technician" })
     {
         if (!await roleManager.RoleExistsAsync(roleName))
         {

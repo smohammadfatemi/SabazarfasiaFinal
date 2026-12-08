@@ -72,7 +72,7 @@ public sealed class InitialModel(
             return NotFound();
         }
 
-        foreach (var roleName in new[] { "CompanyAdmin", "Employee", "Technician", "SuperAdmin" })
+        foreach (var roleName in new[] { "CompanyAdmin", "HRManager", "Employee", "Technician", "SuperAdmin" })
         {
             if (!await roleManager.RoleExistsAsync(roleName))
             {

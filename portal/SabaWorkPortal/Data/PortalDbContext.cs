@@ -53,6 +53,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<UserEquipment> UserEquipment => Set<UserEquipment>();
     public DbSet<CompanyUserGroup> CompanyUserGroups => Set<CompanyUserGroup>();
     public DbSet<CompanyUserGroupMember> CompanyUserGroupMembers => Set<CompanyUserGroupMember>();
+    public DbSet<PersonnelRecord> Personnel => Set<PersonnelRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -394,6 +395,16 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasForeignKey(x => new { x.CompanyId, x.ProjectId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
 
+        builder.Entity<PersonnelRecord>().Property(x => x.EmployeeNumber).HasMaxLength(32).IsRequired();
+        builder.Entity<PersonnelRecord>().Property(x => x.FirstName).HasMaxLength(80).IsRequired();
+        builder.Entity<PersonnelRecord>().Property(x => x.LastName).HasMaxLength(80).IsRequired();
+        builder.Entity<PersonnelRecord>().Property(x => x.Department).HasMaxLength(100);
+        builder.Entity<PersonnelRecord>().Property(x => x.PositionTitle).HasMaxLength(100);
+        builder.Entity<PersonnelRecord>().Property(x => x.WorkEmail).HasMaxLength(160);
+        builder.Entity<PersonnelRecord>().Property(x => x.WorkPhone).HasMaxLength(32);
+        builder.Entity<PersonnelRecord>().Property(x => x.Notes).HasMaxLength(1000);
+        builder.Entity<PersonnelRecord>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<PersonnelRecord>().HasIndex(x => new { x.CompanyId, x.EmployeeNumber }).IsUnique();
         // Fail-closed: tenant-owned records are invisible without a validated active company.
         builder.Entity<ServiceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<WorkProject>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -426,6 +437,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<InventoryItem>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<WarehouseLocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<InventoryMovement>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PersonnelRecord>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         builder.Entity<CrmActivity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -460,7 +472,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not CompanyUserGroup and not CompanyUserGroupMember)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord)
                 continue;
 
             if (tenantId is null || tenantId <= 0)

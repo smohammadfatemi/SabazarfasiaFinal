@@ -701,10 +701,45 @@ public sealed class TenantBoundaryTests
         new CorrespondenceLetter { Id = 715, CompanyId = companyId, RegistryId = 714, Subject = "Letter", CreatedByUserId = "owner" },
         new CorrespondenceRoute { Id = 716, CompanyId = companyId, LetterId = 715, FromUserId = "owner", ToUserId = "member" },
         new CorrespondenceAttachment { Id = 717, CompanyId = companyId, LetterId = 715, StoredName = "stored.pdf", OriginalName = "letter.pdf", UploadedByUserId = "owner" },
-        new UserEquipment { Id = 718, CompanyId = companyId, AssetTag = "ASSET-718", Title = "Laptop", Category = "IT", CreatedByUserId = "owner" }
+        new UserEquipment { Id = 718, CompanyId = companyId, AssetTag = "ASSET-718", Title = "Laptop", Category = "IT", CreatedByUserId = "owner" },
+        new PersonnelRecord { Id = 719, CompanyId = companyId, EmployeeNumber = "EMP-719", FirstName = "Test", LastName = "Personnel" }
     ];
 
 
+
+    [Fact]
+    public async Task Personnel_IsTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var person = new PersonnelRecord
+            {
+                CompanyId = 999, EmployeeNumber = $"EMP-{companyId}",
+                FirstName = "Test", LastName = $"Employee {companyId}"
+            };
+            db.Personnel.Add(person);
+            await db.SaveChangesAsync();
+            Assert.Equal(companyId, person.CompanyId);
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var visible = await selected.Personnel.AsNoTracking().ToListAsync();
+        Assert.Single(visible);
+        Assert.Equal("EMP-1", visible[0].EmployeeNumber);
+    }
+
+    [Fact]
+    public void Personnel_WriteWithoutCompanyScopeIsBlocked()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
+        db.Personnel.Add(new PersonnelRecord
+        {
+            EmployeeNumber = "EMP-NO-TENANT", FirstName = "Test", LastName = "User"
+        });
+        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
     [Fact]
     public async Task UserEquipment_IsTenantScopedAndCompanyStamped()
     {
