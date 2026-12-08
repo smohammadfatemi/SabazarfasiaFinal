@@ -316,3 +316,19 @@
 .home-bottom-icon{width:37px;height:37px;display:grid;place-items:center;flex:none;border-radius:11px;background:#fff;color:var(--brand);font-size:19px}.home-bottom-strip>div:nth-child(2){flex:1}.home-bottom-strip strong{font-size:13px}.home-bottom-strip p{margin:3px 0 0;color:var(--muted);font-size:10px}.home-bottom-strip>a{font-size:11px;font-weight:800;color:var(--brand-dark);white-space:nowrap}
 @media(max-width:1000px){.workspace-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-welcome{padding:27px}.welcome-visual{min-height:180px}}
 @media(max-width:680px){.workspace-welcome{margin:18px 5vw;padding:23px 20px;grid-template-columns:1fr}.welcome-visual{min-height:150px}.visual-window{height:150px;width:250px}.visual-window-body{height:118px}.home-section-head{margin-inline:5vw;align-items:flex-start;flex-direction:column}.workspace-module-grid{margin-inline:5vw;grid-template-columns:1fr}.workspace-module{min-height:168px}.home-bottom-strip{margin-inline:5vw;align-items:flex-start;flex-wrap:wrap}.home-bottom-strip>a{margin-right:50px}}
+
+
+/* Consistent page-level back navigation */
+.topbar-back{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font-size:12px;font-weight:800;white-space:nowrap;transition:all .16s ease}
+.topbar-back:hover{background:var(--brand-soft);border-color:color-mix(in srgb,var(--brand) 35%,white);color:var(--brand-dark)}
+.topbar-back span{font-size:17px;color:var(--brand-dark)}
+/* CRM hub: separate workflows instead of a crowded all-in-one screen */
+.crm-hub-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-top:18px}
+.crm-hub-grid a{display:flex;flex-direction:column;gap:9px;min-height:112px;padding:18px;border:1px solid var(--border);border-radius:15px;background:linear-gradient(145deg,#fff,#fffaf4);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.crm-hub-grid a:hover{transform:translateY(-2px);border-color:#f2bd84;box-shadow:0 10px 24px #26384a0c}
+.crm-hub-grid strong{font-size:15px;color:var(--text)}
+.crm-hub-grid span{font-size:12px;line-height:1.8;color:var(--muted)}
+.crm-overview-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.crm-overview-metrics article>a{font-size:12px;font-weight:800;color:var(--brand-dark);margin-top:5px}
+@media(max-width:1050px){.crm-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.crm-overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.topbar-back{padding:7px 9px;font-size:11px}.topbar-leading{gap:7px}.crm-hub-grid,.crm-overview-metrics{grid-template-columns:1fr}}
