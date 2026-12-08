@@ -32,7 +32,7 @@ public class LoginModel(
             return Page();
         }
 
-        var result = await signIn.PasswordSignInAsync(Username, Password, RememberMe, lockoutOnFailure: true);
+        var result = await signIn.PasswordSignInAsync(Username, Password, RememberMe, lockoutOnFailure: !ad.Enabled);
         if (result.Succeeded) return RedirectToPage("/Index");
 
         // Never let the AD fallback bypass local account lockout, a required second
@@ -110,6 +110,19 @@ public class LoginModel(
 
                 await signIn.SignInAsync(local, RememberMe);
                 return RedirectToPage("/Index");
+            }
+            else
+            {
+                // A failed local password check must not lock out a valid AD user.
+                // Count a failure only after the secure AD attempt also fails.
+                var failedLocal = await users.FindByNameAsync(Username);
+                if (failedLocal is null && Username.Contains('@'))
+                    failedLocal = await users.FindByNameAsync(Username[..Username.IndexOf('@')]);
+                if (failedLocal is null && Username.Contains('\\'))
+                    failedLocal = await users.FindByNameAsync(Username[(Username.LastIndexOf('\\') + 1)..]);
+
+                if (failedLocal is not null && !await users.IsLockedOutAsync(failedLocal))
+                    await users.AccessFailedAsync(failedLocal);
             }
         }
 
