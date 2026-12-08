@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Logging;
+using SabaWorkPortal.Services;
 using SabaWorkPortal.Models;
 
 namespace SabaWorkPortal.Pages.Account;
 
 [EnableRateLimiting("AccountRecovery")]
-public class ResetPasswordModel(UserManager<PortalUser> users) : PageModel
+public class ResetPasswordModel(UserManager<PortalUser> users, ISmsSender sms, ILogger<ResetPasswordModel> logger) : PageModel
 {
     [BindProperty] public string UserId { get; set; } = "";
     [BindProperty] public string Token { get; set; } = "";
@@ -61,6 +63,18 @@ public class ResetPasswordModel(UserManager<PortalUser> users) : PageModel
             foreach (var error in result.Errors)
                 ModelState.AddModelError(string.Empty, error.Description);
             return Page();
+        }
+
+        if (!string.IsNullOrWhiteSpace(user.PhoneNumber) && user.PhoneNumberConfirmed)
+        {
+            try
+            {
+                await sms.SendAsync(user.PhoneNumber, "صبا ظرف آسیا: گذرواژه حساب پورتال شما با موفقیت تغییر کرد. اگر این کار توسط شما انجام نشده، فوراً با مدیر سامانه تماس بگیرید.");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Password change notification SMS delivery failed.");
+            }
         }
 
         return RedirectToPage("/Account/Login");
