@@ -20,6 +20,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<UserCompanyMembership> CompanyMemberships => Set<UserCompanyMembership>();
     public DbSet<CompanyModuleSetting> CompanyModuleSettings => Set<CompanyModuleSetting>();
+    public DbSet<CompanyMenuPermission> CompanyMenuPermissions => Set<CompanyMenuPermission>();
     public DbSet<PortalNotification> Notifications => Set<PortalNotification>();
     public DbSet<PortalNote> Notes => Set<PortalNote>();
     public DbSet<PortalDirectMessage> DirectMessages => Set<PortalDirectMessage>();
@@ -264,6 +265,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ProjectTask>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProjectMember>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyModuleSetting>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CompanyMenuPermission>().HasKey(x => new { x.CompanyId, x.Role, x.MenuKey });
+        builder.Entity<CompanyMenuPermission>().Property(x => x.Role).HasMaxLength(40).IsRequired();
+        builder.Entity<CompanyMenuPermission>().Property(x => x.MenuKey).HasMaxLength(60).IsRequired();
+        builder.Entity<CompanyMenuPermission>().Property(x => x.UpdatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CompanyMenuPermission>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalNotification>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalNote>().Property(x => x.UserId).HasMaxLength(450).IsRequired();
         builder.Entity<PortalNote>().Property(x => x.Title).HasMaxLength(160).IsRequired();
@@ -307,7 +313,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement)
+            if (entry.Entity is not ServiceRequest and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRecord and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not CompanyMenuPermission)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
