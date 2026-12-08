@@ -1,0 +1,33 @@
+using Microsoft.AspNetCore.Http;
+using SabaWorkPortal.Services;
+
+namespace SabaWorkPortal.Tests;
+
+public sealed class PortalMenuCatalogTests
+{
+    [Theory]
+    [InlineData("/CRM/Quotations", "Quotations")]
+    [InlineData("/CRM/QuotationDetails", "Quotations")]
+    [InlineData("/CRM/QuotationTemplate", "QuotationTemplates")]
+    [InlineData("/CRM/Calls", "CrmAdmin")]
+    [InlineData("/CRM/ImportCalls", "CrmAdmin")]
+    [InlineData("/CRM/SalesReport", "CrmAdmin")]
+    [InlineData("/CRM/Customers", "CRM")]
+    [InlineData("/Correspondence", "Correspondence")]
+    [InlineData("/Admin/Branding", "Branding")]
+    public void Resolve_maps_operational_routes_to_their_permission_key(string route, string expectedKey)
+    {
+        var resolved = PortalMenuCatalog.TryResolve(new PathString(route), out var actualKey);
+
+        Assert.True(resolved);
+        Assert.Equal(expectedKey, actualKey);
+    }
+
+    [Fact]
+    public void Resolve_does_not_treat_a_similarly_named_route_as_a_quotation_route()
+    {
+        var resolved = PortalMenuCatalog.TryResolve(new PathString("/CRM/QuotationExport"), out _);
+
+        Assert.False(resolved);
+    }
+}
