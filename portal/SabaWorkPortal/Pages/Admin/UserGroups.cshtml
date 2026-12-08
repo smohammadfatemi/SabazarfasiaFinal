@@ -26,7 +26,7 @@
                 <option value="Department">واحد سازمانی</option>
                 <option value="Team">تیم کاری</option>
                 <option value="Project">گروه پروژه</option>
-                <option value="Access">گروه دسترسی</option>
+                <option value="Functional">گروه تخصصی</option>
             </select>
         </label>
         <label>سرگروه
@@ -46,7 +46,7 @@
         {
             <article class="user-group-card">
                 <div class="user-group-heading">
-                    <div><span class="group-code">@group.Code</span><h3>@group.Name</h3><p>@(group.GroupType switch { "Department" => "واحد سازمانی", "Team" => "تیم کاری", "Project" => "گروه پروژه", "Access" => "گروه دسترسی", _ => group.GroupType })</p></div>
+                    <div><span class="group-code">@group.Code</span><h3>@group.Name</h3><p>@(group.GroupType switch { "Department" => "واحد سازمانی", "Team" => "تیم کاری", "Project" => "گروه پروژه", "Functional" => "گروه تخصصی", _ => group.GroupType })</p></div>
                     <span class="status-pill @(group.IsActive ? "is-active" : "is-inactive")">@(group.IsActive ? "فعال" : "غیرفعال")</span>
                 </div>
                 @if (!string.IsNullOrWhiteSpace(group.Description)) { <p class="group-description">@group.Description</p> }
