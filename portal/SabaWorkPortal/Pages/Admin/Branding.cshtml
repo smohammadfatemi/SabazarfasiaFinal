@@ -1,0 +1,34 @@
+@page
+@model SabaWorkPortal.Pages.Admin.BrandingModel
+<section class="page-head">
+    <p class="eyebrow">BRAND & APPEARANCE</p>
+    <h1>تنظیمات ظاهر و هویت بصری شرکت</h1>
+    <p>لوگوی رسمی شرکت را بارگذاری کنید تا در سربرگ و منوی اصلی پورتال نمایش داده شود.</p>
+</section>
+@if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
+<div asp-validation-summary="ModelOnly" class="form-message error"></div>
+<section class="form-panel branding-panel">
+    <div class="branding-preview">
+        @if (Model.HasLogo)
+        {
+            <img src="/Admin/Branding?handler=Logo" alt="لوگوی شرکت فعال" />
+        }
+        else
+        {
+            <div class="branding-placeholder">ص</div>
+        }
+        <div><strong>لوگوی شرکت فعال</strong><p>این تصویر در منوی اصلی نمایش داده می‌شود.</p></div>
+    </div>
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="branding-upload">
+        <label for="LogoFile">انتخاب فایل لوگو</label>
+        <input id="LogoFile" asp-for="LogoFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required />
+        <small>فرمت‌های مجاز: PNG، JPG و WebP · حداکثر حجم: ۳ مگابایت</small>
+        <button class="btn primary" type="submit">بارگذاری و نمایش لوگو</button>
+    </form>
+    @if (Model.HasLogo)
+    {
+        <form method="post" asp-page-handler="Remove">
+            <button class="btn welcome-secondary" type="submit">حذف لوگوی فعلی</button>
+        </form>
+    }
+</section>
