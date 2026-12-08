@@ -62,9 +62,20 @@ $migrationSql = Get-Content -LiteralPath $migrationPath -Raw
 if ($migrationSql -match '(?im)^\s*USE\s+\[') {
     throw 'Migration SQL must not contain a hard-coded USE database statement. The target database is selected by sqlcmd -d.'
 }
-$migrationMatches = [regex]::Matches($migrationSql, "WHERE\s+\[MigrationId\]\s*=\s*N'([^']+)'")
-$expectedMigrations = @($migrationMatches | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
-if ($expectedMigrations.Count -eq 0) { throw 'No EF MigrationId values were found in the idempotent SQL script.' }
+$migrationManifestPath = Join-Path $PackagePath 'database\MigrationManifest.json'
+if (-not (Test-Path -LiteralPath $migrationManifestPath -PathType Leaf)) { throw 'MigrationManifest.json is missing from the release package.' }
+$migrationManifest = Get-Content -LiteralPath $migrationManifestPath -Raw | ConvertFrom-Json
+$scriptHash = (Get-FileHash -LiteralPath $migrationPath -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($migrationManifest.sqlSha256 -ne $scriptHash) { throw 'Migration SQL SHA256 does not match MigrationManifest.json.' }
+$expectedMigrations = @($migrationManifest.migrationIds | ForEach-Object { [string]$_ })
+if ($expectedMigrations.Count -eq 0 -or $migrationManifest.migrationCount -ne $expectedMigrations.Count) {
+    throw 'Migration manifest contains an empty or inconsistent migration list.'
+}
+$scriptMigrationIds = @([regex]::Matches($migrationSql, "WHERE\s+\[MigrationId\]\s*=\s*N'([^']+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+if (@($scriptMigrationIds | Where-Object { $_ -notin $expectedMigrations }).Count -gt 0 -or
+    @($expectedMigrations | Where-Object { $_ -notin $scriptMigrationIds }).Count -gt 0) {
+    throw 'MigrationManifest.json does not match the migration IDs embedded in the SQL script.'
+}
 
 $site = Get-Website -Name $SiteName -ErrorAction Stop
 $oldPath = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($site.PhysicalPath))
@@ -128,13 +139,14 @@ $siteSwitched = $false
 $appPoolWasStarted = (Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started'
 $siteWasStarted = (Get-WebsiteState -Name $SiteName).Value -eq 'Started'
 try {
-    if ($PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Apply idempotent EF migrations under SQL application lock")) {
-        Set-Content -LiteralPath $runnerSql -Value $lockSql -Encoding UTF8
-        Get-Content -LiteralPath $migrationPath | Add-Content -LiteralPath $runnerSql -Encoding UTF8
-        Add-Content -LiteralPath $runnerSql -Value $unlockSql -Encoding UTF8
-        $output = & $SqlCmdPath -S $ServerInstance -E -C -I -b -r 1 -d $Database -i $runnerSql 2>&1
-        if ($LASTEXITCODE -ne 0) { throw "EF migration script failed for '$Database' (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
+    if (-not $PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Apply idempotent EF migrations under SQL application lock")) {
+        throw 'Database migration step was not approved; deployment cancelled.'
     }
+    Set-Content -LiteralPath $runnerSql -Value $lockSql -Encoding UTF8
+    Get-Content -LiteralPath $migrationPath | Add-Content -LiteralPath $runnerSql -Encoding UTF8
+    Add-Content -LiteralPath $runnerSql -Value $unlockSql -Encoding UTF8
+    $output = & $SqlCmdPath -S $ServerInstance -E -C -I -b -r 1 -d $Database -i $runnerSql 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "EF migration script failed for '$Database' (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
 
     $afterOutput = Invoke-SqlChecked -TargetDatabase $Database -Query $historyQuery
     $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d{14}_' })
@@ -169,13 +181,14 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Could not preserve write access to the release logs directory.' }
     }
 
-    if ($PSCmdlet.ShouldProcess($SiteName, "Switch IIS physical path to release $commit")) {
-        if ($appPoolWasStarted) { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
-        Set-ItemProperty -Path "IIS:\Sites\$SiteName" -Name physicalPath -Value $releasePath
-        $siteSwitched = $true
-        if ($siteWasStarted) { Start-Website -Name $SiteName }
-        if ($appPoolWasStarted) { Start-WebAppPool -Name $appPoolName }
+    if (-not $PSCmdlet.ShouldProcess($SiteName, "Switch IIS physical path to release $commit")) {
+        throw 'IIS release switch was not approved; deployment cancelled.'
     }
+    if ($appPoolWasStarted) { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
+    Set-ItemProperty -Path "IIS:\Sites\$SiteName" -Name physicalPath -Value $releasePath
+    $siteSwitched = $true
+    if ($siteWasStarted -and (Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
+    if ($appPoolWasStarted) { Start-WebAppPool -Name $appPoolName }
 
     if ($siteWasStarted -and $appPoolWasStarted) {
         $deadline = (Get-Date).AddSeconds(60)
