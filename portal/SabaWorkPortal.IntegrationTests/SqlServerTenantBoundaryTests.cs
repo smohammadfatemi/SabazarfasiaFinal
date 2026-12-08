@@ -33,6 +33,12 @@ public sealed class SqlServerTenantBoundaryTests
         await using var cleanup = CreateContext(null);
         foreach (var companyId in companyIds)
         {
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [ProjectMilestones] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [ProjectProgressReports] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [ProjectBaselines] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [ProjectRisks] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [ProjectPhases] WHERE [CompanyId] = {companyId};");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [Projects] WHERE [CompanyId] = {companyId};");
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [VoipCalls] WHERE [CompanyId] = {companyId};");
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
@@ -193,6 +199,108 @@ public sealed class SqlServerTenantBoundaryTests
                 await Assert.ThrowsAsync<InvalidOperationException>(() => missingScope.SaveChangesAsync());
                 Assert.Empty(await missingScope.CrmCustomers.AsNoTracking().ToListAsync());
             }
+        }
+        finally
+        {
+            await CleanupAsync(companyOne, companyTwo);
+        }
+    }
+
+    [Fact]
+    public async Task SqlServer_ProjectControlRecordsAreTenantScopedAndPhaseLinksCannotCrossCompanies()
+    {
+        var companyOne = NewCompanyId();
+        var companyTwo = NewCompanyId();
+        while (companyTwo == companyOne) companyTwo = NewCompanyId();
+        var projectOneId = 0;
+        var phaseOneId = 0;
+
+        try
+        {
+            await using (var tenantOne = CreateContext(companyOne))
+            {
+                var project = new WorkProject
+                {
+                    CompanyId = -1, Name = "Project control SQL test", OwnerId = "integration-owner-one",
+                    DateStart = DateTime.UtcNow.Date, DateEnd = DateTime.UtcNow.Date.AddDays(45),
+                    Status = "در حال انجام"
+                };
+                tenantOne.Projects.Add(project);
+                await tenantOne.SaveChangesAsync();
+                projectOneId = project.Id;
+
+                var phase = new ProjectPhase
+                {
+                    CompanyId = -1, ProjectId = project.Id, Name = "Planning", OwnerUserId = "integration-owner-one",
+                    SequenceOrder = 1, PlannedStart = DateTime.UtcNow.Date, PlannedEnd = DateTime.UtcNow.Date.AddDays(10)
+                };
+                tenantOne.ProjectPhases.Add(phase);
+                await tenantOne.SaveChangesAsync();
+                phaseOneId = phase.Id;
+
+                tenantOne.ProjectMilestones.Add(new ProjectMilestone
+                {
+                    CompanyId = -1, ProjectId = project.Id, PhaseId = phase.Id, Title = "Gate 1",
+                    OwnerUserId = "integration-owner-one", PlannedAt = DateTime.UtcNow.Date.AddDays(10)
+                });
+                tenantOne.ProjectRisks.Add(new ProjectRisk
+                {
+                    CompanyId = -1, ProjectId = project.Id, Title = "Supply delay", OwnerUserId = "integration-owner-one",
+                    Probability = 3, Impact = 4, ResponsePlan = "Alternative supplier"
+                });
+                tenantOne.ProjectBaselines.Add(new ProjectBaseline
+                {
+                    CompanyId = -1, ProjectId = project.Id, Version = 1, Name = "Approved baseline",
+                    BaselineStart = DateTime.UtcNow.Date, BaselineEnd = DateTime.UtcNow.Date.AddDays(45),
+                    ApprovedBudget = 100000m, CurrencyCode = "IRR", CreatedByUserId = "integration-owner-one",
+                    IsCurrent = true
+                });
+                tenantOne.ProjectProgressReports.Add(new ProjectProgressReport
+                {
+                    CompanyId = -1, ProjectId = project.Id, ReportDate = DateTime.UtcNow.Date,
+                    PlannedPercent = 20, ActualPercent = 15, ActualCost = 18000m,
+                    CurrencyCode = "IRR", ReportedByUserId = "integration-owner-one"
+                });
+                await tenantOne.SaveChangesAsync();
+
+                Assert.Equal(companyOne, phase.CompanyId);
+                Assert.All(await tenantOne.ProjectMilestones.ToListAsync(), x => Assert.Equal(companyOne, x.CompanyId));
+                Assert.All(await tenantOne.ProjectRisks.ToListAsync(), x => Assert.Equal(companyOne, x.CompanyId));
+                Assert.All(await tenantOne.ProjectBaselines.ToListAsync(), x => Assert.Equal(companyOne, x.CompanyId));
+                Assert.All(await tenantOne.ProjectProgressReports.ToListAsync(), x => Assert.Equal(companyOne, x.CompanyId));
+            }
+
+            await using (var tenantTwo = CreateContext(companyTwo))
+            {
+                var project = new WorkProject
+                {
+                    CompanyId = -1, Name = "Second tenant project", OwnerId = "integration-owner-two",
+                    DateStart = DateTime.UtcNow.Date, Status = "تعریف‌شده"
+                };
+                tenantTwo.Projects.Add(project);
+                await tenantTwo.SaveChangesAsync();
+
+                Assert.Empty(await tenantTwo.ProjectPhases.AsNoTracking().ToListAsync());
+                Assert.Empty(await tenantTwo.ProjectMilestones.AsNoTracking().ToListAsync());
+                Assert.Empty(await tenantTwo.ProjectRisks.AsNoTracking().ToListAsync());
+                Assert.Empty(await tenantTwo.ProjectBaselines.AsNoTracking().ToListAsync());
+                Assert.Empty(await tenantTwo.ProjectProgressReports.AsNoTracking().ToListAsync());
+
+                tenantTwo.ProjectMilestones.Add(new ProjectMilestone
+                {
+                    CompanyId = -1, ProjectId = project.Id, PhaseId = phaseOneId, Title = "Cross-tenant phase",
+                    OwnerUserId = "integration-owner-two", PlannedAt = DateTime.UtcNow.Date
+                });
+                await Assert.ThrowsAsync<DbUpdateException>(() => tenantTwo.SaveChangesAsync());
+            }
+
+            await using var verifyOne = CreateContext(companyOne);
+            Assert.Equal(projectOneId, (await verifyOne.Projects.SingleAsync()).Id);
+            Assert.Single(await verifyOne.ProjectPhases.ToListAsync());
+            Assert.Single(await verifyOne.ProjectMilestones.ToListAsync());
+            Assert.Single(await verifyOne.ProjectRisks.ToListAsync());
+            Assert.Single(await verifyOne.ProjectBaselines.ToListAsync());
+            Assert.Single(await verifyOne.ProjectProgressReports.ToListAsync());
         }
         finally
         {
