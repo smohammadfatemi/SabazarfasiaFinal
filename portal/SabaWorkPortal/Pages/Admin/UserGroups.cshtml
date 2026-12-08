@@ -1,0 +1,73 @@
+@page
+@model SabaWorkPortal.Pages.Admin.UserGroupsModel
+@{
+    ViewData["Title"] = "گروه‌های سازمانی";
+}
+<section class="page-head">
+    <p class="eyebrow">ORGANIZATION & TEAMS</p>
+    <h1>مدیریت گروه‌ها و تیم‌های سازمانی</h1>
+    <p>تعریف واحدها، تیم‌های کاری و گروه‌های دسترسی؛ تعیین سرگروه و مدیریت اعضا در محدوده شرکت فعال</p>
+</section>
+@if (TempData["Success"] is string success) { <div class="notice success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="notice warning">@error</div> }
+<section class="crm-metrics">
+    <article><span>کل گروه‌ها</span><strong>@Model.Groups.Count</strong><small>واحدها و تیم‌های ثبت‌شده</small></article>
+    <article><span>گروه‌های فعال</span><strong>@Model.ActiveGroups</strong><small>قابل استفاده در گردش‌کار</small></article>
+    <article><span>عضویت‌های ثبت‌شده</span><strong>@Model.TotalMembers</strong><small>جمع اعضای گروه‌ها</small></article>
+</section>
+<section class="form-panel">
+    <h2>ایجاد گروه جدید</h2>
+    <form method="post" asp-page-handler="Create" class="crm-register-grid">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <label>کد گروه <input asp-for="Code" maxlength="40" placeholder="مثلاً FINANCE یا WH-TEAM" required dir="ltr" /></label>
+        <label>نام گروه <input asp-for="Name" maxlength="120" placeholder="مثلاً واحد مالی" required /></label>
+        <label>نوع گروه
+            <select asp-for="GroupType">
+                <option value="Department">واحد سازمانی</option>
+                <option value="Team">تیم کاری</option>
+                <option value="Project">گروه پروژه</option>
+                <option value="Access">گروه دسترسی</option>
+            </select>
+        </label>
+        <label>سرگروه
+            <select asp-for="ManagerUserId"><option value="">انتخاب نشده</option>@foreach (var employee in Model.Employees) { <option value="@employee.UserId">@employee.DisplayName</option> }</select>
+        </label>
+        <label class="full-width">شرح و مسئولیت گروه <input asp-for="Description" maxlength="1000" /></label>
+        <button class="btn primary" type="submit">ایجاد گروه</button>
+    </form>
+</section>
+<section class="form-panel">
+    <div class="section-heading"><h2>گروه‌های ثبت‌شده</h2><span>@Model.Groups.Count گروه</span></div>
+    @if (Model.Groups.Count == 0) { <div class="empty-state">هنوز گروه سازمانی ایجاد نشده است.</div> }
+    else
+    {
+        <div class="group-card-grid">
+        @foreach (var group in Model.Groups)
+        {
+            <article class="user-group-card">
+                <div class="user-group-heading">
+                    <div><span class="group-code">@group.Code</span><h3>@group.Name</h3><p>@(group.GroupType switch { "Department" => "واحد سازمانی", "Team" => "تیم کاری", "Project" => "گروه پروژه", "Access" => "گروه دسترسی", _ => group.GroupType })</p></div>
+                    <span class="status-pill @(group.IsActive ? "is-active" : "is-inactive")">@(group.IsActive ? "فعال" : "غیرفعال")</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(group.Description)) { <p class="group-description">@group.Description</p> }
+                <p class="group-manager">سرگروه: <strong>@group.ManagerName</strong></p>
+                <div class="group-member-list">
+                    @foreach (var member in group.Members)
+                    {
+                        <div class="group-member-row">
+                            <span>@member.DisplayName <small>@(member.Role switch { "CompanyAdmin" => "مدیر شرکت", "Technician" => "کارشناس فناوری", "WarehouseManager" => "مدیر انبار", "WarehouseStaff" => "انباردار", _ => "کارمند" })</small></span>
+                            <form method="post" asp-page-handler="RemoveMember"><input type="hidden" name="groupId" value="@group.Id" /><input type="hidden" name="userId" value="@member.UserId" /><button class="btn-link danger" type="submit">حذف</button></form>
+                        </div>
+                    }
+                </div>
+                <form method="post" asp-page-handler="AddMember" class="inline-form group-add-member">
+                    <input type="hidden" name="groupId" value="@group.Id" />
+                    <select name="userId" required><option value="">افزودن عضو</option>@foreach (var employee in Model.Employees.Where(e => group.Members.All(m => m.UserId != e.UserId))) { <option value="@employee.UserId">@employee.DisplayName</option> }</select>
+                    <button class="btn secondary" type="submit">افزودن</button>
+                </form>
+                <form method="post" asp-page-handler="Toggle" class="group-toggle-form"><input type="hidden" name="groupId" value="@group.Id" /><button class="btn @(group.IsActive ? "secondary" : "primary")" type="submit">@(group.IsActive ? "غیرفعال‌سازی" : "فعال‌سازی")</button></form>
+            </article>
+        }
+        </div>
+    }
+</section>
