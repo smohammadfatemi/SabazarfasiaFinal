@@ -278,6 +278,11 @@ public class DetailsModel(PortalDbContext db) : PageModel
             BaselineBudget < 0 || (BaselineEnd.HasValue && BaselineEnd.Value.Date < BaselineStart.Date) ||
             BaselineCurrency?.Length != 3 || !BaselineCurrency.All(char.IsLetter))
             return BadRequest("اطلاعات خط مبنا معتبر نیست.");
+        var establishedCurrency = await db.ProjectBaselines.AsNoTracking()
+            .Select(x => x.CurrencyCode).FirstOrDefaultAsync();
+        if (establishedCurrency is not null &&
+            !string.Equals(establishedCurrency, BaselineCurrency, StringComparison.OrdinalIgnoreCase))
+            return BadRequest("برای جلوگیری از محاسبه نادرست شاخص‌های هزینه، واحد پول پروژه پس از ثبت اولین خط مبنا قابل تغییر نیست.");
         await using var tx = await db.Database.BeginTransactionAsync();
         var currentRows = await db.ProjectBaselines.Where(x => x.ProjectId == id && x.IsCurrent).ToListAsync();
         foreach (var old in currentRows) old.IsCurrent = false;
@@ -311,12 +316,14 @@ public class DetailsModel(PortalDbContext db) : PageModel
             return BadRequest("قبل از ثبت گزارش کنترل پروژه، ابتدا خط مبنای مصوب را ثبت کنید.");
         if (!string.Equals(ReportCurrency, currentBaseline.CurrencyCode, StringComparison.OrdinalIgnoreCase))
             return BadRequest("واحد پول گزارش باید با واحد پول خط مبنای جاری یکسان باشد.");
-        var previousReport = await db.ProjectProgressReports.AsNoTracking()
-            .Where(x => x.ProjectId == id && x.ReportDate < ReportDate.Date)
+        var latestReport = await db.ProjectProgressReports.AsNoTracking()
+            .Where(x => x.ProjectId == id)
             .OrderByDescending(x => x.ReportDate).ThenByDescending(x => x.Id)
             .FirstOrDefaultAsync();
-        if (previousReport is not null && ReportActualCost < previousReport.ActualCost)
-            return BadRequest("هزینه واقعی تجمعی نمی‌تواند از گزارش دوره قبل کمتر باشد.");
+        if (latestReport is not null && ReportDate.Date < latestReport.ReportDate.Date)
+            return BadRequest("گزارش جدید نمی‌تواند تاریخ قدیمی‌تر از آخرین گزارش ثبت‌شده داشته باشد.");
+        if (latestReport is not null && ReportActualCost < latestReport.ActualCost)
+            return BadRequest("هزینه واقعی تجمعی نمی‌تواند از آخرین گزارش دوره کمتر باشد.");
         db.ProjectProgressReports.Add(new ProjectProgressReport { CompanyId = db.CurrentCompanyId!.Value,
             ProjectId = id, ReportDate = ReportDate.Date, PlannedPercent = PlannedPercent,
             ActualPercent = ActualPercent, ActualCost = ReportActualCost,
