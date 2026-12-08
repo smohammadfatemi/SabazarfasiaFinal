@@ -1,8 +1,8 @@
 @page "{id:int}"
 @model SabaWorkPortal.Pages.CRM.QuotationDetailsModel
 <section class="page-head crm-head">
-    <p class="eyebrow">CRM / Quotation</p>
-    <h1>Quotation @Model.Number</h1>
+    <p class="eyebrow">فروش و پیش‌فاکتور</p>
+    <h1>پیش‌فاکتور @Model.Number</h1>
     <p>@Model.Customer — @Model.Subject</p>
     <div class="crm-dashboard-actions">
         @if (Model.Status == "Draft" && (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin") || Model.Owner == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value || Model.CreatedBy == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)) {
@@ -27,7 +27,7 @@
             </form>
         }
         @if (Model.Status == "Accepted") {
-            <p class="status-success"><strong>Customer accepted:</strong> this quotation is ready for the manufacturing-order stage.</p>
+            <p class="status-success"><strong>تأیید مشتری:</strong> این پیش‌فاکتور برای ورود به مرحله دستور ساخت آماده است.</p>
         }
         @if (Model.Status == "Approved" || Model.Status == "SentToCustomer" || Model.Status == "Accepted" || Model.Status == "Rejected" || Model.Status == "Expired") {
             <form method="post" asp-page-handler="CreateRevision" asp-route-id="@ViewContext.RouteData.Values["id"]">
@@ -67,7 +67,7 @@
                         <label>شرح <input name="Edit.Lines[@lineIndex].Description" value="@line.Description" maxlength="2000" /></label>
                         <label>واحد <input name="Edit.Lines[@lineIndex].Unit" value="@line.Unit" maxlength="40" required /></label>
                         <label>تعداد <input name="Edit.Lines[@lineIndex].Quantity" value="@line.Quantity" type="number" min="0.0001" step="0.0001" required /></label>
-                        <label>واحد price <input name="Edit.Lines[@lineIndex].UnitPrice" value="@line.UnitPrice" type="number" min="0" step="0.01" required /></label>
+                        <label>قیمت واحد <input name="Edit.Lines[@lineIndex].UnitPrice" value="@line.UnitPrice" type="number" min="0" step="0.01" required /></label>
                         <label>تخفیف <input name="Edit.Lines[@lineIndex].Discount" value="@line.Discount" type="number" min="0" step="0.01" /></label>
                         <label>مالیات <input name="Edit.Lines[@lineIndex].Tax" value="@line.Tax" type="number" min="0" step="0.01" /></label>
                         <label>هزینه‌ها <input name="Edit.Lines[@lineIndex].Fees" value="@line.Fees" type="number" min="0" step="0.01" /></label>
@@ -98,7 +98,7 @@
                     <label>شرح <input name="Edit.Lines[__line__].Description" maxlength="2000" /></label>
                     <label>واحد <input name="Edit.Lines[__line__].Unit" value="عدد" maxlength="40" required /></label>
                     <label>تعداد <input name="Edit.Lines[__line__].Quantity" type="number" min="0.0001" step="0.0001" value="1" required /></label>
-                    <label>واحد price <input name="Edit.Lines[__line__].UnitPrice" type="number" min="0" step="0.01" value="0" required /></label>
+                    <label>قیمت واحد <input name="Edit.Lines[__line__].UnitPrice" type="number" min="0" step="0.01" value="0" required /></label>
                     <label>تخفیف <input name="Edit.Lines[__line__].Discount" type="number" min="0" step="0.01" value="0" /></label>
                     <label>مالیات <input name="Edit.Lines[__line__].Tax" type="number" min="0" step="0.01" value="0" /></label>
                     <label>هزینه‌ها <input name="Edit.Lines[__line__].Fees" type="number" min="0" step="0.01" value="0" /></label>
@@ -129,36 +129,36 @@
     <div class="crm-register-grid">
         <p><strong>وضعیت:</strong> @(Model.Status switch { "Draft" => "پیش‌نویس", "Submitted" => "ارسال‌شده", "Quoted" => "قیمت‌گذاری‌شده", "PendingCommercialApproval" => "در انتظار تأیید بازرگانی", "PendingFinanceApproval" => "در انتظار تأیید مالی", "Approved" => "تأییدشده", "SentToCustomer" => "ارسال‌شده برای مشتری", "Accepted" => "پذیرفته‌شده", "Rejected" => "ردشده", "Expired" => "منقضی‌شده", "Cancelled" => "لغوشده", "Superseded" => "جایگزین‌شده", _ => Model.Status })</p><p><strong>شماره بازنگری:</strong> @Model.Revision</p>
         <p><strong>تاریخ صدور:</strong> @Model.Issued.ToLocalTime().ToString("yyyy/MM/dd")</p>
-        <p><strong>Valid until:</strong> @(Model.ValidUntil?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</p>
-        <p><strong>مسئول:</strong> @Model.Owner</p><p><strong>Currency:</strong> @Model.Currency</p>
+        <p><strong>اعتبار تا:</strong> @(Model.ValidUntil?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</p>
+        <p><strong>مسئول:</strong> @Model.Owner</p><p><strong>ارز:</strong> @Model.Currency</p>
     </div>
     <h2>اقلام و مشخصات فنی</h2>
     <div class="crm-voip-table-wrap"><table class="crm-voip-table">
-        <thead><tr><th>#</th><th>Product</th><th>Code</th><th>Qty</th><th>واحد price</th><th>تخفیف</th><th>مالیات</th><th>هزینه‌ها</th><th>جمع</th></tr></thead>
+        <thead><tr><th>#</th><th>کالا</th><th>کد</th><th>تعداد</th><th>قیمت واحد</th><th>تخفیف</th><th>مالیات</th><th>هزینه‌ها</th><th>جمع</th></tr></thead>
         <tbody>
         @foreach (var line in Model.Lines) {
             <tr><td>@line.Number</td><td>@line.Name</td><td>@line.Code</td><td>@line.Quantity</td><td>@line.UnitPrice.ToString("N2")</td><td>@line.Discount.ToString("N2")</td><td>@line.Tax.ToString("N2")</td><td>@line.Fees.ToString("N2")</td><td>@line.Total.ToString("N2")</td></tr>
-            @if (line.Specs.Count > 0) { <tr><td colspan="9"><strong>Technical specs — @line.Name</strong><ul>@foreach (var spec in line.Specs) { <li>@spec.Label: @spec.Value @spec.Unit <small>@spec.Source</small></li> }</ul></td></tr> }
+            @if (line.Specs.Count > 0) { <tr><td colspan="9"><strong>مشخصات فنی — @line.Name</strong><ul>@foreach (var spec in line.Specs) { <li>@spec.Label: @spec.Value @spec.Unit <small>@spec.Source</small></li> }</ul></td></tr> }
         }
         </tbody>
     </table></div>
     <div class="crm-register-grid">
-        <p>Subtotal: @Model.Subtotal.ToString("N2")</p><p>Discount: @Model.Discount.ToString("N2")</p>
-        <p>Tax: @Model.Tax.ToString("N2")</p><p>Fees: @Model.Fees.ToString("N2")</p>
-        <h2>Grand total: @Model.Total.ToString("N2") @Model.Currency</h2>
+        <p>جمع جزء: @Model.Subtotal.ToString("N2")</p><p>تخفیف: @Model.Discount.ToString("N2")</p>
+        <p>مالیات: @Model.Tax.ToString("N2")</p><p>هزینه‌ها: @Model.Fees.ToString("N2")</p>
+        <h2>جمع کل: @Model.Total.ToString("N2") @Model.Currency</h2>
     </div>
-    <h2>Payment and delivery</h2><p>@Model.PaymentTerms</p><p>@Model.DeliveryTerms</p><p>@Model.Notes</p>
+    <h2>شرایط پرداخت و تحویل</h2><p>@Model.PaymentTerms</p><p>@Model.DeliveryTerms</p><p>@Model.Notes</p>
 </section>
 @if (User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")) {
     @if (Model.Status == "PendingCommercialApproval" || Model.Status == "PendingFinanceApproval") {
         <section class="form-panel crm-list crm-no-print">
-            <h2>@(Model.Status == "PendingCommercialApproval" ? "Commercial approval" : "Finance approval")</h2>
+            <h2>@(Model.Status == "PendingCommercialApproval" ? "تأیید بازرگانی" : "تأیید مالی")</h2>
             <form method="post" asp-page-handler="@(Model.Status == "PendingCommercialApproval" ? "CommercialDecision" : "FinanceDecision")" asp-route-id="@ViewContext.RouteData.Values["id"]">
-                <label for="ApprovalComments">Comments (optional)</label>
+                <label for="ApprovalComments">توضیحات (اختیاری)</label>
                 <textarea id="ApprovalComments" name="ApprovalComments" maxlength="1000" rows="3"></textarea>
                 <div class="crm-dashboard-actions">
-                    <button class="btn primary" type="submit" name="approved" value="true">Approve</button>
-                    <button class="btn secondary" type="submit" name="approved" value="false">Reject</button>
+                    <button class="btn primary" type="submit" name="approved" value="true">تأیید</button>
+                    <button class="btn secondary" type="submit" name="approved" value="false">رد</button>
                 </div>
             </form>
         </section>
@@ -166,13 +166,13 @@
 }
 <section class="form-panel crm-list">
     <h2>تاریخچه تأییدها</h2>
-    @if (Model.Approvals.Count == 0) { <p class="empty-state">No approval decisions recorded.</p> }
-    else { <div class="crm-voip-table-wrap"><table class="crm-voip-table"><thead><tr><th>Type</th><th>Decision</th><th>Actor</th><th>Comments</th><th>Date</th></tr></thead><tbody>
+    @if (Model.Approvals.Count == 0) { <p class="empty-state">هنوز تصمیم تأییدی ثبت نشده است.</p> }
+    else { <div class="crm-voip-table-wrap"><table class="crm-voip-table"><thead><tr><th>نوع</th><th>تصمیم</th><th>مسئول</th><th>توضیحات</th><th>تاریخ</th></tr></thead><tbody>
     @foreach (var a in Model.Approvals) { <tr><td>@a.Type</td><td>@(a.Approved ? "Approved" : "Rejected")</td><td>@a.Actor</td><td>@a.Comments</td><td>@a.Date.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
     </tbody></table></div> }
     <h2>تاریخچه رویدادها</h2>
-    @if (Model.History.Count == 0) { <p class="empty-state">No history available.</p> }
-    else { <div class="crm-voip-table-wrap"><table class="crm-voip-table"><thead><tr><th>Action</th><th>Previous</th><th>New</th><th>Revision</th><th>Actor</th><th>Details</th><th>Date</th></tr></thead><tbody>
+    @if (Model.History.Count == 0) { <p class="empty-state">سابقه‌ای برای نمایش ثبت نشده است.</p> }
+    else { <div class="crm-voip-table-wrap"><table class="crm-voip-table"><thead><tr><th>عملیات</th><th>مقدار قبلی</th><th>مقدار جدید</th><th>بازنگری</th><th>مسئول</th><th>جزئیات</th><th>تاریخ</th></tr></thead><tbody>
     @foreach (var h in Model.History) { <tr><td>@h.Action</td><td>@h.Previous</td><td>@h.Next</td><td>@h.Revision</td><td>@h.Actor</td><td>@h.Details</td><td>@h.Date.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
     </tbody></table></div> }
 </section>
