@@ -70,11 +70,14 @@ jobs:
             migrationCount = $migrationIds.Count
             latestMigration = $migrationIds[-1]
             migrationIds = $migrationIds
+            # These migrations may exist in databases created by older release lines.
+            # Never classify a migration as legacy when it is also part of this release's
+            # generated EF script; the deploy validator intentionally rejects overlap.
             legacyMigrationIds = @(
               "20261205160000_AddCrmOpportunities",
               "20261205180000_AddCrmCampaigns",
               "20261205190000_AddPortalNotes"
-            )
+            ) | Where-Object { $_ -notin $migrationIds }
             sqlSha256 = (Get-FileHash ./artifacts/WorkPortal-deployment/database/Apply-Migrations.sql -Algorithm SHA256).Hash.ToLowerInvariant()
           }
           $migrationManifest | ConvertTo-Json -Depth 4 | Set-Content ./artifacts/WorkPortal-deployment/database/MigrationManifest.json -Encoding UTF8
