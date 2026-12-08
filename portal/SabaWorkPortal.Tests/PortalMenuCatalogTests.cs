@@ -32,5 +32,6 @@ public sealed class PortalMenuCatalogTests
         var resolved = PortalMenuCatalog.TryResolve(new PathString("/CRM/QuotationExport"), out _);
 
         Assert.False(resolved);
+        Assert.True(PortalMenuCatalog.IsCrmArea(new PathString("/CRM/QuotationExport")));
     }
 }
