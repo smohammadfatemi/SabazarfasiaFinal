@@ -35,10 +35,53 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
+    public DbSet<CorrespondenceRegistry> CorrespondenceRegistries => Set<CorrespondenceRegistry>();
+    public DbSet<CorrespondenceLetter> CorrespondenceLetters => Set<CorrespondenceLetter>();
+    public DbSet<CorrespondenceRoute> CorrespondenceRoutes => Set<CorrespondenceRoute>();
+    public DbSet<CorrespondenceAttachment> CorrespondenceAttachments => Set<CorrespondenceAttachment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<CorrespondenceRegistry>().Property(x => x.Name).HasMaxLength(120).IsRequired();
+        builder.Entity<CorrespondenceRegistry>().Property(x => x.Code).HasMaxLength(20).IsRequired();
+        builder.Entity<CorrespondenceRegistry>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CorrespondenceRegistry>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<CorrespondenceLetter>().Property(x => x.Direction).HasMaxLength(16).IsRequired();
+        builder.Entity<CorrespondenceLetter>().Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Entity<CorrespondenceLetter>().Property(x => x.Subject).HasMaxLength(300).IsRequired();
+        builder.Entity<CorrespondenceLetter>().Property(x => x.SenderName).HasMaxLength(200);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.SenderOrganization).HasMaxLength(200);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.SenderReferenceNumber).HasMaxLength(80);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.RecipientName).HasMaxLength(200);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.RecipientOrganization).HasMaxLength(200);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.Classification).HasMaxLength(40);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.Keywords).HasMaxLength(500);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.Summary).HasMaxLength(4000);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CorrespondenceLetter>().Property(x => x.RegisteredByUserId).HasMaxLength(450);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.SignerUserId).HasMaxLength(450);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.RegisterCode).HasMaxLength(60);
+        builder.Entity<CorrespondenceLetter>().Property(x => x.AnnulmentReason).HasMaxLength(1000);
+        builder.Entity<CorrespondenceLetter>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CorrespondenceLetter>().HasIndex(x => new { x.CompanyId, x.RegistryId, x.Direction, x.RegisterYear, x.RegisterNumber }).IsUnique().HasFilter("[RegisterNumber] IS NOT NULL");
+        builder.Entity<CorrespondenceLetter>().HasIndex(x => new { x.CompanyId, x.Direction, x.Status, x.CreatedAtUtc });
+        builder.Entity<CorrespondenceLetter>().HasOne<CorrespondenceRegistry>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.RegistryId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CorrespondenceRoute>().Property(x => x.FromUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CorrespondenceRoute>().Property(x => x.ToUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CorrespondenceRoute>().Property(x => x.Note).HasMaxLength(2000);
+        builder.Entity<CorrespondenceRoute>().Property(x => x.ActionNote).HasMaxLength(2000);
+        builder.Entity<CorrespondenceRoute>().HasOne<CorrespondenceLetter>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.LetterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CorrespondenceRoute>().HasIndex(x => new { x.CompanyId, x.ToUserId, x.ActionedAtUtc, x.RoutedAtUtc });
+        builder.Entity<CorrespondenceAttachment>().Property(x => x.StoredName).HasMaxLength(260).IsRequired();
+        builder.Entity<CorrespondenceAttachment>().Property(x => x.OriginalName).HasMaxLength(260).IsRequired();
+        builder.Entity<CorrespondenceAttachment>().Property(x => x.ContentType).HasMaxLength(160).IsRequired();
+        builder.Entity<CorrespondenceAttachment>().Property(x => x.UploadedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CorrespondenceAttachment>().HasOne<CorrespondenceLetter>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.LetterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<CrmCustomer>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -85,6 +128,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.Status, x.ScheduledAtUtc });
         builder.Entity<CrmCampaign>().HasIndex(x => new { x.CompanyId, x.TargetGroupId });
         builder.Entity<CrmCampaign>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CorrespondenceRegistry>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CorrespondenceLetter>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CorrespondenceRoute>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CorrespondenceAttachment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmCampaign>().HasOne<CrmTargetGroup>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.TargetGroupId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id })
@@ -236,7 +283,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
