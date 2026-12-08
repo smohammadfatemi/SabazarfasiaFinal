@@ -1,0 +1,24 @@
+name: Generate correspondence EF snapshot patch
+on:
+  push:
+    branches: [feature/lightweight-crm]
+    paths:
+      - '.github/workflows/generate-correspondence-snapshot.yml'
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
+      - run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
+      - name: Scaffold temporary migration and print snapshot diff
+        env:
+          ConnectionStrings__Portal: Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True
+        run: |
+          ./.tools/dotnet-ef migrations add TemporarySnapshotCapture --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+          git diff --unified=2 -- portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs
