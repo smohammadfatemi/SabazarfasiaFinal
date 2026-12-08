@@ -182,6 +182,35 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.CompanyMenuPermission", b =>
+                {
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("MenuKey")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<bool>("IsAllowed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("CompanyId", "Role", "MenuKey");
+
+                    b.ToTable("CompanyMenuPermissions");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.CompanyModuleSetting", b =>
                 {
                     b.Property<int>("Id")
