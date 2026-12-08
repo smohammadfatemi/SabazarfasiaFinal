@@ -4,6 +4,7 @@ on:
     branches: [feature/lightweight-crm]
     paths:
       - '.github/workflows/temp-portal-model-snapshot.yml'
+      - 'portal/SabaWorkPortal/Data/PortalDbContext.cs'
 permissions:
   contents: write
 jobs:
