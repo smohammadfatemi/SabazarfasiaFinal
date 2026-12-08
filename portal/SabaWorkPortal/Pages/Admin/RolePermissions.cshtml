@@ -1,0 +1,57 @@
+﻿@page
+@model SabaWorkPortal.Pages.Admin.RolePermissionsModel
+<section class="page-head">
+    <p class="eyebrow">Ø§Ù…Ù†ÛŒØª Ùˆ Ø±Ø§Ù‡Ø¨Ø±ÛŒ Ø³Ø§Ù…Ø§Ù†Ù‡</p>
+    <h1>Ù†Ù‚Ø´â€ŒÙ‡Ø§ Ùˆ Ø¯Ø³ØªØ±Ø³ÛŒ Ù…Ù†ÙˆÙ‡Ø§</h1>
+    <p>Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ù†Ù‚Ø´ Ù…Ø´Ø®Øµ Ú©Ù†ÛŒØ¯ Ú©Ø¯Ø§Ù… Ø¨Ø®Ø´â€ŒÙ‡Ø§ÛŒ Ù¾ÙˆØ±ØªØ§Ù„ Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ùˆ Ø§Ø³ØªÙØ§Ø¯Ù‡ Ø¨Ø§Ø´Ø¯. Ù…Ø­Ø¯ÙˆØ¯ÛŒØªâ€ŒÙ‡Ø§ Ø¯Ø± Ø³Ù…Øª Ø³Ø±ÙˆØ± Ù†ÛŒØ² Ø§Ø¹Ù…Ø§Ù„ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯.</p>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="form-panel"><p>@Model.Message</p></div>
+}
+
+<div class="form-panel">
+    <form method="get" class="crm-register-grid">
+        <label>Ø§Ù†ØªØ®Ø§Ø¨ Ù†Ù‚Ø´
+            <select name="SelectedRole">
+                @foreach (var role in Model.Roles)
+                {
+                    <option value="@role.Key" selected="@(Model.SelectedRole == role.Key)">@role.Title</option>
+                }
+            </select>
+        </label>
+        <button class="btn secondary" type="submit">Ù†Ù…Ø§ÛŒØ´ Ø¯Ø³ØªØ±Ø³ÛŒâ€ŒÙ‡Ø§</button>
+    </form>
+</div>
+
+<form method="post" asp-page-handler="Save">
+    <input type="hidden" asp-for="SelectedRole" />
+    <div class="form-panel">
+        <div class="section-heading">
+            <div>
+                <h2>Ø¯Ø³ØªØ±Ø³ÛŒâ€ŒÙ‡Ø§ÛŒ Ù†Ù‚Ø´: @Model.Roles.FirstOrDefault(x => x.Key == Model.SelectedRole).Title</h2>
+                <p class="hint">Ø¹Ù„Ø§Ù…Øªâ€ŒØ²Ø¯Ù† Ù‡Ø± Ú¯Ø²ÛŒÙ†Ù‡ ÛŒØ¹Ù†ÛŒ Ø¯Ø³ØªØ±Ø³ÛŒ Ø¨Ù‡ Ø¢Ù† Ù…Ù†Ùˆ ÙØ¹Ø§Ù„ Ø¨Ø§Ø´Ø¯.</p>
+            </div>
+            <span class="badge">@(Model.AllowedMenuKeys.Count) Ø§Ø² @(Model.Menus.Count) Ù…Ù†Ùˆ ÙØ¹Ø§Ù„</span>
+        </div>
+        <div class="crm-register-grid">
+            @foreach (var group in Model.Menus.GroupBy(x => x.Group))
+            {
+                <section class="form-panel">
+                    <h3>@group.Key</h3>
+                    <div class="permission-grid">
+                        @foreach (var menu in group)
+                        {
+                            <label class="permission-option">
+                                <input type="checkbox" name="AllowedMenuKeys" value="@menu.Key" checked="@Model.AllowedMenuKeys.Contains(menu.Key)" />
+                                <span>@menu.Title</span>
+                            </label>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+        <button class="btn primary" type="submit">Ø°Ø®ÛŒØ±Ù‡ Ø¯Ø³ØªØ±Ø³ÛŒâ€ŒÙ‡Ø§ÛŒ Ø§ÛŒÙ† Ù†Ù‚Ø´</button>
+    </div>
+</form>
