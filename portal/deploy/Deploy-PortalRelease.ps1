@@ -37,7 +37,9 @@ function Test-HttpEndpoint {
             $body = if (Test-Path $bodyFile) { Get-Content $bodyFile -Raw } else { '' }
             throw "HTTP check failed for '$Url'. Expected $ExpectedCode, got $code. Body: $body"
         }
-        return (if (Test-Path $bodyFile) { Get-Content $bodyFile -Raw } else { '' })
+        $body = ''
+        if (Test-Path $bodyFile) { $body = Get-Content $bodyFile -Raw }
+        return $body
     }
     finally {
         Remove-Item -LiteralPath $bodyFile -Force -ErrorAction SilentlyContinue
@@ -68,7 +70,8 @@ $migrationManifest = Get-Content -LiteralPath $migrationManifestPath -Raw | Conv
 $scriptHash = (Get-FileHash -LiteralPath $migrationPath -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($migrationManifest.sqlSha256 -ne $scriptHash) { throw 'Migration SQL SHA256 does not match MigrationManifest.json.' }
 $expectedMigrations = @($migrationManifest.migrationIds | ForEach-Object { [string]$_ })
-if ($expectedMigrations.Count -eq 0 -or $migrationManifest.migrationCount -ne $expectedMigrations.Count) {
+if ($expectedMigrations.Count -eq 0 -or $migrationManifest.migrationCount -ne $expectedMigrations.Count -or
+    $migrationManifest.latestMigration -ne ($expectedMigrations | Sort-Object | Select-Object -Last 1)) {
     throw 'Migration manifest contains an empty or inconsistent migration list.'
 }
 $scriptMigrationIds = @([regex]::Matches($migrationSql, "WHERE\s+\[MigrationId\]\s*=\s*N'([^']+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
@@ -120,7 +123,7 @@ else {
 }
 
 $runnerSql = Join-Path ([IO.Path]::GetTempPath()) ("portal-migrate-" + [guid]::NewGuid().ToString('N') + '.sql')
-$lockResource = "Portal:$Database:EFMigrations"
+$lockResource = "Portal:${Database}:EFMigrations"
 $lockSql = @"
 SET NOCOUNT ON;
 DECLARE @lockResult int;
@@ -157,7 +160,7 @@ try {
     }
 
     New-Item -ItemType Directory -Path $releasePath -Force | Out-Null
-    & robocopy.exe $PackagePath $releasePath /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NP
+    & robocopy.exe $PackagePath $releasePath /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NP /XD (Join-Path $PackagePath 'database') (Join-Path $PackagePath 'deploy')
     if ($LASTEXITCODE -ge 8) { throw "Copying release package failed (robocopy exit $LASTEXITCODE)." }
 
     # Preserve instance-specific configuration and existing log history.
@@ -229,6 +232,9 @@ try {
 }
 catch {
     $failure = $_
+    if (-not $siteSwitched -and (Test-Path -LiteralPath $releasePath)) {
+        Remove-Item -LiteralPath $releasePath -Recurse -Force -ErrorAction SilentlyContinue
+    }
     if ($siteSwitched) {
         Write-Warning 'Release health failed. Restoring the previous IIS physical path; database migrations remain applied and are not automatically rolled back.'
         try {
