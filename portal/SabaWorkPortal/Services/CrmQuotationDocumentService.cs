@@ -225,42 +225,44 @@ public static class CrmQuotationDocumentService
                 new PageSize { Width = 11906, Height = 16838 },
                 new PageMargin { Top = 620, Right = 620, Bottom = 620, Left = 620, Header = 300, Footer = 300, Gutter = 0 });
             body.Append(
-                StyledParagraph("پیش‌فاکتور فروش", 32, true, "17365D", JustificationValues.Center),
-                StyledParagraph("شماره: {{DocumentNumber}}     تاریخ صدور: {{IssueDate}}     بازنگری: {{RevisionNumber}}", 20, true, "FFFFFF", JustificationValues.Center, "17365D"),
-                StyledParagraph("فروشنده: نام و مشخصات شرکت خود را در این قسمت وارد کنید", 18, true, "17365D", JustificationValues.Right),
-                StyledParagraph("خریدار: {{CustomerName}}     موضوع: {{CustomerSubject}}", 18, true, "17365D", JustificationValues.Right),
-                StyledParagraph("مخاطب: {{BuyerContact}}     اعتبار پیشنهاد تا: {{ValidUntil}}", 18, false, "333333", JustificationValues.Right));
+                StyledParagraph("پیش‌فاکتور فروش", 34, true, "D94F58", JustificationValues.Center),
+                StyledParagraph("شماره سند: {{DocumentNumber}}     تاریخ تنظیم: {{ExecutionDate}}     بازنگری: {{RevisionNumber}}", 20, true, "FFFFFF", JustificationValues.Center, "D94F58"),
+                StyledParagraph("فروشنده: {{SellerName}}", 20, true, "3C3540", JustificationValues.Right),
+                StyledParagraph("خریدار: {{CustomerName}}     موضوع: {{CustomerSubject}}", 18, true, "3C3540", JustificationValues.Right),
+                StyledParagraph("مخاطب: {{BuyerContact}}     اعتبار پیشنهاد تا: {{ValidUntil}}     محل تنظیم: {{PlaceOfSigning}}", 18, false, "554B53", JustificationValues.Right),
+                StyledParagraph("نشانی: {{SellerAddress}}     تلفن: {{SellerPhone}}     ایمیل: {{SellerEmail}}     وب‌سایت: {{SellerWebsite}}", 16, false, "554B53", JustificationValues.Right));
 
             var info = CreateTable();
             info.Append(CreateRow(
-                Cell("مشخصات خریدار", true, "D9EAF7"),
-                Cell("اطلاعات پیش‌فاکتور", true, "D9EAF7")));
+                Cell("مشخصات خریدار", true, "FFF0EF"),
+                Cell("اطلاعات سند", true, "FFF0EF")));
             info.Append(CreateRow(
-                Cell("نام مشتری: {{CustomerName}}\nمخاطب: {{BuyerContact}}", false),
-                Cell("شماره: {{DocumentNumber}}\nتاریخ: {{IssueDate}}\nاعتبار: {{ValidUntil}}", false)));
-            body.Append(info, StyledParagraph("شرح اقلام و خدمات", 20, true, "17365D", JustificationValues.Right));
+                Cell("نام خریدار: {{CustomerName}}\nمخاطب: {{BuyerContact}}", false),
+                Cell("شماره: {{DocumentNumber}}\nتاریخ: {{IssueDate}}\nاعتبار: {{ValidUntil}}\nمحل تنظیم: {{PlaceOfSigning}}", false)));
+            info.Append(CreateRow(
+                Cell("اطلاعات بانکی فروشنده", true, "FFF0EF"),
+                Cell("بانک: {{SellerBankName}}\nصاحب حساب: {{SellerAccountHolder}}\nشماره حساب / شبا: {{SellerBankAccount}}", false)));
+            body.Append(info, StyledParagraph("شرح کالا، مواد و خدمات", 20, true, "D94F58", JustificationValues.Right));
 
             var items = CreateTable();
             var itemHeader = CreateRow(
-                Cell("ردیف", true, "17365D", "FFFFFF"),
-                Cell("شرح کالا / کد", true, "17365D", "FFFFFF"),
-                Cell("مشخصات فنی", true, "17365D", "FFFFFF"),
-                Cell("واحد", true, "17365D", "FFFFFF"),
-                Cell("تعداد", true, "17365D", "FFFFFF"),
-                Cell("قیمت واحد", true, "17365D", "FFFFFF"),
-                Cell("تخفیف", true, "17365D", "FFFFFF"),
-                Cell("مبلغ کل", true, "17365D", "FFFFFF"));
+                Cell("ردیف", true, "D94F58", "FFFFFF"),
+                Cell("ماده / کالا و کد", true, "D94F58", "FFFFFF"),
+                Cell("مشخصات / مدل", true, "D94F58", "FFFFFF"),
+                Cell("مقدار / وزن", true, "D94F58", "FFFFFF"),
+                Cell("قیمت واحد", true, "D94F58", "FFFFFF"),
+                Cell("مبلغ کل", true, "D94F58", "FFFFFF"),
+                Cell("ملاحظات", true, "D94F58", "FFFFFF"));
             itemHeader.PrependChild(new TableRowProperties(new TableHeader()));
             items.Append(itemHeader);
             items.Append(CreateRow(
                 Cell("{{#Lines}}{{Line.Number}}", false),
                 Cell("{{Line.ProductName}}\n{{Line.ProductCode}}", false),
                 Cell("{{Line.TechnicalSpecifications}}\n{{Line.Description}}", false),
-                Cell("{{Line.Unit}}", false),
-                Cell("{{Line.Quantity}}", false),
+                Cell("{{Line.Quantity}} {{Line.Unit}}", false),
                 Cell("{{Line.UnitPrice}}", false),
-                Cell("{{Line.Discount}}", false),
-                Cell("{{Line.Total}}{{/Lines}}", false)));
+                Cell("{{Line.Total}}", false),
+                Cell("{{Line.Remarks}}{{/Lines}}", false)));
             body.Append(items);
 
             var totals = CreateTable();
@@ -268,11 +270,14 @@ public static class CrmQuotationDocumentService
             totals.Append(CreateRow(Cell("جمع تخفیف", true, "EAF1F8"), Cell("{{DiscountTotal}} {{Currency}}", false)));
             totals.Append(CreateRow(Cell("مالیات و عوارض", true, "EAF1F8"), Cell("{{TaxTotal}} {{Currency}}", false)));
             totals.Append(CreateRow(Cell("هزینه‌های جانبی", true, "EAF1F8"), Cell("{{FeesTotal}} {{Currency}}", false)));
-            totals.Append(CreateRow(Cell("مبلغ نهایی قابل پرداخت", true, "17365D", "FFFFFF"), Cell("{{GrandTotal}} {{Currency}}", true, "17365D", "FFFFFF")));
+            totals.Append(CreateRow(Cell("مبلغ نهایی قابل پرداخت", true, "D94F58", "FFFFFF"), Cell("{{GrandTotal}} {{Currency}}", true, "D94F58", "FFFFFF")));
+            totals.Append(CreateRow(Cell("مبلغ نهایی به حروف", true, "FFF0EF"), Cell("{{GrandTotalWords}}", false)));
             body.Append(StyledParagraph("خلاصه مالی", 20, true, "17365D", JustificationValues.Right), totals,
                 StyledParagraph("شرایط پرداخت: {{PaymentTerms}}", 18, false, "333333", JustificationValues.Right),
-                StyledParagraph("شرایط تحویل: {{DeliveryTerms}}     زمان آماده‌سازی: {{ProductionLeadTimeDays}} روز", 18, false, "333333", JustificationValues.Right),
+                StyledParagraph("زمان تحویل: {{DeliveryTerms}}     زمان آماده‌سازی: {{ProductionLeadTimeDays}} روز", 18, false, "333333", JustificationValues.Right),
+                StyledParagraph("شرایط پذیرش کالا: {{AcceptanceTerms}}", 18, false, "333333", JustificationValues.Right),
                 StyledParagraph("توضیحات و تعهدات: {{CommercialNotes}}", 18, false, "333333", JustificationValues.Right),
+                StyledParagraph("امضای مجاز فروشنده: ........................................     امضای خریدار: ........................................", 18, true, "3C3540", JustificationValues.Right),
                 StyledParagraph("این سند پیش‌فاکتور است و صدور آن به‌تنهایی به منزله دریافت وجه یا تأیید سفارش نیست.", 16, false, "666666", JustificationValues.Center),
                 section);
 
@@ -337,6 +342,7 @@ public static class CrmQuotationDocumentService
         {
         ["Line.Number"] = line.Number.ToString(Invariant),
         ["Line.ProductGroup"] = line.ProductGroup,
+        ["Line.Remarks"] = line.Description,
         ["Line.ProductCode"] = line.ProductCode,
         ["Line.ProductName"] = line.ProductName,
         ["Line.Description"] = line.Description,
