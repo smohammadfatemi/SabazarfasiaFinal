@@ -321,3 +321,28 @@ public class ProjectProgressReport
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public WorkProject? Project { get; set; }
 }
+
+
+/// <summary>Company-owned equipment and its custody history anchor.</summary>
+public class UserEquipment
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public string AssetTag { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Category { get; set; } = "";
+    public string Manufacturer { get; set; } = "";
+    public string Model { get; set; } = "";
+    public string SerialNumber { get; set; } = "";
+    public string Location { get; set; } = "";
+    public string Condition { get; set; } = "سالم";
+    public string Status { get; set; } = "موجود در انبار";
+    public string? AssignedUserId { get; set; }
+    public DateTime? AssignedAtUtc { get; set; }
+    public DateTime? ReturnedAtUtc { get; set; }
+    public DateTime? PurchasedAt { get; set; }
+    public decimal? PurchasePrice { get; set; }
+    public string? Notes { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public string CreatedByUserId { get; set; } = "";
+}
