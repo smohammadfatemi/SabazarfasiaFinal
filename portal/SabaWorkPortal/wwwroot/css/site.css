@@ -67,3 +67,20 @@ a:hover{color:var(--brand-dark)}
 .skip-to-content{position:fixed;top:10px;right:10px;z-index:1000;transform:translateY(-160%);padding:12px 18px;border-radius:10px;background:var(--brand,#ef861b);color:#fff;font-weight:700;box-shadow:0 6px 20px #172b3d30}
 .skip-to-content:focus{transform:translateY(0);outline:3px solid var(--text,#253448);outline-offset:3px}
 #main-content:focus{outline:none}
+
+/* Grouped navigation: compact, discoverable and keyboard accessible */
+.nav-group{border-radius:13px;margin:2px 0;overflow:hidden}
+.nav-group>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 11px;border-radius:11px;color:#42546a;font-size:13px;font-weight:750;cursor:pointer;user-select:none;transition:background .16s ease,color .16s ease}
+.nav-group>summary::-webkit-details-marker{display:none}
+.nav-group>summary:hover,.nav-group[open]>summary{background:var(--brand-soft);color:var(--brand-dark)}
+.group-icon{width:27px;height:27px;flex:none;display:grid;place-items:center;border-radius:9px;background:#f3f5f7;color:#78879a;font-size:16px}
+.nav-group[open]>summary .group-icon{background:var(--brand);color:#fff}
+.group-chevron{margin-right:auto;color:#98a3b2;font-size:17px;transition:transform .16s ease}
+.nav-group[open]>summary .group-chevron{transform:rotate(180deg);color:var(--brand-dark)}
+.nav-group-links{display:grid;gap:3px;padding:4px 0 7px 0}
+.nav-group-links .side-link{margin-right:12px;min-height:38px;font-size:12px;padding:6px 9px}
+.nav-group-links .side-icon{width:23px;height:23px;font-size:14px}
+.sidebar-nav>.side-link{margin:2px 0}
+.nav-group>summary:focus-visible,.side-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(min-width:821px){.app-sidebar{scrollbar-width:thin;scrollbar-color:#d9e0e8 transparent}.app-sidebar::-webkit-scrollbar{width:6px}.app-sidebar::-webkit-scrollbar-thumb{background:#d9e0e8;border-radius:10px}}
+@media(max-width:820px){.nav-group>summary{min-height:46px}.nav-group-links .side-link{min-height:40px}}
