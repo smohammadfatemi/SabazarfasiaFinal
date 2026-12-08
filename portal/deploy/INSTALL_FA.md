@@ -195,3 +195,38 @@ dotnet publish .\portal\SabaWorkPortal\SabaWorkPortal.csproj -c Release -o .\pub
 ### اصلاح ترتیب Migrationهای CRM و تلفن
 
 آزمون یکپارچه SQL Server یک وابستگی ترتیبی را آشکار کرد: Migration مربوط به تماس‌های VoIP و تغییر طول نام مشتری، پیش از ساخته‌شدن جدول مشتری اجرا می‌شدند. ترتیب تاریخچهٔ قبلی حفظ شده و یک Migration ترمیمی idempotent پس از ایجاد جداول CRM اضافه شده است؛ Migrationهای قدیمی نیز در برابر نبود جدول مشتری ایمن شده‌اند. تغییر طول ستون پیش از اجرا داده‌های بیش از ۴۵۰ نویسه را بررسی می‌کند و در صورت وجود، به‌جای حذف یا کوتاه‌سازی داده متوقف می‌شود.
+
+
+## استقرار نسخه‌دار پورتال و اجرای امن Migration
+
+برای انتشار بسته‌ای که از Workflow رسمی ساخته شده است، از `Deploy-PortalRelease.ps1` استفاده کنید؛ اسکریپت‌های دستی موقت یا اجرای `Database.Migrate()` در زمان شروع IIS جایگزین این مسیر نیستند.
+
+ابتدا بسته Windows را در یک پوشه موقت استخراج کنید؛ پوشه باید شامل `SabaWorkPortal.dll`، `deployment-manifest.json`، `database/Apply-Migrations.sql` و `database/MigrationManifest.json` باشد.
+
+پیش‌بررسی بدون تغییر:
+
+```powershell
+.\portal\deploy\Deploy-PortalRelease.ps1 `
+  -PackagePath "C:\PortalDeploy\Stage_<commit>" `
+  -Database "WorkPortal" `
+  -ServerInstance "localhost" `
+  -SiteName "WorkPortal" `
+  -ReleaseRoot "C:\WorkPortal_Releases" `
+  -BackupDirectory "E:\WorkPortal_Backups" `
+  -HealthUrl "https://portal.example.com/health/ready" `
+  -LoginUrl "https://portal.example.com/Account/Login" `
+  -WhatIf
+```
+
+پس از بررسی خروجی و تأیید نام دیتابیس، مسیر بکاپ، Commit و Manifest، اجرای واقعی را با همان پارامترها و بدون `-WhatIf` انجام دهید. در اجرای خودکارِ تأییدشده می‌توان `-Confirm:$false` را اضافه کرد؛ این گزینه فقط تأیید تعاملی را حذف می‌کند و جایگزین بازبینی اپراتور نیست.
+
+این اسکریپت:
+- دیتابیس هدف را در تمام فرمان‌های SQL صریحاً با `-d` مشخص می‌کند؛ به دیتابیس پیش‌فرض اتصال تکیه نمی‌کند.
+- Manifest و SHA-256 فایل SQL را کنترل و مهاجرت‌های ناشناخته/انشعابی را رد می‌کند.
+- قبل از Migration از دیتابیس مقصد `COPY_ONLY` backup با `CHECKSUM` می‌گیرد و `RESTORE VERIFYONLY` اجرا می‌کند.
+- با `sp_getapplock` از اجرای همزمان دو مهاجرت جلوگیری می‌کند.
+- بعد از Migration، شناسه‌های مورد انتظار را با `__EFMigrationsHistory` تطبیق می‌دهد.
+- برنامه را در پوشه نسخه‌دار کپی می‌کند، تنظیمات همان سرور و `web.config` و logها را حفظ می‌کند و سپس مسیر IIS را عوض می‌کند.
+- Health/Ready و صفحه Login را می‌آزماید. در شکست، مسیر IIS به نسخه قبلی برمی‌گردد؛ دیتابیس به‌صورت خودکار Restore یا Downgrade نمی‌شود.
+
+**قاعده مهم:** Migrationها باید Expand/Contract و تا حد امکان با نسخه قبلی برنامه سازگار باشند. Restore دیتابیس فقط تصمیم جداگانه و آگاهانهٔ اپراتور، پس از بررسی backup و توقف نوشتن داده است.
