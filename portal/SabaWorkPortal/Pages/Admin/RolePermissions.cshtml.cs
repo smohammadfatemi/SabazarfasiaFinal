@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+﻿using System.Data;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -18,8 +19,10 @@ public sealed class RolePermissionsModel(
     private static readonly string[] StandardRoles =
         ["Employee", "Technician", "WarehouseStaff", "WarehouseManager"];
 
-    public IReadOnlyList<PortalMenuDefinition> Menus { get; } =
-        PortalMenuCatalog.All.Where(x => x.Key != "RolePermissions").ToArray();
+    public IReadOnlyList<PortalMenuDefinition> Menus => PortalMenuCatalog.All
+        .Where(x => x.Key is not ("RolePermissions" or "Memberships" or "Branding")
+            && (SelectedRole == "CompanyAdmin" || x.Key != "CrmAdmin"))
+        .ToArray();
 
     public IReadOnlyList<(string Key, string Title)> Roles { get; private set; } = [];
     public string? Message { get; private set; }
@@ -70,6 +73,7 @@ public sealed class RolePermissionsModel(
         var companyId = companyScope.CompanyId;
         if (companyId is null) return Forbid();
 
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var rows = await db.CompanyMenuPermissions
             .Where(x => x.CompanyId == companyId && x.Role == SelectedRole)
             .ToListAsync(cancellationToken);
@@ -106,6 +110,7 @@ public sealed class RolePermissionsModel(
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         TempData["RolePermissionsNotice"] = "Ø¯Ø³ØªØ±Ø³ÛŒâ€ŒÙ‡Ø§ÛŒ Ù†Ù‚Ø´ Ø¨Ø§ Ù…ÙˆÙÙ‚ÛŒØª Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯.";
         return RedirectToPage(new { selectedRole = SelectedRole });
     }
@@ -120,11 +125,11 @@ public sealed class RolePermissionsModel(
 
     private static string RoleTitle(string role) => role switch
     {
-        "Employee" => "Ú©Ø§Ø±Ù…Ù†Ø¯",
-        "Technician" => "Ú©Ø§Ø±Ø´Ù†Ø§Ø³ ÙÙ†Ø§ÙˆØ±ÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª",
-        "WarehouseStaff" => "Ø§Ù†Ø¨Ø§Ø±Ø¯Ø§Ø±",
-        "WarehouseManager" => "Ù…Ø¯ÛŒØ± Ø§Ù†Ø¨Ø§Ø±",
-        "CompanyAdmin" => "Ù…Ø¯ÛŒØ± Ø´Ø±Ú©Øª",
+        "Employee" => "\u06a9\u0627\u0631\u0645\u0646\u062f",
+        "Technician" => "\u06a9\u0627\u0631\u0634\u0646\u0627\u0633 \u0641\u0646\u0627\u0648\u0631\u06cc \u0627\u0637\u0644\u0627\u0639\u0627\u062a",
+        "WarehouseStaff" => "\u0627\u0646\u0628\u0627\u0631\u062f\u0627\u0631",
+        "WarehouseManager" => "\u0645\u062f\u06cc\u0631 \u0627\u0646\u0628\u0627\u0631",
+        "CompanyAdmin" => "\u0645\u062f\u06cc\u0631 \u0634\u0631\u06a9\u062a",
         _ => role
     };
 }
