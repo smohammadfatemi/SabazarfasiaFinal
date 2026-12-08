@@ -1,9 +1,9 @@
-﻿@page
+@page
 @model SabaWorkPortal.Pages.Admin.RolePermissionsModel
 <section class="page-head">
-    <p class="eyebrow">Ø§Ù…Ù†ÛŒØª Ùˆ Ø±Ø§Ù‡Ø¨Ø±ÛŒ Ø³Ø§Ù…Ø§Ù†Ù‡</p>
-    <h1>Ù†Ù‚Ø´â€ŒÙ‡Ø§ Ùˆ Ø¯Ø³ØªØ±Ø³ÛŒ Ù…Ù†ÙˆÙ‡Ø§</h1>
-    <p>Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ù†Ù‚Ø´ Ù…Ø´Ø®Øµ Ú©Ù†ÛŒØ¯ Ú©Ø¯Ø§Ù… Ø¨Ø®Ø´â€ŒÙ‡Ø§ÛŒ Ù¾ÙˆØ±ØªØ§Ù„ Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ùˆ Ø§Ø³ØªÙØ§Ø¯Ù‡ Ø¨Ø§Ø´Ø¯. Ù…Ø­Ø¯ÙˆØ¯ÛŒØªâ€ŒÙ‡Ø§ Ø¯Ø± Ø³Ù…Øª Ø³Ø±ÙˆØ± Ù†ÛŒØ² Ø§Ø¹Ù…Ø§Ù„ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯.</p>
+    <p class="eyebrow">&#x627;&#x645;&#x646;&#x6cc;&#x62a; &#x648; &#x631;&#x627;&#x647;&#x628;&#x631;&#x6cc; &#x633;&#x627;&#x645;&#x627;&#x646;&#x647;</p>
+    <h1>&#x646;&#x642;&#x634;&#x200c;&#x647;&#x627; &#x648; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc; &#x645;&#x646;&#x648;&#x647;&#x627;</h1>
+    <p>&#x628;&#x631;&#x627;&#x6cc; &#x647;&#x631; &#x646;&#x642;&#x634; &#x645;&#x634;&#x62e;&#x635; &#x6a9;&#x646;&#x6cc;&#x62f; &#x6a9;&#x62f;&#x627;&#x645; &#x628;&#x62e;&#x634;&#x200c;&#x647;&#x627;&#x6cc; &#x67e;&#x648;&#x631;&#x62a;&#x627;&#x644; &#x642;&#x627;&#x628;&#x644; &#x645;&#x634;&#x627;&#x647;&#x62f;&#x647; &#x648; &#x627;&#x633;&#x62a;&#x641;&#x627;&#x62f;&#x647; &#x628;&#x627;&#x634;&#x62f;. &#x645;&#x62d;&#x62f;&#x648;&#x62f;&#x6cc;&#x62a;&#x200c;&#x647;&#x627; &#x62f;&#x631; &#x633;&#x645;&#x62a; &#x633;&#x631;&#x648;&#x631; &#x646;&#x6cc;&#x632; &#x627;&#x639;&#x645;&#x627;&#x644; &#x645;&#x6cc;&#x200c;&#x634;&#x648;&#x646;&#x62f;.</p>
 </section>
 
 @if (!string.IsNullOrWhiteSpace(Model.Message))
@@ -13,7 +13,7 @@
 
 <div class="form-panel">
     <form method="get" class="crm-register-grid">
-        <label>Ø§Ù†ØªØ®Ø§Ø¨ Ù†Ù‚Ø´
+        <label>&#x627;&#x646;&#x62a;&#x62e;&#x627;&#x628; &#x646;&#x642;&#x634;
             <select name="SelectedRole">
                 @foreach (var role in Model.Roles)
                 {
@@ -21,7 +21,7 @@
                 }
             </select>
         </label>
-        <button class="btn secondary" type="submit">Ù†Ù…Ø§ÛŒØ´ Ø¯Ø³ØªØ±Ø³ÛŒâ€ŒÙ‡Ø§</button>
+        <button class="btn secondary" type="submit">&#x646;&#x645;&#x627;&#x6cc;&#x634; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc;&#x200c;&#x647;&#x627;</button>
     </form>
 </div>
 
@@ -30,10 +30,11 @@
     <div class="form-panel">
         <div class="section-heading">
             <div>
-                <h2>Ø¯Ø³ØªØ±Ø³ÛŒâ€ŒÙ‡Ø§ÛŒ Ù†Ù‚Ø´: @Model.Roles.FirstOrDefault(x => x.Key == Model.SelectedRole).Title</h2>
-                <p class="hint">Ø¹Ù„Ø§Ù…Øªâ€ŒØ²Ø¯Ù† Ù‡Ø± Ú¯Ø²ÛŒÙ†Ù‡ ÛŒØ¹Ù†ÛŒ Ø¯Ø³ØªØ±Ø³ÛŒ Ø¨Ù‡ Ø¢Ù† Ù…Ù†Ùˆ ÙØ¹Ø§Ù„ Ø¨Ø§Ø´Ø¯.</p>
+                <h2>&#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc;&#x200c;&#x647;&#x627;&#x6cc; &#x646;&#x642;&#x634;: @Model.Roles.FirstOrDefault(x => x.Key == Model.SelectedRole).Title</h2>
+                <p class="hint">&#x639;&#x644;&#x627;&#x645;&#x62a;&#x200c;&#x632;&#x62f;&#x646; &#x647;&#x631; &#x6af;&#x632;&#x6cc;&#x646;&#x647; &#x6cc;&#x639;&#x646;&#x6cc; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc; &#x628;&#x647; &#x622;&#x646; &#x645;&#x646;&#x648; &#x641;&#x639;&#x627;&#x644; &#x628;&#x627;&#x634;&#x62f;.</p>
+                <p class="hint">&#x645;&#x646;&#x648;&#x647;&#x627;&#x6cc; &#x645;&#x62f;&#x6cc;&#x631;&#x6cc;&#x62a; &#x6a9;&#x627;&#x631;&#x628;&#x631;&#x627;&#x646;&#x60c; &#x62a;&#x646;&#x638;&#x6cc;&#x645;&#x627;&#x62a; &#x644;&#x648;&#x6af;&#x648; &#x648; &#x645;&#x62f;&#x6cc;&#x631;&#x6cc;&#x62a; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc;&#x200c;&#x647;&#x627; &#x641;&#x642;&#x637; &#x628;&#x631;&#x627;&#x6cc; &#x645;&#x62f;&#x6cc;&#x631;&#x627;&#x646; &#x634;&#x631;&#x6a9;&#x62a; &#x648; &#x645;&#x62f;&#x6cc;&#x631;&#x6a9;&#x644; &#x633;&#x627;&#x645;&#x627;&#x646;&#x647; &#x645;&#x62d;&#x641;&#x648;&#x638; &#x647;&#x633;&#x62a;&#x646;&#x62f;.</p>
             </div>
-            <span class="badge">@(Model.AllowedMenuKeys.Count) Ø§Ø² @(Model.Menus.Count) Ù…Ù†Ùˆ ÙØ¹Ø§Ù„</span>
+            <span class="badge">@(Model.AllowedMenuKeys.Count) &#x627;&#x632; @(Model.Menus.Count) &#x645;&#x646;&#x648; &#x641;&#x639;&#x627;&#x644;</span>
         </div>
         <div class="crm-register-grid">
             @foreach (var group in Model.Menus.GroupBy(x => x.Group))
@@ -52,6 +53,7 @@
                 </section>
             }
         </div>
-        <button class="btn primary" type="submit">Ø°Ø®ÛŒØ±Ù‡ Ø¯Ø³ØªØ±Ø³ÛŒâ€ŒÙ‡Ø§ÛŒ Ø§ÛŒÙ† Ù†Ù‚Ø´</button>
+        <p class="hint">&#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc; &#x645;&#x631;&#x6a9;&#x632; &#x62a;&#x645;&#x627;&#x633;&#x60c; &#x648;&#x631;&#x648;&#x62f; &#x62a;&#x645;&#x627;&#x633;&#x200c;&#x647;&#x627; &#x648; &#x6af;&#x632;&#x627;&#x631;&#x634; &#x641;&#x631;&#x648;&#x634; &#x641;&#x642;&#x637; &#x628;&#x631;&#x627;&#x6cc; &#x646;&#x642;&#x634; &#x645;&#x62f;&#x6cc;&#x631; &#x634;&#x631;&#x6a9;&#x62a; &#x642;&#x627;&#x628;&#x644; &#x62a;&#x646;&#x638;&#x6cc;&#x645; &#x627;&#x633;&#x62a;.</p>
+        <button class="btn primary" type="submit">&#x630;&#x62e;&#x6cc;&#x631;&#x647; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc;&#x200c;&#x647;&#x627;&#x6cc; &#x627;&#x6cc;&#x646; &#x646;&#x642;&#x634;</button>
     </div>
 </form>
