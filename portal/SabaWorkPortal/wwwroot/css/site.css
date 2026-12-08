@@ -84,3 +84,43 @@ a:hover{color:var(--brand-dark)}
 .nav-group>summary:focus-visible,.side-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 @media(min-width:821px){.app-sidebar{scrollbar-width:thin;scrollbar-color:#d9e0e8 transparent}.app-sidebar::-webkit-scrollbar{width:6px}.app-sidebar::-webkit-scrollbar-thumb{background:#d9e0e8;border-radius:10px}}
 @media(max-width:820px){.nav-group>summary{min-height:46px}.nav-group-links .side-link{min-height:40px}}
+
+
+/* Visual identity inspired by the supplied ModirPayamak reference */
+:root{--brand:#ff555b;--brand-dark:#e33f47;--brand-soft:#ffe1e2;--shell-bg:#fff;--sidebar-bg:#fff;--surface:#fff;--text:#292929;--muted:#777b80;--border:#ececec}
+html,body{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,sans-serif}
+body{background:#fff;color:#292929;font-size:14px}
+.app-sidebar{background:#fff;border-left-color:#ededed}
+.sidebar-brand{border-bottom-color:#ededed}
+.brand-copy strong{font-family:"Vazirmatn",sans-serif;font-weight:800;letter-spacing:-.3px}
+.sidebar-company{background:#fff0f0;border-color:#ffd7d9}
+.company-avatar{color:#e33f47}
+.nav-group>summary{font-family:"Vazirmatn",sans-serif;color:#414141}
+.nav-group>summary:hover,.nav-group[open]>summary{background:#fff0f0;color:#d9343c}
+.group-icon{background:#f5f5f5;color:#777}
+.nav-group[open]>summary .group-icon{background:#ff555b;color:#fff}
+.side-link{font-family:"Vazirmatn",sans-serif;color:#565656}
+.side-link:hover,.side-link.active{background:#fff0f0;color:#d9343c}
+.side-link.active:before{background:#ff555b}
+.app-topbar{background:rgba(255,255,255,.96);border-bottom-color:#ededed}
+.topbar-back{border:1px solid #ffd4d6;background:#fff3f3;color:#d9343c;border-radius:9px;padding:8px 12px;font-weight:700}
+.topbar-back:hover{background:#ff555b;color:#fff}
+.live-clock{color:#656565}
+.clock-dot{background:#ff555b;box-shadow:0 0 0 4px #ffe1e2}
+.theme-picker{border-color:#ededed;background:#fff}
+.theme-orange{background:#ff555b!important}
+.btn.primary,.form-panel .btn.primary{background:#ff555b;border-color:#ff555b;box-shadow:0 5px 13px #ff555b2b}
+.btn.primary:hover{background:#e33f47}
+a:hover{color:#d9343c}
+.app-footer{background:#fff;border-top-color:#ededed}
+.app-footer a{color:#d9343c}
+.page-head h1,.page-head h2,.home-section-head h2{font-family:"Vazirmatn",sans-serif;color:#292929;font-weight:800}
+.form-panel,.profile-stat,.activity-card,.notification-item,.messages-contacts,.messages-thread,.technician-ticket,.activity-summary-item{border-color:#ededed;box-shadow:0 5px 22px #20202008}
+.form-panel input:focus,.form-panel textarea:focus,.form-panel select:focus{outline:2px solid #ffc1c3;border-color:#ff555b}
+.ticket-status{background:#fff0f0;color:#c8323b}
+.notification-item.is-unread{border-right-color:#ff555b;background:#fffafa}
+.message-bubble.mine{background:#fff1f1;border-color:#ffd9db}
+.message-contact:hover,.message-contact.selected{background:#fff1f1;border-color:#ffd9db}
+.message-unread-badge{background:#ff555b}
+.sidebar-footer-mark{color:#ff555b}
+@media(max-width:820px){.app-sidebar{box-shadow:-14px 0 40px #22222212}}
