@@ -14,9 +14,9 @@ public sealed class QuotationTemplateModel(PortalDbContext db) : PageModel
     [BindProperty(SupportsGet = true)] public string TemplateKind { get; set; } = "quotation";
     public string TemplateKindLabel => TemplateKind switch
     {
-        "manufacturing-order" => "Ø¯Ø³ØªÙˆØ± Ø³Ø§Ø®Øª",
-        "goods-release" => "ØªØ±Ø®ÛŒØµ Ú©Ø§Ù„Ø§",
-        _ => "Ù¾ÛŒØ´â€ŒÙØ§Ú©ØªÙˆØ±"
+        "manufacturing-order" => "دستور ساخت",
+        "goods-release" => "ترخیص کالا",
+        _ => "پیش‌فاکتور"
     };
     public string? Message { get; private set; }
     public string? Error { get; private set; }
@@ -63,11 +63,11 @@ public sealed class QuotationTemplateModel(PortalDbContext db) : PageModel
         if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
         TemplateKind = NormalizeTemplateKind(TemplateKind);
         if (template is null || template.Length is <= 0 or > MaxTemplateBytes)
-            return BadRequest("ÙØ§ÛŒÙ„ Ù‚Ø§Ù„Ø¨ Ø¨Ø§ÛŒØ¯ DOCX Ùˆ Ø­Ø¯Ø§Ú©Ø«Ø± Ûµ Ù…Ú¯Ø§Ø¨Ø§ÛŒØª Ø¨Ø§Ø´Ø¯.");
+            return BadRequest("فایل قالب باید DOCX و حداکثر ۵ مگابایت باشد.");
 
         var extension = Path.GetExtension(template.FileName);
         if (!string.Equals(extension, ".docx", StringComparison.OrdinalIgnoreCase))
-            return BadRequest("ÙÙ‚Ø· ÙØ§ÛŒÙ„ Word Ø¨Ø§ ÙØ±Ù…Øª DOCX Ù¾Ø°ÛŒØ±ÙØªÙ‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯.");
+            return BadRequest("فقط فایل Word با فرمت DOCX پذیرفته می‌شود.");
 
         // Enforce the limit while reading; do not trust the multipart Content-Length metadata.
         await using var input = template.OpenReadStream();
@@ -80,12 +80,12 @@ public sealed class QuotationTemplateModel(PortalDbContext db) : PageModel
             if (read == 0) break;
             totalBytes += read;
             if (totalBytes > MaxTemplateBytes)
-                return BadRequest("Ø­Ø¬Ù… ÙØ§ÛŒÙ„ Ù‚Ø§Ù„Ø¨ Ù†Ø¨Ø§ÛŒØ¯ Ø¨ÛŒØ´ØªØ± Ø§Ø² Ûµ Ù…Ú¯Ø§Ø¨Ø§ÛŒØª Ø¨Ø§Ø´Ø¯.");
+                return BadRequest("حجم فایل قالب نباید بیشتر از ۵ مگابایت باشد.");
             await buffer.WriteAsync(chunk.AsMemory(0, read), ct);
         }
 
         var bytes = buffer.ToArray();
-        if (!IsValidDocx(bytes)) return BadRequest("Ø³Ø§Ø®ØªØ§Ø± ÙØ§ÛŒÙ„ DOCX Ù…Ø¹ØªØ¨Ø± Ù†ÛŒØ³Øª.");
+        if (!IsValidDocx(bytes)) return BadRequest("ساختار فایل DOCX معتبر نیست.");
 
         EnsureSafeTemplateDirectory(companyId);
         var path = TemplatePath(companyId, TemplateKind);
