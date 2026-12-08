@@ -52,7 +52,15 @@ public class ForgotPasswordModel(
                 var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
                 var resetPath = $"/Account/ResetPassword?user={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
                 var link = new Uri(publicBaseUri, resetPath).AbsoluteUri;
-                await sms.SendAsync(normalized, $"صبا ظرف آسیا: برای بازیابی گذرواژه از پیوند زیر استفاده کنید. آن را محرمانه نگه دارید: {link}");
+                try
+                {
+                    await sms.SendAsync(normalized, $"صبا ظرف آسیا: برای بازیابی گذرواژه از پیوند زیر استفاده کنید. آن را محرمانه نگه دارید: {link}");
+                }
+                catch (Exception ex)
+                {
+                    // Preserve the generic response and never expose account existence or gateway details.
+                    logger.LogError(ex, "Password recovery SMS delivery failed.");
+                }
             }
             else
             {
