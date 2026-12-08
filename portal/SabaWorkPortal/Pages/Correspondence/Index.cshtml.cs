@@ -67,7 +67,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             letterQuery = letterQuery.Where(x =>
                 (x.Status == "Draft" && x.CreatedByUserId == UserId) ||
                 (x.Status != "Draft" &&
-                 ((x.Classification != "محرمانه" && x.Classification != "خیلی محرمانه") ||
+                 ((x.Classification == null || (x.Classification != "محرمانه" && x.Classification != "خیلی محرمانه")) ||
                   x.CreatedByUserId == UserId ||
                   _db.CorrespondenceRoutes.Any(route => route.LetterId == x.Id && route.ToUserId == UserId))));
         }
