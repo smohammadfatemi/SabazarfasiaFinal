@@ -1,0 +1,128 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+
+namespace SabaWorkPortal.Services;
+
+public sealed record PortalMenuDefinition(string Key, string Title, string Group, string Path);
+
+public static class PortalMenuCatalog
+{
+    public static readonly IReadOnlyList<PortalMenuDefinition> All =
+    [
+        new("Dashboard", "داشبورد", "فضای کاری", "/"),
+        new("Requests", "درخواست‌های IT", "عملیات و پشتیبانی", "/Requests"),
+        new("Technician", "میز کارشناسان", "عملیات و پشتیبانی", "/Technician"),
+        new("Projects", "پروژه‌ها و وظایف", "عملیات و پشتیبانی", "/Projects"),
+        new("CRM", "مدیریت ارتباط با مشتری و فروش", "فروش و ارتباط با مشتری", "/CRM"),
+        new("Correspondence", "مکاتبات اداری", "عملیات اداری", "/Correspondence"),
+        new("Warehouse", "انبار و موجودی", "عملیات اداری", "/Warehouse"),
+        new("Reports", "گزارش مدیریتی", "مدیریت سامانه", "/Reports"),
+        new("Notes", "یادداشت و یادآوری", "ابزارهای شخصی", "/Notes"),
+        new("Notifications", "اعلان‌ها", "ابزارهای شخصی", "/Notifications"),
+        new("Messages", "پیام‌رسان داخلی", "ابزارهای شخصی", "/Messages"),
+        new("Activity", "تاریخچه فعالیت", "مدیریت سامانه", "/Activity"),
+        new("Memberships", "مدیریت کاربران", "مدیریت سامانه", "/Admin/Memberships"),
+        new("Branding", "تنظیمات ظاهر و لوگو", "مدیریت سامانه", "/Admin/Branding"),
+        new("Profile", "پروفایل من", "حساب کاربری", "/Profile"),
+        new("Roadmap", "نقشه راه توسعه", "مدیریت سامانه", "/Projects/Roadmap"),
+        new("RolePermissions", "نقش‌ها و دسترسی منوها", "مدیریت سامانه", "/Admin/RolePermissions")
+    ];
+
+    public static bool TryResolve(PathString path, out string menuKey)
+    {
+        var value = path.Value ?? "/";
+        var match = All
+            .Where(x => x.Path == "/"
+                ? value == "/"
+                : new PathString(value).StartsWithSegments(new PathString(x.Path), StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(x => x.Path.Length)
+            .FirstOrDefault();
+        menuKey = match?.Key ?? "";
+        return match is not null;
+    }
+}
+
+public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope companyScope)
+{
+    private string? _role;
+    private Dictionary<string, bool>? _permissions;
+
+    public async Task<string?> GetCurrentRoleAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        if (user.IsInRole("SuperAdmin")) return "SuperAdmin";
+        if (_role is not null) return _role.Length == 0 ? null : _role;
+        var companyId = companyScope.CompanyId;
+        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (companyId is null || companyId <= 0 || string.IsNullOrWhiteSpace(userId))
+        {
+            _role = "";
+            return null;
+        }
+
+        _role = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.UserId == userId && x.IsActive)
+            .Select(x => x.Role)
+            .SingleOrDefaultAsync(cancellationToken) ?? "";
+        return _role.Length == 0 ? null : _role;
+    }
+
+    public async Task<bool> CanManageRolePermissionsAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        var role = await GetCurrentRoleAsync(user, cancellationToken);
+        return role is "SuperAdmin" or "CompanyAdmin";
+    }
+
+    public async Task<bool> CanAccessAsync(ClaimsPrincipal user, string menuKey, CancellationToken cancellationToken = default)
+    {
+        if (user.IsInRole("SuperAdmin")) return true;
+        var role = await GetCurrentRoleAsync(user, cancellationToken);
+        if (role is null) return false;
+        if (menuKey == "RolePermissions") return role == "CompanyAdmin";
+        if (_permissions is null)
+        {
+            var companyId = companyScope.CompanyId;
+            if (companyId is null) return false;
+            _permissions = await db.CompanyMenuPermissions.IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.Role == role)
+                .ToDictionaryAsync(x => x.MenuKey, x => x.IsAllowed, cancellationToken);
+        }
+
+        // Existing roles retain access until an administrator explicitly saves a permission matrix.
+        return !_permissions.TryGetValue(menuKey, out var allowed) || allowed;
+    }
+
+    public async Task<HashSet<string>> GetAllowedMenuKeysAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var menu in PortalMenuCatalog.All)
+            if (await CanAccessAsync(user, menu.Key, cancellationToken))
+                result.Add(menu.Key);
+        return result;
+    }
+}
+
+public sealed class MenuAuthorizationMiddleware(RequestDelegate next)
+{
+    public async Task InvokeAsync(HttpContext context, MenuPermissionService permissions)
+    {
+        if (context.User.Identity?.IsAuthenticated == true
+            && PortalMenuCatalog.TryResolve(context.Request.Path, out var menuKey)
+            && !await permissions.CanAccessAsync(context.User, menuKey, context.RequestAborted))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            context.Response.ContentType = "text/html; charset=utf-8";
+            await context.Response.WriteAsync(
+                "<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>عدم دسترسی</title>" +
+                "<body style='font-family:Tahoma,sans-serif;background:#fff7ed;padding:3rem;color:#7c2d12'>" +
+                "<h2>دسترسی به این بخش برای نقش کاربری شما فعال نیست.</h2>" +
+                "<p>برای درخواست دسترسی با مدیر شرکت تماس بگیرید.</p><a href='/'>بازگشت به داشبورد</a></body></html>",
+                context.RequestAborted);
+            return;
+        }
+
+        await next(context);
+    }
+}
