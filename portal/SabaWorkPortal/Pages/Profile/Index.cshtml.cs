@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
+using SabaWorkPortal.Services;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Data;
 using Microsoft.EntityFrameworkCore;
@@ -10,11 +12,13 @@ using Microsoft.EntityFrameworkCore;
 namespace SabaWorkPortal.Pages.Profile;
 
 [Authorize]
-public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvironment environment, PortalDbContext db) : PageModel
+public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvironment environment, PortalDbContext db, ISmsSender sms) : PageModel
 {
     [BindProperty] public string DisplayName { get; set; } = "";
     [BindProperty] public string Department { get; set; } = "";
     [BindProperty] public string PhoneNumber { get; set; } = "";
+    [BindProperty] public string PhoneVerificationCode { get; set; } = "";
+    public bool PhoneNumberConfirmed { get; private set; }
     [BindProperty] public IFormFile? Photo { get; set; }
     [BindProperty] public bool RemovePhoto { get; set; }
     public string? CurrentPhoto { get; private set; }
@@ -38,14 +42,14 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
 
         DisplayName = (DisplayName ?? "").Trim();
         Department = (Department ?? "").Trim();
-        PhoneNumber = (PhoneNumber ?? "").Trim();
+        PhoneNumber = NormalizeIranianMobile(PhoneNumber) ?? (PhoneNumber ?? "").Trim();
 
         if (DisplayName.Length is < 2 or > 80)
             ModelState.AddModelError(nameof(DisplayName), "نام نمایشی باید بین ۲ تا ۸۰ نویسه باشد.");
         if (Department.Length > 100)
             ModelState.AddModelError(nameof(Department), "نام واحد حداکثر ۱۰۰ نویسه است.");
-        if (PhoneNumber.Length > 32)
-            ModelState.AddModelError(nameof(PhoneNumber), "شماره تماس بیش از حد طولانی است.");
+        if (PhoneNumber.Length > 32 || (!string.IsNullOrWhiteSpace(PhoneNumber) && NormalizeIranianMobile(PhoneNumber) is null))
+            ModelState.AddModelError(nameof(PhoneNumber), "شماره موبایل باید به‌صورت 09xxxxxxxxx یا +989xxxxxxxxx وارد شود.");
         if (Photo is { Length: > 2_097_152 })
             ModelState.AddModelError(nameof(Photo), "حجم عکس باید کمتر از ۲ مگابایت باشد.");
 
@@ -75,7 +79,10 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
         var oldPhotoPath = user.ProfilePhotoPath;
         user.DisplayName = DisplayName;
         user.Department = Department;
-        user.PhoneNumber = string.IsNullOrWhiteSpace(PhoneNumber) ? null : PhoneNumber;
+        var normalizedPhone = string.IsNullOrWhiteSpace(PhoneNumber) ? null : NormalizeIranianMobile(PhoneNumber);
+        if (!string.Equals(user.PhoneNumber, normalizedPhone, StringComparison.Ordinal))
+            user.PhoneNumberConfirmed = false;
+        user.PhoneNumber = normalizedPhone;
         if (newPhotoPath is not null)
             user.ProfilePhotoPath = newPhotoPath;
         else if (RemovePhoto)
@@ -96,6 +103,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
             DeleteLocalPhoto(oldPhotoPath);
 
         Message = "پروفایل با موفقیت به‌روزرسانی شد.";
+        PhoneNumberConfirmed = user.PhoneNumberConfirmed;
         CurrentPhoto = user.ProfilePhotoPath;
         await LoadActivityAsync();
         return Page();
@@ -108,9 +116,87 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
         DisplayName = user.DisplayName;
         Department = user.Department;
         PhoneNumber = user.PhoneNumber ?? "";
+        PhoneNumberConfirmed = user.PhoneNumberConfirmed;
         CurrentPhoto = user.ProfilePhotoPath;
     }
 
+
+
+    [EnableRateLimiting("AccountRecovery")]
+    public async Task<IActionResult> OnPostSendPhoneVerificationAsync(CancellationToken cancellationToken)
+    {
+        var user = await userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+        var normalized = NormalizeIranianMobile(PhoneNumber);
+        if (normalized is null)
+        {
+            ModelState.AddModelError(nameof(PhoneNumber), "شماره موبایل معتبر ایران وارد کنید.");
+            await LoadAsync(); await LoadActivityAsync(); return Page();
+        }
+        if (user.PhoneNumberConfirmed && string.Equals(user.PhoneNumber, normalized, StringComparison.Ordinal))
+        {
+            Message = "این شماره موبایل قبلاً تأیید شده است.";
+            await LoadAsync(); await LoadActivityAsync(); return Page();
+        }
+        if (!string.Equals(user.PhoneNumber, normalized, StringComparison.Ordinal))
+        {
+            user.PhoneNumber = normalized;
+            user.PhoneNumberConfirmed = false;
+            var update = await userManager.UpdateAsync(user);
+            if (!update.Succeeded)
+            {
+                foreach (var error in update.Errors) ModelState.AddModelError(string.Empty, error.Description);
+                await LoadAsync(); await LoadActivityAsync(); return Page();
+            }
+        }
+        try
+        {
+            var code = await userManager.GenerateChangePhoneNumberTokenAsync(user, normalized);
+            await sms.SendAsync(normalized, $"صبا ظرف آسیا: کد تأیید شماره موبایل شما {code} است. این کد را در اختیار دیگران قرار ندهید.", cancellationToken);
+            Message = "کد تأیید به شماره موبایل ارسال شد؛ پس از دریافت، آن را در بخش تأیید وارد کنید.";
+        }
+        catch
+        {
+            Message = "ارسال کد تأیید انجام نشد. سرویس پیامک یا تنظیمات شماره ارسال را بررسی کنید.";
+        }
+        await LoadAsync(); await LoadActivityAsync(); return Page();
+    }
+
+    [EnableRateLimiting("AccountRecovery")]
+    public async Task<IActionResult> OnPostConfirmPhoneVerificationAsync(CancellationToken cancellationToken)
+    {
+        var user = await userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+        var normalized = NormalizeIranianMobile(PhoneNumber);
+        var code = (PhoneVerificationCode ?? "").Trim();
+        if (normalized is null || string.IsNullOrWhiteSpace(code) || code.Length > 12)
+        {
+            ModelState.AddModelError(string.Empty, "شماره موبایل یا کد تأیید معتبر نیست.");
+            await LoadAsync(); await LoadActivityAsync(); return Page();
+        }
+        var result = await userManager.ChangePhoneNumberAsync(user, normalized, code);
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, "کد تأیید نادرست یا منقضی شده است.");
+            await LoadAsync(); await LoadActivityAsync(); return Page();
+        }
+        Message = "شماره موبایل با موفقیت تأیید شد؛ اکنون برای بازیابی گذرواژه قابل استفاده است.";
+        await LoadAsync(); await LoadActivityAsync(); return Page();
+    }
+
+    private static string? NormalizeIranianMobile(string? mobile)
+    {
+        var value = (mobile ?? "").Trim()
+            .Replace('۰','0').Replace('۱','1').Replace('۲','2').Replace('۳','3').Replace('۴','4')
+            .Replace('۵','5').Replace('۶','6').Replace('۷','7').Replace('۸','8').Replace('۹','9')
+            .Replace('٠','0').Replace('١','1').Replace('٢','2').Replace('٣','3').Replace('٤','4')
+            .Replace('٥','5').Replace('٦','6').Replace('٧','7').Replace('٨','8').Replace('٩','9');
+        value = new string(value.Where(char.IsDigit).ToArray());
+        if (value.StartsWith("0098")) value = "0" + value[4..];
+        else if (value.StartsWith("98") && value.Length == 12) value = "0" + value[2..];
+        else if (value.StartsWith("9") && value.Length == 10) value = "0" + value;
+        return value.Length == 11 && value.StartsWith("09") && value.All(char.IsDigit) ? value : null;
+    }
 
     private async Task LoadActivityAsync()
     {
