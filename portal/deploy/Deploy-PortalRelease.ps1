@@ -70,9 +70,12 @@ $migrationManifest = Get-Content -LiteralPath $migrationManifestPath -Raw | Conv
 $scriptHash = (Get-FileHash -LiteralPath $migrationPath -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($migrationManifest.sqlSha256 -ne $scriptHash) { throw 'Migration SQL SHA256 does not match MigrationManifest.json.' }
 $expectedMigrations = @($migrationManifest.migrationIds | ForEach-Object { [string]$_ })
+$legacyMigrations = @($migrationManifest.legacyMigrationIds | ForEach-Object { [string]$_ })
+$acceptedMigrations = @($expectedMigrations + $legacyMigrations | Sort-Object -Unique)
 if ($expectedMigrations.Count -eq 0 -or $migrationManifest.migrationCount -ne $expectedMigrations.Count -or
-    $migrationManifest.latestMigration -ne ($expectedMigrations | Sort-Object | Select-Object -Last 1)) {
-    throw 'Migration manifest contains an empty or inconsistent migration list.'
+    $migrationManifest.latestMigration -ne ($expectedMigrations | Sort-Object | Select-Object -Last 1) -or
+    @($expectedMigrations | Where-Object { $_ -in $legacyMigrations }).Count -gt 0) {
+    throw 'Migration manifest contains an empty, overlapping, or inconsistent migration list.'
 }
 $scriptMigrationIds = @([regex]::Matches($migrationSql, "WHERE\s+\[MigrationId\]\s*=\s*N'([^']+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 if (@($scriptMigrationIds | Where-Object { $_ -notin $expectedMigrations }).Count -gt 0 -or
@@ -99,7 +102,7 @@ if ($databaseState.Trim() -ne 'ONLINE') { throw "Target database '$Database' is 
 $historyQuery = "SET NOCOUNT ON; IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NULL THROW 51001, 'EF migration history table is missing.', 1; SELECT MigrationId FROM dbo.__EFMigrationsHistory ORDER BY MigrationId;"
 $beforeOutput = Invoke-SqlChecked -TargetDatabase $Database -Query $historyQuery
 $beforeMigrations = @($beforeOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d{14}_' })
-$unknownBefore = @($beforeMigrations | Where-Object { $_ -notin $expectedMigrations })
+$unknownBefore = @($beforeMigrations | Where-Object { $_ -notin $acceptedMigrations })
 if ($unknownBefore.Count -gt 0) {
     throw "Database contains migrations not present in this release. Refusing a possible downgrade/divergent-branch deployment: $($unknownBefore -join ', ')"
 }
@@ -107,6 +110,24 @@ if ($unknownBefore.Count -gt 0) {
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 New-Item -ItemType Directory -Path $BackupDirectory -Force | Out-Null
 New-Item -ItemType Directory -Path $releaseRootFull -Force | Out-Null
+$backupRootFull = [IO.Path]::GetFullPath($BackupDirectory)
+$siteBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-site.zip"
+Compress-Archive -Path (Join-Path $oldPath '*') -DestinationPath $siteBackupFile -CompressionLevel Optimal -Force
+if (-not (Test-Path -LiteralPath $siteBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $siteBackupFile).Length -lt 1024) {
+    throw 'Pre-release site file backup is missing or unexpectedly small.'
+}
+$siteBackupHash = (Get-FileHash -LiteralPath $siteBackupFile -Algorithm SHA256).Hash
+$dpRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
+$dpBackupFile = $null
+$dpBackupHash = $null
+if (Test-Path -LiteralPath $dpRoot -PathType Container) {
+    $dpBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-persistent.zip"
+    Compress-Archive -Path (Join-Path $dpRoot '*') -DestinationPath $dpBackupFile -CompressionLevel Optimal -Force
+    if (-not (Test-Path -LiteralPath $dpBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $dpBackupFile).Length -lt 256) {
+        throw 'Pre-release persistent data backup is missing or unexpectedly small.'
+    }
+    $dpBackupHash = (Get-FileHash -LiteralPath $dpBackupFile -Algorithm SHA256).Hash
+}
 $backupFile = Join-Path ([IO.Path]::GetFullPath($BackupDirectory)) "$Database-$stamp-pre-$($commit.Substring(0,8)).bak"
 $backupSqlPath = $backupFile.Replace('\','/')
 $dbId = ConvertTo-SqlIdentifier $Database
@@ -154,7 +175,7 @@ try {
     $afterOutput = Invoke-SqlChecked -TargetDatabase $Database -Query $historyQuery
     $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d{14}_' })
     $missing = @($expectedMigrations | Where-Object { $_ -notin $afterMigrations })
-    $unknownAfter = @($afterMigrations | Where-Object { $_ -notin $expectedMigrations })
+    $unknownAfter = @($afterMigrations | Where-Object { $_ -notin $acceptedMigrations })
     if ($missing.Count -gt 0 -or $unknownAfter.Count -gt 0) {
         throw "Migration history verification failed. Missing=[$($missing -join ', ')] Unknown=[$($unknownAfter -join ', ')]"
     }
@@ -174,6 +195,13 @@ try {
     }
 
     $poolIdentity = "IIS AppPool\$appPoolName"
+    $persistentRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
+    foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys')) {
+        New-Item -ItemType Directory -Path (Join-Path $persistentRoot $folderName) -Force | Out-Null
+    }
+    $persistentGrant = '{0}:(OI)(CI)M' -f $poolIdentity
+    & icacls.exe $persistentRoot /grant $persistentGrant /T /C | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to persistent company files.' }
     $readGrant = '{0}:(OI)(CI)RX' -f $poolIdentity
     & icacls.exe $releasePath /grant $readGrant /T /C | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Could not grant the IIS application pool read access to the new release.' }
@@ -226,6 +254,11 @@ try {
         LatestMigration = ($afterMigrations | Sort-Object | Select-Object -Last 1)
         BackupFile = $backupFile
         BackupSha256 = $backupHash
+        SiteBackupFile = $siteBackupFile
+        SiteBackupSha256 = $siteBackupHash
+        PersistentBackupFile = $dpBackupFile
+        PersistentBackupSha256 = $dpBackupHash
+        LegacyMigrationCount = $legacyMigrations.Count
         DeployedAtUtc = [DateTime]::UtcNow.ToString('o')
         ReadinessChecked = ($siteWasStarted -and $appPoolWasStarted)
     }
