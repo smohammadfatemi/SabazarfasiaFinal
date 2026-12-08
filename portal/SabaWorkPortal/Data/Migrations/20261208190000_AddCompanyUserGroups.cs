@@ -27,7 +27,11 @@ public sealed class AddCompanyUserGroups : Migration
                 CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
                 CreatedByUserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false)
             },
-            constraints: table => table.PrimaryKey("PK_CompanyUserGroups", x => x.Id));
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_CompanyUserGroups", x => x.Id);
+                table.UniqueConstraint("AK_CompanyUserGroups_CompanyId_Id", x => new { x.CompanyId, x.Id });
+            });
 
         migrationBuilder.CreateTable(
             name: "CompanyUserGroupMembers",
@@ -50,10 +54,6 @@ public sealed class AddCompanyUserGroups : Migration
                     onDelete: ReferentialAction.Cascade);
             });
 
-        migrationBuilder.AddUniqueConstraint(
-            name: "AK_CompanyUserGroups_CompanyId_Id",
-            table: "CompanyUserGroups",
-            columns: new[] { "CompanyId", "Id" });
         migrationBuilder.CreateIndex(
             name: "IX_CompanyUserGroups_CompanyId_Code",
             table: "CompanyUserGroups",
