@@ -237,6 +237,85 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("CompanyModuleSettings");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.CompanyUserGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("GroupType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ManagerUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("CompanyUserGroups");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.CompanyUserGroupMember", b =>
+                {
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("AssignedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AssignedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("CompanyId", "GroupId", "UserId");
+
+                    b.ToTable("CompanyUserGroupMembers");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.CorrespondenceAttachment", b =>
                 {
                     b.Property<long>("Id")
@@ -2429,6 +2508,18 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.CompanyUserGroupMember", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.CompanyUserGroup", "Group")
+                        .WithMany("Members")
+                        .HasForeignKey("CompanyId", "GroupId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.CorrespondenceAttachment", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.CorrespondenceLetter", null)
@@ -2733,6 +2824,11 @@ namespace SabaWorkPortal.Data.Migrations
             modelBuilder.Entity("SabaWorkPortal.Models.Company", b =>
                 {
                     b.Navigation("Memberships");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.CompanyUserGroup", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.CrmQuotation", b =>
