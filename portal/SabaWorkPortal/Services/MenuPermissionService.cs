@@ -133,7 +133,10 @@ public sealed class MenuAuthorizationMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context, MenuPermissionService permissions)
     {
+        var isTenantBrandingAsset = context.Request.Path.StartsWithSegments("/Admin/Branding", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(context.Request.Query["handler"].ToString(), "Logo", StringComparison.OrdinalIgnoreCase);
         if (context.User.Identity?.IsAuthenticated == true
+            && !isTenantBrandingAsset
             && PortalMenuCatalog.TryResolve(context.Request.Path, out var menuKey)
             && !await permissions.CanAccessAsync(context.User, menuKey, context.RequestAborted))
         {
