@@ -37,9 +37,16 @@ public static class CompanyDocumentProfileStore
         if (!File.Exists(path)) return new CompanyDocumentProfile();
         var info = new FileInfo(path);
         if (info.Length is <= 0 or > 32 * 1024) return new CompanyDocumentProfile();
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        return await JsonSerializer.DeserializeAsync<CompanyDocumentProfile>(stream, JsonOptions, cancellationToken)
-            ?? new CompanyDocumentProfile();
+        try
+        {
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
+            return await JsonSerializer.DeserializeAsync<CompanyDocumentProfile>(stream, JsonOptions, cancellationToken)
+                ?? new CompanyDocumentProfile();
+        }
+        catch (JsonException)
+        {
+            return new CompanyDocumentProfile();
+        }
     }
 
     public static async Task SaveAsync(int companyId, CompanyDocumentProfile profile, CancellationToken cancellationToken = default)
