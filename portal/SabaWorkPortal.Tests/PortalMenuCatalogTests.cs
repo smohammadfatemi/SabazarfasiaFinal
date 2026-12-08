@@ -9,11 +9,13 @@ public sealed class PortalMenuCatalogTests
     [Theory]
     [InlineData("/CRM/Quotations", "Quotations")]
     [InlineData("/CRM/QuotationDetails", "Quotations")]
+    [InlineData("/CRM/QuotationDetails/42", "Quotations")]
     [InlineData("/CRM/QuotationTemplate", "QuotationTemplates")]
     [InlineData("/CRM/Calls", "CrmAdmin")]
     [InlineData("/CRM/ImportCalls", "CrmAdmin")]
     [InlineData("/CRM/SalesReport", "CrmAdmin")]
     [InlineData("/CRM/Customers", "CRM")]
+    [InlineData("/CRM/Customers/42", "CRM")]
     [InlineData("/Correspondence", "Correspondence")]
     [InlineData("/Admin/Branding", "Branding")]
     public void Resolve_maps_operational_routes_to_their_permission_key(string route, string expectedKey)
