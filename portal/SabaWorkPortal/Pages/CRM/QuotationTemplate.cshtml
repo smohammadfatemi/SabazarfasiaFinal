@@ -1,0 +1,67 @@
+@page
+@model SabaWorkPortal.Pages.CRM.QuotationTemplateModel
+@{
+    ViewData["Title"] = "قالب اسناد فروش و تولید";
+}
+<div class="page-header">
+    <div>
+        <h1>قالب اختصاصی اسناد فروش و عملیات</h1>
+        <p>قالب Word هر نوع سند را جداگانه بارگذاری کنید. قالب‌ها فقط برای شرکت فعال نگهداری می‌شوند و جایگزینی یک نوع سند، روی قالب‌های دیگر اثر ندارد.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="/CRM/Quotations">بازگشت به پیش‌فاکتورها</a>
+</div>
+
+<section class="card p-4 mb-4">
+    <h2 class="h5">مدیریت قالب قابل‌جایگزینی DOCX</h2>
+    <p><a class="btn btn-outline-primary" asp-page-handler="Sample">دانلود قالب نمونه پیش‌فاکتور</a></p>
+    <p>فایل باید DOCX و حداکثر ۵ مگابایت باشد. سه نوع سند مستقل هستند؛ قالب دستور ساخت و ترخیص کالا جداگانه ذخیره می‌شود. در حال حاضر تولید عملیاتی این دو فرم هنوز به اطلاعات سفارش و تأییدهای مربوط متصل نشده است.</p>
+    <p>موتور پیش‌فاکتور علاوه بر فیلدهای جدید سامانه، فیلدهای قدیمی Word از نوع <code>DOCPROPERTY</code> را نیز می‌خواند و ردیف اقلام و مشخصات فنی قالب‌های قدیمی را نگاشت می‌کند.</p>
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label class="form-label" asp-for="TemplateKind">نوع سند</label>
+            <select class="form-select" asp-for="TemplateKind">
+                <option value="quotation">پیش‌فاکتور فروش</option>
+                <option value="manufacturing-order">فرم دستور ساخت</option>
+                <option value="goods-release">فرم ترخیص کالا</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="template">انتخاب قالب جدید یا نسخهٔ ویرایش‌شده</label>
+            <input class="form-control" id="template" name="template" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required />
+        </div>
+        <button class="btn btn-primary" type="submit">ذخیره قالب @Model.TemplateKindLabel</button>
+    </form>
+    @if (Model.HasTemplate)
+    {
+        <hr />
+        <p class="text-success mb-2">قالب اختصاصی «@Model.TemplateKindLabel» برای این شرکت فعال است.</p>
+        <form method="post" asp-page-handler="Remove" onsubmit="return confirm('قالب انتخاب‌شده حذف شود؟');">
+            <input type="hidden" name="TemplateKind" value="@Model.TemplateKind" />
+            <button class="btn btn-outline-danger" type="submit">حذف قالب فعال</button>
+        </form>
+    }
+</section>
+
+<section class="card p-4">
+    <h2 class="h5">راهنمای فیلدهای قابل استفاده در قالب پیش‌فاکتور</h2>
+    <p>عبارت‌های زیر را عیناً در متن یا جدول Word قرار دهید. هنگام تولید سند، مقدار هر عبارت جایگزین می‌شود.</p>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped">
+            <thead><tr><th>عبارت در قالب</th><th>مقدار</th></tr></thead>
+            <tbody>
+                <tr><td><code>{{DocumentNumber}}</code></td><td>شماره پیش‌فاکتور</td></tr>
+                <tr><td><code>{{CustomerName}}</code></td><td>نام مشتری</td></tr>
+                <tr><td><code>{{CustomerSubject}}</code></td><td>موضوع درخواست قیمت</td></tr>\n                <tr><td><code>{{BuyerContact}}</code></td><td>مخاطب خریدار</td></tr>
+                <tr><td><code>{{IssueDate}}</code></td><td>تاریخ صدور</td></tr>
+                <tr><td><code>{{ValidUntil}}</code></td><td>اعتبار پیش‌فاکتور تا تاریخ</td></tr>
+                <tr><td><code>{{Currency}}</code></td><td>واحد پول</td></tr>
+                <tr><td><code>{{Subtotal}}</code>, <code>{{DiscountTotal}}</code>, <code>{{TaxTotal}}</code>, <code>{{FeesTotal}}</code>, <code>{{GrandTotal}}</code></td><td>جمع مبالغ</td></tr>
+                <tr><td><code>{{PaymentTerms}}</code>, <code>{{DeliveryTerms}}</code>, <code>{{CommercialNotes}}</code></td><td>شرایط و توضیحات</td></tr>
+                <tr><td><code>{{ProductionLeadTimeDays}}</code>, <code>{{RevisionNumber}}</code></td><td>زمان تولید و شماره بازنگری</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <h3 class="h6 mt-3">ردیف‌های کالا</h3>
+    <p>در جدول Word یک ردیف نمونه برای کالا بسازید؛ عبارت <code>{{#Lines}}</code> را در ابتدای همان ردیف و <code>{{/Lines}}</code> را در انتهای همان ردیف قرار دهید. ردیف به تعداد اقلام پیش‌فاکتور تکرار می‌شود. سربرگ، لوگو، رنگ، حاشیه‌ها، متن ثابت، امضا و پابرگ فایل Word شما حفظ می‌شوند.</p>
+    <p class="mb-0"><code>{{Line.Number}}</code>، <code>{{Line.ProductGroup}}</code>، <code>{{Line.ProductCode}}</code>، <code>{{Line.ProductName}}</code>، <code>{{Line.Description}}</code>، <code>{{Line.TechnicalSpecifications}}</code>، <code>{{Line.Unit}}</code>، <code>{{Line.Quantity}}</code>، <code>{{Line.UnitPrice}}</code>، <code>{{Line.Discount}}</code>، <code>{{Line.Tax}}</code>، <code>{{Line.Fees}}</code>، <code>{{Line.Total}}</code></p>
+</section>

@@ -11,7 +11,7 @@ using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.CRM;
 
-[Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+[Authorize]
 [RequestSizeLimit(10 * 1024 * 1024)]
 public sealed class ImportCallsModel(
     IssabelCdrCsvParser parser,

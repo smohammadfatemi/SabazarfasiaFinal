@@ -45,8 +45,8 @@ public sealed class MembershipsModel(
         if (!await CanManageAsync()) return Forbid();
 
         var allowedRoles = CanAssignCompanyAdmin
-            ? new[] { "Employee", "Technician", "CompanyAdmin" }
-            : new[] { "Employee", "Technician" };
+            ? new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "CompanyAdmin" }
+            : new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager" };
 
         if (string.IsNullOrWhiteSpace(email) || !allowedRoles.Contains(role, StringComparer.Ordinal))
         {
@@ -293,8 +293,8 @@ public sealed class MembershipsModel(
         NewUserPassword = NewUserPassword ?? "";
 
         var allowedRoles = CanAssignCompanyAdmin
-            ? new[] { "Employee", "Technician", "CompanyAdmin" }
-            : new[] { "Employee", "Technician" };
+            ? new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "CompanyAdmin" }
+            : new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager" };
 
         if (NewUserDisplayName.Length is < 2 or > 80)
             ModelState.AddModelError(nameof(NewUserDisplayName), "نام کاربر باید بین ۲ تا ۸۰ نویسه باشد.");
@@ -467,7 +467,7 @@ public sealed class MembershipsModel(
                 user.Email ?? "",
                 membership.Role == "SuperAdmin" ? "مدیرکل سامانه"
                     : membership.Role == "CompanyAdmin" ? "مدیر شرکت"
-                    : membership.Role == "Technician" ? "کارشناس فناوری اطلاعات" : "کارمند",
+                    : membership.Role == "WarehouseManager" ? "مدیر انبار" : membership.Role == "WarehouseStaff" ? "انباردار" : membership.Role == "Technician" ? "کارشناس فناوری اطلاعات" : "کارمند",
                 membership.IsActive,
                 membership.VoipExtension))
             .ToListAsync();
@@ -492,7 +492,7 @@ public sealed class MembershipsModel(
         guide.Cell(1, 1).Value = "الگوی ورود گروهی اعضای شرکت";
         guide.Cell(2, 1).Value = "این فایل فقط حساب‌های کاربری موجود در پورتال را به شرکت فعال اضافه یا عضویت آن‌ها را به‌روزرسانی می‌کند؛ حساب جدید یا گذرواژه ایجاد نمی‌کند.";
         guide.Cell(3, 1).Value = "ایمیل باید با حساب موجود مطابقت داشته باشد.";
-        guide.Cell(4, 1).Value = "نقش مجاز: Employee یا Technician؛ نقش CompanyAdmin فقط برای SuperAdmin مجاز است.";
+        guide.Cell(4, 1).Value = "نقش‌های مجاز: Employee، Technician، WarehouseStaff و WarehouseManager؛ نقش CompanyAdmin فقط برای SuperAdmin مجاز است.";
         guide.Cell(5, 1).Value = "داخلی اختیاری و فقط ۲ تا ۱۲ رقم انگلیسی؛ داخلی تکراری در یک شرکت پذیرفته نمی‌شود.";
         guide.Cell(6, 1).Value = "حداکثر ۵۰۰۰ ردیف؛ از وارد کردن گذرواژه یا اطلاعات محرمانه در این فایل خودداری کنید.";
         guide.Column(1).Width = 115; guide.Style.Alignment.WrapText = true;
@@ -509,8 +509,8 @@ public sealed class MembershipsModel(
         { TempData["MembershipExcelNotice"] = "فایل .xlsx معتبر حداکثر ۱۰ مگابایت انتخاب کنید."; return RedirectToPage(); }
 
         var allowedRoles = CanAssignCompanyAdmin
-            ? new[] { "Employee", "Technician", "CompanyAdmin" }
-            : new[] { "Employee", "Technician" };
+            ? new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "CompanyAdmin" }
+            : new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager" };
         var created = 0; var updated = 0; var invalid = 0; var missing = 0; var duplicates = 0;
         try
         {

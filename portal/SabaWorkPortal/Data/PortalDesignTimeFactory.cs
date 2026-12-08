@@ -8,8 +8,14 @@ public sealed class PortalDesignTimeFactory : IDesignTimeDbContextFactory<Portal
 {
     public PortalDbContext CreateDbContext(string[] args)
     {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Portal");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            connectionString = "Server=(localdb)\\mssqllocaldb;Database=SabaWorkPortalDesignTime;Trusted_Connection=True;TrustServerCertificate=True";
+        }
+
         var options = new DbContextOptionsBuilder<PortalDbContext>()
-            .UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=SabaWorkPortalDesignTime;Trusted_Connection=True;TrustServerCertificate=True")
+            .UseSqlServer(connectionString)
             .Options;
         return new PortalDbContext(options, new DesignTimeCompanyScope());
     }

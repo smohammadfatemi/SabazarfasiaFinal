@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using SabaWorkPortal.Services;
 using Xunit;
@@ -7,7 +8,7 @@ namespace SabaWorkPortal.Tests;
 public sealed class ActiveDirectoryAuthenticatorTests
 {
     private static ActiveDirectoryAuthenticator Create(ActiveDirectoryOptions options) =>
-        new(Options.Create(options));
+        new(Options.Create(options), NullLogger<ActiveDirectoryAuthenticator>.Instance);
 
     [Fact]
     public void Enabled_IsFalseWhenTlsIsDisabled()
