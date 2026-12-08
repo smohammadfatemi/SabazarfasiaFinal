@@ -3,16 +3,20 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages;
 
-public sealed class IndexModel(PortalDbContext db) : PageModel
+public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPermissions) : PageModel
 {
     public bool IsAuthenticated { get; private set; }
     public bool HasCompany { get; private set; }
     public bool CanSeeTeamQueue { get; private set; }
     public string DisplayName { get; private set; } = "همکار گرامی";
     public string CompanyName { get; private set; } = "";
+    public int? ActiveCompanyId { get; private set; }
+    public string? CompanyLogoUrl { get; private set; }
+    public HashSet<string> VisibleMenuKeys { get; private set; } = new(StringComparer.Ordinal);
     public int OpenRequests { get; private set; }
     public int UrgentRequests { get; private set; }
     public int MyOpenRequests { get; private set; }
@@ -40,37 +44,54 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
         var companyId = db.CurrentCompanyId;
         if (companyId is null) return;
+        ActiveCompanyId = companyId;
         HasCompany = true;
         CompanyName = await db.Companies.AsNoTracking().Where(c => c.Id == companyId.Value)
             .Select(c => c.Name).FirstOrDefaultAsync() ?? "شرکت فعال";
+        VisibleMenuKeys = await menuPermissions.GetAllowedMenuKeysAsync(User);
+
+        var logoDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "SabaWorkPortal", "Branding", companyId.Value.ToString());
+        if (Directory.Exists(logoDirectory) && Directory.EnumerateFiles(logoDirectory, "logo.*").Any())
+            CompanyLogoUrl = "/Admin/Branding?handler=Logo";
 
         var role = await db.CompanyMemberships.AsNoTracking()
             .Where(m => m.CompanyId == companyId.Value && m.UserId == userId && m.IsActive)
             .Select(m => m.Role).FirstOrDefaultAsync();
         CanSeeTeamQueue = User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "Technician";
 
-        var requests = db.ServiceRequests.AsNoTracking();
-        var visibleRequests = CanSeeTeamQueue ? requests : requests.Where(x => x.RequesterId == userId);
-        OpenRequests = await visibleRequests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
-        UrgentRequests = await visibleRequests.CountAsync(x => x.Priority == TicketPriority.فوری
-            && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
-        MyOpenRequests = await requests.CountAsync(x => x.RequesterId == userId
-            && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
+        var canSeeRequests = VisibleMenuKeys.Contains("Requests") || VisibleMenuKeys.Contains("Technician");
+        if (canSeeRequests)
+        {
+            var requests = db.ServiceRequests.AsNoTracking();
+            var visibleRequests = CanSeeTeamQueue ? requests : requests.Where(x => x.RequesterId == userId);
+            OpenRequests = await visibleRequests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
+            UrgentRequests = await visibleRequests.CountAsync(x => x.Priority == TicketPriority.فوری
+                && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
+            MyOpenRequests = await requests.CountAsync(x => x.RequesterId == userId
+                && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
+            RecentRequests = await visibleRequests.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+                .Take(6).Select(x => new RequestItem(x.TicketCode, x.Subject, x.Priority, x.Status, x.CreatedAt)).ToListAsync();
+        }
 
-        ActiveProjects = await db.Projects.AsNoTracking().CountAsync(p => p.Status != "تکمیل‌شده" && p.Status != "لغو‌شده");
-        MyPendingTasks = await db.ProjectTasks.AsNoTracking().CountAsync(t => t.AssigneeId == userId
-            && t.Status != "انجام‌شده" && t.Status != "تکمیل‌شده");
-        UnreadNotifications = await db.Notifications.AsNoTracking().CountAsync(n => n.UserId == userId && n.ReadAt == null);
-        UnreadMessages = await db.DirectMessages.AsNoTracking().CountAsync(m => m.RecipientId == userId && m.ReadAt == null);
+        if (VisibleMenuKeys.Contains("Projects"))
+        {
+            ActiveProjects = await db.Projects.AsNoTracking().CountAsync(p => p.Status != "تکمیل‌شده" && p.Status != "لغو‌شده");
+            MyPendingTasks = await db.ProjectTasks.AsNoTracking().CountAsync(t => t.AssigneeId == userId
+                && t.Status != "انجام‌شده" && t.Status != "تکمیل‌شده");
+            Projects = await db.Projects.AsNoTracking().OrderByDescending(p => p.ProgressPercent)
+                .ThenBy(p => p.Name).Take(5)
+                .Select(p => new ProjectItem(p.Id, p.Name, p.ProgressPercent, p.Status)).ToListAsync();
+            DueTasks = await db.ProjectTasks.AsNoTracking()
+                .Where(t => t.AssigneeId == userId && t.Status != "انجام‌شده" && t.Status != "تکمیل‌شده")
+                .OrderBy(t => t.DueAt == null).ThenBy(t => t.DueAt).Take(5)
+                .Select(t => new TaskItem(t.Title, t.Project!.Name, t.DueAt, t.Status, t.Priority)).ToListAsync();
+        }
 
-        RecentRequests = await visibleRequests.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
-            .Take(6).Select(x => new RequestItem(x.TicketCode, x.Subject, x.Priority, x.Status, x.CreatedAt)).ToListAsync();
-        Projects = await db.Projects.AsNoTracking().OrderByDescending(p => p.ProgressPercent)
-            .ThenBy(p => p.Name).Take(5)
-            .Select(p => new ProjectItem(p.Id, p.Name, p.ProgressPercent, p.Status)).ToListAsync();
-        DueTasks = await db.ProjectTasks.AsNoTracking()
-            .Where(t => t.AssigneeId == userId && t.Status != "انجام‌شده" && t.Status != "تکمیل‌شده")
-            .OrderBy(t => t.DueAt == null).ThenBy(t => t.DueAt).Take(5)
-            .Select(t => new TaskItem(t.Title, t.Project!.Name, t.DueAt, t.Status, t.Priority)).ToListAsync();
+        if (VisibleMenuKeys.Contains("Notifications"))
+            UnreadNotifications = await db.Notifications.AsNoTracking().CountAsync(n => n.UserId == userId && n.ReadAt == null);
+        if (VisibleMenuKeys.Contains("Messages"))
+            UnreadMessages = await db.DirectMessages.AsNoTracking().CountAsync(m => m.RecipientId == userId && m.ReadAt == null);
     }
 }
