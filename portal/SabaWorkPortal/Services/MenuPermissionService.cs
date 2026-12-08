@@ -156,7 +156,8 @@ public sealed class MenuAuthorizationMiddleware(RequestDelegate next)
     {
         var isTenantBrandingAsset = context.Request.Path.StartsWithSegments("/Admin/Branding", StringComparison.OrdinalIgnoreCase)
             && string.Equals(context.Request.Query["handler"].ToString(), "Logo", StringComparison.OrdinalIgnoreCase);
-        var hasMenuRoute = !isTenantBrandingAsset && PortalMenuCatalog.TryResolve(context.Request.Path, out var menuKey);
+        var menuKey = string.Empty;
+        var hasMenuRoute = !isTenantBrandingAsset && PortalMenuCatalog.TryResolve(context.Request.Path, out menuKey);
         var isUnmappedCrmRoute = !isTenantBrandingAsset && PortalMenuCatalog.IsCrmArea(context.Request.Path) && !hasMenuRoute;
         var deniedByMenu = hasMenuRoute
             && !await permissions.CanAccessAsync(context.User, menuKey, context.RequestAborted);
