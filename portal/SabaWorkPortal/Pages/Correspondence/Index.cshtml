@@ -101,6 +101,11 @@
         <div><h2>دفتر ثبت و کارتابل مکاتبات</h2><p>۱۰۰ نامه اخیر این شرکت</p></div>
         <span class="badge">دبیرخانه مرکزی</span>
     </div>
+    <form method="get" class="route-form" style="margin-bottom:1rem">
+        <input name="Search" value="@Model.Search" maxlength="100" placeholder="جست‌وجو بر اساس شماره، موضوع، فرستنده یا گیرنده" />
+        <button class="btn small" type="submit">جست‌وجو</button>
+        <a class="btn small" href="/Correspondence">پاک‌کردن</a>
+    </form>
     @if (Model.Letters.Count == 0)
     {
         <div class="empty-state"><h3>هنوز نامه‌ای ثبت نشده است</h3><p>از فرم بالا اولین نامه وارده یا صادره را ایجاد کنید.</p></div>
@@ -120,14 +125,18 @@
                         <td>@(letter.Direction == "Incoming" ? letter.SenderName : letter.RecipientName)<small>@(letter.Direction == "Incoming" ? letter.SenderOrganization : letter.RecipientOrganization)</small></td>
                         <td>@(letter.Status switch { "Draft" => "پیش‌نویس", "Registered" => "ثبت‌شده", "Closed" => "مختومه", "Annulled" => "ابطال‌شده", _ => letter.Status })</td>
                         <td>
-                            @if (letter.Status == "Draft")
+                            @if (letter.Status == "Draft" && Model.CanManage)
                             {
                                 <form method="post" asp-page-handler="Register" class="inline-form">
                                     <input type="hidden" name="id" value="@letter.Id" />
                                     <button class="btn small primary" type="submit">ثبت نهایی و شماره‌گذاری</button>
                                 </form>
                             }
-                            else if (letter.Status == "Registered")
+                            else if (letter.Status == "Draft")
+                            {
+                                <span class="muted">در انتظار دبیرخانه</span>
+                            }
+                            else if (letter.Status == "Registered" && Model.CanManage)
                             {
                                 <form method="post" asp-page-handler="Route" class="route-form">
                                     <input type="hidden" name="id" value="@letter.Id" />
