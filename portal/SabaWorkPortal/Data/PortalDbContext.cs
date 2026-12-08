@@ -136,6 +136,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
 
         // Project-control records are tenant-scoped and linked to their parent project
         // through composite keys so a record cannot point to another company's project.
+        builder.Entity<ProjectPhase>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ProjectPhase>().Property(x => x.Name).HasMaxLength(140).IsRequired();
         builder.Entity<ProjectPhase>().Property(x => x.Description).HasMaxLength(2000);
         builder.Entity<ProjectPhase>().Property(x => x.OwnerUserId).HasMaxLength(450).IsRequired();
