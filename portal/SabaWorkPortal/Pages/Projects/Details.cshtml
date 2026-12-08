@@ -1,0 +1,183 @@
+@page "{id:int}"
+@model SabaWorkPortal.Pages.Projects.DetailsModel
+<section class="page-head project-control-head">
+    <div class="project-breadcrumb"><a href="/Projects">پروژه‌ها</a><span>←</span><span>کنترل پروژه</span></div>
+    <p class="eyebrow">PROJECT CONTROL CENTER</p>
+    <h1>@Model.ProjectName</h1>
+    <p>@Model.ProjectSummary</p>
+    <div class="project-control-actions">
+        <a class="btn secondary" href="/Projects">بازگشت به فهرست پروژه‌ها</a>
+        <span class="ticket-status">@Model.ProjectStatus</span>
+    </div>
+</section>
+
+<section class="project-control-kpis">
+    <article><span>پیشرفت واقعی</span><strong>@Model.ProgressPercent٪</strong><div class="progress-track"><div class="progress-fill" style="width:@(Model.ProgressPercent)%"></div></div></article>
+    <article><span>فازهای برنامه</span><strong>@Model.Phases.Count</strong><small>فازهای تعریف‌شده</small></article>
+    <article><span>نقاط عطف</span><strong>@Model.Milestones.Count</strong><small>@Model.Milestones.Count(x => x.CompletedAt.HasValue) مورد تکمیل‌شده</small></article>
+    <article><span>ریسک‌های باز</span><strong>@Model.Risks.Count(x => x.Status == "باز")</strong><small>نیازمند پایش و اقدام</small></article>
+</section>
+
+<section class="form-panel project-control-panel">
+    <div class="project-control-section-title"><div><span class="project-control-step">01 · SCHEDULE</span><h2>برنامه زمان‌بندی و فازبندی</h2></div><p>ساختار شکست کار در سطح فاز، همراه با مسئول و بازه برنامه‌ای</p></div>
+    @if (Model.Phases.Count == 0) { <div class="empty-state">هنوز فازی تعریف نشده است. فازهای پروژه را از فرم زیر اضافه کنید.</div> }
+    else
+    {
+        <div class="project-phase-list">
+        @foreach (var phase in Model.Phases)
+        {
+            <article class="project-phase-card">
+                <div class="project-phase-top"><div><span>فاز @phase.SequenceOrder.ToString("00")</span><h3>@phase.Name</h3></div><span class="ticket-status">@phase.Status</span></div>
+                @if (!string.IsNullOrWhiteSpace(phase.Description)) { <p>@phase.Description</p> }
+                <div class="project-phase-dates"><span>شروع برنامه‌ای: @phase.PlannedStart.ToString("yyyy/MM/dd")</span><span>پایان برنامه‌ای: @phase.PlannedEnd.ToString("yyyy/MM/dd")</span><span>مسئول: @phase.OwnerName</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:@(phase.ProgressPercent)%"></div></div>
+                <small>پیشرفت ثبت‌شده: @phase.ProgressPercent٪ · شروع واقعی: @(phase.ActualStart?.ToString("yyyy/MM/dd") ?? "ثبت نشده") · پایان واقعی: @(phase.ActualEnd?.ToString("yyyy/MM/dd") ?? "ثبت نشده")</small>
+            </article>
+        }
+        </div>
+    }
+    @if (Model.CanManage)
+    {
+        <details class="project-control-form">
+            <summary>＋ تعریف فاز جدید</summary>
+            <form method="post" asp-page-handler="AddPhase" asp-route-id="@Model.Id">
+                <label>عنوان فاز<input asp-for="PhaseName" maxlength="140" required /></label>
+                <label>مسئول فاز<select asp-for="PhaseOwnerId" required><option value="">انتخاب مسئول</option>@foreach (var m in Model.Members) { <option value="@m.Id">@m.Name</option> }</select></label>
+                <label>شروع برنامه‌ای<input asp-for="PhaseStart" type="date" required /></label>
+                <label>پایان برنامه‌ای<input asp-for="PhaseEnd" type="date" required /></label>
+                <label class="wide">شرح فاز<textarea asp-for="PhaseDescription" maxlength="2000" rows="2"></textarea></label>
+                <button class="btn primary" type="submit">ثبت فاز</button>
+            </form>
+        </details>
+    }
+</section>
+
+<section class="project-control-two-col">
+    <div class="form-panel project-control-panel">
+        <div class="project-control-section-title"><div><span class="project-control-step">02 · MILESTONES</span><h2>نقاط عطف و تحویل‌ها</h2></div></div>
+        @if (Model.Milestones.Count == 0) { <p class="project-control-empty">نقطه عطفی ثبت نشده است.</p> }
+        <div class="project-milestone-list">
+        @foreach (var item in Model.Milestones)
+        {
+            <article class="project-milestone-item"><span class="milestone-dot @(item.CompletedAt.HasValue ? "done" : "")"></span><div><strong>@item.Title</strong><small>موعد: @item.PlannedAt.ToString("yyyy/MM/dd") · مسئول: @item.OwnerName @(item.PhaseName is null ? "" : " · " + item.PhaseName)</small>@if (item.CompletedAt.HasValue) { <small>تحویل واقعی: @item.CompletedAt.Value.ToString("yyyy/MM/dd")</small> }@if (!string.IsNullOrWhiteSpace(item.Description)) { <p>@item.Description</p> }</div></article>
+        }
+        </div>
+        @if (Model.CanManage)
+        {
+            <details class="project-control-form">
+                <summary>＋ افزودن نقطه عطف</summary>
+                <form method="post" asp-page-handler="AddMilestone" asp-route-id="@Model.Id">
+                    <label>عنوان نقطه عطف<input asp-for="MilestoneTitle" maxlength="160" required /></label>
+                    <label>موعد برنامه‌ای<input asp-for="MilestoneDate" type="date" required /></label>
+                    <label>فاز مرتبط<select asp-for="MilestonePhaseId"><option value="">بدون فاز</option>@foreach (var p in Model.Phases) { <option value="@p.Id">@p.Name</option> }</select></label>
+                    <label>مسئول<select asp-for="MilestoneOwnerId" required><option value="">انتخاب مسئول</option>@foreach (var m in Model.Members) { <option value="@m.Id">@m.Name</option> }</select></label>
+                    <label class="wide">توضیحات<textarea asp-for="MilestoneDescription" maxlength="1000"></textarea></label>
+                    <button class="btn primary" type="submit">ثبت نقطه عطف</button>
+                </form>
+            </details>
+        }
+    </div>
+
+    <div class="form-panel project-control-panel">
+        <div class="project-control-section-title"><div><span class="project-control-step">03 · RISK REGISTER</span><h2>دفتر ثبت ریسک‌ها</h2></div></div>
+        @if (Model.Risks.Count == 0) { <p class="project-control-empty">ریسکی برای این پروژه ثبت نشده است.</p> }
+        <div class="project-risk-list">
+        @foreach (var risk in Model.Risks)
+        {
+            var score = risk.Probability * risk.Impact;
+            <article class="project-risk-item">
+                <div><strong>@risk.Title</strong><span class="risk-score @(score >= 15 ? "high" : score >= 8 ? "medium" : "low")">امتیاز @score از ۲۵</span></div>
+                <small>احتمال @risk.Probability/5 · اثر @risk.Impact/5 · مسئول: @risk.OwnerName · وضعیت: @risk.Status</small>
+                <p>@risk.Description</p>
+                <div class="risk-response"><b>پاسخ / اقدام کاهشی:</b> @risk.ResponsePlan</div>
+                @if (risk.ReviewAt.HasValue) { <small>بازبینی بعدی: @risk.ReviewAt.Value.ToString("yyyy/MM/dd")</small> }
+            </article>
+        }
+        </div>
+        @if (Model.CanManage)
+        {
+            <details class="project-control-form">
+                <summary>＋ ثبت ریسک جدید</summary>
+                <form method="post" asp-page-handler="AddRisk" asp-route-id="@Model.Id">
+                    <label>عنوان ریسک<input asp-for="RiskTitle" maxlength="160" required /></label>
+                    <label>مسئول ریسک<select asp-for="RiskOwnerId" required><option value="">انتخاب مسئول</option>@foreach (var m in Model.Members) { <option value="@m.Id">@m.Name</option> }</select></label>
+                    <label>احتمال وقوع<select asp-for="RiskProbability"><option value="1">۱ · بسیار کم</option><option value="2">۲ · کم</option><option value="3" selected>۳ · متوسط</option><option value="4">۴ · زیاد</option><option value="5">۵ · بسیار زیاد</option></select></label>
+                    <label>شدت اثر<select asp-for="RiskImpact"><option value="1">۱ · ناچیز</option><option value="2">۲ · کم</option><option value="3" selected>۳ · متوسط</option><option value="4">۴ · زیاد</option><option value="5">۵ · بحرانی</option></select></label>
+                    <label>تاریخ بازبینی<input asp-for="RiskReviewAt" type="date" /></label>
+                    <label class="wide">شرح ریسک<textarea asp-for="RiskDescription" maxlength="2000" rows="2"></textarea></label>
+                    <label class="wide">برنامه پاسخ و کاهش ریسک<textarea asp-for="RiskResponsePlan" maxlength="2000" rows="2"></textarea></label>
+                    <button class="btn primary" type="submit">ثبت ریسک</button>
+                </form>
+            </details>
+        }
+    </div>
+</section>
+
+<section class="form-panel project-control-panel">
+    <div class="project-control-section-title"><div><span class="project-control-step">04 · BASELINE & EARNED VALUE</span><h2>خط مبنا و شاخص‌های کنترل عملکرد</h2></div><p>مقایسه برنامه مصوب با عملکرد واقعی و هزینه</p></div>
+    @if (Model.Baselines.Count == 0)
+    {
+        <div class="note-warning">برای فعال شدن شاخص‌های ارزش کسب‌شده، ابتدا خط مبنای پروژه را ثبت کنید.</div>
+    }
+    else
+    {
+        <div class="project-baseline-current">
+            <div><small>خط مبنای جاری</small><strong>@Model.Baselines.First(x => x.IsCurrent).Name · نسخه @Model.Baselines.First(x => x.IsCurrent).Version</strong></div>
+            <div><small>بودجه مصوب</small><strong>@Model.Baselines.First(x => x.IsCurrent).Budget.ToString("N0") @Model.Baselines.First(x => x.IsCurrent).Currency</strong></div>
+            <div><small>بازه مصوب</small><strong>@Model.Baselines.First(x => x.IsCurrent).Start.ToString("yyyy/MM/dd") تا @(Model.Baselines.First(x => x.IsCurrent).End?.ToString("yyyy/MM/dd") ?? "—")</strong></div>
+        </div>
+        <div class="project-control-kpis evm-kpis">
+            <article><span>ارزش برنامه‌ای · PV</span><strong>@Model.PlannedValue.ToString("N0")</strong></article>
+            <article><span>ارزش کسب‌شده · EV</span><strong>@Model.EarnedValue.ToString("N0")</strong></article>
+            <article><span>هزینه واقعی · AC</span><strong>@Model.ActualCost.ToString("N0")</strong></article>
+            <article><span>شاخص زمان‌بندی · SPI</span><strong>@(Model.SchedulePerformanceIndex?.ToString("0.00") ?? "—")</strong><small>کمتر از ۱ یعنی عقب‌ماندگی</small></article>
+            <article><span>شاخص هزینه · CPI</span><strong>@(Model.CostPerformanceIndex?.ToString("0.00") ?? "—")</strong><small>کمتر از ۱ یعنی اضافه‌هزینه</small></article>
+            <article><span>انحراف زمان · SV</span><strong>@Model.ScheduleVariance.ToString("N0")</strong></article>
+            <article><span>انحراف هزینه · CV</span><strong>@Model.CostVariance.ToString("N0")</strong></article>
+        </div>
+    }
+    @if (Model.CanManage)
+    {
+        <div class="project-control-two-col project-forms-row">
+            <details class="project-control-form" open="@(Model.Baselines.Count == 0 ? "open" : null)">
+                <summary>＋ ثبت / تصویب خط مبنا</summary>
+                <form method="post" asp-page-handler="CaptureBaseline" asp-route-id="@Model.Id">
+                    <label>عنوان نسخه<input asp-for="BaselineName" maxlength="140" required /></label>
+                    <label>تاریخ شروع مصوب<input asp-for="BaselineStart" type="date" required /></label>
+                    <label>تاریخ پایان مصوب<input asp-for="BaselineEnd" type="date" /></label>
+                    <label>بودجه مصوب<input asp-for="BaselineBudget" type="number" min="0" step="0.01" required /></label>
+                    <label>واحد پول<input asp-for="BaselineCurrency" maxlength="3" minlength="3" required /></label>
+                    <label class="wide">توضیحات<textarea asp-for="BaselineNotes" maxlength="2000"></textarea></label>
+                    <button class="btn primary" type="submit">ثبت نسخه جدید خط مبنا</button>
+                </form>
+            </details>
+            <details class="project-control-form">
+                <summary>＋ ثبت گزارش دوره‌ای پیشرفت و هزینه</summary>
+                <form method="post" asp-page-handler="AddProgressReport" asp-route-id="@Model.Id">
+                    <label>تاریخ گزارش<input asp-for="ReportDate" type="date" required /></label>
+                    <label>پیشرفت برنامه‌ای (%)<input asp-for="PlannedPercent" type="number" min="0" max="100" required /></label>
+                    <label>پیشرفت واقعی (%)<input asp-for="ActualPercent" type="number" min="0" max="100" required /></label>
+                    <label>هزینه واقعی تجمعی<input asp-for="ReportActualCost" type="number" min="0" step="0.01" required /></label>
+                    <label>واحد پول<input asp-for="ReportCurrency" maxlength="3" minlength="3" required /></label>
+                    <label class="wide">شرح وضعیت و موانع<textarea asp-for="ReportNotes" maxlength="2000"></textarea></label>
+                    <button class="btn primary" type="submit">ثبت گزارش کنترل پروژه</button>
+                </form>
+            </details>
+        </div>
+    }
+    <h3 class="project-control-subheading">تاریخچه نسخه‌های خط مبنا</h3>
+    <div class="table-responsive"><table><thead><tr><th>نسخه</th><th>عنوان</th><th>بازه مصوب</th><th>بودجه</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead><tbody>
+    @foreach (var b in Model.Baselines) { <tr><td>@b.Version</td><td>@b.Name</td><td>@b.Start.ToString("yyyy/MM/dd") تا @(b.End?.ToString("yyyy/MM/dd") ?? "—")</td><td>@b.Budget.ToString("N0") @b.Currency</td><td>@(b.IsCurrent ? "جاری" : "نسخه قبلی")</td><td>@b.CreatedAt.ToString("yyyy/MM/dd")</td></tr> }
+    </tbody></table></div>
+    <h3 class="project-control-subheading">گزارش‌های ثبت‌شده</h3>
+    <div class="table-responsive"><table><thead><tr><th>تاریخ</th><th>برنامه‌ای</th><th>واقعی</th><th>هزینه واقعی تجمعی</th><th>ثبت‌کننده</th><th>توضیحات</th></tr></thead><tbody>
+    @foreach (var r in Model.Reports) { <tr><td>@r.ReportDate.ToString("yyyy/MM/dd")</td><td>@r.PlannedPercent٪</td><td>@r.ActualPercent٪</td><td>@r.ActualCost.ToString("N0") @r.Currency</td><td>@r.ReporterName</td><td>@r.Notes</td></tr> }
+    </tbody></table></div>
+</section>
+
+<section class="form-panel project-control-panel">
+    <div class="project-control-section-title"><div><span class="project-control-step">05 · TASK EXECUTION</span><h2>وظایف اجرایی پروژه</h2></div><a href="/Projects">مدیریت اعضا و تخصیص وظایف</a></div>
+    <div class="table-responsive"><table><thead><tr><th>وظیفه</th><th>مسئول</th><th>موعد</th><th>وضعیت</th><th>اولویت</th></tr></thead><tbody>
+    @foreach (var task in Model.Tasks) { <tr><td>@task.Title</td><td>@task.Assignee</td><td>@(task.DueAt?.ToString("yyyy/MM/dd") ?? "—")</td><td>@task.Status</td><td>@task.Priority</td></tr> }
+    </tbody></table></div>
+</section>
