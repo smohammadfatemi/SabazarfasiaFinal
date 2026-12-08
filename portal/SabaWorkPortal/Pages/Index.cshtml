@@ -104,6 +104,18 @@
     </div>
 </section>
 }
+@if (Model.IsAuthenticated && Model.HasCompany)
+{
+<section class="portal-ad-slot" aria-label="فضای تبلیغات و اطلاع‌رسانی سازمان">
+    <div class="portal-ad-copy">
+        <span class="section-kicker">COMPANY MEDIA SPACE</span>
+        <h2>فضای تبلیغات و اطلاع‌رسانی سازمان</h2>
+        <p>جایگاه اختصاصی برای بنرهای معرفی محصولات، کمپین‌های فروش، رویدادها و اطلاعیه‌های مهم شرکت</p>
+        <span class="portal-ad-note">جایگاه آماده نمایش محتوای تصویری و پیوندهای تبلیغاتی</span>
+    </div>
+    <div class="portal-ad-art" aria-hidden="true"><span>صبا</span><i></i><b></b></div>
+</section>
+}
 <section class="home-section-head">
     <div><span class="section-kicker">WORKSPACE MODULES</span><h2>ابزارهای فضای کاری</h2><p>برای شروع، یکی از بخش‌های زیر را انتخاب کنید.</p></div>
     <span class="home-company-chip">◉ @companyName</span>
