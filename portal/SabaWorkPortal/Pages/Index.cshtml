@@ -39,6 +39,30 @@
     </div>
 </section>
 
+@if (Model.IsAuthenticated && Model.HasCompany)
+{
+<section class="home-live-dashboard">
+    <div class="home-section-head"><div><span class="section-kicker">LIVE WORKSPACE</span><h2>نمای زنده فعالیت‌های شرکت</h2><p>شاخص‌ها مستقیماً از اطلاعات ثبت‌شده در شرکت فعال خوانده می‌شوند.</p></div><a class="btn secondary" href="/Reports/Overview">گزارش مدیریتی <span>←</span></a></div>
+    <div class="crm-metrics">
+        <article><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>در صف رسیدگی</small></article>
+        <article class="crm-metric-due"><span>درخواست‌های فوری</span><strong>@Model.UrgentRequests</strong><small>نیازمند توجه</small></article>
+        <article><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت جاری</small></article>
+        <article><span>وظایف من</span><strong>@Model.MyPendingTasks</strong><small>در انتظار انجام</small></article>
+        <article><span>اعلان خوانده‌نشده</span><strong>@Model.UnreadNotifications</strong><small>پیام‌های سیستمی</small></article>
+        <article><span>پیام داخلی جدید</span><strong>@Model.UnreadMessages</strong><small>در پیام‌رسان</small></article>
+    </div>
+    <div class="home-live-columns">
+        <div class="form-panel"><div class="section-heading"><h3>آخرین درخواست‌ها</h3><a href="/Requests">مشاهده همه</a></div>
+            @if (Model.RecentRequests.Count == 0) { <div class="empty-state">هنوز درخواستی ثبت نشده است.</div> }
+            else { <div class="table-wrap"><table><thead><tr><th>شماره</th><th>موضوع</th><th>اولویت</th><th>وضعیت</th></tr></thead><tbody>@foreach(var item in Model.RecentRequests){<tr><td>@item.Code</td><td>@item.Subject</td><td>@item.Priority</td><td>@item.Status</td></tr>}</tbody></table></div> }
+        </div>
+        <div class="form-panel"><div class="section-heading"><h3>پروژه‌های در جریان</h3><a href="/Projects">مشاهده همه</a></div>
+            @if (Model.Projects.Count == 0) { <div class="empty-state">پروژه فعالی ثبت نشده است.</div> }
+            else { @foreach(var project in Model.Projects){<div class="home-project-row"><div><strong>@project.Name</strong><small>@project.Status · @project.Progress٪</small></div><div class="home-progress"><i style="width:@project.Progress%"></i></div></div>} }
+        </div>
+    </div>
+</section>
+}
 <section class="home-section-head">
     <div><span class="section-kicker">WORKSPACE MODULES</span><h2>ابزارهای فضای کاری</h2><p>برای شروع، یکی از بخش‌های زیر را انتخاب کنید.</p></div>
     <span class="home-company-chip">◉ @companyName</span>
