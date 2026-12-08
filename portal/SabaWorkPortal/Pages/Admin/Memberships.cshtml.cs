@@ -20,7 +20,8 @@ public sealed class MembershipsModel(
     PortalDbContext db,
     UserManager<PortalUser> userManager,
     ICompanyScope companyScope,
-    IConfiguration configuration) : PageModel
+    IConfiguration configuration,
+    ISmsSender? sms = null) : PageModel
 {
     public sealed record MemberRow(string UserId, string DisplayName, string Email, string RoleTitle, bool IsActive, string? VoipExtension);
     public IReadOnlyList<MemberRow> Members { get; private set; } = [];
@@ -424,7 +425,24 @@ public sealed class MembershipsModel(
         });
         await db.SaveChangesAsync(cancellationToken);
 
-        Message = "پیوند یک‌بارمصرف ساخته شد؛ آن را فقط از مسیر امن و خارج از این سامانه به کاربر تحویل دهید.";
+        if (targetUser.PhoneNumberConfirmed && !string.IsNullOrWhiteSpace(targetUser.PhoneNumber) && sms is not null)
+        {
+            try
+            {
+                await sms.SendAsync(targetUser.PhoneNumber,
+                    $"صبا ظرف آسیا: مدیر سامانه درخواست بازنشانی گذرواژه شما را ثبت کرده است. برای انتخاب گذرواژه جدید از این پیوند امن استفاده کنید: {OneTimePasswordResetUrl}",
+                    cancellationToken);
+                Message = "پیوند یک‌بارمصرف با موفقیت به شماره موبایل تأییدشده کاربر پیامک شد.";
+            }
+            catch
+            {
+                Message = "پیوند یک‌بارمصرف ساخته شد، اما ارسال پیامک ناموفق بود. پیوند نمایش‌داده‌شده را از مسیر امن به کاربر تحویل دهید.";
+            }
+        }
+        else
+        {
+            Message = "پیوند یک‌بارمصرف ساخته شد؛ شماره موبایل کاربر تأیید نشده یا سرویس پیامک فعال نیست. پیوند را از مسیر امن به کاربر تحویل دهید.";
+        }
         await LoadMembersAsync();
         return Page();
     }
