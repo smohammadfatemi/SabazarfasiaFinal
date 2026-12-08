@@ -169,7 +169,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ProjectBaseline>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<ProjectBaseline>().Property(x => x.ApprovedBudget).HasPrecision(18, 2);
         builder.Entity<ProjectBaseline>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.Version }).IsUnique();
-        builder.Entity<ProjectBaseline>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.IsCurrent });
+        builder.Entity<ProjectBaseline>().HasIndex(x => new { x.CompanyId, x.ProjectId }).IsUnique().HasFilter("[IsCurrent] = 1");
         builder.Entity<ProjectBaseline>().HasOne(x => x.Project).WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.ProjectId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
