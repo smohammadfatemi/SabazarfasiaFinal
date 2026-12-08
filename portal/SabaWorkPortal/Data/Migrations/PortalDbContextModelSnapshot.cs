@@ -2014,11 +2014,13 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.Property<string>("AuthorUserId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Body")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
@@ -2033,6 +2035,8 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "ServiceRequestId", "CreatedAtUtc");
 
                     b.ToTable("ServiceRequestMessages");
                 });
@@ -2065,9 +2069,13 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.Property<string>("UpdatedByUserId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Priority")
+                        .IsUnique();
 
                     b.ToTable("ServiceRequestSlaPolicies");
                 });
@@ -2688,6 +2696,16 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ServiceRequestMessage", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ServiceRequest", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ServiceRequestId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.UserCompanyMembership", b =>
