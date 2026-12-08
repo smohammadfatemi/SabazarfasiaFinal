@@ -1,0 +1,233 @@
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+param(
+    [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$PackagePath,
+    [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_$#@]*$')][string]$Database,
+    [string]$ServerInstance = 'localhost',
+    [string]$SiteName = 'SabaWorkPortal',
+    [string]$ReleaseRoot = 'C:\SabaWorkPortal_Releases',
+    [string]$BackupDirectory = 'E:\SabaWorkPortal_Backups',
+    [string]$HealthUrl = 'https://Portal.saba.local/health/ready',
+    [string]$LoginUrl = 'https://Portal.saba.local/Account/Login',
+    [string]$SqlCmdPath = 'sqlcmd.exe'
+)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+function ConvertTo-SqlLiteral([string]$Value) { return "N'" + $Value.Replace("'", "''") + "'" }
+function ConvertTo-SqlIdentifier([string]$Value) { return '[' + $Value.Replace(']', ']]') + ']' }
+
+function Invoke-SqlChecked {
+    param(
+        [Parameter(Mandatory)][string]$Query,
+        [Parameter(Mandatory)][string]$TargetDatabase
+    )
+    $output = & $SqlCmdPath -S $ServerInstance -E -C -b -r 1 -W -h -1 -d $TargetDatabase -Q $Query 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "sqlcmd failed for database '$TargetDatabase' (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)"
+    }
+    return $output
+}
+
+function Test-HttpEndpoint {
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$ExpectedCode)
+    $bodyFile = Join-Path ([IO.Path]::GetTempPath()) ("portal-health-" + [guid]::NewGuid().ToString('N') + '.txt')
+    try {
+        $code = & curl.exe --silent --show-error --insecure --max-time 20 --output $bodyFile --write-out '%{http_code}' $Url
+        if ($LASTEXITCODE -ne 0 -or (($code -join '').Trim() -ne $ExpectedCode)) {
+            $body = if (Test-Path $bodyFile) { Get-Content $bodyFile -Raw } else { '' }
+            throw "HTTP check failed for '$Url'. Expected $ExpectedCode, got $code. Body: $body"
+        }
+        return (if (Test-Path $bodyFile) { Get-Content $bodyFile -Raw } else { '' })
+    }
+    finally {
+        Remove-Item -LiteralPath $bodyFile -Force -ErrorAction SilentlyContinue
+    }
+}
+
+if (-not (Get-Command $SqlCmdPath -ErrorAction SilentlyContinue)) { throw "sqlcmd was not found: $SqlCmdPath" }
+if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { throw 'curl.exe is required for post-deployment health checks.' }
+Import-Module WebAdministration -ErrorAction Stop
+
+$PackagePath = (Resolve-Path -LiteralPath $PackagePath -ErrorAction Stop).Path
+$manifestPath = Join-Path $PackagePath 'deployment-manifest.json'
+$migrationPath = Join-Path $PackagePath 'database\Apply-Migrations.sql'
+foreach ($required in @((Join-Path $PackagePath 'SabaWorkPortal.dll'), (Join-Path $PackagePath 'web.config'), $manifestPath, $migrationPath)) {
+    if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Release package is incomplete: $required" }
+}
+
+$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+$commit = [string]$manifest.commit
+if ($commit -notmatch '^[0-9a-f]{40}$') { throw "Invalid commit SHA in deployment manifest: '$commit'" }
+$migrationSql = Get-Content -LiteralPath $migrationPath -Raw
+if ($migrationSql -match '(?im)^\s*USE\s+\[') {
+    throw 'Migration SQL must not contain a hard-coded USE database statement. The target database is selected by sqlcmd -d.'
+}
+$migrationMatches = [regex]::Matches($migrationSql, "WHERE\s+\[MigrationId\]\s*=\s*N'([^']+)'")
+$expectedMigrations = @($migrationMatches | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+if ($expectedMigrations.Count -eq 0) { throw 'No EF MigrationId values were found in the idempotent SQL script.' }
+
+$site = Get-Website -Name $SiteName -ErrorAction Stop
+$oldPath = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($site.PhysicalPath))
+if (-not (Test-Path -LiteralPath $oldPath -PathType Container)) { throw "Current IIS physical path does not exist: $oldPath" }
+$appPoolName = $site.ApplicationPool
+$releaseRootFull = [IO.Path]::GetFullPath($ReleaseRoot)
+$oldPrefix = $oldPath.TrimEnd('\') + '\'
+if ($releaseRootFull.StartsWith($oldPrefix, [StringComparison]::OrdinalIgnoreCase) -or
+    $releaseRootFull.Equals($oldPath, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'ReleaseRoot must be outside the current IIS application directory.'
+}
+$releasePath = Join-Path $releaseRootFull $commit
+if (Test-Path -LiteralPath $releasePath) { throw "Release directory already exists; refusing to overwrite it: $releasePath" }
+
+$databaseState = (Invoke-SqlChecked -TargetDatabase 'master' -Query "SET NOCOUNT ON; SELECT state_desc FROM sys.databases WHERE name = $(ConvertTo-SqlLiteral $Database);") -join ''
+if ($databaseState.Trim() -ne 'ONLINE') { throw "Target database '$Database' is not ONLINE (state '$databaseState')." }
+
+$historyQuery = "SET NOCOUNT ON; IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NULL THROW 51001, 'EF migration history table is missing.', 1; SELECT MigrationId FROM dbo.__EFMigrationsHistory ORDER BY MigrationId;"
+$beforeOutput = Invoke-SqlChecked -TargetDatabase $Database -Query $historyQuery
+$beforeMigrations = @($beforeOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d{14}_' })
+$unknownBefore = @($beforeMigrations | Where-Object { $_ -notin $expectedMigrations })
+if ($unknownBefore.Count -gt 0) {
+    throw "Database contains migrations not present in this release. Refusing a possible downgrade/divergent-branch deployment: $($unknownBefore -join ', ')"
+}
+
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+New-Item -ItemType Directory -Path $BackupDirectory -Force | Out-Null
+New-Item -ItemType Directory -Path $releaseRootFull -Force | Out-Null
+$backupFile = Join-Path ([IO.Path]::GetFullPath($BackupDirectory)) "$Database-$stamp-pre-$($commit.Substring(0,8)).bak"
+$backupSqlPath = $backupFile.Replace('\','/')
+$dbId = ConvertTo-SqlIdentifier $Database
+$backupLiteral = ConvertTo-SqlLiteral $backupSqlPath
+
+if ($PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Create and verify pre-release SQL backup '$backupFile'")) {
+    Invoke-SqlChecked -TargetDatabase 'master' -Query "BACKUP DATABASE $dbId TO DISK = $backupLiteral WITH COPY_ONLY, COMPRESSION, CHECKSUM, INIT, STATS = 10;" | Out-Null
+    Invoke-SqlChecked -TargetDatabase 'master' -Query "RESTORE VERIFYONLY FROM DISK = $backupLiteral WITH CHECKSUM;" | Out-Null
+    if (-not (Test-Path -LiteralPath $backupFile -PathType Leaf)) { throw 'SQL Server reported backup success but the backup file is not visible on this host.' }
+    $backupHash = (Get-FileHash -LiteralPath $backupFile -Algorithm SHA256).Hash
+}
+else {
+    return
+}
+
+$runnerSql = Join-Path ([IO.Path]::GetTempPath()) ("portal-migrate-" + [guid]::NewGuid().ToString('N') + '.sql')
+$lockResource = "Portal:$Database:EFMigrations"
+$lockSql = @"
+SET NOCOUNT ON;
+DECLARE @lockResult int;
+EXEC @lockResult = sys.sp_getapplock @Resource = $(ConvertTo-SqlLiteral $lockResource), @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 60000;
+IF @lockResult < 0 THROW 51002, 'Could not acquire the database migration lock.', 1;
+GO
+"@
+$unlockSql = @"
+GO
+DECLARE @releaseResult int;
+EXEC @releaseResult = sys.sp_releaseapplock @Resource = $(ConvertTo-SqlLiteral $lockResource), @LockOwner = 'Session';
+IF @releaseResult < 0 THROW 51003, 'Could not release the database migration lock cleanly.', 1;
+GO
+"@
+$siteSwitched = $false
+$appPoolWasStarted = (Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started'
+$siteWasStarted = (Get-WebsiteState -Name $SiteName).Value -eq 'Started'
+try {
+    if ($PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Apply idempotent EF migrations under SQL application lock")) {
+        Set-Content -LiteralPath $runnerSql -Value $lockSql -Encoding UTF8
+        Get-Content -LiteralPath $migrationPath | Add-Content -LiteralPath $runnerSql -Encoding UTF8
+        Add-Content -LiteralPath $runnerSql -Value $unlockSql -Encoding UTF8
+        $output = & $SqlCmdPath -S $ServerInstance -E -C -I -b -r 1 -d $Database -i $runnerSql 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "EF migration script failed for '$Database' (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
+    }
+
+    $afterOutput = Invoke-SqlChecked -TargetDatabase $Database -Query $historyQuery
+    $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d{14}_' })
+    $missing = @($expectedMigrations | Where-Object { $_ -notin $afterMigrations })
+    $unknownAfter = @($afterMigrations | Where-Object { $_ -notin $expectedMigrations })
+    if ($missing.Count -gt 0 -or $unknownAfter.Count -gt 0) {
+        throw "Migration history verification failed. Missing=[$($missing -join ', ')] Unknown=[$($unknownAfter -join ', ')]"
+    }
+
+    New-Item -ItemType Directory -Path $releasePath -Force | Out-Null
+    & robocopy.exe $PackagePath $releasePath /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NP
+    if ($LASTEXITCODE -ge 8) { throw "Copying release package failed (robocopy exit $LASTEXITCODE)." }
+
+    # Preserve instance-specific configuration and existing log history.
+    Get-ChildItem -LiteralPath $oldPath -File -Filter 'appsettings*.json' -ErrorAction SilentlyContinue |
+        Copy-Item -Destination $releasePath -Force
+    foreach ($persistentName in @('web.config', 'logs')) {
+        $source = Join-Path $oldPath $persistentName
+        if (Test-Path -LiteralPath $source) {
+            Copy-Item -LiteralPath $source -Destination $releasePath -Recurse -Force
+        }
+    }
+
+    $poolIdentity = "IIS AppPool\$appPoolName"
+    $readGrant = '{0}:(OI)(CI)RX' -f $poolIdentity
+    & icacls.exe $releasePath /grant $readGrant /T /C | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not grant the IIS application pool read access to the new release.' }
+    $logsPath = Join-Path $releasePath 'logs'
+    if (Test-Path -LiteralPath $logsPath) {
+        $modifyGrant = '{0}:(OI)(CI)M' -f $poolIdentity
+        & icacls.exe $logsPath /grant $modifyGrant /T /C | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Could not preserve write access to the release logs directory.' }
+    }
+
+    if ($PSCmdlet.ShouldProcess($SiteName, "Switch IIS physical path to release $commit")) {
+        if ($appPoolWasStarted) { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
+        Set-ItemProperty -Path "IIS:\Sites\$SiteName" -Name physicalPath -Value $releasePath
+        $siteSwitched = $true
+        if ($siteWasStarted) { Start-Website -Name $SiteName }
+        if ($appPoolWasStarted) { Start-WebAppPool -Name $appPoolName }
+    }
+
+    if ($siteWasStarted -and $appPoolWasStarted) {
+        $deadline = (Get-Date).AddSeconds(60)
+        $ready = $false
+        while ((Get-Date) -lt $deadline) {
+            try {
+                $body = Test-HttpEndpoint -Url $HealthUrl -ExpectedCode '200'
+                if ($body -match '"status"\s*:\s*"ready"') { $ready = $true; break }
+            }
+            catch { Start-Sleep -Seconds 3 }
+        }
+        if (-not $ready) { throw "New release did not become ready within 60 seconds: $HealthUrl" }
+        Test-HttpEndpoint -Url $LoginUrl -ExpectedCode '200' | Out-Null
+    }
+
+    $result = [ordered]@{
+        Status = 'SUCCESS'
+        Commit = $commit
+        SiteName = $SiteName
+        PreviousPhysicalPath = $oldPath
+        ActivePhysicalPath = $releasePath
+        Database = $Database
+        MigrationCount = $afterMigrations.Count
+        LatestMigration = ($afterMigrations | Sort-Object | Select-Object -Last 1)
+        BackupFile = $backupFile
+        BackupSha256 = $backupHash
+        DeployedAtUtc = [DateTime]::UtcNow.ToString('o')
+        ReadinessChecked = ($siteWasStarted -and $appPoolWasStarted)
+    }
+    $resultPath = Join-Path $BackupDirectory "release-$($commit.Substring(0,8))-$stamp.json"
+    $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $resultPath -Encoding UTF8
+    Write-Host "DEPLOYMENT_SUCCESS_COMMIT=$commit"
+    Write-Host "DATABASE=$Database"
+    Write-Host "MIGRATIONS_APPLIED_OR_VERIFIED=$($afterMigrations.Count)"
+    Write-Host "ACTIVE_RELEASE=$releasePath"
+    Write-Host "DATABASE_BACKUP=$backupFile"
+    Write-Host "RESULT_MANIFEST=$resultPath"
+}
+catch {
+    $failure = $_
+    if ($siteSwitched) {
+        Write-Warning 'Release health failed. Restoring the previous IIS physical path; database migrations remain applied and are not automatically rolled back.'
+        try {
+            if ((Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started') { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
+            Set-ItemProperty -Path "IIS:\Sites\$SiteName" -Name physicalPath -Value $oldPath
+            if ($siteWasStarted) { Start-Website -Name $SiteName }
+            if ($appPoolWasStarted) { Start-WebAppPool -Name $appPoolName }
+        }
+        catch { Write-Warning "Automatic IIS path rollback failed. Previous path: $oldPath. Error: $_" }
+    }
+    throw $failure
+}
+finally {
+    Remove-Item -LiteralPath $runnerSql -Force -ErrorAction SilentlyContinue
+}
