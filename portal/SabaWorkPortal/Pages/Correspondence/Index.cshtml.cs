@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Globalization;
 using System.Security.Claims;
@@ -86,7 +85,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var registry = await _db.CorrespondenceRegistries.OrderBy(x => x.Id).FirstOrDefaultAsync();
         if (registry is null)
         {
-            registry = new CorrespondenceRegistry { CompanyId = companyId, Name = "دبیرخانه مرکزی", Code = "MAIN", CurrentYear = DateTime.UtcNow.Year, CreatedByUserId = UserId };
+            registry = new CorrespondenceRegistry { CompanyId = companyId, Name = "دبیرخانه مرکزی", Code = "MAIN", CurrentYear = new PersianCalendar().GetYear(DateTime.UtcNow), CreatedByUserId = UserId };
             _db.CorrespondenceRegistries.Add(registry);
             await _db.SaveChangesAsync();
         }
