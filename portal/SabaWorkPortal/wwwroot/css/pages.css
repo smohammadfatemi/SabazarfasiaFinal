@@ -421,3 +421,9 @@
 .brand-logo-frame img{width:100%;height:100%;max-width:112px;max-height:54px;object-fit:contain}
 .home-brand-logo{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important;min-width:0;min-height:0}
 .home-brand-logo img{max-width:220px;max-height:75px}
+
+/* Dashboard heading stays on one line on desktop; gracefully scales on phones. */
+.workspace-welcome .welcome-copy h1{white-space:nowrap;font-size:clamp(20px,2.55vw,36px);letter-spacing:-.035em}
+.live-clock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2}
+.live-clock .clock-date{display:block;font-size:10px;font-weight:600;color:var(--muted,#7b8794);white-space:nowrap}
+@media(max-width:680px){.workspace-welcome .welcome-copy h1{font-size:clamp(15px,4.2vw,24px);letter-spacing:-.05em}}
