@@ -56,6 +56,17 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     {
         base.OnModelCreating(builder);
 
+        // Keep the current EF model aligned with the already-shipped service-desk migrations.
+        builder.Entity<ServiceRequest>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ServiceRequestMessage>().Property(x => x.AuthorUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ServiceRequestMessage>().Property(x => x.Body).HasMaxLength(4000).IsRequired();
+        builder.Entity<ServiceRequestMessage>().HasIndex(x => new { x.CompanyId, x.ServiceRequestId, x.CreatedAtUtc });
+        builder.Entity<ServiceRequestMessage>().HasOne<ServiceRequest>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ServiceRequestId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ServiceRequestSlaPolicy>().Property(x => x.UpdatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ServiceRequestSlaPolicy>().HasIndex(x => new { x.CompanyId, x.Priority }).IsUnique();
+
         builder.Entity<CorrespondenceRegistry>().Property(x => x.Name).HasMaxLength(120).IsRequired();
         builder.Entity<CorrespondenceRegistry>().Property(x => x.Code).HasMaxLength(20).IsRequired();
         builder.Entity<CorrespondenceRegistry>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
