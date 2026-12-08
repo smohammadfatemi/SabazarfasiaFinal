@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Pages.Admin;
@@ -24,6 +25,12 @@ public sealed class MembershipsAccountCreationTests
     private sealed class TestCompanyScope(int companyId) : ICompanyScope
     {
         public int? CompanyId { get; } = companyId;
+    }
+
+    private sealed class TestSmsSender : ISmsSender
+    {
+        public Task SendAsync(string mobile, string message, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
     }
 
     private static ServiceProvider BuildServices(string databaseName, int companyId)
@@ -163,7 +170,7 @@ public sealed class MembershipsAccountCreationTests
         Assert.Equal("portal.example.test", resetUri.Host);
 
         var query = QueryHelpers.ParseQuery(resetUri.Query);
-        var resetPage = new ResetPasswordModel(users);
+        var resetPage = new ResetPasswordModel(users, new TestSmsSender(), NullLogger<ResetPasswordModel>.Instance);
         ConfigurePageContext(resetPage, employee.Id);
         Assert.IsType<PageResult>(resetPage.OnGet(query["user"].ToString(), query["token"].ToString()));
 
