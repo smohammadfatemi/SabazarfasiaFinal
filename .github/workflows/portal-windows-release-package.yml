@@ -115,6 +115,7 @@ jobs:
             'INSTALL_FA.md',
             'ARCHITECTURE_FA.md',
             'deployment-manifest.json',
+            'database/Apply-Migrations.sql',
             'deploy/Install-PortalIIS.ps1',
             'deploy/Test-PortalIisPrerequisites.ps1',
             'deploy/Test-PortalHttpHealth.ps1',
