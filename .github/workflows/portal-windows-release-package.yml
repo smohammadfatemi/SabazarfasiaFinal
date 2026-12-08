@@ -66,18 +66,19 @@ jobs:
           if ($migrationSql -match '(?im)^\s*USE\s+\[') { throw 'Generated migration SQL must not hard-code a database name.' }
           $migrationIds = @([regex]::Matches($migrationSql, "WHERE\s+\[MigrationId\]\s*=\s*N'([^']+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
           if ($migrationIds.Count -eq 0) { throw 'No EF migration IDs were found in the generated SQL script.' }
+          # Older deployments may contain these migration IDs even if a future
+          # release no longer ships them. Keep only IDs absent from this release.
+          $legacyMigrationCandidates = @(
+            "20261205160000_AddCrmOpportunities",
+            "20261205180000_AddCrmCampaigns",
+            "20261205190000_AddPortalNotes"
+          )
+          $legacyMigrationIds = @($legacyMigrationCandidates | Where-Object { $_ -notin $migrationIds })
           $migrationManifest = [ordered]@{
             migrationCount = $migrationIds.Count
             latestMigration = $migrationIds[-1]
             migrationIds = $migrationIds
-            # These migrations may exist in databases created by older release lines.
-            # Never classify a migration as legacy when it is also part of this release's
-            # generated EF script; the deploy validator intentionally rejects overlap.
-            legacyMigrationIds = @(
-              "20261205160000_AddCrmOpportunities",
-              "20261205180000_AddCrmCampaigns",
-              "20261205190000_AddPortalNotes"
-            ) | Where-Object { $_ -notin $migrationIds }
+            legacyMigrationIds = $legacyMigrationIds
             sqlSha256 = (Get-FileHash ./artifacts/WorkPortal-deployment/database/Apply-Migrations.sql -Algorithm SHA256).Hash.ToLowerInvariant()
           }
           $migrationManifest | ConvertTo-Json -Depth 4 | Set-Content ./artifacts/WorkPortal-deployment/database/MigrationManifest.json -Encoding UTF8
