@@ -161,10 +161,3 @@ jobs:
             ./artifacts/WorkPortal-win-x64.zip.sha256
           if-no-files-found: error
           retention-days: 14
-      - name: Capture pending EF model snapshot for review (temporary)
-        shell: pwsh
-        env:
-          ConnectionStrings__Portal: Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True
-        run: |
-          ./.tools/dotnet-ef migrations add TemporaryPortalSnapshot --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
-          git diff --unified=2 -- portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs
