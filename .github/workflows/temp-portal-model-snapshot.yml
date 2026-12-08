@@ -23,3 +23,14 @@ jobs:
           dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore
           ./.tools/dotnet-ef migrations add TemporaryPortalSnapshot --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
           git diff --unified=2 -- portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs
+          echo '--- GENERATED TEMPORARY MIGRATION ---'
+          find portal/SabaWorkPortal/Data/Migrations -maxdepth 1 -name '*_TemporaryPortalSnapshot.cs' -print -exec sed -n '1,360p' {} \;
+      - name: Upload generated snapshot and temporary migration for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-model-snapshot-reconciliation
+          path: |
+            portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs
+            portal/SabaWorkPortal/Data/Migrations/*_TemporaryPortalSnapshot.cs
+            portal/SabaWorkPortal/Data/Migrations/*_TemporaryPortalSnapshot.Designer.cs
+          if-no-files-found: error
