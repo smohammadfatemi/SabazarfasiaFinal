@@ -45,6 +45,7 @@ public static class PortalMenuCatalog
         new("Messages", "پیام‌رسان داخلی", "ابزارهای شخصی", "/Messages"),
         new("Activity", "تاریخچه فعالیت", "مدیریت سامانه", "/Activity"),
         new("Memberships", "مدیریت کاربران", "مدیریت سامانه", "/Admin/Memberships"),
+        new("UserGroups", "گروه‌ها و تیم‌های سازمانی", "مدیریت سامانه", "/Admin/UserGroups"),
         new("Branding", "تنظیمات ظاهر و لوگو", "مدیریت سامانه", "/Admin/Branding"),
         new("Profile", "پروفایل من", "حساب کاربری", "/Profile"),
         new("Roadmap", "نقشه راه توسعه", "مدیریت سامانه", "/Projects/Roadmap"),
@@ -122,7 +123,7 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
         if (role is null) return false;
 
         // Company administrators must retain access to their own administration surfaces.
-        if (menuKey is "RolePermissions" or "Memberships" or "Branding" or "QuotationTemplates")
+        if (menuKey is "RolePermissions" or "Memberships" or "UserGroups" or "Branding" or "QuotationTemplates")
             return role == "CompanyAdmin";
         if (menuKey == "CrmAdmin" && role != "CompanyAdmin")
             return false;
