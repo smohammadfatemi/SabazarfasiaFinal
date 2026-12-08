@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="190" viewBox="0 0 720 190" role="img" aria-labelledby="title desc">
+  <title id="title">صبا ظرف آسیا</title>
+  <desc id="desc">نشان نوشتاری گروه صنعتی صبا ظرف آسیا و برند VIPChef</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6a23c"/><stop offset="1" stop-color="#d96d17"/></linearGradient>
+  </defs>
+  <g transform="translate(18 24)">
+    <path d="M56 19c-15 17-17 30-7 42 8 9 23 8 28-2 4-8-1-18-8-25 2 14-7 17-12 13-7-6-4-17-1-28Z" fill="url(#gold)"/>
+    <path d="M23 77h74l-7 44H30z" fill="#263746"/>
+    <path d="M15 73h90" stroke="#263746" stroke-width="9" stroke-linecap="round"/>
+    <path d="M97 84h17c14 0 14 29 0 29h-12" fill="none" stroke="#263746" stroke-width="8" stroke-linecap="round"/>
+    <path d="M36 129h55" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+    <text x="65" y="157" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="#263746" letter-spacing="1">VIPCHEF</text>
+  </g>
+  <path d="M154 24v142" stroke="#ead9c4" stroke-width="2"/>
+  <g text-anchor="end">
+    <text x="690" y="48" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma,Arial,sans-serif" font-size="25" fill="#8a9299">گروه صنعتی</text>
+    <text x="690" y="105" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma,Arial,sans-serif" font-size="48" font-weight="800" fill="#34414b">صبا ظرف آسیا</text>
+    <path d="M388 119h302" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+    <text x="690" y="151" font-family="Arial,sans-serif" font-size="20" font-weight="600" fill="#bd5c3c" letter-spacing=".4">SABA ZARF ASIA · INDUSTRIAL GROUP</text>
+  </g>
+</svg>
