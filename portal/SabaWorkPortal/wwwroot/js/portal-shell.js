@@ -64,9 +64,12 @@
       });
     });
     const clock = document.querySelector("[data-live-clock]");
-    if (clock) {
+    const clockDate = document.querySelector("[data-live-date]");
+    if (clock || clockDate) {
       const updateClock = () => {
-        clock.textContent = new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date());
+        const now = new Date();
+        if (clock) clock.textContent = new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(now);
+        if (clockDate) clockDate.textContent = new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "long", day: "numeric" }).format(now);
       };
       updateClock();
       window.setInterval(updateClock, 1000);
