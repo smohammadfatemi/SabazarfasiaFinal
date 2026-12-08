@@ -159,6 +159,10 @@
                 </div>
                 @if (authenticated)
                 {
+                    <button class="btn secondary no-print" type="button" onclick="window.print()">&#x686;&#x627;&#x67E; &#x635;&#x641;&#x62D;&#x647;</button>
+                }
+                @if (authenticated)
+                {
                     <a class="topbar-profile" href="/Profile"><span class="profile-avatar">@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[..1].ToUpperInvariant() : "ک")</span><span><small>حساب کاربری</small><strong>@(User.Identity?.Name ?? "کاربر")</strong></span></a>
                 }
                 else
