@@ -5,6 +5,24 @@
     <h1>تنظیمات ظاهر و هویت بصری شرکت</h1>
     <p>لوگوی رسمی شرکت را بارگذاری کنید تا در سربرگ و منوی اصلی پورتال نمایش داده شود.</p>
 </section>
+
+<section class="form-panel">
+    <h2>مشخصات فروشنده برای پیش‌فاکتور و اسناد چاپی</h2>
+    <p>اطلاعات این بخش در سربرگ اسناد خروجی شرکت استفاده می‌شود؛ اطلاعات بانکی نمونه تأمین‌کننده در فایل مرجع به‌صورت پیش‌فرض کپی نمی‌شود.</p>
+    <form method="post" asp-page-handler="SaveProfile" class="crm-register-grid">
+        <label>نام رسمی فروشنده <input asp-for="Profile.SellerName" maxlength="160" /></label>
+        <label>نشانی شرکت <input asp-for="Profile.SellerAddress" maxlength="500" /></label>
+        <label>تلفن <input asp-for="Profile.SellerPhone" maxlength="80" /></label>
+        <label>ایمیل <input asp-for="Profile.SellerEmail" type="email" maxlength="160" /></label>
+        <label>وب‌سایت <input asp-for="Profile.SellerWebsite" maxlength="160" /></label>
+        <label>محل تنظیم سند <input asp-for="Profile.PlaceOfSigning" maxlength="120" placeholder="مثلاً تهران" /></label>
+        <label>نام بانک <input asp-for="Profile.BankName" maxlength="120" /></label>
+        <label>نام صاحب حساب <input asp-for="Profile.AccountHolder" maxlength="160" /></label>
+        <label class="full-width">شماره حساب / شبا / شناسه پرداخت <input asp-for="Profile.BankAccount" maxlength="160" /></label>
+        <label class="full-width">شرایط پذیرش کالا و تعهدات فروشنده <textarea asp-for="Profile.AcceptanceTerms" maxlength="2000" rows="3"></textarea></label>
+        <button class="btn primary" type="submit">ذخیره مشخصات اسناد</button>
+    </form>
+</section>
 @if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
 <div asp-validation-summary="ModelOnly" class="form-message error"></div>
 <section class="form-panel branding-panel">
