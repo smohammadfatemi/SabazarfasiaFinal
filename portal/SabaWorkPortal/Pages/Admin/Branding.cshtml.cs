@@ -1,0 +1,119 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Services;
+
+namespace SabaWorkPortal.Pages.Admin;
+
+[Authorize]
+public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope) : PageModel
+{
+    private int? CompanyId => companyScope.CompanyId;
+    public bool HasLogo { get; private set; }
+    public string? Notice { get; private set; }
+    [BindProperty] public IFormFile? LogoFile { get; set; }
+
+    private string DirectoryPath(int companyId) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        "SabaWorkPortal", "Branding", companyId.ToString());
+
+    private async Task<bool> CanManageAsync()
+    {
+        if (CompanyId is not int id || id <= 0) return false;
+        if (User.IsInRole("SuperAdmin")) return true;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return false;
+        return await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .AnyAsync(x => x.CompanyId == id && x.UserId == userId && x.IsActive && x.Role == "CompanyAdmin");
+    }
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        if (!await CanManageAsync()) return Forbid();
+        HasLogo = FindLogo(CompanyId!.Value) is not null;
+        Notice = TempData["BrandingNotice"] as string;
+        return Page();
+    }
+
+    public IActionResult OnGetLogo()
+    {
+        if (CompanyId is not int id || id <= 0) return NotFound();
+        var path = FindLogo(id);
+        if (path is null) return NotFound();
+        Response.Headers.CacheControl = "private, max-age=300";
+        return PhysicalFile(path, ContentType(path));
+    }
+
+    public async Task<IActionResult> OnPostUploadAsync(CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        if (LogoFile is null || LogoFile.Length is <= 0 or > 3 * 1024 * 1024)
+        {
+            ModelState.AddModelError(nameof(LogoFile), "یک فایل لوگوی معتبر با حجم حداکثر ۳ مگابایت انتخاب کنید.");
+            HasLogo = FindLogo(CompanyId!.Value) is not null;
+            return Page();
+        }
+
+        await using var input = new MemoryStream();
+        await LogoFile.CopyToAsync(input, cancellationToken);
+        var bytes = input.ToArray();
+        var extension = DetectExtension(bytes);
+        if (extension is null)
+        {
+            ModelState.AddModelError(nameof(LogoFile), "فرمت مجاز فقط PNG، JPG یا WebP است.");
+            HasLogo = FindLogo(CompanyId!.Value) is not null;
+            return Page();
+        }
+
+        var directory = DirectoryPath(CompanyId!.Value);
+        Directory.CreateDirectory(directory);
+        var temporary = Path.Combine(directory, "logo-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var destination = Path.Combine(directory, "logo" + extension);
+        await System.IO.File.WriteAllBytesAsync(temporary, bytes, cancellationToken);
+        foreach (var old in Directory.GetFiles(directory, "logo.*"))
+            System.IO.File.Delete(old);
+        System.IO.File.Move(temporary, destination, true);
+
+        TempData["BrandingNotice"] = "لوگوی شرکت با موفقیت بارگذاری شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRemoveAsync()
+    {
+        if (!await CanManageAsync()) return Forbid();
+        var path = FindLogo(CompanyId!.Value);
+        if (path is not null) System.IO.File.Delete(path);
+        TempData["BrandingNotice"] = "لوگوی بارگذاری‌شده حذف شد.";
+        return RedirectToPage();
+    }
+
+    private string? FindLogo(int companyId)
+    {
+        var directory = DirectoryPath(companyId);
+        if (!Directory.Exists(directory)) return null;
+        return new[] { ".png", ".jpg", ".webp" }
+            .Select(extension => Path.Combine(directory, "logo" + extension))
+            .FirstOrDefault(System.IO.File.Exists);
+    }
+
+    private static string? DetectExtension(byte[] bytes)
+    {
+        if (bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47 &&
+            bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A) return ".png";
+        if (bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) return ".jpg";
+        if (bytes.Length >= 12 && System.Text.Encoding.ASCII.GetString(bytes, 0, 4) == "RIFF" &&
+            System.Text.Encoding.ASCII.GetString(bytes, 8, 4) == "WEBP") return ".webp";
+        return null;
+    }
+
+    private static string ContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+    {
+        ".png" => "image/png",
+        ".jpg" => "image/jpeg",
+        ".webp" => "image/webp",
+        _ => "application/octet-stream"
+    };
+}
