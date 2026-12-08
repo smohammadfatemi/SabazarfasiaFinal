@@ -10,6 +10,7 @@ on:
       - 'portal/SabaWorkPortal.Tests/**'
       - 'portal/deploy/**'
       - 'portal/ARCHITECTURE_FA.md'
+      - 'docs/enterprise-portal-product-architecture-fa.md'
       - '.github/workflows/portal-windows-release-package.yml'
   pull_request:
     branches: [feature/internal-correspondence-inbox]
@@ -58,6 +59,20 @@ jobs:
           dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
           New-Item -ItemType Directory -Force ./artifacts/WorkPortal-deployment/database | Out-Null
           ./.tools/dotnet-ef migrations script --idempotent --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output ./artifacts/WorkPortal-deployment/database/Apply-Migrations.sql
+          if ($LASTEXITCODE -ne 0) { throw 'EF idempotent migration script generation failed.' }
+          ./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
+          if ($LASTEXITCODE -ne 0) { throw 'EF model changes are not represented by a migration. Add a migration before packaging.' }
+          $migrationSql = Get-Content ./artifacts/WorkPortal-deployment/database/Apply-Migrations.sql -Raw
+          if ($migrationSql -match '(?im)^\s*USE\s+\[') { throw 'Generated migration SQL must not hard-code a database name.' }
+          $migrationIds = @([regex]::Matches($migrationSql, "WHERE\s+\[MigrationId\]\s*=\s*N'([^']+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+          if ($migrationIds.Count -eq 0) { throw 'No EF migration IDs were found in the generated SQL script.' }
+          $migrationManifest = [ordered]@{
+            migrationCount = $migrationIds.Count
+            latestMigration = $migrationIds[-1]
+            migrationIds = $migrationIds
+            sqlSha256 = (Get-FileHash ./artifacts/WorkPortal-deployment/database/Apply-Migrations.sql -Algorithm SHA256).Hash.ToLowerInvariant()
+          }
+          $migrationManifest | ConvertTo-Json -Depth 4 | Set-Content ./artifacts/WorkPortal-deployment/database/MigrationManifest.json -Encoding UTF8
       - name: Validate deployment PowerShell syntax
         shell: pwsh
         run: |
@@ -66,7 +81,8 @@ jobs:
             'portal/deploy/Test-PortalIisPrerequisites.ps1',
             'portal/deploy/Test-PortalHttpHealth.ps1',
             'portal/deploy/Backup-PortalDatabase.ps1',
-            'portal/deploy/Restore-PortalDatabase.ps1'
+            'portal/deploy/Restore-PortalDatabase.ps1',
+            'portal/deploy/Deploy-PortalRelease.ps1'
           )
           foreach ($file in $files) {
             $tokens = $null
@@ -86,6 +102,8 @@ jobs:
           Copy-Item ./portal/deploy/Test-PortalHttpHealth.ps1 ./artifacts/WorkPortal-deployment/deploy/Test-PortalHttpHealth.ps1 -Force
           Copy-Item ./portal/deploy/Backup-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Backup-PortalDatabase.ps1 -Force
           Copy-Item ./portal/deploy/Restore-PortalDatabase.ps1 ./artifacts/WorkPortal-deployment/deploy/Restore-PortalDatabase.ps1 -Force
+          Copy-Item ./portal/deploy/Deploy-PortalRelease.ps1 ./artifacts/WorkPortal-deployment/deploy/Deploy-PortalRelease.ps1 -Force
+          Copy-Item ./docs/enterprise-portal-product-architecture-fa.md ./artifacts/WorkPortal-deployment/PRODUCT_ARCHITECTURE_FA.md -Force
           Copy-Item ./portal/ARCHITECTURE_FA.md ./artifacts/WorkPortal-deployment/ARCHITECTURE_FA.md -Force
           if (-not (Test-Path ./artifacts/WorkPortal-deployment/database/Apply-Migrations.sql)) { throw 'SQL migration script is missing from the deployment bundle.' }
       - name: Create deployment archive
@@ -116,6 +134,9 @@ jobs:
             'ARCHITECTURE_FA.md',
             'deployment-manifest.json',
             'database/Apply-Migrations.sql',
+            'database/MigrationManifest.json',
+            'PRODUCT_ARCHITECTURE_FA.md',
+            'deploy/Deploy-PortalRelease.ps1',
             'deploy/Install-PortalIIS.ps1',
             'deploy/Test-PortalIisPrerequisites.ps1',
             'deploy/Test-PortalHttpHealth.ps1',
