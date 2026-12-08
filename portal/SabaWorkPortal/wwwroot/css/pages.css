@@ -387,3 +387,30 @@
 .phone-verification-form input{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:10px;font:inherit;font-size:13px;background:#fff}
 .phone-verification-form button{min-height:42px}
 @media(max-width:600px){.phone-verification-head{align-items:flex-start;flex-direction:column}.phone-verification-form{align-items:stretch;flex-direction:column}.phone-verification-form label{min-width:0}}
+
+
+/* Project-control workspace: coral accents, clear phases and restrained surfaces */
+.project-control-head .eyebrow,.project-control-step{color:#e33f47}
+.project-breadcrumb a{color:#e33f47}
+.project-control-kpis article{border-color:#ededed;box-shadow:0 6px 22px #22222208}
+.project-control-kpis article>strong{color:#292929}
+.project-control-section-title h2,.project-control-subheading{font-family:"Vazirmatn",sans-serif;color:#292929}
+.project-control-step{letter-spacing:.8px}
+.project-date-chip{background:#fff0f0;border-color:#ffd9db;color:#bd3b43}
+.project-phase-card,.project-risk-item,.project-gantt{border-color:#ededed;box-shadow:0 4px 18px #22222206}
+.project-phase-top>div>span{color:#e33f47}
+.project-gantt-bar{background:#ffd1d3}
+.project-gantt-bar>span{background:#ff555b}
+.project-gantt-legend span:first-child i{background:#ffd1d3}
+.project-gantt-legend span:last-child i{background:#ff555b}
+.project-control-form{border-color:#ffd9db;background:#fffafa}
+.project-control-form>summary{color:#d33c44}
+.project-control-form input:focus,.project-control-form select:focus,.project-control-form textarea:focus{outline:2px solid #ffc1c3;border-color:#ff555b}
+.project-control-inline-edit summary{color:#d33c44}
+.project-milestone-item .milestone-dot{border-color:#ff777c}
+.project-milestone-item .milestone-dot.done{background:#ff555b;border-color:#ff555b}
+.project-risk-item .risk-response{background:#fff5f5;color:#6b5557}
+.project-control-actions .btn.secondary{border-color:#ffd9db;background:#fff4f4;color:#bd3b43}
+.project-control-actions .btn.secondary:hover{background:#ff555b;color:#fff}
+.project-card-actions .btn.primary{background:#ff555b}
+@media(max-width:700px){.project-control-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.project-control-actions{align-items:stretch}.project-control-actions>*{max-width:100%}}
