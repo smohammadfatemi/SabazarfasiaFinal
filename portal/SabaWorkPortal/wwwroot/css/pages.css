@@ -330,3 +330,16 @@
 .quotation-template-panel{max-width:900px}
 @media(max-width:680px){.quotation-line{padding:12px}.quotation-detail-actions,.quotation-approval-actions{flex-direction:column}.quotation-detail-actions .btn,.quotation-approval-actions .btn{width:100%}}
 .permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem}.permission-option{display:flex;align-items:center;gap:.65rem;padding:.75rem 1rem;border:1px solid var(--line,#eadfd4);border-radius:14px;background:var(--surface,#fff);cursor:pointer}.permission-option input{width:18px;height:18px;accent-color:var(--accent,#f97316)}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  .app-sidebar, #portal-sidebar, .app-topbar, .app-footer, .sidebar-scrim,
+  .no-print, .crm-no-print, button, .btn { display: none !important; }
+  .app-main, .app-content { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  .page-head, .form-panel, .crm-list, .crm-metrics, article { box-shadow: none !important; break-inside: avoid; }
+  .crm-customer-table-wrap { overflow: visible !important; }
+  table { width: 100% !important; border-collapse: collapse !important; }
+  th, td { border: 1px solid #999 !important; color: #111 !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+}
