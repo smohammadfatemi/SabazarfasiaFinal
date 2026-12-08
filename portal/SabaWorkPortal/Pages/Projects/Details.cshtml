@@ -32,6 +32,17 @@
                 <div class="project-phase-dates"><span>شروع برنامه‌ای: @phase.PlannedStart.ToString("yyyy/MM/dd")</span><span>پایان برنامه‌ای: @phase.PlannedEnd.ToString("yyyy/MM/dd")</span><span>مسئول: @phase.OwnerName</span></div>
                 <div class="progress-track"><div class="progress-fill" style="width:@(phase.ProgressPercent)%"></div></div>
                 <small>پیشرفت ثبت‌شده: @phase.ProgressPercent٪ · شروع واقعی: @(phase.ActualStart?.ToString("yyyy/MM/dd") ?? "ثبت نشده") · پایان واقعی: @(phase.ActualEnd?.ToString("yyyy/MM/dd") ?? "ثبت نشده")</small>
+                @if (Model.CanManage)
+                {
+                    <details class="project-control-inline-edit"><summary>به‌روزرسانی پیشرفت فاز</summary>
+                        <form method="post" asp-page-handler="UpdatePhase" asp-route-id="@Model.Id">
+                            <input type="hidden" name="PhaseId" value="@phase.Id" />
+                            <label>درصد پیشرفت<input name="PhaseProgress" type="number" min="0" max="100" value="@phase.ProgressPercent" required /></label>
+                            <label>وضعیت<select name="PhaseStatus"><option selected="@(phase.Status == "برنامه‌ریزی‌شده")">برنامه‌ریزی‌شده</option><option selected="@(phase.Status == "در حال اجرا")">در حال اجرا</option><option selected="@(phase.Status == "متوقف")">متوقف</option><option selected="@(phase.Status == "تکمیل‌شده")">تکمیل‌شده</option></select></label>
+                            <button class="btn secondary" type="submit">ذخیره پیشرفت</button>
+                        </form>
+                    </details>
+                }
             </article>
         }
         </div>
@@ -59,7 +70,9 @@
         <div class="project-milestone-list">
         @foreach (var item in Model.Milestones)
         {
-            <article class="project-milestone-item"><span class="milestone-dot @(item.CompletedAt.HasValue ? "done" : "")"></span><div><strong>@item.Title</strong><small>موعد: @item.PlannedAt.ToString("yyyy/MM/dd") · مسئول: @item.OwnerName @(item.PhaseName is null ? "" : " · " + item.PhaseName)</small>@if (item.CompletedAt.HasValue) { <small>تحویل واقعی: @item.CompletedAt.Value.ToString("yyyy/MM/dd")</small> }@if (!string.IsNullOrWhiteSpace(item.Description)) { <p>@item.Description</p> }</div></article>
+            <article class="project-milestone-item"><span class="milestone-dot @(item.CompletedAt.HasValue ? "done" : "")"></span><div><strong>@item.Title</strong><small>موعد: @item.PlannedAt.ToString("yyyy/MM/dd") · مسئول: @item.OwnerName @(item.PhaseName is null ? "" : " · " + item.PhaseName)</small>@if (item.CompletedAt.HasValue) { <small>تحویل واقعی: @item.CompletedAt.Value.ToString("yyyy/MM/dd")</small> }
+                @if (!item.CompletedAt.HasValue && Model.CanManage) { <form method="post" asp-page-handler="CompleteMilestone" asp-route-id="@Model.Id" class="project-inline-action"><input type="hidden" name="MilestoneId" value="@item.Id" /><button class="btn secondary" type="submit">ثبت تحویل نقطه عطف</button></form> }
+                @if (!string.IsNullOrWhiteSpace(item.Description)) { <p>@item.Description</p> }</div></article>
         }
         </div>
         @if (Model.CanManage)
@@ -91,6 +104,7 @@
                 <p>@risk.Description</p>
                 <div class="risk-response"><b>پاسخ / اقدام کاهشی:</b> @risk.ResponsePlan</div>
                 @if (risk.ReviewAt.HasValue) { <small>بازبینی بعدی: @risk.ReviewAt.Value.ToString("yyyy/MM/dd")</small> }
+                @if (Model.CanManage) { <form method="post" asp-page-handler="UpdateRiskStatus" asp-route-id="@Model.Id" class="project-inline-action"><input type="hidden" name="RiskId" value="@risk.Id" /><select name="RiskStatus"><option selected="@(risk.Status == "باز")">باز</option><option selected="@(risk.Status == "در حال اقدام")">در حال اقدام</option><option selected="@(risk.Status == "محقق‌شده")">محقق‌شده</option><option selected="@(risk.Status == "بسته")">بسته</option></select><button class="btn secondary" type="submit">به‌روزرسانی وضعیت</button></form> }
             </article>
         }
         </div>
