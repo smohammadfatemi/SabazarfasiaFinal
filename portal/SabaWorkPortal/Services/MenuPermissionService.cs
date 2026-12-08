@@ -53,6 +53,12 @@ public static class PortalMenuCatalog
 
     public static bool TryResolve(PathString path, out string menuKey)
     {
+        if (path.StartsWithSegments(new PathString("/CRM/QuotationExport"), StringComparison.OrdinalIgnoreCase))
+        {
+            menuKey = "";
+            return false;
+        }
+
         foreach (var route in RestrictedCrmRoutes)
         {
             if (path.StartsWithSegments(new PathString(route.Prefix), StringComparison.OrdinalIgnoreCase))
