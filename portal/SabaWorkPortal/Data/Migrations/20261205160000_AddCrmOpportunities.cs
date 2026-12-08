@@ -12,44 +12,47 @@ public partial class AddCrmOpportunities : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.CreateTable(
-            name: "CrmOpportunities",
-            columns: table => new
-            {
-                Id = table.Column<int>(type: "int", nullable: false).Annotation("SqlServer:Identity", "1, 1"),
-                CompanyId = table.Column<int>(type: "int", nullable: false),
-                CustomerId = table.Column<int>(type: "int", nullable: false),
-                Title = table.Column<string>(type: "nvarchar(160)", maxLength: 160, nullable: false),
-                Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
-                Amount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
-                CurrencyCode = table.Column<string>(type: "nvarchar(3)", maxLength: 3, nullable: true),
-                ProbabilityPercent = table.Column<int>(type: "int", nullable: false),
-                Stage = table.Column<int>(type: "int", nullable: false),
-                ExpectedCloseAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                OwnerUserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
-                Source = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                Competitor = table.Column<string>(type: "nvarchar(160)", maxLength: 160, nullable: false),
-                LossReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_CrmOpportunities", x => x.Id);
-                table.UniqueConstraint("AK_CrmOpportunities_CompanyId_Id", x => new { x.CompanyId, x.Id });
-                table.ForeignKey(
-                    name: "FK_CrmOpportunities_CrmCustomers_CompanyId_CustomerId",
-                    columns: x => new { x.CompanyId, x.CustomerId },
-                    principalTable: "CrmCustomers",
-                    principalColumns: new[] { "CompanyId", "Id" },
-                    onDelete: ReferentialAction.Restrict);
-            });
-        migrationBuilder.CreateIndex("IX_CrmOpportunities_CompanyId_Stage_ExpectedCloseAtUtc",
-            "CrmOpportunities", new[] { "CompanyId", "Stage", "ExpectedCloseAtUtc" });
-        migrationBuilder.CreateIndex("IX_CrmOpportunities_CompanyId_CustomerId_CreatedAtUtc",
-            "CrmOpportunities", new[] { "CompanyId", "CustomerId", "CreatedAtUtc" });
+        migrationBuilder.Sql("""
+            IF OBJECT_ID(N'dbo.CrmOpportunities', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [dbo].[CrmOpportunities] (
+                    [Id] int IDENTITY(1,1) NOT NULL,
+                    [CompanyId] int NOT NULL,
+                    [CustomerId] int NOT NULL,
+                    [Title] nvarchar(160) NOT NULL,
+                    [Description] nvarchar(4000) NOT NULL,
+                    [Amount] decimal(18,2) NULL,
+                    [CurrencyCode] nvarchar(3) NULL,
+                    [ProbabilityPercent] int NOT NULL,
+                    [Stage] int NOT NULL,
+                    [ExpectedCloseAtUtc] datetime2 NULL,
+                    [OwnerUserId] nvarchar(450) NOT NULL,
+                    [Source] nvarchar(100) NOT NULL,
+                    [Competitor] nvarchar(160) NOT NULL,
+                    [LossReason] nvarchar(500) NOT NULL,
+                    [CreatedAtUtc] datetime2 NOT NULL,
+                    [UpdatedAtUtc] datetime2 NOT NULL,
+                    CONSTRAINT [PK_CrmOpportunities] PRIMARY KEY ([Id])
+                );
+            END;
+
+            IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE name = N'AK_CrmOpportunities_CompanyId_Id' AND parent_object_id = OBJECT_ID(N'dbo.CrmOpportunities'))
+                ALTER TABLE [dbo].[CrmOpportunities] ADD CONSTRAINT [AK_CrmOpportunities_CompanyId_Id] UNIQUE ([CompanyId], [Id]);
+
+            IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_CrmOpportunities_CrmCustomers_CompanyId_CustomerId' AND parent_object_id = OBJECT_ID(N'dbo.CrmOpportunities'))
+                ALTER TABLE [dbo].[CrmOpportunities] ADD CONSTRAINT [FK_CrmOpportunities_CrmCustomers_CompanyId_CustomerId]
+                    FOREIGN KEY ([CompanyId], [CustomerId]) REFERENCES [dbo].[CrmCustomers] ([CompanyId], [Id]) ON DELETE NO ACTION;
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_CrmOpportunities_CompanyId_Stage_ExpectedCloseAtUtc' AND object_id = OBJECT_ID(N'dbo.CrmOpportunities'))
+                CREATE INDEX [IX_CrmOpportunities_CompanyId_Stage_ExpectedCloseAtUtc] ON [dbo].[CrmOpportunities] ([CompanyId], [Stage], [ExpectedCloseAtUtc]);
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_CrmOpportunities_CompanyId_CustomerId_CreatedAtUtc' AND object_id = OBJECT_ID(N'dbo.CrmOpportunities'))
+                CREATE INDEX [IX_CrmOpportunities_CompanyId_CustomerId_CreatedAtUtc] ON [dbo].[CrmOpportunities] ([CompanyId], [CustomerId], [CreatedAtUtc]);
+            """);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
-        => migrationBuilder.DropTable(name: "CrmOpportunities");
+    {
+        // Forward-only compatibility migration: preserve CRM data across historical migration lineages.
+    }
 }
