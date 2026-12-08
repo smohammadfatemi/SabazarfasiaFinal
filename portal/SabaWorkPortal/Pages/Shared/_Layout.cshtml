@@ -2,6 +2,7 @@
 @using Microsoft.EntityFrameworkCore
 @inject SabaWorkPortal.Data.PortalDbContext PortalDb
 @inject SabaWorkPortal.Services.ICompanyScope CompanyScope
+@inject SabaWorkPortal.Services.MenuPermissionService MenuPermissions
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var companyName = Configuration["Portal:CompanyName"] ?? "سازمان شما";
@@ -16,6 +17,15 @@
         var tenantName = await PortalDb.Companies.AsNoTracking().Where(c => c.Id == tenantCompanyId && c.IsActive).Select(c => c.Name).FirstOrDefaultAsync();
         if (!string.IsNullOrWhiteSpace(tenantName)) companyName = tenantName;
     }
+    var visibleMenuKeys = authenticated
+        ? await MenuPermissions.GetAllowedMenuKeysAsync(User)
+        : new HashSet<string>(StringComparer.Ordinal) { "Dashboard" };
+    var brandingDirectory = CompanyScope.CompanyId is int brandingCompanyId && brandingCompanyId > 0
+        ? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal", "Branding", brandingCompanyId.ToString())
+        : null;
+    var uploadedLogo = brandingDirectory is not null && new[] { ".png", ".jpg", ".webp" }
+        .Any(extension => System.IO.File.Exists(System.IO.Path.Combine(brandingDirectory, "logo" + extension)));
+    if (uploadedLogo) logoPath = "/Admin/Branding?handler=Logo";
     var isSuperAdmin = User.IsInRole("SuperAdmin");
     var isCompanyAdmin = false;
     if (authenticated && !isSuperAdmin && CompanyScope.CompanyId is int activeCompanyId)
@@ -59,6 +69,8 @@
             </a>
             @if (authenticated)
             {
+                @if (visibleMenuKeys.Contains("CRM"))
+                {
                 <details class="nav-group" open="@(path.StartsWith("/CRM", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">♧</span><span>مشتریان و فروش</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
@@ -69,10 +81,15 @@
                         <a class="side-link @(path.Contains("Campaigns", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Campaigns"><span class="side-icon">✧</span><span>کمپین‌های بازاریابی</span></a>
                         <a class="side-link @(path.Contains("FollowUps", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/FollowUps"><span class="side-icon">◷</span><span>پیگیری‌های فروش</span></a>
                         <a class="side-link @(path.Contains("PriceRequests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/PriceRequests"><span class="side-icon">▤</span><span>درخواست‌های قیمت</span></a>
+                        @if (visibleMenuKeys.Contains("Quotations")) { <a class="side-link @(path.Contains("Quotation", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Quotations"><span class="side-icon">▧</span><span>پیش‌فاکتورها</span></a> }
+                        @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.Contains("QuotationTemplate", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/QuotationTemplate"><span class="side-icon">▤</span><span>قالب پیش‌فاکتور</span></a> }
                         <a class="side-link @(path.Contains("SalesReport", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/SalesReport"><span class="side-icon">▥</span><span>گزارش فروش</span></a>
                         <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">☎</span><span>مرکز تماس</span></a>
                     </div>
                 </details>
+                }
+                @if (visibleMenuKeys.Contains("Requests") || visibleMenuKeys.Contains("Technician"))
+                {
                 <details class="nav-group" open="@(path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Technician", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">⚙</span><span>خدمات فناوری اطلاعات</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
@@ -82,6 +99,9 @@
                         <a class="side-link @(path == "/Technician/Reports" ? "active" : "")" href="/Technician/Reports"><span class="side-icon">▥</span><span>گزارش کارشناسان</span></a>
                     </div>
                 </details>
+                }
+                @if (visibleMenuKeys.Contains("Projects"))
+                {
                 <details class="nav-group" open="@(path.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">▦</span><span>پروژه‌ها و وظایف</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
@@ -91,10 +111,16 @@
                         <a class="side-link @(path == "/Projects/Roadmap" ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>نقشه راه توسعه</span></a>
                     </div>
                 </details>
+                }
+                @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">▣</span><span>انبار و موجودی</span></a> }
+                @if (visibleMenuKeys.Contains("Equipment"))
+                {
                 <a class="side-link @(path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Equipment"><span class="side-icon">▣</span><span>دفتر تجهیزات و اموال</span></a>
+                }
                 <details class="nav-group" open="@(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">✉</span><span>ارتباطات و کارتابل</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
+                        @if (visibleMenuKeys.Contains("Correspondence")) { <a class="side-link @(path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Correspondence"><span class="side-icon">▤</span><span>مکاتبات اداری و دبیرخانه</span></a> }
                         <a class="side-link @(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Messages"><span class="side-icon">✉</span><span>پیام‌رسان داخلی</span></a>
                         <a class="side-link @(path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notifications"><span class="side-icon">♢</span><span>اعلان‌ها</span></a>
                         <a class="side-link @(path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Notes"><span class="side-icon">▤</span><span>یادداشت و یادآوری</span></a>
@@ -107,7 +133,9 @@
                         <summary><span class="group-icon">♙</span><span>مدیریت و گزارش‌ها</span><span class="group-chevron">⌄</span></summary>
                         <div class="nav-group-links">
                             <a class="side-link @(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Overview"><span class="side-icon">▥</span><span>داشبورد مدیریتی</span></a>
-                            <a class="side-link @(path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>کاربران و عضویت‌ها</span></a>
+                            <a class="side-link @(path.StartsWith("/Admin/Memberships", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>کاربران و عضویت‌ها</span></a>
+                            @if (visibleMenuKeys.Contains("RolePermissions")) { <a class="side-link @(path.StartsWith("/Admin/RolePermissions", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/RolePermissions"><span class="side-icon">♧</span><span>نقش‌ها و دسترسی منوها</span></a> }
+                            @if (visibleMenuKeys.Contains("Branding")) { <a class="side-link @(path.StartsWith("/Admin/Branding", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Branding"><span class="side-icon">▧</span><span>تنظیمات ظاهر و لوگو</span></a> }
                         </div>
                     </details>
                 }
