@@ -89,7 +89,7 @@
     <div class="home-live-columns">
         @if (canSeeRequests)
         {
-            <div class="form-panel"><div class="section-heading"><h3>آخرین درخواست‌ها</h3><a href="/Requests">مشاهده همه</a></div>
+            <div class="form-panel"><div class="section-heading"><h3>آخرین درخواست‌ها</h3><a href="@(Model.VisibleMenuKeys.Contains("Requests") ? "/Requests" : "/Technician")">مشاهده همه</a></div>
                 @if (Model.RecentRequests.Count == 0) { <div class="empty-state">هنوز درخواستی ثبت نشده است.</div> }
                 else { <div class="table-wrap"><table><thead><tr><th>شماره</th><th>موضوع</th><th>اولویت</th><th>وضعیت</th></tr></thead><tbody>@foreach(var item in Model.RecentRequests){<tr><td>@item.Code</td><td>@item.Subject</td><td>@item.Priority</td><td>@item.Status</td></tr>}</tbody></table></div> }
             </div>
