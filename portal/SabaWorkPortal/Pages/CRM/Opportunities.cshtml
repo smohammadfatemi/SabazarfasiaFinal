@@ -2,36 +2,25 @@
 @model SabaWorkPortal.Pages.CRM.OpportunitiesModel
 <section class="page-head crm-head">
     <p class="eyebrow">CRM · Sales Pipeline</p>
-    <h1>فرصت‌های فروش</h1>
-    <p>قیف فروش قابل‌اندازه‌گیری؛ از ارزیابی اولیه تا مذاکره، برد یا باخت، همراه با ارزش وزنی فرصت‌ها.</p>
+    <h1>قیف فروش</h1>
+    <p>فرصت‌های فروش را در مراحل مختلف دنبال کنید. کارت‌ها را بین ستون‌ها جابه‌جا کنید یا از گزینه تغییر مرحله استفاده کنید.</p>
     <div class="crm-dashboard-actions">
-        <a class="btn secondary" href="/CRM">دفتر مشتریان</a><a class="btn secondary" href="/CRM/TargetGroups">گروه‌های هدف</a>
-        <a class="btn secondary" href="/CRM/PriceRequests">درخواست قیمت و پیش‌فاکتور</a><a class="btn secondary" href="/CRM/SalesReport">گزارش فروش</a>
+        <a class="btn secondary" href="/CRM">دفتر مشتریان</a>
+        <a class="btn secondary" href="/CRM/TargetGroups">گروه‌های هدف</a>
+        <a class="btn secondary" href="/CRM/PriceRequests">درخواست قیمت و پیش‌فاکتور</a>
+        <a class="btn secondary" href="/CRM/SalesReport">گزارش فروش</a>
     </div>
 </section>
-@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
-@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
-<section class="crm-metrics">
-    <article><span>فرصت‌های باز</span><strong>@Model.OpenOpportunityCount</strong><small>چهار مرحله فعال قیف فروش</small></article>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback" role="status">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback" role="alert">@Model.Error</div> }
+<section class="crm-metrics" aria-label="شاخص‌های قیف فروش">
+    <article><span>فرصت‌های باز</span><strong>@Model.OpenOpportunityCount</strong><small>چهار مرحله فعال</small></article>
     <article><span>ارزش وزنی قیف</span><strong>@Model.WeightedPipelineValue.ToString("N0")</strong><small>مبلغ × احتمال موفقیت</small></article>
-    <article><span>موفق</span><strong>@Model.StageCounts.GetValueOrDefault(SabaWorkPortal.Models.CrmOpportunityStage.Won)</strong></article>
-    <article><span>ناموفق</span><strong>@Model.StageCounts.GetValueOrDefault(SabaWorkPortal.Models.CrmOpportunityStage.Lost)</strong></article>
-</section>
-<section class="form-panel crm-pipeline-panel">
-    <div class="section-heading"><div><span class="crm-step">Sales stages</span><h2>مراحل قیف فروش</h2></div><p>برای مشاهده فرصت‌های هر مرحله، روی کارت آن کلیک کنید.</p></div>
-    <div class="crm-pipeline-cards">
-        @foreach (var stage in Enum.GetValues<SabaWorkPortal.Models.CrmOpportunityStage>())
-        {
-            <a class="crm-pipeline-card @(stage == SabaWorkPortal.Models.CrmOpportunityStage.Won ? "active" : stage == SabaWorkPortal.Models.CrmOpportunityStage.Lost ? "inactive" : "lead")" href="/CRM/Opportunities?stage=@stage">
-                <span>@OpportunitiesModel.StageLabel(stage)</span><strong>@Model.StageCounts.GetValueOrDefault(stage)</strong>
-                <small>@(stage == SabaWorkPortal.Models.CrmOpportunityStage.Won ? "بسته‌شده موفق" : stage == SabaWorkPortal.Models.CrmOpportunityStage.Lost ? "بسته‌شده ناموفق" : "فرصت فعال")</small>
-            </a>
-        }
-    </div>
-    <div class="crm-dashboard-actions"><a class="btn secondary" href="/CRM/Opportunities">نمایش همه مراحل</a></div>
+    <article><span>موفق</span><strong>@Model.StageCounts.GetValueOrDefault(CrmOpportunityStage.Won)</strong></article>
+    <article><span>ناموفق</span><strong>@Model.StageCounts.GetValueOrDefault(CrmOpportunityStage.Lost)</strong></article>
 </section>
 <section class="form-panel crm-register">
-    <div class="crm-panel-heading"><div><span class="crm-step">ثبت فرصت جدید</span><h2>افزودن فرصت فروش</h2></div><p>هر فرصت به یک مشتری متصل است و در تاریخچه همان مشتری ثبت می‌شود.</p></div>
+    <div class="crm-panel-heading"><div><span class="crm-step">ثبت فرصت جدید</span><h2>افزودن فرصت فروش</h2></div></div>
     @if (Model.Customers.Count == 0)
     {
         <div class="empty-state"><strong>ابتدا مشتری را ثبت کنید.</strong><a class="btn secondary" href="/CRM">رفتن به دفتر مشتریان</a></div>
@@ -46,36 +35,100 @@
             <label>احتمال موفقیت (%)<input asp-for="ProbabilityPercent" type="number" min="0" max="100" required/></label>
             <label>مرحله اولیه<select asp-for="InitialStage"><option value="Qualification">ارزیابی اولیه</option><option value="NeedsAnalysis">نیازسنجی</option><option value="Proposal">ارائه پیشنهاد</option><option value="Negotiation">مذاکره</option></select></label>
             <label>تاریخ پیش‌بینی بستن<input asp-for="ExpectedCloseAt" type="date"/></label>
-            <label>منبع سرنخ<input asp-for="Source" maxlength="100"/></label><label>رقیب اصلی<input asp-for="Competitor" maxlength="160"/></label>
+            <label>منبع سرنخ<input asp-for="Source" maxlength="100"/></label>
+            <label>رقیب اصلی<input asp-for="Competitor" maxlength="160"/></label>
             <label class="crm-notes">شرح فرصت<textarea asp-for="Description" maxlength="4000" rows="2"></textarea></label>
             <button class="btn primary" type="submit">ثبت در قیف فروش</button>
         </form>
     }
 </section>
-<section class="form-panel crm-list">
-    <div class="section-heading crm-list-heading"><div><span class="crm-step">Opportunity register</span><h2>فهرست فرصت‌ها</h2></div><span class="ticket-status">@Model.Opportunities.Count مورد</span></div>
-    @if (Model.Opportunities.Count == 0) { <div class="empty-state"><strong>فرصتی در این مرحله ثبت نشده است.</strong><p>از فرم بالا فرصت جدید ایجاد کنید یا مرحله دیگری را انتخاب کنید.</p></div> }
-    else
-    {
-        <div class="crm-voip-table-wrap"><table class="crm-voip-table">
-            <thead><tr><th>فرصت / مشتری</th><th>مبلغ</th><th>احتمال</th><th>مرحله</th><th>تاریخ پیش‌بینی</th><th>مسئول</th><th>منبع / رقیب</th><th>تغییر مرحله</th></tr></thead>
-            <tbody>@foreach (var opportunity in Model.Opportunities) {
-                <tr>
-                    <td><strong>@opportunity.Title</strong><br/><a href="/CRM/Details/@opportunity.CustomerId" class="form-hint">پرونده مشتری</a><br/><span class="form-hint">@opportunity.CustomerName @(!string.IsNullOrWhiteSpace(opportunity.Organization) ? "— " + opportunity.Organization : "")</span></td>
-                    <td>@(opportunity.Amount.HasValue ? opportunity.Amount.Value.ToString("N0") + " " + opportunity.CurrencyCode : "—")</td>
-                    <td>@opportunity.ProbabilityPercent ٪</td><td>@OpportunitiesModel.StageLabel(opportunity.Stage)</td>
-                    <td>@(opportunity.ExpectedCloseAtUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</td><td>@opportunity.OwnerName</td>
-                    <td>@(string.IsNullOrWhiteSpace(opportunity.Source) ? "—" : opportunity.Source)<br/><span class="form-hint">@(string.IsNullOrWhiteSpace(opportunity.Competitor) ? "" : "رقیب: " + opportunity.Competitor)</span></td>
-                    <td>@if (opportunity.Stage is not SabaWorkPortal.Models.CrmOpportunityStage.Won and not SabaWorkPortal.Models.CrmOpportunityStage.Lost) {
-                        <form method="post" asp-page-handler="UpdateStage" class="crm-register-grid">
-                            <input type="hidden" name="id" value="@opportunity.Id"/>
-                            <select name="stage"><option value="Qualification">ارزیابی اولیه</option><option value="NeedsAnalysis">نیازسنجی</option><option value="Proposal">ارائه پیشنهاد</option><option value="Negotiation">مذاکره</option><option value="Won">موفق</option><option value="Lost">ناموفق</option></select>
-                            <input name="lossReason" maxlength="500" placeholder="دلیل باخت (در صورت ناموفق)"/>
-                            <button class="btn secondary" type="submit">ثبت</button>
-                        </form>
-                    } else { <span class="ticket-status">بسته‌شده</span> }</td>
-                </tr>
-            }</tbody>
-        </table></div>
-    }
+<section class="form-panel crm-pipeline-board">
+    <div class="crm-panel-heading"><div><span class="crm-step">مدیریت دیداری فروش</span><h2>برد فرصت‌ها</h2></div><span class="ticket-status">@Model.Opportunities.Count فرصت نمایش داده می‌شود · حداکثر ۳۰۰ مورد</span></div>
+    <div class="pipeline-columns">
+        @foreach (var stage in new[] { CrmOpportunityStage.Qualification, CrmOpportunityStage.NeedsAnalysis, CrmOpportunityStage.Proposal, CrmOpportunityStage.Negotiation, CrmOpportunityStage.Won, CrmOpportunityStage.Lost })
+        {
+            var stageItems = Model.Opportunities.Where(x => x.Stage == stage).ToList();
+            <div class="pipeline-column" data-stage="@stage">
+                <header><strong>@OpportunitiesModel.StageLabel(stage)</strong><span>@Model.StageCounts.GetValueOrDefault(stage)</span></header>
+                <div class="pipeline-dropzone" data-stage="@stage" aria-label="فرصت‌های @OpportunitiesModel.StageLabel(stage)">
+                    @if (stageItems.Count == 0) { <p class="pipeline-empty">فرصتی در این مرحله نیست</p> }
+                    @foreach (var item in stageItems)
+                    {
+                        <article class="pipeline-opportunity" draggable="@(stage is not CrmOpportunityStage.Won and not CrmOpportunityStage.Lost)" data-id="@item.Id" data-current-stage="@stage">
+                            <strong>@item.Title</strong>
+                            <a href="/CRM/Details/@item.CustomerId">@item.CustomerName</a>
+                            @if (!string.IsNullOrWhiteSpace(item.Organization)) { <small>@item.Organization</small> }
+                            <div class="pipeline-value">@(item.Amount.HasValue ? item.Amount.Value.ToString("N0") + " " + item.CurrencyCode : "مبلغ تعیین نشده")</div>
+                            <div class="pipeline-meta"><span>احتمال: @item.ProbabilityPercent٪</span><span>@(item.ExpectedCloseAtUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "بدون تاریخ")</span></div>
+                            <small>مسئول: @item.OwnerName</small>
+                            @if (stage is not CrmOpportunityStage.Won and not CrmOpportunityStage.Lost && (item.OwnerName == User.Identity?.Name || User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")))
+                            {
+                                <form method="post" asp-page-handler="UpdateStage" class="pipeline-stage-form">
+                                    <input type="hidden" name="id" value="@item.Id"/>
+                                    <label class="visually-hidden" for="stage-@item.Id">مرحله جدید</label>
+                                    <select id="stage-@item.Id" name="stage" aria-label="تغییر مرحله فرصت @item.Title">
+                                        @foreach (var option in Enum.GetValues<CrmOpportunityStage>()) { <option value="@option" selected="@(option == stage)">@OpportunitiesModel.StageLabel(option)</option> }
+                                    </select>
+                                    <input type="text" name="lossReason" maxlength="500" placeholder="دلیل باخت (برای ناموفق)"/>
+                                    <button class="btn secondary" type="submit">ذخیره</button>
+                                </form>
+                            }
+                        </article>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <p class="form-hint">برای جابه‌جایی، کارت را بکشید و در ستون مقصد رها کنید. ثبت نهایی در سرور انجام می‌شود و در تاریخچه مشتری نیز ثبت خواهد شد.</p>
 </section>
+<style>
+.pipeline-columns{display:grid;grid-template-columns:repeat(3,minmax(245px,1fr));gap:14px;align-items:start;overflow-x:auto;padding:4px}
+.pipeline-column{min-width:245px;background:#fffaf5;border:1px solid #f1d8c3;border-radius:14px;padding:12px}
+.pipeline-column>header{display:flex;justify-content:space-between;align-items:center;padding:4px 3px 12px;border-bottom:1px solid #f1d8c3;color:#713d1c}
+.pipeline-column>header span{background:#ffead8;border-radius:20px;padding:3px 10px;font-weight:700}
+.pipeline-dropzone{min-height:110px;padding-top:10px;display:grid;gap:10px}
+.pipeline-dropzone.is-over{background:#fff0e3;outline:2px dashed #e98a45;outline-offset:3px;border-radius:10px}
+.pipeline-opportunity{background:#fff;border:1px solid #eadfd5;border-right:4px solid #ed934f;border-radius:10px;padding:12px;display:grid;gap:7px;box-shadow:0 2px 8px #6b3b1710}
+.pipeline-opportunity[draggable=true]{cursor:grab}
+.pipeline-opportunity.is-dragging{opacity:.45}
+.pipeline-opportunity>a{color:#a6531e;text-decoration:none;font-weight:600}
+.pipeline-opportunity small,.pipeline-meta,.pipeline-empty{color:#75665b;font-size:.82rem}
+.pipeline-value{font-weight:800;color:#59351e}
+.pipeline-meta{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.pipeline-stage-form{display:grid;grid-template-columns:1fr;gap:6px;border-top:1px solid #f1e7df;padding-top:8px;margin-top:3px}
+.pipeline-stage-form select,.pipeline-stage-form input{width:100%;min-width:0}
+.pipeline-empty{padding:12px;text-align:center}
+@media(max-width:900px){.pipeline-columns{grid-template-columns:repeat(2,minmax(245px,1fr))}}
+@media(max-width:600px){.pipeline-columns{grid-template-columns:1fr}.pipeline-column{min-width:0}}
+</style>
+<script>
+(() => {
+    const cards = document.querySelectorAll('.pipeline-opportunity[draggable="true"]');
+    const zones = document.querySelectorAll('.pipeline-dropzone');
+    cards.forEach(card => {
+        card.addEventListener('dragstart', event => {
+            event.dataTransfer.setData('text/plain', card.dataset.id);
+            event.dataTransfer.effectAllowed = 'move';
+            card.classList.add('is-dragging');
+        });
+        card.addEventListener('dragend', () => card.classList.remove('is-dragging'));
+    });
+    zones.forEach(zone => {
+        zone.addEventListener('dragover', event => { event.preventDefault(); zone.classList.add('is-over'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('is-over'));
+        zone.addEventListener('drop', event => {
+            event.preventDefault();
+            zone.classList.remove('is-over');
+            const id = event.dataTransfer.getData('text/plain');
+            const card = document.querySelector('.pipeline-opportunity[data-id="' + CSS.escape(id) + '"]');
+            if (!card || card.dataset.currentStage === zone.dataset.stage) return;
+            const form = card.querySelector('.pipeline-stage-form');
+            if (!form) return;
+            const stage = form.querySelector('select[name="stage"]');
+            if (!stage) return;
+            stage.value = zone.dataset.stage;
+            form.requestSubmit();
+        });
+    });
+})();
+</script>
