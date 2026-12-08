@@ -10,7 +10,7 @@
     var companyId = CompanyScope.CompanyId;
     var brandingDirectory = companyId is > 0 ? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal", "Branding", companyId.Value.ToString()) : null;
     var uploadedLogo = brandingDirectory is not null && System.IO.Directory.Exists(brandingDirectory) && System.IO.Directory.GetFiles(brandingDirectory, "logo.*").Length > 0;
-    var visibleMenuKeys = authenticated ? await MenuPermissions.GetAllowedMenuKeysAsync(User) : new HashSet<string>(StringComparer.Ordinal);
+    var visibleMenuKeys = authenticated ? await MenuPermissions.GetAllowedMenuKeysAsync(User) : new HashSet<string>(StringComparer.Ordinal) { "Dashboard" };
 }
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -38,10 +38,7 @@
         </div>
         <nav class="sidebar-nav" aria-label="منوی اصلی">
             <span class="nav-caption">فضای کاری</span>
-            @if (visibleMenuKeys.Contains("Dashboard"))
-            {
             <a class="side-link @(path == "/" ? "active" : "")" href="/"><span class="side-icon">⌂</span><span>داشبورد</span></a>
-            }
             @if (authenticated)
             {
                 <span class="nav-caption">عملیات و پشتیبانی</span>
@@ -56,6 +53,7 @@
                 @if (visibleMenuKeys.Contains("Projects"))
                 {
                 <a class="side-link @(path.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Projects"><span class="side-icon">▦</span><span>پروژه‌ها و وظایف</span></a>
+                }
                 @if (visibleMenuKeys.Contains("Correspondence"))
                 {
                     <a class="side-link @(path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Correspondence"><span class="side-icon">✉</span><span>مکاتبات اداری</span></a>
@@ -63,7 +61,6 @@
                 @if (visibleMenuKeys.Contains("Warehouse"))
                 {
                     <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">▣</span><span>انبار و موجودی</span></a>
-                }
                 }
                 <span class="nav-caption">فروش و ارتباط با مشتری</span>
                 @if (visibleMenuKeys.Contains("CRM"))
@@ -82,7 +79,7 @@
                 {
                 <a class="side-link @(path.Contains("FollowUps", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/FollowUps"><span class="side-icon">◷</span><span>میز پیگیری</span></a>
                 }
-                @if (visibleMenuKeys.Contains("CRM"))
+                @if (visibleMenuKeys.Contains("CrmAdmin"))
                 {
                 <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">☎</span><span>مرکز تماس</span></a>
                 }
@@ -122,10 +119,10 @@
                 @if (visibleMenuKeys.Contains("Memberships"))
                 {
                 <a class="side-link @(path.StartsWith("/Admin/Memberships", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>مدیریت کاربران</span></a>
+                }
                 @if (visibleMenuKeys.Contains("RolePermissions"))
                 {
                     <a class="side-link @(path.StartsWith("/Admin/RolePermissions", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/RolePermissions"><span class="side-icon">♧</span><span>نقش‌ها و دسترسی منوها</span></a>
-                }
                 }
                 @if (visibleMenuKeys.Contains("Branding"))
                 {
