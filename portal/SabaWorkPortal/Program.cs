@@ -74,7 +74,15 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal.Services.CompanyScope>();
-builder.Services.AddScoped<ISmsSender, LoggingSmsSender>();
+builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IPPanelSmsOptions>, IPPanelSmsOptionsValidator>();
+builder.Services.AddOptions<IPPanelSmsOptions>()
+    .Bind(builder.Configuration.GetSection(IPPanelSmsOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddHttpClient<IPPanelSmsSender>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+});
+builder.Services.AddTransient<ISmsSender>(services => services.GetRequiredService<IPPanelSmsSender>());
 builder.Services.Configure<ActiveDirectoryOptions>(builder.Configuration.GetSection("ActiveDirectory"));
 builder.Services.AddScoped<IActiveDirectoryAuthenticator, ActiveDirectoryAuthenticator>();
 builder.Services.AddRazorPages();
