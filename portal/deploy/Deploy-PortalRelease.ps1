@@ -112,21 +112,44 @@ New-Item -ItemType Directory -Path $BackupDirectory -Force | Out-Null
 New-Item -ItemType Directory -Path $releaseRootFull -Force | Out-Null
 $backupRootFull = [IO.Path]::GetFullPath($BackupDirectory)
 $siteBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-site.zip"
-Compress-Archive -Path (Join-Path $oldPath '*') -DestinationPath $siteBackupFile -CompressionLevel Optimal -Force
-if (-not (Test-Path -LiteralPath $siteBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $siteBackupFile).Length -lt 1024) {
-    throw 'Pre-release site file backup is missing or unexpectedly small.'
-}
-$siteBackupHash = (Get-FileHash -LiteralPath $siteBackupFile -Algorithm SHA256).Hash
 $dpRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
 $dpBackupFile = $null
 $dpBackupHash = $null
-if (Test-Path -LiteralPath $dpRoot -PathType Container) {
-    $dpBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-persistent.zip"
-    Compress-Archive -Path (Join-Path $dpRoot '*') -DestinationPath $dpBackupFile -CompressionLevel Optimal -Force
-    if (-not (Test-Path -LiteralPath $dpBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $dpBackupFile).Length -lt 256) {
-        throw 'Pre-release persistent data backup is missing or unexpectedly small.'
+$backupPoolWasStarted = (Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started'
+try {
+    # IIS keeps published assemblies open while the worker process is running.
+    # Stop only the site's dedicated pool for a consistent, complete file backup.
+    if ($backupPoolWasStarted) {
+        Stop-WebAppPool -Name $appPoolName
+        $stopDeadline = (Get-Date).AddSeconds(30)
+        while ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped' -and (Get-Date) -lt $stopDeadline) {
+            Start-Sleep -Seconds 1
+        }
+        if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') {
+            throw "Application Pool '$appPoolName' did not stop in time for a consistent backup."
+        }
     }
-    $dpBackupHash = (Get-FileHash -LiteralPath $dpBackupFile -Algorithm SHA256).Hash
+
+    Compress-Archive -Path (Join-Path $oldPath '*') -DestinationPath $siteBackupFile -CompressionLevel Optimal -Force
+    if (-not (Test-Path -LiteralPath $siteBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $siteBackupFile).Length -lt 1024) {
+        throw 'Pre-release site file backup is missing or unexpectedly small.'
+    }
+    $siteBackupHash = (Get-FileHash -LiteralPath $siteBackupFile -Algorithm SHA256).Hash
+
+    if (Test-Path -LiteralPath $dpRoot -PathType Container) {
+        $dpBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-persistent.zip"
+        Compress-Archive -Path (Join-Path $dpRoot '*') -DestinationPath $dpBackupFile -CompressionLevel Optimal -Force
+        if (-not (Test-Path -LiteralPath $dpBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $dpBackupFile).Length -lt 256) {
+            throw 'Pre-release persistent data backup is missing or unexpectedly small.'
+        }
+        $dpBackupHash = (Get-FileHash -LiteralPath $dpBackupFile -Algorithm SHA256).Hash
+    }
+}
+finally {
+    # Never leave the live site stopped if a backup step fails.
+    if ($backupPoolWasStarted -and (Get-WebAppPoolState -Name $appPoolName).Value -ne 'Started') {
+        Start-WebAppPool -Name $appPoolName
+    }
 }
 $backupFile = Join-Path ([IO.Path]::GetFullPath($BackupDirectory)) "$Database-$stamp-pre-$($commit.Substring(0,8)).bak"
 $backupSqlPath = $backupFile.Replace('\','/')
