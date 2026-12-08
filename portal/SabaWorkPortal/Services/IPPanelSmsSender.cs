@@ -16,10 +16,7 @@ public sealed class IPPanelSmsSender(
     public async Task SendAsync(string mobile, string message, CancellationToken cancellationToken = default)
     {
         if (!options.Enabled)
-        {
-            logger.LogInformation("SMS delivery skipped because the IPPanel gateway is disabled.");
-            return;
-        }
+            throw new InvalidOperationException("درگاه پیامک هنوز فعال نشده است.");
         if (string.IsNullOrWhiteSpace(options.ApiKey) || string.IsNullOrWhiteSpace(options.SenderNumber))
             throw new InvalidOperationException("تنظیمات محرمانه یا شماره ارسال پیامک کامل نیست.");
 
