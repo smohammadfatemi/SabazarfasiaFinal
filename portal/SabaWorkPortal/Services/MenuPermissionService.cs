@@ -51,6 +51,9 @@ public static class PortalMenuCatalog
         new("RolePermissions", "نقش‌ها و دسترسی منوها", "مدیریت سامانه", "/Admin/RolePermissions")
     ];
 
+    public static bool IsCrmArea(PathString path) =>
+        path.StartsWithSegments(new PathString("/CRM"), StringComparison.OrdinalIgnoreCase);
+
     public static bool TryResolve(PathString path, out string menuKey)
     {
         if (path.StartsWithSegments(new PathString("/CRM/QuotationExport"), StringComparison.OrdinalIgnoreCase))
@@ -153,10 +156,13 @@ public sealed class MenuAuthorizationMiddleware(RequestDelegate next)
     {
         var isTenantBrandingAsset = context.Request.Path.StartsWithSegments("/Admin/Branding", StringComparison.OrdinalIgnoreCase)
             && string.Equals(context.Request.Query["handler"].ToString(), "Logo", StringComparison.OrdinalIgnoreCase);
+        var hasMenuRoute = PortalMenuCatalog.TryResolve(context.Request.Path, out var menuKey);
+        var isUnmappedCrmRoute = PortalMenuCatalog.IsCrmArea(context.Request.Path) && !hasMenuRoute;
+        var deniedByMenu = hasMenuRoute
+            && !await permissions.CanAccessAsync(context.User, menuKey, context.RequestAborted);
         if (context.User.Identity?.IsAuthenticated == true
             && !isTenantBrandingAsset
-            && PortalMenuCatalog.TryResolve(context.Request.Path, out var menuKey)
-            && !await permissions.CanAccessAsync(context.User, menuKey, context.RequestAborted))
+            && (isUnmappedCrmRoute || deniedByMenu))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             context.Response.ContentType = "text/html; charset=utf-8";
@@ -164,7 +170,8 @@ public sealed class MenuAuthorizationMiddleware(RequestDelegate next)
                 "<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>عدم دسترسی</title>" +
                 "<body style='font-family:Tahoma,sans-serif;background:#fff7ed;padding:3rem;color:#7c2d12'>" +
                 "<h2>دسترسی به این بخش برای نقش کاربری شما فعال نیست.</h2>" +
-                "<p>برای درخواست دسترسی با مدیر شرکت تماس بگیرید.</p><a href='/'>بازگشت به داشبورد</a></body></html>",
+                "<p>مسیر درخواستی در فهرست مجاز سامانه ثبت نشده یا دسترسی آن برای نقش شما فعال نیست.</p>" +
+                "<a href='/'>بازگشت به داشبورد</a></body></html>",
                 context.RequestAborted);
             return;
         }
