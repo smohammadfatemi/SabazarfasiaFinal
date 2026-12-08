@@ -49,13 +49,18 @@
         <table class="table table-sm table-striped">
             <thead><tr><th>عبارت در قالب</th><th>مقدار</th></tr></thead>
             <tbody>
+                <tr><td><code>{{SellerName}}</code>, <code>{{SellerAddress}}</code>, <code>{{SellerPhone}}</code>, <code>{{SellerEmail}}</code>, <code>{{SellerWebsite}}</code></td><td>مشخصات فروشنده</td></tr>
+                <tr><td><code>{{SellerBankName}}</code>, <code>{{SellerAccountHolder}}</code>, <code>{{SellerBankAccount}}</code></td><td>اطلاعات بانکی شرکت</td></tr>
+                <tr><td><code>{{PlaceOfSigning}}</code>, <code>{{ExecutionDate}}</code></td><td>محل و تاریخ تنظیم سند</td></tr>
                 <tr><td><code>{{DocumentNumber}}</code></td><td>شماره پیش‌فاکتور</td></tr>
                 <tr><td><code>{{CustomerName}}</code></td><td>نام مشتری</td></tr>
-                <tr><td><code>{{CustomerSubject}}</code></td><td>موضوع درخواست قیمت</td></tr>\n                <tr><td><code>{{BuyerContact}}</code></td><td>مخاطب خریدار</td></tr>
+                <tr><td><code>{{CustomerSubject}}</code></td><td>موضوع درخواست قیمت</td></tr>
+                <tr><td><code>{{BuyerContact}}</code></td><td>مخاطب خریدار</td></tr>
                 <tr><td><code>{{IssueDate}}</code></td><td>تاریخ صدور</td></tr>
                 <tr><td><code>{{ValidUntil}}</code></td><td>اعتبار پیش‌فاکتور تا تاریخ</td></tr>
                 <tr><td><code>{{Currency}}</code></td><td>واحد پول</td></tr>
                 <tr><td><code>{{Subtotal}}</code>, <code>{{DiscountTotal}}</code>, <code>{{TaxTotal}}</code>, <code>{{FeesTotal}}</code>, <code>{{GrandTotal}}</code></td><td>جمع مبالغ</td></tr>
+                <tr><td><code>{{GrandTotalWords}}</code>, <code>{{AcceptanceTerms}}</code></td><td>مبلغ به حروف و شرایط پذیرش کالا</td></tr>
                 <tr><td><code>{{PaymentTerms}}</code>, <code>{{DeliveryTerms}}</code>, <code>{{CommercialNotes}}</code></td><td>شرایط و توضیحات</td></tr>
                 <tr><td><code>{{ProductionLeadTimeDays}}</code>, <code>{{RevisionNumber}}</code></td><td>زمان تولید و شماره بازنگری</td></tr>
             </tbody>
@@ -63,5 +68,5 @@
     </div>
     <h3 class="h6 mt-3">ردیف‌های کالا</h3>
     <p>در جدول Word یک ردیف نمونه برای کالا بسازید؛ عبارت <code>{{#Lines}}</code> را در ابتدای همان ردیف و <code>{{/Lines}}</code> را در انتهای همان ردیف قرار دهید. ردیف به تعداد اقلام پیش‌فاکتور تکرار می‌شود. سربرگ، لوگو، رنگ، حاشیه‌ها، متن ثابت، امضا و پابرگ فایل Word شما حفظ می‌شوند.</p>
-    <p class="mb-0"><code>{{Line.Number}}</code>، <code>{{Line.ProductGroup}}</code>، <code>{{Line.ProductCode}}</code>، <code>{{Line.ProductName}}</code>، <code>{{Line.Description}}</code>، <code>{{Line.TechnicalSpecifications}}</code>، <code>{{Line.Unit}}</code>، <code>{{Line.Quantity}}</code>، <code>{{Line.UnitPrice}}</code>، <code>{{Line.Discount}}</code>، <code>{{Line.Tax}}</code>، <code>{{Line.Fees}}</code>، <code>{{Line.Total}}</code></p>
+    <p class="mb-0"><code>{{Line.Number}}</code>، <code>{{Line.ProductGroup}}</code>، <code>{{Line.ProductCode}}</code>، <code>{{Line.ProductName}}</code>، <code>{{Line.Description}}</code>، <code>{{Line.TechnicalSpecifications}}</code>، <code>{{Line.Unit}}</code>، <code>{{Line.Quantity}}</code>، <code>{{Line.UnitPrice}}</code>، <code>{{Line.Discount}}</code>، <code>{{Line.Tax}}</code>، <code>{{Line.Fees}}</code>، <code>{{Line.Total}}</code>، <code>{{Line.Remarks}}</code></p>
 </section>
