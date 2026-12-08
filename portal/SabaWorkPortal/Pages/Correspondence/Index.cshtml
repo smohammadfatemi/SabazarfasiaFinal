@@ -64,6 +64,38 @@
     </form>
 </section>
 
+<section class="panel" style="margin-bottom:1.25rem">
+    <div class="panel-header"><div><h2>کارتابل ارجاعات من</h2><p>نامه‌هایی که برای اقدام به شما ارجاع شده‌اند</p></div></div>
+    @if (Model.Inbox.Count == 0)
+    {
+        <p class="muted">ارجاع باز و در انتظار اقدام ندارید.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>شماره</th><th>موضوع</th><th>دستور ارجاع</th><th>مهلت</th><th>اقدام</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Inbox)
+                {
+                    <tr>
+                        <td>@item.RegisterCode</td><td>@item.Subject</td><td>@item.Note</td>
+                        <td>@(item.DueAtUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</td>
+                        <td>
+                            <form method="post" asp-page-handler="CompleteRoute" class="route-form">
+                                <input type="hidden" name="routeId" value="@item.RouteId" />
+                                <input name="actionNote" maxlength="2000" placeholder="نتیجه اقدام / توضیحات" />
+                                <button class="btn small primary" type="submit">ثبت اقدام</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
 <section class="panel">
     <div class="panel-header">
         <div><h2>دفتر ثبت و کارتابل مکاتبات</h2><p>۱۰۰ نامه اخیر این شرکت</p></div>
