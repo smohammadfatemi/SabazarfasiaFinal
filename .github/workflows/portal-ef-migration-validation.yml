@@ -8,6 +8,7 @@ on:
       - 'portal/SabaWorkPortal/Data/**'
       - 'portal/SabaWorkPortal/Models/**'
       - 'portal/SabaWorkPortal/SabaWorkPortal.csproj'
+      - 'global.json'
       - '.github/workflows/portal-ef-migration-validation.yml'
   pull_request:
     paths:
