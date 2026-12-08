@@ -28,9 +28,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git stash push --include-untracked -m "temporary EF snapshot generation"
+          git fetch origin feature/lightweight-crm
+          git rebase FETCH_HEAD
+          git stash pop
           git add portal/SabaWorkPortal/Data/Migrations/PortalDbContextModelSnapshot.cs
           git diff --cached --quiet && exit 0
-          git commit -m "Synchronize EF model snapshot for restored warehouse and quotation models"
+          git commit -m "Synchronize EF model snapshot with existing migrations"
           git push origin HEAD:feature/lightweight-crm
           echo '--- GENERATED TEMPORARY MIGRATION ---'
           find portal/SabaWorkPortal/Data/Migrations -maxdepth 1 -name '*_TemporaryPortalSnapshot.cs' -print -exec sed -n '1,360p' {} \;
