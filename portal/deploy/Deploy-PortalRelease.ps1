@@ -180,10 +180,16 @@ try {
     $modifyGrant = '{0}:(OI)(CI)M' -f $poolIdentity
     foreach ($persistentWritableName in @('logs', 'App_Data')) {
         $persistentWritablePath = Join-Path $releasePath $persistentWritableName
-        if (Test-Path -LiteralPath $persistentWritablePath) {
-            & icacls.exe $persistentWritablePath /grant $modifyGrant /T /C | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "Could not preserve write access to '$persistentWritableName'." }
+        New-Item -ItemType Directory -Path $persistentWritablePath -Force | Out-Null
+        if ($persistentWritableName -eq 'App_Data') {
+            $systemGrant = 'SYSTEM:(OI)(CI)F'
+            $administratorsGrant = 'BUILTIN\Administrators:(OI)(CI)F'
+            & icacls.exe $persistentWritablePath /inheritance:r /grant:r $modifyGrant $systemGrant $administratorsGrant /T /C | Out-Null
         }
+        else {
+            & icacls.exe $persistentWritablePath /grant $modifyGrant /T /C | Out-Null
+        }
+        if ($LASTEXITCODE -ne 0) { throw "Could not set persistent write permissions for '$persistentWritableName'." }
     }
 
     if (-not $PSCmdlet.ShouldProcess($SiteName, "Switch IIS physical path to release $commit")) {
