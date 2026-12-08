@@ -61,7 +61,7 @@
                             <div class="pipeline-value">@(item.Amount.HasValue ? item.Amount.Value.ToString("N0") + " " + item.CurrencyCode : "مبلغ تعیین نشده")</div>
                             <div class="pipeline-meta"><span>احتمال: @item.ProbabilityPercent٪</span><span>@(item.ExpectedCloseAtUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "بدون تاریخ")</span></div>
                             <small>مسئول: @item.OwnerName</small>
-                            @if (stage is not CrmOpportunityStage.Won and not CrmOpportunityStage.Lost && (item.OwnerName == User.Identity?.Name || User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin")))
+                            @if (stage is not CrmOpportunityStage.Won and not CrmOpportunityStage.Lost)
                             {
                                 <form method="post" asp-page-handler="UpdateStage" class="pipeline-stage-form">
                                     <input type="hidden" name="id" value="@item.Id"/>
