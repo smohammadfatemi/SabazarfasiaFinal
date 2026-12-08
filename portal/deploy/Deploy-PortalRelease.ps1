@@ -21,7 +21,7 @@ function Invoke-SqlChecked {
         [Parameter(Mandatory)][string]$Query,
         [Parameter(Mandatory)][string]$TargetDatabase
     )
-    $output = & $SqlCmdPath -S $ServerInstance -E -C -b -r 1 -W -h -1 -d $TargetDatabase -Q $Query 2>&1
+    $output = & $SqlCmdPath -S $ServerInstance -E -C -b -r 0 -W -h -1 -d $TargetDatabase -Q $Query 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw "sqlcmd failed for database '$TargetDatabase' (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)"
     }
@@ -157,7 +157,7 @@ $dbId = ConvertTo-SqlIdentifier $Database
 $backupLiteral = ConvertTo-SqlLiteral $backupSqlPath
 
 if ($PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Create and verify pre-release SQL backup '$backupFile'")) {
-    Invoke-SqlChecked -TargetDatabase 'master' -Query "BACKUP DATABASE $dbId TO DISK = $backupLiteral WITH COPY_ONLY, COMPRESSION, CHECKSUM, INIT, STATS = 10;" | Out-Null
+    Invoke-SqlChecked -TargetDatabase 'master' -Query "BACKUP DATABASE $dbId TO DISK = $backupLiteral WITH COPY_ONLY, COMPRESSION, CHECKSUM, INIT;" | Out-Null
     Invoke-SqlChecked -TargetDatabase 'master' -Query "RESTORE VERIFYONLY FROM DISK = $backupLiteral WITH CHECKSUM;" | Out-Null
     if (-not (Test-Path -LiteralPath $backupFile -PathType Leaf)) { throw 'SQL Server reported backup success but the backup file is not visible on this host.' }
     $backupHash = (Get-FileHash -LiteralPath $backupFile -Algorithm SHA256).Hash
@@ -192,7 +192,7 @@ try {
     Set-Content -LiteralPath $runnerSql -Value $lockSql -Encoding UTF8
     Get-Content -LiteralPath $migrationPath | Add-Content -LiteralPath $runnerSql -Encoding UTF8
     Add-Content -LiteralPath $runnerSql -Value $unlockSql -Encoding UTF8
-    $output = & $SqlCmdPath -S $ServerInstance -E -C -I -b -r 1 -d $Database -i $runnerSql 2>&1
+    $output = & $SqlCmdPath -S $ServerInstance -E -C -I -b -r 0 -d $Database -i $runnerSql 2>&1
     if ($LASTEXITCODE -ne 0) { throw "EF migration script failed for '$Database' (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
 
     $afterOutput = Invoke-SqlChecked -TargetDatabase $Database -Query $historyQuery
