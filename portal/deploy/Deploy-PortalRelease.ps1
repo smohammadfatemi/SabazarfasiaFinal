@@ -166,7 +166,7 @@ try {
     # Preserve instance-specific configuration and existing log history.
     Get-ChildItem -LiteralPath $oldPath -File -Filter 'appsettings*.json' -ErrorAction SilentlyContinue |
         Copy-Item -Destination $releasePath -Force
-    foreach ($persistentName in @('web.config', 'logs')) {
+    foreach ($persistentName in @('web.config', 'logs', 'App_Data')) {
         $source = Join-Path $oldPath $persistentName
         if (Test-Path -LiteralPath $source) {
             Copy-Item -LiteralPath $source -Destination $releasePath -Recurse -Force
@@ -177,11 +177,13 @@ try {
     $readGrant = '{0}:(OI)(CI)RX' -f $poolIdentity
     & icacls.exe $releasePath /grant $readGrant /T /C | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Could not grant the IIS application pool read access to the new release.' }
-    $logsPath = Join-Path $releasePath 'logs'
-    if (Test-Path -LiteralPath $logsPath) {
-        $modifyGrant = '{0}:(OI)(CI)M' -f $poolIdentity
-        & icacls.exe $logsPath /grant $modifyGrant /T /C | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'Could not preserve write access to the release logs directory.' }
+    $modifyGrant = '{0}:(OI)(CI)M' -f $poolIdentity
+    foreach ($persistentWritableName in @('logs', 'App_Data')) {
+        $persistentWritablePath = Join-Path $releasePath $persistentWritableName
+        if (Test-Path -LiteralPath $persistentWritablePath) {
+            & icacls.exe $persistentWritablePath /grant $modifyGrant /T /C | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Could not preserve write access to '$persistentWritableName'." }
+        }
     }
 
     if (-not $PSCmdlet.ShouldProcess($SiteName, "Switch IIS physical path to release $commit")) {
