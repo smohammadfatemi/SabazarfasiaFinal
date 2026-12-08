@@ -74,6 +74,7 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal.Services.CompanyScope>();
+builder.Services.AddScoped<MenuPermissionService>();
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IPPanelSmsOptions>, IPPanelSmsOptionsValidator>();
 builder.Services.AddOptions<IPPanelSmsOptions>()
     .Bind(builder.Configuration.GetSection(IPPanelSmsOptions.SectionName))
@@ -171,6 +172,7 @@ app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<SabaWorkPortal.Services.CompanyContextMiddleware>();
+app.UseMiddleware<MenuAuthorizationMiddleware>();
 app.UseAuthorization();
 app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }))
     .AllowAnonymous()
