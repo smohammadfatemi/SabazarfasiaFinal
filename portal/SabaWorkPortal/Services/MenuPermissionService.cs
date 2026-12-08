@@ -10,6 +10,13 @@ public sealed record PortalMenuDefinition(string Key, string Title, string Group
 
 public static class PortalMenuCatalog
 {
+    private static readonly (string Prefix, string Key)[] RestrictedCrmRoutes =
+    [
+        ("/CRM/Calls", "CrmAdmin"),
+        ("/CRM/ImportCalls", "CrmAdmin"),
+        ("/CRM/SalesReport", "CrmAdmin")
+    ];
+
     public static readonly IReadOnlyList<PortalMenuDefinition> All =
     [
         new("Dashboard", "داشبورد", "فضای کاری", "/"),
@@ -17,6 +24,7 @@ public static class PortalMenuCatalog
         new("Technician", "میز کارشناسان", "عملیات و پشتیبانی", "/Technician"),
         new("Projects", "پروژه‌ها و وظایف", "عملیات و پشتیبانی", "/Projects"),
         new("CRM", "مدیریت ارتباط با مشتری و فروش", "فروش و ارتباط با مشتری", "/CRM"),
+        new("CrmAdmin", "مرکز تماس، ورود تماس‌ها و گزارش فروش", "فروش و ارتباط با مشتری", "/CRM/Calls"),
         new("Correspondence", "مکاتبات اداری", "عملیات اداری", "/Correspondence"),
         new("Warehouse", "انبار و موجودی", "عملیات اداری", "/Warehouse"),
         new("Reports", "گزارش مدیریتی", "مدیریت سامانه", "/Reports"),
@@ -33,11 +41,20 @@ public static class PortalMenuCatalog
 
     public static bool TryResolve(PathString path, out string menuKey)
     {
+        foreach (var route in RestrictedCrmRoutes)
+        {
+            if (path.StartsWithSegments(new PathString(route.Prefix), StringComparison.OrdinalIgnoreCase))
+            {
+                menuKey = route.Key;
+                return true;
+            }
+        }
+
         var value = path.Value ?? "/";
         var match = All
             .Where(x => x.Path == "/"
                 ? value == "/"
-                : new PathString(value).StartsWithSegments(new PathString(x.Path), StringComparison.OrdinalIgnoreCase))
+                : path.StartsWithSegments(new PathString(x.Path), StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(x => x.Path.Length)
             .FirstOrDefault();
         menuKey = match?.Key ?? "";
@@ -80,7 +97,13 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
         if (user.IsInRole("SuperAdmin")) return true;
         var role = await GetCurrentRoleAsync(user, cancellationToken);
         if (role is null) return false;
-        if (menuKey == "RolePermissions") return role == "CompanyAdmin";
+
+        // Company administrators must retain access to their own administration surfaces.
+        if (menuKey is "RolePermissions" or "Memberships" or "Branding")
+            return role == "CompanyAdmin";
+        if (menuKey == "CrmAdmin" && role != "CompanyAdmin")
+            return false;
+
         if (_permissions is null)
         {
             var companyId = companyScope.CompanyId;
