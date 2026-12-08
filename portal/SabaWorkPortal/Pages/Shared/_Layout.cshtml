@@ -8,7 +8,17 @@
     var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
     var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
     var path = Context.Request.Path.Value ?? "/";
-    var authenticated = User.Identity?.IsAuthenticated == true;\n    var isSuperAdmin = User.IsInRole("SuperAdmin");\n    var isCompanyAdmin = false;\n    if (authenticated && !isSuperAdmin && CompanyScope.CompanyId is int activeCompanyId)\n    {\n        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);\n        if (!string.IsNullOrWhiteSpace(currentUserId))\n        {\n            isCompanyAdmin = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "CompanyAdmin");\n        }\n    }
+    var authenticated = User.Identity?.IsAuthenticated == true;
+    var isSuperAdmin = User.IsInRole("SuperAdmin");
+    var isCompanyAdmin = false;
+    if (authenticated && !isSuperAdmin && CompanyScope.CompanyId is int activeCompanyId)
+    {
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrWhiteSpace(currentUserId))
+        {
+            isCompanyAdmin = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "CompanyAdmin");
+        }
+    }
 }
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
