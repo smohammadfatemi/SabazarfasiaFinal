@@ -1,0 +1,162 @@
+using System.ComponentModel.DataAnnotations;
+using System.Data;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+
+namespace SabaWorkPortal.Pages.Correspondence;
+
+[Authorize]
+public sealed class IndexModel(PortalDbContext db) : PageModel
+{
+    private readonly PortalDbContext _db = db;
+
+    public List<CorrespondenceLetter> Letters { get; private set; } = [];
+    public List<PortalUser> Colleagues { get; private set; } = [];
+    public int RegistryId { get; private set; }
+
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? throw new InvalidOperationException("شناسه کاربر واردشده معتبر نیست.");
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        if (_db.CurrentCompanyId is not int companyId || companyId <= 0)
+            return Forbid();
+
+        var registry = await _db.CorrespondenceRegistries.OrderBy(x => x.Id).FirstOrDefaultAsync();
+        if (registry is null)
+        {
+            registry = new CorrespondenceRegistry
+            {
+                CompanyId = companyId,
+                Name = "دبیرخانه مرکزی",
+                Code = "MAIN",
+                CurrentYear = DateTime.UtcNow.Year,
+                CreatedByUserId = UserId
+            };
+            _db.CorrespondenceRegistries.Add(registry);
+            await _db.SaveChangesAsync();
+        }
+
+        RegistryId = registry.Id;
+        Letters = await _db.CorrespondenceLetters.AsNoTracking()
+            .Where(x => x.RegistryId == RegistryId)
+            .OrderByDescending(x => x.CreatedAtUtc).Take(100).ToListAsync();
+
+        Colleagues = await (from membership in _db.CompanyMemberships.AsNoTracking()
+                            join user in _db.Users.AsNoTracking() on membership.UserId equals user.Id
+                            where membership.CompanyId == companyId && membership.IsActive
+                            orderby user.DisplayName
+                            select user).ToListAsync();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostCreateDraftAsync(string direction, string subject,
+        string? senderName, string? senderOrganization, string? senderReferenceNumber,
+        DateTime? senderLetterDate, string? recipientName, string? recipientOrganization,
+        string? classification)
+    {
+        if (_db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        direction = direction == "Outgoing" ? "Outgoing" : "Incoming";
+        subject = (subject ?? "").Trim();
+        if (subject.Length is < 2 or > 300)
+        {
+            TempData["Error"] = "موضوع نامه باید بین ۲ تا ۳۰۰ نویسه باشد.";
+            return RedirectToPage();
+        }
+
+        var registry = await _db.CorrespondenceRegistries.OrderBy(x => x.Id).FirstOrDefaultAsync();
+        if (registry is null)
+        {
+            registry = new CorrespondenceRegistry { CompanyId = companyId, Name = "دبیرخانه مرکزی", Code = "MAIN", CurrentYear = DateTime.UtcNow.Year, CreatedByUserId = UserId };
+            _db.CorrespondenceRegistries.Add(registry);
+            await _db.SaveChangesAsync();
+        }
+
+        _db.CorrespondenceLetters.Add(new CorrespondenceLetter
+        {
+            CompanyId = companyId, RegistryId = registry.Id, Direction = direction, Status = "Draft",
+            Subject = subject, SenderName = Clean(senderName, 200), SenderOrganization = Clean(senderOrganization, 200),
+            SenderReferenceNumber = Clean(senderReferenceNumber, 80), SenderLetterDate = senderLetterDate,
+            RecipientName = Clean(recipientName, 200), RecipientOrganization = Clean(recipientOrganization, 200),
+            Classification = Clean(classification, 40), CreatedByUserId = UserId
+        });
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "پیش‌نویس نامه ثبت شد. شماره دبیرخانه هنگام ثبت نهایی اختصاص می‌یابد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRegisterAsync(long id)
+    {
+        if (_db.CurrentCompanyId is null) return Forbid();
+        await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var letter = await _db.CorrespondenceLetters.SingleOrDefaultAsync(x => x.Id == id);
+        if (letter is null) return NotFound();
+        if (letter.Status != "Draft")
+        {
+            TempData["Error"] = "فقط پیش‌نویس قابل ثبت نهایی است.";
+            return RedirectToPage();
+        }
+
+        var registry = await _db.CorrespondenceRegistries.SingleAsync(x => x.Id == letter.RegistryId);
+        var year = DateTime.UtcNow.Year;
+        if (registry.CurrentYear != year)
+        {
+            registry.CurrentYear = year;
+            registry.LastIncomingNumber = 0;
+            registry.LastOutgoingNumber = 0;
+        }
+
+        var number = letter.Direction == "Incoming"
+            ? ++registry.LastIncomingNumber
+            : ++registry.LastOutgoingNumber;
+        letter.RegisterYear = year;
+        letter.RegisterNumber = number;
+        letter.RegisterCode = $"{(letter.Direction == "Incoming" ? "IN" : "OUT")}/{year}/{number:D5}";
+        letter.Status = "Registered";
+        letter.RegisteredByUserId = UserId;
+        letter.RegisteredAtUtc = DateTime.UtcNow;
+        letter.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["Success"] = $"نامه با شماره {letter.RegisterCode} در دبیرخانه ثبت نهایی شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRouteAsync(long id, string toUserId, string? note, DateTime? dueAtUtc)
+    {
+        if (_db.CurrentCompanyId is not int companyId) return Forbid();
+        var letter = await _db.CorrespondenceLetters.SingleOrDefaultAsync(x => x.Id == id);
+        if (letter is null) return NotFound();
+        if (letter.Status is not ("Registered" or "Closed"))
+        {
+            TempData["Error"] = "برای ارجاع، ابتدا نامه را ثبت نهایی کنید.";
+            return RedirectToPage();
+        }
+
+        var isMember = await _db.CompanyMemberships.AnyAsync(x => x.CompanyId == companyId && x.UserId == toUserId && x.IsActive);
+        if (!isMember)
+        {
+            TempData["Error"] = "گیرنده انتخاب‌شده عضو فعال این شرکت نیست.";
+            return RedirectToPage();
+        }
+
+        _db.CorrespondenceRoutes.Add(new CorrespondenceRoute
+        {
+            CompanyId = companyId, LetterId = id, FromUserId = UserId, ToUserId = toUserId,
+            Note = Clean(note, 2000), DueAtUtc = dueAtUtc
+        });
+        letter.Status = "Registered";
+        letter.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "نامه به کارتابل همکار ارجاع شد.";
+        return RedirectToPage();
+    }
+
+    private static string? Clean(string? value, int max) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim()[..Math.Min(value.Trim().Length, max)];
+}
