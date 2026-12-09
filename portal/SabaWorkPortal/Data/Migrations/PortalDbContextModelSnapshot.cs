@@ -999,6 +999,7 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+
                     b.Property<string>("DocumentNumber")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -1998,6 +1999,7 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+
                     b.Property<int>("MessageId")
                         .HasColumnType("int");
 
@@ -2295,6 +2297,13 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<decimal>("UnitCostSnapshot")
                         .HasPrecision(18, 6)
                         .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("ValuationLayerDetailsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ValuationMethod")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -2991,6 +3000,7 @@ namespace SabaWorkPortal.Data.Migrations
 
             modelBuilder.Entity("SabaWorkPortal.Models.UserCompanyMembership", b =>
                 {
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
