@@ -631,12 +631,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                             where op.CompanyId == CompanyId
                             orderby op.CompletedAtUtc descending
                             select new OperationRow(op.Id, order.OrderNumber, op.OperationName, op.InputQuantity, op.GoodQuantity, op.ScrapQuantity, op.ReworkQuantity, op.LaborMinutes, op.MachineMinutes, op.EnergyKwh)).Take(100).ToListAsync();
-        Actions = await db.ManufacturingCorrectiveActions.AsNoTracking().OrderBy(x => x.DueAtUtc)
+        Actions = await db.ManufacturingCorrectiveActions.AsNoTracking().Where(x => x.CompanyId == CompanyId).OrderBy(x => x.DueAtUtc)
             .Select(x => new ActionRow(x.Id, x.Title, x.OwnerUserId, x.DueAtUtc, x.Status, x.EffectivenessScore)).Take(100).ToListAsync();
 
-        var completedOrders = await db.ProductionOrders.AsNoTracking().Where(x => x.Status == ProductionOrderStatus.Completed).ToListAsync();
+        var completedOrders = await db.ProductionOrders.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.Status == ProductionOrderStatus.Completed).ToListAsync();
         var completedOrderIds = completedOrders.Select(x => x.Id).ToArray();
-        var operationData = await db.ProductionOperationEntries.AsNoTracking().ToListAsync();
+        var operationData = await db.ProductionOperationEntries.AsNoTracking().Where(x => x.CompanyId == CompanyId).ToListAsync();
         var groupedOperations = operationData.GroupBy(x => x.ProductionOrderId).ToList();
         var firstOperationData = groupedOperations
             .SelectMany(group => group.Where(x => x.Sequence == group.Min(y => y.Sequence))).ToList();
@@ -650,14 +650,14 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var totalLabor = operationData.Sum(x => x.LaborMinutes);
         var totalEnergy = operationData.Sum(x => x.EnergyKwh);
         // Cost per unit is a closed-order metric: never mix open WIP costs into the numerator.
-        var totalCost = (await db.ProductionCostEntries.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId)).SumAsync(x => (decimal?)x.Amount) ?? 0m)
-            + (await db.ProductionMaterialIssues.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId)).SumAsync(x => (decimal?)x.ExtendedCost) ?? 0m);
-        var costCurrencies = await db.ProductionCostEntries.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId)).Select(x => x.CurrencyCode)
-            .Union(db.ProductionMaterialIssues.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId)).Select(x => x.CurrencyCode)).Distinct().CountAsync();
-        var outputQty = await db.ProductionOutputs.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId))
+        var totalCost = (await db.ProductionCostEntries.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId)).SumAsync(x => (decimal?)x.Amount) ?? 0m)
+            + (await db.ProductionMaterialIssues.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId)).SumAsync(x => (decimal?)x.ExtendedCost) ?? 0m);
+        var costCurrencies = await db.ProductionCostEntries.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId)).Select(x => x.CurrencyCode)
+            .Union(db.ProductionMaterialIssues.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId)).Select(x => x.CurrencyCode)).Distinct().CountAsync();
+        var outputQty = await db.ProductionOutputs.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId))
             .Join(db.InventoryLots.AsNoTracking().Where(x => x.QualityStatus == InventoryLotQualityStatus.Released), output => output.FinishedLotId, lot => lot.Id, (output, lot) => output.Quantity)
             .SumAsync(x => (decimal?)x) ?? 0m;
-        var verifiedActions = await db.ManufacturingCorrectiveActions.AsNoTracking().Where(x => x.EffectivenessVerifiedAtUtc != null).ToListAsync();
+        var verifiedActions = await db.ManufacturingCorrectiveActions.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.EffectivenessVerifiedAtUtc != null).ToListAsync();
         Kpis =
         [
             new("تحقق برنامه تولید", completedOrders.Count == 0 ? "—" : $"{completedOrders.Sum(x => x.GoodQuantity) / Math.Max(completedOrders.Sum(x => x.PlannedQuantity), 0.000001m) * 100m:N1}", "%", "مقدار سالم دستورهای بسته‌شده نسبت به برنامه"),
