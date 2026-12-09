@@ -151,4 +151,59 @@ public sealed class CompanyContextMiddlewareTests
         Assert.Equal(StatusCodes.Status302Found, context.Response.StatusCode);
         Assert.Null(context.User.FindFirst("company_id"));
     }
+    [Fact]
+    public async Task SuperAdmin_CanOpenCompanyOnboardingWithoutSelectingTenant()
+    {
+        await using var services = CreateServices(Guid.NewGuid().ToString("N"));
+        var context = new DefaultHttpContext
+        {
+            RequestServices = services,
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [
+                    new Claim(ClaimTypes.NameIdentifier, "global-admin"),
+                    new Claim(ClaimTypes.Role, "SuperAdmin")
+                ],
+                authenticationType: "Test"))
+        };
+        context.Request.Path = "/SuperAdmin/Companies";
+        var nextCalled = false;
+        var middleware = new CompanyContextMiddleware(_ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
+
+        await middleware.InvokeAsync(context);
+
+        Assert.True(nextCalled);
+        Assert.Null(context.User.FindFirst("company_id"));
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RegularUser_CannotBypassTenantSelectionForCompanyOnboarding()
+    {
+        await using var services = CreateServices(Guid.NewGuid().ToString("N"));
+        var context = new DefaultHttpContext
+        {
+            RequestServices = services,
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, "employee-1")],
+                authenticationType: "Test"))
+        };
+        context.Request.Path = "/SuperAdmin/Companies";
+        var nextCalled = false;
+        var middleware = new CompanyContextMiddleware(_ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
+
+        await middleware.InvokeAsync(context);
+
+        Assert.False(nextCalled);
+        Assert.Equal(StatusCodes.Status302Found, context.Response.StatusCode);
+        Assert.Equal("/Companies/Select", context.Response.Headers.Location.ToString());
+    }
+
 }
