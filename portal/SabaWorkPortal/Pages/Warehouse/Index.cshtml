@@ -48,81 +48,11 @@
     </section>
 }
 
-@if (Model.CanRecordMovement)
-{
-    <section class="form-panel">
-        <h2>ثبت گردش موجودی</h2>
-        <p class="ticket-meta">مقدار باید مثبت باشد؛ خروج و کاهش موجودی با مانده قابل برداشت کنترل می‌شود.</p>
-        <form method="post" asp-page-handler="RecordMovement" class="crm-register-grid">
-            <label>کالا
-                <select asp-for="MovementItemId" required>
-                    <option value="">انتخاب کالا</option>
-                    @foreach (var item in Model.Items.Where(x => x.IsActive))
-                    {
-                        <option value="@item.Id">@item.Sku — @item.Name</option>
-                    }
-                </select>
-            </label>
-            <label>محل انبار
-                <select asp-for="MovementLocationId" required>
-                    <option value="">انتخاب محل</option>
-                    @foreach (var location in Model.Locations.Where(x => x.IsActive))
-                    {
-                        <option value="@location.Id">@location.Code — @location.Name</option>
-                    }
-                </select>
-            </label>
-            <label>نوع گردش
-                <select asp-for="MovementType">
-                    <option value="Receipt">ورود کالا</option>
-                    <option value="Issue">خروج کالا</option>
-                    <option value="AdjustmentIncrease">افزایش اصلاحی</option>
-                    <option value="AdjustmentDecrease">کاهش اصلاحی</option>
-                </select>
-            </label>
-            <label>مقدار<input asp-for="MovementQuantity" type="number" min="0.001" step="0.001" required /></label>
-            <label>شماره مرجع<input asp-for="MovementReference" maxlength="80" placeholder="در صورت خالی بودن خودکار تولید می‌شود" /></label>
-            <label>یادداشت<input asp-for="MovementNotes" maxlength="1000" /></label>
-            <button class="btn primary" type="submit">ثبت گردش</button>
-        </form>
-    </section>
-
-    <section class="form-panel">
-        <h2>انتقال بین محل‌های انبار</h2>
-        <p class="ticket-meta">انتقال به‌صورت دو گردش مرتبط و در یک تراکنش ثبت می‌شود؛ موجودی مبدأ نباید منفی شود.</p>
-        <form method="post" asp-page-handler="Transfer" class="crm-register-grid">
-            <label>کالا
-                <select asp-for="TransferItemId" required>
-                    <option value="">انتخاب کالا</option>
-                    @foreach (var item in Model.Items.Where(x => x.IsActive))
-                    {
-                        <option value="@item.Id">@item.Sku — @item.Name</option>
-                    }
-                </select>
-            </label>
-            <label>انبار مبدأ
-                <select asp-for="SourceLocationId" required>
-                    <option value="">انتخاب مبدأ</option>
-                    @foreach (var location in Model.Locations.Where(x => x.IsActive))
-                    {
-                        <option value="@location.Id">@location.Code — @location.Name</option>
-                    }
-                </select>
-            </label>
-            <label>انبار مقصد
-                <select asp-for="DestinationLocationId" required>
-                    <option value="">انتخاب مقصد</option>
-                    @foreach (var location in Model.Locations.Where(x => x.IsActive))
-                    {
-                        <option value="@location.Id">@location.Code — @location.Name</option>
-                    }
-                </select>
-            </label>
-            <label>مقدار انتقال<input asp-for="TransferQuantity" type="number" min="0.001" step="0.001" required /></label>
-            <button class="btn primary" type="submit">ثبت انتقال اتمیک</button>
-        </form>
-    </section>
-}
+<section class="form-panel">
+    <h2>&#1583;&#1601;&#1578;&#1585; &#1581;&#1585;&#1705;&#1578; &#1576;&#1670;&#8204;&#1607;&#1575;</h2>
+    <p class="ticket-meta">&#1585;&#1587;&#1740;&#1583; &#1608; &#1581;&#1608;&#1575;&#1604;&#1607; &#1605;&#1608;&#1575;&#1583; &#1576;&#1575;&#1740;&#1583; &#1575;&#1586; &#1605;&#1587;&#1740;&#1585; &#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1576;&#1670; &#1579;&#1576;&#1578; &#1588;&#1608;&#1606;&#1583; &#1578;&#1575; &#1588;&#1606;&#1575;&#1587;&#1607; &#1605;&#1581;&#1605;&#1608;&#1604;&#1607; &#1608; &#1587;&#1606;&#1583; &#1605;&#1585;&#1580;&#1593; &#1581;&#1601;&#1592; &#1588;&#1608;&#1583;.</p>
+    <a class="btn primary" href="/Warehouse/Lots">&#1608;&#1585;&#1608;&#1583; &#1576;&#1607; &#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1576;&#1670;&#8204;&#1607;&#1575;</a>
+</section>
 
 <section class="form-panel">
     <div class="section-heading">
