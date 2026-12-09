@@ -635,17 +635,25 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             .Select(x => new ActionRow(x.Id, x.Title, x.OwnerUserId, x.DueAtUtc, x.Status, x.EffectivenessScore)).Take(100).ToListAsync();
 
         var completedOrders = await db.ProductionOrders.AsNoTracking().Where(x => x.Status == ProductionOrderStatus.Completed).ToListAsync();
+        var completedOrderIds = completedOrders.Select(x => x.Id).ToArray();
         var operationData = await db.ProductionOperationEntries.AsNoTracking().ToListAsync();
-        var finalOperationData = operationData.GroupBy(x => x.ProductionOrderId)
+        var groupedOperations = operationData.GroupBy(x => x.ProductionOrderId).ToList();
+        var firstOperationData = groupedOperations
+            .SelectMany(group => group.Where(x => x.Sequence == group.Min(y => y.Sequence))).ToList();
+        var finalOperationData = groupedOperations
             .SelectMany(group => group.Where(x => x.Sequence == group.Max(y => y.Sequence))).ToList();
+        var firstPassInput = firstOperationData.Sum(x => x.InputQuantity);
+        var firstPassGood = firstOperationData.Sum(x => x.GoodQuantity);
         var totalInput = finalOperationData.Sum(x => x.InputQuantity);
         var totalGood = finalOperationData.Sum(x => x.GoodQuantity);
         var totalScrap = finalOperationData.Sum(x => x.ScrapQuantity);
         var totalLabor = operationData.Sum(x => x.LaborMinutes);
         var totalEnergy = operationData.Sum(x => x.EnergyKwh);
-        var totalCost = (await db.ProductionCostEntries.AsNoTracking().SumAsync(x => (decimal?)x.Amount) ?? 0m) + (await db.ProductionMaterialIssues.AsNoTracking().SumAsync(x => (decimal?)x.ExtendedCost) ?? 0m);
-        var costCurrencies = await db.ProductionCostEntries.AsNoTracking().Select(x => x.CurrencyCode).Union(db.ProductionMaterialIssues.AsNoTracking().Select(x => x.CurrencyCode)).Distinct().CountAsync();
-        var completedOrderIds = await db.ProductionOrders.AsNoTracking().Where(x => x.Status == ProductionOrderStatus.Completed).Select(x => x.Id).ToListAsync();
+        // Cost per unit is a closed-order metric: never mix open WIP costs into the numerator.
+        var totalCost = (await db.ProductionCostEntries.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId)).SumAsync(x => (decimal?)x.Amount) ?? 0m)
+            + (await db.ProductionMaterialIssues.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId)).SumAsync(x => (decimal?)x.ExtendedCost) ?? 0m);
+        var costCurrencies = await db.ProductionCostEntries.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId)).Select(x => x.CurrencyCode)
+            .Union(db.ProductionMaterialIssues.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId)).Select(x => x.CurrencyCode)).Distinct().CountAsync();
         var outputQty = await db.ProductionOutputs.AsNoTracking().Where(x => completedOrderIds.Contains(x.ProductionOrderId))
             .Join(db.InventoryLots.AsNoTracking().Where(x => x.QualityStatus == InventoryLotQualityStatus.Released), output => output.FinishedLotId, lot => lot.Id, (output, lot) => output.Quantity)
             .SumAsync(x => (decimal?)x) ?? 0m;
@@ -653,8 +661,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         Kpis =
         [
             new("تحقق برنامه تولید", completedOrders.Count == 0 ? "—" : $"{completedOrders.Sum(x => x.GoodQuantity) / Math.Max(completedOrders.Sum(x => x.PlannedQuantity), 0.000001m) * 100m:N1}", "%", "مقدار سالم دستورهای بسته‌شده نسبت به برنامه"),
-            new("بازده بار اول (FPY)", totalInput <= 0 ? "—" : $"{totalGood / totalInput * 100m:N1}", "%", "محصول سالم ثبت‌شده نسبت به ورودی عملیات"),
-            new("نرخ ضایعات", totalInput <= 0 ? "—" : $"{totalScrap / totalInput * 100m:N1}", "%", "مقدار ضایعات ثبت‌شده نسبت به ورودی عملیات"),
+            new("بازده بار اول (FPY)", firstPassInput <= 0 ? "—" : $"{firstPassGood / firstPassInput * 100m:N1}", "%", "خروجی سالم نخستین مرحله نسبت به ورودی همان مرحله"),
+            new("نرخ ضایعات مرحله نهایی", totalInput <= 0 ? "—" : $"{totalScrap / totalInput * 100m:N1}", "%", "ضایعات مرحله نهایی نسبت به ورودی همان مرحله"),
             new("انرژی به ازای محصول سالم", totalGood <= 0 ? "—" : $"{totalEnergy / totalGood:N3}", "kWh/unit", "انرژی ثبت‌شده تقسیم بر محصول سالم"),
             new("بهره‌وری نیروی انسانی", totalLabor <= 0 ? "—" : $"{totalGood / (totalLabor / 60m):N2}", "unit/hour", "خروجی سالم تقسیم بر ساعت کار ثبت‌شده"),
             new("هزینه ثبت‌شده به ازای خروجی", outputQty <= 0 || costCurrencies > 1 ? "—" : $"{totalCost / outputQty:N2}", costCurrencies > 1 ? "ارزهای متفاوت" : "currency/unit", "در صورت چندارزی بودن، تا ثبت نرخ تبدیل مصوب تجمیع نمی‌شود"),
