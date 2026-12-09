@@ -17,16 +17,15 @@ public sealed class AddCompanySupportPeriod : Migration
             table: "Companies",
             type: "datetime2",
             nullable: false,
-            defaultValue: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc));
+            defaultValueSql: "SYSUTCDATETIME()");
 
         migrationBuilder.AddColumn<DateTime>(
             name: "SupportEndsAtUtc",
             table: "Companies",
             type: "datetime2",
             nullable: false,
-            defaultValue: new DateTime(2027, 12, 9, 0, 0, 0, DateTimeKind.Utc));
+            defaultValueSql: "DATEADD(year, 1, SYSUTCDATETIME())");
 
-        migrationBuilder.Sql("UPDATE [Companies] SET [SupportStartedAtUtc] = SYSUTCDATETIME(), [SupportEndsAtUtc] = DATEADD(year, 1, SYSUTCDATETIME()) WHERE [SupportStartedAtUtc] = '2026-12-09T00:00:00' AND [SupportEndsAtUtc] = '2027-12-09T00:00:00';");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
