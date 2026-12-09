@@ -52,6 +52,15 @@ public sealed class InventoryValuationCalculatorTests
     }
 
     [Fact]
+    public void AnyValuation_RejectsZeroCostLayersToPreventUnderstatedProductionCost()
+    {
+        var layers = Layers();
+        layers[0] = layers[0] with { UnitCost = 0m };
+        Assert.Throws<InvalidOperationException>(() =>
+            InventoryValuationCalculator.Calculate(layers, 5m, InventoryValuationMethod.FIFO, 1));
+    }
+
+    [Fact]
     public void WeightedAverage_RejectsMixedCurrenciesWithoutExchangeRates()
     {
         var layers = Layers();
