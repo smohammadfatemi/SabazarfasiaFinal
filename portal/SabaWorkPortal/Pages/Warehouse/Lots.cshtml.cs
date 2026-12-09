@@ -16,10 +16,12 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
         string? SupplierName, string? SupplierLotCode, string? ReceivingDocumentNumber,
         decimal OnHand, string Unit, InventoryLotQualityStatus QualityStatus,
         DateTime ReceivedAtUtc, DateTime? ExpiryDate);
+    public sealed record LotLocationOption(long LotId, int LocationId, string Label, decimal OnHand);
 
     public IReadOnlyList<InventoryItem> Items { get; private set; } = [];
     public IReadOnlyList<WarehouseLocation> Locations { get; private set; } = [];
     public IReadOnlyList<LotRow> Lots { get; private set; } = [];
+    public IReadOnlyList<LotLocationOption> LotLocationOptions { get; private set; } = [];
     public bool CanReceive { get; private set; }
     public bool CanReviewQuality { get; private set; }
     public string? Notice { get; private set; }
@@ -31,6 +33,10 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
     [BindProperty] public string? ReceivingDocumentNumber { get; set; }
     [BindProperty] public DateTime ReceivedAt { get; set; } = DateTime.Today;
     [BindProperty] public DateTime? ExpiryDate { get; set; }
+    [BindProperty] public string IssueLotLocationKey { get; set; } = "";
+    [BindProperty] public decimal IssueQuantity { get; set; }
+    [BindProperty] public string IssueReference { get; set; } = "";
+    [BindProperty] public string? IssueNotes { get; set; }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
@@ -166,6 +172,77 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
         return RedirectToPage();
     }
 
+
+    public async Task<IActionResult> OnPostIssueLotAsync()
+    {
+        var role = await ActiveRoleAsync();
+        if (role is null) return Forbid();
+        SetPermissions(role);
+        if (!CanReceive) return Forbid();
+
+        var key = (IssueLotLocationKey ?? "").Split(':');
+        if (key.Length != 2 || !long.TryParse(key[0], out var lotId) || !int.TryParse(key[1], out var locationId) ||
+            IssueQuantity <= 0m || IssueQuantity > 999999999999m || IssueQuantity != decimal.Round(IssueQuantity, 6) ||
+            string.IsNullOrWhiteSpace(IssueReference) || IssueReference.Trim().Length > 80 ||
+            IssueNotes is { Length: > 1000 })
+        {
+            ModelState.AddModelError(string.Empty, "بچ، محل، مقدار یا شماره دستور تولید معتبر نیست؛ شماره دستور تولید الزامی است.");
+            await LoadAsync();
+            return Page();
+        }
+
+        var lot = await db.InventoryLots.SingleOrDefaultAsync(x => x.Id == lotId);
+        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == locationId && x.IsActive);
+        if (lot is null || location is null || lot.QualityStatus != InventoryLotQualityStatus.Released)
+        {
+            ModelState.AddModelError(string.Empty, "فقط بچ آزادشده و محل معتبر امکان تحویل به تولید دارد.");
+            await LoadAsync();
+            return Page();
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var inbound = await db.InventoryMovements.Where(x => x.InventoryLotId == lotId && x.WarehouseLocationId == locationId &&
+            (x.Type == InventoryMovementType.Receipt || x.Type == InventoryMovementType.AdjustmentIncrease)).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var outbound = await db.InventoryMovements.Where(x => x.InventoryLotId == lotId && x.WarehouseLocationId == locationId &&
+            (x.Type == InventoryMovementType.Issue || x.Type == InventoryMovementType.AdjustmentDecrease)).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var available = inbound - outbound;
+        if (available < IssueQuantity)
+        {
+            await transaction.RollbackAsync();
+            ModelState.AddModelError(string.Empty, $"موجودی این بچ در محل انتخاب‌شده کافی نیست. مانده: {available:N6}");
+            await LoadAsync();
+            return Page();
+        }
+
+        var now = DateTime.UtcNow;
+        var reference = IssueReference.Trim();
+        db.InventoryMovements.Add(new InventoryMovement
+        {
+            InventoryItemId = lot.InventoryItemId,
+            WarehouseLocationId = locationId,
+            InventoryLotId = lot.Id,
+            Type = InventoryMovementType.Issue,
+            Quantity = IssueQuantity,
+            ReferenceNumber = reference,
+            Notes = string.IsNullOrWhiteSpace(IssueNotes) ? "تحویل بچ تأییدشده به تولید" : IssueNotes.Trim(),
+            CreatedByUserId = UserId,
+            OccurredAtUtc = now
+        });
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = UserId,
+            ActionKey = "inventory.lot.issued.to-production",
+            Description = "مصرف بچ مواد اولیه برای دستور تولید ثبت شد.",
+            EntityType = nameof(InventoryLot),
+            EntityId = lot.LotCode,
+            OccurredAt = now
+        });
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["Notice"] = $"مقدار {IssueQuantity:N6} از بچ {lot.LotCode} برای دستور {reference} تحویل تولید شد.";
+        return RedirectToPage();
+    }
+
     private async Task LoadAsync()
     {
         Items = await db.InventoryItems.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
@@ -181,6 +258,31 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
             }).ToListAsync();
         var itemById = Items.ToDictionary(x => x.Id);
         var balanceByLot = balances.ToDictionary(x => x.LotId, x => x.Inbound - x.Outbound);
+        var lotLocationBalances = await db.InventoryMovements.AsNoTracking().Where(x => x.InventoryLotId != null)
+            .GroupBy(x => new { LotId = x.InventoryLotId!.Value, x.WarehouseLocationId })
+            .Select(g => new
+            {
+                g.Key.LotId,
+                g.Key.WarehouseLocationId,
+                Inbound = g.Where(x => x.Type == InventoryMovementType.Receipt || x.Type == InventoryMovementType.AdjustmentIncrease).Sum(x => (decimal?)x.Quantity) ?? 0m,
+                Outbound = g.Where(x => x.Type == InventoryMovementType.Issue || x.Type == InventoryMovementType.AdjustmentDecrease).Sum(x => (decimal?)x.Quantity) ?? 0m
+            }).ToListAsync();
+        var lotById = lots.ToDictionary(x => x.Id);
+        var locationById = Locations.ToDictionary(x => x.Id);
+        LotLocationOptions = lotLocationBalances.Where(x => lotById.ContainsKey(x.LotId) && locationById.ContainsKey(x.WarehouseLocationId))
+            .Select(x =>
+            {
+                var lot = lotById[x.LotId];
+                var item = itemById.GetValueOrDefault(lot.InventoryItemId);
+                var location = locationById[x.WarehouseLocationId];
+                var onHand = x.Inbound - x.Outbound;
+                return (lot, item, location, onHand);
+            })
+            .Where(x => x.item is not null && x.lot.QualityStatus == InventoryLotQualityStatus.Released && x.onHand > 0m)
+            .Select(x => new LotLocationOption(x.lot.Id, x.location.Id,
+                $"{x.lot.LotCode} — {x.item!.Name} — {x.location.Name} ({x.onHand:N6} {x.item.Unit})", x.onHand))
+            .OrderBy(x => x.Label).ToList();
+
         Lots = lots.Where(x => itemById.ContainsKey(x.InventoryItemId)).Select(x =>
         {
             var item = itemById[x.InventoryItemId];
