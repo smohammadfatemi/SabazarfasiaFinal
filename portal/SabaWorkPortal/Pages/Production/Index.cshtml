@@ -1,0 +1,70 @@
+@page
+@model SabaWorkPortal.Pages.Production.IndexModel
+@{
+    ViewData["Title"] = "برنامه‌ریزی تولید";
+}
+<section class="page-heading">
+    <div><span class="eyebrow">مدیریت تولید</span><h1>فرمول ساخت و دستور تولید</h1><p>نسخه‌بندی فرمول مواد، تأیید فنی و برنامه‌ریزی دستورهای ساخت</p></div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-info" role="status">@Model.Notice</div> }
+<div asp-validation-summary="All" class="validation-summary"></div>
+
+<div class="stats-grid">
+    <article class="stat-card"><span>اقلام قابل انتخاب</span><strong>@Model.Items.Count</strong></article>
+    <article class="stat-card"><span>فرمول‌های ساخت</span><strong>@Model.Boms.Count</strong></article>
+    <article class="stat-card"><span>دستورهای تولید</span><strong>@Model.Orders.Count</strong></article>
+    <article class="stat-card"><span>فرمول تأییدشده</span><strong>@Model.Boms.Count(x => x.Status == SabaWorkPortal.Models.ProductionBomStatus.Approved)</strong></article>
+</div>
+
+@if (Model.CanManage)
+{
+<section class="content-card">
+    <header class="section-header"><div><h2>تعریف نسخه اولیه فرمول ساخت</h2><p>در این نسخه، ثبت یک ردیف ماده اولیه در هر فرمول فعال است؛ توسعه چندردیفی در گام بعدی انجام می‌شود.</p></div></header>
+    <form method="post" asp-page-handler="CreateBom" class="form-grid">
+        <label>کد فرمول<input asp-for="BomCode" maxlength="64" required /></label>
+        <label>عنوان فرمول<input asp-for="BomName" maxlength="200" required /></label>
+        <label>محصول نهایی<select asp-for="ProductItemId" required><option value="">انتخاب محصول</option>@foreach (var item in Model.Items) { <option value="@item.Id">@item.Sku — @item.Name</option> }</select></label>
+        <label>ماده اولیه<select asp-for="MaterialItemId" required><option value="">انتخاب ماده اولیه</option>@foreach (var item in Model.Items) { <option value="@item.Id">@item.Sku — @item.Name</option> }</select></label>
+        <label>مقدار ماده برای یک واحد محصول<input asp-for="QuantityPerUnit" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>درصد ضایعات مجاز<input asp-for="ScrapAllowancePercent" type="number" min="0" max="100" step="0.0001" value="0" required /></label>
+        <label>واحد اندازه‌گیری<input asp-for="MaterialUnit" maxlength="30" placeholder="کیلوگرم، عدد، متر..." required /></label>
+        <label>مرحله مصرف<input asp-for="OperationName" maxlength="300" placeholder="مثلاً برش یا پوشش" /></label>
+        <div class="form-actions"><button class="btn primary" type="submit">ثبت پیش‌نویس فرمول</button></div>
+    </form>
+</section>
+
+<section class="content-card">
+    <header class="section-header"><div><h2>ایجاد دستور تولید</h2><p>فقط از فرمول‌های تأییدشده استفاده می‌شود؛ ثبت دستور به‌تنهایی موجودی را تغییر نمی‌دهد.</p></div></header>
+    <form method="post" asp-page-handler="CreateOrder" class="form-grid">
+        <label>شماره دستور<input asp-for="OrderNumber" maxlength="64" required placeholder="مثلاً PR-1405-0001" /></label>
+        <label>فرمول ساخت<select asp-for="OrderBomId" required><option value="">انتخاب فرمول تأییدشده</option>@foreach (var bom in Model.Boms.Where(x => x.Status == SabaWorkPortal.Models.ProductionBomStatus.Approved)) { <option value="@bom.Id">@bom.Code — @bom.Name (نسخه @bom.Revision)</option> }</select></label>
+        <label>مقدار برنامه تولید<input asp-for="PlannedQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>شروع برنامه‌ریزی‌شده<input asp-for="PlannedStartUtc" type="datetime-local" /></label>
+        <label>پایان برنامه‌ریزی‌شده<input asp-for="PlannedEndUtc" type="datetime-local" /></label>
+        <div class="form-actions"><button class="btn primary" type="submit">ثبت دستور برنامه‌ریزی‌شده</button></div>
+    </form>
+</section>
+}
+
+<section class="content-card">
+    <header class="section-header"><div><h2>فرمول‌های ساخت</h2><p>سوابق نسخه‌ها و وضعیت تأیید</p></div></header>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>کد</th><th>عنوان</th><th>محصول</th><th>نسخه</th><th>ردیف مواد</th><th>وضعیت</th><th>اقدام</th></tr></thead><tbody>
+    @foreach (var bom in Model.Boms)
+    {
+        <tr><td>@bom.Code</td><td>@bom.Name</td><td>@Model.Items.FirstOrDefault(x => x.Id == bom.ProductItemId)?.Name</td><td>@bom.Revision</td><td>@bom.Lines.Count</td><td>@(bom.Status == SabaWorkPortal.Models.ProductionBomStatus.Approved ? "تأییدشده" : bom.Status == SabaWorkPortal.Models.ProductionBomStatus.Retired ? "بازنشسته" : "پیش‌نویس")</td>
+        <td>@if (Model.CanManage && bom.Status == SabaWorkPortal.Models.ProductionBomStatus.Draft) { <form method="post" asp-page-handler="ApproveBom" asp-route-id="@bom.Id"><button class="btn secondary" type="submit">تأیید فرمول</button></form> }</td></tr>
+    }
+    @if (Model.Boms.Count == 0) { <tr><td colspan="7">هنوز فرمول ساختی ثبت نشده است.</td></tr> }
+    </tbody></table></div>
+</section>
+
+<section class="content-card">
+    <header class="section-header"><div><h2>دستورهای تولید</h2><p>وضعیت فعلی و مقدار برنامه‌ریزی‌شده</p></div></header>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>شماره دستور</th><th>فرمول</th><th>مقدار برنامه</th><th>خروجی سالم</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead><tbody>
+    @foreach (var order in Model.Orders)
+    {
+        <tr><td>@order.OrderNumber</td><td>@Model.Boms.FirstOrDefault(x => x.Id == order.BomId)?.Code</td><td>@order.PlannedQuantity</td><td>@order.GoodQuantity</td><td>@(order.Status == SabaWorkPortal.Models.ProductionOrderStatus.Planned ? "برنامه‌ریزی‌شده" : order.Status.ToString())</td><td>@order.CreatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr>
+    }
+    @if (Model.Orders.Count == 0) { <tr><td colspan="6">هنوز دستور تولیدی ثبت نشده است.</td></tr> }
+    </tbody></table></div>
+</section>
