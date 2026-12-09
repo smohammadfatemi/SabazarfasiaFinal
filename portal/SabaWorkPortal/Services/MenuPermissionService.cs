@@ -39,6 +39,7 @@ public static class PortalMenuCatalog
         new("Quotations", "پیش‌فاکتورها", "فروش و ارتباط با مشتری", "/CRM/Quotations"),
         new("QuotationTemplates", "قالب پیش‌فاکتور", "فروش و ارتباط با مشتری", "/CRM/QuotationTemplate"),
         new("Warehouse", "انبار و موجودی", "عملیات اداری", "/Warehouse"),
+        new("Manufacturing", "تولید و بهای تمام‌شده", "عملیات تولید", "/Manufacturing"),
         new("Reports", "گزارش مدیریتی", "مدیریت سامانه", "/Reports"),
         new("Notes", "یادداشت و یادآوری", "ابزارهای شخصی", "/Notes"),
         new("Notifications", "اعلان‌ها", "ابزارهای شخصی", "/Notifications"),
