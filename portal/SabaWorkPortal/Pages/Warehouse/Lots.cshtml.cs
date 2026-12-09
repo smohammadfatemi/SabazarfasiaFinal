@@ -28,6 +28,8 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
     [BindProperty] public int ItemId { get; set; }
     [BindProperty] public int LocationId { get; set; }
     [BindProperty] public decimal Quantity { get; set; }
+    [BindProperty] public decimal UnitCost { get; set; }
+    [BindProperty] public string CurrencyCode { get; set; } = "IRR";
     [BindProperty] public string? SupplierName { get; set; }
     [BindProperty] public string? SupplierLotCode { get; set; }
     [BindProperty] public string? ReceivingDocumentNumber { get; set; }
@@ -71,11 +73,12 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
         SetPermissions(role);
         if (!CanReceive) return Forbid();
 
+        CurrencyCode = (CurrencyCode ?? "").Trim().ToUpperInvariant();
         SupplierName = string.IsNullOrWhiteSpace(SupplierName) ? null : SupplierName.Trim();
         SupplierLotCode = string.IsNullOrWhiteSpace(SupplierLotCode) ? null : SupplierLotCode.Trim();
         ReceivingDocumentNumber = string.IsNullOrWhiteSpace(ReceivingDocumentNumber) ? null : ReceivingDocumentNumber.Trim();
 
-        if (Quantity <= 0m || Quantity > 999999999999m || Quantity != decimal.Round(Quantity, 6) ||
+        if (Quantity <= 0m || Quantity > 999999999999m || Quantity != decimal.Round(Quantity, 6) || UnitCost < 0m || UnitCost > 999999999999m || UnitCost != decimal.Round(UnitCost, 6) || CurrencyCode.Length != 3 || !CurrencyCode.All(char.IsAsciiLetter) ||
             SupplierName is { Length: > 160 } || SupplierLotCode is { Length: > 80 } ||
             ReceivingDocumentNumber is { Length: > 80 } || ReceivedAt == default ||
             (ExpiryDate.HasValue && ExpiryDate.Value.Date < ReceivedAt.Date))
@@ -107,6 +110,8 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
             ReceivedAtUtc = DateTime.SpecifyKind(ReceivedAt.Date, DateTimeKind.Utc),
             ExpiryDate = ExpiryDate?.Date,
             QualityStatus = InventoryLotQualityStatus.Quarantined,
+            UnitCost = UnitCost,
+            CurrencyCode = CurrencyCode,
             CreatedByUserId = UserId,
             CreatedAtUtc = now
         };
