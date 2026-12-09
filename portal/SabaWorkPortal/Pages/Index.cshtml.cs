@@ -17,6 +17,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
     public string CompanyName { get; private set; } = "";
     public int? ActiveCompanyId { get; private set; }
     public string? CompanyLogoUrl { get; private set; }
+    public CompanyDocumentProfile Promotion { get; private set; } = new();
     public HashSet<string> VisibleMenuKeys { get; private set; } = new(StringComparer.Ordinal);
     public int OpenRequests { get; private set; }
     public int UrgentRequests { get; private set; }
@@ -50,6 +51,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
         CompanyName = await db.Companies.AsNoTracking().Where(c => c.Id == companyId.Value)
             .Select(c => c.Name).FirstOrDefaultAsync() ?? "شرکت فعال";
         VisibleMenuKeys = await menuPermissions.GetAllowedMenuKeysAsync(User);
+        Promotion = await CompanyDocumentProfileStore.LoadAsync(companyId.Value);
 
         var logoDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
