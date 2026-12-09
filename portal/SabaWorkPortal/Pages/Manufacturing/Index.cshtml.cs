@@ -28,6 +28,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public IReadOnlyList<ActionRow> Actions { get; private set; } = [];
     public IReadOnlyList<KpiRow> Kpis { get; private set; } = [];
     public bool CanManage { get; private set; }
+    public bool CanConfigureCosting { get; private set; }
+    public CompanyCostingPolicy? ActiveCostingPolicy { get; private set; }
+    [BindProperty] public InventoryValuationMethod SelectedValuationMethod { get; set; } = InventoryValuationMethod.ActualLotCost;
+    [BindProperty] public InventoryReportingFramework SelectedReportingFramework { get; set; } = InventoryReportingFramework.LocalGAAP;
+    [BindProperty] public InventoryPickingMethod SelectedPickingMethod { get; set; } = InventoryPickingMethod.Manual;
+    [BindProperty] public bool ManagementOnly { get; set; }
     public string? Notice { get; private set; }
 
     [BindProperty] public int ProductItemId { get; set; }
@@ -105,6 +111,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var role = await RoleAsync();
         if (role is null || !await CanOperateAsync(role)) return Forbid();
         CanManage = await CanApproveAsync(role);
+        CanConfigureCosting = User.IsInRole("SuperAdmin") || role == "CompanyAdmin";
         Notice = TempData["ManufacturingNotice"] as string;
         await LoadAsync();
         return Page();
@@ -473,6 +480,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
     private async Task LoadAsync()
     {
+        ActiveCostingPolicy = await db.CompanyCostingPolicies.AsNoTracking().SingleOrDefaultAsync(x => x.IsActive);
+        if (ActiveCostingPolicy is not null) { SelectedValuationMethod = ActiveCostingPolicy.ValuationMethod; SelectedReportingFramework = ActiveCostingPolicy.ReportingFramework; SelectedPickingMethod = ActiveCostingPolicy.PhysicalPickingMethod; ManagementOnly = ActiveCostingPolicy.ManagementOnly; }
         Items = await db.InventoryItems.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Sku).ToListAsync();
         Locations = await db.WarehouseLocations.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Code).ToListAsync();
         Boms = await (from bom in db.ManufacturingBoms.AsNoTracking()
