@@ -188,6 +188,52 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.CompanyCostingPolicy", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApprovedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EffectiveFromUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ManagementOnly")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PhysicalPickingMethod")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReportingFramework")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ValuationMethod")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "IsActive")
+                        .IsUnique()
+                        .HasFilter("[IsActive] = 1");
+
+                    b.ToTable("CompanyCostingPolicies");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.CompanyMenuPermission", b =>
                 {
                     b.Property<int>("CompanyId")
@@ -953,6 +999,7 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+
                     b.Property<string>("DocumentNumber")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -997,7 +1044,6 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.Property<int?>("SupersedesQuotationId")
                         .HasColumnType("int");
-
 
                     b.Property<decimal>("TaxTotal")
                         .HasPrecision(18, 2)
@@ -1953,6 +1999,7 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+
                     b.Property<int>("MessageId")
                         .HasColumnType("int");
 
@@ -1999,7 +2046,6 @@ namespace SabaWorkPortal.Data.Migrations
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.PortalNote", b =>
-
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2954,6 +3000,7 @@ namespace SabaWorkPortal.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("CompanyId")
+
                         .HasColumnType("int");
 
                     b.Property<bool>("IsActive")
@@ -3000,7 +3047,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("AssignedUserId")
-
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
@@ -3291,6 +3337,15 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasOne("SabaWorkPortal.Models.PortalUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.CompanyCostingPolicy", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
