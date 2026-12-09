@@ -252,8 +252,6 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == IssueLocationId && x.IsActive);
         if (order is null || lot is null || location is null || order.Status is not (ProductionOrderStatus.Released or ProductionOrderStatus.InProgress))
             return await InvalidAsync(role, "دستور فعال، بچ آزادشده یا محل انبار معتبر نیست.");
-        var bomLine = await db.ManufacturingBomLines.SingleOrDefaultAsync(x => x.BomId == order.BomId && x.ComponentItemId == lot.InventoryItemId);
-        if (bomLine is null) return await InvalidAsync(role, "این ماده در فرمول مصوب دستور تولید وجود ندارد.");
         var plannedNeed = await RequiredMaterialQuantityAsync(order.BomId, order.PlannedQuantity, lot.InventoryItemId, new HashSet<int>(), 0);
         var alreadyIssued = await db.ProductionMaterialIssues.Where(x => x.ProductionOrderId == order.Id && x.ComponentItemId == lot.InventoryItemId).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
         if (alreadyIssued + IssueQuantity > plannedNeed)
@@ -331,11 +329,11 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var role = await RoleAsync();
         if (role is null || !await CanOperateAsync(role)) return Forbid();
         OutputLotCode = (OutputLotCode ?? "").Trim().ToUpperInvariant();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
         var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == OutputLocationId && x.IsActive);
         if (order is null || location is null || OutputQuantity <= 0 || OutputLotCode.Length is < 2 or > 48)
             return await InvalidAsync(role, "دستور، محل انبار یا مشخصات بچ محصول نهایی معتبر نیست.");
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         if (await db.InventoryLots.AnyAsync(x => x.LotCode == OutputLotCode))
             return await InvalidAsync(role, "شناسه بچ محصول نهایی تکراری است.");
         var existingOutput = await db.ProductionOutputs.Where(x => x.ProductionOrderId == order.Id).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
