@@ -109,7 +109,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     }
 
     private async Task<bool> CanOperateAsync(string? role)
-        => User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "ProductionPlanner" or "WarehouseManager" or "WarehouseStaff" or "QualityManager";
+        => User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "ProductionPlanner" or "WarehouseManager" or "WarehouseStaff" or "QualityManager" or "ProductionOperator" or "FinanceManager" or "CostAccountant";
 
     private async Task<bool> CanApproveAsync(string? role)
         => User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "QualityManager";
