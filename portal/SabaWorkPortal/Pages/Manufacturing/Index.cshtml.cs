@@ -114,6 +114,9 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     private async Task<bool> CanApproveAsync(string? role)
         => User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "QualityManager";
 
+    private bool HasAnyCompanyRole(string? role, params string[] allowed)
+        => User.IsInRole("SuperAdmin") || (role is not null && allowed.Contains(role, StringComparer.Ordinal));
+
     public async Task<IActionResult> OnGetAsync(string? lotCode = null)
     {
         var role = await RoleAsync();
@@ -231,7 +234,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostCreateOrderAsync()
     {
         var role = await RoleAsync();
-        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        if (!HasAnyCompanyRole(role, "CompanyAdmin", "ProductionManager", "ProductionPlanner")) return Forbid();
         var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == OrderBomId && x.Status == ManufacturingBomStatus.Approved);
         if (bom is null || PlannedQuantity <= 0 || PlannedQuantity > 999999999999m || PlannedStart == default)
             return await InvalidAsync(role, "دستور تولید فقط از فرمول تأییدشده و با مقدار برنامه معتبر ایجاد می‌شود.");
@@ -287,7 +290,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostIssueMaterialAsync()
     {
         var role = await RoleAsync();
-        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        if (!HasAnyCompanyRole(role, "CompanyAdmin", "ProductionManager", "ProductionPlanner", "WarehouseManager", "WarehouseStaff")) return Forbid();
         if (IssueQuantity <= 0 || IssueQuantity > 999999999999m || IssueLocationId <= 0)
             return await InvalidAsync(role, "مقدار یا محل انبار معتبر نیست.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -341,7 +344,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostRecordOperationAsync()
     {
         var role = await RoleAsync();
-        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        if (!HasAnyCompanyRole(role, "CompanyAdmin", "ProductionManager", "ProductionOperator")) return Forbid();
         OperationCode = (OperationCode ?? "").Trim().ToUpperInvariant();
         OperationName = (OperationName ?? "").Trim();
         OperationNotes = string.IsNullOrWhiteSpace(OperationNotes) ? null : OperationNotes.Trim();
@@ -392,7 +395,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostRecordOutputAsync()
     {
         var role = await RoleAsync();
-        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        if (!HasAnyCompanyRole(role, "CompanyAdmin", "ProductionManager", "WarehouseManager", "QualityManager")) return Forbid();
         OutputLotCode = (OutputLotCode ?? "").Trim().ToUpperInvariant();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
@@ -448,7 +451,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostAddCostAsync()
     {
         var role = await RoleAsync();
-        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        if (!HasAnyCompanyRole(role, "CompanyAdmin", "FinanceManager", "CostAccountant")) return Forbid();
         CostCurrency = (CostCurrency ?? "").Trim().ToUpperInvariant();
         CostDescription = (CostDescription ?? "").Trim();
         var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId);
@@ -465,7 +468,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostCreateActionAsync()
     {
         var role = await RoleAsync();
-        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        if (!HasAnyCompanyRole(role, "CompanyAdmin", "ProductionManager", "QualityManager")) return Forbid();
         ActionTitle = (ActionTitle ?? "").Trim();
         RootCause = (RootCause ?? "").Trim();
         CorrectiveActionText = (CorrectiveActionText ?? "").Trim();
@@ -505,7 +508,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostVerifyEffectivenessAsync()
     {
         var role = await RoleAsync();
-        if (role is null || !await CanApproveAsync(role)) return Forbid();
+        if (!HasAnyCompanyRole(role, "CompanyAdmin", "QualityManager")) return Forbid();
         EffectivenessEvidence = (EffectivenessEvidence ?? "").Trim();
         var action = await db.ManufacturingCorrectiveActions.SingleOrDefaultAsync(x => x.Id == VerifyActionId);
         if (action is null) return NotFound();
