@@ -460,6 +460,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         ModelState.AddModelError(string.Empty, message);
         CanManage = await CanApproveAsync(role);
+        CanConfigureCosting = User.IsInRole("SuperAdmin") || role == "CompanyAdmin";
         await LoadAsync();
         return Page();
     }
