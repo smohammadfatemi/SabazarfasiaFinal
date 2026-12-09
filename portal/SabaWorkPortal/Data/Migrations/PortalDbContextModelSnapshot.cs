@@ -999,7 +999,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("int");
 
 
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
                     b.Property<decimal>("TaxTotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -2001,7 +2000,6 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.Property<string>("Body")
 
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
                         .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -3003,7 +3001,6 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<string>("Condition")
                         .IsRequired()
 
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
@@ -3775,5 +3772,3 @@ namespace SabaWorkPortal.Data.Migrations
         }
     }
 }
-
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
