@@ -16,7 +16,7 @@ namespace SabaWorkPortal.Data.Migrations
                 type: "nvarchar(3)",
                 maxLength: 3,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "IRR");
 
             migrationBuilder.AddColumn<string>(
                 name: "CurrencyCode",
