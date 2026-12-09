@@ -277,150 +277,21 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostRecordMovementAsync()
     {
         var role = await ActiveRoleAsync();
-        if (role is null || !IsMovementOperator(role))
-            return Forbid();
-
-        MovementReference = string.IsNullOrWhiteSpace(MovementReference) ? null : MovementReference.Trim();
-        MovementNotes = string.IsNullOrWhiteSpace(MovementNotes) ? null : MovementNotes.Trim();
-
-        if (!Enum.IsDefined(MovementType) || MovementQuantity <= 0m || MovementQuantity > 999999999999999m || MovementQuantity != decimal.Round(MovementQuantity, 3) ||
-            MovementReference is { Length: > 80 } || MovementNotes is { Length: > 1000 })
-        {
-            ModelState.AddModelError(string.Empty, "نوع گردش یا مقدار واردشده معتبر نیست؛ مقدار باید مثبت و حداکثر سه رقم اعشار داشته باشد.");
-            SetPermissions(role);
-            await LoadDataAsync();
-            return Page();
-        }
-
-        var item = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == MovementItemId && x.IsActive);
-        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == MovementLocationId && x.IsActive);
-        if (item is null || location is null)
-        {
-            ModelState.AddModelError(string.Empty, "کالا یا محل انبار انتخاب‌شده معتبر نیست.");
-            SetPermissions(role);
-            await LoadDataAsync();
-            return Page();
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        if (InventoryMovementRules.IsOutbound(MovementType))
-        {
-            var balance = await GetBalanceAsync(MovementItemId, MovementLocationId);
-            if (balance < MovementQuantity)
-            {
-                await transaction.RollbackAsync();
-                ModelState.AddModelError(string.Empty, $"موجودی کافی نیست. موجودی قابل برداشت: {balance:N3} {item.Unit}");
-                SetPermissions(role);
-                await LoadDataAsync();
-                return Page();
-            }
-        }
-
-        var now = DateTime.UtcNow;
-        var reference = MovementReference ?? $"MOV-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..22].ToUpperInvariant();
-        db.InventoryMovements.Add(new InventoryMovement
-        {
-            InventoryItemId = item.Id,
-            WarehouseLocationId = location.Id,
-            Type = MovementType,
-            Quantity = MovementQuantity,
-            ReferenceNumber = reference,
-            Notes = MovementNotes,
-            CreatedByUserId = UserId,
-            OccurredAtUtc = now
-        });
-        db.ActivityLogs.Add(new PortalActivityLog
-        {
-            UserId = UserId,
-            ActionKey = "inventory.movement.recorded",
-            Description = "گردش موجودی ثبت شد",
-            EntityType = nameof(InventoryMovement),
-            EntityId = reference,
-            OccurredAt = now
-        });
-
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-        TempData["Notice"] = $"گردش موجودی با شماره {reference} ثبت شد.";
-        return RedirectToPage();
+        if (role is null || !IsMovementOperator(role)) return Forbid();
+        ModelState.AddModelError(string.Empty, "برای حفظ ردیابی مواد، رسید و حواله باید از صفحه ردیابی بچ ثبت شوند.");
+        SetPermissions(role);
+        await LoadDataAsync();
+        return Page();
     }
 
     public async Task<IActionResult> OnPostTransferAsync()
     {
         var role = await ActiveRoleAsync();
-        if (role is null || !IsMovementOperator(role))
-            return Forbid();
-
-        if (SourceLocationId <= 0 || DestinationLocationId <= 0 ||
-            SourceLocationId == DestinationLocationId || TransferQuantity <= 0m || TransferQuantity > 999999999999999m || TransferQuantity != decimal.Round(TransferQuantity, 3))
-        {
-            ModelState.AddModelError(string.Empty, "مبدأ، مقصد یا مقدار انتقال معتبر نیست.");
-            SetPermissions(role);
-            await LoadDataAsync();
-            return Page();
-        }
-
-        var item = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == TransferItemId && x.IsActive);
-        var source = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == SourceLocationId && x.IsActive);
-        var destination = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == DestinationLocationId && x.IsActive);
-        if (item is null || source is null || destination is null)
-        {
-            ModelState.AddModelError(string.Empty, "کالا یا محل انبار انتخاب‌شده معتبر نیست.");
-            SetPermissions(role);
-            await LoadDataAsync();
-            return Page();
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var balance = await GetBalanceAsync(item.Id, source.Id);
-        if (balance < TransferQuantity)
-        {
-            await transaction.RollbackAsync();
-            ModelState.AddModelError(string.Empty, $"موجودی مبدأ کافی نیست. موجودی قابل انتقال: {balance:N3} {item.Unit}");
-            SetPermissions(role);
-            await LoadDataAsync();
-            return Page();
-        }
-
-        var now = DateTime.UtcNow;
-        var reference = $"TRF-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..22].ToUpperInvariant();
-        db.InventoryMovements.AddRange(
-            new InventoryMovement
-            {
-                InventoryItemId = item.Id,
-                WarehouseLocationId = source.Id,
-                Type = InventoryMovementType.Issue,
-                Quantity = TransferQuantity,
-                ReferenceNumber = reference,
-                Notes = $"انتقال به {destination.Name}",
-                CreatedByUserId = UserId,
-                OccurredAtUtc = now
-            },
-            new InventoryMovement
-            {
-                InventoryItemId = item.Id,
-                WarehouseLocationId = destination.Id,
-                Type = InventoryMovementType.Receipt,
-                Quantity = TransferQuantity,
-                ReferenceNumber = reference,
-                Notes = $"انتقال از {source.Name}",
-                CreatedByUserId = UserId,
-                OccurredAtUtc = now
-            });
-        db.ActivityLogs.Add(new PortalActivityLog
-        {
-            UserId = UserId,
-            ActionKey = "inventory.transfer.recorded",
-            Description = "انتقال بین محل‌های انبار ثبت شد",
-            EntityType = nameof(InventoryMovement),
-            EntityId = reference,
-            OccurredAt = now
-        });
-
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-        TempData["Notice"] = $"انتقال {TransferQuantity:N3} {item.Unit} با شماره {reference} ثبت شد.";
-        return RedirectToPage();
+        if (role is null || !IsMovementOperator(role)) return Forbid();
+        ModelState.AddModelError(string.Empty, "انتقال مواد بچ‌دار تا تکمیل گردش انتقال بچ از این فرم غیرفعال است.");
+        SetPermissions(role);
+        await LoadDataAsync();
+        return Page();
     }
 
     private async Task<decimal> GetBalanceAsync(int itemId, int locationId)
