@@ -128,6 +128,8 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
             return role == "CompanyAdmin";
         if (menuKey == "CrmAdmin" && role != "CompanyAdmin")
             return false;
+        if (menuKey == "Manufacturing")
+            return role is "CompanyAdmin" or "ProductionManager" or "ProductionPlanner" or "WarehouseManager" or "WarehouseStaff" or "QualityManager";
 
         if (_permissions is null)
         {
