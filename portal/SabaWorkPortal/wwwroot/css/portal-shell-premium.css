@@ -86,3 +86,22 @@ html[lang="en"] .side-link:hover{transform:translateX(3px)}
 @media(max-width:650px){.manufacturing-panel{padding:13px}.manufacturing-panel .crm-register-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manufacturing-kpis{gap:8px}.manufacturing-kpi{padding:11px}.manufacturing-kpi>strong{font-size:21px}}
 @media(max-width:420px){.manufacturing-panel .crm-register-grid{grid-template-columns:1fr}.manufacturing-panel .crm-register-grid .full-width{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.manufacturing-kpi{animation:none}.manufacturing-tabs a{transition:none}}
+
+/* Stable typography across releases: local/system fonts first, bundled-cache friendly fallbacks. */
+:root,html,body,button,input,select,textarea{font-family:"B Nazanin","Vazirmatn",Tahoma,Arial,sans-serif}
+body{font-synthesis:none;text-rendering:optimizeLegibility}
+.app-sidebar .nav-group summary{transition:background-color .22s ease,color .22s ease,transform .22s ease}
+.app-sidebar .nav-group summary:hover{transform:translateX(-3px);background:rgba(234,137,46,.08)}
+.app-sidebar .nav-group[open] summary{color:var(--brand-dark);background:linear-gradient(90deg,rgba(234,137,46,.12),rgba(234,137,46,.025))}
+.app-sidebar .nav-group-links{overflow:hidden}
+.app-sidebar .nav-group[open] .nav-group-links{animation:portal-menu-reveal .24s ease both}
+.app-sidebar .side-link{transition:transform .2s ease,background-color .2s ease,color .2s ease,box-shadow .2s ease}
+.app-sidebar .side-link:hover{transform:translateX(-4px);box-shadow:inset -3px 0 0 var(--brand)}
+.app-sidebar .side-link.active{background:linear-gradient(90deg,rgba(234,137,46,.16),rgba(234,137,46,.045));box-shadow:inset -3px 0 0 var(--brand)}
+.portal-module-card{animation:portal-card-enter .42s cubic-bezier(.2,.7,.2,1) both;transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+.portal-module-card:nth-child(2){animation-delay:.04s}.portal-module-card:nth-child(3){animation-delay:.08s}.portal-module-card:nth-child(4){animation-delay:.12s}.portal-module-card:nth-child(5){animation-delay:.16s}.portal-module-card:nth-child(6){animation-delay:.20s}.portal-module-card:nth-child(7){animation-delay:.24s}.portal-module-card:nth-child(8){animation-delay:.28s}
+.portal-module-card:hover{transform:translateY(-5px);box-shadow:0 14px 32px rgba(44,62,80,.12);border-color:#f2c18f}
+.portal-promo-slot{animation:portal-card-enter .45s ease both}
+@keyframes portal-menu-reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes portal-card-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.app-sidebar .nav-group summary,.app-sidebar .side-link,.portal-module-card{transition:none;animation:none}.app-sidebar .nav-group[open] .nav-group-links{animation:none}}
