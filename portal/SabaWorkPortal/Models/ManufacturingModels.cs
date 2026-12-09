@@ -136,3 +136,21 @@ public sealed class ManufacturingCorrectiveAction
     [MaxLength(450)] public string? VerifiedByUserId { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public enum InventoryValuationMethod { FIFO = 1, LIFO = 2, MovingWeightedAverage = 3, SpecificIdentification = 4, ActualLotCost = 5 }
+public enum InventoryReportingFramework { IFRS = 1, USGAAP = 2, LocalGAAP = 3, ManagementOnly = 4 }
+public enum InventoryPickingMethod { FIFO = 1, FEFO = 2, Manual = 3 }
+
+public sealed class CompanyCostingPolicy
+{
+    public int Id { get; set; }
+    public int CompanyId { get; set; }
+    public InventoryValuationMethod ValuationMethod { get; set; } = InventoryValuationMethod.ActualLotCost;
+    public InventoryReportingFramework ReportingFramework { get; set; } = InventoryReportingFramework.LocalGAAP;
+    public InventoryPickingMethod PhysicalPickingMethod { get; set; } = InventoryPickingMethod.Manual;
+    public bool ManagementOnly { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime EffectiveFromUtc { get; set; } = DateTime.UtcNow;
+    [MaxLength(450)] public string ApprovedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
