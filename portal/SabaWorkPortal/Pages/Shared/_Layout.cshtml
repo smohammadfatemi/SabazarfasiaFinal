@@ -136,13 +136,14 @@
                     </div>
                 </details>
                 }
-                @if (visibleMenuKeys.Contains("Warehouse") || visibleMenuKeys.Contains("Equipment"))
+                @if (visibleMenuKeys.Contains("Warehouse") || visibleMenuKeys.Contains("Equipment") || visibleMenuKeys.Contains("Production") || isCompanyAdmin || isSuperAdmin)
                 {
-                <details class="nav-group" open="@(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group" open="@(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Production", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">▣</span><span>انبار و دارایی‌ها</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">▥</span><span>انبار و موجودی</span></a> }
                         @if (visibleMenuKeys.Contains("Equipment")) { <a class="side-link @(path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Equipment"><span class="side-icon">▣</span><span>دفتر تجهیزات و اموال</span></a> }
+                        @if (visibleMenuKeys.Contains("Production") || isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.StartsWith("/Production", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Production"><span class="side-icon">⚙</span><span>برنامه‌ریزی تولید</span></a> }
                     </div>
                 </details>
                 }
