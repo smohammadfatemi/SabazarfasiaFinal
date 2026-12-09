@@ -164,7 +164,7 @@ if (app.Configuration.GetValue<bool>("Bootstrap:EnableSuperAdmin"))
 var fa = new CultureInfo("fa-IR");
 CultureInfo.DefaultThreadCurrentCulture = fa;
 CultureInfo.DefaultThreadCurrentUICulture = fa;
-app.UseRequestLocalization(new RequestLocalizationOptions { DefaultRequestCulture = new RequestCulture(fa), SupportedCultures = [fa], SupportedUICultures = [fa] });
+app.UseRequestLocalization(new RequestLocalizationOptions { DefaultRequestCulture = new RequestCulture(fa), SupportedCultures = [fa, new CultureInfo("en-US")], SupportedUICultures = [fa, new CultureInfo("en-US")] });
 if (!app.Environment.IsDevelopment()) { app.UseExceptionHandler("/Error"); app.UseHsts(); }
 app.UseHttpsRedirection();
 app.UseMiddleware<SabaWorkPortal.Services.SecurityHeadersMiddleware>();
