@@ -18,8 +18,8 @@ public static class InventoryValuationCalculator
         var layers = source.Where(x => x.AvailableQuantity > 0)
             .OrderBy(x => x.ReceivedAtUtc).ToList();
         if (layers.Count == 0) throw new InvalidOperationException("No released inventory cost layers are available.");
-        if (layers.Any(x => x.UnitCost < 0 || string.IsNullOrWhiteSpace(x.CurrencyCode)))
-            throw new InvalidOperationException("Inventory cost layers contain an invalid cost or currency.");
+        if (layers.Any(x => x.UnitCost <= 0 || string.IsNullOrWhiteSpace(x.CurrencyCode)))
+            throw new InvalidOperationException("Inventory cost layers must have a positive, recorded unit cost and a valid currency before production issue.");
         var currencies = layers.Select(x => x.CurrencyCode.Trim().ToUpperInvariant()).Distinct(StringComparer.Ordinal).ToList();
 
         if (method is InventoryValuationMethod.ActualLotCost or InventoryValuationMethod.SpecificIdentification)
