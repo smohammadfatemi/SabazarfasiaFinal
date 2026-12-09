@@ -209,7 +209,7 @@
             </div>
         </header>
         <main class="app-content" id="main-content" tabindex="-1">@RenderBody()</main>
-        <footer class="app-footer"><span class="footer-copyright">Â© @companyName <small class="portal-version">Ù†Ø³Ø®Ù‡ @portalVersion</small></span><span class="footer-credit">@(Configuration["Portal:DeveloperCredit"] ?? "توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا") <a href="@(string.IsNullOrWhiteSpace(developerWebsite) ? "https://www.vip-chef.com" : developerWebsite)" target="_blank" rel="noopener">www.vip-chef.com</a></span></footer>
+        <footer class="app-footer"><span class="footer-copyright"><span aria-label="Copyright">©</span> @companyName <small class="portal-version">نسخه @portalVersion</small></span><span class="footer-credit"><span>توسعه و طراحی سامانه مدیریت فناوری اطلاعات</span><span class="footer-developer">برنامه‌نویس: سید محمد فاطمی</span><a href="@(string.IsNullOrWhiteSpace(developerWebsite) ? "https://www.vip-chef.com" : developerWebsite)" target="_blank" rel="noopener">www.vip-chef.com</a></span></footer>
     </div>
 </div>
 <div class="sidebar-scrim" data-sidebar-toggle></div>
