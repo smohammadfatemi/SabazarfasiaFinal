@@ -23,7 +23,7 @@
     const dashboardLayoutButton = document.querySelector("[data-dashboard-layout-open]");
     if (dashboardGrid && dashboardLayoutButton) {
       const cards = () => [...dashboardGrid.querySelectorAll(".portal-module-card")];
-      const userKey = document.querySelector(".topbar-profile strong")?.textContent?.trim() || "user";
+      const userKey = document.body.dataset.dashboardUser || "anonymous";
       const storageKey = "saba-dashboard-layout:" + userKey;
       const readLayout = () => { try { return JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch { return {}; } };
       const applyLayout = () => {
