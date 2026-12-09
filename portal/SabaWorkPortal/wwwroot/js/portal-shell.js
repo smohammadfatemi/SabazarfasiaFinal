@@ -18,6 +18,57 @@
         try { localStorage.setItem("saba-portal-theme", theme); } catch {}
       });
     });
+
+    const dashboardGrid = document.querySelector(".portal-module-grid");
+    const dashboardLayoutButton = document.querySelector("[data-dashboard-layout-open]");
+    if (dashboardGrid && dashboardLayoutButton) {
+      const cards = () => [...dashboardGrid.querySelectorAll(".portal-module-card")];
+      const userKey = document.querySelector(".topbar-profile strong")?.textContent?.trim() || "user";
+      const storageKey = "saba-dashboard-layout:" + userKey;
+      const readLayout = () => { try { return JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch { return {}; } };
+      const applyLayout = () => {
+        const saved = readLayout();
+        const hidden = new Set(saved.hidden || []);
+        const order = saved.order || [];
+        cards().forEach(card => { card.hidden = hidden.has(card.getAttribute("href")); });
+        [...cards()].sort((a,b) => {
+          const ai=order.indexOf(a.getAttribute("href")), bi=order.indexOf(b.getAttribute("href"));
+          return (ai<0?999:ai)-(bi<0?999:bi);
+        }).forEach(card => dashboardGrid.append(card));
+      };
+      applyLayout();
+      dashboardLayoutButton.addEventListener("click", () => {
+        const current = readLayout();
+        const list = cards();
+        const dialog = document.createElement("dialog");
+        dialog.className = "dashboard-layout-dialog";
+        const title = document.createElement("h2"); title.textContent = "چیدمان صفحه اصلی";
+        const help = document.createElement("p"); help.textContent = "فقط بخش‌هایی نمایش داده می‌شوند که دسترسی آن‌ها را دارید. می‌توانید نمایش و ترتیب آن‌ها را تغییر دهید.";
+        const form = document.createElement("form"); form.method = "dialog";
+        const rows = document.createElement("div"); rows.className = "dashboard-layout-list";
+        list.forEach((card,index) => {
+          const row = document.createElement("div"); row.className = "dashboard-layout-row";
+          const label = document.createElement("label");
+          const check = document.createElement("input"); check.type = "checkbox"; check.checked = !new Set(current.hidden || []).has(card.getAttribute("href"));
+          check.dataset.cardHref = card.getAttribute("href");
+          const name = document.createElement("span"); name.textContent = card.querySelector("strong")?.textContent || card.getAttribute("href");
+          label.append(check,name); row.append(label);
+          const up = document.createElement("button"); up.type="button"; up.textContent="↑"; up.disabled=index===0;
+          up.addEventListener("click",()=>{const prev=row.previousElementSibling;if(prev) rows.insertBefore(row,prev);});
+          const down = document.createElement("button"); down.type="button"; down.textContent="↓"; down.disabled=index===list.length-1;
+          down.addEventListener("click",()=>{const next=row.nextElementSibling;if(next) rows.insertBefore(next,row);});
+          row.append(up,down); rows.append(row);
+        });
+        const actions = document.createElement("div"); actions.className="dashboard-layout-actions";
+        const save = document.createElement("button"); save.type="button"; save.className="btn primary"; save.textContent="ذخیره چیدمان";
+        save.addEventListener("click",()=>{const ordered=[...rows.querySelectorAll(".dashboard-layout-row")];const hidden=ordered.filter(r=>!r.querySelector("input").checked).map(r=>r.querySelector("input").dataset.cardHref);const order=ordered.map(r=>r.querySelector("input").dataset.cardHref);try{localStorage.setItem(storageKey,JSON.stringify({hidden,order}));}catch{} applyLayout();dialog.close();dialog.remove();});
+        const reset = document.createElement("button"); reset.type="button"; reset.className="btn secondary"; reset.textContent="بازگشت به چیدمان پیش‌فرض";
+        reset.addEventListener("click",()=>{try{localStorage.removeItem(storageKey);}catch{}cards().forEach(card=>card.hidden=false);dialog.close();dialog.remove();});
+        const cancel = document.createElement("button"); cancel.type="button"; cancel.className="btn secondary"; cancel.textContent="انصراف"; cancel.addEventListener("click",()=>{dialog.close();dialog.remove();});
+        actions.append(save,reset,cancel); form.append(rows,actions); dialog.append(title,help,form); document.body.append(dialog); dialog.showModal();
+      });
+    }
+
     // Normalize numeric input across Persian and Arabic keyboards, and keep
     // person-name fields free of digits and punctuation.
     const toAsciiDigits = (value) => value
