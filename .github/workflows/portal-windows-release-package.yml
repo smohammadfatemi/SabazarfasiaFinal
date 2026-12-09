@@ -3,7 +3,7 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
@@ -13,7 +13,7 @@ on:
       - 'docs/enterprise-portal-product-architecture-fa.md'
       - '.github/workflows/portal-windows-release-package.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox]
+    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
