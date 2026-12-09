@@ -31,7 +31,7 @@ public sealed class InventoryValuationCalculatorTests
         var result = InventoryValuationCalculator.Calculate(Layers(), 15m, InventoryValuationMethod.LIFO, 1);
         Assert.Equal(2400m, result.ExtendedCost);
         Assert.Equal(160m, result.UnitCost);
-        Assert.Equal(1, result.Allocations.Count);
+        Assert.Single(result.Allocations);
     }
 
     [Fact]
