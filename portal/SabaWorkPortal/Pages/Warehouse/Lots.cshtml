@@ -1,0 +1,97 @@
+@page
+@model SabaWorkPortal.Pages.Warehouse.LotsModel
+@{
+    ViewData["Title"] = "ردیابی بچ مواد اولیه";
+}
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">&#1583;&#1601;&#1578;&#1585; &#1605;&#1608;&#1575;&#1583; &#1608; &#1585;&#1583;&#1740;&#1575;&#1576;&#1740;</span>
+        <h1>&#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1576;&#1670; &#1605;&#1608;&#1575;&#1583; &#1575;&#1608;&#1604;&#1740;&#1607;</h1>
+        <p class="ticket-meta">&#1607;&#1585; &#1605;&#1581;&#1605;&#1608;&#1604;&#1607; &#1588;&#1606;&#1575;&#1587;&#1607; &#1740;&#1705;&#1578;&#1575; &#1583;&#1575;&#1585;&#1583; &#1608; &#1578;&#1575; &#1578;&#1575;&#1740;&#1740;&#1583; &#1705;&#1740;&#1601;&#1740;&#1578; &#1583;&#1585; &#1602;&#1585;&#1606;&#1591;&#1740;&#1606;&#1607; &#1605;&#1740;&#8204;&#1605;&#1575;&#1606;&#1583;.</p>
+    </div>
+    <a class="btn secondary" href="/Warehouse">&#1576;&#1575;&#1586;&#1711;&#1588;&#1578; &#1576;&#1607; &#1575;&#1606;&#1576;&#1575;&#1585;</a>
+</div>
+@if (Model.Notice is not null)
+{
+    <div class="form-message success" role="status">@Model.Notice</div>
+}
+<div asp-validation-summary="ModelOnly" class="form-message error"></div>
+<section class="project-roadmap-summary">
+    <div><strong>@Model.Lots.Count</strong><span>&#1576;&#1670; &#1579;&#1576;&#1578;&#8204;&#1588;&#1583;&#1607;</span></div>
+    <div><strong>@Model.Lots.Count(x => x.QualityStatus == SabaWorkPortal.Models.InventoryLotQualityStatus.Quarantined)</strong><span>&#1583;&#1585; &#1602;&#1585;&#1606;&#1591;&#1740;&#1606;&#1607;</span></div>
+    <div><strong>@Model.Lots.Count(x => x.QualityStatus == SabaWorkPortal.Models.InventoryLotQualityStatus.Released)</strong><span>&#1570;&#1586;&#1575;&#1583;&#8204;&#1588;&#1583;&#1607;</span></div>
+    <div><strong>@Model.Lots.Count(x => x.QualityStatus == SabaWorkPortal.Models.InventoryLotQualityStatus.Rejected)</strong><span>&#1585;&#1583;&#8204;&#1588;&#1583;&#1607;</span></div>
+</section>
+@if (Model.CanReceive)
+{
+    <section class="form-panel">
+        <h2>&#1579;&#1576;&#1578; &#1608;&#1585;&#1608;&#1583; &#1605;&#1581;&#1605;&#1608;&#1604;&#1607; &#1605;&#1575;&#1583;&#1607; &#1575;&#1608;&#1604;&#1740;&#1607;</h2>
+        <p class="ticket-meta">&#1587;&#1575;&#1605;&#1575;&#1606;&#1607; &#1576;&#1585;&#1575;&#1740; &#1607;&#1585; &#1608;&#1585;&#1608;&#1583;&#1548; &#1576;&#1670; &#1580;&#1583;&#1740;&#1583; &#1605;&#1740;&#8204;&#1587;&#1575;&#1586;&#1583;. &#1605;&#1608;&#1575;&#1583; &#1578;&#1575; &#1570;&#1586;&#1575;&#1583;&#1740; &#1705;&#1740;&#1601;&#1740;&#1578; &#1602;&#1575;&#1576;&#1604; &#1605;&#1589;&#1585;&#1601; &#1606;&#1740;&#1587;&#1578;&#1606;&#1583;.</p>
+        <form method="post" asp-page-handler="Receive" class="crm-register-grid">
+            <label>&#1705;&#1575;&#1604;&#1575;
+                <select asp-for="ItemId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1705;&#1575;&#1604;&#1575;</option>
+                    @foreach (var item in Model.Items) { <option value="@item.Id">@item.Sku — @item.Name (@item.Unit)</option> }
+                </select>
+            </label>
+            <label>&#1605;&#1581;&#1604; &#1575;&#1606;&#1576;&#1575;&#1585;
+                <select asp-for="LocationId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1605;&#1581;&#1604;</option>
+                    @foreach (var location in Model.Locations) { <option value="@location.Id">@location.Code — @location.Name</option> }
+                </select>
+            </label>
+            <label>&#1605;&#1602;&#1583;&#1575;&#1585; &#1608;&#1585;&#1608;&#1583;
+                <input asp-for="Quantity" type="number" min="0.000001" step="0.000001" required />
+            </label>
+            <label>&#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;
+                <input asp-for="SupplierName" maxlength="160" />
+            </label>
+            <label>&#1588;&#1606;&#1575;&#1587;&#1607; &#1576;&#1670; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;
+                <input asp-for="SupplierLotCode" maxlength="80" />
+            </label>
+            <label>&#1588;&#1605;&#1575;&#1585;&#1607; &#1587;&#1606;&#1583; &#1583;&#1585;&#1740;&#1575;&#1601;&#1578;
+                <input asp-for="ReceivingDocumentNumber" maxlength="80" />
+            </label>
+            <label>&#1578;&#1575;&#1585;&#1740;&#1582; &#1583;&#1585;&#1740;&#1575;&#1601;&#1578;
+                <input asp-for="ReceivedAt" type="date" required />
+            </label>
+            <label>&#1578;&#1575;&#1585;&#1740;&#1582; &#1575;&#1606;&#1602;&#1590;&#1575; (&#1583;&#1585; &#1589;&#1608;&#1585;&#1578; &#1604;&#1586;&#1608;&#1605;)
+                <input asp-for="ExpiryDate" type="date" />
+            </label>
+            <button class="btn primary" type="submit">&#1579;&#1576;&#1578; &#1605;&#1581;&#1605;&#1608;&#1604;&#1607; &#1608; &#1575;&#1740;&#1580;&#1575;&#1583; &#1576;&#1670;</button>
+        </form>
+    </section>
+}
+<section class="form-panel">
+    <div class="section-heading"><div><h2>&#1587;&#1608;&#1575;&#1576;&#1602; &#1608; &#1608;&#1590;&#1593;&#1740;&#1578; &#1576;&#1670;&#8204;&#1607;&#1575;</h2><p class="ticket-meta">&#1605;&#1575;&#1606;&#1583;&#1607; &#1576;&#1585; &#1575;&#1587;&#1575;&#1587; &#1583;&#1601;&#1578;&#1585; &#1711;&#1585;&#1583;&#1588; &#1576;&#1607; &#1578;&#1601;&#1705;&#1740;&#1705; &#1576;&#1670;</p></div></div>
+    <div class="crm-customer-table-wrap">
+        <table class="crm-customer-table">
+            <thead><tr><th>&#1588;&#1606;&#1575;&#1587;&#1607; &#1576;&#1670;</th><th>&#1705;&#1575;&#1604;&#1575;</th><th>&#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</th><th>&#1576;&#1670; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</th><th>&#1587;&#1606;&#1583;</th><th>&#1605;&#1575;&#1606;&#1583;&#1607;</th><th>&#1705;&#1740;&#1601;&#1740;&#1578;</th><th>&#1593;&#1605;&#1604;&#1740;&#1575;&#1578;</th></tr></thead>
+            <tbody>
+            @if (Model.Lots.Count == 0) { <tr><td colspan="8">&#1607;&#1606;&#1608;&#1586; &#1605;&#1581;&#1605;&#1608;&#1604;&#1607;&#8204;&#1575;&#1740; &#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607; &#1575;&#1587;&#1578;.</td></tr> }
+            @foreach (var lot in Model.Lots)
+            {
+                <tr>
+                    <td><strong>@lot.LotCode</strong><small class="ticket-meta">@lot.ReceivedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</small></td>
+                    <td>@lot.Sku — @lot.ItemName</td><td>@lot.SupplierName</td><td>@lot.SupplierLotCode</td><td>@lot.ReceivingDocumentNumber</td>
+                    <td>@lot.OnHand.ToString("N6") @lot.Unit</td>
+                    <td>@(lot.QualityStatus switch { SabaWorkPortal.Models.InventoryLotQualityStatus.Quarantined => "قرنطینه", SabaWorkPortal.Models.InventoryLotQualityStatus.Released => "آزاد", _ => "رد شده" })</td>
+                    <td>
+                    @if (Model.CanReviewQuality && lot.QualityStatus == SabaWorkPortal.Models.InventoryLotQualityStatus.Quarantined)
+                    {
+                        <form method="post" asp-page-handler="ReviewQuality" class="inline-form">
+                            <input type="hidden" name="lotId" value="@lot.Id" />
+                            <input type="hidden" name="status" value="Released" />
+                            <button class="btn primary" type="submit">&#1570;&#1586;&#1575;&#1583;&#1587;&#1575;&#1586;&#1740;</button>
+                        </form>
+                        <form method="post" asp-page-handler="ReviewQuality" class="inline-form">
+                            <input type="hidden" name="lotId" value="@lot.Id" />
+                            <input type="hidden" name="status" value="Rejected" />
+                            <button class="btn secondary" type="submit">&#1585;&#1583; &#1605;&#1581;&#1605;&#1608;&#1604;&#1607;</button>
+                        </form>
+                    }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
