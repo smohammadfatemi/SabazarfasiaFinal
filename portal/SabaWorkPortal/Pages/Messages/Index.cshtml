@@ -15,7 +15,31 @@
             <button type="submit" class="btn secondary">جستجو</button>
             @if (!string.IsNullOrWhiteSpace(Model.ContactSearch)) { <a class="btn" href="/Messages">پاک‌کردن جستجو</a> }
         </form>
-        @if (Model.Contacts.Count == 0) { <p class="empty-state">همکار فعالی با این جستجو یافت نشد.</p> }
+        @if (Model.Contacts.Count == 0)
+        {
+            <div class="messages-no-contacts">
+                <span class="messages-no-contacts-icon" aria-hidden="true">♧</span>
+                @if (!string.IsNullOrWhiteSpace(Model.ContactSearch))
+                {
+                    <strong>همکاری با این مشخصات پیدا نشد</strong>
+                    <p>نام یا واحد سازمانی را کوتاه‌تر یا متفاوت جستجو کنید.</p>
+                    <a class="messages-clear-search" href="/Messages">نمایش همه همکاران</a>
+                }
+                else
+                {
+                    <strong>فهرست همکاران هنوز خالی است</strong>
+                    <p>برای شروع مکاتبه، ابتدا باید کاربران در همین شرکت عضو فعال باشند. عضویت شرکت‌های دیگر در این فهرست نمایش داده نمی‌شود.</p>
+                    @if (User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin"))
+                    {
+                        <a class="messages-admin-link" href="/Admin/Memberships">مدیریت کاربران و عضویت‌ها</a>
+                    }
+                    else
+                    {
+                        <span class="messages-admin-hint">برای افزودن همکاران، با مدیر شرکت تماس بگیرید.</span>
+                    }
+                }
+            </div>
+        }
         @foreach (var contact in Model.Contacts)
         {
             <a class="message-contact @(Model.SelectedContactId == contact.Id ? "selected" : "")" href="/Messages?contact=@contact.Id@(string.IsNullOrWhiteSpace(Model.ContactSearch) ? "" : "&contactSearch=" + Uri.EscapeDataString(Model.ContactSearch))">
@@ -29,7 +53,7 @@
     @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error">@Model.Error</div> }
         @if (string.IsNullOrWhiteSpace(Model.SelectedContactId))
         {
-            <div class="messages-empty"><strong>گفتگو را شروع کنید</strong><p>از فهرست همکاران، یک نفر را انتخاب کنید.</p></div>
+            <div class="messages-empty messages-welcome"><span class="messages-welcome-icon" aria-hidden="true">✉</span><strong>مکاتبه را از اینجا آغاز کنید</strong><p>از فهرست سمت راست، همکار موردنظر را انتخاب کنید. پیام‌ها و پیوست‌ها در صندوق دریافت مخاطب باقی می‌مانند؛ حتی اگر اکنون آنلاین نباشد.</p><small>هر گفتگو فقط در محدوده شرکت فعال شما قابل مشاهده است.</small></div>
         }
         else
         {
