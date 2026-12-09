@@ -22,9 +22,9 @@
 <div class="portal-home">
     <section class="portal-home-hero">
         <div class="portal-home-copy">
-            <span class="portal-home-eyebrow"><i></i> @T("فضای کاری یکپارچه", "Integrated Workspace")</span>
+            <span class="portal-home-eyebrow"><i></i> @T("پرتال سازمانی", "Organization Portal")</span>
             <h1>@T("خوش آمدید به", "Welcome to") <strong>@companyName</strong></h1>
-            <p>@T("سامانه یکپارچه مدیریت و عملیات سازمان؛ دسترسی سریع به ابزارهای موردنیاز شما، بر اساس نقش و مسئولیت.", "An integrated platform for organizational operations, with role-based access to the tools you need.")</p>
+            <p>@T("دسترسی به کارها، اطلاعات و ابزارهای سازمانی؛ فقط بخش‌هایی که برای نقش شما فعال شده‌اند.", "Access work, information and organization tools; only the sections enabled for your role.")</p>
             @if (!authenticated)
             {
                 <a class="portal-home-primary" href="/Account/Login">@T("ورود به سامانه", "Sign in") <span>←</span></a>
@@ -40,7 +40,7 @@
                 <span class="portal-home-brand-mark">ص</span>
                 <strong>@companyName</strong>
             }
-            <small>SAFA ZARF ASIA · WORKSPACE</small>
+            <small>ORGANIZATION PORTAL</small>
         </div>
     </section>
 
@@ -59,7 +59,7 @@
     {
         <section class="portal-module-section">
             <header class="portal-module-heading">
-                <div><span>@T("WORK AREAS", "WORK AREAS")</span><h2>@T("حوزه‌های کاری", "Work Areas")</h2><p>@T("هر بخش، فضای اختصاصی و امکانات مرتبط با خود را دارد.", "Each area provides dedicated tools and workflows.")</p></div>
+                <div><span>@T("دسترسی‌های شما", "YOUR ACCESS")</span><h2>@T("بخش‌های کاری", "Work Areas")</h2><p>@T("بخش‌های موردنیازتان را مرتب کنید؛ دسترسی‌ها همچنان تابع مجوزهای سازمانی است.", "Arrange your work areas; access remains controlled by organizational permissions.")</p></div>
                 <div class="portal-home-actions"><span class="portal-company-label">@companyName</span><button type="button" class="btn secondary" data-dashboard-layout-open>@T("تنظیم چیدمان صفحه", "Customize dashboard")</button></div>
             </header>
             <div class="portal-module-grid">
