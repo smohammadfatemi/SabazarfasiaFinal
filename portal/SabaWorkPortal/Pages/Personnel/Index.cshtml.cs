@@ -136,7 +136,7 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         entity.WorkEmail = WorkEmail; entity.WorkPhone = WorkPhone; entity.Notes = Notes;
         entity.UpdatedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync();
-        return RedirectToPage();
+        return RedirectToPage(new { edit = entity.Id });
     }
 
     public async Task<IActionResult> OnPostUploadPhotoAsync(int id)
