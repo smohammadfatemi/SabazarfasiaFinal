@@ -37,7 +37,7 @@
       } else if (/(amount|price|weight|height|percent|progress|rate|tax|requesteddays)$/.test(fieldName)) {
         input.dataset.inputKind = "decimal";
         input.inputMode = "decimal";
-      } else if (/(firstname|lastname|fathername|accountholder|currencycode)$/.test(fieldName)) {
+      } else if (/(firstname|lastname|fathername|accountholder|currencycode|reportcurrency|newuserdisplayname)$/.test(fieldName)) {
         input.dataset.inputKind = "letters";
       }
     });
