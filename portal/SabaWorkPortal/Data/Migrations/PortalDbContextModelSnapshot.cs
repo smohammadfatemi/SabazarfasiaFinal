@@ -174,6 +174,12 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("SupportStartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("SupportEndsAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Code")

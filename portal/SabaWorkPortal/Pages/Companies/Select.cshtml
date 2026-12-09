@@ -4,6 +4,10 @@
     <h1>انتخاب شرکت</h1>
     <p>یکی از شرکت‌هایی را انتخاب کنید که عضویت فعال در آن دارید.</p>
 </section>
+@if (User.IsInRole("SuperAdmin"))
+{
+    <div class="form-panel" style="margin-bottom:1rem"><strong>مدیریت شرکت‌ها</strong><p>برای افزودن شرکت جدید و تعریف مدیر اولیه، از پنل مدیر کل استفاده کنید.</p><a class="btn primary" href="/SuperAdmin/Companies">ایجاد و مدیریت شرکت‌ها</a></div>
+}
 <div class="form-panel">
     @if (Model.Companies.Count == 0)
     {
