@@ -1,64 +1,101 @@
-@page
+﻿@page
 @model SabaWorkPortal.Pages.Personnel.OrdersModel
 @{
     ViewData["Title"] = "احکام پرسنلی";
 }
-<section class="page-head">
-    <div><h1>احکام و سوابق استخدامی</h1><p>ثبت و نگهداری احکام در پایگاه داده مستقل پورتال</p></div>
-    <a class="btn secondary" href="/Personnel">بازگشت به منابع انسانی</a>
-</section>
-@if (Model.CanManage)
-{
-    <section class="panel" style="padding:1.25rem;margin-bottom:1rem">
-        <h2>ثبت حکم جدید</h2>
-        <form method="post" asp-page-handler="Add" class="form-grid">
-            <div asp-validation-summary="All" class="validation-summary"></div>
-            <label>پرسنل
-                <select asp-for="PersonnelId" required>
-                    <option value="">انتخاب پرسنل...</option>
+<style>
+.hr-workspace{margin:26px 4vw 34px;display:grid;gap:18px}
+.hr-page-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.hr-page-head h1{margin:0;font-size:25px;font-weight:800;color:#29384a}
+.hr-page-head p{margin:6px 0 0;color:#78879a;font-size:13px}
+.hr-panel{background:#fff;border:1px solid #e8edf2;border-radius:16px;padding:20px;box-shadow:0 8px 24px #25364b0a}
+.hr-panel h2{font-size:17px;margin:0 0 15px;color:#344256}
+.hr-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.hr-form-grid label{display:grid;gap:7px;color:#59697d;font-size:12px;font-weight:700}
+.hr-form-grid input,.hr-form-grid select,.hr-form-grid textarea,.hr-filter select{width:100%;min-width:0;border:1px solid #e2e8ef;border-radius:10px;padding:10px 12px;background:#fff;color:#29384a;font:inherit;font-size:13px}
+.hr-form-grid input:focus,.hr-form-grid select:focus,.hr-form-grid textarea:focus,.hr-filter select:focus{outline:2px solid #ffe1c2;border-color:#ef861b}
+.hr-full{grid-column:1/-1}
+.hr-validation{grid-column:1/-1;color:#b42318;font-size:12px}
+.hr-btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;text-decoration:none}
+.hr-btn-primary{background:#ef861b;color:#fff;box-shadow:0 5px 13px #ef861b2b}
+.hr-btn-primary:hover{background:#d96f0b;color:#fff}
+.hr-btn-secondary{background:#fff;border:1px solid #e3e8ef;color:#526176}
+.hr-filter{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.hr-filter label{display:grid;gap:6px;min-width:min(320px,100%);font-size:12px;color:#59697d;font-weight:700}
+.hr-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hr-section-head h2{margin:0}
+.hr-muted{font-size:12px;color:#8a97a7}
+.hr-table-wrap{width:100%;overflow:auto}
+.hr-table{width:100%;border-collapse:collapse;font-size:12px;min-width:720px}
+.hr-table th{background:#fff7ed;color:#8a5a2b;font-weight:800;white-space:nowrap}
+.hr-table th,.hr-table td{padding:12px 10px;text-align:right;border-bottom:1px solid #edf1f5;vertical-align:middle}
+.hr-table tbody tr:hover{background:#fffdfa}
+.hr-inline-actions{display:flex;gap:6px;flex-wrap:wrap}
+.hr-status{display:inline-block;padding:5px 9px;border-radius:999px;background:#f3f5f7;color:#5d6a7b;font-size:11px;font-weight:700;white-space:nowrap}
+.hr-status.pending{background:#fff3df;color:#9a5a13}
+.hr-status.approved{background:#e9f8f0;color:#19734a}
+.hr-status.rejected{background:#fff0ef;color:#b42318}
+@@media(max-width:900px){.hr-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:600px){.hr-workspace{margin:18px 14px 26px}.hr-page-head{align-items:flex-start;flex-direction:column}.hr-form-grid{grid-template-columns:1fr}.hr-full{grid-column:auto}.hr-panel{padding:15px}}
+</style>
+<div class="hr-workspace">
+    <header class="hr-page-head">
+        <div><h1>احکام و سوابق استخدامی</h1><p>ثبت و نگهداری احکام در پایگاه داده مستقل پورتال</p></div>
+        <a class="hr-btn hr-btn-secondary" href="/Personnel">بازگشت به منابع انسانی</a>
+    </header>
+    @if (Model.CanManage)
+    {
+        <section class="hr-panel">
+            <h2>ثبت حکم جدید</h2>
+            <form method="post" asp-page-handler="Add" class="hr-form-grid">
+                <div asp-validation-summary="All" class="hr-validation"></div>
+                <label>پرسنل
+                    <select asp-for="PersonnelId" required>
+                        <option value="">انتخاب پرسنل...</option>
+                        @foreach (var person in Model.People)
+                        {
+                            <option value="@person.Id">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
+                        }
+                    </select>
+                </label>
+                <label>شماره حکم <input asp-for="OrderNumber" maxlength="40" required /></label>
+                <label>تاریخ صدور <input asp-for="IssueDate" type="date" required /></label>
+                <label>تاریخ اجرا <input asp-for="EffectiveDate" type="date" required /></label>
+                <label>واحد سازمانی <input asp-for="Department" maxlength="100" required /></label>
+                <label>پست سازمانی <input asp-for="PositionTitle" maxlength="100" required /></label>
+                <label>عنوان شغل <input asp-for="JobTitle" maxlength="100" /></label>
+                <label>نوع استخدام <input asp-for="EmploymentType" maxlength="80" /></label>
+                <label class="hr-full">توضیحات <textarea asp-for="Notes" maxlength="1000" rows="2"></textarea></label>
+                <div><button class="hr-btn hr-btn-primary" type="submit">ثبت حکم</button></div>
+            </form>
+        </section>
+    }
+    <section class="hr-panel">
+        <div class="hr-section-head"><h2>فهرست احکام ثبت‌شده</h2><span class="hr-muted">@Model.Orders.Count رکورد</span></div>
+        <form method="get" class="hr-filter">
+            <label>فیلتر پرسنل
+                <select name="personnelId">
+                    <option value="">همه پرسنل</option>
                     @foreach (var person in Model.People)
                     {
-                        <option value="@person.Id">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
+                        <option value="@person.Id" selected="@(Model.SelectedPersonId == person.Id)">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
                     }
                 </select>
             </label>
-            <label>شماره حکم <input asp-for="OrderNumber" maxlength="40" required /></label>
-            <label>تاریخ صدور <input asp-for="IssueDate" type="date" required /></label>
-            <label>تاریخ اجرا <input asp-for="EffectiveDate" type="date" required /></label>
-            <label>واحد سازمانی <input asp-for="Department" maxlength="100" required /></label>
-            <label>پست سازمانی <input asp-for="PositionTitle" maxlength="100" required /></label>
-            <label>عنوان شغل <input asp-for="JobTitle" maxlength="100" /></label>
-            <label>نوع استخدام <input asp-for="EmploymentType" maxlength="80" /></label>
-            <label class="full">توضیحات <textarea asp-for="Notes" maxlength="1000" rows="2"></textarea></label>
-            <div><button class="btn primary" type="submit">ثبت حکم</button></div>
+            <button class="hr-btn hr-btn-secondary" type="submit">اعمال فیلتر</button>
         </form>
+        <div class="hr-table-wrap"><table class="hr-table">
+            <thead><tr><th>شماره حکم</th><th>پرسنل</th><th>صدور</th><th>اجرا</th><th>واحد</th><th>پست</th><th>نوع استخدام</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Orders)
+            {
+                var person = Model.People.FirstOrDefault(x => x.Id == item.PersonnelId);
+                <tr><td>@item.OrderNumber</td><td>@(person is null ? "—" : $"{person.FirstName} {person.LastName}")</td><td>@item.IssueDate.ToString("yyyy/MM/dd")</td><td>@item.EffectiveDate.ToString("yyyy/MM/dd")</td><td>@item.Department</td><td>@item.PositionTitle</td><td>@(item.EmploymentType ?? "—")</td></tr>
+            }
+            @if (Model.Orders.Count == 0) { <tr><td colspan="7">هنوز حکمی در پورتال ثبت نشده است.</td></tr> }
+            </tbody>
+        </table></div>
     </section>
-}
-<section class="panel" style="padding:1.25rem">
-    <div class="section-head"><h2>فهرست احکام ثبت‌شده</h2><span class="muted">@Model.Orders.Count رکورد</span></div>
-    <form method="get" class="route-form" style="margin-bottom:1rem">
-        <label>فیلتر پرسنل
-            <select name="personnelId">
-                <option value="">همه پرسنل</option>
-                @foreach (var person in Model.People)
-                {
-                    <option value="@person.Id" selected="@(Model.SelectedPersonId == person.Id)">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
-                }
-            </select>
-        </label>
-        <button class="btn secondary" type="submit">اعمال فیلتر</button>
-    </form>
-    <div class="table-wrap"><table>
-        <thead><tr><th>شماره حکم</th><th>پرسنل</th><th>صدور</th><th>اجرا</th><th>واحد</th><th>پست</th><th>نوع استخدام</th></tr></thead>
-        <tbody>
-        @foreach (var item in Model.Orders)
-        {
-            var person = Model.People.FirstOrDefault(x => x.Id == item.PersonnelId);
-            <tr><td>@item.OrderNumber</td><td>@(person is null ? "—" : $"{person.FirstName} {person.LastName}")</td><td>@item.IssueDate.ToString("yyyy/MM/dd")</td><td>@item.EffectiveDate.ToString("yyyy/MM/dd")</td><td>@item.Department</td><td>@item.PositionTitle</td><td>@(item.EmploymentType ?? "—")</td></tr>
-        }
-        @if (Model.Orders.Count == 0) { <tr><td colspan="7">هنوز حکمی در پورتال ثبت نشده است.</td></tr> }
-        </tbody>
-    </table></div>
-</section>
+</div>
 
 [executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
