@@ -78,6 +78,21 @@ public sealed class TenantWriteBoundaryTests
     }
 
     [Fact]
+    public void Projects_QueryFilter_HidesAllRecordsWithoutActiveCompany()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+
+        using (var seeded = CreateContext(42, databaseName))
+        {
+            seeded.Projects.Add(new WorkProject { Name = "پروژه محرمانه شرکت" });
+            seeded.SaveChanges();
+        }
+
+        using var readerWithoutCompany = CreateContext(null, databaseName);
+        Assert.Empty(readerWithoutCompany.Projects.AsNoTracking().ToList());
+    }
+
+    [Fact]
     public void CompanyMemberships_QueryFilter_ReturnsOnlyActiveCompanyMemberships()
     {
         var databaseName = Guid.NewGuid().ToString("N");
