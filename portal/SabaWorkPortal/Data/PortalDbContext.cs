@@ -43,6 +43,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
     public DbSet<WarehouseLocation> WarehouseLocations => Set<WarehouseLocation>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
+    public DbSet<InventoryLot> InventoryLots => Set<InventoryLot>();
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
@@ -213,10 +214,20 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<WarehouseLocation>().Property(x => x.Description).HasMaxLength(500);
         builder.Entity<WarehouseLocation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<WarehouseLocation>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
-        builder.Entity<InventoryMovement>().Property(x => x.Quantity).HasPrecision(18, 3);
+        builder.Entity<InventoryMovement>().Property(x => x.Quantity).HasPrecision(18, 6);
         builder.Entity<InventoryMovement>().Property(x => x.ReferenceNumber).HasMaxLength(80);
         builder.Entity<InventoryMovement>().Property(x => x.Notes).HasMaxLength(1000);
         builder.Entity<InventoryMovement>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryLot>().Property(x => x.LotCode).HasMaxLength(48).IsRequired();
+        builder.Entity<InventoryLot>().Property(x => x.SupplierName).HasMaxLength(160);
+        builder.Entity<InventoryLot>().Property(x => x.SupplierLotCode).HasMaxLength(80);
+        builder.Entity<InventoryLot>().Property(x => x.ReceivingDocumentNumber).HasMaxLength(80);
+        builder.Entity<InventoryLot>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryLot>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryLot>().HasAlternateKey(x => new { x.CompanyId, x.InventoryItemId, x.Id });
+        builder.Entity<InventoryLot>().HasIndex(x => new { x.CompanyId, x.InventoryItemId, x.LotCode }).IsUnique();
+        builder.Entity<InventoryLot>().HasOne(x => x.InventoryItem).WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryMovement>().HasOne(x => x.InventoryLot).WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId, x.InventoryLotId }).HasPrincipalKey(x => new { x.CompanyId, x.InventoryItemId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<InventoryMovement>().HasIndex(x => new { x.CompanyId, x.InventoryItemId, x.WarehouseLocationId, x.OccurredAtUtc });
         builder.Entity<InventoryMovement>().HasIndex(x => new { x.CompanyId, x.WarehouseLocationId });
         builder.Entity<InventoryMovement>().ToTable(t =>
@@ -475,6 +486,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<InventoryItem>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<WarehouseLocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<InventoryMovement>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryLot>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelRecord>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelEmploymentOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelLeaveRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -527,7 +539,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
