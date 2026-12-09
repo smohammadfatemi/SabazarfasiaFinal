@@ -33,7 +33,7 @@
         <div class="portal-home-brand">
             @if (!string.IsNullOrWhiteSpace(logoPath))
             {
-                <img src="@logoPath" alt="@T("نشان", "Logo") @companyName" />
+                <img src="@logoPath" alt="@(T("نشان", "Logo") + " " + companyName)" />
             }
             else
             {
@@ -48,10 +48,10 @@
     {
         var promoLink = Model.Promotion.PromotionLink;
         var safePromoLink = !string.IsNullOrWhiteSpace(promoLink) && (promoLink.StartsWith("/", StringComparison.Ordinal) && !promoLink.StartsWith("//", StringComparison.Ordinal) || Uri.TryCreate(promoLink, UriKind.Absolute, out var promoUri) && promoUri.Scheme is "http" or "https");
-        <section class="portal-promo-slot" aria-label="@T("جایگاه اطلاع‌رسانی و تبلیغات", "Announcements & Promotions")">
+        <section class="portal-promo-slot" aria-label="@(T("جایگاه اطلاع‌رسانی و تبلیغات", "Announcements & Promotions"))">
             <span class="portal-promo-symbol">✦</span>
             <div class="portal-promo-copy"><strong>@Model.Promotion.PromotionTitle</strong><span>@Model.Promotion.PromotionMessage</span></div>
-            @if (safePromoLink) { <a class="portal-promo-tag" href="@promoLink" rel="noopener">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? "@T("مشاهده", "View")" : Model.Promotion.PromotionLinkText)</a> }
+            @if (safePromoLink) { <a class="portal-promo-tag" href="@promoLink" rel="noopener">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? T("مشاهده", "View") : Model.Promotion.PromotionLinkText)</a> }
         </section>
     }
 
