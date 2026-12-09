@@ -45,6 +45,12 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         if (!await CanManageAsync()) return Forbid();
         if (CompanyId is not int companyId || companyId <= 0) return Forbid();
 
+        var existingProfile = await CompanyDocumentProfileStore.LoadAsync(companyId, cancellationToken);
+        Profile.PromotionEnabled = existingProfile.PromotionEnabled;
+        Profile.PromotionTitle = existingProfile.PromotionTitle;
+        Profile.PromotionMessage = existingProfile.PromotionMessage;
+        Profile.PromotionLink = existingProfile.PromotionLink;
+        Profile.PromotionLinkText = existingProfile.PromotionLinkText;
         Profile.SellerName = Clean(Profile.SellerName, 160);
         Profile.SellerAddress = Clean(Profile.SellerAddress, 500);
         Profile.SellerPhone = Clean(Profile.SellerPhone, 80);
@@ -55,6 +61,14 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         Profile.BankAccount = Clean(Profile.BankAccount, 160);
         Profile.PlaceOfSigning = Clean(Profile.PlaceOfSigning, 120);
         Profile.AcceptanceTerms = Clean(Profile.AcceptanceTerms, 2000);
+        Profile.PromotionTitle = Clean(Profile.PromotionTitle, 120);
+        Profile.PromotionMessage = Clean(Profile.PromotionMessage, 500);
+        Profile.PromotionLinkText = Clean(Profile.PromotionLinkText, 80);
+        Profile.PromotionLink = Clean(Profile.PromotionLink, 500);
+        if (!string.IsNullOrWhiteSpace(Profile.PromotionLink) && !Uri.TryCreate(Profile.PromotionLink, UriKind.Absolute, out var promotionUri) && !Profile.PromotionLink.StartsWith("/", StringComparison.Ordinal))
+            ModelState.AddModelError("Profile.PromotionLink", "پیوند باید نشانی معتبر یا مسیر داخلی باشد.");
+        if (Uri.TryCreate(Profile.PromotionLink, UriKind.Absolute, out var absolutePromotionUri) && absolutePromotionUri.Scheme is not ("https" or "http"))
+            ModelState.AddModelError("Profile.PromotionLink", "فقط پیوند HTTP یا HTTPS مجاز است.");
 
         if (!string.IsNullOrWhiteSpace(Profile.SellerEmail) &&
             !System.Net.Mail.MailAddress.TryCreate(Profile.SellerEmail, out _))
@@ -66,6 +80,38 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
 
         await CompanyDocumentProfileStore.SaveAsync(companyId, Profile, cancellationToken);
         TempData["BrandingNotice"] = "مشخصات فروشنده و اطلاعات بانکی برای اسناد شرکت ذخیره شد.";
+        return RedirectToPage();
+    }
+
+
+    public async Task<IActionResult> OnPostSavePromotionAsync(CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        if (CompanyId is not int companyId || companyId <= 0) return Forbid();
+        var existing = await CompanyDocumentProfileStore.LoadAsync(companyId, cancellationToken);
+        existing.PromotionEnabled = Profile.PromotionEnabled;
+        existing.PromotionTitle = Clean(Profile.PromotionTitle, 120);
+        existing.PromotionMessage = Clean(Profile.PromotionMessage, 500);
+        existing.PromotionLink = Clean(Profile.PromotionLink, 500);
+        existing.PromotionLinkText = Clean(Profile.PromotionLinkText, 80);
+        if (!string.IsNullOrWhiteSpace(existing.PromotionLink) &&
+            !existing.PromotionLink.StartsWith("/", StringComparison.Ordinal) &&
+            (!Uri.TryCreate(existing.PromotionLink, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")))
+        {
+            ModelState.AddModelError("Profile.PromotionLink", "پیوند باید مسیر داخلی یا نشانی HTTP/HTTPS معتبر باشد.");
+            HasLogo = FindLogo(companyId) is not null;
+            Profile = existing;
+            return Page();
+        }
+        if (existing.PromotionLink.StartsWith("//", StringComparison.Ordinal))
+        {
+            ModelState.AddModelError("Profile.PromotionLink", "پیوند داخلی نامعتبر است.");
+            HasLogo = FindLogo(companyId) is not null;
+            Profile = existing;
+            return Page();
+        }
+        await CompanyDocumentProfileStore.SaveAsync(companyId, existing, cancellationToken);
+        TempData["BrandingNotice"] = "جایگاه اطلاع‌رسانی صفحه اصلی ذخیره شد.";
         return RedirectToPage();
     }
 
