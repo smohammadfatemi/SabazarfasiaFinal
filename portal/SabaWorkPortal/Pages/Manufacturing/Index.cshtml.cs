@@ -238,7 +238,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (!movementLocation) return await InvalidAsync(role, "این بچ در محل انبار انتخاب‌شده موجود نیست.");
         var now = DateTime.UtcNow;
         db.InventoryMovements.Add(new InventoryMovement { InventoryItemId = lot.InventoryItemId, WarehouseLocationId = location.Id, InventoryLotId = lot.Id, Type = InventoryMovementType.Issue, Quantity = IssueQuantity, ReferenceNumber = $"MO-{order.OrderNumber}", Notes = "مصرف مواد برای دستور تولید", CreatedByUserId = UserId, OccurredAtUtc = now });
-        db.ProductionMaterialIssues.Add(new ProductionMaterialIssue { ProductionOrderId = order.Id, ComponentItemId = lot.InventoryItemId, InventoryLotId = lot.Id, Quantity = IssueQuantity, UnitCostSnapshot = 0m, ExtendedCost = 0m, IssuedByUserId = UserId, IssuedAtUtc = now, ReferenceNumber = order.OrderNumber });
+        db.ProductionMaterialIssues.Add(new ProductionMaterialIssue { ProductionOrderId = order.Id, ComponentItemId = lot.InventoryItemId, InventoryLotId = lot.Id, Quantity = IssueQuantity, UnitCostSnapshot = lot.UnitCost, ExtendedCost = decimal.Round(lot.UnitCost * IssueQuantity, 2, MidpointRounding.AwayFromZero), CurrencyCode = lot.CurrencyCode, IssuedByUserId = UserId, IssuedAtUtc = now, ReferenceNumber = order.OrderNumber });
         order.Status = ProductionOrderStatus.InProgress;
         order.StartedAtUtc ??= now;
         await db.SaveChangesAsync();
@@ -312,6 +312,15 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var outputLotIds = outputs.Select(x => x.FinishedLotId).ToArray();
         var allReleased = await db.InventoryLots.Where(x => outputLotIds.Contains(x.Id)).AllAsync(x => x.QualityStatus == InventoryLotQualityStatus.Released);
         if (!allReleased) return await InvalidAsync(role, "همه بچ‌های محصول نهایی باید ابتدا توسط کنترل کیفیت آزاد شوند.");
+        var materialIssues = await db.ProductionMaterialIssues.Where(x => x.ProductionOrderId == order.Id).ToListAsync();
+        var otherCosts = await db.ProductionCostEntries.Where(x => x.ProductionOrderId == order.Id).ToListAsync();
+        var currencies = materialIssues.Select(x => x.CurrencyCode).Concat(otherCosts.Select(x => x.CurrencyCode)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (currencies.Count > 1) return await InvalidAsync(role, "بستن دستور نیازمند یکسان‌سازی ارز هزینه‌هاست؛ تبدیل ارز باید با نرخ مصوب ثبت شود.");
+        var totalActualCost = materialIssues.Sum(x => x.ExtendedCost) + otherCosts.Sum(x => x.Amount);
+        var unitCost = order.GoodQuantity > 0 ? decimal.Round(totalActualCost / order.GoodQuantity, 6, MidpointRounding.AwayFromZero) : 0m;
+        var currency = currencies.SingleOrDefault() ?? "IRR";
+        var finishedLots = await db.InventoryLots.Where(x => outputLotIds.Contains(x.Id)).ToListAsync();
+        foreach (var finishedLot in finishedLots) { finishedLot.UnitCost = unitCost; finishedLot.CurrencyCode = currency; }
         order.Status = ProductionOrderStatus.Completed;
         order.CompletedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync();
@@ -346,13 +355,33 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (ActionTitle.Length is < 3 or > 200 || RootCause.Length is < 5 or > 2000 ||
             CorrectiveActionText.Length is < 5 or > 2000 || ActionOwnerUserId.Length is < 1 or > 450 || ActionDueAt == default)
             return await InvalidAsync(role, "عنوان، علت ریشه‌ای، اقدام، مسئول یا موعد معتبر نیست.");
-        var ownerExists = await db.CompanyMemberships.AnyAsync(x => x.UserId == ActionOwnerUserId && x.IsActive);
+        var ownerExists = await db.CompanyMemberships.AnyAsync(x => x.CompanyId == CompanyId && x.UserId == ActionOwnerUserId && x.IsActive);
         if (!ownerExists) return await InvalidAsync(role, "مسئول انتخاب‌شده عضو فعال شرکت نیست.");
         if (ActionOrderId.HasValue && !await db.ProductionOrders.AnyAsync(x => x.Id == ActionOrderId.Value))
             return await InvalidAsync(role, "دستور تولید مرتبط در شرکت فعال وجود ندارد.");
         db.ManufacturingCorrectiveActions.Add(new ManufacturingCorrectiveAction { ProductionOrderId = ActionOrderId, Title = ActionTitle, RootCause = RootCause, CorrectiveAction = CorrectiveActionText, OwnerUserId = ActionOwnerUserId, DueAtUtc = DateTime.SpecifyKind(ActionDueAt.Date, DateTimeKind.Utc), Status = CorrectiveActionStatus.Open });
         await db.SaveChangesAsync();
         return RedirectNotice("اقدام اصلاحی ثبت و برای مسئول تعیین‌شده پیگیری‌پذیر شد.");
+    }
+
+
+    public async Task<IActionResult> OnPostUpdateActionStatusAsync(long actionId, CorrectiveActionStatus status)
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        if (status is not (CorrectiveActionStatus.InProgress or CorrectiveActionStatus.PendingEffectiveness))
+            return await InvalidAsync(role, "وضعیت درخواستی مجاز نیست.");
+        var action = await db.ManufacturingCorrectiveActions.SingleOrDefaultAsync(x => x.Id == actionId);
+        if (action is null) return NotFound();
+        var isOwner = action.OwnerUserId == UserId;
+        if (!isOwner && !await CanApproveAsync(role)) return Forbid();
+        if (status == CorrectiveActionStatus.InProgress && action.Status != CorrectiveActionStatus.Open)
+            return await InvalidAsync(role, "فقط اقدام باز را می‌توان به وضعیت در حال انجام برد.");
+        if (status == CorrectiveActionStatus.PendingEffectiveness && action.Status != CorrectiveActionStatus.InProgress)
+            return await InvalidAsync(role, "فقط اقدام در حال انجام پس از اجرا به ارزیابی اثربخشی می‌رود.");
+        action.Status = status;
+        await db.SaveChangesAsync();
+        return RedirectNotice(status == CorrectiveActionStatus.InProgress ? "اقدام به مسئول واگذار و در حال اجرا شد." : "اقدام برای ارزیابی اثربخشی آماده شد.");
     }
 
     public async Task<IActionResult> OnPostVerifyEffectivenessAsync()
@@ -403,7 +432,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                         where order.CompanyId == CompanyId
                         orderby order.CreatedAtUtc descending
                         select new OrderRow(order.Id, order.OrderNumber, product.Name, order.PlannedQuantity, order.GoodQuantity, order.ScrapQuantity, order.Status,
-                            db.ProductionCostEntries.Where(cost => cost.ProductionOrderId == order.Id).Sum(cost => (decimal?)cost.Amount) ?? 0m)).Take(100).ToListAsync();
+                            (db.ProductionCostEntries.Where(cost => cost.ProductionOrderId == order.Id).Sum(cost => (decimal?)cost.Amount) ?? 0m) + (db.ProductionMaterialIssues.Where(issue => issue.ProductionOrderId == order.Id).Sum(issue => (decimal?)issue.ExtendedCost) ?? 0m))).Take(100).ToListAsync();
         Issues = await (from issue in db.ProductionMaterialIssues.AsNoTracking()
                         join order in db.ProductionOrders.AsNoTracking() on issue.ProductionOrderId equals order.Id
                         join item in db.InventoryItems.AsNoTracking() on issue.ComponentItemId equals item.Id
@@ -426,7 +455,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var totalScrap = operationData.Sum(x => x.ScrapQuantity);
         var totalLabor = operationData.Sum(x => x.LaborMinutes);
         var totalEnergy = operationData.Sum(x => x.EnergyKwh);
-        var totalCost = await db.ProductionCostEntries.AsNoTracking().SumAsync(x => (decimal?)x.Amount) ?? 0m;
+        var totalCost = (await db.ProductionCostEntries.AsNoTracking().SumAsync(x => (decimal?)x.Amount) ?? 0m) + (await db.ProductionMaterialIssues.AsNoTracking().SumAsync(x => (decimal?)x.ExtendedCost) ?? 0m);
+        var costCurrencies = await db.ProductionCostEntries.AsNoTracking().Select(x => x.CurrencyCode).Union(db.ProductionMaterialIssues.AsNoTracking().Select(x => x.CurrencyCode)).Distinct().CountAsync();
         var outputQty = await db.ProductionOutputs.AsNoTracking().SumAsync(x => (decimal?)x.Quantity) ?? 0m;
         var verifiedActions = await db.ManufacturingCorrectiveActions.AsNoTracking().Where(x => x.EffectivenessVerifiedAtUtc != null).ToListAsync();
         Kpis =
@@ -436,7 +466,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             new("نرخ ضایعات", totalInput <= 0 ? "—" : $"{totalScrap / totalInput * 100m:N1}", "%", "مقدار ضایعات ثبت‌شده نسبت به ورودی عملیات"),
             new("انرژی به ازای محصول سالم", totalGood <= 0 ? "—" : $"{totalEnergy / totalGood:N3}", "kWh/unit", "انرژی ثبت‌شده تقسیم بر محصول سالم"),
             new("بهره‌وری نیروی انسانی", totalLabor <= 0 ? "—" : $"{totalGood / (totalLabor / 60m):N2}", "unit/hour", "خروجی سالم تقسیم بر ساعت کار ثبت‌شده"),
-            new("هزینه ثبت‌شده به ازای خروجی", outputQty <= 0 ? "—" : $"{totalCost / outputQty:N2}", "currency/unit", "هزینه‌های ثبت‌شده تقسیم بر مقدار خروجی؛ فقط با ارز یکسان قابل تجمیع است"),
+            new("هزینه ثبت‌شده به ازای خروجی", outputQty <= 0 || costCurrencies > 1 ? "—" : $"{totalCost / outputQty:N2}", costCurrencies > 1 ? "ارزهای متفاوت" : "currency/unit", "در صورت چندارزی بودن، تا ثبت نرخ تبدیل مصوب تجمیع نمی‌شود"),
             new("اثربخشی اقدامات اصلاحی", verifiedActions.Count == 0 ? "—" : $"{verifiedActions.Count(x => x.Status == CorrectiveActionStatus.Effective) / (decimal)verifiedActions.Count * 100m:N1}", "%", "اقداماتی که در ارزیابی امتیاز ۸۰ یا بیشتر گرفته‌اند")
         ];
     }
