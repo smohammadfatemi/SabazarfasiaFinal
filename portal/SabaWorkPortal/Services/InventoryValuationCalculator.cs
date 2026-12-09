@@ -46,7 +46,6 @@ public static class InventoryValuationCalculator
                     : layers.OrderByDescending(x => x.ReceivedAtUtc);
                 var remaining = issueQuantity;
                 totalCost = 0m;
-                var allocations = new List<InventoryCostAllocation>();
                 foreach (var layer in ordered)
                 {
                     var take = Math.Min(remaining, layer.AvailableQuantity);
@@ -65,6 +64,7 @@ public static class InventoryValuationCalculator
                 var average = layers.Sum(x => x.AvailableQuantity * x.UnitCost) / available;
                 totalCost = issueQuantity * average;
                 allocations = layers.Select(x => { var allocatedQty = issueQuantity * x.AvailableQuantity / available; var allocatedCost = decimal.Round(allocatedQty * x.UnitCost, 2, MidpointRounding.AwayFromZero); return new InventoryCostAllocation(x.LotId, allocatedQty, x.UnitCost, allocatedCost); }).ToList();
+                totalCost = allocations.Sum(x => x.ExtendedCost);
                 break;
 
             default:
