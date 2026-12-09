@@ -37,7 +37,7 @@
 html[lang="fa"] body{font-family:"Vazirmatn",Tahoma,Arial,sans-serif}
 html[lang="en"] body{font-family:Inter,"Segoe UI",Arial,sans-serif;direction:ltr}
 html[lang="en"] .app-sidebar{direction:ltr}
-html[lang="en"] .sidebar-nav,.html[lang="en"] .app-topbar{direction:ltr}
+html[lang="en"] .sidebar-nav,html[lang="en"] .app-topbar{direction:ltr}
 .nav-group{overflow:hidden;transition:background .22s ease,border-color .22s ease,box-shadow .22s ease}
 .nav-group>summary{transition:color .2s ease,background .2s ease;position:relative}
 .nav-group>summary::before{content:"";position:absolute;inset-block:5px;inset-inline-start:0;width:3px;border-radius:8px;background:transparent;transition:background .2s ease,transform .2s ease}
