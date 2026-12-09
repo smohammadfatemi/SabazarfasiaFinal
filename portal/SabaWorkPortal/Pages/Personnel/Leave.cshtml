@@ -1,44 +1,83 @@
 @page
 @model SabaWorkPortal.Pages.Personnel.LeaveModel
 @{
-    ViewData["Title"] = "سوابق مرخصی";
+    ViewData["Title"] = "مرخصی پرسنل";
 }
 <section class="page-head">
-    <div><h1>مرخصی و کاردکس پرسنل</h1><p>مشاهده بازه مرخصی، تعداد روز و ساعت و توضیحات ثبت‌شده در تدبیر</p></div>
+    <div><h1>درخواست‌ها و کاردکس مرخصی</h1><p>ثبت، پیگیری و تأیید مرخصی در پایگاه داده مستقل پورتال</p></div>
     <a class="btn secondary" href="/Personnel">بازگشت به منابع انسانی</a>
 </section>
-<section class="panel" style="padding:1rem;margin-bottom:1rem">
-    <p>@Model.Status</p>
-    @if (!Model.Connected) { <p class="warning">برای مشاهده، حساب اختصاصی SQL با مجوز SELECT محدود لازم است. این صفحه هیچ تغییری در بانک تدبیر ایجاد نمی‌کند.</p> }
-    else
-    {
-        <form method="get" class="route-form">
-            <label>انتخاب پرسنل
-                <select name="id" required>
-                    <option value="">انتخاب کنید...</option>
-                    @foreach (var person in Model.People)
-                    {
-                        <option value="@person.TadbirPersonId" selected="@(Model.SelectedId == person.TadbirPersonId)">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
-                    }
-                </select>
-            </label>
-            <button class="btn primary" type="submit">نمایش سوابق</button>
-        </form>
-    }
+<section class="panel" style="padding:1.25rem;margin-bottom:1rem">
+    <h2>ثبت درخواست مرخصی</h2>
+    <form method="post" asp-page-handler="Add" class="form-grid">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <label>پرسنل
+            <select asp-for="PersonnelId" required>
+                <option value="">انتخاب پرسنل...</option>
+                @foreach (var person in Model.People)
+                {
+                    <option value="@person.Id">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
+                }
+            </select>
+        </label>
+        <label>نوع مرخصی
+            <select asp-for="LeaveType"><option>استحقاقی</option><option>استعلاجی</option><option>بدون حقوق</option><option>ساعتی</option><option>سایر</option></select>
+        </label>
+        <label>از تاریخ <input asp-for="StartDate" type="date" required /></label>
+        <label>تا تاریخ <input asp-for="EndDate" type="date" required /></label>
+        <label>تعداد روز <input asp-for="RequestedDays" type="number" min="0.25" max="366" step="0.25" required /></label>
+        <label class="full">علت / توضیحات <textarea asp-for="Reason" maxlength="1000" rows="2" required></textarea></label>
+        <div><button class="btn primary" type="submit">ثبت درخواست</button></div>
+    </form>
 </section>
-@if (Model.SelectedPerson is not null)
-{
-    <section class="panel" style="padding:1rem">
-        <h2>@Model.SelectedPerson.FirstName @Model.SelectedPerson.LastName — @Model.SelectedPerson.EmployeeNumber</h2>
-        <div class="table-wrap"><table>
-            <thead><tr><th>شروع</th><th>پایان</th><th>نوع / علت</th><th>روز</th><th>ساعت</th><th>توضیحات</th></tr></thead>
-            <tbody>
-            @foreach (var item in Model.Entries)
-            {
-                <tr><td>@(item.StartDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@(item.EndDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@(item.Reason ?? "—")</td><td>@(item.Days?.ToString("0.##") ?? "—")</td><td>@(item.Hours?.ToString("0.##") ?? "—")</td><td>@(item.Description ?? "—")</td></tr>
-            }
-            @if (Model.Entries.Count == 0) { <tr><td colspan="6">سابقه‌ای برای این پرونده یافت نشد.</td></tr> }
-            </tbody>
-        </table></div>
-    </section>
-}
+<section class="panel" style="padding:1.25rem">
+    <div class="section-head"><h2>سوابق و وضعیت درخواست‌ها</h2><span class="muted">@Model.Entries.Count رکورد</span></div>
+    <form method="get" class="route-form" style="margin-bottom:1rem">
+        <label>فیلتر پرسنل
+            <select name="personnelId">
+                <option value="">همه پرسنل</option>
+                @foreach (var person in Model.People)
+                {
+                    <option value="@person.Id" selected="@(Model.SelectedPersonId == person.Id)">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
+                }
+            </select>
+        </label>
+        <button class="btn secondary" type="submit">اعمال فیلتر</button>
+    </form>
+    <div class="table-wrap"><table>
+        <thead><tr><th>پرسنل</th><th>نوع</th><th>بازه</th><th>روز</th><th>علت</th><th>وضعیت</th><th>اقدام</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model.Entries)
+        {
+            var person = Model.People.FirstOrDefault(x => x.Id == item.PersonnelId);
+            <tr>
+                <td>@(person is null ? "—" : $"{person.FirstName} {person.LastName}")</td>
+                <td>@item.LeaveType</td>
+                <td>@item.StartDate.ToString("yyyy/MM/dd") تا @item.EndDate.ToString("yyyy/MM/dd")</td>
+                <td>@item.RequestedDays.ToString("0.##")</td>
+                <td>@item.Reason</td>
+                <td>@(item.Status switch { PersonnelLeaveStatus.Pending => "در انتظار بررسی", PersonnelLeaveStatus.Approved => "تأییدشده", PersonnelLeaveStatus.Rejected => "ردشده", _ => "لغوشده" })</td>
+                <td>
+                    @if (Model.CanManage && item.Status == PersonnelLeaveStatus.Pending)
+                    {
+                        <form method="post" asp-page-handler="Review" class="inline-actions">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="approve" value="true" />
+                            <button class="btn primary" type="submit">تأیید</button>
+                        </form>
+                        <form method="post" asp-page-handler="Review" class="inline-actions">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="approve" value="false" />
+                            <button class="btn secondary" type="submit">رد</button>
+                        </form>
+                    }
+                    else { <span>—</span> }
+                </td>
+            </tr>
+        }
+        @if (Model.Entries.Count == 0) { <tr><td colspan="7">هنوز درخواست مرخصی ثبت نشده است.</td></tr> }
+        </tbody>
+    </table></div>
+</section>
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
@@ -54,6 +54,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CompanyUserGroup> CompanyUserGroups => Set<CompanyUserGroup>();
     public DbSet<CompanyUserGroupMember> CompanyUserGroupMembers => Set<CompanyUserGroupMember>();
     public DbSet<PersonnelRecord> Personnel => Set<PersonnelRecord>();
+    public DbSet<PersonnelEmploymentOrder> PersonnelEmploymentOrders => Set<PersonnelEmploymentOrder>();
+    public DbSet<PersonnelLeaveRequest> PersonnelLeaveRequests => Set<PersonnelLeaveRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -405,6 +407,29 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<PersonnelRecord>().Property(x => x.Notes).HasMaxLength(1000);
         builder.Entity<PersonnelRecord>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<PersonnelRecord>().HasIndex(x => new { x.CompanyId, x.EmployeeNumber }).IsUnique();
+        builder.Entity<PersonnelEmploymentOrder>().Property(x => x.OrderNumber).HasMaxLength(40).IsRequired();
+        builder.Entity<PersonnelEmploymentOrder>().Property(x => x.Department).HasMaxLength(100).IsRequired();
+        builder.Entity<PersonnelEmploymentOrder>().Property(x => x.PositionTitle).HasMaxLength(100).IsRequired();
+        builder.Entity<PersonnelEmploymentOrder>().Property(x => x.JobTitle).HasMaxLength(100);
+        builder.Entity<PersonnelEmploymentOrder>().Property(x => x.EmploymentType).HasMaxLength(80);
+        builder.Entity<PersonnelEmploymentOrder>().Property(x => x.Notes).HasMaxLength(1000);
+        builder.Entity<PersonnelEmploymentOrder>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<PersonnelEmploymentOrder>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<PersonnelEmploymentOrder>().HasIndex(x => new { x.CompanyId, x.PersonnelId, x.EffectiveDate });
+        builder.Entity<PersonnelEmploymentOrder>().HasOne<PersonnelRecord>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PersonnelId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<PersonnelLeaveRequest>().Property(x => x.LeaveType).HasMaxLength(40).IsRequired();
+        builder.Entity<PersonnelLeaveRequest>().Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+        builder.Entity<PersonnelLeaveRequest>().Property(x => x.RequestedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<PersonnelLeaveRequest>().Property(x => x.ReviewedByUserId).HasMaxLength(450);
+        builder.Entity<PersonnelLeaveRequest>().Property(x => x.ReviewNote).HasMaxLength(1000);
+        builder.Entity<PersonnelLeaveRequest>().Property(x => x.RequestedDays).HasPrecision(6, 2);
+        builder.Entity<PersonnelLeaveRequest>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<PersonnelLeaveRequest>().HasIndex(x => new { x.CompanyId, x.PersonnelId, x.Status, x.StartDate });
+        builder.Entity<PersonnelLeaveRequest>().HasOne<PersonnelRecord>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PersonnelId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         // Fail-closed: tenant-owned records are invisible without a validated active company.
         builder.Entity<ServiceRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<WorkProject>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -438,6 +463,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<WarehouseLocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<InventoryMovement>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelRecord>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PersonnelEmploymentOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PersonnelLeaveRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         builder.Entity<CrmActivity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -472,7 +499,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
@@ -495,3 +522,5 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         }
     }
 }
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]

@@ -4,41 +4,61 @@
     ViewData["Title"] = "احکام پرسنلی";
 }
 <section class="page-head">
-    <div><h1>احکام و سوابق استخدامی</h1><p>مشاهده سوابق حکم، واحد، پست، شغل و نوع استخدام از تدبیر</p></div>
+    <div><h1>احکام و سوابق استخدامی</h1><p>ثبت و نگهداری احکام در پایگاه داده مستقل پورتال</p></div>
     <a class="btn secondary" href="/Personnel">بازگشت به منابع انسانی</a>
 </section>
-<section class="panel" style="padding:1rem;margin-bottom:1rem">
-    <p>@Model.Status</p>
-    @if (!Model.Connected) { <p class="warning">برای مشاهده، حساب اختصاصی SQL با مجوز SELECT محدود لازم است. این صفحه هیچ تغییری در بانک تدبیر ایجاد نمی‌کند.</p> }
-    else
-    {
-        <form method="get" class="route-form">
-            <label>انتخاب پرسنل
-                <select name="id" required>
-                    <option value="">انتخاب کنید...</option>
+@if (Model.CanManage)
+{
+    <section class="panel" style="padding:1.25rem;margin-bottom:1rem">
+        <h2>ثبت حکم جدید</h2>
+        <form method="post" asp-page-handler="Add" class="form-grid">
+            <div asp-validation-summary="All" class="validation-summary"></div>
+            <label>پرسنل
+                <select asp-for="PersonnelId" required>
+                    <option value="">انتخاب پرسنل...</option>
                     @foreach (var person in Model.People)
                     {
-                        <option value="@person.TadbirPersonId" selected="@(Model.SelectedId == person.TadbirPersonId)">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
+                        <option value="@person.Id">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
                     }
                 </select>
             </label>
-            <button class="btn primary" type="submit">نمایش احکام</button>
+            <label>شماره حکم <input asp-for="OrderNumber" maxlength="40" required /></label>
+            <label>تاریخ صدور <input asp-for="IssueDate" type="date" required /></label>
+            <label>تاریخ اجرا <input asp-for="EffectiveDate" type="date" required /></label>
+            <label>واحد سازمانی <input asp-for="Department" maxlength="100" required /></label>
+            <label>پست سازمانی <input asp-for="PositionTitle" maxlength="100" required /></label>
+            <label>عنوان شغل <input asp-for="JobTitle" maxlength="100" /></label>
+            <label>نوع استخدام <input asp-for="EmploymentType" maxlength="80" /></label>
+            <label class="full">توضیحات <textarea asp-for="Notes" maxlength="1000" rows="2"></textarea></label>
+            <div><button class="btn primary" type="submit">ثبت حکم</button></div>
         </form>
-    }
-</section>
-@if (Model.SelectedPerson is not null)
-{
-    <section class="panel" style="padding:1rem">
-        <h2>@Model.SelectedPerson.FirstName @Model.SelectedPerson.LastName — @Model.SelectedPerson.EmployeeNumber</h2>
-        <div class="table-wrap"><table>
-            <thead><tr><th>کد حکم</th><th>تاریخ صدور</th><th>تاریخ اجرا</th><th>واحد</th><th>پست</th><th>شغل</th><th>نوع استخدام</th></tr></thead>
-            <tbody>
-            @foreach (var item in Model.Orders)
-            {
-                <tr><td>@item.Code</td><td>@(item.IssueDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@(item.EffectiveDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@(item.Department ?? "—")</td><td>@(item.PositionTitle ?? "—")</td><td>@(item.JobTitle ?? "—")</td><td>@(item.EmploymentType ?? "—")</td></tr>
-            }
-            @if (Model.Orders.Count == 0) { <tr><td colspan="7">حکمی برای این پرونده یافت نشد.</td></tr> }
-            </tbody>
-        </table></div>
     </section>
 }
+<section class="panel" style="padding:1.25rem">
+    <div class="section-head"><h2>فهرست احکام ثبت‌شده</h2><span class="muted">@Model.Orders.Count رکورد</span></div>
+    <form method="get" class="route-form" style="margin-bottom:1rem">
+        <label>فیلتر پرسنل
+            <select name="personnelId">
+                <option value="">همه پرسنل</option>
+                @foreach (var person in Model.People)
+                {
+                    <option value="@person.Id" selected="@(Model.SelectedPersonId == person.Id)">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
+                }
+            </select>
+        </label>
+        <button class="btn secondary" type="submit">اعمال فیلتر</button>
+    </form>
+    <div class="table-wrap"><table>
+        <thead><tr><th>شماره حکم</th><th>پرسنل</th><th>صدور</th><th>اجرا</th><th>واحد</th><th>پست</th><th>نوع استخدام</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model.Orders)
+        {
+            var person = Model.People.FirstOrDefault(x => x.Id == item.PersonnelId);
+            <tr><td>@item.OrderNumber</td><td>@(person is null ? "—" : $"{person.FirstName} {person.LastName}")</td><td>@item.IssueDate.ToString("yyyy/MM/dd")</td><td>@item.EffectiveDate.ToString("yyyy/MM/dd")</td><td>@item.Department</td><td>@item.PositionTitle</td><td>@(item.EmploymentType ?? "—")</td></tr>
+        }
+        @if (Model.Orders.Count == 0) { <tr><td colspan="7">هنوز حکمی در پورتال ثبت نشده است.</td></tr> }
+        </tbody>
+    </table></div>
+</section>
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
