@@ -208,6 +208,16 @@ try {
     if ($LASTEXITCODE -ge 8) { throw "Copying release package failed (robocopy exit $LASTEXITCODE)." }
 
     # Preserve instance-specific configuration and existing log history.
+    # Preserve custom local fonts when a package does not yet ship a bundled font set.
+    # This prevents a code-only update from silently dropping previously installed Persian font files.
+    $previousFonts = Join-Path $oldPath 'wwwroot\fonts'
+    $releaseFonts = Join-Path $releasePath 'wwwroot\fonts'
+    if ((Test-Path -LiteralPath $previousFonts -PathType Container) -and
+        -not (Test-Path -LiteralPath $releaseFonts -PathType Container)) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $releaseFonts) -Force | Out-Null
+        Copy-Item -LiteralPath $previousFonts -Destination $releaseFonts -Recurse -Force
+    }
+
     Get-ChildItem -LiteralPath $oldPath -File -Filter 'appsettings*.json' -ErrorAction SilentlyContinue |
         Copy-Item -Destination $releasePath -Force
     foreach ($persistentName in @('web.config', 'logs', 'App_Data')) {

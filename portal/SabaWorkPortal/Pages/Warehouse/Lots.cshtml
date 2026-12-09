@@ -41,6 +41,12 @@
             <label>&#1605;&#1602;&#1583;&#1575;&#1585; &#1608;&#1585;&#1608;&#1583;
                 <input asp-for="Quantity" type="number" min="0.000001" step="0.000001" required />
             </label>
+            <label>بهای واحد خرید (بدون هزینه‌های سرشکن‌شده)
+                <input asp-for="UnitCost" type="number" min="0.000001" step="0.000001" required />
+            </label>
+            <label>ارز (کد ISO)
+                <input asp-for="CurrencyCode" maxlength="3" dir="ltr" required />
+            </label>
             <label>&#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;
                 <input asp-for="SupplierName" maxlength="160" />
             </label>
