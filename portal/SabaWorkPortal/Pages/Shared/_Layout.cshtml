@@ -192,6 +192,7 @@
             </div>
             <div class="topbar-tools">
                 <div class="live-clock"><span class="clock-dot"></span><time data-live-clock>--:--</time><small class="clock-date" data-live-date>----</small></div>
+                <div class="language-switch" aria-label="Ø²Ø¨Ø§Ù† Ø³Ø§Ù…Ø§Ù†Ù‡"><a href="/culture/fa-IR?returnUrl=@Uri.EscapeDataString(currentReturnUrl)" lang="fa" hreflang="fa">ÙØ§</a><a href="/culture/en-US?returnUrl=@Uri.EscapeDataString(currentReturnUrl)" lang="en" hreflang="en">EN</a></div>
                 <div class="theme-picker" role="group" aria-label="انتخاب پوسته">
                     <button type="button" data-theme-choice="orange" class="theme-swatch theme-orange" aria-label="تم سفید و نارنجی" aria-pressed="true"></button>
                     <button type="button" data-theme-choice="blue" class="theme-swatch theme-blue" aria-label="تم آبی" aria-pressed="false"></button>
@@ -208,7 +209,7 @@
             </div>
         </header>
         <main class="app-content" id="main-content" tabindex="-1">@RenderBody()</main>
-        <footer class="app-footer"><span class="footer-copyright">© @companyName</span><span class="footer-credit">@(Configuration["Portal:DeveloperCredit"] ?? "توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا") <a href="@(string.IsNullOrWhiteSpace(developerWebsite) ? "https://www.vip-chef.com" : developerWebsite)" target="_blank" rel="noopener">www.vip-chef.com</a></span></footer>
+        <footer class="app-footer"><span class="footer-copyright">Â© @companyName <small class="portal-version">Ù†Ø³Ø®Ù‡ @portalVersion</small></span><span class="footer-credit">@(Configuration["Portal:DeveloperCredit"] ?? "توسعه و طراحی سامانه مدیریت فناوری اطلاعات صبا ظرف آسیا") <a href="@(string.IsNullOrWhiteSpace(developerWebsite) ? "https://www.vip-chef.com" : developerWebsite)" target="_blank" rel="noopener">www.vip-chef.com</a></span></footer>
     </div>
 </div>
 <div class="sidebar-scrim" data-sidebar-toggle></div>
