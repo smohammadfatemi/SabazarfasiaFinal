@@ -54,9 +54,10 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/portal-shell-premium.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard-layout.css" asp-append-version="true" />
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
 </head>
-<body data-theme="orange">
+<body data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)">
 <a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
