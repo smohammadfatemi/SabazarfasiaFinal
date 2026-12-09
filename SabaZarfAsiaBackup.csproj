@@ -13,4 +13,8 @@
     <Company>SABA ZARF ASIA</Company>
     <Description>SABA ZARF ASIA Backup Utility - Created by Sayed Mohammad Fatemi</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Keep the standalone WinForms backup utility isolated from ASP.NET Core portal sources. -->
+    <Compile Remove="portal/**/*.cs" />
+  </ItemGroup>
 </Project>
