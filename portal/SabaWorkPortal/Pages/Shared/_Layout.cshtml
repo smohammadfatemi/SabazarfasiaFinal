@@ -64,21 +64,21 @@
 <a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
-        <a class="sidebar-brand" href="/" aria-label="صفحه اصلی">
+        <a class="sidebar-brand" href="/" aria-label="@(isEnglish ? "Home" : "صفحه اصلی")">
             <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی @companyName" /> } else { <span class="brand-mark">@(companyName.Length > 0 ? companyName[..1] : "س")</span> }</span>
             <span class="brand-copy"><strong>@companyName</strong><small>WORKSPACE · PORTAL</small></span>
         </a>
         <div class="sidebar-company">
             <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : "ص")</span>
             <span><small>@L("شرکت فعال", "Active Company")</small><strong>@companyName</strong></span>
-            @if (authenticated) { <a href="/Companies/Select" title="تغییر شرکت" aria-label="تغییر شرکت">⌄</a> }
+            @if (authenticated) { <a href="/Companies/Select" title="@(isEnglish ? "Switch company" : "تغییر شرکت")" aria-label="@(isEnglish ? "Switch company" : "تغییر شرکت")">⌄</a> }
         </div>
-        <nav class="sidebar-nav" aria-label="منوی اصلی">
+        <nav class="sidebar-nav" aria-label="@(isEnglish ? "Main navigation" : "منوی اصلی")">
             <details class="nav-group" open="@(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                 <summary><span class="group-icon">⌂</span><span>@L("میزکار و پایش", "Workspace & Insights")</span><span class="group-chevron">⌄</span></summary>
                 <div class="nav-group-links">
                     <a class="side-link @(path == "/" ? "active" : "")" href="/"><span class="side-icon">⌂</span><span>@L("میزکار", "Workspace")</span></a>
-                    @if (authenticated && (isCompanyAdmin || isSuperAdmin)) { <a class="side-link @(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Overview"><span class="side-icon">▥</span><span>@L("داشبورد مدیریتی", "Management Dashboard")</span></a> }
+                    @if (authenticated && visibleMenuKeys.Contains("Reports")) { <a class="side-link @(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Overview"><span class="side-icon">▥</span><span>@L("داشبورد مدیریتی", "Management Dashboard")</span></a> }
                     @if (authenticated && visibleMenuKeys.Contains("Activity")) { <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Activity"><span class="side-icon">⟳</span><span>@L("رویدادهای سازمان", "Organization Activity")</span></a> }
                     @if (!authenticated) { <a class="side-link" href="/Account/Login"><span class="side-icon">↪</span><span>@L("ورود کاربران", "Sign in")</span></a> }
                 </div>
@@ -99,8 +99,7 @@
                         <a class="side-link @(path.Contains("PriceRequests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/PriceRequests"><span class="side-icon">▤</span><span>@L("درخواست‌های قیمت", "Price Requests")</span></a>
                         @if (visibleMenuKeys.Contains("Quotations")) { <a class="side-link @(path.Contains("Quotation", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Quotations"><span class="side-icon">▧</span><span>@L("پیش‌فاکتورها", "Quotations")</span></a> }
                         @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.Contains("QuotationTemplate", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/QuotationTemplate"><span class="side-icon">▤</span><span>@L("قالب پیش‌فاکتور", "Quotation Templates")</span></a> }
-                        <a class="side-link @(path.Contains("SalesReport", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/SalesReport"><span class="side-icon">▥</span><span>@L("گزارش فروش", "Sales Report")</span></a>
-                        <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">☎</span><span>@L("مرکز تماس", "Call Center")</span></a>
+                        @if (visibleMenuKeys.Contains("CrmAdmin")) { <a class="side-link @(path.Contains("SalesReport", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/SalesReport"><span class="side-icon">▥</span><span>@L("گزارش فروش", "Sales Report")</span></a><a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">☎</span><span>@L("مرکز تماس", "Call Center")</span></a> }
                     </div>
                 </details>
                 }
@@ -124,7 +123,7 @@
                         <a class="side-link @(path == "/Projects" ? "active" : "")" href="/Projects"><span class="side-icon">▦</span><span>@L("پروژه‌ها", "Projects")</span></a>
                         <a class="side-link @(path == "/Projects/TaskDesk" ? "active" : "")" href="/Projects/TaskDesk"><span class="side-icon">✓</span><span>@L("میز وظایف", "Task Desk")</span></a>
                         <a class="side-link @(path == "/Projects/Report" ? "active" : "")" href="/Projects/Report"><span class="side-icon">▥</span><span>@L("گزارش پروژه‌ها", "Project Reports")</span></a>
-                        <a class="side-link @(path == "/Projects/Roadmap" ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>@L("نقشه راه توسعه", "Development Roadmap")</span></a>
+                        @if (visibleMenuKeys.Contains("Roadmap")) { <a class="side-link @(path == "/Projects/Roadmap" ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>@L("نقشه راه توسعه", "Development Roadmap")</span></a> }
                     </div>
                 </details>
                 }
@@ -197,21 +196,21 @@
     <div class="app-main">
         <header class="app-topbar">
             <div class="topbar-leading">
-                <button class="mobile-menu-button" type="button" data-sidebar-toggle aria-controls="portal-sidebar" aria-expanded="false" aria-label="باز و بسته کردن منو">☰</button>
-                <a class="topbar-back" href="/" onclick="if (window.history.length > 1) { window.history.back(); return false; }" aria-label="بازگشت به صفحه قبل"><span aria-hidden="true">←</span> بازگشت</a>
+                <button class="mobile-menu-button" type="button" data-sidebar-toggle aria-controls="portal-sidebar" aria-expanded="false" aria-label="@(isEnglish ? "Toggle menu" : "باز و بسته کردن منو")">☰</button>
+                <a class="topbar-back" href="/" onclick="if (window.history.length > 1) { window.history.back(); return false; }" aria-label="@(isEnglish ? "Go back" : "بازگشت به صفحه قبل")"><span aria-hidden="true">←</span> @(isEnglish ? "Back" : "بازگشت")</a>
                 <div><span class="topbar-kicker">@L("فضای کاری سازمان", "Organization Workspace")</span><strong>@portalDisplayName</strong></div>
             </div>
             <div class="topbar-tools">
                 <div class="live-clock"><span class="clock-dot"></span><time data-live-clock>--:--</time><small class="clock-date" data-live-date>----</small></div>
                 <div class="language-switch" aria-label="@(isEnglish ? "Language" : "زبان سامانه")"><a href="/culture/fa-IR?returnUrl=@Uri.EscapeDataString(currentReturnUrl)" lang="fa" hreflang="fa">@(isEnglish ? "FA" : "فا")</a><a href="/culture/en-US?returnUrl=@Uri.EscapeDataString(currentReturnUrl)" lang="en" hreflang="en">EN</a></div>
-                <div class="theme-picker" role="group" aria-label="انتخاب پوسته">
-                    <button type="button" data-theme-choice="orange" class="theme-swatch theme-orange" aria-label="تم سفید و نارنجی" aria-pressed="true"></button>
-                    <button type="button" data-theme-choice="blue" class="theme-swatch theme-blue" aria-label="تم آبی" aria-pressed="false"></button>
-                    <button type="button" data-theme-choice="green" class="theme-swatch theme-green" aria-label="تم سبز" aria-pressed="false"></button>
+                <div class="theme-picker" role="group" aria-label="@(isEnglish ? "Choose theme" : "انتخاب پوسته")">
+                    <button type="button" data-theme-choice="orange" class="theme-swatch theme-orange" aria-label="@(isEnglish ? "White and orange theme" : "تم سفید و نارنجی")" aria-pressed="true"></button>
+                    <button type="button" data-theme-choice="blue" class="theme-swatch theme-blue" aria-label="@(isEnglish ? "Blue theme" : "تم آبی")" aria-pressed="false"></button>
+                    <button type="button" data-theme-choice="green" class="theme-swatch theme-green" aria-label="@(isEnglish ? "Green theme" : "تم سبز")" aria-pressed="false"></button>
                 </div>
                 @if (authenticated)
                 {
-                    <a class="topbar-profile" href="/Profile"><span class="profile-avatar">@if (!string.IsNullOrWhiteSpace(profilePhotoPath) && profilePhotoPath.StartsWith("/uploads/profiles/", StringComparison.Ordinal)) { <img src="@profilePhotoPath" alt="تصویر پروفایل" /> } else { <span>@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[..1].ToUpperInvariant() : "ک")</span> }</span><span><small>@L("حساب کاربری", "Account")</small><strong>@(User.Identity?.Name ?? "کاربر")</strong></span></a>
+                    <a class="topbar-profile" href="/Profile"><span class="profile-avatar">@if (!string.IsNullOrWhiteSpace(profilePhotoPath) && profilePhotoPath.StartsWith("/uploads/profiles/", StringComparison.Ordinal)) { <img src="@profilePhotoPath" alt="@(isEnglish ? "Profile photo" : "تصویر پروفایل")" /> } else { <span>@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[..1].ToUpperInvariant() : "ک")</span> }</span><span><small>@L("حساب کاربری", "Account")</small><strong>@(User.Identity?.Name ?? "کاربر")</strong></span></a>
                 }
                 else
                 {
@@ -220,7 +219,7 @@
             </div>
         </header>
         <main class="app-content" id="main-content" tabindex="-1">@RenderBody()</main>
-        <footer class="app-footer"><span class="footer-copyright"><span aria-label="Copyright">&#169;</span> @companyName <small class="portal-version">&#1606;&#1587;&#1582;&#1607; @portalVersion</small></span><span class="footer-credit"><span>&#1578;&#1608;&#1587;&#1593;&#1607; &#1608; &#1591;&#1585;&#1575;&#1581;&#1740; &#1587;&#1575;&#1605;&#1575;&#1606;&#1607; &#1605;&#1583;&#1740;&#1585;&#1740;&#1578; &#1601;&#1606;&#1575;&#1608;&#1585;&#1740; &#1575;&#1591;&#1604;&#1575;&#1593;&#1575;&#1578;</span><a class="footer-developer" href="mailto:smohammadfatemi@gmail.com" aria-label="ارسال ایمیل به سید محمد فاطمی">&#1576;&#1585;&#1606;&#1575;&#1605;&#1607;&#8204;&#1606;&#1608;&#1740;&#1587;: &#1587;&#1740;&#1583; &#1605;&#1581;&#1605;&#1583; &#1601;&#1575;&#1591;&#1605;&#1740;</a><a href="@(string.IsNullOrWhiteSpace(developerWebsite) ? "https://www.vip-chef.com" : developerWebsite)" target="_blank" rel="noopener">www.vip-chef.com</a><a class="footer-contact" href="tel:09125904393" dir="ltr">09125904393 · تماس با برنامه‌نویس</a></span></footer>
+        <footer class="app-footer"><span class="footer-copyright"><span aria-label="Copyright">&#169;</span> @companyName <small class="portal-version">&#1606;&#1587;&#1582;&#1607; @portalVersion</small></span><span class="footer-credit"><span>@(isEnglish ? "Design and development of the IT management system" : "&#1578;&#1608;&#1587;&#1593;&#1607; &#1608; &#1591;&#1585;&#1575;&#1581;&#1740; &#1587;&#1575;&#1605;&#1575;&#1606;&#1607; &#1605;&#1583;&#1740;&#1585;&#1740;&#1578; &#1601;&#1606;&#1575;&#1608;&#1585;&#1740; &#1575;&#1591;&#1604;&#1575;&#1593;&#1575;&#1578;</span><a class="footer-developer" href="mailto:smohammadfatemi@gmail.com" aria-label="@(isEnglish ? "Email Sayed Mohammad Fatemi" : "ارسال ایمیل به سید محمد فاطمی")">&#1576;&#1585;&#1606;&#1575;&#1605;&#1607;&#8204;&#1606;&#1608;&#1740;&#1587;: &#1587;&#1740;&#1583; &#1605;&#1581;&#1605;&#1583; &#1601;&#1575;&#1591;&#1605;&#1740;</a><a href="@(string.IsNullOrWhiteSpace(developerWebsite) ? "https://www.vip-chef.com" : developerWebsite)" target="_blank" rel="noopener">www.vip-chef.com</a><a class="footer-contact" href="tel:09125904393" dir="ltr">09125904393 · @(isEnglish ? "Contact developer" : "تماس با برنامه‌نویس")</a></span></footer>
     </div>
 </div>
 <div class="sidebar-scrim" data-sidebar-toggle></div>
