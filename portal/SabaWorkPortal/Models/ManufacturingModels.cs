@@ -65,6 +65,7 @@ public sealed class ProductionMaterialIssue
     [Precision(18, 6)] public decimal Quantity { get; set; }
     [Precision(18, 6)] public decimal UnitCostSnapshot { get; set; }
     [Precision(18, 2)] public decimal ExtendedCost { get; set; }
+    [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
     [Required, MaxLength(450)] public string IssuedByUserId { get; set; } = "";
     public DateTime IssuedAtUtc { get; set; } = DateTime.UtcNow;
     [MaxLength(80)] public string? ReferenceNumber { get; set; }
