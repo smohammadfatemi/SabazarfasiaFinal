@@ -12,6 +12,7 @@
     var developerWebsite = Configuration["Portal:DeveloperWebsite"];
     var path = Context.Request.Path.Value ?? "/";
     var authenticated = User.Identity?.IsAuthenticated == true;
+    var profilePhotoPath = authenticated ? await PortalDb.Users.AsNoTracking().Where(u => u.Id == User.FindFirstValue(ClaimTypes.NameIdentifier)).Select(u => u.ProfilePhotoPath).FirstOrDefaultAsync() : null;
     if (authenticated && CompanyScope.CompanyId is int tenantCompanyId)
     {
         var tenantName = await PortalDb.Companies.AsNoTracking().Where(c => c.Id == tenantCompanyId && c.IsActive).Select(c => c.Name).FirstOrDefaultAsync();
@@ -194,7 +195,7 @@
                 </div>
                 @if (authenticated)
                 {
-                    <a class="topbar-profile" href="/Profile"><span class="profile-avatar">@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[..1].ToUpperInvariant() : "ک")</span><span><small>حساب کاربری</small><strong>@(User.Identity?.Name ?? "کاربر")</strong></span></a>
+                    <a class="topbar-profile" href="/Profile"><span class="profile-avatar">@if (!string.IsNullOrWhiteSpace(profilePhotoPath) && profilePhotoPath.StartsWith("/uploads/profiles/", StringComparison.Ordinal)) { <img src="@profilePhotoPath" alt="تصویر پروفایل" /> } else { <span>@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[..1].ToUpperInvariant() : "ک")</span> }</span><span><small>حساب کاربری</small><strong>@(User.Identity?.Name ?? "کاربر")</strong></span></a>
                 }
                 else
                 {
