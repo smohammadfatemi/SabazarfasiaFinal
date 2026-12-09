@@ -117,6 +117,34 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         return Page();
     }
 
+
+    public async Task<IActionResult> OnPostSaveCostingPolicyAsync()
+    {
+        var role = await RoleAsync();
+        if (role != "CompanyAdmin" && !User.IsInRole("SuperAdmin")) return Forbid();
+        if (!Enum.IsDefined(SelectedValuationMethod) || !Enum.IsDefined(SelectedReportingFramework) || !Enum.IsDefined(SelectedPickingMethod))
+            return await InvalidAsync(role, "روش ارزش‌گذاری یا روش برداشت معتبر نیست.");
+        if (SelectedValuationMethod == InventoryValuationMethod.LIFO &&
+            SelectedReportingFramework != InventoryReportingFramework.USGAAP && !ManagementOnly)
+            return await InvalidAsync(role, "LIFO برای گزارش مالی IFRS/استاندارد محلی بدون مجوز مشخص قابل انتخاب نیست؛ فقط در US GAAP یا گزارش مدیریتی مستقل فعال می‌شود.");
+        if (SelectedReportingFramework == InventoryReportingFramework.ManagementOnly) ManagementOnly = true;
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var active = await db.CompanyCostingPolicies.Where(x => x.IsActive).ToListAsync();
+        foreach (var policy in active) policy.IsActive = false;
+        db.CompanyCostingPolicies.Add(new CompanyCostingPolicy {
+            ValuationMethod = SelectedValuationMethod,
+            ReportingFramework = SelectedReportingFramework,
+            PhysicalPickingMethod = SelectedPickingMethod,
+            ManagementOnly = ManagementOnly,
+            IsActive = true,
+            EffectiveFromUtc = DateTime.UtcNow,
+            ApprovedByUserId = UserId
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return RedirectNotice("سیاست ارزش‌گذاری و روش برداشت برای شرکت فعال شد. از این تاریخ به بعد اعمال می‌شود و اسناد قبلی تغییر نمی‌کنند.");
+    }
+
     public async Task<IActionResult> OnPostCreateBomAsync()
     {
         var role = await RoleAsync();
@@ -263,16 +291,37 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var alreadyIssued = await db.ProductionMaterialIssues.Where(x => x.ProductionOrderId == order.Id && x.ComponentItemId == lot.InventoryItemId).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
         if (alreadyIssued + IssueQuantity > plannedNeed)
             return await InvalidAsync(role, $"مصرف از نیاز مجاز فرمول چندسطحی بیشتر است. نیاز مجاز: {plannedNeed:N3}.");
-        var locationBalance = await (
-            from movement in db.InventoryMovements
-            where movement.InventoryLotId == lot.Id && movement.WarehouseLocationId == location.Id
-            select movement.Type == InventoryMovementType.Receipt || movement.Type == InventoryMovementType.AdjustmentIncrease ? movement.Quantity : -movement.Quantity
-        ).SumAsync();
+        var itemLots = await db.InventoryLots.Where(x => x.InventoryItemId == lot.InventoryItemId && x.QualityStatus == InventoryLotQualityStatus.Released).ToListAsync();
+        var itemMovements = await db.InventoryMovements.Where(x => x.InventoryItemId == lot.InventoryItemId && x.InventoryLotId != null).ToListAsync();
+        decimal BalanceForLot(long lotId, int? locationId = null) => itemMovements
+            .Where(x => x.InventoryLotId == lotId && (!locationId.HasValue || x.WarehouseLocationId == locationId.Value))
+            .Sum(x => x.Type is InventoryMovementType.Receipt or InventoryMovementType.AdjustmentIncrease ? x.Quantity : -x.Quantity);
+        var locationBalance = BalanceForLot(lot.Id, location.Id);
         if (IssueQuantity > locationBalance)
             return await InvalidAsync(role, $"موجودی همین بچ در محل انتخاب‌شده کافی نیست. مانده قابل مصرف: {locationBalance:N3}.");
+        var policy = await db.CompanyCostingPolicies.AsNoTracking().SingleOrDefaultAsync(x => x.IsActive);
+        var valuationMethod = policy?.ValuationMethod ?? InventoryValuationMethod.ActualLotCost;
+        var pickingMethod = policy?.PhysicalPickingMethod ?? InventoryPickingMethod.Manual;
+        var availableAtLocation = itemLots.Select(x => new { Lot = x, Balance = BalanceForLot(x.Id, location.Id) })
+            .Where(x => x.Balance > 0).ToList();
+        if (pickingMethod == InventoryPickingMethod.FIFO)
+        {
+            var firstLot = availableAtLocation.OrderBy(x => x.Lot.ReceivedAtUtc).ThenBy(x => x.Lot.Id).FirstOrDefault()?.Lot.Id;
+            if (firstLot != lot.Id) return await InvalidAsync(role, "روش برداشت فیزیکی FIFO است؛ ابتدا باید قدیمی‌ترین بچ قابل‌مصرف در همین محل برداشت شود.");
+        }
+        else if (pickingMethod == InventoryPickingMethod.FEFO)
+        {
+            var firstLot = availableAtLocation.OrderBy(x => x.Lot.ExpiryDate ?? DateTime.MaxValue).ThenBy(x => x.Lot.ReceivedAtUtc).ThenBy(x => x.Lot.Id).FirstOrDefault()?.Lot.Id;
+            if (firstLot != lot.Id) return await InvalidAsync(role, "روش برداشت فیزیکی FEFO است؛ ابتدا باید بچ با نزدیک‌ترین تاریخ انقضا برداشت شود.");
+        }
+        var costLayers = itemLots.Select(x => new InventoryCostLayer(x.Id, BalanceForLot(x.Id), x.UnitCost, x.CurrencyCode, x.ReceivedAtUtc, x.ExpiryDate))
+            .Where(x => x.AvailableQuantity > 0).ToList();
+        InventoryIssueCost valuation;
+        try { valuation = InventoryValuationCalculator.Calculate(costLayers, IssueQuantity, valuationMethod, lot.Id); }
+        catch (InvalidOperationException ex) { return await InvalidAsync(role, ex.Message); }
         var now = DateTime.UtcNow;
         db.InventoryMovements.Add(new InventoryMovement { InventoryItemId = lot.InventoryItemId, WarehouseLocationId = location.Id, InventoryLotId = lot.Id, Type = InventoryMovementType.Issue, Quantity = IssueQuantity, ReferenceNumber = $"MO-{order.OrderNumber}", Notes = "مصرف مواد برای دستور تولید", CreatedByUserId = UserId, OccurredAtUtc = now });
-        db.ProductionMaterialIssues.Add(new ProductionMaterialIssue { ProductionOrderId = order.Id, ComponentItemId = lot.InventoryItemId, InventoryLotId = lot.Id, Quantity = IssueQuantity, UnitCostSnapshot = lot.UnitCost, ExtendedCost = decimal.Round(lot.UnitCost * IssueQuantity, 2, MidpointRounding.AwayFromZero), CurrencyCode = lot.CurrencyCode, IssuedByUserId = UserId, IssuedAtUtc = now, ReferenceNumber = order.OrderNumber });
+        db.ProductionMaterialIssues.Add(new ProductionMaterialIssue { ProductionOrderId = order.Id, ComponentItemId = lot.InventoryItemId, InventoryLotId = lot.Id, Quantity = IssueQuantity, UnitCostSnapshot = valuation.UnitCost, ExtendedCost = valuation.ExtendedCost, CurrencyCode = valuation.CurrencyCode, IssuedByUserId = UserId, IssuedAtUtc = now, ReferenceNumber = order.OrderNumber });
         order.Status = ProductionOrderStatus.InProgress;
         order.StartedAtUtc ??= now;
         await db.SaveChangesAsync();
