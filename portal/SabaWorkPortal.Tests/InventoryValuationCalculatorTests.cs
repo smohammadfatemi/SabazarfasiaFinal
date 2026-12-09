@@ -20,6 +20,9 @@ public sealed class InventoryValuationCalculatorTests
         Assert.Equal(1800m, result.ExtendedCost);
         Assert.Equal(120m, result.UnitCost);
         Assert.Equal("IRR", result.CurrencyCode);
+        Assert.Equal(2, result.Allocations.Count);
+        Assert.Equal(10m, result.Allocations[0].Quantity);
+        Assert.Equal(5m, result.Allocations[1].Quantity);
     }
 
     [Fact]
@@ -28,6 +31,7 @@ public sealed class InventoryValuationCalculatorTests
         var result = InventoryValuationCalculator.Calculate(Layers(), 15m, InventoryValuationMethod.LIFO, 1);
         Assert.Equal(2400m, result.ExtendedCost);
         Assert.Equal(160m, result.UnitCost);
+        Assert.Equal(1, result.Allocations.Count);
     }
 
     [Fact]
@@ -36,6 +40,7 @@ public sealed class InventoryValuationCalculatorTests
         var result = InventoryValuationCalculator.Calculate(Layers(), 15m, InventoryValuationMethod.MovingWeightedAverage, 1);
         Assert.Equal(2100m, result.ExtendedCost);
         Assert.Equal(140m, result.UnitCost);
+        Assert.Equal(2100m, result.Allocations.Sum(x => x.ExtendedCost));
     }
 
     [Fact]
