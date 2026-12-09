@@ -18,9 +18,9 @@
 <div class="portal-home">
     <section class="portal-home-hero">
         <div class="portal-home-copy">
-            <span class="portal-home-eyebrow"><i></i> فضای کاری یکپارچه</span>
+            <span class="portal-home-eyebrow"><i></i> پرتال سازمانی</span>
             <h1>خوش آمدید به <strong>@companyName</strong></h1>
-            <p>سامانه یکپارچه مدیریت و عملیات سازمان؛ دسترسی سریع به ابزارهای موردنیاز شما، بر اساس نقش و مسئولیت.</p>
+            <p>دسترسی به کارها، اطلاعات و ابزارهای سازمانی؛ فقط بخش‌هایی که برای نقش شما فعال شده‌اند.</p>
             @if (!authenticated)
             {
                 <a class="portal-home-primary" href="/Account/Login">ورود به سامانه <span>←</span></a>
@@ -36,24 +36,15 @@
                 <span class="portal-home-brand-mark">ص</span>
                 <strong>@companyName</strong>
             }
-            <small>SAFA ZARF ASIA · WORKSPACE</small>
+            <small>ORGANIZATION PORTAL</small>
         </div>
-    </section>
-
-    <section class="portal-promo-slot" aria-label="جایگاه اطلاع‌رسانی و تبلیغات">
-        <span class="portal-promo-symbol">✦</span>
-        <div class="portal-promo-copy">
-            <strong>جایگاه اطلاع‌رسانی و تبلیغات سازمانی</strong>
-            <span>برای معرفی محصولات، کمپین‌ها، خبرها و پیام‌های مهم شرکت</span>
-        </div>
-        <span class="portal-promo-tag">جایگاه اختصاصی</span>
     </section>
 
     @if (authenticated)
     {
         <section class="portal-module-section">
             <header class="portal-module-heading">
-                <div><span>WORK AREAS</span><h2>حوزه‌های کاری</h2><p>هر بخش، فضای اختصاصی و امکانات مرتبط با خود را دارد.</p></div>
+                <div><span>دسترسی‌های شما</span><h2>بخش‌های کاری</h2><p>بخش‌های موردنیازتان را مرتب کنید؛ دسترسی‌ها همچنان تابع مجوزهای سازمانی است.</p></div>
                 <div class="portal-home-actions"><span class="portal-company-label">@companyName</span><button type="button" class="btn secondary" data-dashboard-layout-open>تنظیم چیدمان صفحه</button></div>
             </header>
             <div class="portal-module-grid">
