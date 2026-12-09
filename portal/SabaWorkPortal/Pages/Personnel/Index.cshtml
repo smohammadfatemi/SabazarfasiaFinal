@@ -1,8 +1,21 @@
 ﻿@page
 @model SabaWorkPortal.Pages.Personnel.IndexModel
 <style>
+.personnel-metric-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;margin:12px 0 18px!important}
+.personnel-metric-grid>.dashboard-metric{min-width:0;min-height:102px;padding:15px 16px!important;display:flex!important;flex-direction:column;justify-content:space-between;gap:8px;border:1px solid #e8edf2!important;border-radius:15px!important;background:linear-gradient(145deg,#fff 0%,#fffaf4 100%)!important;box-shadow:0 7px 20px #25364b0b!important;transition:transform .2s ease,box-shadow .2s ease}
+.personnel-metric-grid>.dashboard-metric:hover{transform:translateY(-3px);box-shadow:0 12px 26px #25364b14!important}
+.personnel-metric-grid>.dashboard-metric>span{font-size:11px;color:#738094}
+.personnel-metric-grid>.dashboard-metric>strong{font-size:29px;line-height:1.1;font-variant-numeric:tabular-nums;color:#263548}
+.personnel-editor{overflow:hidden}
+.personnel-editor-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 19px;cursor:pointer;background:linear-gradient(110deg,#fff 0%,#fff8f0 100%);border-bottom:1px solid transparent}
+.personnel-editor-summary::-webkit-details-marker{display:none}
+.personnel-editor-summary:after{content:"＋";display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#fff0df;color:#a95712;font-size:18px;transition:transform .2s ease}
+.personnel-editor[open] .personnel-editor-summary{border-bottom-color:#edf0f3}
+.personnel-editor[open] .personnel-editor-summary:after{content:"−";transform:rotate(180deg)}
+.personnel-editor>form{padding:18px}
 .personnel-head{align-items:center;margin-bottom:18px}.personnel-head h1,.personnel-list h2,.personnel-editor h2{margin:0;color:#263548}.personnel-head p,.personnel-list-head p{margin:5px 0 0;color:#7a8795;font-size:12px}.personnel-metrics{gap:12px}.personnel-metrics .dashboard-metric{border:1px solid #f0e8df;border-radius:14px;box-shadow:0 4px 18px #50351a08}.personnel-editor,.personnel-list{padding:18px;border:1px solid #eee7df;border-radius:15px;box-shadow:0 6px 22px #4c341408}.personnel-editor{margin:16px 0}.personnel-editor .panel-head,.personnel-list-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}.personnel-editor .form-grid{gap:11px}.personnel-editor label{display:grid;gap:5px;color:#566273;font-size:11px;font-weight:700}.personnel-editor input,.personnel-editor select,.personnel-editor textarea,.personnel-search input{min-height:37px;border:1px solid #e6e8eb;border-radius:9px;padding:7px 10px;background:#fff;color:#263548;font:inherit;font-size:12px}.personnel-editor input[readonly]{background:#f7f8fa;color:#9b642f;font-weight:800;font-variant-numeric:tabular-nums}.personnel-editor input:focus,.personnel-editor select:focus,.personnel-editor textarea:focus,.personnel-search input:focus{outline:2px solid #f8dfc5;border-color:#e9a35e}.form-actions{display:flex;gap:8px;align-items:center}.subtle-note,.photo-upload small,.field-hint{color:#87919d;font-size:10px}.photo-upload{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:14px;padding:11px 13px;border:1px dashed #e9c9a8;border-radius:12px;background:#fffaf4}.photo-upload>div{display:grid;gap:3px;margin-inline-end:auto}.photo-upload strong{font-size:12px;color:#485466}.photo-upload input{max-width:260px;min-height:unset}.photo-preview{width:68px;height:68px;border-radius:13px;object-fit:cover;border:1px solid #eed9c2;background:#fff}.photo-empty{width:68px;height:68px;border-radius:13px;display:grid;place-items:center;background:#fff0df;color:#a75b16;font-size:10px;font-weight:800;border:1px solid #f1dfca}.photo-message{margin-top:9px;padding:8px 11px;border-radius:9px;background:#edf8f0;color:#267348;font-size:11px}.status-confirm{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:8px!important;padding:9px 11px;border:1px solid #e8ecef;border-radius:9px;background:#fafbfc}.status-confirm input{min-height:auto;width:16px;height:16px;accent-color:#e98b30}.personnel-search{display:flex;gap:7px;min-width:min(380px,100%)}.personnel-search input{flex:1;min-width:120px}.personnel-table{width:100%;border-collapse:separate;border-spacing:0}.personnel-table th{padding:10px 9px;background:#fbf8f4;color:#788392;font-size:10px;font-weight:800;white-space:nowrap;border-bottom:1px solid #eee8e1}.personnel-table td{padding:9px;border-bottom:1px solid #f0efed;color:#536071;font-size:11px;vertical-align:middle}.personnel-table tbody tr:hover{background:#fffaf4}.employee-number{font-variant-numeric:tabular-nums;color:#9b642f!important;font-weight:800;white-space:nowrap}.employee-name{font-weight:800;color:#2d3a4b!important;white-space:nowrap}.person-avatar,.person-avatar-photo{width:38px;height:38px;border-radius:11px;object-fit:cover;display:inline-grid;place-items:center;background:#fff0df;color:#a75b16;font-size:14px;font-weight:800;border:1px solid #f1dfca}.person-status{display:inline-block;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:800;white-space:nowrap}.status-1{background:#eaf6ee;color:#267348}.status-2{background:#fff4df;color:#98621b}.status-3{background:#f0edff;color:#6853a6}.status-4,.status-5{background:#f2f3f5;color:#697586}.status-6{background:#fff4df;color:#98621b}.status-review{display:inline-block;margin-top:4px;padding:3px 6px;border-radius:7px;background:#fff4df;color:#98621b;font-size:9px}.person-actions{white-space:nowrap}.person-actions .btn{margin:2px;padding:5px 8px;font-size:10px}.empty-state{text-align:center!important;padding:24px!important;color:#929aa5!important}.field-validation-error{color:#b33b31;font-size:10px}.input-validation-error{border-color:#cf5147!important;background:#fffafa!important}
-@@media(max-width:760px){.personnel-editor .panel-head,.personnel-list-head{align-items:stretch;flex-direction:column}.personnel-search{min-width:0}.personnel-editor,.personnel-list{padding:12px}.photo-upload{align-items:stretch;flex-direction:column}}
+@@media(max-width:1100px){.personnel-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@@media(max-width:760px){.personnel-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.personnel-editor-summary{align-items:flex-start}.personnel-editor .panel-head,.personnel-list-head{align-items:stretch;flex-direction:column}.personnel-search{min-width:0}.personnel-editor,.personnel-list{padding:12px}.photo-upload{align-items:stretch;flex-direction:column}}
 </style>
 @{
     ViewData["Title"] = "مدیریت پرسنلی";
@@ -11,7 +24,7 @@
     <div><span class="eyebrow">سرمایه انسانی</span><h1>مدیریت پرسنلی</h1><p>پرونده‌های مستقل کارکنان، اطلاعات سازمانی و وضعیت همکاری</p></div>
     <span class="page-chip">بانک اطلاعات داخلی صبا</span>
 </section>
-<section class="dashboard-grid personnel-metrics">
+<section class="personnel-metric-grid" aria-label="شاخص‌های منابع انسانی">
     <article class="dashboard-metric metric-green"><span>پرسنل فعال</span><strong>@Model.ActiveCount</strong></article>
     <article class="dashboard-metric metric-orange"><span>مرخصی / عدم حضور</span><strong>@Model.OnLeaveCount</strong></article>
     <article class="dashboard-metric metric-blue"><span>خاتمه همکاری</span><strong>@Model.TerminatedCount</strong></article>
@@ -20,8 +33,8 @@
 </section>
 @if (Model.CanManage)
 {
-<section class="panel personnel-editor">
-    <div class="panel-head"><div><span class="eyebrow">مدیریت پرونده</span><h2>@(Model.EditId > 0 ? "ویرایش پرونده پرسنلی" : "ثبت پرسنل جدید")</h2></div><span class="subtle-note">شماره پرسنلی به‌صورت خودکار تولید و دائمی است.</span></div>
+<details class="panel personnel-editor" open="@(Model.EditId > 0 ? "open" : null)">
+    <summary class="personnel-editor-summary"><div><span class="eyebrow">مدیریت پرونده</span><h2>@(Model.EditId > 0 ? "ویرایش پرونده پرسنلی" : "ثبت پرسنل جدید")</h2><span class="subtle-note">شماره پرسنلی به‌صورت خودکار تولید و دائمی است.</span></div></summary>
     <form method="post" asp-page-handler="Save" class="form-grid">
         <input type="hidden" asp-for="EditId" />
         <label>شماره پرسنلی
@@ -64,7 +77,7 @@
         </form>
         @if (!string.IsNullOrWhiteSpace(Model.PhotoMessage)) { <div class="photo-message" role="status">@Model.PhotoMessage</div> }
     }
-</section>
+</details>
 }
 <section class="panel personnel-list">
     <div class="panel-head personnel-list-head">
