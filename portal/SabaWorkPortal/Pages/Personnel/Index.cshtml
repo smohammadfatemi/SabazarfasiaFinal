@@ -31,7 +31,7 @@
         <label>نام *<input asp-for="FirstName" maxlength="80" required data-input-kind="letters" autocomplete="given-name" /><span asp-validation-for="FirstName"></span></label>
         <label>نام خانوادگی *<input asp-for="LastName" maxlength="80" required data-input-kind="letters" autocomplete="family-name" /><span asp-validation-for="LastName"></span></label>
         <label>نام پدر<input asp-for="FatherName" maxlength="80" data-input-kind="letters" /></label>
-        <label>کد ملی<input asp-for="NationalCode" maxlength="16" inputmode="numeric" data-input-kind="digits" autocomplete="off" /></label>
+        <label>کد ملی<input asp-for="NationalCode" maxlength="10" inputmode="numeric" data-input-kind="digits" autocomplete="off" /></label>
         <label>تاریخ تولد<input asp-for="BirthDate" type="date" /></label>
         <label>واحد سازمانی<input asp-for="Department" maxlength="100" placeholder="مثلاً منابع انسانی" /></label>
         <label>سمت سازمانی<input asp-for="PositionTitle" maxlength="100" placeholder="عنوان سمت" /></label>

@@ -167,7 +167,7 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
             || WorkEmail?.Length > 160 || WorkPhone?.Length > 32 || Notes?.Length > 1000
             || !Enum.IsDefined(EmploymentStatus)
             || FatherName?.Length > 80 || NationalCode?.Length > 16
-            || (NationalCode is not null && !Regex.IsMatch(NationalCode, "^[0-9]{1,16}$"))
+            || (NationalCode is not null && !Regex.IsMatch(NationalCode, "^[0-9]{10}$"))
             || (MobilePhone is not null && !Regex.IsMatch(MobilePhone, "^[0-9]{8,15}$"))
             || (HomePhone is not null && !Regex.IsMatch(HomePhone, "^[0-9]{6,15}$"))
             || (WorkPhone is not null && !Regex.IsMatch(WorkPhone, "^[0-9]{6,15}$"))
