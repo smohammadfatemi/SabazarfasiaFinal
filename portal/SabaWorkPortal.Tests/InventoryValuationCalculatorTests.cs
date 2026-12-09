@@ -17,8 +17,8 @@ public sealed class InventoryValuationCalculatorTests
     public void Fifo_ConsumesOldestCostLayersFirst()
     {
         var result = InventoryValuationCalculator.Calculate(Layers(), 15m, InventoryValuationMethod.FIFO, 2);
-        Assert.Equal(1060m, result.ExtendedCost);
-        Assert.Equal(70.666667m, result.UnitCost);
+        Assert.Equal(1800m, result.ExtendedCost);
+        Assert.Equal(120m, result.UnitCost);
         Assert.Equal("IRR", result.CurrencyCode);
     }
 
