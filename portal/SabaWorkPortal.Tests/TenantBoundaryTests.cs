@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
@@ -682,6 +682,25 @@ public sealed class TenantBoundaryTests
 
 
 
+    [Fact]
+    public void Personnel_ExternalSourceRecordIdIndex_IsUnique()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 51);
+        var entity = db.Model.FindEntityType(typeof(PersonnelRecord));
+        Assert.NotNull(entity);
+        Assert.Contains(entity!.GetIndexes(), index => index.IsUnique
+            && index.Properties.Select(property => property.Name).SequenceEqual(new[] { "CompanyId", "ExternalSource", "ExternalRecordId" }));
+    }
+
+    [Fact]
+    public void Personnel_ExternalEmployeeCodeIndex_IsUnique()
+    {
+        using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 52);
+        var entity = db.Model.FindEntityType(typeof(PersonnelRecord));
+        Assert.NotNull(entity);
+        Assert.Contains(entity!.GetIndexes(), index => index.IsUnique
+            && index.Properties.Select(property => property.Name).SequenceEqual(new[] { "CompanyId", "ExternalSource", "ExternalEmployeeCode" }));
+    }
     private static object[] CreateTenantOwnedEntities(int companyId) =>
     [
         new WorkProject { Id = 701, CompanyId = companyId, Name = "Project", OwnerId = "owner" },

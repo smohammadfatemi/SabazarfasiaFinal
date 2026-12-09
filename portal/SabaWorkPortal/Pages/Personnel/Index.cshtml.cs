@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,6 +25,7 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
     public int OnLeaveCount { get; private set; }
     public int TerminatedCount { get; private set; }
     public int InactiveCount { get; private set; }
+    public int PendingReviewCount { get; private set; }
     public string? GeneratedEmployeeNumber { get; private set; }
     public string? PhotoMessage => TempData["PersonnelPhotoMessage"] as string;
     public string SearchTerm { get; private set; } = "";
@@ -32,6 +33,15 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
     [BindProperty] public string EmployeeNumber { get; set; } = "";
     [BindProperty] public string FirstName { get; set; } = "";
     [BindProperty] public string LastName { get; set; } = "";
+    [BindProperty] public string? FatherName { get; set; }
+    [BindProperty] public string? NationalCode { get; set; }
+    [BindProperty] public DateOnly? BirthDate { get; set; }
+    [BindProperty] public string? MobilePhone { get; set; }
+    [BindProperty] public string? HomePhone { get; set; }
+    [BindProperty] public string? PersonalEmail { get; set; }
+    [BindProperty] public string? HomeAddress { get; set; }
+    [BindProperty] public string? EmploymentType { get; set; }
+    [BindProperty] public bool EmploymentStatusConfirmed { get; set; } = true;
     [BindProperty] public string Department { get; set; } = "";
     [BindProperty] public string PositionTitle { get; set; } = "";
     [BindProperty] public PersonnelEmploymentStatus EmploymentStatus { get; set; } = PersonnelEmploymentStatus.Active;
@@ -86,6 +96,7 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         OnLeaveCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.OnLeave);
         TerminatedCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated);
         InactiveCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Inactive);
+        PendingReviewCount = await db.Personnel.CountAsync(x => !x.EmploymentStatusConfirmed);
         if (EditId > 0)
             GeneratedEmployeeNumber = await db.Personnel.AsNoTracking()
                 .Where(x => x.Id == EditId).Select(x => x.EmployeeNumber).FirstOrDefaultAsync();
@@ -103,6 +114,15 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
             EmployeeNumber = row.EmployeeNumber;
             FirstName = row.FirstName;
             LastName = row.LastName;
+            FatherName = row.FatherName;
+            NationalCode = row.NationalCode;
+            BirthDate = row.BirthDate;
+            MobilePhone = row.MobilePhone;
+            HomePhone = row.HomePhone;
+            PersonalEmail = row.PersonalEmail;
+            HomeAddress = row.HomeAddress;
+            EmploymentType = row.EmploymentType;
+            EmploymentStatusConfirmed = row.EmploymentStatusConfirmed;
             Department = row.Department;
             PositionTitle = row.PositionTitle;
             EmploymentStatus = row.EmploymentStatus;
@@ -131,12 +151,28 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         PositionTitle = (PositionTitle ?? "").Trim();
         WorkEmail = string.IsNullOrWhiteSpace(WorkEmail) ? null : WorkEmail.Trim();
         WorkPhone = string.IsNullOrWhiteSpace(WorkPhone) ? null : WorkPhone.Trim();
+        FatherName = string.IsNullOrWhiteSpace(FatherName) ? null : FatherName.Trim();
+        NationalCode = string.IsNullOrWhiteSpace(NationalCode) ? null : NationalCode.Trim();
+        MobilePhone = string.IsNullOrWhiteSpace(MobilePhone) ? null : MobilePhone.Trim();
+        HomePhone = string.IsNullOrWhiteSpace(HomePhone) ? null : HomePhone.Trim();
+        PersonalEmail = string.IsNullOrWhiteSpace(PersonalEmail) ? null : PersonalEmail.Trim();
+        HomeAddress = string.IsNullOrWhiteSpace(HomeAddress) ? null : HomeAddress.Trim();
+        EmploymentType = string.IsNullOrWhiteSpace(EmploymentType) ? null : EmploymentType.Trim();
         Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
 
         if (FirstName.Length is < 1 or > 80 || LastName.Length is < 1 or > 80
+            || !Regex.IsMatch(FirstName, @"^[\p{L}\p{M}\s\u200c-]+$")
+            || !Regex.IsMatch(LastName, @"^[\p{L}\p{M}\s\u200c-]+$")
             || Department.Length > 100 || PositionTitle.Length > 100
             || WorkEmail?.Length > 160 || WorkPhone?.Length > 32 || Notes?.Length > 1000
-            || !Enum.IsDefined(EmploymentStatus))
+            || !Enum.IsDefined(EmploymentStatus)
+            || FatherName?.Length > 80 || NationalCode?.Length > 16
+            || (NationalCode is not null && !Regex.IsMatch(NationalCode, "^[0-9]{1,16}$"))
+            || (MobilePhone is not null && !Regex.IsMatch(MobilePhone, "^[0-9]{8,15}$"))
+            || (HomePhone is not null && !Regex.IsMatch(HomePhone, "^[0-9]{6,15}$"))
+            || (WorkPhone is not null && !Regex.IsMatch(WorkPhone, "^[0-9]{6,15}$"))
+            || PersonalEmail?.Length > 160 || HomeAddress?.Length > 1024 || EmploymentType?.Length > 80
+            || (FatherName is not null && !Regex.IsMatch(FatherName, @"^[\\p{L}\\p{M}\\s-]+$")))
         {
             ModelState.AddModelError(string.Empty, "اطلاعات واردشده معتبر نیست یا از طول مجاز بیشتر است.");
             await LoadAsync();
@@ -151,6 +187,15 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
             // Employee number is immutable after assignment; never trust a posted value.
             entity.FirstName = FirstName;
             entity.LastName = LastName;
+            entity.FatherName = FatherName;
+            entity.NationalCode = NationalCode;
+            entity.BirthDate = BirthDate;
+            entity.MobilePhone = MobilePhone;
+            entity.HomePhone = HomePhone;
+            entity.PersonalEmail = PersonalEmail;
+            entity.HomeAddress = HomeAddress;
+            entity.EmploymentType = EmploymentType;
+            entity.EmploymentStatusConfirmed = EmploymentStatusConfirmed;
             entity.Department = Department;
             entity.PositionTitle = PositionTitle;
             entity.EmploymentStatus = EmploymentStatus;
@@ -172,6 +217,15 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
             EmployeeNumber = NewNumberPlaceholderPrefix + Guid.NewGuid().ToString("N"),
             FirstName = FirstName,
             LastName = LastName,
+            FatherName = FatherName,
+            NationalCode = NationalCode,
+            BirthDate = BirthDate,
+            MobilePhone = MobilePhone,
+            HomePhone = HomePhone,
+            PersonalEmail = PersonalEmail,
+            HomeAddress = HomeAddress,
+            EmploymentType = EmploymentType,
+            EmploymentStatusConfirmed = true,
             Department = Department,
             PositionTitle = PositionTitle,
             EmploymentStatus = EmploymentStatus,

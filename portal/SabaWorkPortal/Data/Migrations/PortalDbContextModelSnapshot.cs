@@ -1508,6 +1508,9 @@ namespace SabaWorkPortal.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateOnly?>("BirthDate")
+                        .HasColumnType("date");
+
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
@@ -1527,6 +1530,28 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("EmploymentStatus")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EmploymentStatusConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("EmploymentType")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("ExternalEmployeeCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int?>("ExternalRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExternalSource")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("FatherName")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -1535,14 +1560,34 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<DateOnly?>("HireDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("HomeAddress")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("HomePhone")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<string>("MobilePhone")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("NationalCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PersonalEmail")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
 
                     b.Property<string>("PositionTitle")
                         .IsRequired()
@@ -1564,6 +1609,14 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasIndex("CompanyId", "EmployeeNumber")
                         .IsUnique();
+
+                    b.HasIndex("CompanyId", "ExternalSource", "ExternalEmployeeCode")
+                        .IsUnique()
+                        .HasFilter("[ExternalSource] IS NOT NULL AND [ExternalEmployeeCode] IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "ExternalSource", "ExternalRecordId")
+                        .IsUnique()
+                        .HasFilter("[ExternalSource] IS NOT NULL AND [ExternalRecordId] IS NOT NULL");
 
                     b.ToTable("Personnel");
                 });

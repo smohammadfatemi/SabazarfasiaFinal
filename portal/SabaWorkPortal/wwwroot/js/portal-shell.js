@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   const themes = ["orange", "blue", "green"];
   const applyTheme = (theme) => {
     const selected = themes.includes(theme) ? theme : "orange";
@@ -17,6 +17,41 @@
         applyTheme(theme);
         try { localStorage.setItem("saba-portal-theme", theme); } catch {}
       });
+    });
+    // Normalize numeric input across Persian and Arabic keyboards, and keep
+    // person-name fields free of digits and punctuation.
+    const toAsciiDigits = (value) => value
+      .replace(/[\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) - 0x06F0))
+      .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+    document.querySelectorAll("input:not([data-input-kind])").forEach((input) => {
+      if (input.type === "tel") { input.dataset.inputKind = "digits"; input.inputMode = "numeric"; return; }
+      if (input.type === "number") {
+        input.dataset.inputKind = input.step && input.step !== "1" ? "decimal" : "digits";
+        input.inputMode = input.dataset.inputKind === "decimal" ? "decimal" : "numeric";
+        return;
+      }
+      const fieldName = (input.name || input.id || "").replace(/[^a-z]/gi, "").toLowerCase();
+      if (/(nationalcode|postalcode|zipcode|phone|phonenumber|sellerphone|mobile|extension|voipextension|port|count|quantity|days|hours|year|month|minute|bankaccount|manualcallernumber|manualcallednumber|phoneverificationcode)$/.test(fieldName)) {
+        input.dataset.inputKind = "digits";
+        input.inputMode = "numeric";
+      } else if (/(amount|price|weight|height|percent|progress|rate|tax|requesteddays)$/.test(fieldName)) {
+        input.dataset.inputKind = "decimal";
+        input.inputMode = "decimal";
+      } else if (/(firstname|lastname|fathername|accountholder|currencycode)$/.test(fieldName)) {
+        input.dataset.inputKind = "letters";
+      }
+    });
+    document.addEventListener("input", (event) => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement)) return;
+      const kind = input.dataset.inputKind;
+      if (kind === "digits") input.value = toAsciiDigits(input.value).replace(/[^0-9]/g, "");
+      if (kind === "decimal") {
+        const normalized = toAsciiDigits(input.value).replace(/,/g, ".");
+        const parts = normalized.replace(/[^0-9.]/g, "").split(".");
+        input.value = parts.length > 1 ? parts.shift() + "." + parts.join("") : parts[0];
+      }
+      if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
     const sidebarToggles = [...document.querySelectorAll("[data-sidebar-toggle]")];
     const setSidebarOpen = (isOpen) => {

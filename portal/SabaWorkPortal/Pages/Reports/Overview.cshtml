@@ -1,41 +1,67 @@
 @page
 @model SabaWorkPortal.Pages.Reports.OverviewModel
-<section class="page-head crm-head">
-    <p class="eyebrow">Management reports · Company overview</p>
-    <h1>نمای مدیریتی عملیات شرکت</h1>
-    <p>خلاصه درخواست‌های فناوری اطلاعات، پروژه‌ها و فروش؛ تمام شاخص‌ها محدود به شرکت فعال هستند.</p>
-    <div class="crm-dashboard-actions">
-        <a class="btn" href="/Reports/Overview?handler=Export" data-local-day-report>دریافت گزارش Excel</a>
-    <a class="btn secondary" href="/Activity">گزارش رویدادها</a>
-        <a class="btn secondary" href="/Projects/Report">گزارش پروژه‌ها</a>
-        <a class="btn secondary" href="/CRM/SalesReport">گزارش فروش</a>
+@{
+    ViewData["Title"] = "داشبورد مدیریتی";
+}
+<section class="page-head management-head">
+    <div><span class="management-eyebrow">مدیریت هوشمند سازمان</span><h1>داشبورد مدیریتی</h1><p>نمای یکپارچه عملیات، منابع انسانی، فناوری اطلاعات و فروش در شرکت فعال</p></div>
+    <div class="management-actions"><span class="management-live"><i></i> داده‌های زنده سامانه</span><a class="btn primary" href="/Reports/Overview?handler=Export" data-local-day-report>خروجی اکسل گزارش</a></div>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>01 · سرمایه انسانی</span><h2>وضعیت نیروی انسانی</h2></div><a href="/Personnel">مشاهده پرونده کارکنان ←</a></div>
+    <div class="management-kpis hr-kpis">
+        <article class="management-kpi"><span>کل کارکنان</span><strong>@Model.TotalPersonnel</strong><small>پرونده‌های ثبت‌شده در پورتال</small><i class="kpi-icon">♙</i></article>
+        <article class="management-kpi"><span>همکاری فعال</span><strong>@Model.ActivePersonnel</strong><small>وضعیت فعلی تأییدشده</small><i class="kpi-icon">✓</i></article>
+        <article class="management-kpi"><span>خاتمه همکاری</span><strong>@Model.FormerPersonnel</strong><small>سوابق حفظ‌شده کارکنان</small><i class="kpi-icon">↗</i></article>
+        <article class="management-kpi kpi-review"><span>نیازمند بررسی وضعیت</span><strong>@Model.PersonnelStatusReview</strong><small>وضعیت همکاری هنوز تأیید نشده</small><i class="kpi-icon">!</i></article>
+        <article class="management-kpi"><span>شروع همکاری در ۳۰ روز اخیر</span><strong>@Model.NewHiresLast30Days</strong><small>بر اساس تاریخ شروع ثبت‌شده</small><i class="kpi-icon">＋</i></article>
     </div>
 </section>
-<section class="crm-metrics">
-    <article><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>از مجموع @Model.TotalRequests درخواست</small></article>
-    <article class="crm-metric-due"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong><small>نیازمند رسیدگی سریع</small></article>
-    <article><span>ارجاع‌نشده</span><strong>@Model.UnassignedRequests</strong><small>درخواست بدون مسئول</small></article>
-    <article><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت جاری</small></article>
-</section>
-<section class="crm-metrics">
-    <article><span>وظایف باز</span><strong>@Model.OpenTasks</strong><small>در پروژه‌های شرکت</small></article>
-    <article class="crm-metric-due"><span>وظایف عقب‌افتاده</span><strong>@Model.OverdueTasks</strong><small>موعد گذشته</small></article>
-    <article class="crm-metric-due"><span>پیگیری فروش معوق</span><strong>@Model.OverdueFollowUps</strong><small>مشتریان فعال و سرنخ‌ها</small></article>
-    <article><span>پیگیری امروز</span><strong>@Model.FollowUpsToday</strong><small>موعد امروز</small></article>
-</section>
-<section class="form-panel crm-list">
-    <div class="section-heading crm-list-heading"><div><span class="crm-step">IT service desk</span><h2>درخواست‌ها بر اساس وضعیت</h2></div><a class="btn secondary" href="/Requests">مشاهده درخواست‌ها</a></div>
-    @if (Model.RequestStatuses.Count == 0) { <div class="empty-state">هنوز درخواستی ثبت نشده است.</div> }
-    else { <div class="crm-metrics">@foreach (var row in Model.RequestStatuses) { <article><span>@row.Status</span><strong>@row.Count</strong></article> }</div> }
-    <div class="section-heading crm-list-heading"><div><span class="crm-step">Priority distribution</span><h2>توزیع اولویت درخواست‌ها</h2></div></div>
-    @if (Model.RequestPriorities.Count == 0) { <div class="empty-state">داده‌ای برای نمایش وجود ندارد.</div> }
-    else { <div class="crm-metrics">@foreach (var row in Model.RequestPriorities) { <article><span>@row.Priority</span><strong>@row.Count</strong></article> }</div> }
-</section>
-<section class="form-panel crm-list">
-    <div class="section-heading crm-list-heading"><div><span class="crm-step">Sales pipeline</span><h2>فرصت‌های فروش</h2></div><a class="btn secondary" href="/CRM/Opportunities">مشاهده قیف فروش</a></div>
-    <div class="crm-metrics">
-        <article><span>فرصت‌های باز</span><strong>@Model.OpenOpportunities</strong><small>در شرکت جاری</small></article>
-        <article><span>ارزش وزنی قیف</span><strong>@Model.WeightedPipeline.ToString("N0")</strong><small>@Model.CurrencyCode</small></article>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>02 · فناوری اطلاعات</span><h2>عملکرد میز خدمات</h2></div><a href="/Requests">رفتن به درخواست‌ها ←</a></div>
+    <div class="management-kpis">
+        <article class="management-kpi"><span>کل درخواست‌ها</span><strong>@Model.TotalRequests</strong><small>تمام درخواست‌های شرکت</small></article>
+        <article class="management-kpi"><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>نیازمند پیگیری</small></article>
+        <article class="management-kpi kpi-review"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong><small>اولویت رسیدگی بالا</small></article>
+        <article class="management-kpi"><span>بدون مسئول</span><strong>@Model.UnassignedRequests</strong><small>نیازمند تخصیص کارشناس</small></article>
     </div>
-    <p class="form-hint">اگر فرصت‌ها با چند ارز ثبت شده باشند، جمع ارزش وزنی عمداً نمایش داده نمی‌شود تا ارقام ناهم‌واحد با هم جمع نشوند.</p>
+    <div class="management-panels">
+        <article class="management-panel"><div class="management-panel-head"><div><span>Service desk</span><h3>درخواست‌ها بر اساس وضعیت</h3></div></div>
+            @if (Model.RequestStatuses.Count == 0) { <div class="management-empty">هنوز درخواستی ثبت نشده است.</div> }
+            else { <div class="management-bars">@foreach (var row in Model.RequestStatuses) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Status</span><div class="management-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
+        </article>
+        <article class="management-panel"><div class="management-panel-head"><div><span>Priority</span><h3>توزیع اولویت‌ها</h3></div></div>
+            @if (Model.RequestPriorities.Count == 0) { <div class="management-empty">داده‌ای برای نمایش وجود ندارد.</div> }
+            else { <div class="management-bars">@foreach (var row in Model.RequestPriorities) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Priority</span><div class="management-bar priority-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
+        </article>
+    </div>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>03 · ساختار سازمانی</span><h2>توزیع کارکنان بین واحدها</h2></div><span class="management-muted">نمایش بر اساس پرونده‌های موجود</span></div>
+    <article class="management-panel department-panel">
+        @if (Model.DepartmentBreakdown.Count == 0) { <div class="management-empty">پس از ثبت یا انتقال پرونده‌های پرسنلی، نمودار واحدها در این قسمت نمایش داده می‌شود.</div> }
+        else { <div class="department-bars">@foreach (var row in Model.DepartmentBreakdown) { <div class="department-row"><div><strong>@row.Department</strong><span>@row.Count نفر</span></div><div class="department-track"><i style="width:@row.Percent%"></i></div></div> }</div> }
+    </article>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>04 · پروژه و فروش</span><h2>عملکرد پروژه‌ها و پیگیری مشتریان</h2></div></div>
+    <div class="management-kpis">
+        <article class="management-kpi"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت فعال</small></article>
+        <article class="management-kpi"><span>وظایف باز</span><strong>@Model.OpenTasks</strong><small>در پروژه‌ها</small></article>
+        <article class="management-kpi kpi-review"><span>وظایف عقب‌افتاده</span><strong>@Model.OverdueTasks</strong><small>موعد انجام گذشته</small></article>
+        <article class="management-kpi"><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>اقدام‌های برنامه‌ریزی‌شده</small></article>
+        <article class="management-kpi kpi-review"><span>پیگیری‌های معوق</span><strong>@Model.OverdueFollowUps</strong><small>نیازمند اقدام</small></article>
+    </div>
+    <article class="management-panel pipeline-panel">
+        <div><span>Sales pipeline</span><h3>فرصت‌های فروش</h3><p>ارزش وزنی قیف فقط در صورت یکسان‌بودن واحد پول محاسبه می‌شود.</p></div>
+        <div class="pipeline-value"><small>فرصت‌های باز</small><strong>@Model.OpenOpportunities</strong></div>
+        <div class="pipeline-value"><small>ارزش وزنی قیف</small><strong>@Model.WeightedPipeline.ToString("N0")</strong><small>@Model.CurrencyCode</small></div>
+    </article>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>05 · گزارش‌های مالی</span><h2>اتصال اطلاعات مالی تدبیر</h2></div></div>
+    <article class="management-panel finance-integration-panel">
+        <div><span>منبع داده موردنظر: وب‌سرویس رسمی تدبیر</span><h3>داشبورد مالی پس از تأیید سرویس فعال می‌شود</h3><p>برای جلوگیری از گزارش نادرست، تا زمان دریافت مستندات و مجوز وب‌سرویس، هیچ عدد مالی حدسی یا خواندن مستقیم از جداول داخلی تدبیر در این داشبورد نمایش داده نمی‌شود. اطلاعات منابع انسانی مستقل و داخل پورتال باقی می‌ماند.</p></div>
+        <span class="integration-status"><i></i> در انتظار مشخصات وب‌سرویس</span>
+    </article>
 </section>

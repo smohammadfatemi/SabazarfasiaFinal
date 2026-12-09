@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +14,13 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
 {
     public sealed record RequestStatusRow(string Status, int Count);
     public sealed record PriorityRow(string Priority, int Count);
+    public sealed record DepartmentRow(string Department, int Count, int Percent);
+    public IReadOnlyList<DepartmentRow> DepartmentBreakdown { get; private set; } = [];
+    public int TotalPersonnel { get; private set; }
+    public int ActivePersonnel { get; private set; }
+    public int FormerPersonnel { get; private set; }
+    public int PersonnelStatusReview { get; private set; }
+    public int NewHiresLast30Days { get; private set; }
     public IReadOnlyList<RequestStatusRow> RequestStatuses { get; private set; } = [];
     public IReadOnlyList<PriorityRow> RequestPriorities { get; private set; } = [];
     public int TotalRequests { get; private set; }
@@ -66,6 +73,25 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now, cancellationToken);
         ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
+        // HR indicators are read from the portal's own tenant-scoped personnel records.
+        // Tadbir remains an external finance source and is not a dependency for HR reporting.
+        var personnel = db.Personnel.AsNoTracking();
+        TotalPersonnel = await personnel.CountAsync(cancellationToken);
+        ActivePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active, cancellationToken);
+        FormerPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated, cancellationToken);
+        PersonnelStatusReview = await personnel.CountAsync(x => !x.EmploymentStatusConfirmed, cancellationToken);
+        var hireDateFloor = DateOnly.FromDateTime(now.AddDays(-30));
+        NewHiresLast30Days = await personnel.CountAsync(x => x.HireDate != null && x.HireDate >= hireDateFloor, cancellationToken);
+        var departmentRows = await personnel
+            .GroupBy(x => x.Department == "" ? "\u0628\u062f\u0648\u0646 \u0648\u0627\u062d\u062f \u0633\u0627\u0632\u0645\u0627\u0646\u06cc" : x.Department)
+            .Select(g => new { Department = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count).ThenBy(x => x.Department)
+            .Take(7).ToListAsync(cancellationToken);
+        var largestDepartment = departmentRows.Select(x => x.Count).DefaultIfEmpty(0).Max();
+        DepartmentBreakdown = departmentRows
+            .Select(x => new DepartmentRow(x.Department, x.Count,
+                largestDepartment == 0 ? 0 : Math.Max(6, (int)Math.Round(x.Count * 100d / largestDepartment))))
+            .ToList();
 
         var customers = db.CrmCustomers.AsNoTracking();
         OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
@@ -122,7 +148,12 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
             ("پیگیری‌های امروز", FollowUpsToday.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             ("فرصت‌های فروش باز", OpenOpportunities.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             ("ارزش وزنی قیف فروش", WeightedPipeline.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)),
-            ("واحد پول قیف", CurrencyCode)
+            ("واحد پول قیف", CurrencyCode),
+            ("\u06a9\u0644 \u06a9\u0627\u0631\u06a9\u0646\u0627\u0646", TotalPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("\u06a9\u0627\u0631\u06a9\u0646\u0627\u0646 \u0641\u0639\u0627\u0644", ActivePersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("\u062e\u0627\u062a\u0645\u0647 \u0647\u0645\u06a9\u0627\u0631\u06cc", FormerPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("\u0646\u06cc\u0627\u0632\u0645\u0646\u062f \u062a\u0623\u06cc\u06cc\u062f \u0648\u0636\u0639\u06cc\u062a \u0647\u0645\u06a9\u0627\u0631\u06cc", PersonnelStatusReview.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u062f\u0631 \u06f3\u06f0 \u0631\u0648\u0632 \u0627\u062e\u06cc\u0631", NewHiresLast30Days.ToString(System.Globalization.CultureInfo.InvariantCulture))
         };
         for (var i = 0; i < metrics.Length; i++)
         {
@@ -143,6 +174,12 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         summary.Cell(10, 2).Value = FollowUpsToday;
         summary.Cell(11, 2).Value = OpenOpportunities;
         summary.Cell(12, 2).Value = WeightedPipeline;
+        summary.Cell(14, 2).Value = TotalPersonnel;
+        summary.Cell(15, 2).Value = ActivePersonnel;
+        summary.Cell(16, 2).Value = FormerPersonnel;
+        summary.Cell(17, 2).Value = PersonnelStatusReview;
+        summary.Cell(18, 2).Value = NewHiresLast30Days;
+        summary.Range(14, 2, 18, 2).Style.NumberFormat.Format = "#,##0";
         summary.Range(2, 2, 11, 2).Style.NumberFormat.Format = "#,##0";
         summary.Cell(12, 2).Style.NumberFormat.Format = "#,##0.00";
         summary.Range(1, 1, 1, 2).Style.Font.Bold = true;
@@ -152,6 +189,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
 
         AddBreakdownSheet(workbook, "وضعیت درخواست‌ها", "وضعیت", RequestStatuses.Select(x => (x.Status, x.Count)));
         AddBreakdownSheet(workbook, "اولویت درخواست‌ها", "اولویت", RequestPriorities.Select(x => (x.Priority, x.Count)));
+        AddBreakdownSheet(workbook, "\u0648\u0627\u062d\u062f\u0647\u0627\u06cc \u0633\u0627\u0632\u0645\u0627\u0646\u06cc", "\u0648\u0627\u062d\u062f", DepartmentBreakdown.Select(x => (x.Department, x.Count)));
 
         using var output = new MemoryStream();
         workbook.SaveAs(output);

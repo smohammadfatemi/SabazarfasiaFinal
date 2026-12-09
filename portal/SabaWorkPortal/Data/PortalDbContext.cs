@@ -398,6 +398,15 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<PersonnelRecord>().Property(x => x.EmployeeNumber).HasMaxLength(32).IsRequired();
+        builder.Entity<PersonnelRecord>().Property(x => x.FatherName).HasMaxLength(80);
+        builder.Entity<PersonnelRecord>().Property(x => x.NationalCode).HasMaxLength(16);
+        builder.Entity<PersonnelRecord>().Property(x => x.EmploymentType).HasMaxLength(80);
+        builder.Entity<PersonnelRecord>().Property(x => x.MobilePhone).HasMaxLength(32);
+        builder.Entity<PersonnelRecord>().Property(x => x.HomePhone).HasMaxLength(32);
+        builder.Entity<PersonnelRecord>().Property(x => x.PersonalEmail).HasMaxLength(160);
+        builder.Entity<PersonnelRecord>().Property(x => x.HomeAddress).HasMaxLength(1024);
+        builder.Entity<PersonnelRecord>().Property(x => x.ExternalSource).HasMaxLength(32);
+        builder.Entity<PersonnelRecord>().Property(x => x.ExternalEmployeeCode).HasMaxLength(32);
         builder.Entity<PersonnelRecord>().Property(x => x.FirstName).HasMaxLength(80).IsRequired();
         builder.Entity<PersonnelRecord>().Property(x => x.LastName).HasMaxLength(80).IsRequired();
         builder.Entity<PersonnelRecord>().Property(x => x.Department).HasMaxLength(100);
@@ -407,6 +416,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<PersonnelRecord>().Property(x => x.Notes).HasMaxLength(1000);
         builder.Entity<PersonnelRecord>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<PersonnelRecord>().HasIndex(x => new { x.CompanyId, x.EmployeeNumber }).IsUnique();
+        builder.Entity<PersonnelRecord>().HasIndex(x => new { x.CompanyId, x.ExternalSource, x.ExternalRecordId }).IsUnique()
+            .HasFilter("[ExternalSource] IS NOT NULL AND [ExternalRecordId] IS NOT NULL");
+        builder.Entity<PersonnelRecord>().HasIndex(x => new { x.CompanyId, x.ExternalSource, x.ExternalEmployeeCode }).IsUnique()
+            .HasFilter("[ExternalSource] IS NOT NULL AND [ExternalEmployeeCode] IS NOT NULL");
         builder.Entity<PersonnelEmploymentOrder>().Property(x => x.OrderNumber).HasMaxLength(40).IsRequired();
         builder.Entity<PersonnelEmploymentOrder>().Property(x => x.Department).HasMaxLength(100).IsRequired();
         builder.Entity<PersonnelEmploymentOrder>().Property(x => x.PositionTitle).HasMaxLength(100).IsRequired();
