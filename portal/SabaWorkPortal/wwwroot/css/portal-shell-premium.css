@@ -32,3 +32,27 @@
 .footer-developer{display:inline-flex;align-items:center;padding-inline:9px;border-inline:1px solid #e8edf2;color:#596779;font-weight:700}
 .footer-copyright{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 @media(max-width:760px){.footer-credit{gap:5px}.footer-developer{border-inline:0;padding-inline:4px}}
+
+/* Consistent, resilient typography: local/system fallbacks prevent layout jumps when CDN fonts are unavailable. */
+html[lang="fa"] body{font-family:"Vazirmatn",Tahoma,Arial,sans-serif}
+html[lang="en"] body{font-family:Inter,"Segoe UI",Arial,sans-serif;direction:ltr}
+html[lang="en"] .app-sidebar{direction:ltr}
+html[lang="en"] .sidebar-nav,.html[lang="en"] .app-topbar{direction:ltr}
+.nav-group{overflow:hidden;transition:background .22s ease,border-color .22s ease,box-shadow .22s ease}
+.nav-group>summary{transition:color .2s ease,background .2s ease;position:relative}
+.nav-group>summary::before{content:"";position:absolute;inset-block:5px;inset-inline-start:0;width:3px;border-radius:8px;background:transparent;transition:background .2s ease,transform .2s ease}
+.nav-group[open]>summary::before{background:var(--brand,#e8892e);transform:scaleY(1)}
+.nav-group .nav-group-links{animation:nav-reveal .24s cubic-bezier(.2,.7,.2,1) both;transform-origin:top}
+.side-link{transition:transform .18s ease,background .18s ease,color .18s ease,box-shadow .18s ease}
+.side-link:hover{transform:translateX(-3px)}
+html[lang="en"] .side-link:hover{transform:translateX(3px)}
+.side-link.active{animation:nav-active-in .28s ease both}
+.portal-module-card{transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+.portal-module-card:hover{transform:translateY(-5px);box-shadow:0 14px 34px #9a341215}
+.portal-module-icon{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.portal-module-card:hover .portal-module-icon{transform:translateY(-3px) rotate(-5deg) scale(1.06)}
+.portal-promo-slot{transition:transform .2s ease,box-shadow .2s ease}
+.portal-promo-slot:hover{transform:translateY(-2px);box-shadow:0 12px 28px #9a341210}
+@keyframes nav-reveal{from{opacity:0;transform:translateY(-7px) scaleY(.96)}to{opacity:1;transform:translateY(0) scaleY(1)}}
+@keyframes nav-active-in{from{opacity:.65;transform:translateX(5px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.nav-group,.nav-group>summary,.nav-group .nav-group-links,.side-link,.portal-module-card,.portal-module-icon,.portal-promo-slot{animation:none!important;transition:none!important}.side-link:hover,.portal-module-card:hover,.portal-promo-slot:hover{transform:none!important}}
