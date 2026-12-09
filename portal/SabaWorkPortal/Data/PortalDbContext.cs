@@ -44,6 +44,9 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<WarehouseLocation> WarehouseLocations => Set<WarehouseLocation>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
     public DbSet<InventoryLot> InventoryLots => Set<InventoryLot>();
+    public DbSet<ProductionBom> ProductionBoms => Set<ProductionBom>();
+    public DbSet<ProductionBomLine> ProductionBomLines => Set<ProductionBomLine>();
+    public DbSet<ProductionOrder> ProductionOrders => Set<ProductionOrder>();
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
@@ -201,6 +204,50 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmQuotationApproval>().HasOne<CrmQuotation>().WithMany(x => x.Approvals)
             .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<ProductionBom>().Property(x => x.Code).HasMaxLength(64).IsRequired();
+        builder.Entity<ProductionBom>().Property(x => x.Name).HasMaxLength(200).IsRequired();
+        builder.Entity<ProductionBom>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProductionBom>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ProductionBom>().HasIndex(x => new { x.CompanyId, x.ProductItemId, x.Code, x.Revision }).IsUnique();
+        builder.Entity<ProductionBom>().ToTable(t => t.HasCheckConstraint("CK_ProductionBoms_RevisionPositive", "[Revision] > (0)"));
+        builder.Entity<ProductionBom>().HasOne<InventoryItem>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProductItemId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ProductionBomLine>().Property(x => x.QuantityPerUnit).HasPrecision(18, 6);
+        builder.Entity<ProductionBomLine>().Property(x => x.ScrapAllowancePercent).HasPrecision(9, 4);
+        builder.Entity<ProductionBomLine>().Property(x => x.Unit).HasMaxLength(30).IsRequired();
+        builder.Entity<ProductionBomLine>().Property(x => x.OperationName).HasMaxLength(300);
+        builder.Entity<ProductionBomLine>().HasIndex(x => new { x.CompanyId, x.BomId, x.Sequence }).IsUnique();
+        builder.Entity<ProductionBomLine>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_ProductionBomLines_QuantityPositive", "[QuantityPerUnit] > (0)");
+            t.HasCheckConstraint("CK_ProductionBomLines_ScrapRange", "[ScrapAllowancePercent] >= (0) AND [ScrapAllowancePercent] <= (100)");
+        });
+        builder.Entity<ProductionBomLine>().HasOne<ProductionBom>().WithMany(x => x.Lines)
+            .HasForeignKey(x => new { x.CompanyId, x.BomId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProductionBomLine>().HasOne<InventoryItem>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.MaterialItemId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ProductionOrder>().Property(x => x.OrderNumber).HasMaxLength(64).IsRequired();
+        builder.Entity<ProductionOrder>().Property(x => x.PlannedQuantity).HasPrecision(18, 6);
+        builder.Entity<ProductionOrder>().Property(x => x.GoodQuantity).HasPrecision(18, 6);
+        builder.Entity<ProductionOrder>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProductionOrder>().Property(x => x.RowVersion).IsRowVersion();
+        builder.Entity<ProductionOrder>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ProductionOrder>().HasIndex(x => new { x.CompanyId, x.OrderNumber }).IsUnique();
+        builder.Entity<ProductionOrder>().HasIndex(x => new { x.CompanyId, x.BomId, x.Status });
+        builder.Entity<ProductionOrder>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_ProductionOrders_PlannedQuantityPositive", "[PlannedQuantity] > (0)");
+            t.HasCheckConstraint("CK_ProductionOrders_GoodQuantityNonNegative", "[GoodQuantity] >= (0)");
+        });
+        builder.Entity<ProductionOrder>().HasOne<ProductionBom>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.BomId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<InventoryItem>().Property(x => x.Sku).HasMaxLength(64).IsRequired();
         builder.Entity<InventoryItem>().Property(x => x.Name).HasMaxLength(200).IsRequired();
@@ -487,6 +534,9 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<WarehouseLocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<InventoryMovement>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<InventoryLot>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionBom>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionBomLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelRecord>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelEmploymentOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelLeaveRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -539,7 +589,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ProductionBom and not ProductionBomLine and not ProductionOrder and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
