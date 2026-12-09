@@ -14,6 +14,11 @@ public sealed class CompanyDocumentProfile
     public string BankAccount { get; set; } = "";
     public string PlaceOfSigning { get; set; } = "";
     public string AcceptanceTerms { get; set; } = "";
+    public bool PromotionEnabled { get; set; }
+    public string PromotionTitle { get; set; } = "";
+    public string PromotionMessage { get; set; } = "";
+    public string PromotionLink { get; set; } = "";
+    public string PromotionLinkText { get; set; } = "";
 }
 
 public static class CompanyDocumentProfileStore

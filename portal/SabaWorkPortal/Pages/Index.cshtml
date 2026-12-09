@@ -1,8 +1,11 @@
 @page
 @model SabaWorkPortal.Pages.IndexModel
+@using System.Globalization
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
-    var companyName = !string.IsNullOrWhiteSpace(Model.CompanyName) ? Model.CompanyName : Configuration["Portal:CompanyName"] ?? "صبا ظرف آسیا";
+    var isEnglish = CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+    string T(string fa, string en) => isEnglish ? en : fa;
+    var companyName = !string.IsNullOrWhiteSpace(Model.CompanyName) ? Model.CompanyName : Configuration["Portal:ProductName"] ?? "پرتال سازمانی";
     var authenticated = User.Identity?.IsAuthenticated == true;
     var logoPath = Model.CompanyLogoUrl ?? (!Model.HasCompany ? Configuration["Portal:LogoPath"] : null);
     var canSeeRequests = authenticated && (Model.VisibleMenuKeys.Contains("Requests") || Model.VisibleMenuKeys.Contains("Technician"));
@@ -12,81 +15,97 @@
     var canSeeMessages = authenticated && (Model.VisibleMenuKeys.Contains("Messages") || Model.VisibleMenuKeys.Contains("Notifications"));
     var canSeePersonnel = authenticated && Model.CanSeePersonnel;
     var canSeeAssets = authenticated && (Model.VisibleMenuKeys.Contains("Warehouse") || Model.VisibleMenuKeys.Contains("Equipment"));
+    var canSeeManufacturing = authenticated && Model.VisibleMenuKeys.Contains("Manufacturing");
     var canSeeReports = authenticated && Model.VisibleMenuKeys.Contains("Reports");
     var isAdmin = authenticated && (User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin"));
 }
 <div class="portal-home">
     <section class="portal-home-hero">
         <div class="portal-home-copy">
-            <span class="portal-home-eyebrow"><i></i> پرتال سازمانی</span>
-            <h1>خوش آمدید به <strong>@companyName</strong></h1>
-            <p>دسترسی به کارها، اطلاعات و ابزارهای سازمانی؛ فقط بخش‌هایی که برای نقش شما فعال شده‌اند.</p>
+            <span class="portal-home-eyebrow"><i></i> @T("پرتال سازمانی", "Integrated Workspace")</span>
+            <h1>@T("خوش آمدید به", "Welcome to") <strong>@companyName</strong></h1>
+            <p>@T("سامانه یکپارچه مدیریت و عملیات سازمان؛ دسترسی سریع به ابزارهای موردنیاز شما، بر اساس نقش و مسئولیت.", "An organization portal with role-based access to the tools you need.")</p>
             @if (!authenticated)
             {
-                <a class="portal-home-primary" href="/Account/Login">ورود به سامانه <span>←</span></a>
+                <a class="portal-home-primary" href="/Account/Login">@T("ورود به سامانه", "Sign in") <span>←</span></a>
             }
         </div>
         <div class="portal-home-brand">
             @if (!string.IsNullOrWhiteSpace(logoPath))
             {
-                <img src="@logoPath" alt="نشان @companyName" />
+                <img src="@logoPath" alt="@(T("نشان", "Logo") + " " + companyName)" />
             }
             else
             {
-                <span class="portal-home-brand-mark">ص</span>
+                <span class="portal-home-brand-mark">پ</span>
                 <strong>@companyName</strong>
             }
             <small>ORGANIZATION PORTAL</small>
         </div>
     </section>
 
+    @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage)))
+    {
+        var promoLink = Model.Promotion.PromotionLink;
+        var safePromoLink = !string.IsNullOrWhiteSpace(promoLink) && (promoLink.StartsWith("/", StringComparison.Ordinal) && !promoLink.StartsWith("//", StringComparison.Ordinal) || Uri.TryCreate(promoLink, UriKind.Absolute, out var promoUri) && promoUri.Scheme is "http" or "https");
+        <section class="portal-promo-slot" aria-label="@(T("جایگاه اطلاع‌رسانی و تبلیغات", "Announcements & Promotions"))">
+            <span class="portal-promo-symbol">✦</span>
+            <div class="portal-promo-copy"><strong>@Model.Promotion.PromotionTitle</strong><span>@Model.Promotion.PromotionMessage</span></div>
+            @if (safePromoLink) { <a class="portal-promo-tag" href="@promoLink" rel="noopener">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? T("مشاهده", "View") : Model.Promotion.PromotionLinkText)</a> }
+        </section>
+    }
+
     @if (authenticated)
     {
         <section class="portal-module-section">
             <header class="portal-module-heading">
-                <div><span>دسترسی‌های شما</span><h2>بخش‌های کاری</h2><p>بخش‌های موردنیازتان را مرتب کنید؛ دسترسی‌ها همچنان تابع مجوزهای سازمانی است.</p></div>
-                <div class="portal-home-actions"><span class="portal-company-label">@companyName</span><button type="button" class="btn secondary" data-dashboard-layout-open>تنظیم چیدمان صفحه</button></div>
+                <div><span>@T("WORK AREAS", "WORK AREAS")</span><h2>@T("حوزه‌های کاری", "Work Areas")</h2><p>@T("هر بخش، فضای اختصاصی و امکانات مرتبط با خود را دارد.", "Each area provides dedicated tools and workflows.")</p></div>
+                <div class="portal-home-actions"><span class="portal-company-label">@companyName</span><button type="button" class="btn secondary" data-dashboard-layout-open>@T("تنظیم چیدمان صفحه", "Customize dashboard")</button></div>
             </header>
             <div class="portal-module-grid">
                 @if (canSeePersonnel)
                 {
-                    <a class="portal-module-card" href="/Personnel"><span class="portal-module-icon people">♙</span><span class="portal-module-meta">سرمایه انسانی</span><strong>منابع انسانی و پرسنلی</strong><p>پرونده کارکنان، احکام، مرخصی و سوابق همکاری.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                    <a class="portal-module-card" href="/Personnel"><span class="portal-module-icon people">♙</span><span class="portal-module-meta">@T("سرمایه انسانی", "PEOPLE")</span><strong>@T("منابع انسانی و پرسنلی", "Human Resources")</strong><p>@T("پرونده کارکنان، احکام، مرخصی و سوابق همکاری.", "Employee records, employment orders, leave and service history.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
                 }
                 @if (canSeeRequests)
                 {
-                    <a class="portal-module-card" href="/Requests"><span class="portal-module-icon support">⌘</span><span class="portal-module-meta">فناوری و پشتیبانی</span><strong>خدمات فناوری اطلاعات</strong><p>ثبت درخواست، پیگیری خدمات و میز کارشناسان.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                    <a class="portal-module-card" href="/Requests"><span class="portal-module-icon support">⌘</span><span class="portal-module-meta">@T("فناوری و پشتیبانی", "IT & SUPPORT")</span><strong>@T("خدمات فناوری اطلاعات", "IT Services")</strong><p>@T("ثبت درخواست، پیگیری خدمات و میز کارشناسان.", "Service requests, tracking and technician workspace.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
                 }
                 @if (canSeeProjects)
                 {
-                    <a class="portal-module-card" href="/Projects"><span class="portal-module-icon projects">▦</span><span class="portal-module-meta">برنامه‌ریزی و اجرا</span><strong>پروژه‌ها و وظایف</strong><p>برنامه‌ها، مسئولیت‌ها، زمان‌بندی و پیشرفت.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                    <a class="portal-module-card" href="/Projects"><span class="portal-module-icon projects">▦</span><span class="portal-module-meta">@T("برنامه‌ریزی و اجرا", "PLANNING & DELIVERY")</span><strong>@T("پروژه‌ها و وظایف", "Projects & Tasks")</strong><p>@T("برنامه‌ها، مسئولیت‌ها، زمان‌بندی و پیشرفت.", "Plans, ownership, schedules and progress.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
+                }
+                @if (canSeeManufacturing)
+                {
+                    <a class="portal-module-card" href="/Manufacturing"><span class="portal-module-icon assets">▧</span><span class="portal-module-meta">@T("تولید و کیفیت", "PRODUCTION & QUALITY")</span><strong>@T("چرخه تولید و بهای تمام‌شده", "Production & Product Costing")</strong><p>@T("فرمول ساخت، دستور تولید، ردیابی بچ، ضایعات، هزینه و اثربخشی.", "BOMs, work orders, lot genealogy, scrap, cost and corrective-action effectiveness.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
                 }
                 @if (canSeeAssets)
                 {
-                    <a class="portal-module-card" href="@(Model.VisibleMenuKeys.Contains("Warehouse") ? "/Warehouse" : "/Equipment")"><span class="portal-module-icon assets">▣</span><span class="portal-module-meta">اموال و عملیات</span><strong>انبار و دارایی‌ها</strong><p>موجودی، گردش کالا و تجهیزات سازمانی.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                    <a class="portal-module-card" href="@(Model.VisibleMenuKeys.Contains("Warehouse") ? "/Warehouse" : "/Equipment")"><span class="portal-module-icon assets">▣</span><span class="portal-module-meta">@T("اموال و عملیات", "ASSETS & OPERATIONS")</span><strong>@T("انبار و دارایی‌ها", "Inventory & Assets")</strong><p>@T("موجودی، گردش کالا و تجهیزات سازمانی.", "Stock, inventory movements and company equipment.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
                 }
                 @if (canSeeCorrespondence)
                 {
-                    <a class="portal-module-card" href="/Correspondence"><span class="portal-module-icon letters">▤</span><span class="portal-module-meta">دبیرخانه</span><strong>مکاتبات سازمانی</strong><p>نامه‌های وارده و صادره، ارجاع و کارتابل.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                    <a class="portal-module-card" href="/Correspondence"><span class="portal-module-icon letters">▤</span><span class="portal-module-meta">@T("دبیرخانه", "CORRESPONDENCE")</span><strong>@T("مکاتبات سازمانی", "Official Correspondence")</strong><p>@T("نامه‌های وارده و صادره، ارجاع و کارتابل.", "Incoming and outgoing letters, routing and work queues.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
                 }
                 @if (canSeeMessages)
                 {
-                    <a class="portal-module-card" href="/Messages"><span class="portal-module-icon messages">✉</span><span class="portal-module-meta">ارتباطات داخلی</span><strong>پیام‌رسان و اعلان‌ها</strong><p>گفت‌وگوهای داخلی، پیام‌های تیمی و اعلان‌ها.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                    <a class="portal-module-card" href="/Messages"><span class="portal-module-icon messages">✉</span><span class="portal-module-meta">@T("ارتباطات داخلی", "COMMUNICATIONS")</span><strong>@T("پیام‌رسان و اعلان‌ها", "Messaging & Notifications")</strong><p>@T("گفت‌وگوهای داخلی، پیام‌های تیمی و اعلان‌ها.", "Internal conversations, team messages and alerts.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
                 }
                 @if (canSeeCrm)
                 {
-                    <a class="portal-module-card" href="/CRM"><span class="portal-module-icon sales">↗</span><span class="portal-module-meta">بازرگانی</span><strong>فروش و مشتریان</strong><p>مشتریان، فرصت‌های فروش و پیگیری‌های تجاری.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                    <a class="portal-module-card" href="/CRM"><span class="portal-module-icon sales">↗</span><span class="portal-module-meta">@T("بازرگانی", "COMMERCIAL")</span><strong>@T("فروش و مشتریان", "Sales & Customers")</strong><p>@T("مشتریان، فرصت‌های فروش و پیگیری‌های تجاری.", "Customers, sales opportunities and commercial follow-ups.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
                 }
                 @if (canSeeReports || isAdmin)
                 {
-                    <a class="portal-module-card" href="/Reports/Overview"><span class="portal-module-icon reports">▥</span><span class="portal-module-meta">تحلیل عملکرد</span><strong>گزارش‌ها و داشبورد مدیریت</strong><p>نمای مدیریتی و گزارش‌های عملکرد سازمان.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                    <a class="portal-module-card" href="/Reports/Overview"><span class="portal-module-icon reports">▥</span><span class="portal-module-meta">@T("تحلیل عملکرد", "PERFORMANCE")</span><strong>@T("گزارش‌ها و داشبورد مدیریت", "Reports & Management Dashboard")</strong><p>@T("نمای مدیریتی و گزارش‌های عملکرد سازمان.", "Management insights and organizational performance reports.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
                 }
                 @if (isAdmin)
                 {
-                    <a class="portal-module-card" href="/Admin/Memberships"><span class="portal-module-icon admin">⚙</span><span class="portal-module-meta">راهبر سامانه</span><strong>مدیریت کاربران و دسترسی‌ها</strong><p>اعضا، نقش‌ها، گروه‌ها و تنظیمات سازمان.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                    <a class="portal-module-card" href="/Admin/Memberships"><span class="portal-module-icon admin">⚙</span><span class="portal-module-meta">@T("راهبر سامانه", "ADMINISTRATION")</span><strong>@T("مدیریت کاربران و دسترسی‌ها", "Users & Permissions")</strong><p>@T("اعضا، نقش‌ها، گروه‌ها و تنظیمات سازمان.", "Members, roles, groups and organization settings.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
                 }
                 @if (Model.VisibleMenuKeys.Count == 0)
                 {
-                    <div class="portal-module-empty">برای نقش شما هنوز بخشی فعال نشده است. با مدیر شرکت تماس بگیرید.</div>
+                    <div class="portal-module-empty">@T("برای نقش شما هنوز بخشی فعال نشده است. با مدیر شرکت تماس بگیرید.", "No workspace areas are enabled for your role yet. Please contact your company administrator.")</div>
                 }
             </div>
         </section>
@@ -94,8 +113,8 @@
     else
     {
         <section class="portal-home-public">
-            <div><span>سامانه سازمانی صبا ظرف آسیا</span><h2>یک نقطه شروع برای کارهای روزانه</h2><p>پس از ورود، ماژول‌های مجاز متناسب با مسئولیت شما نمایش داده می‌شود.</p></div>
-            <a href="/Account/Login">ورود کاربران <b>←</b></a>
+            <div><span>@T("سامانه سازمانی صبا ظرف آسیا", "Saba Zarf Asia Portal")</span><h2>@T("یک نقطه شروع برای کارهای روزانه", "One place to start your workday")</h2><p>@T("پس از ورود، ماژول‌های مجاز متناسب با مسئولیت شما نمایش داده می‌شود.", "After signing in, you will see the modules enabled for your role.")</p></div>
+            <a href="/Account/Login">@T("ورود کاربران", "User Sign In") <b>←</b></a>
         </section>
     }
 </div>

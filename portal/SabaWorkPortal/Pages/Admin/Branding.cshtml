@@ -23,6 +23,18 @@
         <button class="btn primary" type="submit">ذخیره مشخصات اسناد</button>
     </form>
 </section>
+<section class="form-panel">
+    <h2>جایگاه اطلاع‌رسانی و تبلیغات سازمانی</h2>
+    <p>مدیر شرکت می‌تواند پیام‌های داخلی، اطلاعیه‌ها و کمپین‌های سازمانی را در صفحه اول مدیریت کند.</p>
+    <form method="post" asp-page-handler="SavePromotion" class="crm-register-grid">
+        <label class="full-width"><input asp-for="Profile.PromotionEnabled" type="checkbox" /> نمایش جایگاه اطلاع‌رسانی</label>
+        <label>عنوان پیام <input asp-for="Profile.PromotionTitle" maxlength="120" /></label>
+        <label>متن پیام <input asp-for="Profile.PromotionMessage" maxlength="500" /></label>
+        <label>پیوند (اختیاری) <input asp-for="Profile.PromotionLink" maxlength="500" dir="ltr" /></label>
+        <label>متن پیوند <input asp-for="Profile.PromotionLinkText" maxlength="80" /></label>
+        <button class="btn primary" type="submit">ذخیره جایگاه اطلاع‌رسانی</button>
+    </form>
+</section>
 @if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
 <div asp-validation-summary="ModelOnly" class="form-message error"></div>
 <section class="form-panel branding-panel">
