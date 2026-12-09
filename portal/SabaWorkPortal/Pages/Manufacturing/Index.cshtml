@@ -17,8 +17,34 @@
 }
 </section>
 <nav class="manufacturing-tabs" aria-label="بخش‌های تولید">
-    <a href="#bom">فرمول ساخت (BOM)</a><a href="#orders">دستورهای تولید</a><a href="#operations">عملیات و مصرف</a><a href="#costs">هزینه‌ها</a><a href="#actions">اقدام اصلاحی و اثربخشی</a>
+    <a href="#traceability">رهگیری بچ</a><a href="#bom">فرمول ساخت (BOM)</a><a href="#orders">دستورهای تولید</a><a href="#operations">عملیات و مصرف</a><a href="#costs">هزینه‌ها</a><a href="#actions">اقدام اصلاحی و اثربخشی</a>
 </nav>
+
+<section class="form-panel manufacturing-panel" id="traceability">
+    <h2>رهگیری دوطرفه مواد اولیه و محصول نهایی</h2>
+    <p>کد بچ مواد اولیه یا محصول نهایی را وارد کنید تا دستورهای تولید مرتبط، مواد همراه و بچ‌های محصول نهایی حاصل نمایش داده شوند.</p>
+    <form method="get" class="crm-register-grid">
+        <label>شناسه بچ<input name="lotCode" value="@Model.TraceabilityLotCode" maxlength="48" required dir="ltr" placeholder="LOT-2026-0001" /></label>
+        <div class="form-actions"><button class="btn primary" type="submit">جست‌وجوی زنجیره ردیابی</button></div>
+    </form>
+    @if (!string.IsNullOrWhiteSpace(Model.TraceabilityLotCode))
+    {
+        <div class="manufacturing-trace-summary">
+            <strong>@Model.TraceabilityItemName</strong>
+            <span>بچ: <b dir="ltr">@Model.TraceabilityLotCode</b></span>
+            <span>وضعیت کیفیت: @Model.TraceabilityLotStatus</span>
+            <span>@Model.TraceabilityMessage</span>
+        </div>
+        @if (Model.TraceabilityRows.Count > 0)
+        {
+            <div class="table-responsive"><table class="data-table">
+                <thead><tr><th>ارتباط</th><th>دستور تولید</th><th>بچ مرتبط</th><th>کالا</th><th>مقدار</th><th>زمان</th></tr></thead>
+                <tbody>@foreach (var row in Model.TraceabilityRows) { <tr><td>@row.Relation</td><td dir="ltr">@row.OrderNumber</td><td dir="ltr">@row.RelatedLotCode</td><td>@row.ItemName</td><td>@row.Quantity</td><td>@row.AtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }</tbody>
+            </table></div>
+        }
+    }
+</section>
+
 <section class="form-panel manufacturing-panel" id="bom">
     <h2>۱. فرمول ساخت نسخه‌دار</h2>
     <p>فرمول پیش‌نویس را ایجاد کنید، مواد را اضافه کنید و پس از بازبینی تأیید نمایید. نسخه تأییدشده در دستور تولید ثابت می‌ماند.</p>
