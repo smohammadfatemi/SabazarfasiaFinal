@@ -55,6 +55,14 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         Profile.BankAccount = Clean(Profile.BankAccount, 160);
         Profile.PlaceOfSigning = Clean(Profile.PlaceOfSigning, 120);
         Profile.AcceptanceTerms = Clean(Profile.AcceptanceTerms, 2000);
+        Profile.PromotionTitle = Clean(Profile.PromotionTitle, 120);
+        Profile.PromotionMessage = Clean(Profile.PromotionMessage, 500);
+        Profile.PromotionLinkText = Clean(Profile.PromotionLinkText, 80);
+        Profile.PromotionLink = Clean(Profile.PromotionLink, 500);
+        if (!string.IsNullOrWhiteSpace(Profile.PromotionLink) && !Uri.TryCreate(Profile.PromotionLink, UriKind.Absolute, out var promotionUri) && !Profile.PromotionLink.StartsWith("/", StringComparison.Ordinal))
+            ModelState.AddModelError("Profile.PromotionLink", "پیوند باید نشانی معتبر یا مسیر داخلی باشد.");
+        if (Uri.TryCreate(Profile.PromotionLink, UriKind.Absolute, out var absolutePromotionUri) && absolutePromotionUri.Scheme is not ("https" or "http"))
+            ModelState.AddModelError("Profile.PromotionLink", "فقط پیوند HTTP یا HTTPS مجاز است.");
 
         if (!string.IsNullOrWhiteSpace(Profile.SellerEmail) &&
             !System.Net.Mail.MailAddress.TryCreate(Profile.SellerEmail, out _))
