@@ -360,13 +360,17 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (OperationSequence < priorSequence || OperationSequence > priorSequence + 1)
             return await InvalidAsync(role, "ترتیب عملیات باید پیوسته باشد؛ مرحله قبلی را تکمیل کنید.");
         var stageEntries = await db.ProductionOperationEntries.Where(x => x.ProductionOrderId == order.Id && x.Sequence == OperationSequence).ToListAsync();
+        var alreadyProcessed = stageEntries.Sum(x => x.InputQuantity);
         if (OperationSequence > 1)
         {
             var priorOutput = await db.ProductionOperationEntries.Where(x => x.ProductionOrderId == order.Id && x.Sequence == OperationSequence - 1)
                 .SumAsync(x => (decimal?)(x.GoodQuantity + x.ReworkQuantity)) ?? 0m;
-            var alreadyProcessed = stageEntries.Sum(x => x.InputQuantity);
             if (InputQuantity + alreadyProcessed > priorOutput)
                 return await InvalidAsync(role, $"ورودی این مرحله از خروجی قابل‌دسترس مرحله قبل بیشتر است. مقدار قابل پردازش: {Math.Max(0m, priorOutput - alreadyProcessed):N3}.");
+        }
+        else if (InputQuantity + alreadyProcessed > order.PlannedQuantity)
+        {
+            return await InvalidAsync(role, $"ورودی مرحله اول از مقدار برنامه‌ریزی‌شده دستور بیشتر است. سقف مجاز: {Math.Max(0m, order.PlannedQuantity - alreadyProcessed):N3}.");
         }
         var now = DateTime.UtcNow;
         db.ProductionOperationEntries.Add(new ProductionOperationEntry {
