@@ -62,6 +62,9 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     {
         base.OnModelCreating(builder);
 
+        builder.Entity<Company>().Property<DateTime>("SupportStartedAtUtc").HasColumnType("datetime2");
+        builder.Entity<Company>().Property<DateTime>("SupportEndsAtUtc").HasColumnType("datetime2");
+
         // Keep tenant query filters and the generated EF model snapshot synchronized across releases.
 
         // Keep the current EF model aligned with the already-shipped service-desk migrations.
