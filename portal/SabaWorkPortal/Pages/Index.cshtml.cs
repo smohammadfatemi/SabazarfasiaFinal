@@ -12,6 +12,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
     public bool IsAuthenticated { get; private set; }
     public bool HasCompany { get; private set; }
     public bool CanSeeTeamQueue { get; private set; }
+    public bool CanSeePersonnel { get; private set; }
     public string DisplayName { get; private set; } = "همکار گرامی";
     public string CompanyName { get; private set; } = "";
     public int? ActiveCompanyId { get; private set; }
@@ -59,6 +60,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
         var role = await db.CompanyMemberships.AsNoTracking()
             .Where(m => m.CompanyId == companyId.Value && m.UserId == userId && m.IsActive)
             .Select(m => m.Role).FirstOrDefaultAsync();
+        CanSeePersonnel = User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "HRManager";
         CanSeeTeamQueue = User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "Technician";
 
         var canSeeRequests = VisibleMenuKeys.Contains("Requests") || VisibleMenuKeys.Contains("Technician");

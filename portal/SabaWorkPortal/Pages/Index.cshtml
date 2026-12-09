@@ -5,203 +5,63 @@
     var companyName = !string.IsNullOrWhiteSpace(Model.CompanyName) ? Model.CompanyName : Configuration["Portal:CompanyName"] ?? "سازمان شما";
     var authenticated = User.Identity?.IsAuthenticated == true;
     var logoPath = Model.CompanyLogoUrl ?? (!Model.HasCompany ? Configuration["Portal:LogoPath"] : null);
-    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
-    var canSeeRequests = !authenticated || Model.VisibleMenuKeys.Contains("Requests") || Model.VisibleMenuKeys.Contains("Technician");
-    var canSeeProjects = !authenticated || Model.VisibleMenuKeys.Contains("Projects");
-    var canSeeCrm = !authenticated || Model.VisibleMenuKeys.Contains("CRM");
-    var canSeeNotes = !authenticated || Model.VisibleMenuKeys.Contains("Notes");
-    var canSeeReports = !authenticated || Model.VisibleMenuKeys.Contains("Reports");
-    var canSeeCorrespondence = !authenticated || Model.VisibleMenuKeys.Contains("Correspondence");
-    var canSeeEquipment = !authenticated || Model.VisibleMenuKeys.Contains("Equipment");
-    var canSeeWarehouse = !authenticated || Model.VisibleMenuKeys.Contains("Warehouse");
-    var canSeeQuotations = !authenticated || Model.VisibleMenuKeys.Contains("Quotations");
-    var canSeeMessages = !authenticated || Model.VisibleMenuKeys.Contains("Messages");
-    var canSeeNotifications = !authenticated || Model.VisibleMenuKeys.Contains("Notifications");
-    var showLiveDashboard = authenticated && Model.HasCompany && (canSeeRequests || canSeeProjects || canSeeNotifications || canSeeMessages);
+    var canSeeRequests = authenticated && (Model.VisibleMenuKeys.Contains("Requests") || Model.VisibleMenuKeys.Contains("Technician"));
+    var canSeeProjects = authenticated && Model.VisibleMenuKeys.Contains("Projects");
+    var canSeeCrm = authenticated && Model.VisibleMenuKeys.Contains("CRM");
+    var canSeeCorrespondence = authenticated && Model.VisibleMenuKeys.Contains("Correspondence");
+    var canSeeMessages = authenticated && (Model.VisibleMenuKeys.Contains("Messages") || Model.VisibleMenuKeys.Contains("Notifications"));
+    var canSeePersonnel = authenticated && Model.CanSeePersonnel;
+    var canSeeAssets = authenticated && (Model.VisibleMenuKeys.Contains("Warehouse") || Model.VisibleMenuKeys.Contains("Equipment"));
+    var canSeeReports = authenticated && Model.VisibleMenuKeys.Contains("Reports");
 }
 <section class="workspace-welcome">
     <div class="welcome-copy">
-        <span class="welcome-chip"><i></i> فضای کاری یکپارچه سازمان</span>
+        <span class="welcome-chip"><i></i> میزکار سازمانی</span>
         <h1>به فضای کاری <em>@companyName</em> خوش آمدید</h1>
-        <p>@portalDisplayName؛ جایی برای مدیریت خدمات فناوری اطلاعات، پروژه‌ها، ارتباط با مشتریان و همکاری روزانه تیم‌ها.</p>
+        <p>از اینجا به بخش‌های اصلی سازمان دسترسی دارید. هر واحد کاری، منو و فضای اختصاصی خودش را دارد.</p>
         <div class="welcome-actions">
-            @if (!authenticated)
-            {
-                <a class="btn primary" href="/Account/Login">ورود به سامانه <span>←</span></a>
-            }
-            else if (Model.VisibleMenuKeys.Contains("Requests"))
-            {
-                <a class="btn primary" href="/Requests/New">＋ ثبت درخواست جدید</a>
-            }
-            else if (Model.VisibleMenuKeys.Contains("Technician"))
-            {
-                <a class="btn primary" href="/Technician">ورود به میز کارشناسان <span>←</span></a>
-            }
-            else if (Model.VisibleMenuKeys.Contains("Projects"))
-            {
-                <a class="btn primary" href="/Projects">مشاهده پروژه‌ها <span>←</span></a>
-            }
-            else if (Model.VisibleMenuKeys.Contains("Correspondence"))
-            {
-                <a class="btn primary" href="/Correspondence">ورود به مکاتبات <span>←</span></a>
-            }
-            else if (Model.VisibleMenuKeys.Contains("CRM"))
-            {
-                <a class="btn primary" href="/CRM">ورود به CRM <span>←</span></a>
-            }
+            @if (!authenticated) { <a class="btn primary" href="/Account/Login">ورود به سامانه <span>←</span></a> }
+            else if (canSeeRequests) { <a class="btn primary" href="/Requests/New">＋ ثبت درخواست خدمت</a> }
+            else if (canSeeProjects) { <a class="btn primary" href="/Projects">مشاهده پروژه‌های من <span>←</span></a> }
+            else if (canSeeCrm) { <a class="btn primary" href="/CRM">ورود به فروش و مشتریان <span>←</span></a> }
         </div>
     </div>
     <div class="welcome-visual" aria-label="هویت بصری @companyName">
         <div class="home-brand-logo">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی @companyName" /> } else { <span class="home-brand-monogram">@(companyName.Length > 0 ? companyName[..1] : "س")</span><strong>@companyName</strong> }</div>
         <div class="visual-glow"></div>
-        <div class="visual-window">
-            <div class="visual-window-head"><span></span><span></span><span></span><b>WORKSPACE</b></div>
-            <div class="visual-window-body">
-                <div class="visual-side"></div>
-                <div class="visual-panels"><i></i><i></i><i></i><strong></strong><small></small><small></small></div>
-            </div>
-        </div>
-        <div class="visual-float visual-float-top">✦ <span>مدیریت هوشمند</span></div>
-        <div class="visual-float visual-float-bottom">✓ <span>همه‌چیز در یک‌جا</span></div>
+        <div class="visual-window"><div class="visual-window-head"><span></span><span></span><span></span><b>WORKSPACE</b></div><div class="visual-window-body"><div class="visual-side"></div><div class="visual-panels"><i></i><i></i><i></i><strong></strong><small></small><small></small></div></div></div>
+        <div class="visual-float visual-float-top">✦ <span>مدیریت یکپارچه</span></div>
+        <div class="visual-float visual-float-bottom">✓ <span>دسترسی بر اساس نقش</span></div>
     </div>
 </section>
 
-@if (showLiveDashboard)
+@if (authenticated && Model.HasCompany)
 {
 <section class="home-live-dashboard">
-    <div class="home-section-head"><div><span class="section-kicker">LIVE WORKSPACE</span><h2>نمای زنده فعالیت‌های شرکت</h2><p>شاخص‌ها مستقیماً از اطلاعات ثبت‌شده و مجاز شرکت فعال خوانده می‌شوند.</p></div>
-        @if (Model.VisibleMenuKeys.Contains("Reports")) { <a class="btn secondary" href="/Reports/Overview">گزارش مدیریتی <span>←</span></a> }
-    </div>
+    <div class="home-section-head"><div><span class="section-kicker">MY WORKSPACE</span><h2>خلاصه کارهای من</h2><p>چند شاخص ضروری؛ جزئیات هر بخش در صفحه اختصاصی همان ماژول قرار دارد.</p></div></div>
     <div class="crm-metrics">
-        @if (canSeeRequests)
-        {
-            <article><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>در صف رسیدگی</small></article>
-            <article class="crm-metric-due"><span>درخواست‌های فوری</span><strong>@Model.UrgentRequests</strong><small>نیازمند توجه</small></article>
-        }
-        @if (canSeeProjects)
-        {
-            <article><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت جاری</small></article>
-            <article><span>وظایف من</span><strong>@Model.MyPendingTasks</strong><small>در انتظار انجام</small></article>
-        }
-        @if (Model.VisibleMenuKeys.Contains("Notifications")) { <article><span>اعلان خوانده‌نشده</span><strong>@Model.UnreadNotifications</strong><small>پیام‌های سیستمی</small></article> }
-        @if (Model.VisibleMenuKeys.Contains("Messages")) { <article><span>پیام داخلی جدید</span><strong>@Model.UnreadMessages</strong><small>در پیام‌رسان</small></article> }
-    </div>
-    <div class="home-live-columns">
-        @if (canSeeRequests)
-        {
-            <div class="form-panel"><div class="section-heading"><h3>آخرین درخواست‌ها</h3><a href="@(Model.VisibleMenuKeys.Contains("Requests") ? "/Requests" : "/Technician")">مشاهده همه</a></div>
-                @if (Model.RecentRequests.Count == 0) { <div class="empty-state">هنوز درخواستی ثبت نشده است.</div> }
-                else { <div class="table-wrap"><table><thead><tr><th>شماره</th><th>موضوع</th><th>اولویت</th><th>وضعیت</th></tr></thead><tbody>@foreach(var item in Model.RecentRequests){<tr><td>@item.Code</td><td>@item.Subject</td><td>@item.Priority</td><td>@item.Status</td></tr>}</tbody></table></div> }
-            </div>
-        }
-        @if (canSeeProjects)
-        {
-            <div class="form-panel"><div class="section-heading"><h3>پروژه‌های در جریان</h3><a href="/Projects">مشاهده همه</a></div>
-                @if (Model.Projects.Count == 0) { <div class="empty-state">پروژه فعالی ثبت نشده است.</div> }
-                else { @foreach(var project in Model.Projects){<div class="home-project-row"><div><strong>@project.Name</strong><small>@project.Status · @project.Progress٪</small></div><div class="home-progress"><i style="width:@project.Progress%"></i></div></div>} }
-            </div>
-        }
+        @if (canSeeRequests) { <article><span>درخواست‌های باز</span><strong>@Model.MyOpenRequests</strong><small>درخواست‌های ثبت‌شده توسط من</small></article><article class="crm-metric-due"><span>درخواست‌های فوری</span><strong>@Model.UrgentRequests</strong><small>نیازمند رسیدگی</small></article> }
+        @if (canSeeProjects) { <article><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت جاری</small></article><article><span>وظایف در انتظار من</span><strong>@Model.MyPendingTasks</strong><small>نیازمند انجام</small></article> }
+        @if (canSeeMessages) { <article><span>پیام و اعلان جدید</span><strong>@(Model.UnreadMessages + Model.UnreadNotifications)</strong><small>خوانده‌نشده</small></article> }
     </div>
 </section>
 }
-@if (Model.IsAuthenticated && Model.HasCompany)
-{
-<section class="portal-ad-slot" aria-label="فضای تبلیغات و اطلاع‌رسانی سازمان">
-    <div class="portal-ad-copy">
-        <span class="section-kicker">COMPANY MEDIA SPACE</span>
-        <h2>فضای تبلیغات و اطلاع‌رسانی سازمان</h2>
-        <p>جایگاه اختصاصی برای بنرهای معرفی محصولات، کمپین‌های فروش، رویدادها و اطلاعیه‌های مهم شرکت</p>
-        <span class="portal-ad-note">جایگاه آماده نمایش محتوای تصویری و پیوندهای تبلیغاتی</span>
-    </div>
-    <div class="portal-ad-art" aria-hidden="true"><span>صبا</span><i></i><b></b></div>
-</section>
-}
+
 <section class="home-section-head">
-    <div><span class="section-kicker">WORKSPACE MODULES</span><h2>ابزارهای فضای کاری</h2><p>برای شروع، یکی از بخش‌های زیر را انتخاب کنید.</p></div>
-    <span class="home-company-chip">◉ @companyName</span>
+    <div><span class="section-kicker">ORGANIZATION MODULES</span><h2>بخش‌های سازمان</h2><p>برای ورود به هر حوزه، گروه موردنظر را انتخاب کنید.</p></div>
+    @if (authenticated) { <span class="home-company-chip">◉ @companyName</span> }
 </section>
-
-@if (!authenticated || Model.VisibleMenuKeys.Count > 0)
-{
 <section class="workspace-module-grid">
-    @if (canSeeRequests)
-    {
-        <a class="workspace-module module-it" href="@(authenticated && !Model.VisibleMenuKeys.Contains("Requests") ? "/Technician" : authenticated ? "/Requests" : "/Account/Login")">
-            <span class="module-icon">◈</span><span class="module-arrow">↗</span><small>پشتیبانی و خدمات</small><strong>@(authenticated && !Model.VisibleMenuKeys.Contains("Requests") ? "میز کارشناسان" : "درخواست‌های فناوری اطلاعات")</strong><p>ثبت، پیگیری و مشاهده وضعیت درخواست‌های پشتیبانی و تجهیزات.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeProjects)
-    {
-        <a class="workspace-module module-project" href="@(authenticated ? "/Projects" : "/Account/Login")">
-            <span class="module-icon">▦</span><span class="module-arrow">↗</span><small>برنامه‌ریزی و اجرا</small><strong>مدیریت پروژه و وظایف</strong><p>پروژه‌ها، مسئولیت‌ها، موعدها و پیگیری کارهای تیمی.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeCrm)
-    {
-        <a class="workspace-module module-crm" href="@(authenticated ? "/CRM" : "/Account/Login")">
-            <span class="module-icon">♧</span><span class="module-arrow">↗</span><small>مشتری و فروش</small><strong>مدیریت ارتباط با مشتریان</strong><p>پرونده مشتری، فعالیت‌ها، فرصت‌های فروش و پیگیری‌ها.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-        <a class="workspace-module module-marketing" href="@(authenticated ? "/CRM/Campaigns" : "/Account/Login")">
-            <span class="module-icon">✧</span><span class="module-arrow">↗</span><small>بازاریابی و ارتباطات</small><strong>کمپین‌های بازاریابی</strong><p>برنامه‌ریزی کمپین‌ها و گروه‌های هدف در یک محیط یکپارچه.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeQuotations)
-    {
-        <a class="workspace-module module-crm" href="@(authenticated ? "/CRM/Quotations" : "/Account/Login")">
-            <span class="module-icon">▣</span><span class="module-arrow">↗</span><small>فروش و بازرگانی</small><strong>پیش‌فاکتورها</strong><p>ثبت و پیگیری پیش‌فاکتورهای فروش و تأییدهای مربوط.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeCorrespondence)
-    {
-        <a class="workspace-module module-it" href="@(authenticated ? "/Correspondence" : "/Account/Login")">
-            <span class="module-icon">✉</span><span class="module-arrow">↗</span><small>دبیرخانه و کارتابل</small><strong>مکاتبات سازمانی</strong><p>ثبت نامه‌های وارده و صادره، ارجاع و پیگیری اقدام‌ها.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeEquipment)
-    {
-        <a class="workspace-module module-project" href="@(authenticated ? "/Equipment" : "/Account/Login")">
-            <span class="module-icon">▤</span><span class="module-arrow">↗</span><small>دارایی و تجهیزات</small><strong>دفتر تجهیزات کاربران</strong><p>مشاهده و پیگیری تجهیزات تحویل‌شده به کارکنان.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeWarehouse)
-    {
-        <a class="workspace-module module-marketing" href="@(authenticated ? "/Warehouse" : "/Account/Login")">
-            <span class="module-icon">▥</span><span class="module-arrow">↗</span><small>عملیات و موجودی</small><strong>انبار و گردش موجودی</strong><p>اقلام، محل‌های نگهداری و گردش ورود و خروج کالا.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeNotes)
-    {
-        <a class="workspace-module module-notes" href="@(authenticated ? "/Notes" : "/Account/Login")">
-            <span class="module-icon">▤</span><span class="module-arrow">↗</span><small>برنامه روزانه</small><strong>یادداشت و یادآوری</strong><p>ثبت نکته‌ها، زمان‌بندی کارهای شخصی و پیگیری سررسیدها.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeReports)
-    {
-        <a class="workspace-module module-reports" href="@(authenticated ? "/Reports/Overview" : "/Account/Login")">
-            <span class="module-icon">▥</span><span class="module-arrow">↗</span><small>مدیریت و تحلیل</small><strong>داشبورد و گزارش مدیریتی</strong><p>نمای یکپارچه عملیات شرکت و دریافت خروجی Excel.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeMessages)
-    {
-        <a class="workspace-module module-notes" href="@(authenticated ? "/Messages" : "/Account/Login")">
-            <span class="module-icon">✉</span><span class="module-arrow">↗</span><small>همکاری تیمی</small><strong>پیام‌رسان داخلی</strong><p>ارسال پیام و پیوست در محدوده شرکت فعال.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
-    @if (canSeeNotifications)
-    {
-        <a class="workspace-module module-notes" href="@(authenticated ? "/Notifications" : "/Account/Login")">
-            <span class="module-icon">◉</span><span class="module-arrow">↗</span><small>اطلاع‌رسانی</small><strong>اعلان‌های سازمانی</strong><p>مشاهده اعلان‌ها و پیام‌های سیستمی.</p><b>ورود به بخش <span>←</span></b>
-        </a>
-    }
+    @if (canSeeCrm) { <a class="workspace-module module-crm" href="/CRM"><span class="module-icon">♧</span><span class="module-arrow">↗</span><small>بازاریابی و بازرگانی</small><strong>فروش و مشتریان</strong><p>مشتریان، فرصت‌های فروش، پیش‌فاکتورها و پیگیری سفارش‌ها.</p><b>ورود به بخش <span>←</span></b></a> }
+    @if (canSeeCorrespondence) { <a class="workspace-module module-it" href="/Correspondence"><span class="module-icon">▤</span><span class="module-arrow">↗</span><small>دبیرخانه و گردش نامه</small><strong>مکاتبات سازمانی</strong><p>نامه‌های وارده و صادره، ارجاع، کارتابل و بایگانی.</p><b>ورود به بخش <span>←</span></b></a> }
+    @if (canSeeMessages) { <a class="workspace-module module-notes" href="/Messages"><span class="module-icon">✉</span><span class="module-arrow">↗</span><small>ارتباطات داخلی</small><strong>پیام‌رسان‌ها و اعلان‌ها</strong><p>گفت‌وگوهای داخلی، پیام‌های تیمی و اعلان‌های سازمان.</p><b>ورود به بخش <span>←</span></b></a> }
+    @if (canSeePersonnel) { <a class="workspace-module module-project" href="/Personnel"><span class="module-icon">♙</span><span class="module-arrow">↗</span><small>سرمایه انسانی</small><strong>منابع انسانی و پرسنلی</strong><p>پرونده کارکنان، وضعیت همکاری و اطلاعات سازمانی.</p><b>ورود به بخش <span>←</span></b></a> }
+    @if (canSeeRequests) { <a class="workspace-module module-it" href="/Requests"><span class="module-icon">⚙</span><span class="module-arrow">↗</span><small>فناوری و پشتیبانی</small><strong>خدمات فناوری اطلاعات</strong><p>ثبت درخواست، پیگیری پشتیبانی و میز کارشناسان.</p><b>ورود به بخش <span>←</span></b></a> }
+    @if (canSeeProjects) { <a class="workspace-module module-project" href="/Projects"><span class="module-icon">▦</span><span class="module-arrow">↗</span><small>برنامه‌ریزی و اجرا</small><strong>پروژه‌ها و وظایف</strong><p>پروژه‌ها، مسئولیت‌ها، موعدها و کارهای تیمی.</p><b>ورود به بخش <span>←</span></b></a> }
+    @if (canSeeAssets) { <a class="workspace-module module-marketing" href="@(Model.VisibleMenuKeys.Contains("Warehouse") ? "/Warehouse" : "/Equipment")"><span class="module-icon">▣</span><span class="module-arrow">↗</span><small>اموال و عملیات</small><strong>انبار و دارایی‌ها</strong><p>موجودی کالا، گردش انبار و تجهیزات سازمانی.</p><b>ورود به بخش <span>←</span></b></a> }
+    @if (canSeeReports) { <a class="workspace-module module-reports" href="/Reports/Overview"><span class="module-icon">▥</span><span class="module-arrow">↗</span><small>تحلیل عملکرد</small><strong>مدیریت و گزارش‌ها</strong><p>گزارش‌های مدیریتی و شاخص‌های عملکرد واحدها.</p><b>ورود به بخش <span>←</span></b></a> }
+    @if (authenticated && (User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin"))) { <a class="workspace-module module-notes" href="/Admin/Memberships"><span class="module-icon">⚙</span><span class="module-arrow">↗</span><small>راهبر سامانه</small><strong>تنظیمات و دسترسی‌ها</strong><p>کاربران، عضویت‌ها، نقش‌ها و تنظیمات شرکت.</p><b>ورود به بخش <span>←</span></b></a> }
+    @if (!authenticated) { <a class="workspace-module module-it" href="/Account/Login"><span class="module-icon">↪</span><span class="module-arrow">↗</span><small>دسترسی کاربران</small><strong>ورود به پورتال</strong><p>برای مشاهده امکانات متناسب با نقش خود وارد شوید.</p><b>ورود به سامانه <span>←</span></b></a> }
+    @if (authenticated && Model.VisibleMenuKeys.Count == 0) { <div class="empty-state">برای نقش شما هنوز بخشی فعال نشده است. با مدیر شرکت تماس بگیرید.</div> }
 </section>
-}
-else
-{
-    <div class="empty-state">در حال حاضر هیچ ماژول فعالی برای نقش شما در این شرکت تعریف نشده است. برای دریافت دسترسی با مدیر شرکت تماس بگیرید.</div>
-}
-
-<section class="home-bottom-strip">
-    <div class="home-bottom-icon">✦</div>
-    <div><strong>یک محیط کاری، چندین ابزار متصل</strong><p>اطلاعات هر شرکت در محدوده دسترسی خودش نگهداری می‌شود و فعالیت‌های مهم قابل پیگیری هستند.</p></div>
-    @if (authenticated && Model.VisibleMenuKeys.Contains("Roadmap")) { <a href="/Projects/Roadmap">مشاهده نقشه راه توسعه <span>←</span></a> }
-</section>
+<section class="home-bottom-strip"><div class="home-bottom-icon">✦</div><div><strong>فضای کاری یکپارچه صبا ظرف آسیا</strong><p>هر ماژول در مسیر مستقل خود توسعه می‌یابد و دسترسی‌ها بر اساس شرکت و نقش کاربر کنترل می‌شوند.</p></div>@if (authenticated && Model.VisibleMenuKeys.Contains("Roadmap")) { <a href="/Projects/Roadmap">نقشه راه توسعه <span>←</span></a> }</section>
