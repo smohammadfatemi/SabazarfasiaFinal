@@ -78,12 +78,12 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
         SupplierLotCode = string.IsNullOrWhiteSpace(SupplierLotCode) ? null : SupplierLotCode.Trim();
         ReceivingDocumentNumber = string.IsNullOrWhiteSpace(ReceivingDocumentNumber) ? null : ReceivingDocumentNumber.Trim();
 
-        if (Quantity <= 0m || Quantity > 999999999999m || Quantity != decimal.Round(Quantity, 6) || UnitCost < 0m || UnitCost > 999999999999m || UnitCost != decimal.Round(UnitCost, 6) || CurrencyCode.Length != 3 || !CurrencyCode.All(char.IsAsciiLetter) ||
+        if (Quantity <= 0m || Quantity > 999999999999m || Quantity != decimal.Round(Quantity, 6) || UnitCost <= 0m || UnitCost > 999999999999m || UnitCost != decimal.Round(UnitCost, 6) || CurrencyCode.Length != 3 || !CurrencyCode.All(char.IsAsciiLetter) ||
             SupplierName is { Length: > 160 } || SupplierLotCode is { Length: > 80 } ||
             ReceivingDocumentNumber is { Length: > 80 } || ReceivedAt == default ||
             (ExpiryDate.HasValue && ExpiryDate.Value.Date < ReceivedAt.Date))
         {
-            ModelState.AddModelError(string.Empty, "مقدار، تاریخ یا مشخصات محموله معتبر نیست. دقت مقدار حداکثر شش رقم اعشار است.");
+            ModelState.AddModelError(string.Empty, "مقدار، بهای واحد خرید، تاریخ یا مشخصات محموله معتبر نیست. بهای واحد باید مثبت و دقت مقدار حداکثر شش رقم اعشار باشد.");
             await LoadAsync();
             return Page();
         }
