@@ -20,6 +20,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public sealed record OperationRow(long Id, string OrderNumber, string Name, decimal Input, decimal Good, decimal Scrap, decimal Rework, decimal LaborMinutes, decimal MachineMinutes, decimal EnergyKwh);
     public sealed record ActionRow(long Id, string Title, string Owner, DateTime DueAtUtc, CorrectiveActionStatus Status, decimal? Score);
     public sealed record KpiRow(string Name, string Value, string Unit, string Description);
+    public sealed record TraceabilityRow(string Relation, string OrderNumber, string RelatedLotCode, string ItemName, decimal Quantity, DateTime AtUtc);
 
     public IReadOnlyList<InventoryItem> Items { get; private set; } = [];
     public IReadOnlyList<WarehouseLocation> Locations { get; private set; } = [];
@@ -29,6 +30,11 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public IReadOnlyList<OperationRow> Operations { get; private set; } = [];
     public IReadOnlyList<ActionRow> Actions { get; private set; } = [];
     public IReadOnlyList<KpiRow> Kpis { get; private set; } = [];
+    public IReadOnlyList<TraceabilityRow> TraceabilityRows { get; private set; } = [];
+    public string TraceabilityLotCode { get; private set; } = "";
+    public string? TraceabilityItemName { get; private set; }
+    public string? TraceabilityLotStatus { get; private set; }
+    public string? TraceabilityMessage { get; private set; }
     public bool CanManage { get; private set; }
     public bool CanConfigureCosting { get; private set; }
     public CompanyCostingPolicy? ActiveCostingPolicy { get; private set; }
@@ -108,7 +114,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     private async Task<bool> CanApproveAsync(string? role)
         => User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "QualityManager";
 
-    public async Task<IActionResult> OnGetAsync()
+    public async Task<IActionResult> OnGetAsync(string? lotCode = null)
     {
         var role = await RoleAsync();
         if (role is null || !await CanOperateAsync(role)) return Forbid();
@@ -116,6 +122,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         CanConfigureCosting = User.IsInRole("SuperAdmin") || role == "CompanyAdmin";
         Notice = TempData["ManufacturingNotice"] as string;
         await LoadAsync();
+        await LoadTraceabilityAsync(lotCode);
         return Page();
     }
 
@@ -527,6 +534,68 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         TempData["ManufacturingNotice"] = message;
         return RedirectToPage();
+    }
+
+
+    private async Task LoadTraceabilityAsync(string? lotCode)
+    {
+        TraceabilityLotCode = (lotCode ?? "").Trim().ToUpperInvariant();
+        if (TraceabilityLotCode.Length == 0) return;
+        if (TraceabilityLotCode.Length > 48)
+        {
+            TraceabilityMessage = "شناسه بچ حداکثر ۴۸ نویسه است.";
+            return;
+        }
+
+        var lot = await db.InventoryLots.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.LotCode == TraceabilityLotCode);
+        if (lot is null)
+        {
+            TraceabilityMessage = "بچ موردنظر در شرکت فعال پیدا نشد.";
+            return;
+        }
+
+        TraceabilityItemName = await db.InventoryItems.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && x.Id == lot.InventoryItemId)
+            .Select(x => x.Name).SingleOrDefaultAsync();
+        TraceabilityLotStatus = lot.QualityStatus.ToString();
+
+        var orderIds = await db.ProductionMaterialIssues.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && x.InventoryLotId == lot.Id)
+            .Select(x => x.ProductionOrderId)
+            .Union(db.ProductionOutputs.AsNoTracking()
+                .Where(x => x.CompanyId == CompanyId && x.FinishedLotId == lot.Id)
+                .Select(x => x.ProductionOrderId))
+            .Distinct().ToListAsync();
+
+        if (orderIds.Count == 0)
+        {
+            TraceabilityMessage = "این بچ هنوز به دستور تولیدی متصل نشده است؛ رسید انبار و وضعیت کنترل کیفیت آن قابل مشاهده است.";
+            return;
+        }
+
+        var materialRows = await (from issue in db.ProductionMaterialIssues.AsNoTracking()
+                                  join order in db.ProductionOrders.AsNoTracking() on issue.ProductionOrderId equals order.Id
+                                  join item in db.InventoryItems.AsNoTracking() on issue.ComponentItemId equals item.Id
+                                  join sourceLot in db.InventoryLots.AsNoTracking() on issue.InventoryLotId equals sourceLot.Id
+                                  where issue.CompanyId == CompanyId && orderIds.Contains(issue.ProductionOrderId)
+                                  select new TraceabilityRow(
+                                      issue.InventoryLotId == lot.Id ? "بچ مورد جست‌وجو؛ مصرف‌شده" : "ماده اولیه همراه",
+                                      order.OrderNumber, sourceLot.LotCode, item.Name, issue.Quantity, issue.IssuedAtUtc))
+                                  .ToListAsync();
+
+        var outputRows = await (from output in db.ProductionOutputs.AsNoTracking()
+                                join order in db.ProductionOrders.AsNoTracking() on output.ProductionOrderId equals order.Id
+                                join finishedLot in db.InventoryLots.AsNoTracking() on output.FinishedLotId equals finishedLot.Id
+                                join item in db.InventoryItems.AsNoTracking() on finishedLot.InventoryItemId equals item.Id
+                                where output.CompanyId == CompanyId && orderIds.Contains(output.ProductionOrderId)
+                                select new TraceabilityRow(
+                                    output.FinishedLotId == lot.Id ? "بچ نهایی مورد جست‌وجو" : "بچ نهایی دیگر همان دستور",
+                                    order.OrderNumber, finishedLot.LotCode, item.Name, output.Quantity, output.ProducedAtUtc))
+                                .ToListAsync();
+
+        TraceabilityRows = materialRows.Concat(outputRows).OrderBy(x => x.AtUtc).ToList();
+        TraceabilityMessage = $"ردیابی دوطرفه برای {orderIds.Count} دستور تولید مرتبط پیدا شد.";
     }
 
     private async Task LoadAsync()
