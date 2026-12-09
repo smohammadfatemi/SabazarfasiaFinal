@@ -1,0 +1,443 @@
+using System.Data;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+
+namespace SabaWorkPortal.Pages.Manufacturing;
+
+[Authorize]
+public sealed class IndexModel(PortalDbContext db) : PageModel
+{
+    public sealed record BomRow(int Id, string ProductSku, string ProductName, string Version, decimal OutputQuantity, ManufacturingBomStatus Status, int ComponentCount);
+    public sealed record OrderRow(long Id, string Number, string ProductName, decimal Planned, decimal Good, decimal Scrap, ProductionOrderStatus Status, decimal TotalCost);
+    public sealed record IssueRow(long Id, string OrderNumber, string ItemName, string LotCode, decimal Quantity, decimal ExtendedCost, DateTime IssuedAtUtc);
+    public sealed record OperationRow(long Id, string OrderNumber, string Name, decimal Input, decimal Good, decimal Scrap, decimal Rework, decimal LaborMinutes, decimal MachineMinutes, decimal EnergyKwh);
+    public sealed record ActionRow(long Id, string Title, string Owner, DateTime DueAtUtc, CorrectiveActionStatus Status, decimal? Score);
+    public sealed record KpiRow(string Name, string Value, string Unit, string Description);
+
+    public IReadOnlyList<InventoryItem> Items { get; private set; } = [];
+    public IReadOnlyList<WarehouseLocation> Locations { get; private set; } = [];
+    public IReadOnlyList<BomRow> Boms { get; private set; } = [];
+    public IReadOnlyList<OrderRow> Orders { get; private set; } = [];
+    public IReadOnlyList<IssueRow> Issues { get; private set; } = [];
+    public IReadOnlyList<OperationRow> Operations { get; private set; } = [];
+    public IReadOnlyList<ActionRow> Actions { get; private set; } = [];
+    public IReadOnlyList<KpiRow> Kpis { get; private set; } = [];
+    public bool CanManage { get; private set; }
+    public string? Notice { get; private set; }
+
+    [BindProperty] public int ProductItemId { get; set; }
+    [BindProperty] public string BomVersion { get; set; } = "1";
+    [BindProperty] public decimal BomOutputQuantity { get; set; } = 1m;
+    [BindProperty] public int ComponentItemId { get; set; }
+    [BindProperty] public decimal ComponentQuantity { get; set; }
+    [BindProperty] public decimal ScrapAllowancePercent { get; set; }
+    [BindProperty] public int BomId { get; set; }
+    [BindProperty] public int LineComponentItemId { get; set; }
+    [BindProperty] public decimal LineQuantity { get; set; }
+    [BindProperty] public decimal LineScrapPercent { get; set; }
+
+    [BindProperty] public int OrderBomId { get; set; }
+    [BindProperty] public decimal PlannedQuantity { get; set; }
+    [BindProperty] public DateTime PlannedStart { get; set; } = DateTime.Today;
+
+    [BindProperty] public long OrderId { get; set; }
+    [BindProperty] public long LotId { get; set; }
+    [BindProperty] public int IssueLocationId { get; set; }
+    [BindProperty] public decimal IssueQuantity { get; set; }
+
+    [BindProperty] public string OperationCode { get; set; } = "";
+    [BindProperty] public string OperationName { get; set; } = "";
+    [BindProperty] public int OperationSequence { get; set; } = 1;
+    [BindProperty] public decimal PlannedMinutes { get; set; }
+    [BindProperty] public decimal ActualMinutes { get; set; }
+    [BindProperty] public decimal LaborMinutes { get; set; }
+    [BindProperty] public decimal MachineMinutes { get; set; }
+    [BindProperty] public decimal EnergyKwh { get; set; }
+    [BindProperty] public decimal InputQuantity { get; set; }
+    [BindProperty] public decimal GoodQuantity { get; set; }
+    [BindProperty] public decimal ScrapQuantity { get; set; }
+    [BindProperty] public decimal ReworkQuantity { get; set; }
+    [BindProperty] public string? OperationNotes { get; set; }
+
+    [BindProperty] public int OutputLocationId { get; set; }
+    [BindProperty] public decimal OutputQuantity { get; set; }
+    [BindProperty] public string OutputLotCode { get; set; } = "";
+
+    [BindProperty] public ProductionCostCategory CostCategory { get; set; }
+    [BindProperty] public decimal CostAmount { get; set; }
+    [BindProperty] public string CostCurrency { get; set; } = "IRR";
+    [BindProperty] public string CostDescription { get; set; } = "";
+
+    [BindProperty] public string ActionTitle { get; set; } = "";
+    [BindProperty] public long? ActionOrderId { get; set; }
+    [BindProperty] public string RootCause { get; set; } = "";
+    [BindProperty] public string CorrectiveActionText { get; set; } = "";
+    [BindProperty] public string ActionOwnerUserId { get; set; } = "";
+    [BindProperty] public DateTime ActionDueAt { get; set; } = DateTime.Today.AddDays(7);
+    [BindProperty] public long VerifyActionId { get; set; }
+    [BindProperty] public decimal EffectivenessScore { get; set; }
+    [BindProperty] public string EffectivenessEvidence { get; set; } = "";
+
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    private int CompanyId => db.CurrentCompanyId ?? 0;
+
+    private async Task<string?> RoleAsync()
+    {
+        if (CompanyId <= 0 || string.IsNullOrWhiteSpace(UserId)) return null;
+        return await db.CompanyMemberships.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && x.UserId == UserId && x.IsActive)
+            .Select(x => x.Role).FirstOrDefaultAsync();
+    }
+
+    private async Task<bool> CanOperateAsync(string? role)
+        => User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "ProductionPlanner" or "WarehouseManager" or "WarehouseStaff" or "QualityManager";
+
+    private async Task<bool> CanApproveAsync(string? role)
+        => User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "QualityManager";
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        CanManage = await CanApproveAsync(role);
+        Notice = TempData["ManufacturingNotice"] as string;
+        await LoadAsync();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostCreateBomAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanApproveAsync(role)) return Forbid();
+        BomVersion = (BomVersion ?? "").Trim();
+        var product = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == ProductItemId && x.IsActive);
+        var component = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == ComponentItemId && x.IsActive);
+        if (product is null || component is null || product.Id == component.Id ||
+            BomVersion.Length is < 1 or > 40 || BomOutputQuantity <= 0 ||
+            ComponentQuantity <= 0 || ScrapAllowancePercent is < 0 or > 100)
+            return await InvalidAsync(role, "مشخصات محصول، ماده، نسخه یا مقادیر فرمول معتبر نیست.");
+        if (await db.ManufacturingBoms.AnyAsync(x => x.ProductItemId == product.Id && x.Version == BomVersion))
+            return await InvalidAsync(role, "این نسخه از فرمول برای محصول قبلاً ثبت شده است.");
+
+        var bom = new ManufacturingBom { ProductItemId = product.Id, Version = BomVersion, OutputQuantity = BomOutputQuantity, CreatedByUserId = UserId };
+        db.ManufacturingBoms.Add(bom);
+        await db.SaveChangesAsync();
+        db.ManufacturingBomLines.Add(new ManufacturingBomLine { BomId = bom.Id, ComponentItemId = component.Id, QuantityPerOutput = ComponentQuantity, ScrapAllowancePercent = ScrapAllowancePercent, Sequence = 1 });
+        await db.SaveChangesAsync();
+        return RedirectNotice($"فرمول ساخت نسخه {BomVersion} به‌صورت پیش‌نویس ثبت شد. برای مصرف در تولید باید تأیید شود.");
+    }
+
+    public async Task<IActionResult> OnPostAddBomLineAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanApproveAsync(role)) return Forbid();
+        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == BomId);
+        var component = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == LineComponentItemId && x.IsActive);
+        if (bom is null || bom.Status != ManufacturingBomStatus.Draft || component is null ||
+            LineQuantity <= 0 || LineScrapPercent is < 0 or > 100)
+            return await InvalidAsync(role, "فقط به فرمول پیش‌نویس می‌توان ماده معتبر اضافه کرد.");
+        if (await db.ManufacturingBomLines.AnyAsync(x => x.BomId == bom.Id && x.ComponentItemId == component.Id))
+            return await InvalidAsync(role, "این ماده قبلاً در فرمول ثبت شده است.");
+        var sequence = await db.ManufacturingBomLines.Where(x => x.BomId == bom.Id).Select(x => (int?)x.Sequence).MaxAsync() ?? 0;
+        db.ManufacturingBomLines.Add(new ManufacturingBomLine { BomId = bom.Id, ComponentItemId = component.Id, QuantityPerOutput = LineQuantity, ScrapAllowancePercent = LineScrapPercent, Sequence = sequence + 1 });
+        await db.SaveChangesAsync();
+        return RedirectNotice("ماده جدید به فرمول پیش‌نویس اضافه شد.");
+    }
+
+    public async Task<IActionResult> OnPostApproveBomAsync(int bomId)
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanApproveAsync(role)) return Forbid();
+        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == bomId);
+        if (bom is null) return NotFound();
+        var lines = await db.ManufacturingBomLines.Where(x => x.BomId == bom.Id).ToListAsync();
+        if (bom.Status != ManufacturingBomStatus.Draft || lines.Count == 0 || lines.Any(x => x.QuantityPerOutput <= 0))
+            return await InvalidAsync(role, "فرمول خالی یا نامعتبر قابل تأیید نیست.");
+        // Prevent circular product recipes before approval.
+        if (await HasBomCycleAsync(bom.ProductItemId, bom.Id, new HashSet<int>(), 0))
+            return await InvalidAsync(role, "چرخه ارجاع در فرمول‌های چندسطحی شناسایی شد؛ تأیید ممکن نیست.");
+        bom.Status = ManufacturingBomStatus.Approved;
+        bom.ApprovedAtUtc = DateTime.UtcNow;
+        bom.ApprovedByUserId = UserId;
+        await db.SaveChangesAsync();
+        return RedirectNotice("نسخه فرمول تأیید و برای دستورهای تولید قابل استفاده شد.");
+    }
+
+    private async Task<bool> HasBomCycleAsync(int productItemId, int currentBomId, HashSet<int> visited, int depth)
+    {
+        if (depth > 20 || !visited.Add(productItemId)) return true;
+        var componentIds = await db.ManufacturingBomLines.Where(x => x.BomId == currentBomId).Select(x => x.ComponentItemId).ToListAsync();
+        foreach (var componentId in componentIds)
+        {
+            var childBom = await db.ManufacturingBoms.Where(x => x.ProductItemId == componentId && x.Status == ManufacturingBomStatus.Approved)
+                .OrderByDescending(x => x.EffectiveFromUtc).ThenByDescending(x => x.Id).Select(x => (int?)x.Id).FirstOrDefaultAsync();
+            if (childBom.HasValue && await HasBomCycleAsync(componentId, childBom.Value, visited, depth + 1)) return true;
+            visited.Remove(componentId);
+        }
+        return false;
+    }
+
+    public async Task<IActionResult> OnPostCreateOrderAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == OrderBomId && x.Status == ManufacturingBomStatus.Approved);
+        if (bom is null || PlannedQuantity <= 0 || PlannedQuantity > 999999999999m || PlannedStart == default)
+            return await InvalidAsync(role, "دستور تولید فقط از فرمول تأییدشده و با مقدار برنامه معتبر ایجاد می‌شود.");
+        var orderNumber = $"MO-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}"[..26].ToUpperInvariant();
+        db.ProductionOrders.Add(new ProductionOrder { OrderNumber = orderNumber, BomId = bom.Id, ProductItemId = bom.ProductItemId, PlannedQuantity = PlannedQuantity, PlannedStartUtc = DateTime.SpecifyKind(PlannedStart.Date, DateTimeKind.Utc), CreatedByUserId = UserId });
+        await db.SaveChangesAsync();
+        return RedirectNotice($"دستور تولید {orderNumber} ثبت شد.");
+    }
+
+    public async Task<IActionResult> OnPostReleaseOrderAsync(long orderId)
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanApproveAsync(role)) return Forbid();
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == orderId);
+        if (order is null) return NotFound();
+        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == order.BomId && x.Status == ManufacturingBomStatus.Approved);
+        if (order.Status != ProductionOrderStatus.Planned || bom is null)
+            return await InvalidAsync(role, "فقط دستور برنامه‌ریزی‌شده با فرمول تأییدشده قابل آزادسازی است.");
+        order.Status = ProductionOrderStatus.Released;
+        await db.SaveChangesAsync();
+        return RedirectNotice("دستور تولید برای اجرا آزاد شد.");
+    }
+
+    public async Task<IActionResult> OnPostIssueMaterialAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        if (IssueQuantity <= 0 || IssueQuantity > 999999999999m || IssueLocationId <= 0)
+            return await InvalidAsync(role, "مقدار یا محل انبار معتبر نیست.");
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId);
+        var lot = await db.InventoryLots.SingleOrDefaultAsync(x => x.Id == LotId && x.QualityStatus == InventoryLotQualityStatus.Released);
+        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == IssueLocationId && x.IsActive);
+        if (order is null || lot is null || location is null || order.Status is not (ProductionOrderStatus.Released or ProductionOrderStatus.InProgress))
+            return await InvalidAsync(role, "دستور فعال، بچ آزادشده یا محل انبار معتبر نیست.");
+        var bomLine = await db.ManufacturingBomLines.SingleOrDefaultAsync(x => x.BomId == order.BomId && x.ComponentItemId == lot.InventoryItemId);
+        if (bomLine is null) return await InvalidAsync(role, "این ماده در فرمول مصوب دستور تولید وجود ندارد.");
+        var plannedNeed = order.PlannedQuantity / (await db.ManufacturingBoms.Where(x => x.Id == order.BomId).Select(x => x.OutputQuantity).SingleAsync()) * bomLine.QuantityPerOutput * (1 + bomLine.ScrapAllowancePercent / 100m);
+        var alreadyIssued = await db.ProductionMaterialIssues.Where(x => x.ProductionOrderId == order.Id && x.ComponentItemId == lot.InventoryItemId).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        if (alreadyIssued + IssueQuantity > plannedNeed)
+            return await InvalidAsync(role, $"مصرف از نیاز مجاز فرمول بیشتر است. نیاز مجاز: {plannedNeed:N3}.");
+        var lotBalance = await (
+            from movement in db.InventoryMovements
+            where movement.InventoryLotId == lot.Id
+            select movement.Type == InventoryMovementType.Receipt || movement.Type == InventoryMovementType.AdjustmentIncrease ? movement.Quantity : -movement.Quantity
+        ).SumAsync();
+        if (IssueQuantity > lotBalance)
+            return await InvalidAsync(role, $"موجودی بچ کافی نیست. مانده قابل مصرف: {lotBalance:N3}.");
+        var movementLocation = await db.InventoryMovements.Where(x => x.InventoryLotId == lot.Id && x.WarehouseLocationId == location.Id).AnyAsync();
+        if (!movementLocation) return await InvalidAsync(role, "این بچ در محل انبار انتخاب‌شده موجود نیست.");
+        var now = DateTime.UtcNow;
+        db.InventoryMovements.Add(new InventoryMovement { InventoryItemId = lot.InventoryItemId, WarehouseLocationId = location.Id, InventoryLotId = lot.Id, Type = InventoryMovementType.Issue, Quantity = IssueQuantity, ReferenceNumber = $"MO-{order.OrderNumber}", Notes = "مصرف مواد برای دستور تولید", CreatedByUserId = UserId, OccurredAtUtc = now });
+        db.ProductionMaterialIssues.Add(new ProductionMaterialIssue { ProductionOrderId = order.Id, ComponentItemId = lot.InventoryItemId, InventoryLotId = lot.Id, Quantity = IssueQuantity, UnitCostSnapshot = 0m, ExtendedCost = 0m, IssuedByUserId = UserId, IssuedAtUtc = now, ReferenceNumber = order.OrderNumber });
+        order.Status = ProductionOrderStatus.InProgress;
+        order.StartedAtUtc ??= now;
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return RedirectNotice("مصرف بچ به دستور تولید ثبت شد و موجودی انبار به‌روزرسانی شد.");
+    }
+
+    public async Task<IActionResult> OnPostRecordOperationAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        OperationCode = (OperationCode ?? "").Trim().ToUpperInvariant();
+        OperationName = (OperationName ?? "").Trim();
+        OperationNotes = string.IsNullOrWhiteSpace(OperationNotes) ? null : OperationNotes.Trim();
+        if (OperationCode.Length is < 1 or > 40 || OperationName.Length is < 2 or > 120 ||
+            OperationSequence < 1 || PlannedMinutes < 0 || ActualMinutes < 0 || LaborMinutes < 0 || MachineMinutes < 0 ||
+            EnergyKwh < 0 || InputQuantity <= 0 || GoodQuantity < 0 || ScrapQuantity < 0 || ReworkQuantity < 0 ||
+            GoodQuantity + ScrapQuantity + ReworkQuantity > InputQuantity || OperationNotes is { Length: > 1000 })
+            return await InvalidAsync(role, "اطلاعات عملیات یا تراز مقدار ورودی و خروجی معتبر نیست.");
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
+        if (order is null) return await InvalidAsync(role, "فقط دستور در حال اجرا عملیات می‌پذیرد.");
+        db.ProductionOperationEntries.Add(new ProductionOperationEntry {
+            ProductionOrderId = order.Id, OperationCode = OperationCode, OperationName = OperationName, Sequence = OperationSequence,
+            PlannedMinutes = PlannedMinutes, ActualMinutes = ActualMinutes, LaborMinutes = LaborMinutes, MachineMinutes = MachineMinutes,
+            EnergyKwh = EnergyKwh, InputQuantity = InputQuantity, GoodQuantity = GoodQuantity, ScrapQuantity = ScrapQuantity, ReworkQuantity = ReworkQuantity,
+            Notes = OperationNotes, RecordedByUserId = UserId, StartedAtUtc = DateTime.UtcNow.AddMinutes(-ActualMinutes), CompletedAtUtc = DateTime.UtcNow
+        });
+        order.GoodQuantity += GoodQuantity;
+        order.ScrapQuantity += ScrapQuantity;
+        order.ReworkQuantity += ReworkQuantity;
+        await db.SaveChangesAsync();
+        return RedirectNotice("عملیات، زمان نیروی انسانی، ماشین، انرژی، محصول سالم، ضایعات و دوباره‌کاری ثبت شد.");
+    }
+
+    public async Task<IActionResult> OnPostRecordOutputAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        OutputLotCode = (OutputLotCode ?? "").Trim().ToUpperInvariant();
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
+        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == OutputLocationId && x.IsActive);
+        if (order is null || location is null || OutputQuantity <= 0 || OutputLotCode.Length is < 2 or > 48)
+            return await InvalidAsync(role, "دستور، محل انبار یا مشخصات بچ محصول نهایی معتبر نیست.");
+        if (await db.InventoryLots.AnyAsync(x => x.LotCode == OutputLotCode))
+            return await InvalidAsync(role, "شناسه بچ محصول نهایی تکراری است.");
+        var existingOutput = await db.ProductionOutputs.Where(x => x.ProductionOrderId == order.Id).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        if (existingOutput + OutputQuantity > order.GoodQuantity)
+            return await InvalidAsync(role, "مقدار محصول نهایی نمی‌تواند از محصول سالم ثبت‌شده در عملیات بیشتر باشد.");
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var now = DateTime.UtcNow;
+        var lot = new InventoryLot { InventoryItemId = order.ProductItemId, LotCode = OutputLotCode, SupplierName = "تولید داخلی", SupplierLotCode = order.OrderNumber, ReceivingDocumentNumber = order.OrderNumber, ReceivedAtUtc = now, QualityStatus = InventoryLotQualityStatus.Quarantined, CreatedByUserId = UserId, CreatedAtUtc = now };
+        db.InventoryLots.Add(lot);
+        await db.SaveChangesAsync();
+        db.InventoryMovements.Add(new InventoryMovement { InventoryItemId = order.ProductItemId, WarehouseLocationId = location.Id, InventoryLotId = lot.Id, Type = InventoryMovementType.Receipt, Quantity = OutputQuantity, ReferenceNumber = order.OrderNumber, Notes = "رسید محصول تولیدشده؛ تا تأیید کیفیت قرنطینه است.", CreatedByUserId = UserId, OccurredAtUtc = now });
+        db.ProductionOutputs.Add(new ProductionOutput { ProductionOrderId = order.Id, FinishedLotId = lot.Id, Quantity = OutputQuantity, ProducedAtUtc = now, RecordedByUserId = UserId });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return RedirectNotice($"بچ محصول نهایی {OutputLotCode} ثبت شد و تا کنترل کیفیت قرنطینه است.");
+    }
+
+    public async Task<IActionResult> OnPostCompleteOrderAsync(long orderId)
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanApproveAsync(role)) return Forbid();
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == orderId);
+        if (order is null) return NotFound();
+        var outputs = await db.ProductionOutputs.Where(x => x.ProductionOrderId == order.Id).ToListAsync();
+        if (order.Status != ProductionOrderStatus.InProgress || outputs.Count == 0 ||
+            outputs.Sum(x => x.Quantity) != order.GoodQuantity)
+            return await InvalidAsync(role, "بستن دستور ممکن نیست؛ مقدار محصول نهایی باید دقیقاً با محصول سالم ثبت‌شده برابر باشد.");
+        var outputLotIds = outputs.Select(x => x.FinishedLotId).ToArray();
+        var allReleased = await db.InventoryLots.Where(x => outputLotIds.Contains(x.Id)).AllAsync(x => x.QualityStatus == InventoryLotQualityStatus.Released);
+        if (!allReleased) return await InvalidAsync(role, "همه بچ‌های محصول نهایی باید ابتدا توسط کنترل کیفیت آزاد شوند.");
+        order.Status = ProductionOrderStatus.Completed;
+        order.CompletedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return RedirectNotice("دستور تولید پس از تطبیق مقدار و آزادسازی کیفیت بسته شد.");
+    }
+
+    public async Task<IActionResult> OnPostAddCostAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        CostCurrency = (CostCurrency ?? "").Trim().ToUpperInvariant();
+        CostDescription = (CostDescription ?? "").Trim();
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId);
+        if (order is null || order.Status is ProductionOrderStatus.Completed or ProductionOrderStatus.Cancelled ||
+            CostAmount <= 0 || CostAmount > 999999999999999m || CostCurrency.Length != 3 ||
+            !CostCurrency.All(char.IsAsciiLetter) || CostDescription.Length is < 2 or > 300 ||
+            !Enum.IsDefined(CostCategory))
+            return await InvalidAsync(role, "سرفصل یا مبلغ هزینه معتبر نیست.");
+        db.ProductionCostEntries.Add(new ProductionCostEntry { ProductionOrderId = order.Id, Category = CostCategory, Amount = CostAmount, CurrencyCode = CostCurrency, Description = CostDescription, RecordedByUserId = UserId });
+        await db.SaveChangesAsync();
+        return RedirectNotice("هزینه واقعی در سرفصل انتخاب‌شده به دستور تولید پیوست شد.");
+    }
+
+    public async Task<IActionResult> OnPostCreateActionAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        ActionTitle = (ActionTitle ?? "").Trim();
+        RootCause = (RootCause ?? "").Trim();
+        CorrectiveActionText = (CorrectiveActionText ?? "").Trim();
+        ActionOwnerUserId = (ActionOwnerUserId ?? "").Trim();
+        if (ActionTitle.Length is < 3 or > 200 || RootCause.Length is < 5 or > 2000 ||
+            CorrectiveActionText.Length is < 5 or > 2000 || ActionOwnerUserId.Length is < 1 or > 450 || ActionDueAt == default)
+            return await InvalidAsync(role, "عنوان، علت ریشه‌ای، اقدام، مسئول یا موعد معتبر نیست.");
+        var ownerExists = await db.CompanyMemberships.AnyAsync(x => x.UserId == ActionOwnerUserId && x.IsActive);
+        if (!ownerExists) return await InvalidAsync(role, "مسئول انتخاب‌شده عضو فعال شرکت نیست.");
+        if (ActionOrderId.HasValue && !await db.ProductionOrders.AnyAsync(x => x.Id == ActionOrderId.Value))
+            return await InvalidAsync(role, "دستور تولید مرتبط در شرکت فعال وجود ندارد.");
+        db.ManufacturingCorrectiveActions.Add(new ManufacturingCorrectiveAction { ProductionOrderId = ActionOrderId, Title = ActionTitle, RootCause = RootCause, CorrectiveAction = CorrectiveActionText, OwnerUserId = ActionOwnerUserId, DueAtUtc = DateTime.SpecifyKind(ActionDueAt.Date, DateTimeKind.Utc), Status = CorrectiveActionStatus.Open });
+        await db.SaveChangesAsync();
+        return RedirectNotice("اقدام اصلاحی ثبت و برای مسئول تعیین‌شده پیگیری‌پذیر شد.");
+    }
+
+    public async Task<IActionResult> OnPostVerifyEffectivenessAsync()
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanApproveAsync(role)) return Forbid();
+        EffectivenessEvidence = (EffectivenessEvidence ?? "").Trim();
+        var action = await db.ManufacturingCorrectiveActions.SingleOrDefaultAsync(x => x.Id == VerifyActionId);
+        if (action is null) return NotFound();
+        if (action.Status is not (CorrectiveActionStatus.InProgress or CorrectiveActionStatus.PendingEffectiveness) ||
+            EffectivenessScore is < 0 or > 100 || EffectivenessEvidence.Length is < 10 or > 2000)
+            return await InvalidAsync(role, "برای ارزیابی اثربخشی باید اقدام در جریان باشد، امتیاز ۰ تا ۱۰۰ و شواهد ثبت شود.");
+        action.EffectivenessScore = EffectivenessScore;
+        action.EffectivenessEvidence = EffectivenessEvidence;
+        action.EffectivenessVerifiedAtUtc = DateTime.UtcNow;
+        action.VerifiedByUserId = UserId;
+        action.Status = EffectivenessScore >= 80 ? CorrectiveActionStatus.Effective : CorrectiveActionStatus.Ineffective;
+        await db.SaveChangesAsync();
+        return RedirectNotice(action.Status == CorrectiveActionStatus.Effective ? "اثربخشی اقدام تأیید شد." : "اقدام اثربخش نیست؛ باید بازنگری و دوباره اجرا شود.");
+    }
+
+    private async Task<IActionResult> InvalidAsync(string? role, string message)
+    {
+        ModelState.AddModelError(string.Empty, message);
+        CanManage = await CanApproveAsync(role);
+        await LoadAsync();
+        return Page();
+    }
+
+    private IActionResult RedirectNotice(string message)
+    {
+        TempData["ManufacturingNotice"] = message;
+        return RedirectToPage();
+    }
+
+    private async Task LoadAsync()
+    {
+        Items = await db.InventoryItems.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Sku).ToListAsync();
+        Locations = await db.WarehouseLocations.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Code).ToListAsync();
+        Boms = await (from bom in db.ManufacturingBoms.AsNoTracking()
+                      join product in db.InventoryItems.AsNoTracking() on bom.ProductItemId equals product.Id
+                      where bom.CompanyId == CompanyId
+                      orderby bom.ProductItemId, bom.Version
+                      select new BomRow(bom.Id, product.Sku, product.Name, bom.Version, bom.OutputQuantity, bom.Status,
+                          db.ManufacturingBomLines.Count(line => line.BomId == bom.Id))).ToListAsync();
+        Orders = await (from order in db.ProductionOrders.AsNoTracking()
+                        join product in db.InventoryItems.AsNoTracking() on order.ProductItemId equals product.Id
+                        where order.CompanyId == CompanyId
+                        orderby order.CreatedAtUtc descending
+                        select new OrderRow(order.Id, order.OrderNumber, product.Name, order.PlannedQuantity, order.GoodQuantity, order.ScrapQuantity, order.Status,
+                            db.ProductionCostEntries.Where(cost => cost.ProductionOrderId == order.Id).Sum(cost => (decimal?)cost.Amount) ?? 0m)).Take(100).ToListAsync();
+        Issues = await (from issue in db.ProductionMaterialIssues.AsNoTracking()
+                        join order in db.ProductionOrders.AsNoTracking() on issue.ProductionOrderId equals order.Id
+                        join item in db.InventoryItems.AsNoTracking() on issue.ComponentItemId equals item.Id
+                        join lot in db.InventoryLots.AsNoTracking() on issue.InventoryLotId equals lot.Id
+                        where issue.CompanyId == CompanyId
+                        orderby issue.IssuedAtUtc descending
+                        select new IssueRow(issue.Id, order.OrderNumber, item.Name, lot.LotCode, issue.Quantity, issue.ExtendedCost, issue.IssuedAtUtc)).Take(100).ToListAsync();
+        Operations = await (from op in db.ProductionOperationEntries.AsNoTracking()
+                            join order in db.ProductionOrders.AsNoTracking() on op.ProductionOrderId equals order.Id
+                            where op.CompanyId == CompanyId
+                            orderby op.CompletedAtUtc descending
+                            select new OperationRow(op.Id, order.OrderNumber, op.OperationName, op.InputQuantity, op.GoodQuantity, op.ScrapQuantity, op.ReworkQuantity, op.LaborMinutes, op.MachineMinutes, op.EnergyKwh)).Take(100).ToListAsync();
+        Actions = await db.ManufacturingCorrectiveActions.AsNoTracking().OrderBy(x => x.DueAtUtc)
+            .Select(x => new ActionRow(x.Id, x.Title, x.OwnerUserId, x.DueAtUtc, x.Status, x.EffectivenessScore)).Take(100).ToListAsync();
+
+        var completedOrders = await db.ProductionOrders.AsNoTracking().Where(x => x.Status == ProductionOrderStatus.Completed).ToListAsync();
+        var operationData = await db.ProductionOperationEntries.AsNoTracking().ToListAsync();
+        var totalInput = operationData.Sum(x => x.InputQuantity);
+        var totalGood = operationData.Sum(x => x.GoodQuantity);
+        var totalScrap = operationData.Sum(x => x.ScrapQuantity);
+        var totalLabor = operationData.Sum(x => x.LaborMinutes);
+        var totalEnergy = operationData.Sum(x => x.EnergyKwh);
+        var totalCost = await db.ProductionCostEntries.AsNoTracking().SumAsync(x => (decimal?)x.Amount) ?? 0m;
+        var outputQty = await db.ProductionOutputs.AsNoTracking().SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var verifiedActions = await db.ManufacturingCorrectiveActions.AsNoTracking().Where(x => x.EffectivenessVerifiedAtUtc != null).ToListAsync();
+        Kpis =
+        [
+            new("تحقق برنامه تولید", completedOrders.Count == 0 ? "—" : $"{completedOrders.Sum(x => x.GoodQuantity) / Math.Max(completedOrders.Sum(x => x.PlannedQuantity), 0.000001m) * 100m:N1}", "%", "مقدار سالم دستورهای بسته‌شده نسبت به برنامه"),
+            new("بازده بار اول (FPY)", totalInput <= 0 ? "—" : $"{totalGood / totalInput * 100m:N1}", "%", "محصول سالم ثبت‌شده نسبت به ورودی عملیات"),
+            new("نرخ ضایعات", totalInput <= 0 ? "—" : $"{totalScrap / totalInput * 100m:N1}", "%", "مقدار ضایعات ثبت‌شده نسبت به ورودی عملیات"),
+            new("انرژی به ازای محصول سالم", totalGood <= 0 ? "—" : $"{totalEnergy / totalGood:N3}", "kWh/unit", "انرژی ثبت‌شده تقسیم بر محصول سالم"),
+            new("بهره‌وری نیروی انسانی", totalLabor <= 0 ? "—" : $"{totalGood / (totalLabor / 60m):N2}", "unit/hour", "خروجی سالم تقسیم بر ساعت کار ثبت‌شده"),
+            new("هزینه ثبت‌شده به ازای خروجی", outputQty <= 0 ? "—" : $"{totalCost / outputQty:N2}", "currency/unit", "هزینه‌های ثبت‌شده تقسیم بر مقدار خروجی؛ فقط با ارز یکسان قابل تجمیع است"),
+            new("اثربخشی اقدامات اصلاحی", verifiedActions.Count == 0 ? "—" : $"{verifiedActions.Count(x => x.Status == CorrectiveActionStatus.Effective) / (decimal)verifiedActions.Count * 100m:N1}", "%", "اقداماتی که در ارزیابی امتیاز ۸۰ یا بیشتر گرفته‌اند")
+        ];
+    }
+}
