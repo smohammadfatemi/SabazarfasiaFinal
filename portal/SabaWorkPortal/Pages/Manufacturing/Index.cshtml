@@ -10,6 +10,40 @@
 </section>
 @if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
 <div asp-validation-summary="ModelOnly" class="form-message error"></div>
+
+<section class="form-panel manufacturing-panel" id="costing-policy">
+    <h2>سیاست ارزش‌گذاری موجودی و روش برداشت فیزیکی</h2>
+    <p>روش ارزش‌گذاری حسابداری از روش برداشت فیزیکی جداست. سیاست جدید از تاریخ فعال‌سازی روی اسناد بعدی اعمال می‌شود و اسناد بسته‌شده را بازنویسی نمی‌کند.</p>
+    <p><strong>سیاست جاری:</strong> @(Model.ActiveCostingPolicy?.ValuationMethod.ToString() ?? "ActualLotCost") · @(Model.ActiveCostingPolicy?.PhysicalPickingMethod.ToString() ?? "Manual")</p>
+    @if (Model.CanConfigureCosting)
+    {
+    <form method="post" asp-page-handler="SaveCostingPolicy" class="crm-register-grid">
+        <label>روش ارزش‌گذاری
+            <select asp-for="SelectedValuationMethod">
+                <option value="1">FIFO — اولین ورود، اولین خروج</option>
+                <option value="2">LIFO — آخرین ورود، اولین خروج</option>
+                <option value="3">Moving Weighted Average — میانگین موزون متحرک</option>
+                <option value="4">Specific Identification — شناسایی اختصاصی بچ</option>
+                <option value="5">Actual Lot Cost — بهای واقعی هر بچ</option>
+            </select>
+        </label>
+        <label>چارچوب گزارشگری
+            <select asp-for="SelectedReportingFramework">
+                <option value="1">IFRS</option><option value="2">US GAAP</option><option value="3">استاندارد محلی</option><option value="4">فقط گزارش مدیریتی</option>
+            </select>
+        </label>
+        <label>روش برداشت فیزیکی
+            <select asp-for="SelectedPickingMethod">
+                <option value="1">FIFO</option><option value="2">FEFO — نزدیک‌ترین انقضا</option><option value="3">انتخاب دستی مجاز</option>
+            </select>
+        </label>
+        <label><input asp-for="ManagementOnly" type="checkbox" /> استفاده صرفاً مدیریتی (خارج از دفاتر مالی رسمی)</label>
+        <button class="btn primary" type="submit">ذخیره سیاست بهایابی</button>
+    </form>
+    }
+    <small>در LIFO، اگر چارچوب گزارشگری IFRS یا محلی باشد، فعال‌سازی فقط به‌صورت گزارش مدیریتی مستقل مجاز است. چندارزی بدون نرخ تبدیل مصوب قابل تجمیع نیست.</small>
+</section>
+
 <section class="manufacturing-kpis">
 @foreach (var kpi in Model.Kpis)
 {
@@ -17,34 +51,8 @@
 }
 </section>
 <nav class="manufacturing-tabs" aria-label="بخش‌های تولید">
-    <a href="#traceability">رهگیری بچ</a><a href="#bom">فرمول ساخت (BOM)</a><a href="#orders">دستورهای تولید</a><a href="#operations">عملیات و مصرف</a><a href="#costs">هزینه‌ها</a><a href="#actions">اقدام اصلاحی و اثربخشی</a>
+    <a href="#bom">فرمول ساخت (BOM)</a><a href="#orders">دستورهای تولید</a><a href="#operations">عملیات و مصرف</a><a href="#costing-policy">روش بهایابی</a><a href="#costs">هزینه‌ها</a><a href="#actions">اقدام اصلاحی و اثربخشی</a>
 </nav>
-
-<section class="form-panel manufacturing-panel" id="traceability">
-    <h2>رهگیری دوطرفه مواد اولیه و محصول نهایی</h2>
-    <p>کد بچ مواد اولیه یا محصول نهایی را وارد کنید تا دستورهای تولید مرتبط، مواد همراه و بچ‌های محصول نهایی حاصل نمایش داده شوند.</p>
-    <form method="get" class="crm-register-grid">
-        <label>شناسه بچ<input name="lotCode" value="@Model.TraceabilityLotCode" maxlength="48" required dir="ltr" placeholder="LOT-2026-0001" /></label>
-        <div class="form-actions"><button class="btn primary" type="submit">جست‌وجوی زنجیره ردیابی</button></div>
-    </form>
-    @if (!string.IsNullOrWhiteSpace(Model.TraceabilityLotCode))
-    {
-        <div class="manufacturing-trace-summary">
-            <strong>@Model.TraceabilityItemName</strong>
-            <span>بچ: <b dir="ltr">@Model.TraceabilityLotCode</b></span>
-            <span>وضعیت کیفیت: @Model.TraceabilityLotStatus</span>
-            <span>@Model.TraceabilityMessage</span>
-        </div>
-        @if (Model.TraceabilityRows.Count > 0)
-        {
-            <div class="table-responsive"><table class="data-table">
-                <thead><tr><th>ارتباط</th><th>دستور تولید</th><th>بچ مرتبط</th><th>کالا</th><th>مقدار</th><th>زمان</th></tr></thead>
-                <tbody>@foreach (var row in Model.TraceabilityRows) { <tr><td>@row.Relation</td><td dir="ltr">@row.OrderNumber</td><td dir="ltr">@row.RelatedLotCode</td><td>@row.ItemName</td><td>@row.Quantity</td><td>@row.AtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }</tbody>
-            </table></div>
-        }
-    }
-</section>
-
 <section class="form-panel manufacturing-panel" id="bom">
     <h2>۱. فرمول ساخت نسخه‌دار</h2>
     <p>فرمول پیش‌نویس را ایجاد کنید، مواد را اضافه کنید و پس از بازبینی تأیید نمایید. نسخه تأییدشده در دستور تولید ثابت می‌ماند.</p>
@@ -118,7 +126,7 @@
         <button class="btn primary" type="submit">ثبت محصول نهایی و قرنطینه کیفیت</button>
     </form>
     <h3>سوابق عملیات</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>مرحله</th><th>ورودی</th><th>سالم</th><th>ضایعات</th><th>دوباره‌کاری</th><th>نفر (دقیقه)</th><th>ماشین (دقیقه)</th><th>انرژی</th></tr></thead><tbody>@foreach(var op in Model.Operations){<tr><td>@op.OrderNumber</td><td>@op.Name</td><td>@op.Input</td><td>@op.Good</td><td>@op.Scrap</td><td>@op.Rework</td><td>@op.LaborMinutes</td><td>@op.MachineMinutes</td><td>@op.EnergyKwh</td></tr>}</tbody></table></div>
-    <h3>مصرف بچ‌ها</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>ماده</th><th>بچ</th><th>مقدار</th><th>هزینه</th><th>روش بهایابی</th><th>زمان</th></tr></thead><tbody>@foreach(var issue in Model.Issues){<tr><td>@issue.OrderNumber</td><td>@issue.ItemName</td><td>@issue.LotCode</td><td>@issue.Quantity</td><td>@issue.ExtendedCost</td><td>@issue.ValuationMethod</td><td>@issue.IssuedAtUtc.ToLocalTime()</td></tr>}</tbody></table></div>
+    <h3>مصرف بچ‌ها</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>ماده</th><th>بچ</th><th>مقدار</th><th>هزینه</th><th>زمان</th></tr></thead><tbody>@foreach(var issue in Model.Issues){<tr><td>@issue.OrderNumber</td><td>@issue.ItemName</td><td>@issue.LotCode</td><td>@issue.Quantity</td><td>@issue.ExtendedCost</td><td>@issue.IssuedAtUtc.ToLocalTime()</td></tr>}</tbody></table></div>
 </section>
 <section class="form-panel manufacturing-panel" id="costs">
     <h2>۴. ثبت هزینه واقعی دستور تولید</h2>
