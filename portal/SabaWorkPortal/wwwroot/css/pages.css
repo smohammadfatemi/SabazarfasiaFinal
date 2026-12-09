@@ -600,3 +600,22 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 .app-content:has(.correspondence-heading) .badge{padding:6px 10px;border-radius:999px;background:#fff1e2;color:#a95712;font-size:10px;font-weight:800}
 @media(max-width:900px){.app-content:has(.correspondence-heading) .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.app-content:has(.correspondence-heading) .page-heading{align-items:flex-start;flex-direction:column}.app-content:has(.correspondence-heading) .panel{padding:15px}.app-content:has(.correspondence-heading) .form-grid{grid-template-columns:1fr}.app-content:has(.correspondence-heading) .form-grid .span-2{grid-column:auto}}
+
+
+/* Refined company messenger empty and onboarding states */
+.messages-shell{grid-template-columns:minmax(285px,340px) minmax(0,1fr);gap:18px;min-height:560px;margin:0 0 30px}
+.messages-contacts{min-width:0;gap:10px;background:linear-gradient(180deg,#fff 0%,#fffdfa 100%)}
+.messages-contacts .message-contact-search button{width:100%;min-height:40px}
+.messages-contacts .message-contact-search .btn{display:flex;align-items:center;justify-content:center}
+.messages-no-contacts{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 16px;margin-top:8px;border:1px dashed #e6d9ca;border-radius:16px;background:#fffaf4;text-align:center;overflow-wrap:anywhere}
+.messages-no-contacts-icon,.messages-welcome-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:#fff0df;color:#d97816;font-size:25px}
+.messages-no-contacts strong{font-size:14px;color:#344256}
+.messages-no-contacts p{max-width:250px;margin:0;color:#7a8796;font-size:12px;line-height:1.9}
+.messages-admin-link,.messages-clear-search{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 14px;border:1px solid #f1c99f;border-radius:10px;background:#fff;color:#a95c16;font-size:12px;font-weight:800}
+.messages-admin-hint{font-size:11px;color:#7a8796}
+.messages-thread{background:radial-gradient(circle at 50% 42%,#fff 0%,#fff 48%,#fbfcfe 100%)}
+.messages-welcome{max-width:470px;margin:auto;padding:36px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.messages-welcome strong{font-size:19px;color:#28384b}
+.messages-welcome p{margin:0;color:#728196;font-size:13px;line-height:2;max-width:410px}
+.messages-welcome small{margin-top:5px;color:#b07132;font-size:11px}
+@media(max-width:850px){.messages-shell{grid-template-columns:1fr;margin-inline:0}.messages-contacts{max-height:420px}.messages-no-contacts{padding:18px 12px}.messages-welcome{padding:28px 18px}}
