@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace SabaWorkPortal.Models;
 
@@ -58,6 +58,7 @@ public sealed class InventoryMovement
     public int CompanyId { get; set; }
     public int InventoryItemId { get; set; }
     public int WarehouseLocationId { get; set; }
+    public long? InventoryLotId { get; set; }
     public InventoryMovementType Type { get; set; }
     public decimal Quantity { get; set; }
 
@@ -73,4 +74,5 @@ public sealed class InventoryMovement
     public DateTime OccurredAtUtc { get; set; } = DateTime.UtcNow;
     public InventoryItem? InventoryItem { get; set; }
     public WarehouseLocation? WarehouseLocation { get; set; }
+    public InventoryLot? InventoryLot { get; set; }
 }
