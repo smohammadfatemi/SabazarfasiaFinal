@@ -1,0 +1,157 @@
+@page
+@model SabaWorkPortal.Pages.Manufacturing.IndexModel
+@{
+    ViewData["Title"] = "تولید، ردیابی و بهای تمام‌شده";
+}
+<section class="page-head manufacturing-head">
+    <p class="eyebrow">MANUFACTURING · TRACEABILITY · PERFORMANCE</p>
+    <h1>مدیریت چرخه تولید و بهای تمام‌شده</h1>
+    <p>از فرمول ساخت و دستور تولید تا مصرف بچ، عملیات، محصول نهایی، هزینه واقعی و اثربخشی اقدام اصلاحی.</p>
+</section>
+@if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
+<div asp-validation-summary="ModelOnly" class="form-message error"></div>
+
+<section class="form-panel manufacturing-panel" id="costing-policy">
+    <h2>سیاست ارزش‌گذاری موجودی و روش برداشت فیزیکی</h2>
+    <p>روش ارزش‌گذاری حسابداری از روش برداشت فیزیکی جداست. سیاست جدید از تاریخ فعال‌سازی روی اسناد بعدی اعمال می‌شود و اسناد بسته‌شده را بازنویسی نمی‌کند.</p>
+    <p><strong>سیاست جاری:</strong> @(Model.ActiveCostingPolicy?.ValuationMethod.ToString() ?? "ActualLotCost") · @(Model.ActiveCostingPolicy?.PhysicalPickingMethod.ToString() ?? "Manual")</p>
+    @if (Model.CanConfigureCosting)
+    {
+    <form method="post" asp-page-handler="SaveCostingPolicy" class="crm-register-grid">
+        <label>روش ارزش‌گذاری
+            <select asp-for="SelectedValuationMethod">
+                <option value="1">FIFO — اولین ورود، اولین خروج</option>
+                <option value="2">LIFO — آخرین ورود، اولین خروج</option>
+                <option value="3">Moving Weighted Average — میانگین موزون متحرک</option>
+                <option value="4">Specific Identification — شناسایی اختصاصی بچ</option>
+                <option value="5">Actual Lot Cost — بهای واقعی هر بچ</option>
+            </select>
+        </label>
+        <label>چارچوب گزارشگری
+            <select asp-for="SelectedReportingFramework">
+                <option value="1">IFRS</option><option value="2">US GAAP</option><option value="3">استاندارد محلی</option><option value="4">فقط گزارش مدیریتی</option>
+            </select>
+        </label>
+        <label>روش برداشت فیزیکی
+            <select asp-for="SelectedPickingMethod">
+                <option value="1">FIFO</option><option value="2">FEFO — نزدیک‌ترین انقضا</option><option value="3">انتخاب دستی مجاز</option>
+            </select>
+        </label>
+        <label><input asp-for="ManagementOnly" type="checkbox" /> استفاده صرفاً مدیریتی (خارج از دفاتر مالی رسمی)</label>
+        <button class="btn primary" type="submit">ذخیره سیاست بهایابی</button>
+    </form>
+    }
+    <small>در LIFO، اگر چارچوب گزارشگری IFRS یا محلی باشد، فعال‌سازی فقط به‌صورت گزارش مدیریتی مستقل مجاز است. چندارزی بدون نرخ تبدیل مصوب قابل تجمیع نیست.</small>
+</section>
+
+<section class="manufacturing-kpis">
+@foreach (var kpi in Model.Kpis)
+{
+    <article class="manufacturing-kpi"><span>@kpi.Name</span><strong>@kpi.Value</strong><small>@kpi.Unit</small><p>@kpi.Description</p></article>
+}
+</section>
+<nav class="manufacturing-tabs" aria-label="بخش‌های تولید">
+    <a href="#bom">فرمول ساخت (BOM)</a><a href="#orders">دستورهای تولید</a><a href="#operations">عملیات و مصرف</a><a href="#costing-policy">روش بهایابی</a><a href="#costs">هزینه‌ها</a><a href="#actions">اقدام اصلاحی و اثربخشی</a>
+</nav>
+<section class="form-panel manufacturing-panel" id="bom">
+    <h2>۱. فرمول ساخت نسخه‌دار</h2>
+    <p>فرمول پیش‌نویس را ایجاد کنید، مواد را اضافه کنید و پس از بازبینی تأیید نمایید. نسخه تأییدشده در دستور تولید ثابت می‌ماند.</p>
+    @if (Model.CanManage)
+    {
+    <form method="post" asp-page-handler="CreateBom" class="crm-register-grid">
+        <label>محصول نهایی<select asp-for="ProductItemId" required><option value="">انتخاب محصول</option>@foreach(var item in Model.Items){<option value="@item.Id">@item.Sku — @item.Name</option>}</select></label>
+        <label>ماده اولیه اول<select asp-for="ComponentItemId" required><option value="">انتخاب ماده</option>@foreach(var item in Model.Items){<option value="@item.Id">@item.Sku — @item.Name</option>}</select></label>
+        <label>نسخه فرمول<input asp-for="BomVersion" required maxlength="40" /></label>
+        <label>مقدار خروجی مبنا<input asp-for="BomOutputQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>مقدار ماده برای خروجی مبنا<input asp-for="ComponentQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>درصد ضایعات مجاز<input asp-for="ScrapAllowancePercent" type="number" min="0" max="100" step="0.0001" /></label>
+        <button class="btn primary" type="submit">ایجاد فرمول پیش‌نویس</button>
+    </form>
+    <form method="post" asp-page-handler="AddBomLine" class="crm-register-grid">
+        <label>فرمول پیش‌نویس<select asp-for="BomId" required><option value="">انتخاب فرمول</option>@foreach(var bom in Model.Boms.Where(x=>x.Status==ManufacturingBomStatus.Draft)){<option value="@bom.Id">@bom.ProductSku · @bom.Version</option>}</select></label>
+        <label>ماده دیگر<select asp-for="LineComponentItemId" required><option value="">انتخاب ماده</option>@foreach(var item in Model.Items){<option value="@item.Id">@item.Sku — @item.Name</option>}</select></label>
+        <label>مقدار ماده<input asp-for="LineQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>درصد ضایعات مجاز<input asp-for="LineScrapPercent" type="number" min="0" max="100" step="0.0001" /></label>
+        <button class="btn secondary" type="submit">افزودن ردیف ماده</button>
+    </form>
+    }
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>محصول</th><th>نسخه</th><th>مقدار مبنا</th><th>تعداد مواد</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+    @foreach(var bom in Model.Boms){<tr><td>@bom.ProductSku — @bom.ProductName</td><td>@bom.Version</td><td>@bom.OutputQuantity</td><td>@bom.ComponentCount</td><td>@bom.Status</td><td>@if(Model.CanManage && bom.Status==ManufacturingBomStatus.Draft){<form method="post" asp-page-handler="ApproveBom"><input type="hidden" name="bomId" value="@bom.Id"/><button class="btn primary" type="submit">تأیید نسخه</button></form>}</td></tr>}
+    </tbody></table></div>
+</section>
+<section class="form-panel manufacturing-panel" id="orders">
+    <h2>۲. دستور تولید و آزادسازی</h2>
+    <form method="post" asp-page-handler="CreateOrder" class="crm-register-grid">
+        <label>فرمول تأییدشده<select asp-for="OrderBomId" required><option value="">انتخاب نسخه مصوب</option>@foreach(var bom in Model.Boms.Where(x=>x.Status==ManufacturingBomStatus.Approved)){<option value="@bom.Id">@bom.ProductSku · @bom.Version</option>}</select></label>
+        <label>مقدار برنامه تولید<input asp-for="PlannedQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>تاریخ برنامه<input asp-for="PlannedStart" type="date" required /></label>
+        <button class="btn primary" type="submit">ایجاد دستور تولید</button>
+    </form>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>شماره دستور</th><th>محصول</th><th>برنامه</th><th>سالم</th><th>ضایعات</th><th>هزینه ثبت‌شده</th><th>وضعیت / عملیات</th></tr></thead><tbody>
+    @foreach(var order in Model.Orders){<tr><td dir="ltr">@order.Number</td><td>@order.ProductName</td><td>@order.Planned</td><td>@order.Good</td><td>@order.Scrap</td><td>@order.TotalCost</td><td>@order.Status @if(Model.CanManage && order.Status==ProductionOrderStatus.Planned){<form method="post" asp-page-handler="ReleaseOrder"><input type="hidden" name="orderId" value="@order.Id"/><button class="btn secondary" type="submit">آزادسازی</button></form>} @if(Model.CanManage && order.Status==ProductionOrderStatus.InProgress){<form method="post" asp-page-handler="CompleteOrder"><input type="hidden" name="orderId" value="@order.Id"/><button class="btn secondary" type="submit">بستن دستور</button></form>}</td></tr>}
+    </tbody></table></div>
+</section>
+<section class="form-panel manufacturing-panel" id="operations">
+    <h2>۳. حواله بچ، ثبت عملیات و محصول نهایی</h2>
+    <p>فقط بچ آزادشده کیفیت قابل مصرف است. مقدار مصرف از نیاز فرمول بیشتر نمی‌شود و موجودی بچ به‌صورت تراکنشی کنترل می‌شود.</p>
+    <form method="post" asp-page-handler="IssueMaterial" class="crm-register-grid">
+        <label>دستور تولید<select asp-for="OrderId" required><option value="">انتخاب دستور آزادشده</option>@foreach(var o in Model.Orders.Where(x=>x.Status is ProductionOrderStatus.Released or ProductionOrderStatus.InProgress)){<option value="@o.Id">@o.Number</option>}</select></label>
+        <label>شناسه بچ مواد<input asp-for="LotId" type="number" min="1" required /></label>
+        <label>محل انبار<select asp-for="IssueLocationId" required><option value="">انتخاب محل</option>@foreach(var l in Model.Locations){<option value="@l.Id">@l.Code — @l.Name</option>}</select></label>
+        <label>مقدار مصرف<input asp-for="IssueQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <button class="btn primary" type="submit">ثبت حواله مصرف بچ</button>
+    </form>
+    <form method="post" asp-page-handler="RecordOperation" class="crm-register-grid">
+        <label>دستور تولید<select asp-for="OrderId" required><option value="">انتخاب دستور در حال اجرا</option>@foreach(var o in Model.Orders.Where(x=>x.Status==ProductionOrderStatus.InProgress)){<option value="@o.Id">@o.Number</option>}</select></label>
+        <label>کد عملیات<input asp-for="OperationCode" required maxlength="40" /></label>
+        <label>نام عملیات<input asp-for="OperationName" required maxlength="120" /></label>
+        <label>ترتیب مرحله<input asp-for="OperationSequence" type="number" min="1" required /></label>
+        <label>زمان برنامه‌ای (دقیقه)<input asp-for="PlannedMinutes" type="number" min="0" step="0.01" /></label>
+        <label>زمان واقعی (دقیقه)<input asp-for="ActualMinutes" type="number" min="0" step="0.01" /></label>
+        <label>زمان نیروی انسانی (دقیقه)<input asp-for="LaborMinutes" type="number" min="0" step="0.01" /></label>
+        <label>زمان ماشین (دقیقه)<input asp-for="MachineMinutes" type="number" min="0" step="0.01" /></label>
+        <label>انرژی (kWh)<input asp-for="EnergyKwh" type="number" min="0" step="0.0001" /></label>
+        <label>ورودی مرحله<input asp-for="InputQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>خروجی سالم<input asp-for="GoodQuantity" type="number" min="0" step="0.000001" /></label>
+        <label>ضایعات<input asp-for="ScrapQuantity" type="number" min="0" step="0.000001" /></label>
+        <label>دوباره‌کاری / در جریان<input asp-for="ReworkQuantity" type="number" min="0" step="0.000001" /></label>
+        <label class="full-width">یادداشت عملیات<input asp-for="OperationNotes" maxlength="1000" /></label>
+        <button class="btn primary" type="submit">ثبت عملیات و شاخص‌ها</button>
+    </form>
+    <form method="post" asp-page-handler="RecordOutput" class="crm-register-grid">
+        <label>دستور تولید<select asp-for="OrderId" required><option value="">انتخاب دستور در حال اجرا</option>@foreach(var o in Model.Orders.Where(x=>x.Status==ProductionOrderStatus.InProgress)){<option value="@o.Id">@o.Number</option>}</select></label>
+        <label>شناسه یکتای بچ محصول<input asp-for="OutputLotCode" maxlength="48" required /></label>
+        <label>مقدار محصول سالم<input asp-for="OutputQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>انبار محصول نهایی<select asp-for="OutputLocationId" required><option value="">انتخاب انبار</option>@foreach(var l in Model.Locations){<option value="@l.Id">@l.Code — @l.Name</option>}</select></label>
+        <button class="btn primary" type="submit">ثبت محصول نهایی و قرنطینه کیفیت</button>
+    </form>
+    <h3>سوابق عملیات</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>مرحله</th><th>ورودی</th><th>سالم</th><th>ضایعات</th><th>دوباره‌کاری</th><th>نفر (دقیقه)</th><th>ماشین (دقیقه)</th><th>انرژی</th></tr></thead><tbody>@foreach(var op in Model.Operations){<tr><td>@op.OrderNumber</td><td>@op.Name</td><td>@op.Input</td><td>@op.Good</td><td>@op.Scrap</td><td>@op.Rework</td><td>@op.LaborMinutes</td><td>@op.MachineMinutes</td><td>@op.EnergyKwh</td></tr>}</tbody></table></div>
+    <h3>مصرف بچ‌ها</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>ماده</th><th>بچ</th><th>مقدار</th><th>هزینه</th><th>زمان</th></tr></thead><tbody>@foreach(var issue in Model.Issues){<tr><td>@issue.OrderNumber</td><td>@issue.ItemName</td><td>@issue.LotCode</td><td>@issue.Quantity</td><td>@issue.ExtendedCost</td><td>@issue.IssuedAtUtc.ToLocalTime()</td></tr>}</tbody></table></div>
+</section>
+<section class="form-panel manufacturing-panel" id="costs">
+    <h2>۴. ثبت هزینه واقعی دستور تولید</h2>
+    <p>هزینه‌ها به تفکیک مواد، دستمزد، ماشین، انرژی، کیفیت، سربار و حمل ثبت می‌شوند. تجمیع KPI هزینه فقط در ارز یکسان معتبر است.</p>
+    <form method="post" asp-page-handler="AddCost" class="crm-register-grid">
+        <label>دستور تولید<select asp-for="OrderId" required><option value="">انتخاب دستور</option>@foreach(var o in Model.Orders.Where(x=>x.Status!=ProductionOrderStatus.Completed && x.Status!=ProductionOrderStatus.Cancelled)){<option value="@o.Id">@o.Number</option>}</select></label>
+        <label>سرفصل هزینه<select asp-for="CostCategory"><option value="1">مواد</option><option value="2">دستمزد</option><option value="3">ماشین‌آلات</option><option value="4">انرژی</option><option value="5">کیفیت</option><option value="6">سربار</option><option value="7">حمل</option><option value="8">سایر</option></select></label>
+        <label>مبلغ<input asp-for="CostAmount" type="number" min="0.01" step="0.01" required /></label>
+        <label>ارز (کد ISO)<input asp-for="CostCurrency" maxlength="3" dir="ltr" required /></label>
+        <label>شرح و سند مرجع<input asp-for="CostDescription" maxlength="300" required /></label>
+        <button class="btn primary" type="submit">ثبت هزینه</button>
+    </form>
+</section>
+<section class="form-panel manufacturing-panel" id="actions">
+    <h2>۵. اقدام اصلاحی، علت ریشه‌ای و اثربخشی</h2>
+    <form method="post" asp-page-handler="CreateAction" class="crm-register-grid">
+        <label>عنوان مشکل<input asp-for="ActionTitle" maxlength="200" required /></label>
+        <label>دستور مرتبط (اختیاری)<select asp-for="ActionOrderId"><option value="">بدون اتصال</option>@foreach(var o in Model.Orders){<option value="@o.Id">@o.Number</option>}</select></label>
+        <label>مسئول (شناسه کاربری)<input asp-for="ActionOwnerUserId" maxlength="450" required /></label>
+        <label>موعد انجام<input asp-for="ActionDueAt" type="date" required /></label>
+        <label class="full-width">علت ریشه‌ای<textarea asp-for="RootCause" maxlength="2000" required></textarea></label>
+        <label class="full-width">اقدام اصلاحی / پیشگیرانه<textarea asp-for="CorrectiveActionText" maxlength="2000" required></textarea></label>
+        <button class="btn primary" type="submit">ثبت اقدام اصلاحی</button>
+    </form>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>اقدام</th><th>مسئول</th><th>موعد</th><th>وضعیت</th><th>امتیاز اثربخشی</th><th>ارزیابی</th></tr></thead><tbody>
+    @foreach(var action in Model.Actions){<tr><td>@action.Title</td><td>@action.Owner</td><td>@action.DueAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</td><td>@action.Status</td><td>@(action.Score?.ToString("N1") ?? "—")</td><td>@if(action.Status==CorrectiveActionStatus.Open){<form method="post" asp-page-handler="UpdateActionStatus"><input type="hidden" name="actionId" value="@action.Id"/><input type="hidden" name="status" value="2"/><button class="btn secondary" type="submit">شروع اقدام</button></form>} @if(action.Status==CorrectiveActionStatus.InProgress){<form method="post" asp-page-handler="UpdateActionStatus"><input type="hidden" name="actionId" value="@action.Id"/><input type="hidden" name="status" value="3"/><button class="btn secondary" type="submit">ارسال برای ارزیابی</button></form>} @if(Model.CanManage && action.Status is CorrectiveActionStatus.InProgress or CorrectiveActionStatus.PendingEffectiveness){<form method="post" asp-page-handler="VerifyEffectiveness"><input type="hidden" name="VerifyActionId" value="@action.Id"/><input name="EffectivenessScore" type="number" min="0" max="100" step="0.1" placeholder="۰ تا ۱۰۰" required/><input name="EffectivenessEvidence" maxlength="2000" placeholder="شواهد اثربخشی" required/><button class="btn secondary" type="submit">ثبت ارزیابی</button></form>}</td></tr>}
+    </tbody></table></div>
+</section>
