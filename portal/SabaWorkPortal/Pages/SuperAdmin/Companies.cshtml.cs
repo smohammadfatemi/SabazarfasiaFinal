@@ -28,6 +28,12 @@ public sealed class CompaniesModel(
     [BindProperty, Required, EmailAddress]
     public string InitialAdminEmail { get; set; } = "";
 
+    [BindProperty, StringLength(120)]
+    public string InitialAdminDisplayName { get; set; } = "";
+
+    [BindProperty, StringLength(120, MinimumLength = 10)]
+    public string InitialAdminPassword { get; set; } = "";
+
     public async Task OnGetAsync()
     {
         Notice = TempData["CompanyAdminNotice"] as string;
@@ -42,10 +48,15 @@ public sealed class CompaniesModel(
             ModelState.AddModelError(nameof(CompanyCode), "کد شرکت فقط می‌تواند شامل حروف انگلیسی، عدد و خط تیره باشد.");
 
         var admin = await userManager.FindByEmailAsync(InitialAdminEmail.Trim());
-        if (admin is null)
-            ModelState.AddModelError(nameof(InitialAdminEmail), "حساب کاربری مدیر اولیه وجود ندارد؛ ابتدا حساب او را در سامانه ایجاد کنید.");
-        else if ((await userManager.GetRolesAsync(admin)).Contains("SuperAdmin", StringComparer.Ordinal))
+        if (admin is not null && (await userManager.GetRolesAsync(admin)).Contains("SuperAdmin", StringComparer.Ordinal))
             ModelState.AddModelError(nameof(InitialAdminEmail), "برای مدیر اولیه شرکت، یک حساب مستقل از مدیرکل سامانه انتخاب کنید.");
+        if (admin is null)
+        {
+            if (string.IsNullOrWhiteSpace(InitialAdminDisplayName))
+                ModelState.AddModelError(nameof(InitialAdminDisplayName), "برای حساب جدید، نام مدیر اولیه الزامی است.");
+            if (string.IsNullOrWhiteSpace(InitialAdminPassword))
+                ModelState.AddModelError(nameof(InitialAdminPassword), "برای حساب جدید، رمز اولیه الزامی است.");
+        }
 
         if (!ModelState.IsValid)
         {
@@ -64,6 +75,26 @@ public sealed class CompaniesModel(
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
         {
+            if (admin is null)
+            {
+                admin = new PortalUser
+                {
+                    UserName = InitialAdminEmail.Trim(),
+                    Email = InitialAdminEmail.Trim(),
+                    DisplayName = InitialAdminDisplayName.Trim(),
+                    EmailConfirmed = false
+                };
+                var createAdmin = await userManager.CreateAsync(admin, InitialAdminPassword);
+                if (!createAdmin.Succeeded)
+                {
+                    foreach (var error in createAdmin.Errors)
+                        ModelState.AddModelError(nameof(InitialAdminPassword), error.Description);
+                    await transaction.RollbackAsync();
+                    await LoadAsync();
+                    return Page();
+                }
+            }
+
             var now = DateTime.UtcNow;
             var company = new Company { Name = name, Code = code, IsActive = true };
             db.Companies.Add(company);
@@ -74,7 +105,7 @@ public sealed class CompaniesModel(
             db.CompanyMemberships.Add(new UserCompanyMembership
             {
                 CompanyId = company.Id,
-                UserId = admin!.Id,
+                UserId = admin.Id,
                 Role = "CompanyAdmin",
                 IsActive = true
             });
