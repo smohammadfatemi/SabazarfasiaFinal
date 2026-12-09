@@ -636,7 +636,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
         var completedOrders = await db.ProductionOrders.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.Status == ProductionOrderStatus.Completed).ToListAsync();
         var completedOrderIds = completedOrders.Select(x => x.Id).ToArray();
-        var operationData = await db.ProductionOperationEntries.AsNoTracking().Where(x => x.CompanyId == CompanyId).ToListAsync();
+        var operationData = completedOrderIds.Length == 0 ? new List<ProductionOperationEntry>() : await db.ProductionOperationEntries.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId)).ToListAsync();
         var groupedOperations = operationData.GroupBy(x => x.ProductionOrderId).ToList();
         var firstOperationData = groupedOperations
             .SelectMany(group => group.Where(x => x.Sequence == group.Min(y => y.Sequence))).ToList();
