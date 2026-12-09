@@ -1,5 +1,6 @@
 using System.Data;
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -322,7 +323,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         catch (InvalidOperationException ex) { return await InvalidAsync(role, ex.Message); }
         var now = DateTime.UtcNow;
         db.InventoryMovements.Add(new InventoryMovement { InventoryItemId = lot.InventoryItemId, WarehouseLocationId = location.Id, InventoryLotId = lot.Id, Type = InventoryMovementType.Issue, Quantity = IssueQuantity, ReferenceNumber = $"MO-{order.OrderNumber}", Notes = "مصرف مواد برای دستور تولید", CreatedByUserId = UserId, OccurredAtUtc = now });
-        db.ProductionMaterialIssues.Add(new ProductionMaterialIssue { ProductionOrderId = order.Id, ComponentItemId = lot.InventoryItemId, InventoryLotId = lot.Id, Quantity = IssueQuantity, UnitCostSnapshot = valuation.UnitCost, ExtendedCost = valuation.ExtendedCost, CurrencyCode = valuation.CurrencyCode, IssuedByUserId = UserId, IssuedAtUtc = now, ReferenceNumber = order.OrderNumber });
+        db.ProductionMaterialIssues.Add(new ProductionMaterialIssue { ProductionOrderId = order.Id, ComponentItemId = lot.InventoryItemId, InventoryLotId = lot.Id, Quantity = IssueQuantity, UnitCostSnapshot = valuation.UnitCost, ExtendedCost = valuation.ExtendedCost, CurrencyCode = valuation.CurrencyCode, ValuationMethod = valuationMethod, ValuationLayerDetailsJson = JsonSerializer.Serialize(valuation.Allocations), IssuedByUserId = UserId, IssuedAtUtc = now, ReferenceNumber = order.OrderNumber });
         order.Status = ProductionOrderStatus.InProgress;
         order.StartedAtUtc ??= now;
         await db.SaveChangesAsync();
