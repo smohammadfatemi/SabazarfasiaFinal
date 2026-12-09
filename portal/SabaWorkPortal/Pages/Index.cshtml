@@ -12,6 +12,7 @@
     var canSeeMessages = authenticated && (Model.VisibleMenuKeys.Contains("Messages") || Model.VisibleMenuKeys.Contains("Notifications"));
     var canSeePersonnel = authenticated && Model.CanSeePersonnel;
     var canSeeAssets = authenticated && (Model.VisibleMenuKeys.Contains("Warehouse") || Model.VisibleMenuKeys.Contains("Equipment"));
+    var canSeeManufacturing = authenticated && Model.VisibleMenuKeys.Contains("Manufacturing");
     var canSeeReports = authenticated && Model.VisibleMenuKeys.Contains("Reports");
     var isAdmin = authenticated && (User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin"));
 }
@@ -40,14 +41,16 @@
         </div>
     </section>
 
-    <section class="portal-promo-slot" aria-label="جایگاه اطلاع‌رسانی و تبلیغات">
-        <span class="portal-promo-symbol">✦</span>
-        <div class="portal-promo-copy">
-            <strong>جایگاه اطلاع‌رسانی و تبلیغات سازمانی</strong>
-            <span>برای معرفی محصولات، کمپین‌ها، خبرها و پیام‌های مهم شرکت</span>
-        </div>
-        <span class="portal-promo-tag">جایگاه اختصاصی</span>
-    </section>
+    @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage)))
+    {
+        var promoLink = Model.Promotion.PromotionLink;
+        var safePromoLink = !string.IsNullOrWhiteSpace(promoLink) && (promoLink.StartsWith("/", StringComparison.Ordinal) && !promoLink.StartsWith("//", StringComparison.Ordinal) || Uri.TryCreate(promoLink, UriKind.Absolute, out var promoUri) && promoUri.Scheme is "http" or "https");
+        <section class="portal-promo-slot" aria-label="جایگاه اطلاع‌رسانی و تبلیغات">
+            <span class="portal-promo-symbol">✦</span>
+            <div class="portal-promo-copy"><strong>@Model.Promotion.PromotionTitle</strong><span>@Model.Promotion.PromotionMessage</span></div>
+            @if (safePromoLink) { <a class="portal-promo-tag" href="@promoLink" rel="noopener">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? "مشاهده" : Model.Promotion.PromotionLinkText)</a> }
+        </section>
+    }
 
     @if (authenticated)
     {
@@ -68,6 +71,10 @@
                 @if (canSeeProjects)
                 {
                     <a class="portal-module-card" href="/Projects"><span class="portal-module-icon projects">▦</span><span class="portal-module-meta">برنامه‌ریزی و اجرا</span><strong>پروژه‌ها و وظایف</strong><p>برنامه‌ها، مسئولیت‌ها، زمان‌بندی و پیشرفت.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
+                }
+                @if (canSeeManufacturing)
+                {
+                    <a class="portal-module-card" href="/Manufacturing"><span class="portal-module-icon assets">▧</span><span class="portal-module-meta">تولید و کیفیت</span><strong>چرخه تولید و بهای تمام‌شده</strong><p>فرمول ساخت، دستور تولید، ردیابی بچ، ضایعات، هزینه و اثربخشی.</p><span class="portal-module-open">ورود به بخش <b>←</b></span></a>
                 }
                 @if (canSeeAssets)
                 {
