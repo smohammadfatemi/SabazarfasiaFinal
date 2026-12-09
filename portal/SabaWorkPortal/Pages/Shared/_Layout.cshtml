@@ -10,6 +10,8 @@
     var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
     var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
     var developerWebsite = Configuration["Portal:DeveloperWebsite"];
+    var portalVersion = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0";
+    var currentReturnUrl = Context.Request.Path + Context.Request.QueryString;
     var path = Context.Request.Path.Value ?? "/";
     var authenticated = User.Identity?.IsAuthenticated == true;
     var profilePhotoPath = authenticated ? await PortalDb.Users.AsNoTracking().Where(u => u.Id == User.FindFirstValue(ClaimTypes.NameIdentifier)).Select(u => u.ProfilePhotoPath).FirstOrDefaultAsync() : null;
@@ -51,6 +53,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/portal-shell-premium.css" asp-append-version="true" />
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
 </head>
 <body data-theme="orange">

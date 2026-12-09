@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Localization;
+﻿using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using System.Globalization;
@@ -200,5 +200,20 @@ app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancell
 .AllowAnonymous()
 .RequireRateLimiting("PortalRequests");
 
+app.MapGet("/culture/{culture}", (string culture, HttpContext context) =>
+{
+    if (culture is not ("fa-IR" or "en-US")) return Results.BadRequest();
+    var cookie = CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture));
+    context.Response.Cookies.Append(CookieRequestCultureProvider.DefaultCookieName, cookie, new CookieOptions
+    {
+        Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, HttpOnly = true,
+        Secure = true, SameSite = SameSiteMode.Lax
+    });
+    var returnUrl = context.Request.Query["returnUrl"].ToString();
+    if (string.IsNullOrWhiteSpace(returnUrl) || !returnUrl.StartsWith("/", StringComparison.Ordinal) ||
+        returnUrl.StartsWith("//", StringComparison.Ordinal) || returnUrl.StartsWith("/\\", StringComparison.Ordinal))
+        returnUrl = "/";
+    return Results.LocalRedirect(returnUrl);
+}).AllowAnonymous();
 app.MapRazorPages().RequireRateLimiting("PortalRequests");
 app.Run();

@@ -2,7 +2,7 @@ name: Portal build and tenant security tests
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
