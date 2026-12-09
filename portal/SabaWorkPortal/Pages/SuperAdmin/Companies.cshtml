@@ -1,0 +1,42 @@
+@page
+@model SabaWorkPortal.Pages.SuperAdmin.CompaniesModel
+@{
+    ViewData["Title"] = "مدیریت شرکت‌ها";
+}
+<section class="page-head">
+    <h1>مدیریت شرکت‌ها</h1>
+    <p>ایجاد فضای کاری مستقل، تعیین مدیر اولیه و مدیریت وضعیت فعال‌سازی شرکت‌ها. این بخش فقط در اختیار مدیرکل سامانه است.</p>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success" role="status">@Model.Notice</div> }
+<div asp-validation-summary="All" class="validation"></div>
+<section class="form-panel">
+    <h2>افزودن شرکت جدید</h2>
+    <p>با ثبت شرکت، فضای مستقل آن ایجاد می‌شود و مدیر اولیه فقط به همان شرکت دسترسی خواهد داشت.</p>
+    <form method="post" asp-page-handler="Create" class="form-grid">
+        <label>نام شرکت<input asp-for="CompanyName" maxlength="200" required /></label>
+        <label>کد یکتای شرکت<input asp-for="CompanyCode" maxlength="40" required dir="ltr" placeholder="COMPANY-02" /></label>
+        <label>ایمیل حساب مدیر اولیه<input asp-for="InitialAdminEmail" type="email" required dir="ltr" /></label>
+        <div class="form-actions"><button class="btn primary" type="submit">ایجاد شرکت و تعیین مدیر</button></div>
+    </form>
+    <small>حساب مدیر اولیه باید از قبل در سامانه ایجاد شده باشد. اطلاعات شرکت اول به شرکت جدید کپی نمی‌شود.</small>
+</section>
+<section class="content-card">
+    <header class="section-header"><div><h2>شرکت‌های ثبت‌شده</h2><p>مدیریت فعال‌سازی و دوره پشتیبانی</p></div></header>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>شرکت</th><th>کد</th><th>وضعیت</th><th>شروع پشتیبانی</th><th>پایان پشتیبانی رایگان</th><th>عملیات</th></tr></thead>
+            <tbody>
+            @foreach (var company in Model.Companies)
+            {
+                <tr>
+                    <td>@company.Name</td><td dir="ltr">@company.Code</td>
+                    <td>@(company.IsActive ? "فعال" : "غیرفعال")</td>
+                    <td>@company.SupportStartedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</td>
+                    <td>@company.SupportEndsAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</td>
+                    <td><form method="post" asp-page-handler="Toggle"><input type="hidden" name="companyId" value="@company.Id" /><button class="btn secondary" type="submit">@(company.IsActive ? "تعلیق شرکت" : "فعال‌سازی مجدد")</button></form></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
