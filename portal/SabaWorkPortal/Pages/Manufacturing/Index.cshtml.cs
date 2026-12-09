@@ -16,7 +16,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 {
     public sealed record BomRow(int Id, string ProductSku, string ProductName, string Version, decimal OutputQuantity, ManufacturingBomStatus Status, int ComponentCount);
     public sealed record OrderRow(long Id, string Number, string ProductName, decimal Planned, decimal Good, decimal Scrap, ProductionOrderStatus Status, decimal TotalCost);
-    public sealed record IssueRow(long Id, string OrderNumber, string ItemName, string LotCode, decimal Quantity, decimal ExtendedCost, DateTime IssuedAtUtc);
+    public sealed record IssueRow(long Id, string OrderNumber, string ItemName, string LotCode, decimal Quantity, decimal ExtendedCost, InventoryValuationMethod ValuationMethod, DateTime IssuedAtUtc);
     public sealed record OperationRow(long Id, string OrderNumber, string Name, decimal Input, decimal Good, decimal Scrap, decimal Rework, decimal LaborMinutes, decimal MachineMinutes, decimal EnergyKwh);
     public sealed record ActionRow(long Id, string Title, string Owner, DateTime DueAtUtc, CorrectiveActionStatus Status, decimal? Score);
     public sealed record KpiRow(string Name, string Value, string Unit, string Description);
@@ -553,7 +553,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                         join lot in db.InventoryLots.AsNoTracking() on issue.InventoryLotId equals lot.Id
                         where issue.CompanyId == CompanyId
                         orderby issue.IssuedAtUtc descending
-                        select new IssueRow(issue.Id, order.OrderNumber, item.Name, lot.LotCode, issue.Quantity, issue.ExtendedCost, issue.IssuedAtUtc)).Take(100).ToListAsync();
+                        select new IssueRow(issue.Id, order.OrderNumber, item.Name, lot.LotCode, issue.Quantity, issue.ExtendedCost, issue.ValuationMethod, issue.IssuedAtUtc)).Take(100).ToListAsync();
         Operations = await (from op in db.ProductionOperationEntries.AsNoTracking()
                             join order in db.ProductionOrders.AsNoTracking() on op.ProductionOrderId equals order.Id
                             where op.CompanyId == CompanyId
