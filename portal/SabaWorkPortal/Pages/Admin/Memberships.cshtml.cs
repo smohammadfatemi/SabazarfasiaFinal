@@ -46,7 +46,7 @@ public sealed class MembershipsModel(
         if (!await CanManageAsync()) return Forbid();
 
         var allowedRoles = CanAssignCompanyAdmin
-            ? new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "HRManager", "CompanyAdmin" }
+            ? new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "HRManager", "ProductionManager", "ProductionPlanner", "ProductionOperator", "QualityManager", "FinanceManager", "CostAccountant", "CompanyAdmin" }
             : new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager" };
 
         if (string.IsNullOrWhiteSpace(email) || !allowedRoles.Contains(role, StringComparer.Ordinal))
@@ -294,7 +294,7 @@ public sealed class MembershipsModel(
         NewUserPassword = NewUserPassword ?? "";
 
         var allowedRoles = CanAssignCompanyAdmin
-            ? new[] { "Employee", "Technician", "HRManager", "CompanyAdmin" }
+            ? new[] { "Employee", "Technician", "HRManager", "ProductionManager", "ProductionPlanner", "ProductionOperator", "QualityManager", "FinanceManager", "CostAccountant", "CompanyAdmin" }
             : new[] { "Employee", "Technician" };
 
         if (NewUserDisplayName.Length is < 2 or > 80)
