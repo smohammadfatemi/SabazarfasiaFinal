@@ -1,0 +1,44 @@
+@page
+@model SabaWorkPortal.Pages.Personnel.OrdersModel
+@{
+    ViewData["Title"] = "احکام پرسنلی";
+}
+<section class="page-head">
+    <div><h1>احکام و سوابق استخدامی</h1><p>مشاهده سوابق حکم، واحد، پست، شغل و نوع استخدام از تدبیر</p></div>
+    <a class="btn secondary" href="/Personnel">بازگشت به منابع انسانی</a>
+</section>
+<section class="panel" style="padding:1rem;margin-bottom:1rem">
+    <p>@Model.Status</p>
+    @if (!Model.Connected) { <p class="warning">برای مشاهده، حساب اختصاصی SQL با مجوز SELECT محدود لازم است. این صفحه هیچ تغییری در بانک تدبیر ایجاد نمی‌کند.</p> }
+    else
+    {
+        <form method="get" class="route-form">
+            <label>انتخاب پرسنل
+                <select name="id" required>
+                    <option value="">انتخاب کنید...</option>
+                    @foreach (var person in Model.People)
+                    {
+                        <option value="@person.TadbirPersonId" selected="@(Model.SelectedId == person.TadbirPersonId)">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
+                    }
+                </select>
+            </label>
+            <button class="btn primary" type="submit">نمایش احکام</button>
+        </form>
+    }
+</section>
+@if (Model.SelectedPerson is not null)
+{
+    <section class="panel" style="padding:1rem">
+        <h2>@Model.SelectedPerson.FirstName @Model.SelectedPerson.LastName — @Model.SelectedPerson.EmployeeNumber</h2>
+        <div class="table-wrap"><table>
+            <thead><tr><th>کد حکم</th><th>تاریخ صدور</th><th>تاریخ اجرا</th><th>واحد</th><th>پست</th><th>شغل</th><th>نوع استخدام</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Orders)
+            {
+                <tr><td>@item.Code</td><td>@(item.IssueDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@(item.EffectiveDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@(item.Department ?? "—")</td><td>@(item.PositionTitle ?? "—")</td><td>@(item.JobTitle ?? "—")</td><td>@(item.EmploymentType ?? "—")</td></tr>
+            }
+            @if (Model.Orders.Count == 0) { <tr><td colspan="7">حکمی برای این پرونده یافت نشد.</td></tr> }
+            </tbody>
+        </table></div>
+    </section>
+}

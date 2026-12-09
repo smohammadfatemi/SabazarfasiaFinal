@@ -1,0 +1,44 @@
+@page
+@model SabaWorkPortal.Pages.Personnel.LeaveModel
+@{
+    ViewData["Title"] = "سوابق مرخصی";
+}
+<section class="page-head">
+    <div><h1>مرخصی و کاردکس پرسنل</h1><p>مشاهده بازه مرخصی، تعداد روز و ساعت و توضیحات ثبت‌شده در تدبیر</p></div>
+    <a class="btn secondary" href="/Personnel">بازگشت به منابع انسانی</a>
+</section>
+<section class="panel" style="padding:1rem;margin-bottom:1rem">
+    <p>@Model.Status</p>
+    @if (!Model.Connected) { <p class="warning">برای مشاهده، حساب اختصاصی SQL با مجوز SELECT محدود لازم است. این صفحه هیچ تغییری در بانک تدبیر ایجاد نمی‌کند.</p> }
+    else
+    {
+        <form method="get" class="route-form">
+            <label>انتخاب پرسنل
+                <select name="id" required>
+                    <option value="">انتخاب کنید...</option>
+                    @foreach (var person in Model.People)
+                    {
+                        <option value="@person.TadbirPersonId" selected="@(Model.SelectedId == person.TadbirPersonId)">@person.EmployeeNumber — @person.FirstName @person.LastName</option>
+                    }
+                </select>
+            </label>
+            <button class="btn primary" type="submit">نمایش سوابق</button>
+        </form>
+    }
+</section>
+@if (Model.SelectedPerson is not null)
+{
+    <section class="panel" style="padding:1rem">
+        <h2>@Model.SelectedPerson.FirstName @Model.SelectedPerson.LastName — @Model.SelectedPerson.EmployeeNumber</h2>
+        <div class="table-wrap"><table>
+            <thead><tr><th>شروع</th><th>پایان</th><th>نوع / علت</th><th>روز</th><th>ساعت</th><th>توضیحات</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Entries)
+            {
+                <tr><td>@(item.StartDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@(item.EndDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@(item.Reason ?? "—")</td><td>@(item.Days?.ToString("0.##") ?? "—")</td><td>@(item.Hours?.ToString("0.##") ?? "—")</td><td>@(item.Description ?? "—")</td></tr>
+            }
+            @if (Model.Entries.Count == 0) { <tr><td colspan="6">سابقه‌ای برای این پرونده یافت نشد.</td></tr> }
+            </tbody>
+        </table></div>
+    </section>
+}

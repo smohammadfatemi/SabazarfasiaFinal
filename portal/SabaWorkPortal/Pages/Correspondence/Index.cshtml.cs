@@ -18,6 +18,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public List<CorrespondenceLetter> Letters { get; private set; } = [];
     public List<PortalUser> Colleagues { get; private set; } = [];
     public List<InboxItem> Inbox { get; private set; } = [];
+    public List<RouteHistoryItem> RouteHistory { get; private set; } = [];
     public int RegistryId { get; private set; }
     public bool CanManage { get; private set; }
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
@@ -93,6 +94,24 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                            Subject = letter.Subject, Note = route.Note, DueAtUtc = route.DueAtUtc,
                            RoutedAtUtc = route.RoutedAtUtc
                        }).ToListAsync();
+
+        var routeQuery = from route in _db.CorrespondenceRoutes.AsNoTracking()
+                         join letter in _db.CorrespondenceLetters.AsNoTracking()
+                           on new { route.CompanyId, Id = route.LetterId } equals new { letter.CompanyId, Id = letter.Id }
+                         join fromUser in _db.Users.AsNoTracking() on route.FromUserId equals fromUser.Id
+                         join toUser in _db.Users.AsNoTracking() on route.ToUserId equals toUser.Id
+                         where route.CompanyId == companyId &&
+                               (CanManage || route.FromUserId == UserId || route.ToUserId == UserId)
+                         orderby route.RoutedAtUtc descending
+                         select new RouteHistoryItem
+                         {
+                             LetterId = route.LetterId, RegisterCode = letter.RegisterCode,
+                             Subject = letter.Subject, FromName = fromUser.DisplayName,
+                             ToName = toUser.DisplayName, Note = route.Note,
+                             RoutedAtUtc = route.RoutedAtUtc, DueAtUtc = route.DueAtUtc,
+                             ActionedAtUtc = route.ActionedAtUtc, ActionNote = route.ActionNote
+                         };
+        RouteHistory = await routeQuery.Take(200).ToListAsync();
 
         if (CanManage) Colleagues = await (from membership in _db.CompanyMemberships.AsNoTracking()
                             join user in _db.Users.AsNoTracking() on membership.UserId equals user.Id
@@ -231,6 +250,20 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         }
         TempData["Success"] = "اقدام شما در کارتابل ثبت شد.";
         return RedirectToPage();
+    }
+
+    public sealed class RouteHistoryItem
+    {
+        public long LetterId { get; set; }
+        public string? RegisterCode { get; set; }
+        public string Subject { get; set; } = "";
+        public string FromName { get; set; } = "";
+        public string ToName { get; set; } = "";
+        public string? Note { get; set; }
+        public DateTime RoutedAtUtc { get; set; }
+        public DateTime? DueAtUtc { get; set; }
+        public DateTime? ActionedAtUtc { get; set; }
+        public string? ActionNote { get; set; }
     }
 
     public sealed class InboxItem

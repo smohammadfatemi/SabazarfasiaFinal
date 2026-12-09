@@ -159,3 +159,32 @@
         </div>
     }
 </section>
+
+<section class="panel" style="margin-top:1.25rem">
+    <div class="panel-header"><div><h2>تاریخچه گردش نامه‌ها</h2><p>ارجاعات و اقدام‌های ثبت‌شده به‌صورت زمان‌مند و قابل پیگیری</p></div></div>
+    @if (Model.RouteHistory.Count == 0)
+    {
+        <p class="muted">هنوز گردش نامه‌ای ثبت نشده است.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>شماره</th><th>موضوع</th><th>از</th><th>به</th><th>تاریخ ارجاع</th><th>مهلت</th><th>وضعیت / نتیجه</th></tr></thead>
+                <tbody>
+                @foreach (var route in Model.RouteHistory)
+                {
+                    <tr>
+                        <td>@(route.RegisterCode ?? "—")</td>
+                        <td>@route.Subject<small>@route.Note</small></td>
+                        <td>@route.FromName</td><td>@route.ToName</td>
+                        <td>@route.RoutedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                        <td>@(route.DueAtUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</td>
+                        <td>@(route.ActionedAtUtc.HasValue ? "اقدام‌شده" : "در انتظار اقدام")<small>@route.ActionNote</small></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
