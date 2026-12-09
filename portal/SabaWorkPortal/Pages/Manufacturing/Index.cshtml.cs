@@ -264,7 +264,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             ProductionOrderId = order.Id, OperationCode = OperationCode, OperationName = OperationName, Sequence = OperationSequence,
             PlannedMinutes = PlannedMinutes, ActualMinutes = ActualMinutes, LaborMinutes = LaborMinutes, MachineMinutes = MachineMinutes,
             EnergyKwh = EnergyKwh, InputQuantity = InputQuantity, GoodQuantity = GoodQuantity, ScrapQuantity = ScrapQuantity, ReworkQuantity = ReworkQuantity,
-            Notes = OperationNotes, RecordedByUserId = UserId, StartedAtUtc = DateTime.UtcNow.AddMinutes(-ActualMinutes), CompletedAtUtc = DateTime.UtcNow
+            Notes = OperationNotes, RecordedByUserId = UserId, StartedAtUtc = DateTime.UtcNow.AddMinutes(-(double)ActualMinutes), CompletedAtUtc = DateTime.UtcNow
         });
         order.GoodQuantity += GoodQuantity;
         order.ScrapQuantity += ScrapQuantity;
