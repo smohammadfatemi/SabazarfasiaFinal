@@ -1317,6 +1317,64 @@ namespace SabaWorkPortal.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.InventoryLot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("InventoryItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LotCode")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("nvarchar(48)");
+
+                    b.Property<int>("QualityStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReceivingDocumentNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("SupplierLotCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("SupplierName")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "InventoryItemId", "LotCode")
+                        .IsUnique();
+
+                    b.ToTable("InventoryLots");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.InventoryMovement", b =>
                 {
                     b.Property<long>("Id")
@@ -1336,6 +1394,9 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("InventoryItemId")
                         .HasColumnType("int");
 
+                    b.Property<long?>("InventoryLotId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -1344,8 +1405,8 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
 
                     b.Property<string>("ReferenceNumber")
                         .HasMaxLength(80)
@@ -1360,6 +1421,8 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId", "WarehouseLocationId");
+
+                    b.HasIndex("CompanyId", "InventoryItemId", "InventoryLotId");
 
                     b.HasIndex("CompanyId", "InventoryItemId", "WarehouseLocationId", "OccurredAtUtc");
 
@@ -2914,6 +2977,18 @@ namespace SabaWorkPortal.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.InventoryLot", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.InventoryItem", "InventoryItem")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "InventoryItemId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InventoryItem");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.InventoryMovement", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.InventoryItem", "InventoryItem")
@@ -2930,7 +3005,15 @@ namespace SabaWorkPortal.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SabaWorkPortal.Models.InventoryLot", "InventoryLot")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "InventoryItemId", "InventoryLotId")
+                        .HasPrincipalKey("CompanyId", "InventoryItemId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("InventoryItem");
+
+                    b.Navigation("InventoryLot");
 
                     b.Navigation("WarehouseLocation");
                 });
