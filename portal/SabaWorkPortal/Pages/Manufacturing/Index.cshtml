@@ -92,7 +92,7 @@
         <button class="btn primary" type="submit">ثبت محصول نهایی و قرنطینه کیفیت</button>
     </form>
     <h3>سوابق عملیات</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>مرحله</th><th>ورودی</th><th>سالم</th><th>ضایعات</th><th>دوباره‌کاری</th><th>نفر (دقیقه)</th><th>ماشین (دقیقه)</th><th>انرژی</th></tr></thead><tbody>@foreach(var op in Model.Operations){<tr><td>@op.OrderNumber</td><td>@op.Name</td><td>@op.Input</td><td>@op.Good</td><td>@op.Scrap</td><td>@op.Rework</td><td>@op.LaborMinutes</td><td>@op.MachineMinutes</td><td>@op.EnergyKwh</td></tr>}</tbody></table></div>
-    <h3>مصرف بچ‌ها</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>ماده</th><th>بچ</th><th>مقدار</th><th>هزینه</th><th>زمان</th></tr></thead><tbody>@foreach(var issue in Model.Issues){<tr><td>@issue.OrderNumber</td><td>@issue.ItemName</td><td>@issue.LotCode</td><td>@issue.Quantity</td><td>@issue.ExtendedCost</td><td>@issue.IssuedAtUtc.ToLocalTime()</td></tr>}</tbody></table></div>
+    <h3>مصرف بچ‌ها</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>ماده</th><th>بچ</th><th>مقدار</th><th>هزینه</th><th>روش بهایابی</th><th>زمان</th></tr></thead><tbody>@foreach(var issue in Model.Issues){<tr><td>@issue.OrderNumber</td><td>@issue.ItemName</td><td>@issue.LotCode</td><td>@issue.Quantity</td><td>@issue.ExtendedCost</td><td>@issue.ValuationMethod</td><td>@issue.IssuedAtUtc.ToLocalTime()</td></tr>}</tbody></table></div>
 </section>
 <section class="form-panel manufacturing-panel" id="costs">
     <h2>۴. ثبت هزینه واقعی دستور تولید</h2>
