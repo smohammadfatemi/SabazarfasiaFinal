@@ -140,6 +140,13 @@
                     </div>
                 </details>
                 }
+                @if (visibleMenuKeys.Contains("Manufacturing"))
+                {
+                <details class="nav-group" open="@(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                    <summary><span class="group-icon">▧</span><span>@L("تولید و بهای تمام‌شده", "Manufacturing & Product Costing")</span><span class="group-chevron">⌄</span></summary>
+                    <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a></div>
+                </details>
+                }
                 @if (visibleMenuKeys.Contains("Warehouse") || visibleMenuKeys.Contains("Equipment"))
                 {
                 <details class="nav-group" open="@(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
