@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,10 +10,14 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Pages.Personnel;
 
 [Authorize]
+[RequestSizeLimit(3 * 1024 * 1024)]
+[RequestFormLimits(MultipartBodyLengthLimit = 3 * 1024 * 1024)]
 public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environment, IConfiguration configuration) : PageModel
 {
     private const long MaxPhotoBytes = 2 * 1024 * 1024;
     private static readonly Regex StoredPhotoName = new("^[a-f0-9]{32}\\.(jpg|png|webp)$", RegexOptions.Compiled);
+    private const string NewNumberPlaceholderPrefix = "__NEW__";
+
     public IReadOnlyList<PersonnelRecord> People { get; private set; } = [];
     public HashSet<int> PhotoIds { get; private set; } = [];
     public bool CanManage { get; private set; }
@@ -21,6 +25,9 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
     public int OnLeaveCount { get; private set; }
     public int TerminatedCount { get; private set; }
     public int InactiveCount { get; private set; }
+    public string? GeneratedEmployeeNumber { get; private set; }
+    public string? PhotoMessage => TempData["PersonnelPhotoMessage"] as string;
+    public string SearchTerm { get; private set; } = "";
 
     [BindProperty] public string EmployeeNumber { get; set; } = "";
     [BindProperty] public string FirstName { get; set; } = "";
@@ -34,9 +41,12 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
     [BindProperty] public string? Notes { get; set; }
     [BindProperty] public int EditId { get; set; }
     [BindProperty] public IFormFile? Photo { get; set; }
-    public string SearchTerm { get; private set; } = "";
 
-    private string PhotoFolder => Path.Combine(configuration["Portal:PrivateStoragePath"] ?? Path.Combine(Path.GetPathRoot(environment.ContentRootPath) ?? environment.ContentRootPath, "SabaWorkPortal_Data"), "PersonnelPhotos", db.CurrentCompanyId?.ToString() ?? "0");
+    private string PhotoFolder => Path.Combine(
+        configuration["Portal:PrivateStoragePath"] ?? Path.Combine(Path.GetPathRoot(environment.ContentRootPath) ?? environment.ContentRootPath, "SabaWorkPortal_Data"),
+        "PersonnelPhotos",
+        db.CurrentCompanyId?.ToString() ?? "0");
+
     private string PhotoReferencePath(int id) => Path.Combine(PhotoFolder, id.ToString() + ".ref");
 
     private async Task<string?> GetCompanyRoleAsync()
@@ -52,6 +62,14 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
     private static bool IsManager(string? role) => role is "CompanyAdmin" or "HRManager";
     private bool IsSuperAdmin => User.IsInRole("SuperAdmin");
 
+    private bool HasValidPhoto(int personId)
+    {
+        var referencePath = PhotoReferencePath(personId);
+        if (!System.IO.File.Exists(referencePath)) return false;
+        var storedName = System.IO.File.ReadAllText(referencePath).Trim();
+        return StoredPhotoName.IsMatch(storedName) && System.IO.File.Exists(Path.Combine(PhotoFolder, storedName));
+    }
+
     private async Task LoadAsync(string? search = null)
     {
         CanManage = IsSuperAdmin || IsManager(await GetCompanyRoleAsync());
@@ -63,11 +81,14 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
                 || x.Department.Contains(SearchTerm));
         People = await query.OrderBy(x => x.LastName).ThenBy(x => x.FirstName).Take(250).ToListAsync();
         Directory.CreateDirectory(PhotoFolder);
-        PhotoIds = People.Where(x => System.IO.File.Exists(PhotoReferencePath(x.Id))).Select(x => x.Id).ToHashSet();
+        PhotoIds = People.Where(x => HasValidPhoto(x.Id)).Select(x => x.Id).ToHashSet();
         ActiveCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active);
         OnLeaveCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.OnLeave);
         TerminatedCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated);
         InactiveCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Inactive);
+        if (EditId > 0)
+            GeneratedEmployeeNumber = await db.Personnel.AsNoTracking()
+                .Where(x => x.Id == EditId).Select(x => x.EmployeeNumber).FirstOrDefaultAsync();
     }
 
     public async Task<IActionResult> OnGetAsync(string? q, int? edit)
@@ -78,22 +99,32 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
             if (!IsSuperAdmin && !IsManager(await GetCompanyRoleAsync())) return Forbid();
             var row = await db.Personnel.AsNoTracking().SingleOrDefaultAsync(x => x.Id == edit.Value);
             if (row is null) return NotFound();
-            EditId = row.Id; EmployeeNumber = row.EmployeeNumber; FirstName = row.FirstName;
-            LastName = row.LastName; Department = row.Department; PositionTitle = row.PositionTitle;
-            EmploymentStatus = row.EmploymentStatus; HireDate = row.HireDate;
-            WorkEmail = row.WorkEmail; WorkPhone = row.WorkPhone; Notes = row.Notes;
+            EditId = row.Id;
+            EmployeeNumber = row.EmployeeNumber;
+            FirstName = row.FirstName;
+            LastName = row.LastName;
+            Department = row.Department;
+            PositionTitle = row.PositionTitle;
+            EmploymentStatus = row.EmploymentStatus;
+            HireDate = row.HireDate;
+            WorkEmail = row.WorkEmail;
+            WorkPhone = row.WorkPhone;
+            Notes = row.Notes;
+            GeneratedEmployeeNumber = row.EmployeeNumber;
         }
         await LoadAsync(q);
         return Page();
     }
 
+    private static string FormatEmployeeNumber(int companyId, int personnelId)
+        => $"C{companyId:00}-EMP-{personnelId:000000}";
+
     public async Task<IActionResult> OnPostSaveAsync()
     {
         var role = await GetCompanyRoleAsync();
         if (!IsSuperAdmin && !IsManager(role)) return Forbid();
-        if (db.CurrentCompanyId is null) return Forbid();
+        if (db.CurrentCompanyId is not int companyId) return Forbid();
 
-        EmployeeNumber = (EmployeeNumber ?? "").Trim();
         FirstName = (FirstName ?? "").Trim();
         LastName = (LastName ?? "").Trim();
         Department = (Department ?? "").Trim();
@@ -102,8 +133,8 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         WorkPhone = string.IsNullOrWhiteSpace(WorkPhone) ? null : WorkPhone.Trim();
         Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
 
-        if (EmployeeNumber.Length is < 1 or > 32 || FirstName.Length is < 1 or > 80
-            || LastName.Length is < 1 or > 80 || Department.Length > 100 || PositionTitle.Length > 100
+        if (FirstName.Length is < 1 or > 80 || LastName.Length is < 1 or > 80
+            || Department.Length > 100 || PositionTitle.Length > 100
             || WorkEmail?.Length > 160 || WorkPhone?.Length > 32 || Notes?.Length > 1000
             || !Enum.IsDefined(EmploymentStatus))
         {
@@ -112,31 +143,51 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
             return Page();
         }
 
-        var duplicate = await db.Personnel.AnyAsync(x => x.EmployeeNumber == EmployeeNumber && x.Id != EditId);
-        if (duplicate)
-        {
-            ModelState.AddModelError(nameof(EmployeeNumber), "این شماره پرسنلی قبلاً ثبت شده است.");
-            await LoadAsync();
-            return Page();
-        }
-
-        PersonnelRecord entity;
         if (EditId > 0)
-            entity = await db.Personnel.SingleOrDefaultAsync(x => x.Id == EditId)
-                ?? throw new InvalidOperationException("Personnel record not found.");
-        else
         {
-            entity = new PersonnelRecord { CompanyId = db.CurrentCompanyId.Value, CreatedAtUtc = DateTime.UtcNow };
-            db.Personnel.Add(entity);
+            var entity = await db.Personnel.SingleOrDefaultAsync(x => x.Id == EditId);
+            if (entity is null) return NotFound();
+
+            // Employee number is immutable after assignment; never trust a posted value.
+            entity.FirstName = FirstName;
+            entity.LastName = LastName;
+            entity.Department = Department;
+            entity.PositionTitle = PositionTitle;
+            entity.EmploymentStatus = EmploymentStatus;
+            entity.HireDate = HireDate;
+            entity.WorkEmail = WorkEmail;
+            entity.WorkPhone = WorkPhone;
+            entity.Notes = Notes;
+            entity.UpdatedAtUtc = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            return RedirectToPage(new { edit = entity.Id });
         }
 
-        entity.EmployeeNumber = EmployeeNumber; entity.FirstName = FirstName; entity.LastName = LastName;
-        entity.Department = Department; entity.PositionTitle = PositionTitle;
-        entity.EmploymentStatus = EmploymentStatus; entity.HireDate = HireDate;
-        entity.WorkEmail = WorkEmail; entity.WorkPhone = WorkPhone; entity.Notes = Notes;
-        entity.UpdatedAtUtc = DateTime.UtcNow;
+        // The identity key is monotonic and never recycled. Generate the permanent
+        // human-readable employee number from it inside one database transaction.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var created = new PersonnelRecord
+        {
+            CompanyId = companyId,
+            EmployeeNumber = NewNumberPlaceholderPrefix + Guid.NewGuid().ToString("N"),
+            FirstName = FirstName,
+            LastName = LastName,
+            Department = Department,
+            PositionTitle = PositionTitle,
+            EmploymentStatus = EmploymentStatus,
+            HireDate = HireDate,
+            WorkEmail = WorkEmail,
+            WorkPhone = WorkPhone,
+            Notes = Notes,
+            CreatedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow
+        };
+        db.Personnel.Add(created);
         await db.SaveChangesAsync();
-        return RedirectToPage(new { edit = entity.Id });
+        created.EmployeeNumber = FormatEmployeeNumber(companyId, created.Id);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return RedirectToPage(new { edit = created.Id });
     }
 
     public async Task<IActionResult> OnPostUploadPhotoAsync(int id)
@@ -144,16 +195,25 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         var role = await GetCompanyRoleAsync();
         if (!IsSuperAdmin && !IsManager(role)) return Forbid();
         if (db.CurrentCompanyId is null) return Forbid();
-        if (Photo is null || Photo.Length is <= 0 or > MaxPhotoBytes)
-            return BadRequest("تصویر باید حداکثر ۲ مگابایت باشد.");
 
         var person = await db.Personnel.SingleOrDefaultAsync(x => x.Id == id);
         if (person is null) return NotFound();
+
+        if (Photo is null || Photo.Length is <= 0 or > MaxPhotoBytes)
+        {
+            TempData["PersonnelPhotoMessage"] = "تصویر انتخاب نشده یا حجم آن بیش از ۲ مگابایت است.";
+            return RedirectToPage(new { edit = id });
+        }
+
         await using var input = Photo.OpenReadStream();
         var header = new byte[12];
         var read = await input.ReadAsync(header);
         var (extension, _) = DetectImage(header, read);
-        if (extension is null) return BadRequest("فقط تصویر معتبر JPEG، PNG یا WebP پذیرفته می‌شود.");
+        if (extension is null)
+        {
+            TempData["PersonnelPhotoMessage"] = "فایل انتخابی تصویر معتبر JPEG، PNG یا WebP نیست.";
+            return RedirectToPage(new { edit = id });
+        }
 
         Directory.CreateDirectory(PhotoFolder);
         var newName = Guid.NewGuid().ToString("N") + extension;
@@ -166,7 +226,7 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
 
         var referencePath = PhotoReferencePath(id);
         string? oldName = null;
-        if (System.IO.File.Exists(referencePath)) oldName = await System.IO.File.ReadAllTextAsync(referencePath);
+        if (System.IO.File.Exists(referencePath)) oldName = (await System.IO.File.ReadAllTextAsync(referencePath)).Trim();
         var temporaryReference = referencePath + ".tmp";
         await System.IO.File.WriteAllTextAsync(temporaryReference, newName);
         System.IO.File.Move(temporaryReference, referencePath, true);
@@ -175,7 +235,9 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
             var oldPath = Path.Combine(PhotoFolder, oldName);
             if (System.IO.File.Exists(oldPath)) System.IO.File.Delete(oldPath);
         }
-        return RedirectToPage();
+
+        TempData["PersonnelPhotoMessage"] = "تصویر پرسنلی با موفقیت ثبت شد.";
+        return RedirectToPage(new { edit = id });
     }
 
     public async Task<IActionResult> OnGetPhotoAsync(int id)
@@ -183,17 +245,22 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         if (db.CurrentCompanyId is null || (!IsSuperAdmin && await GetCompanyRoleAsync() is null)) return Forbid();
         var person = await db.Personnel.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
         if (person is null) return NotFound();
+
         var referencePath = PhotoReferencePath(id);
         if (!System.IO.File.Exists(referencePath)) return NotFound();
         var storedName = (await System.IO.File.ReadAllTextAsync(referencePath)).Trim();
         if (!StoredPhotoName.IsMatch(storedName)) return NotFound();
         var path = Path.Combine(PhotoFolder, storedName);
         if (!System.IO.File.Exists(path)) return NotFound();
+
         var contentType = Path.GetExtension(storedName).ToLowerInvariant() switch
         {
-            ".jpg" => "image/jpeg", ".png" => "image/png", ".webp" => "image/webp", _ => "application/octet-stream"
+            ".jpg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "application/octet-stream"
         };
-        Response.Headers["Cache-Control"] = "private, max-age=300";
+        Response.Headers["Cache-Control"] = "private, no-store";
         Response.Headers["X-Content-Type-Options"] = "nosniff";
         return PhysicalFile(path, contentType);
     }

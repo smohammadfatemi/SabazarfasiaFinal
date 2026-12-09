@@ -741,6 +741,58 @@ public sealed class TenantBoundaryTests
         Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
     }
     [Fact]
+    public async Task Personnel_AssignedEmployeeNumberCannotBeChanged()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 41);
+        var person = new PersonnelRecord
+        {
+            EmployeeNumber = "C41-EMP-000719",
+            FirstName = "Test",
+            LastName = "Employee"
+        };
+        db.Personnel.Add(person);
+        await db.SaveChangesAsync();
+
+        person.EmployeeNumber = "C41-EMP-000720";
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Personnel_CannotBePhysicallyDeleted()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 42);
+        var person = new PersonnelRecord
+        {
+            EmployeeNumber = "C42-EMP-000720",
+            FirstName = "Former",
+            LastName = "Employee"
+        };
+        db.Personnel.Add(person);
+        await db.SaveChangesAsync();
+
+        db.Personnel.Remove(person);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Personnel_NewTemporaryNumberCanBeFinalizedOnce()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 43);
+        var person = new PersonnelRecord
+        {
+            EmployeeNumber = "__NEW__" + Guid.NewGuid().ToString("N"),
+            FirstName = "New",
+            LastName = "Employee"
+        };
+        db.Personnel.Add(person);
+        await db.SaveChangesAsync();
+
+        person.EmployeeNumber = "C43-EMP-000721";
+        await db.SaveChangesAsync();
+        Assert.Equal("C43-EMP-000721", person.EmployeeNumber);
+    }
+
+    [Fact]
     public async Task UserEquipment_IsTenantScopedAndCompanyStamped()
     {
         var databaseName = Guid.NewGuid().ToString("N");

@@ -499,6 +499,21 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
+            if (entry.Entity is PersonnelRecord)
+            {
+                if (entry.State == EntityState.Deleted)
+                    throw new InvalidOperationException("Personnel records cannot be physically deleted; terminate employment to preserve the permanent employee number.");
+
+                if (entry.State == EntityState.Modified)
+                {
+                    var originalNumber = (string?)entry.Property(nameof(PersonnelRecord.EmployeeNumber)).OriginalValue;
+                    var currentNumber = (string?)entry.Property(nameof(PersonnelRecord.EmployeeNumber)).CurrentValue;
+                    if (!string.Equals(originalNumber, currentNumber, StringComparison.Ordinal)
+                        && (originalNumber is null || !originalNumber.StartsWith("__NEW__", StringComparison.Ordinal)))
+                        throw new InvalidOperationException("An assigned employee number is permanent and cannot be changed.");
+                }
+            }
+
             if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest)
                 continue;
 
