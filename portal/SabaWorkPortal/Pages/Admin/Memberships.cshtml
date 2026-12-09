@@ -54,6 +54,12 @@
                 @if (Model.CanAssignCompanyAdmin)
                 {
                     <option value="HRManager">مدیر منابع انسانی</option>
+                    <option value="ProductionManager">مدیر تولید</option>
+                    <option value="ProductionPlanner">برنامه‌ریز تولید</option>
+                    <option value="ProductionOperator">اپراتور تولید</option>
+                    <option value="QualityManager">مدیر کنترل کیفیت</option>
+                    <option value="FinanceManager">مدیر مالی</option>
+                    <option value="CostAccountant">حسابدار بهای تمام‌شده</option>
                     <option value="CompanyAdmin">مدیر شرکت</option>
                 }
             </select>
@@ -76,7 +82,13 @@
             @if (Model.CanAssignCompanyAdmin)
             {
                 <option value="HRManager">مدیر منابع انسانی</option>
-                    <option value="CompanyAdmin">مدیر شرکت</option>
+                <option value="ProductionManager">مدیر تولید</option>
+                <option value="ProductionPlanner">برنامه‌ریز تولید</option>
+                <option value="ProductionOperator">اپراتور تولید</option>
+                <option value="QualityManager">مدیر کنترل کیفیت</option>
+                <option value="FinanceManager">مدیر مالی</option>
+                <option value="CostAccountant">حسابدار بهای تمام‌شده</option>
+                <option value="CompanyAdmin">مدیر شرکت</option>
             }
         </select>
         <button class="btn primary" type="submit">ثبت عضویت</button>
