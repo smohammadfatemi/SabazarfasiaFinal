@@ -1343,6 +1343,11 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
                     b.Property<DateTime?>("ExpiryDate")
                         .HasColumnType("datetime2");
 
@@ -1371,6 +1376,9 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<string>("SupplierName")
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("decimal(18,6)");
 
                     b.HasKey("Id");
 
@@ -1991,6 +1999,7 @@ namespace SabaWorkPortal.Data.Migrations
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.PortalNote", b =>
+
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1999,7 +2008,6 @@ namespace SabaWorkPortal.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Body")
-
                         .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -2208,6 +2216,11 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.Property<int>("ComponentItemId")
                         .HasColumnType("int");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<decimal>("ExtendedCost")
                         .HasPrecision(18, 2)
@@ -2987,6 +3000,7 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("AssignedUserId")
+
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
@@ -3000,7 +3014,6 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.Property<string>("Condition")
                         .IsRequired()
-
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
