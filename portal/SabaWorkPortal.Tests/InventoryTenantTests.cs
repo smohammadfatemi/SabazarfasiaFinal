@@ -58,6 +58,73 @@ public sealed class InventoryTenantTests
         Assert.Equal(1, movement.CompanyId);
     }
 
+
+    [Fact]
+    public async Task InventoryLots_AreIsolatedAndLinkedToTheirOwnItem()
+    {
+        var name = Guid.NewGuid().ToString("N");
+        long lotId;
+        int itemId;
+        await using (var tenant = CreateContext(name, 11))
+        {
+            var item = new InventoryItem { Sku = "RAW-AL", Name = "Aluminium", Unit = "g" };
+            tenant.InventoryItems.Add(item);
+            await tenant.SaveChangesAsync();
+            itemId = item.Id;
+            var lot = new InventoryLot
+            {
+                InventoryItemId = item.Id,
+                LotCode = "LOT-RAW-0001",
+                SupplierName = "Supplier A",
+                SupplierLotCode = "SUP-0001",
+                QualityStatus = InventoryLotQualityStatus.Quarantined,
+                CreatedByUserId = "u11"
+            };
+            tenant.InventoryLots.Add(lot);
+            await tenant.SaveChangesAsync();
+            lotId = lot.Id;
+            tenant.InventoryMovements.Add(new InventoryMovement
+            {
+                InventoryItemId = item.Id, InventoryLotId = lot.Id,
+                WarehouseLocationId = 1, Type = InventoryMovementType.Receipt,
+                Quantity = 0.001m, CreatedByUserId = "u11"
+            });
+            await tenant.SaveChangesAsync();
+        }
+
+        await using (var other = CreateContext(name, 12))
+        {
+            other.InventoryItems.Add(new InventoryItem { Sku = "RAW-STEEL", Name = "Steel", Unit = "g" });
+            await other.SaveChangesAsync();
+            Assert.Empty(await other.InventoryLots.AsNoTracking().ToListAsync());
+        }
+
+        await using var selected = CreateContext(name, 11);
+        var lotResult = Assert.Single(await selected.InventoryLots.AsNoTracking().ToListAsync());
+        Assert.Equal(lotId, lotResult.Id);
+        Assert.Equal(itemId, lotResult.InventoryItemId);
+        var movement = Assert.Single(await selected.InventoryMovements.AsNoTracking().ToListAsync());
+        Assert.Equal(lotId, movement.InventoryLotId);
+        Assert.Equal(0.001m, movement.Quantity);
+    }
+
+    [Fact]
+    public async Task InventoryLotWrites_AreStampedWithActiveCompany()
+    {
+        await using var db = CreateContext(Guid.NewGuid().ToString("N"), 17);
+        var item = new InventoryItem { Sku = "RAW-17", Name = "Raw material", Unit = "g" };
+        db.InventoryItems.Add(item);
+        await db.SaveChangesAsync();
+        var lot = new InventoryLot
+        {
+            CompanyId = 999, InventoryItemId = item.Id, LotCode = "LOT-17",
+            CreatedByUserId = "u17"
+        };
+        db.InventoryLots.Add(lot);
+        await db.SaveChangesAsync();
+        Assert.Equal(17, lot.CompanyId);
+    }
+
     [Fact]
     public async Task InventoryWrites_AreStampedWithActiveCompany()
     {
