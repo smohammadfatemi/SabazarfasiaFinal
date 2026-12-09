@@ -999,7 +999,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("decimal(18,2)");
 
 
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
                     b.Property<int?>("SupersedesQuotationId")
                         .HasColumnType("int");
 
@@ -2001,7 +2000,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("int");
 
 
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Body")
@@ -3003,7 +3001,6 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
 
                     b.Property<string>("Condition")
                         .IsRequired()
@@ -3778,5 +3775,3 @@ namespace SabaWorkPortal.Data.Migrations
         }
     }
 }
-
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
