@@ -15,10 +15,12 @@
     <form method="post" asp-page-handler="Create" class="form-grid">
         <label>نام شرکت<input asp-for="CompanyName" maxlength="200" required /></label>
         <label>کد یکتای شرکت<input asp-for="CompanyCode" maxlength="40" required dir="ltr" placeholder="COMPANY-02" /></label>
-        <label>ایمیل حساب مدیر اولیه<input asp-for="InitialAdminEmail" type="email" required dir="ltr" /></label>
+        <label>ایمیل مدیر اولیه<input asp-for="InitialAdminEmail" type="email" required dir="ltr" /></label>
+        <label>نام مدیر اولیه (اگر حساب جدید است)<input asp-for="InitialAdminDisplayName" maxlength="120" /></label>
+        <label>رمز اولیه (فقط برای ساخت حساب جدید)<input asp-for="InitialAdminPassword" type="password" minlength="10" maxlength="120" autocomplete="new-password" /></label>
         <div class="form-actions"><button class="btn primary" type="submit">ایجاد شرکت و تعیین مدیر</button></div>
     </form>
-    <small>حساب مدیر اولیه باید از قبل در سامانه ایجاد شده باشد. اطلاعات شرکت اول به شرکت جدید کپی نمی‌شود.</small>
+    <small>اگر ایمیل قبلاً حساب داشته باشد، همان حساب به‌عنوان مدیر شرکت افزوده می‌شود؛ در غیر این صورت حساب جدید با رمز واردشده ساخته می‌شود. اطلاعات شرکت اول به شرکت جدید کپی نمی‌شود.</small>
 </section>
 <section class="content-card">
     <header class="section-header"><div><h2>شرکت‌های ثبت‌شده</h2><p>مدیریت فعال‌سازی و دوره پشتیبانی</p></div></header>
