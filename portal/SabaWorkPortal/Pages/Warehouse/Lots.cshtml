@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model SabaWorkPortal.Pages.Warehouse.LotsModel
 @{
     ViewData["Title"] = "ردیابی بچ مواد اولیه";
@@ -100,7 +100,7 @@
             @foreach (var lot in Model.Lots)
             {
                 <tr>
-                    <td><strong>@lot.LotCode</strong><small class="ticket-meta">@lot.ReceivedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</small></td>
+                    <td><a href="/Warehouse/LotTrace?lotId=@lot.Id"><strong>@lot.LotCode</strong></a><small class="ticket-meta">@lot.ReceivedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</small></td>
                     <td>@lot.Sku — @lot.ItemName</td><td>@lot.SupplierName</td><td>@lot.SupplierLotCode</td><td>@lot.ReceivingDocumentNumber</td>
                     <td>@lot.OnHand.ToString("N6") @lot.Unit</td>
                     <td>@(lot.QualityStatus switch { SabaWorkPortal.Models.InventoryLotQualityStatus.Quarantined => "قرنطینه", SabaWorkPortal.Models.InventoryLotQualityStatus.Released => "آزاد", _ => "رد شده" })</td>
