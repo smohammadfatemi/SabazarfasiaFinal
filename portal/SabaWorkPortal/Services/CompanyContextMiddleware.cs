@@ -26,6 +26,8 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
         var isCompanySelectionPage = path.StartsWithSegments("/Companies/Select", StringComparison.OrdinalIgnoreCase);
         var isAccountPage = path.StartsWithSegments("/Account", StringComparison.OrdinalIgnoreCase);
         var isErrorPage = path.StartsWithSegments("/Error", StringComparison.OrdinalIgnoreCase);
+        var isSuperAdminCompanyManagement = context.User.IsInRole("SuperAdmin")
+            && path.StartsWithSegments("/SuperAdmin/Companies", StringComparison.OrdinalIgnoreCase);
 
         var hasValidCompany = false;
         if (int.TryParse(context.Request.Cookies["ActiveCompany"], out var companyId) && companyId > 0)
@@ -80,7 +82,7 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
 
             // Keep login/recovery and the company picker reachable, but block all operational pages
             // until a current, server-validated company context exists.
-            if (!isCompanySelectionPage && !isAccountPage && !isErrorPage)
+            if (!isCompanySelectionPage && !isAccountPage && !isErrorPage && !isSuperAdminCompanyManagement)
             {
                 context.Response.Redirect("/Companies/Select");
                 return;
