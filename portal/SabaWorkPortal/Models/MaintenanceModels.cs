@@ -123,3 +123,15 @@ public sealed class MaintenanceKpiDefinition
     [Required, MaxLength(450)] public string CreatedByUserId { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+
+public static class MaintenanceKpiApprovalRules
+{
+    public static bool CanApprove(string? creatorUserId, string? ownerUserId, string? approverUserId, bool hasApprovalRole)
+        => hasApprovalRole
+           && !string.IsNullOrWhiteSpace(creatorUserId)
+           && !string.IsNullOrWhiteSpace(ownerUserId)
+           && !string.IsNullOrWhiteSpace(approverUserId)
+           && !string.Equals(creatorUserId, approverUserId, StringComparison.OrdinalIgnoreCase)
+           && !string.Equals(ownerUserId, approverUserId, StringComparison.OrdinalIgnoreCase);
+}

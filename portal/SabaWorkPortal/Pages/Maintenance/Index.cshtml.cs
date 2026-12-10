@@ -198,9 +198,14 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
  }
  public async Task<IActionResult> OnPostApproveKpiAsync()
  {
-  if(!await CanManageAsync())return Forbid();
+  var role=await RoleAsync();
+  var hasApprovalRole=User.IsInRole("SuperAdmin")||role=="CompanyAdmin";
+  if(!hasApprovalRole)return Forbid();
   var k=await db.MaintenanceKpiDefinitions.SingleOrDefaultAsync(x=>x.Id==KpiId);
   if(k is null)return NotFound();
+  if(k.IsApproved)return Invalid("این شناسنامه قبلاً تصویب شده است.");
+  if(!MaintenanceKpiApprovalRules.CanApprove(k.CreatedByUserId,k.OwnerUserId,UserId,hasApprovalRole))
+   return Invalid("تصویب شاخص باید توسط مدیر مجاز و فردی غیر از ایجادکننده و مالک شاخص انجام شود.");
   if(string.IsNullOrWhiteSpace(k.Formula)||string.IsNullOrWhiteSpace(k.Unit)||string.IsNullOrWhiteSpace(k.CalculationBoundary)||
    string.IsNullOrWhiteSpace(k.DataSource)||string.IsNullOrWhiteSpace(k.Frequency)||string.IsNullOrWhiteSpace(k.OwnerUserId)||
    !k.TargetValue.HasValue||!k.WarningThreshold.HasValue)

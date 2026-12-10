@@ -15,7 +15,7 @@ namespace SabaWorkPortal.Pages.Manufacturing;
 public sealed class IndexModel(PortalDbContext db) : PageModel
 {
     public sealed record BomRow(int Id, string ProductSku, string ProductName, string Version, decimal OutputQuantity, ManufacturingBomStatus Status, int ComponentCount);
-    public sealed record OrderRow(long Id, string Number, string ProductName, decimal Planned, decimal Good, decimal Scrap, ProductionOrderStatus Status, decimal TotalCost);
+    public sealed record OrderRow(long Id, string Number, string ProductName, decimal Planned, decimal Good, decimal Scrap, ProductionOrderStatus Status, string TotalCostDisplay);
     public sealed record IssueRow(long Id, string OrderNumber, string ItemName, string LotCode, decimal Quantity, decimal ExtendedCost, InventoryValuationMethod ValuationMethod, DateTime IssuedAtUtc);
     public sealed record OperationRow(long Id, string OrderNumber, string Name, decimal Input, decimal Good, decimal Scrap, decimal Rework, decimal LaborMinutes, decimal MachineMinutes, decimal DowntimeMinutes, decimal EnergyKwh);
     public sealed record ActionRow(long Id, string Title, string Owner, DateTime DueAtUtc, CorrectiveActionStatus Status, decimal? Score);
@@ -753,12 +753,28 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                       orderby bom.ProductItemId, bom.Version
                       select new BomRow(bom.Id, product.Sku, product.Name, bom.Version, bom.OutputQuantity, bom.Status,
                           db.ManufacturingBomLines.Count(line => line.BomId == bom.Id))).ToListAsync();
-        Orders = await (from order in db.ProductionOrders.AsNoTracking()
-                        join product in db.InventoryItems.AsNoTracking() on order.ProductItemId equals product.Id
-                        where order.CompanyId == CompanyId
-                        orderby order.CreatedAtUtc descending
-                        select new OrderRow(order.Id, order.OrderNumber, product.Name, order.PlannedQuantity, order.GoodQuantity, order.ScrapQuantity, order.Status,
-                            (db.ProductionCostEntries.Where(cost => cost.ProductionOrderId == order.Id).Sum(cost => (decimal?)cost.Amount) ?? 0m) + (db.ProductionMaterialIssues.Where(issue => issue.ProductionOrderId == order.Id).Sum(issue => (decimal?)issue.ExtendedCost) ?? 0m))).Take(100).ToListAsync();
+        var orderHeaders = await (from order in db.ProductionOrders.AsNoTracking()
+                                  join product in db.InventoryItems.AsNoTracking() on order.ProductItemId equals product.Id
+                                  where order.CompanyId == CompanyId
+                                  orderby order.CreatedAtUtc descending
+                                  select new { order.Id, Number = order.OrderNumber, ProductName = product.Name, order.PlannedQuantity, order.GoodQuantity, order.ScrapQuantity, order.Status })
+                                 .Take(100).ToListAsync();
+        var visibleOrderIds = orderHeaders.Select(x => x.Id).ToArray();
+        var directCostRows = await db.ProductionCostEntries.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && visibleOrderIds.Contains(x.ProductionOrderId))
+            .Select(x => new { x.ProductionOrderId, x.Amount, CurrencyCode = x.CurrencyCode }).ToListAsync();
+        var materialCostRows = await db.ProductionMaterialIssues.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && visibleOrderIds.Contains(x.ProductionOrderId))
+            .Select(x => new { x.ProductionOrderId, Amount = x.ExtendedCost, CurrencyCode = x.CurrencyCode }).ToListAsync();
+        var orderCostRows = directCostRows.Concat(materialCostRows).ToList();
+        var costDisplayByOrder = orderCostRows.GroupBy(x => x.ProductionOrderId).ToDictionary(
+            group => group.Key,
+            group => string.Join(" | ", group.GroupBy(x => x.CurrencyCode, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(currency => currency.Key)
+                .Select(currency => $"{currency.Sum(x => x.Amount):N2} {currency.Key}")));
+        Orders = orderHeaders.Select(order => new OrderRow(order.Id, order.Number, order.ProductName,
+            order.PlannedQuantity, order.GoodQuantity, order.ScrapQuantity, order.Status,
+            costDisplayByOrder.GetValueOrDefault(order.Id, "—"))).ToList();
         CostEntries = await (from cost in db.ProductionCostEntries.AsNoTracking()
                              join order in db.ProductionOrders.AsNoTracking() on cost.ProductionOrderId equals order.Id
                              where cost.CompanyId == CompanyId

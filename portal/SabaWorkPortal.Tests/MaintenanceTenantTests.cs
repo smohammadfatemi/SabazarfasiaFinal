@@ -127,6 +127,17 @@ public sealed class MaintenanceTenantTests
         Assert.False(kpi.IsApproved);
     }
 
+    [Theory]
+    [InlineData("maker", "owner", "approver", true, true)]
+    [InlineData("maker", "owner", "maker", true, false)]
+    [InlineData("maker", "owner", "owner", true, false)]
+    [InlineData("maker", "owner", "approver", false, false)]
+    public void MaintenanceKpiApproval_RequiresIndependentAuthorizedApprover(
+        string creator, string owner, string approver, bool hasRole, bool expected)
+    {
+        Assert.Equal(expected, MaintenanceKpiApprovalRules.CanApprove(creator, owner, approver, hasRole));
+    }
+
     [Fact]
     public async Task MaintenanceKpiWrites_RequireAValidatedCompany()
     {

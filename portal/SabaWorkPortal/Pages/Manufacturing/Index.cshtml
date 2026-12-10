@@ -156,8 +156,8 @@
         <label>تاریخ برنامه<input asp-for="PlannedStart" type="date" required /></label>
         <button class="btn primary" type="submit">ایجاد دستور تولید</button>
     </form>
-    <div class="table-responsive"><table class="data-table"><thead><tr><th>شماره دستور</th><th>محصول</th><th>برنامه</th><th>سالم</th><th>ضایعات</th><th>هزینه ثبت‌شده</th><th>وضعیت / عملیات</th></tr></thead><tbody>
-    @foreach(var order in Model.Orders){<tr><td dir="ltr">@order.Number</td><td>@order.ProductName</td><td>@order.Planned</td><td>@order.Good</td><td>@order.Scrap</td><td>@order.TotalCost</td><td>@order.Status @if(Model.CanManage && order.Status==ProductionOrderStatus.Planned){<form method="post" asp-page-handler="ReleaseOrder"><input type="hidden" name="orderId" value="@order.Id"/><button class="btn secondary" type="submit">آزادسازی</button></form>} @if(Model.CanManage && order.Status==ProductionOrderStatus.InProgress){<form method="post" asp-page-handler="CompleteOrder"><input type="hidden" name="orderId" value="@order.Id"/><button class="btn secondary" type="submit">بستن دستور</button></form>}</td></tr>}
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>شماره دستور</th><th>محصول</th><th>برنامه</th><th>سالم</th><th>ضایعات</th><th>هزینه ثبت‌شده (تفکیک ارز)</th><th>وضعیت / عملیات</th></tr></thead><tbody>
+    @foreach(var order in Model.Orders){<tr><td dir="ltr">@order.Number</td><td>@order.ProductName</td><td>@order.Planned</td><td>@order.Good</td><td>@order.Scrap</td><td>@order.TotalCostDisplay</td><td>@order.Status @if(Model.CanManage && order.Status==ProductionOrderStatus.Planned){<form method="post" asp-page-handler="ReleaseOrder"><input type="hidden" name="orderId" value="@order.Id"/><button class="btn secondary" type="submit">آزادسازی</button></form>} @if(Model.CanManage && order.Status==ProductionOrderStatus.InProgress){<form method="post" asp-page-handler="CompleteOrder"><input type="hidden" name="orderId" value="@order.Id"/><button class="btn secondary" type="submit">بستن دستور</button></form>}</td></tr>}
     </tbody></table></div>
 </section>
 <section class="form-panel manufacturing-panel" id="operations">
