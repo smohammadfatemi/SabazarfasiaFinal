@@ -71,6 +71,7 @@ public sealed class EmployeeSuggestion
     public ICollection<SuggestionContributor> Contributors { get; set; } = new List<SuggestionContributor>();
     public ICollection<SuggestionReviewVote> ReviewVotes { get; set; } = new List<SuggestionReviewVote>();
     public ICollection<SuggestionAttachment> Attachments { get; set; } = new List<SuggestionAttachment>();
+    public ICollection<SuggestionEffectivenessReview> EffectivenessReviews { get; set; } = new List<SuggestionEffectivenessReview>();
 }
 
 public sealed class SuggestionEvent
@@ -158,4 +159,25 @@ public sealed class SuggestionAttachment
     [Required, MaxLength(64)] public string Sha256 { get; set; } = "";
     [Required, MaxLength(450)] public string UploadedByUserId { get; set; } = "";
     public DateTime UploadedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public enum SuggestionEffectivenessStatus
+{
+    Pending = 1, VerifiedEffective = 2, NotEffective = 3, Deferred = 4
+}
+
+public sealed class SuggestionEffectivenessReview
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int SuggestionId { get; set; }
+    public int ReviewPeriodMonths { get; set; }
+    public DateTime DueAtUtc { get; set; }
+    public DateTime? ReviewedAtUtc { get; set; }
+    public decimal? VerifiedNetBenefit { get; set; }
+    [MaxLength(2000)] public string? OutcomeSummary { get; set; }
+    [MaxLength(500)] public string? EvidenceReference { get; set; }
+    [MaxLength(450)] public string? ReviewerUserId { get; set; }
+    public bool? IsEffective { get; set; }
+    public SuggestionEffectivenessStatus Status { get; set; } = SuggestionEffectivenessStatus.Pending;
 }
