@@ -3009,6 +3009,66 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("SuggestionContributors");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionEffectivenessReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EvidenceReference")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool?>("IsEffective")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OutcomeSummary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("ReviewPeriodMonths")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewerUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SuggestionId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("VerifiedNetBenefit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Status", "DueAtUtc");
+
+                    b.HasIndex("CompanyId", "SuggestionId", "ReviewPeriodMonths")
+                        .IsUnique();
+
+                    b.ToTable("SuggestionEffectivenessReviews", t =>
+                        {
+                            t.HasCheckConstraint("CK_SuggestionEffectivenessReviews_Benefit", "[VerifiedNetBenefit] IS NULL OR [VerifiedNetBenefit] >= (0)");
+
+                            t.HasCheckConstraint("CK_SuggestionEffectivenessReviews_Period", "[ReviewPeriodMonths] IN (3, 6, 12)");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.SuggestionEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -3833,6 +3893,16 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionEffectivenessReview", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.EmployeeSuggestion", null)
+                        .WithMany("EffectivenessReviews")
+                        .HasForeignKey("CompanyId", "SuggestionId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.SuggestionEvent", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.EmployeeSuggestion", null)
@@ -3906,6 +3976,8 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Navigation("Attachments");
 
                     b.Navigation("Contributors");
+
+                    b.Navigation("EffectivenessReviews");
 
                     b.Navigation("Events");
 
