@@ -210,7 +210,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
 
-        builder.Entity<CompanySuggestionPolicy>().HasKey(x => x.CompanyId);
+        builder.Entity<CompanySuggestionPolicy>().HasIndex(x => x.CompanyId).IsUnique();
         builder.Entity<CompanySuggestionPolicy>().Property(x => x.UpdatedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<CompanySuggestionPolicy>().Property(x => x.RewardPolicyDescription).HasMaxLength(2000);
         builder.Entity<CompanySuggestionPolicy>().ToTable(t =>
