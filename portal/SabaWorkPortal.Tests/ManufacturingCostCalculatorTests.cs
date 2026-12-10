@@ -1,0 +1,60 @@
+using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
+using Xunit;
+
+namespace SabaWorkPortal.Tests;
+
+public sealed class ManufacturingCostCalculatorTests
+{
+    private static readonly ManufacturingCostRate[] Rates =
+    [
+        new() { Id = 1, RateType = ManufacturingCostRateType.DirectLaborPerMinute, UnitRate = 100m, CurrencyCode = "IRR" },
+        new() { Id = 2, RateType = ManufacturingCostRateType.MachinePerMinute, UnitRate = 200m, CurrencyCode = "IRR" },
+        new() { Id = 3, RateType = ManufacturingCostRateType.DowntimePerMinute, UnitRate = 50m, CurrencyCode = "IRR" },
+        new() { Id = 4, RateType = ManufacturingCostRateType.EnergyPerKwh, UnitRate = 300m, CurrencyCode = "IRR" },
+        new() { Id = 5, RateType = ManufacturingCostRateType.OverheadPercent, UnitRate = 10m, CurrencyCode = "IRR" }
+    ];
+
+    [Fact]
+    public void CalculatesLaborMachineDowntimeEnergyAndOverheadWithRateSnapshots()
+    {
+        var result = ManufacturingCostCalculator.Calculate(
+            new ManufacturingOperationCostInput(60m, 30m, 10m, 5m), Rates, "CUT", "برش");
+
+        Assert.Equal(5, result.Count);
+        Assert.Equal(6000m, result.Single(x => x.Category == ProductionCostCategory.Labor).Amount);
+        Assert.Equal(6000m, result.Single(x => x.Description.StartsWith("کارکرد ماشین")).Amount);
+        Assert.Equal(500m, result.Single(x => x.Description.StartsWith("هزینه توقف ماشین")).Amount);
+        Assert.Equal(1500m, result.Single(x => x.Category == ProductionCostCategory.Energy).Amount);
+        Assert.Equal(1400m, result.Single(x => x.Category == ProductionCostCategory.Overhead).Amount);
+        Assert.All(result, x => Assert.Equal("IRR", x.CurrencyCode));
+    }
+
+    [Fact]
+    public void RejectsMissingRateInsteadOfSilentlyUnderstatingCost()
+    {
+        var onlyMachine = Rates.Where(x => x.RateType == ManufacturingCostRateType.MachinePerMinute).ToArray();
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ManufacturingCostCalculator.Calculate(new ManufacturingOperationCostInput(10m, 5m, 0m, 0m), onlyMachine, "WELD", "جوش"));
+        Assert.Contains("دستمزد مستقیم", error.Message);
+    }
+
+    [Fact]
+    public void RejectsMixedCurrenciesAcrossOperationRates()
+    {
+        var mixed = Rates.Select(x => x.RateType == ManufacturingCostRateType.EnergyPerKwh
+            ? new ManufacturingCostRate { Id = x.Id, RateType = x.RateType, UnitRate = x.UnitRate, CurrencyCode = "USD" }
+            : x).ToArray();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            ManufacturingCostCalculator.Calculate(new ManufacturingOperationCostInput(1m, 1m, 0m, 1m), mixed, "PACK", "بسته‌بندی"));
+    }
+
+    [Fact]
+    public void ReturnsNoCostWhenOperationHasNoCostDrivers()
+    {
+        var result = ManufacturingCostCalculator.Calculate(
+            new ManufacturingOperationCostInput(0m, 0m, 0m, 0m), [], "QC", "کنترل کیفیت");
+        Assert.Empty(result);
+    }
+}

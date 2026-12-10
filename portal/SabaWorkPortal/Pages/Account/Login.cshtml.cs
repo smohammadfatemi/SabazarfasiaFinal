@@ -21,7 +21,8 @@ public class LoginModel(
     [BindProperty] public bool RememberMe { get; set; }
     public bool ActiveDirectoryEnabled => ad.Enabled;
 
-    public void OnGet() { }
+    public bool PasswordUpdated { get; private set; }
+    public void OnGet(bool passwordUpdated = false) => PasswordUpdated = passwordUpdated;
 
     public async Task<IActionResult> OnPostAsync()
     {

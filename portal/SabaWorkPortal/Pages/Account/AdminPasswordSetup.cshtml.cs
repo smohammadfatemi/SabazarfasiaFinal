@@ -62,16 +62,8 @@ public sealed class AdminPasswordSetupModel(
             return Page();
         }
 
-        // Claim is persisted before password reset to make the one-time operation replay-safe.
+        // Do not consume the one-time marker until the password change has succeeded.
         var marker = new Claim(CompletionClaim, "true");
-        var markerResult = await users.AddClaimAsync(admin, marker);
-        if (!markerResult.Succeeded)
-        {
-            logger.LogError("Could not reserve the one-time admin password setup operation.");
-            ModelState.AddModelError(string.Empty, "ثبت امن عملیات ممکن نشد. با مدیر فنی تماس بگیرید.");
-            return Page();
-        }
-
         var resetToken = await users.GeneratePasswordResetTokenAsync(admin);
         var resetResult = await users.ResetPasswordAsync(admin, resetToken, Password);
         if (!resetResult.Succeeded)
@@ -82,6 +74,9 @@ public sealed class AdminPasswordSetupModel(
             return Page();
         }
 
+        var markerResult = await users.AddClaimAsync(admin, marker);
+        if (!markerResult.Succeeded)
+            logger.LogError("Password was changed but the one-time setup completion marker could not be saved.");
         logger.LogWarning("One-time manual password setup completed for the configured superadmin account.");
         return RedirectToPage("/Account/Login", new { passwordUpdated = true });
     }

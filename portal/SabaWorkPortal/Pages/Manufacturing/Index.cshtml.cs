@@ -17,9 +17,11 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public sealed record BomRow(int Id, string ProductSku, string ProductName, string Version, decimal OutputQuantity, ManufacturingBomStatus Status, int ComponentCount);
     public sealed record OrderRow(long Id, string Number, string ProductName, decimal Planned, decimal Good, decimal Scrap, ProductionOrderStatus Status, decimal TotalCost);
     public sealed record IssueRow(long Id, string OrderNumber, string ItemName, string LotCode, decimal Quantity, decimal ExtendedCost, InventoryValuationMethod ValuationMethod, DateTime IssuedAtUtc);
-    public sealed record OperationRow(long Id, string OrderNumber, string Name, decimal Input, decimal Good, decimal Scrap, decimal Rework, decimal LaborMinutes, decimal MachineMinutes, decimal EnergyKwh);
+    public sealed record OperationRow(long Id, string OrderNumber, string Name, decimal Input, decimal Good, decimal Scrap, decimal Rework, decimal LaborMinutes, decimal MachineMinutes, decimal DowntimeMinutes, decimal EnergyKwh);
     public sealed record ActionRow(long Id, string Title, string Owner, DateTime DueAtUtc, CorrectiveActionStatus Status, decimal? Score);
     public sealed record KpiRow(string Name, string Value, string Unit, string Description);
+    public sealed record CostRateRow(ManufacturingCostRateType Type, decimal Rate, string Currency, DateTime EffectiveFromUtc);
+    public sealed record CostEntryRow(string OrderNumber, ProductionCostCategory Category, decimal Amount, string Currency, string Description, decimal? Quantity, decimal? UnitRate, DateTime OccurredAtUtc);
     public sealed record TraceabilityRow(string Relation, string OrderNumber, string RelatedLotCode, string ItemName, decimal Quantity, DateTime AtUtc);
 
     public IReadOnlyList<InventoryItem> Items { get; private set; } = [];
@@ -30,6 +32,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public IReadOnlyList<OperationRow> Operations { get; private set; } = [];
     public IReadOnlyList<ActionRow> Actions { get; private set; } = [];
     public IReadOnlyList<KpiRow> Kpis { get; private set; } = [];
+    public IReadOnlyList<CostRateRow> CostRates { get; private set; } = [];
+    public IReadOnlyList<CostEntryRow> CostEntries { get; private set; } = [];
     public IReadOnlyList<TraceabilityRow> TraceabilityRows { get; private set; } = [];
     public string TraceabilityLotCode { get; private set; } = "";
     public string? TraceabilityItemName { get; private set; }
@@ -42,6 +46,10 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public InventoryReportingFramework SelectedReportingFramework { get; set; } = InventoryReportingFramework.LocalGAAP;
     [BindProperty] public InventoryPickingMethod SelectedPickingMethod { get; set; } = InventoryPickingMethod.Manual;
     [BindProperty] public bool ManagementOnly { get; set; }
+    [BindProperty] public ManufacturingCostRateType CostRateType { get; set; } = ManufacturingCostRateType.DirectLaborPerMinute;
+    [BindProperty] public decimal CostRateValue { get; set; }
+    [BindProperty] public string CostRateCurrency { get; set; } = "IRR";
+    [BindProperty] public DateTime CostRateEffectiveFrom { get; set; } = DateTime.Today;
     public string? Notice { get; private set; }
 
     [BindProperty] public int ProductItemId { get; set; }
@@ -71,6 +79,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public decimal ActualMinutes { get; set; }
     [BindProperty] public decimal LaborMinutes { get; set; }
     [BindProperty] public decimal MachineMinutes { get; set; }
+    [BindProperty] public decimal DowntimeMinutes { get; set; }
     [BindProperty] public decimal EnergyKwh { get; set; }
     [BindProperty] public decimal InputQuantity { get; set; }
     [BindProperty] public decimal GoodQuantity { get; set; }
@@ -96,6 +105,16 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public long VerifyActionId { get; set; }
     [BindProperty] public decimal EffectivenessScore { get; set; }
     [BindProperty] public string EffectivenessEvidence { get; set; } = "";
+
+    public string CostRateName(ManufacturingCostRateType type) => type switch
+    {
+        ManufacturingCostRateType.DirectLaborPerMinute => "دستمزد مستقیم / دقیقه",
+        ManufacturingCostRateType.MachinePerMinute => "کارکرد ماشین / دقیقه",
+        ManufacturingCostRateType.EnergyPerKwh => "انرژی / kWh",
+        ManufacturingCostRateType.DowntimePerMinute => "توقف ماشین / دقیقه",
+        ManufacturingCostRateType.OverheadPercent => "درصد تخصیص سربار",
+        _ => "نامشخص"
+    };
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private int CompanyId => db.CurrentCompanyId ?? 0;
@@ -157,6 +176,33 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return RedirectNotice("سیاست ارزش‌گذاری و روش برداشت برای شرکت فعال شد. از این تاریخ به بعد اعمال می‌شود و اسناد قبلی تغییر نمی‌کنند.");
+    }
+
+    public async Task<IActionResult> OnPostSaveCostRateAsync()
+    {
+        var role = await RoleAsync();
+        if (role != "CompanyAdmin" && !User.IsInRole("SuperAdmin")) return Forbid();
+        CostRateCurrency = (CostRateCurrency ?? "").Trim().ToUpperInvariant();
+        if (!Enum.IsDefined(CostRateType) || CostRateValue < 0 || (CostRateType != ManufacturingCostRateType.OverheadPercent && CostRateValue == 0) || CostRateValue > 999999999999m ||
+            CostRateCurrency.Length != 3 || !CostRateCurrency.All(char.IsAsciiLetter) || CostRateEffectiveFrom == default ||
+            (CostRateType == ManufacturingCostRateType.OverheadPercent && CostRateValue > 1000m))
+            return await InvalidAsync(role, "نوع نرخ، مبلغ، ارز یا تاریخ اثرگذاری معتبر نیست.");
+
+        var effectiveFrom = DateTime.SpecifyKind(CostRateEffectiveFrom.Date, DateTimeKind.Utc);
+        if (await db.ManufacturingCostRates.AnyAsync(x => x.RateType == CostRateType && x.EffectiveFromUtc == effectiveFrom))
+            return await InvalidAsync(role, "برای این سرفصل در تاریخ انتخاب‌شده نرخ ثبت شده است؛ تاریخ جدید انتخاب کنید تا سابقه نرخ‌ها حفظ شود.");
+
+        db.ManufacturingCostRates.Add(new ManufacturingCostRate
+        {
+            RateType = CostRateType,
+            UnitRate = CostRateValue,
+            CurrencyCode = CostRateCurrency,
+            EffectiveFromUtc = effectiveFrom,
+            CreatedByUserId = UserId,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        return RedirectNotice("نرخ هزینه با تاریخ اثرگذاری ثبت شد؛ نرخ‌های قبلی و اسناد تاریخی دست‌نخورده باقی ماندند.");
     }
 
     public async Task<IActionResult> OnPostCreateBomAsync()
@@ -351,11 +397,23 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         OperationName = (OperationName ?? "").Trim();
         OperationNotes = string.IsNullOrWhiteSpace(OperationNotes) ? null : OperationNotes.Trim();
         if (OperationCode.Length is < 1 or > 40 || OperationName.Length is < 2 or > 120 ||
-            OperationSequence < 1 || PlannedMinutes < 0 || ActualMinutes < 0 || LaborMinutes < 0 || MachineMinutes < 0 ||
+            OperationSequence < 1 || PlannedMinutes < 0 || ActualMinutes < 0 || LaborMinutes < 0 || MachineMinutes < 0 || DowntimeMinutes < 0 ||
             EnergyKwh < 0 || InputQuantity <= 0 || GoodQuantity < 0 || ScrapQuantity < 0 || ReworkQuantity < 0 ||
             GoodQuantity + ScrapQuantity + ReworkQuantity > InputQuantity || OperationNotes is { Length: > 1000 })
             return await InvalidAsync(role, "اطلاعات عملیات یا تراز مقدار ورودی و خروجی معتبر نیست.");
+        var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var effectiveRateHistory = await db.ManufacturingCostRates.AsNoTracking()
+            .Where(x => x.EffectiveFromUtc <= now).OrderByDescending(x => x.EffectiveFromUtc).ToListAsync();
+        var effectiveRates = effectiveRateHistory.GroupBy(x => x.RateType).Select(x => x.First()).ToArray();
+        IReadOnlyList<ManufacturingOperationCostLine> operationCosts;
+        try
+        {
+            operationCosts = ManufacturingCostCalculator.Calculate(
+                new ManufacturingOperationCostInput(LaborMinutes, MachineMinutes, DowntimeMinutes, EnergyKwh),
+                effectiveRates, OperationCode, OperationName);
+        }
+        catch (InvalidOperationException ex) { return await InvalidAsync(role, ex.Message); }
         var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
         if (order is null) return await InvalidAsync(role, "فقط دستور در حال اجرا عملیات می‌پذیرد.");
         var priorSequence = await db.ProductionOperationEntries.Where(x => x.ProductionOrderId == order.Id).Select(x => (int?)x.Sequence).MaxAsync() ?? 0;
@@ -374,13 +432,14 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         {
             return await InvalidAsync(role, $"ورودی مرحله اول از مقدار برنامه‌ریزی‌شده دستور بیشتر است. سقف مجاز: {Math.Max(0m, order.PlannedQuantity - alreadyProcessed):N3}.");
         }
-        var now = DateTime.UtcNow;
-        db.ProductionOperationEntries.Add(new ProductionOperationEntry {
+        var operation = new ProductionOperationEntry {
             ProductionOrderId = order.Id, OperationCode = OperationCode, OperationName = OperationName, Sequence = OperationSequence,
             PlannedMinutes = PlannedMinutes, ActualMinutes = ActualMinutes, LaborMinutes = LaborMinutes, MachineMinutes = MachineMinutes,
-            EnergyKwh = EnergyKwh, InputQuantity = InputQuantity, GoodQuantity = GoodQuantity, ScrapQuantity = ScrapQuantity, ReworkQuantity = ReworkQuantity,
-            Notes = OperationNotes, RecordedByUserId = UserId, StartedAtUtc = now.AddMinutes(-(double)ActualMinutes), CompletedAtUtc = now
-        });
+            DowntimeMinutes = DowntimeMinutes, EnergyKwh = EnergyKwh, InputQuantity = InputQuantity, GoodQuantity = GoodQuantity,
+            ScrapQuantity = ScrapQuantity, ReworkQuantity = ReworkQuantity, Notes = OperationNotes, RecordedByUserId = UserId,
+            StartedAtUtc = now.AddMinutes(-(double)ActualMinutes), CompletedAtUtc = now
+        };
+        db.ProductionOperationEntries.Add(operation);
         if (OperationSequence > priorSequence)
         {
             order.GoodQuantity = GoodQuantity;
@@ -394,8 +453,26 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             order.ReworkQuantity += ReworkQuantity;
         }
         await db.SaveChangesAsync();
+        foreach (var cost in operationCosts)
+        {
+            db.ProductionCostEntries.Add(new ProductionCostEntry
+            {
+                ProductionOrderId = order.Id,
+                SourceOperationEntryId = operation.Id,
+                CostRateId = cost.CostRateId,
+                Category = cost.Category,
+                Amount = cost.Amount,
+                QuantitySnapshot = cost.Quantity,
+                UnitRateSnapshot = cost.UnitRate,
+                CurrencyCode = cost.CurrencyCode,
+                Description = cost.Description,
+                RecordedByUserId = UserId,
+                OccurredAtUtc = now
+            });
+        }
+        await db.SaveChangesAsync();
         await tx.CommitAsync();
-        return RedirectNotice("عملیات، زمان نیروی انسانی، ماشین، انرژی، محصول سالم، ضایعات و دوباره‌کاری ثبت شد.");
+        return RedirectNotice($"عملیات و {operationCosts.Count} ردیف هزینه خودکار (دستمزد، ماشین، توقف، انرژی و سربار) با نرخ‌های زمان ثبت ذخیره شد.");
     }
 
     public async Task<IActionResult> OnPostRecordOutputAsync()
@@ -610,6 +687,9 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     private async Task LoadAsync()
     {
         ActiveCostingPolicy = await db.CompanyCostingPolicies.AsNoTracking().SingleOrDefaultAsync(x => x.IsActive);
+        var rateHistory = await db.ManufacturingCostRates.AsNoTracking().Where(x => x.EffectiveFromUtc <= DateTime.UtcNow)
+            .OrderByDescending(x => x.EffectiveFromUtc).ToListAsync();
+        CostRates = rateHistory.GroupBy(x => x.RateType).Select(x => new CostRateRow(x.Key, x.First().UnitRate, x.First().CurrencyCode, x.First().EffectiveFromUtc)).OrderBy(x => x.Type).ToList();
         if (ActiveCostingPolicy is not null) { SelectedValuationMethod = ActiveCostingPolicy.ValuationMethod; SelectedReportingFramework = ActiveCostingPolicy.ReportingFramework; SelectedPickingMethod = ActiveCostingPolicy.PhysicalPickingMethod; ManagementOnly = ActiveCostingPolicy.ManagementOnly; }
         Items = await db.InventoryItems.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Sku).ToListAsync();
         Locations = await db.WarehouseLocations.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Code).ToListAsync();
@@ -625,6 +705,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                         orderby order.CreatedAtUtc descending
                         select new OrderRow(order.Id, order.OrderNumber, product.Name, order.PlannedQuantity, order.GoodQuantity, order.ScrapQuantity, order.Status,
                             (db.ProductionCostEntries.Where(cost => cost.ProductionOrderId == order.Id).Sum(cost => (decimal?)cost.Amount) ?? 0m) + (db.ProductionMaterialIssues.Where(issue => issue.ProductionOrderId == order.Id).Sum(issue => (decimal?)issue.ExtendedCost) ?? 0m))).Take(100).ToListAsync();
+        CostEntries = await (from cost in db.ProductionCostEntries.AsNoTracking()
+                             join order in db.ProductionOrders.AsNoTracking() on cost.ProductionOrderId equals order.Id
+                             where cost.CompanyId == CompanyId
+                             orderby cost.OccurredAtUtc descending
+                             select new CostEntryRow(order.OrderNumber, cost.Category, cost.Amount, cost.CurrencyCode,
+                                 cost.Description, cost.QuantitySnapshot, cost.UnitRateSnapshot, cost.OccurredAtUtc)).Take(150).ToListAsync();
         Issues = await (from issue in db.ProductionMaterialIssues.AsNoTracking()
                         join order in db.ProductionOrders.AsNoTracking() on issue.ProductionOrderId equals order.Id
                         join item in db.InventoryItems.AsNoTracking() on issue.ComponentItemId equals item.Id
@@ -636,7 +722,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                             join order in db.ProductionOrders.AsNoTracking() on op.ProductionOrderId equals order.Id
                             where op.CompanyId == CompanyId
                             orderby op.CompletedAtUtc descending
-                            select new OperationRow(op.Id, order.OrderNumber, op.OperationName, op.InputQuantity, op.GoodQuantity, op.ScrapQuantity, op.ReworkQuantity, op.LaborMinutes, op.MachineMinutes, op.EnergyKwh)).Take(100).ToListAsync();
+                            select new OperationRow(op.Id, order.OrderNumber, op.OperationName, op.InputQuantity, op.GoodQuantity, op.ScrapQuantity, op.ReworkQuantity, op.LaborMinutes, op.MachineMinutes, op.DowntimeMinutes, op.EnergyKwh)).Take(100).ToListAsync();
         Actions = await db.ManufacturingCorrectiveActions.AsNoTracking().Where(x => x.CompanyId == CompanyId).OrderBy(x => x.DueAtUtc)
             .Select(x => new ActionRow(x.Id, x.Title, x.OwnerUserId, x.DueAtUtc, x.Status, x.EffectivenessScore)).Take(100).ToListAsync();
 
@@ -654,6 +740,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var totalGood = finalOperationData.Sum(x => x.GoodQuantity);
         var totalScrap = finalOperationData.Sum(x => x.ScrapQuantity);
         var totalLabor = operationData.Sum(x => x.LaborMinutes);
+        var totalDowntime = operationData.Sum(x => x.DowntimeMinutes);
         var totalEnergy = operationData.Sum(x => x.EnergyKwh);
         // Cost per unit is a closed-order metric: never mix open WIP costs into the numerator.
         var totalCost = (await db.ProductionCostEntries.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId)).SumAsync(x => (decimal?)x.Amount) ?? 0m)
@@ -669,6 +756,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             new("تحقق برنامه تولید", completedOrders.Count == 0 ? "—" : $"{completedOrders.Sum(x => x.GoodQuantity) / Math.Max(completedOrders.Sum(x => x.PlannedQuantity), 0.000001m) * 100m:N1}", "%", "مقدار سالم دستورهای بسته‌شده نسبت به برنامه"),
             new("بازده بار اول (FPY)", firstPassInput <= 0 ? "—" : $"{firstPassGood / firstPassInput * 100m:N1}", "%", "خروجی سالم نخستین مرحله نسبت به ورودی همان مرحله"),
             new("نرخ ضایعات مرحله نهایی", totalInput <= 0 ? "—" : $"{totalScrap / totalInput * 100m:N1}", "%", "ضایعات مرحله نهایی نسبت به ورودی همان مرحله"),
+            new("توقف ماشین", $"{totalDowntime:N1}", "دقیقه", "مجموع زمان توقف ثبت‌شده در عملیات دستورهای بسته‌شده"),
             new("انرژی به ازای محصول سالم", totalGood <= 0 ? "—" : $"{totalEnergy / totalGood:N3}", "kWh/unit", "انرژی ثبت‌شده تقسیم بر محصول سالم"),
             new("بهره‌وری نیروی انسانی", totalLabor <= 0 ? "—" : $"{totalGood / (totalLabor / 60m):N2}", "unit/hour", "خروجی سالم تقسیم بر ساعت کار ثبت‌شده"),
             new("هزینه ثبت‌شده به ازای خروجی", outputQty <= 0 || costCurrencies > 1 ? "—" : $"{totalCost / outputQty:N2}", costCurrencies > 1 ? "ارزهای متفاوت" : "currency/unit", "در صورت چندارزی بودن، تا ثبت نرخ تبدیل مصوب تجمیع نمی‌شود"),
