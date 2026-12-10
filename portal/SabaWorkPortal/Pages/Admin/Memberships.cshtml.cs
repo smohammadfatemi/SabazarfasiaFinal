@@ -294,7 +294,7 @@ public sealed class MembershipsModel(
         NewUserPassword = NewUserPassword ?? "";
 
         var allowedRoles = CanAssignCompanyAdmin
-            ? new[] { "Employee", "Technician", "HRManager", "CompanyAdmin" }
+            ? new[] { "Employee", "Technician", "HRManager", "FinanceManager", "CompanyAdmin" }
             : new[] { "Employee", "Technician" };
 
         if (NewUserDisplayName.Length is < 2 or > 80)
@@ -529,7 +529,7 @@ public sealed class MembershipsModel(
         { TempData["MembershipExcelNotice"] = "فایل .xlsx معتبر حداکثر ۱۰ مگابایت انتخاب کنید."; return RedirectToPage(); }
 
         var allowedRoles = CanAssignCompanyAdmin
-            ? new[] { "Employee", "Technician", "HRManager", "CompanyAdmin" }
+            ? new[] { "Employee", "Technician", "HRManager", "FinanceManager", "CompanyAdmin" }
             : new[] { "Employee", "Technician" };
         var created = 0; var updated = 0; var invalid = 0; var missing = 0; var duplicates = 0;
         try
