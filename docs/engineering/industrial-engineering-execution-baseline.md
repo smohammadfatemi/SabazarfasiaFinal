@@ -177,3 +177,4 @@ The current PR #34 branch's PortalDbContext registers ProductionBom, ProductionB
 
 - Deployment target is only `192.168.10.10`.
 - Release security gate: deploy with patched .NET / ASP.NET Core 10.0.16 runtime and Identity/EF standalone packages; verify installed Portal runtime before IIS cutover.
+- Suggestion evidence files default to `%ProgramData%\\SabaWorkPortal\\Suggestions` (outside webroot). Before enabling uploads on Portal, grant Modify only to `IIS AppPool\\SabaWorkPortal`, verify backup/restore coverage, and enable an approved malware-scanning control before widening accepted file types.
