@@ -10,7 +10,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Suggestions;
 
 [Authorize]
-public sealed class IndexModel(PortalDbContext db, MenuPermissionService permissions) : PageModel
+public sealed class IndexModel(PortalDbContext db, MenuPermissionService permissions, SuggestionAttachmentStorage attachmentStorage) : PageModel
 {
     public sealed record EmployeeOption(string UserId, string DisplayName);
     public IReadOnlyList<EmployeeSuggestion> Items { get; private set; } = [];
@@ -75,6 +75,8 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     [BindProperty] public bool RequirePilotForUrgent { get; set; } = true;
     [BindProperty] public string? RewardPolicyDescription { get; set; }
 
+    [BindProperty] public List<IFormFile> Attachments { get; set; } = [];
+
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
@@ -121,6 +123,15 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (ProblemStatement.Length < 20) ModelState.AddModelError(nameof(ProblemStatement), "شرح وضعیت موجود را دقیق‌تر وارد کنید.");
         if (ProposedSolution.Length < 20) ModelState.AddModelError(nameof(ProposedSolution), "راهکار پیشنهادی باید حداقل ۲۰ نویسه باشد.");
         if (!Enum.IsDefined(Category)) ModelState.AddModelError(nameof(Category), "دسته‌بندی معتبر نیست.");
+        var uploadedFiles = (Attachments ?? []).Where(x => x is not null && x.Length > 0).ToList();
+        if (uploadedFiles.Count > 5) ModelState.AddModelError(nameof(Attachments), "حداکثر ۵ فایل پیوست قابل ثبت است.");
+        foreach (var file in uploadedFiles)
+        {
+            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (file.Length > SuggestionAttachmentStorage.MaximumFileSize || file.Length <= 0
+                || extension is not (".pdf" or ".png" or ".jpg" or ".jpeg" or ".txt"))
+                ModelState.AddModelError(nameof(Attachments), "هر پیوست باید حداکثر ۵ مگابایت و از نوع PDF، PNG، JPG یا TXT باشد.");
+        }
         if (!ModelState.IsValid) { await LoadAsync(ct); return Page(); }
 
         var companyId = db.CurrentCompanyId!.Value;
