@@ -48,6 +48,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     [BindProperty] public string? FinanceVerificationNote { get; set; }
     [BindProperty] public decimal ProposedRewardAmount { get; set; }
     [BindProperty] public decimal ApprovedRewardAmount { get; set; }
+    [BindProperty] public string? RewardPaymentReference { get; set; }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
@@ -208,14 +209,31 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostConfirmRewardPaymentAsync(int id, CancellationToken ct)
+    {
+        if (!await EnsureFinanceVerifierAsync(ct)) return Forbid();
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.Status != SuggestionStatus.RewardPending || string.IsNullOrWhiteSpace(RewardPaymentReference))
+            return BadRequest("ارجاع پرداخت یا تحویل پاداش الزامی است.");
+        var now = DateTime.UtcNow;
+        item.RewardPaidByUserId = UserId;
+        item.RewardPaidAtUtc = now;
+        item.RewardPaymentReference = RewardPaymentReference.Trim();
+        SuggestionWorkflow.Transition(item, SuggestionStatus.Implemented, UserId,
+            "پرداخت/تحویل پاداش با ارجاع " + item.RewardPaymentReference + " تأیید شد.", now);
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "تسویه پاداش ثبت شد و پیشنهاد به مرحله اجراشده رسید.";
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostCloseAsync(int id, CancellationToken ct)
     {
         if (!await EnsureReviewerAsync(ct)) return Forbid();
         var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
-        if (item.Status is not (SuggestionStatus.Implemented or SuggestionStatus.RewardPending)) return BadRequest();
-        var next = item.Status == SuggestionStatus.RewardPending ? SuggestionStatus.Implemented : SuggestionStatus.Closed;
-        SuggestionWorkflow.Transition(item, next, UserId, "بستن چرخه پیشنهاد.", DateTime.UtcNow);
+        if (item.Status != SuggestionStatus.Implemented) return BadRequest();
+        SuggestionWorkflow.Transition(item, SuggestionStatus.Closed, UserId, "بستن چرخه پیشنهاد پس از اجرا و ثبت پاداش.", DateTime.UtcNow);
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "چرخه پیشنهاد به‌روزرسانی شد.";
         return RedirectToPage();
