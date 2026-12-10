@@ -65,6 +65,7 @@ public sealed class EmployeeSuggestion
     public byte[] RowVersion { get; set; } = [];
     public ICollection<SuggestionEvent> Events { get; set; } = new List<SuggestionEvent>();
     public ICollection<SuggestionContributor> Contributors { get; set; } = new List<SuggestionContributor>();
+    public ICollection<SuggestionReviewVote> ReviewVotes { get; set; } = new List<SuggestionReviewVote>();
 }
 
 public sealed class SuggestionEvent
