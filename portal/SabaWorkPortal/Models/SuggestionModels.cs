@@ -134,6 +134,7 @@ public sealed class SuggestionReviewVote
 
 public sealed class CompanySuggestionPolicy
 {
+    public int Id { get; set; }
     public int CompanyId { get; set; }
     [Range(1, 5)] public int MinimumCommitteeVotes { get; set; } = 2;
     [Range(1, 90)] public int ReviewSlaDays { get; set; } = 3;
