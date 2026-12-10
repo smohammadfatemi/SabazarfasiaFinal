@@ -128,6 +128,7 @@ public sealed class SuggestionAttachmentStorage
         ValidateStorageKey(storageKey);
         var companyDirectory = Path.Combine(_rootDirectory, companyId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         var path = Path.Combine(companyDirectory, storageKey + ".bin");
+        EnsureNotReparsePoint(_rootDirectory);
         EnsureNotReparsePoint(companyDirectory);
         EnsureNotReparsePoint(path);
         if (File.Exists(path)) File.Delete(path);
