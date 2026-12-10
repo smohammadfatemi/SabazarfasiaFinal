@@ -697,7 +697,13 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             var companyProperty = entry.Property(nameof(ServiceRequest.CompanyId));
             if (entry.State == EntityState.Added)
             {
-                companyProperty.CurrentValue = tenantId.Value;
+                var suppliedCompanyId = Convert.ToInt32(companyProperty.CurrentValue ?? 0);
+                if (suppliedCompanyId != tenantId.Value)
+                {
+                    if (entry.Entity is EmployeeSuggestion)
+                        throw new InvalidOperationException("Employee suggestions must be assigned to the validated company before tracking because their tenant key is part of a composite relationship.");
+                    companyProperty.CurrentValue = tenantId.Value;
+                }
                 continue;
             }
 
