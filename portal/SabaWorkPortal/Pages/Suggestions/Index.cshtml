@@ -171,7 +171,12 @@
                 }
                 @if (Model.CanReview && item.Status == SuggestionStatus.Implemented)
                 {
-                    <form method="post" asp-page-handler="Close" asp-route-id="@item.Id" class="mt-2"><button class="btn btn-outline-secondary btn-sm">ثبت اجرای نهایی/بستن چرخه</button></form>
+                    <form method="post" asp-page-handler="Close" asp-route-id="@item.Id" class="row g-2 mt-2">
+                        <div class="col-md-4"><input name="RolloutReference" class="form-control" placeholder="مرجع استقرار کامل" maxlength="500" required /></div>
+                        <div class="col-md-4"><input name="SopReference" class="form-control" placeholder="شماره دستورالعمل/SOP اصلاح‌شده" maxlength="300" required /></div>
+                        <div class="col-md-4"><input name="TrainingEvidenceReference" class="form-control" placeholder="مرجع آموزش کارکنان (اختیاری)" maxlength="300" /></div>
+                        <div class="col-12"><button class="btn btn-outline-secondary btn-sm">ثبت استقرار و بستن چرخه</button></div>
+                    </form>
                 }
             }
         </div>
