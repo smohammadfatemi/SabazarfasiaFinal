@@ -1,0 +1,77 @@
+@page
+@model SabaWorkPortal.Pages.Maintenance.IndexModel
+@{
+ ViewData["Title"] = "نگهداری و تعمیرات";
+}
+<div class="page-header"><h1>مدیریت نگهداری و تعمیرات (CMMS)</h1><p>شناسنامه دارایی، درجه بحرانی بودن، برنامه PM و دستورکارهای تعمیراتی بر اساس مرحله ۱۰ مدل مهندسی صنایع.</p></div>
+@if(!string.IsNullOrWhiteSpace(Model.Notice)){<div class="alert alert-info" role="status">@Model.Notice</div>}
+<div class="dashboard-grid">
+ <div class="stat-card"><strong>@Model.Assets.Count</strong><span>دارایی ثبت‌شده</span></div>
+ <div class="stat-card"><strong>@Model.Plans.Count</strong><span>برنامه نگهداری</span></div>
+ <div class="stat-card"><strong>@Model.OverduePlans</strong><span>برنامه سررسیدگذشته</span></div>
+ <div class="stat-card"><strong>@Model.OpenOrders</strong><span>دستورکار باز / در حال اجرا</span></div>
+</div>
+<nav class="manufacturing-tabs" aria-label="بخش‌های نگهداری"><a href="#assets">شناسنامه دارایی</a><a href="#plans">برنامه PM</a><a href="#orders">دستورکارها</a></nav>
+<section class="form-panel manufacturing-panel" id="assets">
+ <h2>۱. شناسنامه دارایی و بحرانی بودن تجهیزات</h2>
+ <p>ساختار کدینگ، مشخصات سازنده، محل استقرار، درجه بحرانی بودن و سیاست نگهداری برای هر تجهیز ثبت می‌شود.</p>
+ <form method="post" asp-page-handler="CreateAsset" class="crm-register-grid">
+  <label>کد یکتای دارایی<input asp-for="AssetCode" maxlength="40" required dir="ltr"/></label>
+  <label>نام تجهیز<input asp-for="AssetName" maxlength="160" required/></label>
+  <label>دارایی مادر (اختیاری)<select asp-for="ParentAssetId"><option value="">بدون والد</option>@foreach(var a in Model.Assets){<option value="@a.Id">@a.Code — @a.Name</option>}</select></label>
+  <label>سازنده<input asp-for="Manufacturer" maxlength="100"/></label>
+  <label>مدل<input asp-for="Model" maxlength="100"/></label>
+  <label>شماره سریال<input asp-for="SerialNumber" maxlength="120" dir="ltr"/></label>
+  <label>محل استقرار<input asp-for="Location" maxlength="160"/></label>
+  <label>ظرفیت نامی<input asp-for="RatedCapacity" type="number" min="0.0001" step="0.0001"/></label>
+  <label>واحد ظرفیت<input asp-for="CapacityUnit" maxlength="30" placeholder="مثلاً تن/ساعت"/></label>
+  <label>تاریخ نصب<input asp-for="InstalledDate" type="date"/></label>
+  <label>مرجع دفترچه فنی<input asp-for="ManualReference" maxlength="500"/></label>
+  <label>مرجع گارانتی<input asp-for="WarrantyReference" maxlength="500"/></label>
+  <label>پایان گارانتی<input asp-for="WarrantyEndsDate" type="date"/></label>
+  <label>بحرانی بودن<select asp-for="Criticality"><option value="1">کم</option><option value="2">متوسط</option><option value="3">زیاد</option><option value="4">بحرانی</option></select></label>
+  <label>سیاست نگهداری<select asp-for="Strategy"><option value="1">اصلاحی</option><option value="2">پیشگیرانه</option><option value="3">پیش‌بینانه</option><option value="4">مبتنی بر قابلیت اطمینان</option></select></label>
+  <button class="btn primary" type="submit">ثبت شناسنامه دارایی</button>
+ </form>
+ <div class="table-responsive"><table class="data-table"><thead><tr><th>کد</th><th>تجهیز</th><th>محل</th><th>بحرانی بودن</th><th>سیاست نگهداری</th></tr></thead><tbody>
+ @foreach(var a in Model.Assets){<tr><td dir="ltr">@a.Code</td><td>@a.Name</td><td>@a.Location</td><td>@(a.Criticality switch{MaintenanceAssetCriticality.Low=>"کم",MaintenanceAssetCriticality.Medium=>"متوسط",MaintenanceAssetCriticality.High=>"زیاد",_=>"بحرانی"})</td><td>@(a.Strategy switch{MaintenanceStrategy.Corrective=>"اصلاحی",MaintenanceStrategy.Preventive=>"پیشگیرانه",MaintenanceStrategy.Predictive=>"پیش‌بینانه",_=>"مبتنی بر قابلیت اطمینان"})</td></tr>}
+ @if(Model.Assets.Count==0){<tr><td colspan="5">هنوز دارایی ثبت نشده است.</td></tr>}
+ </tbody></table></div>
+</section>
+<section class="form-panel manufacturing-panel" id="plans">
+ <h2>۲. برنامه نگهداری پیشگیرانه (PM)</h2>
+ <p>برای هر برنامه، دوره اجرا، تاریخ آخرین انجام، موعد بعدی و چک‌لیست استاندارد کار ثبت می‌شود.</p>
+ <form method="post" asp-page-handler="CreatePlan" class="crm-register-grid">
+  <label>دارایی<select asp-for="PlanAssetId" required><option value="">انتخاب تجهیز</option>@foreach(var a in Model.Assets){<option value="@a.Id">@a.Code — @a.Name</option>}</select></label>
+  <label>عنوان برنامه<input asp-for="PlanTitle" maxlength="160" required/></label>
+  <label>دوره (روز)<input asp-for="IntervalDays" type="number" min="1" max="3650" required/></label>
+  <label>آخرین تاریخ انجام<input asp-for="LastPerformedDate" type="date" required/></label>
+  <label class="full-width">چک‌لیست / استاندارد کار<textarea asp-for="Checklist" maxlength="3000" rows="3" required></textarea></label>
+  <label>مهارت موردنیاز<input asp-for="RequiredSkill" maxlength="500"/></label>
+  <label>ابزار موردنیاز<input asp-for="RequiredTools" maxlength="1000"/></label>
+  <label class="full-width">الزامات ایمنی<textarea asp-for="SafetyRequirements" maxlength="2000" rows="2"></textarea></label>
+  <button class="btn primary" type="submit">ثبت برنامه PM</button>
+ </form>
+ <div class="table-responsive"><table class="data-table"><thead><tr><th>دارایی</th><th>برنامه</th><th>دوره</th><th>موعد بعدی</th><th>وضعیت موعد</th></tr></thead><tbody>
+ @foreach(var p in Model.Plans){<tr><td dir="ltr">@p.AssetCode</td><td>@p.Title</td><td>@p.IntervalDays روز</td><td>@p.NextDueUtc.ToLocalTime().ToString("yyyy/MM/dd")</td><td>@(p.Active&&p.NextDueUtc.Date<DateTime.UtcNow.Date?"سررسید گذشته":p.Active?"فعال":"غیرفعال")</td></tr>}
+ @if(Model.Plans.Count==0){<tr><td colspan="5">برنامه PM ثبت نشده است.</td></tr>}
+ </tbody></table></div>
+</section>
+<section class="form-panel manufacturing-panel" id="orders">
+ <h2>۳. دستورکار، توقف و نفرساعت تعمیرات</h2>
+ <form method="post" asp-page-handler="CreateWorkOrder" class="crm-register-grid">
+  <label>دارایی<select asp-for="WorkAssetId" required><option value="">انتخاب تجهیز</option>@foreach(var a in Model.Assets){<option value="@a.Id">@a.Code — @a.Name</option>}</select></label>
+  <label>برنامه PM مرتبط (اختیاری)<select asp-for="WorkPlanId"><option value="">بدون برنامه</option>@foreach(var p in Model.Plans.Where(x=>x.Active)){<option value="@p.Id">@p.AssetCode — @p.Title</option>}</select></label>
+  <label>نوع دستورکار<select asp-for="WorkType"><option value="1">اصلاحی</option><option value="2">پیشگیرانه</option><option value="3">پیش‌بینانه</option><option value="4">مبتنی بر قابلیت اطمینان</option></select></label>
+  <label>تاریخ برنامه<input asp-for="ScheduledDate" type="date" required/></label>
+  <label>شناسه کاربری مسئول<input asp-for="ResponsibleUserId" maxlength="450" required dir="ltr"/></label>
+  <button class="btn primary" type="submit">ایجاد دستورکار</button>
+ </form>
+ <div class="table-responsive"><table class="data-table"><thead><tr><th>شماره</th><th>دارایی</th><th>نوع</th><th>وضعیت</th><th>برنامه</th><th>توقف (دقیقه)</th><th>نفرساعت (دقیقه)</th><th>اقدام</th></tr></thead><tbody>
+ @foreach(var w in Model.Orders){<tr><td dir="ltr">@w.Number</td><td>@w.AssetCode — @w.AssetName</td><td>@w.Type</td><td>@w.Status</td><td>@w.ScheduledUtc.ToLocalTime().ToString("yyyy/MM/dd")</td><td>@w.Downtime</td><td>@w.Labor</td><td>
+ @if(w.Status==MaintenanceWorkOrderStatus.Open){<form method="post" asp-page-handler="Start" asp-route-id="@w.Id"><button class="btn secondary" type="submit">شروع کار</button></form>}
+ @if(w.Status==MaintenanceWorkOrderStatus.InProgress){<form method="post" asp-page-handler="Complete" class="crm-register-grid"><input type="hidden" asp-for="WorkOrderId" value="@w.Id"/><label>توقف (دقیقه)<input asp-for="DowntimeMinutes" type="number" min="0" step="0.01" required/></label><label>نفرکار (دقیقه)<input asp-for="LaborMinutes" type="number" min="0" step="0.01" required/></label><label>علت خرابی<input asp-for="FailureCause" maxlength="2000"/></label><label>شرح کار انجام‌شده<input asp-for="WorkPerformed" maxlength="2000" required/></label><label>ملاحظات ایمنی<input asp-for="SafetyNotes" maxlength="2000"/></label><button class="btn primary" type="submit">بستن دستورکار</button></form>}
+ </td></tr>}
+ @if(Model.Orders.Count==0){<tr><td colspan="8">دستورکاری ثبت نشده است.</td></tr>}
+ </tbody></table></div>
+</section>

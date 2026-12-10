@@ -1,0 +1,93 @@
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
+using Xunit;
+
+namespace SabaWorkPortal.Tests;
+
+public sealed class MaintenanceTenantTests
+{
+    private sealed class Scope(int? companyId) : ICompanyScope
+    {
+        public int? CompanyId { get; } = companyId;
+    }
+
+    private static PortalDbContext Context(string database, int? companyId)
+        => new(new DbContextOptionsBuilder<PortalDbContext>().UseInMemoryDatabase(database).Options, new Scope(companyId));
+
+    [Fact]
+    public async Task MaintenanceRecords_AreStampedAndIsolatedByCompany()
+    {
+        var database = Guid.NewGuid().ToString("N");
+        int assetId;
+        await using (var companyA = Context(database, 101))
+        {
+            var asset = new MaintenanceAsset
+            {
+                CompanyId = 999, AssetCode = "PRESS-01", Name = "پرس شماره یک",
+                Criticality = MaintenanceAssetCriticality.Critical,
+                Strategy = MaintenanceStrategy.Preventive,
+                RatedCapacity = 25m, CapacityUnit = "تن"
+            };
+            companyA.MaintenanceAssets.Add(asset);
+            await companyA.SaveChangesAsync();
+            assetId = asset.Id;
+
+            companyA.MaintenancePlans.Add(new MaintenancePlan
+            {
+                CompanyId = 999, AssetId = asset.Id, Title = "بازرسی ماهانه",
+                IntervalDays = 30, LastPerformedAtUtc = DateTime.UtcNow.Date,
+                NextDueAtUtc = DateTime.UtcNow.Date.AddDays(30),
+                Checklist = "بازرسی ایمنی و روانکاری", RequiredSkill = "تعمیرکار مکانیک",
+                RequiredTools = "گریس‌پمپ", SafetyRequirements = "قفل و برچسب‌گذاری",
+                CreatedByUserId = "user-a"
+            });
+            await companyA.SaveChangesAsync();
+        }
+
+        await using (var companyB = Context(database, 202))
+        {
+            Assert.Empty(await companyB.MaintenanceAssets.ToListAsync());
+            Assert.Empty(await companyB.MaintenancePlans.ToListAsync());
+            companyB.MaintenanceAssets.Add(new MaintenanceAsset
+            {
+                AssetCode = "MOTOR-01", Name = "موتور شرکت ب",
+                CreatedByUserId = "user-b"
+            });
+            await companyB.SaveChangesAsync();
+        }
+
+        await using var selected = Context(database, 101);
+        var storedAsset = Assert.Single(await selected.MaintenanceAssets.ToListAsync());
+        Assert.Equal(assetId, storedAsset.Id);
+        Assert.Equal(101, storedAsset.CompanyId);
+        var plan = Assert.Single(await selected.MaintenancePlans.ToListAsync());
+        Assert.Equal(101, plan.CompanyId);
+        Assert.Equal("قفل و برچسب‌گذاری", plan.SafetyRequirements);
+    }
+
+    [Fact]
+    public async Task MaintenanceWrites_RequireAValidatedCompany()
+    {
+        await using var db = Context(Guid.NewGuid().ToString("N"), null);
+        db.MaintenanceAssets.Add(new MaintenanceAsset
+        {
+            AssetCode = "NO-TENANT", Name = "نباید ثبت شود",
+            CreatedByUserId = "user"
+        });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public void AssetParentRelationship_IsCompanyScoped()
+    {
+        using var db = Context(Guid.NewGuid().ToString("N"), 1);
+        var fk = db.Model.FindEntityType(typeof(MaintenanceAsset))!.GetForeignKeys()
+            .Single(x => x.Properties.Any(p => p.Name == nameof(MaintenanceAsset.ParentAssetId)));
+        Assert.Contains(fk.Properties, x => x.Name == nameof(MaintenanceAsset.CompanyId));
+        Assert.Equal(new[] { nameof(MaintenanceAsset.CompanyId), nameof(MaintenanceAsset.Id) },
+            fk.PrincipalKey.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Restrict, fk.DeleteBehavior);
+    }
+}
