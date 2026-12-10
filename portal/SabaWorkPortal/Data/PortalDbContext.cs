@@ -250,7 +250,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<SuggestionReviewVote>().Property(x => x.ReviewerUserId).HasMaxLength(450).IsRequired();
         builder.Entity<SuggestionReviewVote>().Property(x => x.Comment).HasMaxLength(1000);
         builder.Entity<SuggestionReviewVote>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.ReviewerUserId }).IsUnique();
-        builder.Entity<SuggestionReviewVote>().HasOne<EmployeeSuggestion>().WithMany()
+        builder.Entity<SuggestionReviewVote>().HasOne<EmployeeSuggestion>().WithMany(x => x.ReviewVotes)
             .HasForeignKey(x => new { x.CompanyId, x.SuggestionId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<SuggestionReviewVote>().ToTable(t =>
