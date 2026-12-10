@@ -51,6 +51,9 @@ public sealed class EmployeeSuggestion
     public decimal? ProposedRewardAmount { get; set; }
     public decimal? ApprovedRewardAmount { get; set; }
     [MaxLength(450)] public string? RewardApprovedByUserId { get; set; }
+    [MaxLength(450)] public string? RewardPaidByUserId { get; set; }
+    [MaxLength(500)] public string? RewardPaymentReference { get; set; }
+    public DateTime? RewardPaidAtUtc { get; set; }
     public DateTime? RewardApprovedAtUtc { get; set; }
     [Required, MaxLength(450)] public string LastUpdatedByUserId { get; set; } = "";
     public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
