@@ -35,6 +35,17 @@ public sealed class SuggestionAttachmentStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task RejectsEvidenceLargerThanFiveMegabytes()
+    {
+        var bytes = new byte[SuggestionAttachmentStorage.MaximumFileSize + 1];
+        await using var source = new MemoryStream(bytes);
+        var formFile = new FormFile(source, 0, bytes.Length, "attachment", "large.pdf");
+        var storage = new SuggestionAttachmentStorage(_root);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => storage.SaveAsync(42, formFile));
+    }
+
+    [Fact]
     public async Task RejectsDisallowedExtensions()
     {
         var bytes = Encoding.UTF8.GetBytes("not an executable");
