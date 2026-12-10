@@ -564,6 +564,10 @@ public sealed class TenantBoundaryTests
                 new UserCompanyMembership { CompanyId = 1, UserId = "inactive-operator", IsActive = false, VoipExtension = "201" });
 
             await seed.SaveChangesAsync();
+            seed.VoipCalls.AddRange(
+                new VoipCall { CompanyId = 1, ExternalCallId = "company-one-call", Extension = "200", Direction = "inbound", Disposition = "ANSWERED", StartedAtUtc = DateTime.UtcNow },
+                new VoipCall { CompanyId = 1, ExternalCallId = "unmapped-call", Extension = "201", Direction = "inbound", Disposition = "NO ANSWER", StartedAtUtc = DateTime.UtcNow });
+            await seed.SaveChangesAsync();
         }
 
         await using (var companyTwoMembership = CreateContext(databaseName, 2))
@@ -573,10 +577,6 @@ public sealed class TenantBoundaryTests
                 CompanyId = 2, UserId = "operator-two", IsActive = true, VoipExtension = "200"
             });
             await companyTwoMembership.SaveChangesAsync();
-            seed.VoipCalls.AddRange(
-                new VoipCall { CompanyId = 1, ExternalCallId = "company-one-call", Extension = "200", Direction = "inbound", Disposition = "ANSWERED", StartedAtUtc = DateTime.UtcNow },
-                new VoipCall { CompanyId = 1, ExternalCallId = "unmapped-call", Extension = "201", Direction = "inbound", Disposition = "NO ANSWER", StartedAtUtc = DateTime.UtcNow });
-            await seed.SaveChangesAsync();
         }
 
         await using (var otherCompany = CreateContext(databaseName, 2))
