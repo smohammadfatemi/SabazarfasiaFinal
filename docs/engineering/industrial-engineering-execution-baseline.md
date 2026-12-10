@@ -173,3 +173,7 @@ Synthetic datasets are for UI/test development only and must be labelled synthet
 
 ## 9. Verified EF snapshot finding
 The current PR #34 branch's PortalDbContext registers ProductionBom, ProductionBomLine and ProductionOrder in its DbSets, entity configuration and tenant query filters. The checked-in PortalDbContextModelSnapshot.cs fetched from the same branch contains neither ProductionBom nor ProductionOrder. This is direct evidence consistent with the failed has-pending-model-changes workflow. Do not hand-edit or deploy a guessed snapshot. Generate the migration and updated snapshot using the repository's pinned EF Core 10.0.16 tooling in a controlled build environment, review the generated diff, then rerun model validation and all tests.
+
+
+- Deployment target is only `192.168.10.10`.
+- Release security gate: deploy with patched .NET / ASP.NET Core 10.0.16 runtime and Identity/EF standalone packages; verify installed Portal runtime before IIS cutover.
