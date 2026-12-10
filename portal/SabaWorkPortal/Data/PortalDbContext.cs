@@ -66,6 +66,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<SuggestionReviewVote> SuggestionReviewVotes => Set<SuggestionReviewVote>();
     public DbSet<CompanySuggestionPolicy> CompanySuggestionPolicies => Set<CompanySuggestionPolicy>();
     public DbSet<SuggestionAttachment> SuggestionAttachments => Set<SuggestionAttachment>();
+    public DbSet<SuggestionEffectivenessReview> SuggestionEffectivenessReviews => Set<SuggestionEffectivenessReview>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -259,6 +260,20 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             t.HasCheckConstraint("CK_EmployeeSuggestions_SafetyQualityScoreRange", "[SafetyQualityScore] IS NULL OR ([SafetyQualityScore] BETWEEN 0 AND 100)");
             t.HasCheckConstraint("CK_EmployeeSuggestions_BenefitsNonNegative", "([VerifiedGrossBenefit] IS NULL OR [VerifiedGrossBenefit] >= (0)) AND ([ImplementationCost] IS NULL OR [ImplementationCost] >= (0))");
             t.HasCheckConstraint("CK_EmployeeSuggestions_RewardsNonNegative", "([ProposedRewardAmount] IS NULL OR [ProposedRewardAmount] >= (0)) AND ([ApprovedRewardAmount] IS NULL OR [ApprovedRewardAmount] >= (0))");
+        });
+        builder.Entity<SuggestionEffectivenessReview>().Property(x => x.OutcomeSummary).HasMaxLength(2000);
+        builder.Entity<SuggestionEffectivenessReview>().Property(x => x.EvidenceReference).HasMaxLength(500);
+        builder.Entity<SuggestionEffectivenessReview>().Property(x => x.ReviewerUserId).HasMaxLength(450);
+        builder.Entity<SuggestionEffectivenessReview>().Property(x => x.VerifiedNetBenefit).HasPrecision(18, 2);
+        builder.Entity<SuggestionEffectivenessReview>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.ReviewPeriodMonths }).IsUnique();
+        builder.Entity<SuggestionEffectivenessReview>().HasIndex(x => new { x.CompanyId, x.Status, x.DueAtUtc });
+        builder.Entity<SuggestionEffectivenessReview>().HasOne<EmployeeSuggestion>().WithMany(x => x.EffectivenessReviews)
+            .HasForeignKey(x => new { x.CompanyId, x.SuggestionId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SuggestionEffectivenessReview>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_SuggestionEffectivenessReviews_Period", "[ReviewPeriodMonths] IN (3, 6, 12)");
+            t.HasCheckConstraint("CK_SuggestionEffectivenessReviews_Benefit", "[VerifiedNetBenefit] IS NULL OR [VerifiedNetBenefit] >= (0)");
         });
         builder.Entity<SuggestionAttachment>().Property(x => x.StorageKey).HasMaxLength(32).IsRequired();
         builder.Entity<SuggestionAttachment>().Property(x => x.OriginalFileName).HasMaxLength(255).IsRequired();
@@ -640,6 +655,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<SuggestionReviewVote>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanySuggestionPolicy>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<SuggestionAttachment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<SuggestionEffectivenessReview>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         builder.Entity<CrmActivity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -689,7 +705,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ProductionBom and not ProductionBomLine and not ProductionOrder and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ProductionBom and not ProductionBomLine and not ProductionOrder and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
