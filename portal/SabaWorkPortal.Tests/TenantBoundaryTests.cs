@@ -726,7 +726,8 @@ public sealed class TenantBoundaryTests
         new SuggestionEvent { Id = 721, CompanyId = companyId, SuggestionId = 720, ActorUserId = "reviewer", EventType = "Reviewed" },
         new SuggestionContributor { Id = 722, CompanyId = companyId, SuggestionId = 720, UserId = "contributor" },
         new SuggestionReviewVote { Id = 723, CompanyId = companyId, SuggestionId = 720, ReviewerUserId = "reviewer", TechnicalScore = 80, EconomicScore = 70, SafetyQualityScore = 90, Recommendation = SuggestionRecommendation.Pilot },
-        new CompanySuggestionPolicy { Id = 724, CompanyId = companyId, UpdatedByUserId = "company-admin" }
+        new CompanySuggestionPolicy { Id = 724, CompanyId = companyId, UpdatedByUserId = "company-admin" },
+        new SuggestionAttachment { Id = 725, CompanyId = companyId, SuggestionId = 720, StorageKey = "0123456789abcdef0123456789abcdef", OriginalFileName = "evidence.pdf", ContentType = "application/pdf", Length = 100, Sha256 = new string('A', 64), UploadedByUserId = "submitter" }
     ];
 
 
@@ -864,9 +865,17 @@ public sealed class TenantBoundaryTests
                 SubmittedByUserId = $"submitter-{companyId}",
                 LastUpdatedByUserId = $"submitter-{companyId}"
             };
+            var attachment = new SuggestionAttachment
+            {
+                CompanyId = 999, StorageKey = Guid.NewGuid().ToString("N"),
+                OriginalFileName = "evidence.pdf", ContentType = "application/pdf", Length = 100,
+                Sha256 = new string('A', 64), UploadedByUserId = $"submitter-{companyId}"
+            };
+            suggestion.Attachments.Add(attachment);
             db.EmployeeSuggestions.Add(suggestion);
             await db.SaveChangesAsync();
             Assert.Equal(companyId, suggestion.CompanyId);
+            Assert.Equal(companyId, attachment.CompanyId);
         }
 
         await using var selected = CreateContext(databaseName, 1);
@@ -879,7 +888,7 @@ public sealed class TenantBoundaryTests
     public void SuggestionEntities_WritesWithoutCompanyScopeAreBlocked()
     {
         var entities = CreateTenantOwnedEntities(companyId: 9)
-            .Where(x => x is EmployeeSuggestion or SuggestionEvent or SuggestionContributor or SuggestionReviewVote);
+            .Where(x => x is EmployeeSuggestion or SuggestionEvent or SuggestionContributor or SuggestionReviewVote or SuggestionAttachment);
         foreach (var entity in entities)
         {
             using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: null);
