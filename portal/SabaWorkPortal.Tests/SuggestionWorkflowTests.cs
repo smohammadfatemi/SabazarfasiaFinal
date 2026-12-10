@@ -16,6 +16,24 @@ public sealed class SuggestionWorkflowTests
     }
 
     [Fact]
+    public void RequiresIndependentFinanceVerificationBeforeRewardApproval()
+    {
+        Assert.True(SuggestionWorkflow.CanTransition(SuggestionStatus.Pilot, SuggestionStatus.BenefitVerification));
+        Assert.True(SuggestionWorkflow.CanTransition(SuggestionStatus.BenefitVerification, SuggestionStatus.BenefitVerified));
+        Assert.False(SuggestionWorkflow.CanTransition(SuggestionStatus.Pilot, SuggestionStatus.RewardPending));
+        Assert.False(SuggestionWorkflow.CanTransition(SuggestionStatus.BenefitVerified, SuggestionStatus.Implemented));
+    }
+
+    [Fact]
+    public void RequiresRewardSettlementBeforeImplementationAndClosure()
+    {
+        Assert.True(SuggestionWorkflow.CanTransition(SuggestionStatus.BenefitVerified, SuggestionStatus.RewardPending));
+        Assert.True(SuggestionWorkflow.CanTransition(SuggestionStatus.RewardPending, SuggestionStatus.Implemented));
+        Assert.True(SuggestionWorkflow.CanTransition(SuggestionStatus.Implemented, SuggestionStatus.Closed));
+        Assert.False(SuggestionWorkflow.CanTransition(SuggestionStatus.RewardPending, SuggestionStatus.Closed));
+    }
+
+    [Fact]
     public void TransitionAddsImmutableAuditEventAndUpdatesActor()
     {
         var item = new EmployeeSuggestion { CompanyId = 7, Status = SuggestionStatus.Submitted };
