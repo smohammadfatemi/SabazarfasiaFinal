@@ -492,6 +492,11 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         PolicyDecisionSlaDays = policy?.DecisionSlaDays ?? 7;
         PolicyRequirePilotForUrgent = policy?.RequirePilotForUrgent ?? true;
         PolicyRewardDescription = policy?.RewardPolicyDescription;
+        MinimumCommitteeVotes = PolicyMinimumCommitteeVotes;
+        ReviewSlaDays = PolicyReviewSlaDays;
+        DecisionSlaDays = PolicyDecisionSlaDays;
+        RequirePilotForUrgent = PolicyRequirePilotForUrgent;
+        RewardPolicyDescription = PolicyRewardDescription;
 
         AvailableEmployees = await (
             from membership in db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
