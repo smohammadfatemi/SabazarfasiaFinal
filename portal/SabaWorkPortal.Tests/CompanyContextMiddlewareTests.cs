@@ -11,16 +11,16 @@ namespace SabaWorkPortal.Tests;
 
 public sealed class CompanyContextMiddlewareTests
 {
-    private sealed class EmptyCompanyScope : ICompanyScope
+    private sealed class FixedCompanyScope(int companyId) : ICompanyScope
     {
-        public int? CompanyId => null;
+        public int? CompanyId { get; } = companyId;
     }
 
     private static ServiceProvider CreateServices(string databaseName)
     {
         var services = new ServiceCollection();
         services.AddDbContext<PortalDbContext>(options => options.UseInMemoryDatabase(databaseName));
-        services.AddScoped<ICompanyScope, EmptyCompanyScope>();
+        services.AddSingleton<ICompanyScope>(new FixedCompanyScope(17));
         return services.BuildServiceProvider();
     }
 
