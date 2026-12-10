@@ -64,6 +64,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<SuggestionEvent> SuggestionEvents => Set<SuggestionEvent>();
     public DbSet<SuggestionContributor> SuggestionContributors => Set<SuggestionContributor>();
     public DbSet<SuggestionReviewVote> SuggestionReviewVotes => Set<SuggestionReviewVote>();
+    public DbSet<CompanySuggestionPolicy> CompanySuggestionPolicies => Set<CompanySuggestionPolicy>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -209,6 +210,15 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
 
+        builder.Entity<CompanySuggestionPolicy>().HasKey(x => x.CompanyId);
+        builder.Entity<CompanySuggestionPolicy>().Property(x => x.UpdatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CompanySuggestionPolicy>().Property(x => x.RewardPolicyDescription).HasMaxLength(2000);
+        builder.Entity<CompanySuggestionPolicy>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_CompanySuggestionPolicies_MinimumVotes", "[MinimumCommitteeVotes] BETWEEN 1 AND 5");
+            t.HasCheckConstraint("CK_CompanySuggestionPolicies_ReviewSla", "[ReviewSlaDays] BETWEEN 1 AND 90");
+            t.HasCheckConstraint("CK_CompanySuggestionPolicies_DecisionSla", "[DecisionSlaDays] BETWEEN 1 AND 90");
+        });
         builder.Entity<EmployeeSuggestion>().Property(x => x.TrackingCode).HasMaxLength(40).IsRequired();
         builder.Entity<EmployeeSuggestion>().Property(x => x.Title).HasMaxLength(200).IsRequired();
         builder.Entity<EmployeeSuggestion>().Property(x => x.ProblemStatement).HasMaxLength(4000).IsRequired();
@@ -610,6 +620,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<SuggestionEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<SuggestionContributor>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<SuggestionReviewVote>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CompanySuggestionPolicy>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         builder.Entity<CrmActivity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -659,7 +670,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ProductionBom and not ProductionBomLine and not ProductionOrder and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ProductionBom and not ProductionBomLine and not ProductionOrder and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
