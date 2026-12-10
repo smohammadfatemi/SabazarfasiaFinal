@@ -214,7 +214,12 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (recommendation is null) return BadRequest("نظر کمیته معتبر نیست.");
         var now = DateTime.UtcNow;
         if (item.Status == SuggestionStatus.Submitted)
+        {
             SuggestionWorkflow.Transition(item, SuggestionStatus.UnderReview, UserId, "ورود به مرحله ارزیابی کمیته", now);
+            item.FirstReviewedAtUtc = now;
+            var policy = await db.CompanySuggestionPolicies.SingleOrDefaultAsync(ct);
+            item.DecisionDueAtUtc = now.AddDays(policy?.DecisionSlaDays ?? 7);
+        }
 
         var vote = await db.SuggestionReviewVotes.SingleOrDefaultAsync(x => x.SuggestionId == id && x.ReviewerUserId == UserId, ct);
         if (vote is null)
@@ -256,8 +261,9 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             .Select(x => x.UserId).Distinct().ToListAsync(ct);
         var votes = await db.SuggestionReviewVotes
             .Where(x => x.SuggestionId == id && activeReviewerIds.Contains(x.ReviewerUserId)).ToListAsync(ct);
-        var quorum = Math.Min(2, activeReviewerIds.Count);
-        if (quorum == 0 || votes.Select(x => x.ReviewerUserId).Distinct(StringComparer.Ordinal).Count() < quorum)
+        var policy = await db.CompanySuggestionPolicies.SingleOrDefaultAsync(ct);
+        var quorum = policy?.MinimumCommitteeVotes ?? 2;
+        if (activeReviewerIds.Count < quorum || votes.Select(x => x.ReviewerUserId).Distinct(StringComparer.Ordinal).Count() < quorum)
         {
             TempData["Success"] = $"برای تصمیم نهایی حداقل {quorum} رأی از اعضای فعال کمیته لازم است.";
             return RedirectToPage();
@@ -288,6 +294,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             return RedirectToPage();
         }
         item.DecisionReason = DecisionReason.Trim();
+        item.DecisionAtUtc = DateTime.UtcNow;
         SuggestionWorkflow.Transition(item, next.Value, UserId, item.DecisionReason, DateTime.UtcNow);
         AddContributorNotifications(item, "نتیجه بررسی پیشنهاد", $"وضعیت پیشنهاد «{item.Title}» تغییر کرد: {item.Status}.");
         await db.SaveChangesAsync(ct);
