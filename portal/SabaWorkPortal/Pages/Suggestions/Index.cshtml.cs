@@ -414,7 +414,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             orderby user.DisplayName
             select new EmployeeOption(user.Id, user.DisplayName))
             .Take(500).ToListAsync(ct);
-        var suggestionsQuery = db.Set<EmployeeSuggestion>().Include(x => x.Contributors)
+        IQueryable<EmployeeSuggestion> suggestionsQuery = db.Set<EmployeeSuggestion>().Include(x => x.Contributors)
             .Include(x => x.Events).Include(x => x.ReviewVotes).AsNoTracking();
         if (!CanReview && !CanVerifyFinance && !CanApproveReward)
             suggestionsQuery = suggestionsQuery.Where(x => x.SubmittedByUserId == UserId
