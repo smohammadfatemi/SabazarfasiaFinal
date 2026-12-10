@@ -176,10 +176,16 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostResubmitAsync(int id, CancellationToken ct)
     {
         if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
         if (item.SubmittedByUserId != UserId || item.Status != SuggestionStatus.NeedsRevision) return Forbid();
-        SuggestionWorkflow.Transition(item, SuggestionStatus.Submitted, UserId, "پیشنهاد پس از اصلاح مجدداً ارسال شد.", DateTime.UtcNow);
+        var resubmitAt = DateTime.UtcNow;
+        var resubmitPolicy = await db.CompanySuggestionPolicies.SingleOrDefaultAsync(ct);
+        item.ReviewDueAtUtc = resubmitAt.AddDays(resubmitPolicy?.ReviewSlaDays ?? 3);
+        item.DecisionDueAtUtc = null;
+        item.FirstReviewedAtUtc = null;
+        item.DecisionAtUtc = null;
+        SuggestionWorkflow.Transition(item, SuggestionStatus.Submitted, UserId, "پیشنهاد پس از اصلاح مجدداً ارسال شد.", resubmitAt);
         var reviewers = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
             .Where(x => x.CompanyId == item.CompanyId && x.IsActive && (x.Role == "CompanyAdmin" || x.Role == "HRManager"))
             .Select(x => x.UserId).Distinct().ToListAsync(ct);
@@ -278,6 +284,8 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             _ => (SuggestionStatus?)null
         };
         if (next is null || string.IsNullOrWhiteSpace(DecisionReason) || DecisionReason.Length > 900) return BadRequest("تصمیم و دلیل آن الزامی است؛ دلیل حداکثر ۹۰۰ نویسه باشد.");
+        if (item.IsUrgent && (policy?.RequirePilotForUrgent ?? true) && next == SuggestionStatus.Approved)
+            return BadRequest("پیشنهاد فوری طبق سیاست شرکت باید با رأی اجرای آزمایشی تصویب شود.");
         var requiredRecommendation = next.Value switch
         {
             SuggestionStatus.Approved => SuggestionRecommendation.Approve,
