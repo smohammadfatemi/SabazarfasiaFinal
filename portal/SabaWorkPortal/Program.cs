@@ -75,6 +75,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal.Services.CompanyScope>();
 builder.Services.AddScoped<MenuPermissionService>();
+builder.Services.AddScoped<SuggestionAttachmentStorage>();
 builder.Services.AddScoped<TadbirPersonnelReadService>();
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IPPanelSmsOptions>, IPPanelSmsOptionsValidator>();
 builder.Services.AddOptions<IPPanelSmsOptions>()
@@ -136,7 +137,7 @@ if (app.Configuration.GetValue<bool>("Bootstrap:EnableSuperAdmin"))
     var roleManager = bootstrapScope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = bootstrapScope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
 
-    foreach (var roleName in new[] { "SuperAdmin", "CompanyAdmin", "HRManager", "Employee", "Technician" })
+    foreach (var roleName in new[] { "SuperAdmin", "CompanyAdmin", "HRManager", "FinanceManager", "Employee", "Technician" })
     {
         if (!await roleManager.RoleExistsAsync(roleName))
         {

@@ -721,7 +721,14 @@ public sealed class TenantBoundaryTests
         new CorrespondenceRoute { Id = 716, CompanyId = companyId, LetterId = 715, FromUserId = "owner", ToUserId = "member" },
         new CorrespondenceAttachment { Id = 717, CompanyId = companyId, LetterId = 715, StoredName = "stored.pdf", OriginalName = "letter.pdf", UploadedByUserId = "owner" },
         new UserEquipment { Id = 718, CompanyId = companyId, AssetTag = "ASSET-718", Title = "Laptop", Category = "IT", CreatedByUserId = "owner" },
-        new PersonnelRecord { Id = 719, CompanyId = companyId, EmployeeNumber = "EMP-719", FirstName = "Test", LastName = "Personnel" }
+        new PersonnelRecord { Id = 719, CompanyId = companyId, EmployeeNumber = "EMP-719", FirstName = "Test", LastName = "Personnel" },
+        new EmployeeSuggestion { Id = 720, CompanyId = companyId, TrackingCode = "SP-720", Title = "Suggestion", ProblemStatement = "A sufficiently detailed current problem statement.", ProposedSolution = "A sufficiently detailed proposed solution.", SubmittedByUserId = "submitter", LastUpdatedByUserId = "submitter" },
+        new SuggestionEvent { Id = 721, CompanyId = companyId, SuggestionId = 720, ActorUserId = "reviewer", EventType = "Reviewed" },
+        new SuggestionContributor { Id = 722, CompanyId = companyId, SuggestionId = 720, UserId = "contributor" },
+        new SuggestionReviewVote { Id = 723, CompanyId = companyId, SuggestionId = 720, ReviewerUserId = "reviewer", TechnicalScore = 80, EconomicScore = 70, SafetyQualityScore = 90, Recommendation = SuggestionRecommendation.Pilot },
+        new CompanySuggestionPolicy { Id = 724, CompanyId = companyId, UpdatedByUserId = "company-admin" },
+        new SuggestionAttachment { Id = 725, CompanyId = companyId, SuggestionId = 720, StorageKey = "0123456789abcdef0123456789abcdef", OriginalFileName = "evidence.pdf", ContentType = "application/pdf", Length = 100, Sha256 = new string('A', 64), UploadedByUserId = "submitter" },
+        new SuggestionEffectivenessReview { Id = 726, CompanyId = companyId, SuggestionId = 720, ReviewPeriodMonths = 3, DueAtUtc = DateTime.UtcNow.AddMonths(3) }
     ];
 
 
@@ -840,6 +847,80 @@ public sealed class TenantBoundaryTests
         using var db = CreateContext(Guid.NewGuid().ToString("N"), null);
         db.UserEquipment.Add(new UserEquipment { AssetTag = "ASSET-NO-TENANT", Title = "Laptop", Category = "IT", CreatedByUserId = "user" });
         Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public async Task EmployeeSuggestions_AreTenantScopedAndAttachmentsStayInCompany()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var suggestion = new EmployeeSuggestion
+            {
+                CompanyId = companyId,
+                TrackingCode = $"SP-{companyId}",
+                Title = $"Suggestion {companyId}",
+                ProblemStatement = "A sufficiently detailed current problem statement.",
+                ProposedSolution = "A sufficiently detailed proposed solution.",
+                SubmittedByUserId = $"submitter-{companyId}",
+                LastUpdatedByUserId = $"submitter-{companyId}"
+            };
+            var attachment = new SuggestionAttachment
+            {
+                CompanyId = 999, StorageKey = Guid.NewGuid().ToString("N"),
+                OriginalFileName = "evidence.pdf", ContentType = "application/pdf", Length = 100,
+                Sha256 = new string('A', 64), UploadedByUserId = $"submitter-{companyId}"
+            };
+            suggestion.Attachments.Add(attachment);
+            var effectivenessReview = new SuggestionEffectivenessReview
+            {
+                CompanyId = 999, ReviewPeriodMonths = 3, DueAtUtc = DateTime.UtcNow.AddMonths(3)
+            };
+            suggestion.EffectivenessReviews.Add(effectivenessReview);
+            db.EmployeeSuggestions.Add(suggestion);
+            await db.SaveChangesAsync();
+            Assert.Equal(companyId, suggestion.CompanyId);
+            Assert.Equal(companyId, attachment.CompanyId);
+            Assert.Equal(companyId, effectivenessReview.CompanyId);
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var visible = await selected.EmployeeSuggestions.AsNoTracking().ToListAsync();
+        Assert.Single(visible);
+        Assert.Equal("SP-1", visible[0].TrackingCode);
+    }
+
+    [Fact]
+    public void SuggestionEntities_WritesWithoutCompanyScopeAreBlocked()
+    {
+        var entities = CreateTenantOwnedEntities(companyId: 9)
+            .Where(x => x is EmployeeSuggestion or SuggestionEvent or SuggestionContributor or SuggestionReviewVote or SuggestionAttachment or SuggestionEffectivenessReview);
+        foreach (var entity in entities)
+        {
+            using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: null);
+            db.Add(entity);
+            Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+        }
+    }
+
+    [Fact]
+    public async Task CompanySuggestionPolicies_AreTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var policy = new CompanySuggestionPolicy { CompanyId = 999, UpdatedByUserId = $"admin-{companyId}" };
+            db.CompanySuggestionPolicies.Add(policy);
+            await db.SaveChangesAsync();
+            Assert.Equal(companyId, policy.CompanyId);
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var visible = await selected.CompanySuggestionPolicies.AsNoTracking().ToListAsync();
+        Assert.Single(visible);
+        Assert.Equal(1, visible[0].CompanyId);
     }
 
     [Fact]
