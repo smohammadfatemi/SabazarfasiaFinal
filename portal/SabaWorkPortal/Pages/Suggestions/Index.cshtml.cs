@@ -73,7 +73,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         var now = DateTime.UtcNow;
         var suggestion = new EmployeeSuggestion
         {
-            TrackingCode = $"SP-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..20].ToUpperInvariant(),
+            TrackingCode = $"SP-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..28].ToUpperInvariant(),
             Title = Title, ProblemStatement = ProblemStatement, ProposedSolution = ProposedSolution,
             ExpectedBenefit = ExpectedBenefit?.Trim(), Department = Department?.Trim(),
             AffectedArea = AffectedArea?.Trim(), Category = Category, IsUrgent = IsUrgent,
@@ -252,7 +252,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             .OrderByDescending(x => x.IsUrgent).ThenByDescending(x => x.SubmittedAtUtc)
             .Take(200).ToListAsync(ct);
         SubmittedCount = Items.Count(x => x.Status == SuggestionStatus.Submitted);
-        InProgressCount = Items.Count(x => x.Status is SuggestionStatus.UnderReview or SuggestionStatus.Approved or SuggestionStatus.Pilot or SuggestionStatus.BenefitVerification);
+        InProgressCount = Items.Count(x => x.Status is SuggestionStatus.UnderReview or SuggestionStatus.Approved or SuggestionStatus.Pilot or SuggestionStatus.BenefitVerification or SuggestionStatus.BenefitVerified or SuggestionStatus.RewardPending);
         ImplementedCount = Items.Count(x => x.Status is SuggestionStatus.Implemented or SuggestionStatus.Closed);
     }
 }
