@@ -267,6 +267,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<SuggestionAttachment>().Property(x => x.UploadedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<SuggestionAttachment>().HasIndex(x => new { x.CompanyId, x.StorageKey }).IsUnique();
         builder.Entity<SuggestionAttachment>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.UploadedAtUtc });
+        builder.Entity<SuggestionAttachment>().HasIndex(x => new { x.CompanyId, x.UploadedAtUtc });
         builder.Entity<SuggestionAttachment>().HasOne<EmployeeSuggestion>().WithMany(x => x.Attachments)
             .HasForeignKey(x => new { x.CompanyId, x.SuggestionId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
