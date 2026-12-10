@@ -2,8 +2,16 @@
 @model SabaWorkPortal.Pages.Suggestions.IndexModel
 @using SabaWorkPortal.Models
 @using System.Security.Claims
+@using System.Globalization
 @{
     ViewData["Title"] = "نظام پیشنهادات";
+    string PersianDate(DateTime? value)
+    {
+        if (value is null) return "—";
+        var date = value.Value.ToLocalTime();
+        var calendar = new PersianCalendar();
+        return string.Format("{0:0000}/{1:00}/{2:00}", calendar.GetYear(date), calendar.GetMonth(date), calendar.GetDayOfMonth(date));
+    }
     string StatusLabel(SuggestionStatus status) => status switch
     {
         SuggestionStatus.Submitted => "ثبت‌شده",
