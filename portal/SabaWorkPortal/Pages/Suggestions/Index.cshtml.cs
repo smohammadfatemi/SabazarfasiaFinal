@@ -298,7 +298,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             orderby user.DisplayName
             select new EmployeeOption(user.Id, user.DisplayName))
             .Take(500).ToListAsync(ct);
-        Items = await db.Set<EmployeeSuggestion>().AsNoTracking()
+        Items = await db.Set<EmployeeSuggestion>().Include(x => x.Contributors).AsNoTracking()
             .OrderByDescending(x => x.IsUrgent).ThenByDescending(x => x.SubmittedAtUtc)
             .Take(200).ToListAsync(ct);
         SubmittedCount = Items.Count(x => x.Status == SuggestionStatus.Submitted);
