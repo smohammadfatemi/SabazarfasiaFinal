@@ -1,5 +1,9 @@
 @page
 @model SabaWorkPortal.Pages.Reports.OverviewModel
+@{
+    var maxStatusCount = Model.RequestStatuses.Count > 0 ? Model.RequestStatuses.Max(x => x.Count) : 1;
+    var maxPriorityCount = Model.RequestPriorities.Count > 0 ? Model.RequestPriorities.Max(x => x.Count) : 1;
+}
 <section class="page-head crm-head">
     <p class="eyebrow">Management reports · Company overview</p>
     <h1>نمای مدیریتی عملیات شرکت</h1>
@@ -26,10 +30,36 @@
 <section class="form-panel crm-list">
     <div class="section-heading crm-list-heading"><div><span class="crm-step">IT service desk</span><h2>درخواست‌ها بر اساس وضعیت</h2></div><a class="btn secondary" href="/Requests">مشاهده درخواست‌ها</a></div>
     @if (Model.RequestStatuses.Count == 0) { <div class="empty-state">هنوز درخواستی ثبت نشده است.</div> }
-    else { <div class="crm-metrics">@foreach (var row in Model.RequestStatuses) { <article><span>@row.Status</span><strong>@row.Count</strong></article> }</div> }
+    else
+    {
+        <div class="report-bar-chart" role="list" aria-label="نمودار تعداد درخواست‌ها بر اساس وضعیت">
+            @foreach (var row in Model.RequestStatuses)
+            {
+                var width = Math.Max(3, (int)Math.Round(row.Count * 100.0 / maxStatusCount));
+                <div class="report-bar-row" role="listitem">
+                    <span class="report-bar-label">@row.Status</span>
+                    <span class="report-bar-track" aria-hidden="true"><span class="report-bar-fill" style="width:@(width)%"></span></span>
+                    <strong class="report-bar-value">@row.Count.ToString("N0")</strong>
+                </div>
+            }
+        </div>
+    }
     <div class="section-heading crm-list-heading"><div><span class="crm-step">Priority distribution</span><h2>توزیع اولویت درخواست‌ها</h2></div></div>
     @if (Model.RequestPriorities.Count == 0) { <div class="empty-state">داده‌ای برای نمایش وجود ندارد.</div> }
-    else { <div class="crm-metrics">@foreach (var row in Model.RequestPriorities) { <article><span>@row.Priority</span><strong>@row.Count</strong></article> }</div> }
+    else
+    {
+        <div class="report-bar-chart" role="list" aria-label="نمودار تعداد درخواست‌ها بر اساس اولویت">
+            @foreach (var row in Model.RequestPriorities)
+            {
+                var width = Math.Max(3, (int)Math.Round(row.Count * 100.0 / maxPriorityCount));
+                <div class="report-bar-row" role="listitem">
+                    <span class="report-bar-label">@row.Priority</span>
+                    <span class="report-bar-track" aria-hidden="true"><span class="report-bar-fill report-bar-fill-alt" style="width:@(width)%"></span></span>
+                    <strong class="report-bar-value">@row.Count.ToString("N0")</strong>
+                </div>
+            }
+        </div>
+    }
 </section>
 <section class="form-panel crm-list">
     <div class="section-heading crm-list-heading"><div><span class="crm-step">Sales pipeline</span><h2>فرصت‌های فروش</h2></div><a class="btn secondary" href="/CRM/Opportunities">مشاهده قیف فروش</a></div>
