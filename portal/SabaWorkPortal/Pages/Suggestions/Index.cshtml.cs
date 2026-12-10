@@ -123,14 +123,38 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostResubmitAsync(int id, CancellationToken ct)
+    {
+        if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.SubmittedByUserId != UserId || item.Status != SuggestionStatus.NeedsRevision) return Forbid();
+        SuggestionWorkflow.Transition(item, SuggestionStatus.Submitted, UserId, "پیشنهاد پس از اصلاح مجدداً ارسال شد.", DateTime.UtcNow);
+        var reviewers = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.CompanyId == item.CompanyId && x.IsActive && (x.Role == "CompanyAdmin" || x.Role == "HRManager"))
+            .Select(x => x.UserId).Distinct().ToListAsync(ct);
+        foreach (var reviewerId in reviewers)
+            db.Notifications.Add(new PortalNotification
+            {
+                CompanyId = item.CompanyId, UserId = reviewerId, Title = "پیشنهاد اصلاح‌شده",
+                Message = $"پیشنهاد «{item.Title}» مجدداً ارسال شد.", Link = "/Suggestions", CreatedAt = DateTime.UtcNow
+            });
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "پیشنهاد اصلاح‌شده مجدداً ارسال شد.";
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostReviewAsync(int id, CancellationToken ct)
     {
         if (!await EnsureReviewerAsync(ct)) return Forbid();
         var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
+        if (item.Status is not (SuggestionStatus.Submitted or SuggestionStatus.UnderReview)) return BadRequest();
+        if (TechnicalScore is < 0 or > 100 || EconomicScore is < 0 or > 100 || SafetyQualityScore is < 0 or > 100
+            || (ReviewNotes?.Length ?? 0) > 1000) return BadRequest("امتیازها باید بین ۰ تا ۱۰۰ و یادداشت حداکثر ۱۰۰۰ نویسه باشد.");
         if (item.Status == SuggestionStatus.Submitted)
             SuggestionWorkflow.Transition(item, SuggestionStatus.UnderReview, UserId, "ورود به مرحله ارزیابی", DateTime.UtcNow);
-        item.TechnicalScore = Math.Clamp(TechnicalScore, 0, 100);
+        item.TechnicalScore = TechnicalScore;
         item.EconomicScore = Math.Clamp(EconomicScore, 0, 100);
         item.SafetyQualityScore = Math.Clamp(SafetyQualityScore, 0, 100);
         item.ReviewNotes = ReviewNotes?.Trim();
