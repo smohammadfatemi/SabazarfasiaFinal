@@ -46,7 +46,7 @@ public sealed class MembershipsModel(
         if (!await CanManageAsync()) return Forbid();
 
         var allowedRoles = CanAssignCompanyAdmin
-            ? new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "HRManager", "CompanyAdmin" }
+            ? new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "HRManager", "FinanceManager", "CompanyAdmin" }
             : new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager" };
 
         if (string.IsNullOrWhiteSpace(email) || !allowedRoles.Contains(role, StringComparer.Ordinal))
