@@ -73,4 +73,6 @@ jobs:
             exit 0
           fi
           git commit -m "database: scaffold suggestion workflow migration with EF Core 10.0.15"
+          git fetch origin feature/employee-suggestion-system
+          git rebase origin/feature/employee-suggestion-system
           git push origin HEAD:feature/employee-suggestion-system
