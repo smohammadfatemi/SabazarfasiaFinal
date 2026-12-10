@@ -52,6 +52,10 @@ public sealed class EmployeeSuggestion
     public decimal? ApprovedRewardAmount { get; set; }
     [MaxLength(450)] public string? RewardApprovedByUserId { get; set; }
     [MaxLength(450)] public string? RewardPaidByUserId { get; set; }
+    [MaxLength(500)] public string? RolloutReference { get; set; }
+    [MaxLength(300)] public string? SopReference { get; set; }
+    [MaxLength(300)] public string? TrainingEvidenceReference { get; set; }
+    public DateTime? EffectivenessReviewDueAtUtc { get; set; }
     [MaxLength(500)] public string? RewardPaymentReference { get; set; }
     public DateTime? RewardPaidAtUtc { get; set; }
     public DateTime? RewardApprovedAtUtc { get; set; }
