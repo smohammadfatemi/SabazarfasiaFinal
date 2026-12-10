@@ -85,6 +85,7 @@ public sealed class ProductionOperationEntry
     [Precision(12, 2)] public decimal ActualMinutes { get; set; }
     [Precision(12, 2)] public decimal LaborMinutes { get; set; }
     [Precision(12, 2)] public decimal MachineMinutes { get; set; }
+    [Precision(12, 2)] public decimal DowntimeMinutes { get; set; }
     [Precision(18, 4)] public decimal EnergyKwh { get; set; }
     [Precision(18, 6)] public decimal InputQuantity { get; set; }
     [Precision(18, 6)] public decimal GoodQuantity { get; set; }
@@ -114,6 +115,10 @@ public sealed class ProductionCostEntry
     public long ProductionOrderId { get; set; }
     public ProductionCostCategory Category { get; set; }
     [Precision(18, 2)] public decimal Amount { get; set; }
+    [Precision(18, 6)] public decimal? QuantitySnapshot { get; set; }
+    [Precision(18, 6)] public decimal? UnitRateSnapshot { get; set; }
+    public int? CostRateId { get; set; }
+    public long? SourceOperationEntryId { get; set; }
     [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
     [Required, MaxLength(300)] public string Description { get; set; } = "";
     [Required, MaxLength(450)] public string RecordedByUserId { get; set; } = "";
@@ -142,6 +147,20 @@ public sealed class ManufacturingCorrectiveAction
 public enum InventoryValuationMethod { FIFO = 1, LIFO = 2, MovingWeightedAverage = 3, SpecificIdentification = 4, ActualLotCost = 5 }
 public enum InventoryReportingFramework { IFRS = 1, USGAAP = 2, LocalGAAP = 3, ManagementOnly = 4 }
 public enum InventoryPickingMethod { FIFO = 1, FEFO = 2, Manual = 3 }
+
+public enum ManufacturingCostRateType { DirectLaborPerMinute = 1, MachinePerMinute = 2, EnergyPerKwh = 3, DowntimePerMinute = 4, OverheadPercent = 5 }
+
+public sealed class ManufacturingCostRate
+{
+    public int Id { get; set; }
+    public int CompanyId { get; set; }
+    public ManufacturingCostRateType RateType { get; set; }
+    [Precision(18, 6)] public decimal UnitRate { get; set; }
+    [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
+    public DateTime EffectiveFromUtc { get; set; } = DateTime.UtcNow;
+    [Required, MaxLength(450)] public string CreatedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
 
 public sealed class CompanyCostingPolicy
 {

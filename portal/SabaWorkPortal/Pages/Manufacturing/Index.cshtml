@@ -10,6 +10,35 @@
 </section>
 @if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
 <div asp-validation-summary="ModelOnly" class="form-message error"></div>
+<section class="form-panel manufacturing-panel" id="rates">
+    <h2>نرخ‌های مبنای بهای تمام‌شده</h2>
+    <p>نرخ دستمزد، ماشین، توقف، انرژی و درصد سربار به‌صورت تاریخ‌دار نگهداری می‌شود. هنگام ثبت هر عملیات، هزینه‌ها با نرخ مؤثر همان تاریخ محاسبه و با نرخ و مقدار snapshot ذخیره می‌شوند؛ تغییر نرخ، سوابق قبلی را تغییر نمی‌دهد. برای سربار می‌توان صفر درصد را صریحاً ثبت کرد؛ سایر نرخ‌ها باید مثبت باشند.</p>
+    @if (Model.CanConfigureCosting)
+    {
+        <form method="post" asp-page-handler="SaveCostRate" class="crm-register-grid">
+            <label>نوع نرخ
+                <select asp-for="CostRateType">
+                    <option value="1">دستمزد مستقیم به‌ازای دقیقه</option>
+                    <option value="2">کارکرد ماشین به‌ازای دقیقه</option>
+                    <option value="3">انرژی به‌ازای kWh</option>
+                    <option value="4">توقف ماشین به‌ازای دقیقه</option>
+                    <option value="5">درصد تخصیص سربار از هزینه مستقیم</option>
+                </select>
+            </label>
+            <label>مقدار نرخ<input asp-for="CostRateValue" type="number" min="0" step="0.000001" required /></label>
+            <label>ارز (کد ISO)<input asp-for="CostRateCurrency" maxlength="3" dir="ltr" required /></label>
+            <label>تاریخ اثرگذاری<input asp-for="CostRateEffectiveFrom" type="date" required /></label>
+            <button class="btn primary" type="submit">ثبت نرخ جدید</button>
+        </form>
+    }
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>سرفصل نرخ</th><th>مقدار</th><th>ارز</th><th>مؤثر از</th></tr></thead>
+        <tbody>
+        @if (Model.CostRates.Count == 0) { <tr><td colspan="4">هنوز نرخ هزینه‌ای تعریف نشده است؛ ثبت زمان عملیات تا تعریف نرخ‌های لازم مسدود خواهد بود.</td></tr> }
+        @foreach (var rate in Model.CostRates) { <tr><td>@Model.CostRateName(rate.Type)</td><td>@rate.Rate</td><td>@rate.Currency</td><td>@rate.EffectiveFromUtc.ToLocalTime().ToString("yyyy/MM/dd")</td></tr> }
+        </tbody>
+    </table></div>
+</section>
 <section class="form-panel manufacturing-panel" id="costing-policy">
     <h2>سیاست ارزش‌گذاری موجودی و روش برداشت فیزیکی</h2>
     <p>روش ارزش‌گذاری حسابداری از روش برداشت فیزیکی جداست. سیاست جدید از تاریخ فعال‌سازی روی اسناد بعدی اعمال می‌شود و اسناد بسته‌شده را بازنویسی نمی‌کند.</p>
@@ -65,7 +94,7 @@
     }
 </section>
 <nav class="manufacturing-tabs" aria-label="بخش‌های تولید">
-    <a href="#traceability">رهگیری بچ</a><a href="#bom">فرمول ساخت (BOM)</a><a href="#orders">دستورهای تولید</a><a href="#operations">عملیات و مصرف</a><a href="#costing-policy">روش بهایابی</a><a href="#costs">هزینه‌ها</a><a href="#actions">اقدام اصلاحی و اثربخشی</a>
+    <a href="#traceability">رهگیری بچ</a><a href="#bom">فرمول ساخت (BOM)</a><a href="#orders">دستورهای تولید</a><a href="#operations">عملیات و مصرف</a><a href="#rates">نرخ‌های هزینه</a><a href="#costing-policy">روش بهایابی</a><a href="#costs">هزینه‌ها</a><a href="#actions">اقدام اصلاحی و اثربخشی</a>
 </nav>
 
 <section class="form-panel manufacturing-panel" id="traceability">
@@ -150,6 +179,7 @@
         <label>زمان واقعی (دقیقه)<input asp-for="ActualMinutes" type="number" min="0" step="0.01" /></label>
         <label>زمان نیروی انسانی (دقیقه)<input asp-for="LaborMinutes" type="number" min="0" step="0.01" /></label>
         <label>زمان ماشین (دقیقه)<input asp-for="MachineMinutes" type="number" min="0" step="0.01" /></label>
+        <label>توقف ماشین (دقیقه)<input asp-for="DowntimeMinutes" type="number" min="0" step="0.01" /></label>
         <label>انرژی (kWh)<input asp-for="EnergyKwh" type="number" min="0" step="0.0001" /></label>
         <label>ورودی مرحله<input asp-for="InputQuantity" type="number" min="0.000001" step="0.000001" required /></label>
         <label>خروجی سالم<input asp-for="GoodQuantity" type="number" min="0" step="0.000001" /></label>
@@ -165,7 +195,7 @@
         <label>انبار محصول نهایی<select asp-for="OutputLocationId" required><option value="">انتخاب انبار</option>@foreach(var l in Model.Locations){<option value="@l.Id">@l.Code — @l.Name</option>}</select></label>
         <button class="btn primary" type="submit">ثبت محصول نهایی و قرنطینه کیفیت</button>
     </form>
-    <h3>سوابق عملیات</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>مرحله</th><th>ورودی</th><th>سالم</th><th>ضایعات</th><th>دوباره‌کاری</th><th>نفر (دقیقه)</th><th>ماشین (دقیقه)</th><th>انرژی</th></tr></thead><tbody>@foreach(var op in Model.Operations){<tr><td>@op.OrderNumber</td><td>@op.Name</td><td>@op.Input</td><td>@op.Good</td><td>@op.Scrap</td><td>@op.Rework</td><td>@op.LaborMinutes</td><td>@op.MachineMinutes</td><td>@op.EnergyKwh</td></tr>}</tbody></table></div>
+    <h3>سوابق عملیات</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>مرحله</th><th>ورودی</th><th>سالم</th><th>ضایعات</th><th>دوباره‌کاری</th><th>نفر (دقیقه)</th><th>ماشین (دقیقه)</th><th>توقف (دقیقه)</th><th>انرژی</th></tr></thead><tbody>@foreach(var op in Model.Operations){<tr><td>@op.OrderNumber</td><td>@op.Name</td><td>@op.Input</td><td>@op.Good</td><td>@op.Scrap</td><td>@op.Rework</td><td>@op.LaborMinutes</td><td>@op.MachineMinutes</td><td>@op.DowntimeMinutes</td><td>@op.EnergyKwh</td></tr>}</tbody></table></div>
     <h3>مصرف بچ‌ها</h3><div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>ماده</th><th>بچ</th><th>مقدار</th><th>هزینه</th><th>روش بهایابی</th><th>زمان</th></tr></thead><tbody>@foreach(var issue in Model.Issues){<tr><td>@issue.OrderNumber</td><td>@issue.ItemName</td><td>@issue.LotCode</td><td>@issue.Quantity</td><td>@issue.ExtendedCost</td><td>@issue.ValuationMethod</td><td>@issue.IssuedAtUtc.ToLocalTime()</td></tr>}</tbody></table></div>
 </section>
 <section class="form-panel manufacturing-panel" id="costs">
@@ -179,6 +209,11 @@
         <label>شرح و سند مرجع<input asp-for="CostDescription" maxlength="300" required /></label>
         <button class="btn primary" type="submit">ثبت هزینه</button>
     </form>
+    <h3>دفتر هزینه‌های ثبت‌شده و محاسبه‌شده</h3>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>سرفصل</th><th>شرح</th><th>مقدار مبنا</th><th>نرخ snapshot</th><th>مبلغ</th><th>ارز</th><th>تاریخ</th></tr></thead><tbody>
+    @if (Model.CostEntries.Count == 0) { <tr><td colspan="8">هنوز هزینه‌ای برای دستورهای تولید ثبت نشده است.</td></tr> }
+    @foreach (var entry in Model.CostEntries) { <tr><td dir="ltr">@entry.OrderNumber</td><td>@(entry.Category switch { ProductionCostCategory.Material => "مواد", ProductionCostCategory.Labor => "دستمزد", ProductionCostCategory.Machine => "ماشین و توقف", ProductionCostCategory.Energy => "انرژی", ProductionCostCategory.Quality => "کیفیت", ProductionCostCategory.Overhead => "سربار", ProductionCostCategory.Freight => "حمل", _ => "سایر" })</td><td>@entry.Description</td><td>@(entry.Quantity?.ToString("N3") ?? "—")</td><td>@(entry.UnitRate?.ToString("N6") ?? "—")</td><td>@entry.Amount.ToString("N2")</td><td>@entry.Currency</td><td>@entry.OccurredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr> }
+    </tbody></table></div>
 </section>
 <section class="form-panel manufacturing-panel" id="actions">
     <h2>۵. اقدام اصلاحی، علت ریشه‌ای و اثربخشی</h2>

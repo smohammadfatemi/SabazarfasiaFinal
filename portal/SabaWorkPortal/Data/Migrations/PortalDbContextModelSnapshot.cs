@@ -999,7 +999,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-
                     b.Property<string>("DocumentNumber")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -1655,6 +1654,48 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("ManufacturingCorrectiveActions");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ManufacturingCostRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateTime>("EffectiveFromUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RateType")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitRate")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "RateType", "EffectiveFromUtc")
+                        .IsUnique();
+
+                    b.ToTable("ManufacturingCostRates");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.PersonnelEmploymentOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -1999,7 +2040,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-
                     b.Property<int>("MessageId")
                         .HasColumnType("int");
 
@@ -2221,6 +2261,9 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CostRateId")
+                        .HasColumnType("int");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -2237,12 +2280,29 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<long>("ProductionOrderId")
                         .HasColumnType("bigint");
 
+                    b.Property<decimal?>("QuantitySnapshot")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
                     b.Property<string>("RecordedByUserId")
                         .IsRequired()
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<long?>("SourceOperationEntryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("UnitRateSnapshot")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "CostRateId");
+
+                    b.HasIndex("CompanyId", "SourceOperationEntryId", "CostRateId")
+                        .IsUnique()
+                        .HasFilter("[SourceOperationEntryId] IS NOT NULL AND [CostRateId] IS NOT NULL");
 
                     b.HasIndex("CompanyId", "ProductionOrderId", "Category", "OccurredAtUtc");
 
@@ -2331,6 +2391,10 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.Property<DateTime?>("CompletedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal>("DowntimeMinutes")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<decimal>("EnergyKwh")
                         .HasPrecision(18, 4)
@@ -3000,7 +3064,6 @@ namespace SabaWorkPortal.Data.Migrations
 
             modelBuilder.Entity("SabaWorkPortal.Models.UserCompanyMembership", b =>
                 {
-
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
@@ -3581,6 +3644,15 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ManufacturingCostRate", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.PersonnelEmploymentOrder", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.PersonnelRecord", null)
@@ -3615,12 +3687,24 @@ namespace SabaWorkPortal.Data.Migrations
 
             modelBuilder.Entity("SabaWorkPortal.Models.ProductionCostEntry", b =>
                 {
+                    b.HasOne("SabaWorkPortal.Models.ManufacturingCostRate", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CostRateId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SabaWorkPortal.Models.ProductionOrder", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "ProductionOrderId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionOperationEntry", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "SourceOperationEntryId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.ProductionMaterialIssue", b =>
