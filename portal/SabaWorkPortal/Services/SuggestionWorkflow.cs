@@ -9,10 +9,10 @@ public static class SuggestionWorkflow
         (SuggestionStatus.Submitted, SuggestionStatus.UnderReview) => true,
         (SuggestionStatus.UnderReview, SuggestionStatus.NeedsRevision or SuggestionStatus.Approved or SuggestionStatus.Pilot or SuggestionStatus.Rejected or SuggestionStatus.Duplicate) => true,
         (SuggestionStatus.NeedsRevision, SuggestionStatus.Submitted) => true,
-        (SuggestionStatus.Approved, SuggestionStatus.Pilot or SuggestionStatus.Implemented) => true,
+        (SuggestionStatus.Approved, SuggestionStatus.Pilot) => true,
         (SuggestionStatus.Pilot, SuggestionStatus.BenefitVerification or SuggestionStatus.Approved) => true,
         (SuggestionStatus.BenefitVerification, SuggestionStatus.BenefitVerified or SuggestionStatus.Pilot) => true,
-        (SuggestionStatus.BenefitVerified, SuggestionStatus.RewardPending or SuggestionStatus.Implemented) => true,
+        (SuggestionStatus.BenefitVerified, SuggestionStatus.RewardPending) => true,
         (SuggestionStatus.RewardPending, SuggestionStatus.Implemented) => true,
         (SuggestionStatus.Implemented, SuggestionStatus.Closed) => true,
         _ => false
