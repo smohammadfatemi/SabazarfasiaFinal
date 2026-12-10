@@ -48,6 +48,22 @@
     <article class="manufacturing-kpi"><span>@kpi.Name</span><strong>@kpi.Value</strong><small>@kpi.Unit</small><p>@kpi.Description</p></article>
 }
 </section>
+<section class="form-panel manufacturing-panel" id="factory-readiness">
+    <div class="section-heading">
+        <div><h2>آمادگی راه‌اندازی چرخه کارخانه</h2><p class="ticket-meta">پیش‌نیازهای واقعی ثبت مواد، تولید، ردیابی و محاسبه بهای تمام‌شده</p></div>
+        <a class="btn secondary" href="/Warehouse">مدیریت کالاها و انبارها</a>
+    </div>
+    <div class="manufacturing-kpis">
+        <article class="manufacturing-kpi"><span>کالا و مواد اولیه</span><strong>@Model.Items.Count</strong><small>قلم فعال</small><p><a href="/Warehouse">تعریف و مدیریت کالا</a></p></article>
+        <article class="manufacturing-kpi"><span>محل‌های انبار</span><strong>@Model.Locations.Count</strong><small>محل فعال</small><p><a href="/Warehouse">تعریف محل انبار</a></p></article>
+        <article class="manufacturing-kpi"><span>فرمول‌های ساخت</span><strong>@Model.Boms.Count</strong><small>@Model.Boms.Count(x => x.Status == ManufacturingBomStatus.Approved) فرمول تأییدشده</small><p><a href="#bom">مدیریت BOM</a></p></article>
+        <article class="manufacturing-kpi"><span>روش بهایابی جاری</span><strong>@(Model.ActiveCostingPolicy?.ValuationMethod.ToString() ?? "ActualLotCost")</strong><small>@(Model.ActiveCostingPolicy?.PhysicalPickingMethod.ToString() ?? "Manual") · روش برداشت</small><p><a href="#costing-policy">تنظیم سیاست بهایابی</a></p></article>
+    </div>
+    @if (Model.Items.Count == 0 || Model.Locations.Count == 0)
+    {
+        <p class="ticket-meta">برای شروع ردیابی مواد و ثبت حواله تولید، ابتدا کالاها و محل‌های انبار را در بخش انبار تعریف کنید. تا تکمیل این اطلاعات پایه، فهرست‌های انتخابی تولید خالی می‌مانند.</p>
+    }
+</section>
 <nav class="manufacturing-tabs" aria-label="بخش‌های تولید">
     <a href="#traceability">رهگیری بچ</a><a href="#bom">فرمول ساخت (BOM)</a><a href="#orders">دستورهای تولید</a><a href="#operations">عملیات و مصرف</a><a href="#costing-policy">روش بهایابی</a><a href="#costs">هزینه‌ها</a><a href="#actions">اقدام اصلاحی و اثربخشی</a>
 </nav>
