@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -243,7 +244,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
         var role = await permissions.GetCurrentRoleAsync(User, ct);
         if (role is not ("SuperAdmin" or "CompanyAdmin" or "HRManager" or "FinanceManager")) return Forbid();
-        var items = await db.EmployeeSuggestions.AsNoTracking()
+        var items = await db.EmployeeSuggestions.Include(x => x.Contributors).AsNoTracking()
             .OrderByDescending(x => x.SubmittedAtUtc).ToListAsync(ct);
         static string Csv(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
         static string StatusText(SuggestionStatus status) => status switch
@@ -270,9 +271,9 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             {
                 Csv(item.TrackingCode), Csv(item.Title), Csv(item.Category.ToPersian()), Csv(StatusText(item.Status)),
                 Csv(item.SubmittedAtUtc.ToString("O")), Csv(item.ReviewDueAtUtc?.ToString("O")),
-                Csv(item.DecisionDueAtUtc?.ToString("O")), Csv(item.VerifiedGrossBenefit?.ToString("0.00")),
-                Csv(item.ImplementationCost?.ToString("0.00")), Csv(item.VerifiedNetBenefit?.ToString("0.00")),
-                Csv(item.ApprovedRewardAmount?.ToString("0.00")), Csv("")
+                Csv(item.DecisionDueAtUtc?.ToString("O")), Csv(item.VerifiedGrossBenefit?.ToString("0.00", CultureInfo.InvariantCulture)),
+                Csv(item.ImplementationCost?.ToString("0.00", CultureInfo.InvariantCulture)), Csv(item.VerifiedNetBenefit?.ToString("0.00", CultureInfo.InvariantCulture)),
+                Csv(item.ApprovedRewardAmount?.ToString("0.00", CultureInfo.InvariantCulture)), Csv(item.Contributors.Count.ToString(CultureInfo.InvariantCulture))
             }));
         }
         var bytes = System.Text.Encoding.UTF8.GetPreamble()
