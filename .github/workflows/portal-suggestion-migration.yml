@@ -31,6 +31,7 @@ jobs:
       - name: Install pinned EF Core CLI
         run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
       - name: Detect pending model changes
+        id: detect
         env:
           ConnectionStrings__Portal: "Server=localhost;Database=PortalModelScaffold;Integrated Security=True;TrustServerCertificate=True"
         shell: bash
@@ -40,6 +41,7 @@ jobs:
           result=$?
           set -e
           if [ "$result" -eq 0 ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
             echo "No pending EF model changes; no migration generated."
             exit 0
           fi
@@ -47,16 +49,20 @@ jobs:
             cat /tmp/ef-model-check.log
             exit "$result"
           fi
+          echo "needed=true" >> "$GITHUB_OUTPUT"
           echo "Pending EF model changes confirmed; generating migration from the compiled model."
       - name: Scaffold migration and model snapshot
+        if: steps.detect.outputs.needed == 'true'
         env:
           ConnectionStrings__Portal: "Server=localhost;Database=PortalModelScaffold;Integrated Security=True;TrustServerCertificate=True"
         run: ./.tools/dotnet-ef migrations add AddEmployeeSuggestionWorkflow --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
       - name: Build and test generated migration
+        if: steps.detect.outputs.needed == 'true'
         run: |
           dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
           dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release --no-restore
       - name: Commit generated migration and snapshot
+        if: steps.detect.outputs.needed == 'true'
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
