@@ -76,7 +76,7 @@
     {
         <div class="border rounded p-3 mb-3">
             <div class="d-flex flex-wrap justify-content-between gap-2">
-                <div><strong>@item.Title</strong><div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · مشارکت‌کنندگان: @item.Contributors.Count · @item.SubmittedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</div></div>
+                <div><strong>@item.Title</strong><div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · مشارکت‌کنندگان: @item.Contributors.Count · آرای کمیته: @item.ReviewVotes.Count · @item.SubmittedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</div></div>
                 <span class="badge bg-secondary">@StatusLabel(item.Status)</span>
             </div>
             <p class="mt-2 mb-1">@item.ProblemStatement</p>
@@ -108,7 +108,17 @@
                     <div class="col-md-2"><label class="form-label">اقتصادی</label><input name="EconomicScore" type="number" min="0" max="100" class="form-control" value="@(item.EconomicScore ?? 0)" /></div>
                     <div class="col-md-2"><label class="form-label">ایمنی/کیفیت</label><input name="SafetyQualityScore" type="number" min="0" max="100" class="form-control" value="@(item.SafetyQualityScore ?? 0)" /></div>
                     <div class="col-md-6"><label class="form-label">یادداشت ارزیابی</label><input name="ReviewNotes" class="form-control" value="@item.ReviewNotes" /></div>
-                    <div class="col-12"><button class="btn btn-outline-primary btn-sm" type="submit">ثبت ارزیابی و ارجاع به بررسی</button></div>
+                    <div class="col-md-4">
+                        <label class="form-label">نظر عضو کمیته</label>
+                        <select name="ReviewRecommendation" class="form-select">
+                            <option value="pilot">اجرای آزمایشی</option>
+                            <option value="approve">تصویب</option>
+                            <option value="revise">اصلاح</option>
+                            <option value="reject">رد</option>
+                            <option value="duplicate">تکراری</option>
+                        </select>
+                    </div>
+                    <div class="col-12"><button class="btn btn-outline-primary btn-sm" type="submit">ثبت رأی عضو کمیته</button></div>
                 </form>
                 }
                 @if (Model.CanReview && item.Status == SuggestionStatus.UnderReview)
