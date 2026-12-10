@@ -11,7 +11,8 @@ public static class SuggestionWorkflow
         (SuggestionStatus.NeedsRevision, SuggestionStatus.Submitted) => true,
         (SuggestionStatus.Approved, SuggestionStatus.Pilot or SuggestionStatus.Implemented) => true,
         (SuggestionStatus.Pilot, SuggestionStatus.BenefitVerification or SuggestionStatus.Approved) => true,
-        (SuggestionStatus.BenefitVerification, SuggestionStatus.RewardPending or SuggestionStatus.Implemented or SuggestionStatus.Pilot) => true,
+        (SuggestionStatus.BenefitVerification, SuggestionStatus.BenefitVerified or SuggestionStatus.Pilot) => true,
+        (SuggestionStatus.BenefitVerified, SuggestionStatus.RewardPending or SuggestionStatus.Implemented) => true,
         (SuggestionStatus.RewardPending, SuggestionStatus.Implemented) => true,
         (SuggestionStatus.Implemented, SuggestionStatus.Closed) => true,
         _ => false
