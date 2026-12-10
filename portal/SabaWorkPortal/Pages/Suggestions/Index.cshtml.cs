@@ -15,6 +15,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public IReadOnlyList<EmployeeSuggestion> Items { get; private set; } = [];
     public bool CanReview { get; private set; }
     public bool CanApproveReward { get; private set; }
+    public bool CanVerifyFinance { get; private set; }
     public int SubmittedCount { get; private set; }
     public int InProgressCount { get; private set; }
     public int ImplementedCount { get; private set; }
@@ -44,6 +45,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     [BindProperty] public decimal GrossBenefit { get; set; }
     [BindProperty] public decimal ImplementationCost { get; set; }
     [BindProperty] public string? BenefitEvidenceReference { get; set; }
+    [BindProperty] public string? FinanceVerificationNote { get; set; }
     [BindProperty] public decimal ProposedRewardAmount { get; set; }
     [BindProperty] public decimal ApprovedRewardAmount { get; set; }
 
@@ -156,7 +158,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
 
     public async Task<IActionResult> OnPostVerifyBenefitAsync(int id, CancellationToken ct)
     {
-        if (!await EnsureReviewerAsync(ct)) return Forbid();
+        if (!await EnsureFinanceVerifierAsync(ct)) return Forbid();
         var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
         if (item.Status != SuggestionStatus.Pilot) return BadRequest();
@@ -168,9 +170,10 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         item.BenefitEvidenceReference = BenefitEvidenceReference.Trim();
         item.BenefitVerifiedByUserId = UserId;
         item.BenefitVerifiedAtUtc = now;
-        SuggestionWorkflow.Transition(item, SuggestionStatus.BenefitVerification, UserId, "منافع پایلوت برای تأیید مالی ثبت شد.", now);
+        item.FinanceVerificationNote = FinanceVerificationNote?.Trim();
+        SuggestionWorkflow.Transition(item, SuggestionStatus.BenefitVerified, UserId, "منافع مالی با مستندات بررسی و تأیید شد: " + (item.FinanceVerificationNote ?? "بدون توضیح"), now);
         await db.SaveChangesAsync(ct);
-        TempData["Success"] = "نتیجه پایلوت و مستندات منفعت ثبت شد؛ تأیید نهایی مالی هنوز لازم است.";
+        TempData["Success"] = "راستی‌آزمایی مالی منافع ثبت شد.";
         return RedirectToPage();
     }
 
@@ -179,7 +182,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (!await EnsureRewardApproverAsync(ct)) return Forbid();
         var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
-        if (item.Status != SuggestionStatus.BenefitVerification || item.VerifiedNetBenefit is null || ApprovedRewardAmount < 0) return BadRequest();
+        if (item.Status != SuggestionStatus.BenefitVerified || item.VerifiedNetBenefit is null || ApprovedRewardAmount < 0) return BadRequest();
         item.ProposedRewardAmount = ProposedRewardAmount;
         item.ApprovedRewardAmount = ApprovedRewardAmount;
         item.RewardApprovedByUserId = UserId;
@@ -217,11 +220,19 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         return CanApproveReward && await permissions.CanAccessAsync(User, "Suggestions", ct);
     }
 
+    private async Task<bool> EnsureFinanceVerifierAsync(CancellationToken ct)
+    {
+        var role = await permissions.GetCurrentRoleAsync(User, ct);
+        CanVerifyFinance = role is "SuperAdmin" or "CompanyAdmin" or "FinanceManager";
+        return CanVerifyFinance && await permissions.CanAccessAsync(User, "Suggestions", ct);
+    }
+
     private async Task LoadAsync(CancellationToken ct)
     {
         var role = await permissions.GetCurrentRoleAsync(User, ct);
         CanReview = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
-        CanApproveReward = CanReview;
+        CanApproveReward = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
+        CanVerifyFinance = role is "SuperAdmin" or "CompanyAdmin" or "FinanceManager";
         Items = await db.Set<EmployeeSuggestion>().AsNoTracking()
             .OrderByDescending(x => x.IsUrgent).ThenByDescending(x => x.SubmittedAtUtc)
             .Take(200).ToListAsync(ct);
