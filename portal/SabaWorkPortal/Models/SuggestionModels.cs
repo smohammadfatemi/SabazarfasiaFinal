@@ -60,6 +60,10 @@ public sealed class EmployeeSuggestion
     public DateTime? RewardPaidAtUtc { get; set; }
     public DateTime? RewardApprovedAtUtc { get; set; }
     [Required, MaxLength(450)] public string LastUpdatedByUserId { get; set; } = "";
+    public DateTime? ReviewDueAtUtc { get; set; }
+    public DateTime? FirstReviewedAtUtc { get; set; }
+    public DateTime? DecisionDueAtUtc { get; set; }
+    public DateTime? DecisionAtUtc { get; set; }
     public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public byte[] RowVersion { get; set; } = [];
@@ -126,4 +130,16 @@ public sealed class SuggestionReviewVote
     public SuggestionRecommendation Recommendation { get; set; }
     [MaxLength(1000)] public string? Comment { get; set; }
     public DateTime VotedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class CompanySuggestionPolicy
+{
+    public int CompanyId { get; set; }
+    [Range(1, 5)] public int MinimumCommitteeVotes { get; set; } = 2;
+    [Range(1, 90)] public int ReviewSlaDays { get; set; } = 3;
+    [Range(1, 90)] public int DecisionSlaDays { get; set; } = 7;
+    public bool RequirePilotForUrgent { get; set; } = true;
+    [MaxLength(2000)] public string? RewardPolicyDescription { get; set; }
+    [Required, MaxLength(450)] public string UpdatedByUserId { get; set; } = "";
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
