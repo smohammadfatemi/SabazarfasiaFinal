@@ -237,7 +237,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.Category, x.SubmittedAtUtc });
         builder.Entity<EmployeeSuggestion>().ToTable(t =>
         {
-            t.HasCheckConstraint("CK_EmployeeSuggestions_ScoresRange", "[TechnicalScore] IS NULL OR ([TechnicalScore] BETWEEN 0 AND 100)");
+            t.HasCheckConstraint("CK_EmployeeSuggestions_TechnicalScoreRange", "[TechnicalScore] IS NULL OR ([TechnicalScore] BETWEEN 0 AND 100)");
+            t.HasCheckConstraint("CK_EmployeeSuggestions_EconomicScoreRange", "[EconomicScore] IS NULL OR ([EconomicScore] BETWEEN 0 AND 100)");
+            t.HasCheckConstraint("CK_EmployeeSuggestions_SafetyQualityScoreRange", "[SafetyQualityScore] IS NULL OR ([SafetyQualityScore] BETWEEN 0 AND 100)");
+            t.HasCheckConstraint("CK_EmployeeSuggestions_BenefitsNonNegative", "([VerifiedGrossBenefit] IS NULL OR [VerifiedGrossBenefit] >= (0)) AND ([ImplementationCost] IS NULL OR [ImplementationCost] >= (0))");
+            t.HasCheckConstraint("CK_EmployeeSuggestions_RewardsNonNegative", "([ProposedRewardAmount] IS NULL OR [ProposedRewardAmount] >= (0)) AND ([ApprovedRewardAmount] IS NULL OR [ApprovedRewardAmount] >= (0))");
         });
         builder.Entity<SuggestionContributor>().Property(x => x.UserId).HasMaxLength(450).IsRequired();
         builder.Entity<SuggestionContributor>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.UserId }).IsUnique();
