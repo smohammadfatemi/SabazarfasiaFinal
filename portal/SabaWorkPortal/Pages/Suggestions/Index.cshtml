@@ -68,7 +68,7 @@
 }
 <div class="card p-4 mb-4">
     <h2 class="h5">ثبت پیشنهاد جدید</h2>
-    <form method="post" asp-page-handler="Create">
+    <form method="post" asp-page-handler="Create" enctype="multipart/form-data">
         <div class="row g-3">
             <div class="col-md-8"><label asp-for="Title" class="form-label">عنوان پیشنهاد</label><input asp-for="Title" class="form-control" maxlength="200" required /></div>
             <div class="col-md-4"><label asp-for="Category" class="form-label">حوزه</label><select asp-for="Category" class="form-select">
@@ -100,6 +100,12 @@
                 </select>
                 <small class="text-muted">حداکثر ۱۰ همکار از اعضای فعال همین شرکت؛ ثبت‌کننده به‌صورت خودکار همکار اصلی است.</small>
             </div>
+            <div class="col-md-8">
+                <label asp-for="Attachments" class="form-label">پیوست شواهد و مستندات</label>
+                <input asp-for="Attachments" type="file" class="form-control" multiple accept=".pdf,.png,.jpg,.jpeg,.txt" />
+                <small class="text-muted">حداکثر ۵ فایل؛ هر فایل حداکثر ۵ مگابایت؛ PDF، PNG، JPG یا TXT.</small>
+                <span asp-validation-for="Attachments" class="text-danger"></span>
+            </div>
             <div class="col-12"><div class="form-check"><input asp-for="IsUrgent" class="form-check-input" /><label asp-for="IsUrgent" class="form-check-label">پیشنهاد فوری (ایمنی/توقف/ریسک جدی)</label></div></div>
             <div class="col-12"><button type="submit" class="btn btn-primary">ثبت و دریافت کد پیگیری</button></div>
         </div>
@@ -117,6 +123,16 @@
             </div>
             @if (item.Status == SuggestionStatus.Submitted && item.ReviewDueAtUtc is not null) { <div class="small text-muted">مهلت بررسی: @PersianDate(item.ReviewDueAtUtc)</div> }
             @if (item.Status == SuggestionStatus.UnderReview && item.DecisionDueAtUtc is not null) { <div class="small text-muted">مهلت تصمیم: @PersianDate(item.DecisionDueAtUtc)</div> }
+            @if (item.Attachments.Count > 0)
+            {
+                <div class="small mt-2">
+                    <strong>پیوست‌ها:</strong>
+                    @foreach (var attachment in item.Attachments)
+                    {
+                        <a class="me-2" asp-page-handler="DownloadAttachment" asp-route-attachmentId="@attachment.Id">@attachment.OriginalFileName</a>
+                    }
+                </div>
+            }
             <p class="mt-2 mb-1">@item.ProblemStatement</p>
             <p class="mb-1"><strong>راهکار:</strong> @item.ProposedSolution</p>
             @if (item.VerifiedNetBenefit is decimal net) { <p class="mb-1"><strong>منفعت خالص ثبت‌شده:</strong> @net.ToString("N0")</p> }
