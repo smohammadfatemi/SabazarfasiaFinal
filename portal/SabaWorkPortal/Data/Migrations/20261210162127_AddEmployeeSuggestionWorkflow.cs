@@ -75,36 +75,6 @@ namespace SabaWorkPortal.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "ProductionBoms",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    CompanyId = table.Column<int>(type: "int", nullable: false),
-                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    ProductItemId = table.Column<int>(type: "int", nullable: false),
-                    Revision = table.Column<int>(type: "int", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    EffectiveFromUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ApprovedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedByUserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
-                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ProductionBoms", x => x.Id);
-                    table.UniqueConstraint("AK_ProductionBoms_CompanyId_Id", x => new { x.CompanyId, x.Id });
-                    table.CheckConstraint("CK_ProductionBoms_RevisionPositive", "[Revision] > (0)");
-                    table.ForeignKey(
-                        name: "FK_ProductionBoms_InventoryItems_CompanyId_ProductItemId",
-                        columns: x => new { x.CompanyId, x.ProductItemId },
-                        principalTable: "InventoryItems",
-                        principalColumns: new[] { "CompanyId", "Id" },
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "SuggestionContributors",
                 columns: table => new
                 {
@@ -179,72 +149,6 @@ namespace SabaWorkPortal.Data.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
-            migrationBuilder.CreateTable(
-                name: "ProductionBomLines",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    CompanyId = table.Column<int>(type: "int", nullable: false),
-                    BomId = table.Column<int>(type: "int", nullable: false),
-                    MaterialItemId = table.Column<int>(type: "int", nullable: false),
-                    Sequence = table.Column<int>(type: "int", nullable: false),
-                    QuantityPerUnit = table.Column<decimal>(type: "decimal(18,6)", precision: 18, scale: 6, nullable: false),
-                    ScrapAllowancePercent = table.Column<decimal>(type: "decimal(9,4)", precision: 9, scale: 4, nullable: false),
-                    Unit = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
-                    OperationName = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ProductionBomLines", x => x.Id);
-                    table.CheckConstraint("CK_ProductionBomLines_QuantityPositive", "[QuantityPerUnit] > (0)");
-                    table.CheckConstraint("CK_ProductionBomLines_ScrapRange", "[ScrapAllowancePercent] >= (0) AND [ScrapAllowancePercent] <= (100)");
-                    table.ForeignKey(
-                        name: "FK_ProductionBomLines_InventoryItems_CompanyId_MaterialItemId",
-                        columns: x => new { x.CompanyId, x.MaterialItemId },
-                        principalTable: "InventoryItems",
-                        principalColumns: new[] { "CompanyId", "Id" },
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_ProductionBomLines_ProductionBoms_CompanyId_BomId",
-                        columns: x => new { x.CompanyId, x.BomId },
-                        principalTable: "ProductionBoms",
-                        principalColumns: new[] { "CompanyId", "Id" },
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "ProductionOrders",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    CompanyId = table.Column<int>(type: "int", nullable: false),
-                    OrderNumber = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    BomId = table.Column<int>(type: "int", nullable: false),
-                    PlannedQuantity = table.Column<decimal>(type: "decimal(18,6)", precision: 18, scale: 6, nullable: false),
-                    GoodQuantity = table.Column<decimal>(type: "decimal(18,6)", precision: 18, scale: 6, nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    PlannedStartUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    PlannedEndUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedByUserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
-                    RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ProductionOrders", x => x.Id);
-                    table.UniqueConstraint("AK_ProductionOrders_CompanyId_Id", x => new { x.CompanyId, x.Id });
-                    table.CheckConstraint("CK_ProductionOrders_GoodQuantityNonNegative", "[GoodQuantity] >= (0)");
-                    table.CheckConstraint("CK_ProductionOrders_PlannedQuantityPositive", "[PlannedQuantity] > (0)");
-                    table.ForeignKey(
-                        name: "FK_ProductionOrders_ProductionBoms_CompanyId_BomId",
-                        columns: x => new { x.CompanyId, x.BomId },
-                        principalTable: "ProductionBoms",
-                        principalColumns: new[] { "CompanyId", "Id" },
-                        onDelete: ReferentialAction.Restrict);
-                });
-
             migrationBuilder.CreateIndex(
                 name: "IX_EmployeeSuggestions_CompanyId_Category_SubmittedAtUtc",
                 table: "EmployeeSuggestions",
@@ -259,34 +163,6 @@ namespace SabaWorkPortal.Data.Migrations
                 name: "IX_EmployeeSuggestions_CompanyId_TrackingCode",
                 table: "EmployeeSuggestions",
                 columns: new[] { "CompanyId", "TrackingCode" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductionBomLines_CompanyId_BomId_Sequence",
-                table: "ProductionBomLines",
-                columns: new[] { "CompanyId", "BomId", "Sequence" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductionBomLines_CompanyId_MaterialItemId",
-                table: "ProductionBomLines",
-                columns: new[] { "CompanyId", "MaterialItemId" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductionBoms_CompanyId_ProductItemId_Code_Revision",
-                table: "ProductionBoms",
-                columns: new[] { "CompanyId", "ProductItemId", "Code", "Revision" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductionOrders_CompanyId_BomId_Status",
-                table: "ProductionOrders",
-                columns: new[] { "CompanyId", "BomId", "Status" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductionOrders_CompanyId_OrderNumber",
-                table: "ProductionOrders",
-                columns: new[] { "CompanyId", "OrderNumber" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -305,16 +181,16 @@ namespace SabaWorkPortal.Data.Migrations
                 table: "SuggestionReviewVotes",
                 columns: new[] { "CompanyId", "SuggestionId", "ReviewerUserId" },
                 unique: true);
+            migrationBuilder.AddCheckConstraint(
+                name: "CK_ProductionBoms_RevisionPositive",
+                table: "ProductionBoms",
+                sql: "[Revision] > (0)");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "ProductionBomLines");
-
-            migrationBuilder.DropTable(
-                name: "ProductionOrders");
+            migrationBuilder.DropCheckConstraint(name: "CK_ProductionBoms_RevisionPositive", table: "ProductionBoms");
 
             migrationBuilder.DropTable(
                 name: "SuggestionContributors");
@@ -324,9 +200,6 @@ namespace SabaWorkPortal.Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "SuggestionReviewVotes");
-
-            migrationBuilder.DropTable(
-                name: "ProductionBoms");
 
             migrationBuilder.DropTable(
                 name: "EmployeeSuggestions");
