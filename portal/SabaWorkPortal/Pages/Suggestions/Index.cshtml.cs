@@ -477,6 +477,14 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         CanReview = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
         CanApproveReward = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
         CanVerifyFinance = role is "SuperAdmin" or "CompanyAdmin" or "FinanceManager";
+        CanManagePolicy = role is "SuperAdmin" or "CompanyAdmin";
+        var policy = await db.CompanySuggestionPolicies.AsNoTracking().SingleOrDefaultAsync(ct);
+        PolicyMinimumCommitteeVotes = policy?.MinimumCommitteeVotes ?? 2;
+        PolicyReviewSlaDays = policy?.ReviewSlaDays ?? 3;
+        PolicyDecisionSlaDays = policy?.DecisionSlaDays ?? 7;
+        PolicyRequirePilotForUrgent = policy?.RequirePilotForUrgent ?? true;
+        PolicyRewardDescription = policy?.RewardPolicyDescription;
+
         AvailableEmployees = await (
             from membership in db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
             join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
@@ -484,6 +492,32 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             orderby user.DisplayName
             select new EmployeeOption(user.Id, user.DisplayName))
             .Take(500).ToListAsync(ct);
+
+        IQueryable<EmployeeSuggestion> metricQuery = db.EmployeeSuggestions.AsNoTracking();
+        if (!CanReview && !CanVerifyFinance && !CanApproveReward)
+            metricQuery = metricQuery.Where(x => x.SubmittedByUserId == UserId
+                || x.Contributors.Any(contributor => contributor.UserId == UserId));
+
+        var now = DateTime.UtcNow;
+        TotalCount = await metricQuery.CountAsync(ct);
+        SubmittedCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.Submitted, ct);
+        InProgressCount = await metricQuery.CountAsync(x => x.Status is SuggestionStatus.UnderReview or SuggestionStatus.Approved
+            or SuggestionStatus.Pilot or SuggestionStatus.BenefitVerification or SuggestionStatus.BenefitVerified
+            or SuggestionStatus.RewardPending, ct);
+        ImplementedCount = await metricQuery.CountAsync(x => x.Status is SuggestionStatus.Implemented or SuggestionStatus.Closed, ct);
+        OverdueReviewCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.Submitted && x.ReviewDueAtUtc < now, ct);
+        OverdueDecisionCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.UnderReview && x.DecisionDueAtUtc < now, ct);
+        VerifiedNetBenefitTotal = await metricQuery
+            .Where(x => x.BenefitVerifiedAtUtc != null && x.VerifiedNetBenefit != null)
+            .SumAsync(x => (decimal?)x.VerifiedNetBenefit, ct) ?? 0;
+        ActiveEmployeeCount = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .CountAsync(x => x.CompanyId == db.CurrentCompanyId && x.IsActive, ct);
+        var visibleSuggestionIds = metricQuery.Select(x => x.Id);
+        ParticipantCount = await db.SuggestionContributors.AsNoTracking()
+            .Where(x => visibleSuggestionIds.Contains(x.SuggestionId))
+            .Select(x => x.UserId).Distinct().CountAsync(ct);
+        ParticipationRate = ActiveEmployeeCount == 0 ? 0 : Math.Round(ParticipantCount * 100m / ActiveEmployeeCount, 1);
+
         IQueryable<EmployeeSuggestion> suggestionsQuery = db.Set<EmployeeSuggestion>().Include(x => x.Contributors)
             .Include(x => x.Events).Include(x => x.ReviewVotes).AsNoTracking();
         if (!CanReview && !CanVerifyFinance && !CanApproveReward)
@@ -492,8 +526,5 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         Items = await suggestionsQuery
             .OrderByDescending(x => x.IsUrgent).ThenByDescending(x => x.SubmittedAtUtc)
             .Take(200).ToListAsync(ct);
-        SubmittedCount = Items.Count(x => x.Status == SuggestionStatus.Submitted);
-        InProgressCount = Items.Count(x => x.Status is SuggestionStatus.UnderReview or SuggestionStatus.Approved or SuggestionStatus.Pilot or SuggestionStatus.BenefitVerification or SuggestionStatus.BenefitVerified or SuggestionStatus.RewardPending);
-        ImplementedCount = Items.Count(x => x.Status is SuggestionStatus.Implemented or SuggestionStatus.Closed);
     }
 }
