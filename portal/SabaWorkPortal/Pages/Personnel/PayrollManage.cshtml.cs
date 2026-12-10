@@ -21,6 +21,8 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
     public PortalPayrollSlip? SelectedSlip { get; private set; }
     public string? Message => TempData["PayrollManageMessage"] as string;
     public string? Error => TempData["PayrollManageError"] as string;
+    public bool IsPrintMode => Request.Query["print"].ToString() is "group" or "single";
+    public bool IsSinglePrint => Request.Query["print"].ToString() == "single";
 
     [BindProperty] public int PersianYear { get; set; } = new PersianCalendar().GetYear(DateTime.Today);
     [BindProperty] public int PersianMonth { get; set; } = new PersianCalendar().GetMonth(DateTime.Today);
@@ -85,9 +87,9 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
     {
         if (!await HasHrAccessAsync(ct)) return Forbid();
         if (PersianYear is < 1300 or > 1600 || PersianMonth is < 1 or > 12)
-            return Fail("Ø³Ø§Ù„ Ùˆ Ù…Ø§Ù‡ Ø´Ù…Ø³ÛŒ Ù…Ø¹ØªØ¨Ø± ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯.");
+            return Fail("سال و ماه شمسی معتبر وارد کنید.");
         var exists = await db.PayrollPeriods.AnyAsync(x => x.PersianYear == PersianYear && x.PersianMonth == PersianMonth, ct);
-        if (exists) return Fail("Ø§ÛŒÙ† Ø¯ÙˆØ±Ù‡ Ø­Ù‚ÙˆÙ‚ Ù‚Ø¨Ù„Ø§Ù‹ Ø§ÛŒØ¬Ø§Ø¯ Ø´Ø¯Ù‡ Ø§Ø³Øª.");
+        if (exists) return Fail("این دوره حقوق قبلاً ایجاد شده است.");
         var pc = new PersianCalendar();
         var period = new PortalPayrollPeriod
         {
@@ -97,7 +99,7 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
         };
         db.PayrollPeriods.Add(period);
         await db.SaveChangesAsync(ct);
-        TempData["PayrollManageMessage"] = "Ø¯ÙˆØ±Ù‡ Ø­Ù‚ÙˆÙ‚ Ø§ÛŒØ¬Ø§Ø¯ Ø´Ø¯.";
+        TempData["PayrollManageMessage"] = "دوره حقوق با موفقیت ایجاد شد.";
         return RedirectToPage(new { periodId = period.Id });
     }
 
@@ -107,15 +109,15 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
         if (db.CurrentCompanyId is not int companyId) return Forbid();
         if (BaseAmount < 0 || BenefitsTotal < 0 || DeductionsTotal < 0 || EmployerCostTotal < 0 ||
             TaxAmount < 0 || EmployeeInsuranceAmount < 0 || EmployerInsuranceAmount < 0 || NetPay < 0)
-            return Fail("Ù…Ø¨Ø§Ù„Øº ÙÛŒØ´ Ù†Ù…ÛŒâ€ŒØªÙˆØ§Ù†Ù†Ø¯ Ù…Ù†ÙÛŒ Ø¨Ø§Ø´Ù†Ø¯.");
+            return Fail("مبالغ فیش نمی‌توانند منفی باشند.");
         var period = await db.PayrollPeriods.SingleOrDefaultAsync(x => x.Id == PeriodId, ct);
         if (period is null) return NotFound();
-        if (period.Status != "Open") return Fail("Ø¯ÙˆØ±Ù‡ Ø¨Ø³ØªÙ‡ Ø´Ø¯Ù‡ Ùˆ Ø§Ù…Ú©Ø§Ù† Ø«Ø¨Øª ÙÛŒØ´ Ø¬Ø¯ÛŒØ¯ Ù†Ø¯Ø§Ø±Ø¯.");
+        if (period.Status != "Open") return Fail("دوره بسته شده و امکان ثبت فیش جدید در آن وجود ندارد.");
         var person = await db.Personnel.SingleOrDefaultAsync(x => x.Id == PersonnelId &&
             x.EmploymentStatus == PersonnelEmploymentStatus.Active && x.EmploymentStatusConfirmed, ct);
-        if (person is null) return Fail("Ú©Ø§Ø±Ù…Ù†Ø¯ ÙØ¹Ø§Ù„ Ùˆ ØªØ£ÛŒÛŒØ¯Ø´Ø¯Ù‡ Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯.");
+        if (person is null) return Fail("یک کارمند فعال و تأییدشده انتخاب کنید.");
         if (await db.PayrollSlips.AnyAsync(x => x.PeriodId == PeriodId && x.PersonnelId == PersonnelId, ct))
-            return Fail("Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ú©Ø§Ø±Ù…Ù†Ø¯ Ø¯Ø± Ø§ÛŒÙ† Ø¯ÙˆØ±Ù‡ ÙÛŒØ´ Ø«Ø¨Øª Ø´Ø¯Ù‡ Ø§Ø³Øª.");
+            return Fail("برای این کارمند در این دوره قبلاً فیش ثبت شده است.");
         db.PayrollSlips.Add(new PortalPayrollSlip
         {
             CompanyId = companyId, PeriodId = period.Id, PersonnelId = person.Id,
@@ -128,7 +130,7 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
             Status = "Draft", CreatedByUserId = UserId
         });
         await db.SaveChangesAsync(ct);
-        TempData["PayrollManageMessage"] = "Ù¾ÛŒØ´â€ŒÙ†ÙˆÛŒØ³ ÙÛŒØ´ Ø§ÛŒØ¬Ø§Ø¯ Ø´Ø¯Ø› Ø¨Ø±Ø§ÛŒ ØªØ£ÛŒÛŒØ¯ Ø¨Ø§ÛŒØ¯ Ø±ÛŒØ² Ø§Ù‚Ù„Ø§Ù… Ø¨Ø§ Ø¬Ù…Ø¹â€ŒÙ‡Ø§ÛŒ ÙÛŒØ´ ØªØ·Ø¨ÛŒÙ‚ Ø¯Ø§Ø¯Ù‡ Ø´ÙˆÙ†Ø¯.";
+        TempData["PayrollManageMessage"] = "پیش‌نویس فیش ایجاد شد؛ برای تأیید، ریز اقلام باید با جمع‌های سرآیند تطبیق داده شوند.";
         return RedirectToPage(new { periodId = PeriodId });
     }
 
@@ -137,18 +139,18 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
         if (!await HasHrAccessAsync(ct)) return Forbid();
         var slip = await db.PayrollSlips.SingleOrDefaultAsync(x => x.Id == SlipId, ct);
         if (slip is null) return NotFound();
-        if (slip.Status != "Draft") return Fail("Ù¾Ø³ Ø§Ø² ØªØ£ÛŒÛŒØ¯ØŒ Ø§Ù‚Ù„Ø§Ù… ÙÛŒØ´ Ù‚Ø§Ø¨Ù„ ØªØºÛŒÛŒØ± Ù†ÛŒØ³ØªÙ†Ø¯.");
+        if (slip.Status != "Draft") return Fail("پس از تأیید، اقلام فیش قابل تغییر نیستند.");
         LineTitle = (LineTitle ?? "").Trim();
         if (LineTitle.Length is < 2 or > 160 || LineAmount <= 0 ||
             LineKind is not ("Benefit" or "Deduction" or "EmployerCost"))
-            return Fail("Ø´Ø±Ø­ØŒ Ù†ÙˆØ¹ Ùˆ Ù…Ø¨Ù„Øº Ø±Ø¯ÛŒÙ Ø±Ø§ ØµØ­ÛŒØ­ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯.", slip.PeriodId, slip.Id);
+            return Fail("شرح، نوع و مبلغ ردیف را به‌درستی وارد کنید.", slip.PeriodId, slip.Id);
         db.PayrollSlipLines.Add(new PortalPayrollSlipLine
         {
             CompanyId = slip.CompanyId, SlipId = slip.Id, Title = LineTitle,
             Kind = LineKind, Amount = LineAmount, CreatedByUserId = UserId
         });
         await db.SaveChangesAsync(ct);
-        TempData["PayrollManageMessage"] = "Ø±Ø¯ÛŒÙ ÙÛŒØ´ Ø«Ø¨Øª Ø´Ø¯.";
+        TempData["PayrollManageMessage"] = "ردیف فیش با موفقیت ثبت شد.";
         return RedirectToPage(new { periodId = slip.PeriodId, slipId = slip.Id });
     }
 
@@ -157,18 +159,18 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
         if (!await HasHrAccessAsync(ct)) return Forbid();
         var slip = await db.PayrollSlips.SingleOrDefaultAsync(x => x.Id == SlipId, ct);
         if (slip is null) return NotFound();
-        if (slip.Status != "Draft") return Fail("ÙˆØ¶Ø¹ÛŒØª Ø§ÛŒÙ† ÙÛŒØ´ Ø§Ø¬Ø§Ø²Ù‡ ØªØ£ÛŒÛŒØ¯ Ù†Ù…ÛŒâ€ŒØ¯Ù‡Ø¯.", slip.PeriodId, slip.Id);
+        if (slip.Status != "Draft") return Fail("وضعیت این فیش اجازه تأیید نمی‌دهد.", slip.PeriodId, slip.Id);
         var lines = await db.PayrollSlipLines.Where(x => x.SlipId == slip.Id).ToListAsync(ct);
         var benefits = lines.Where(x => x.Kind == "Benefit").Sum(x => x.Amount);
         var deductions = lines.Where(x => x.Kind == "Deduction").Sum(x => x.Amount);
         var employer = lines.Where(x => x.Kind == "EmployerCost").Sum(x => x.Amount);
         if (benefits != slip.BenefitsTotal || deductions != slip.DeductionsTotal || employer != slip.EmployerCostTotal)
-            return Fail("ØªØ£ÛŒÛŒØ¯ Ù†Ø´Ø¯: Ø¬Ù…Ø¹ Ø±ÛŒØ² Ù…Ø²Ø§ÛŒØ§ØŒ Ú©Ø³ÙˆØ±Ø§Øª Ùˆ Ù‡Ø²ÛŒÙ†Ù‡ Ú©Ø§Ø±ÙØ±Ù…Ø§ Ø¨Ø§ÛŒØ¯ Ø¯Ù‚ÛŒÙ‚Ø§Ù‹ Ø¨Ø§ Ø³Ø±Ø¢ÛŒÙ†Ø¯ ÙÛŒØ´ Ø¨Ø±Ø§Ø¨Ø± Ø¨Ø§Ø´Ø¯.", slip.PeriodId, slip.Id);
+            return Fail("تأیید انجام نشد: جمع ریز مزایا، کسورات و هزینه کارفرما باید دقیقاً با سرآیند فیش برابر باشد.", slip.PeriodId, slip.Id);
         slip.Status = "Approved";
         slip.ApprovedByUserId = UserId;
         slip.ApprovedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
-        TempData["PayrollManageMessage"] = "ÙÛŒØ´ ØªØ£ÛŒÛŒØ¯ Ø´Ø¯.";
+        TempData["PayrollManageMessage"] = "فیش با موفقیت تأیید شد.";
         return RedirectToPage(new { periodId = slip.PeriodId, slipId = slip.Id });
     }
 
@@ -177,12 +179,12 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
         if (!await HasHrAccessAsync(ct)) return Forbid();
         var slip = await db.PayrollSlips.SingleOrDefaultAsync(x => x.Id == SlipId, ct);
         if (slip is null) return NotFound();
-        if (slip.Status != "Approved") return Fail("ÙÙ‚Ø· ÙÛŒØ´ ØªØ£ÛŒÛŒØ¯Ø´Ø¯Ù‡ Ù‚Ø§Ø¨Ù„ ØµØ¯ÙˆØ± Ø§Ø³Øª.", slip.PeriodId, slip.Id);
+        if (slip.Status != "Approved") return Fail("فقط فیش تأییدشده قابل صدور است.", slip.PeriodId, slip.Id);
         slip.Status = "Issued";
         slip.IssuedByUserId = UserId;
         slip.IssuedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
-        TempData["PayrollManageMessage"] = "ÙÛŒØ´ ØµØ§Ø¯Ø± Ø´Ø¯ Ùˆ Ø¯Ø± Ø³ÙˆØ§Ø¨Ù‚ Ø¯Ø§Ø®Ù„ÛŒ Ù¾ÙˆØ±ØªØ§Ù„ Ø«Ø¨Øª Ú¯Ø±Ø¯ÛŒØ¯.";
+        TempData["PayrollManageMessage"] = "فیش صادر شد و در سوابق داخلی پورتال ثبت گردید.";
         return RedirectToPage(new { periodId = slip.PeriodId, slipId = slip.Id });
     }
 
@@ -192,16 +194,21 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
         return RedirectToPage(new { periodId, slipId });
     }
 
-    public string PersianPeriod(int year, int month) => $"{year:0000}/{month:00}";
+    public string PersianPeriod(int year, int month)
+    {
+        string[] months = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+        return month is >= 1 and <= 12 ? $"{ToPersianDigits(year.ToString("0000", CultureInfo.InvariantCulture))} · {months[month - 1]}" : ToPersianDigits(year.ToString(CultureInfo.InvariantCulture));
+    }
+    public string ToPersianDigits(string value) => value.Replace("0", "۰").Replace("1", "۱").Replace("2", "۲").Replace("3", "۳").Replace("4", "۴").Replace("5", "۵").Replace("6", "۶").Replace("7", "۷").Replace("8", "۸").Replace("9", "۹");
     public string Money(decimal amount) => amount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"));
     public string StatusLabel(string status) => status switch
     {
-        "Open" => "Ø¨Ø§Ø²", "Draft" => "Ù¾ÛŒØ´â€ŒÙ†ÙˆÛŒØ³", "Approved" => "ØªØ£ÛŒÛŒØ¯Ø´Ø¯Ù‡",
-        "Issued" => "ØµØ§Ø¯Ø±Ø´Ø¯Ù‡", _ => status
+        "Open" => "باز", "Draft" => "پیش‌نویس", "Approved" => "تأییدشده",
+        "Issued" => "صادرشده", "Closed" => "بسته", _ => status
     };
     public string KindLabel(string kind) => kind switch
     {
-        "Benefit" => "Ù…Ø²Ø§ÛŒØ§", "Deduction" => "Ú©Ø³ÙˆØ±Ø§Øª", "EmployerCost" => "Ù‡Ø²ÛŒÙ†Ù‡ Ú©Ø§Ø±ÙØ±Ù…Ø§", _ => kind
+        "Benefit" => "مزایا", "Deduction" => "کسورات", "EmployerCost" => "هزینه کارفرما", _ => kind
     };
 }
 

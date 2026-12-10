@@ -4,11 +4,12 @@
     ViewData["Title"] = "ورود و صدور فیش حقوقی";
 }
 <style>
-.pm-wrap{display:grid;gap:15px}.pm-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.pm-panel{background:#fff;border:1px solid #eee5dc;border-radius:14px;padding:17px;box-shadow:0 5px 18px #553b1808}.pm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pm-grid label{display:grid;gap:5px;font-size:12px;color:#5b6675}.pm-grid input,.pm-grid select,.pm-grid textarea{width:100%;min-width:0;border:1px solid #e2e5e9;border-radius:8px;padding:9px;background:white;font:inherit}.pm-grid .wide{grid-column:1/-1}.pm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pm-table{width:100%;border-collapse:collapse}.pm-table th,.pm-table td{padding:9px;border-bottom:1px solid #eee;text-align:right;font-size:12px}.pm-table th{background:#fff8f0;color:#795a3c}.pm-msg{padding:10px 13px;border-radius:9px;background:#edf8f0;color:#267348}.pm-err{padding:10px 13px;border-radius:9px;background:#fff1ed;color:#a23d2e}.pm-note{padding:11px;border-radius:9px;background:#fff8eb;border:1px solid #f0dfc8;color:#79551f;font-size:12px;line-height:1.9}.pm-status{font-size:11px;font-weight:700;color:#87531c}.pm-money{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pm-wrap{display:grid;gap:15px}.pm-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.pm-panel{background:#fff;border:1px solid #eee5dc;border-radius:14px;padding:17px;box-shadow:0 5px 18px #553b1808}.pm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pm-grid label{display:grid;gap:5px;font-size:12px;color:#5b6675}.pm-grid input,.pm-grid select,.pm-grid textarea{width:100%;min-width:0;border:1px solid #e2e5e9;border-radius:8px;padding:9px;background:white;font:inherit}.pm-grid .wide{grid-column:1/-1}.pm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pm-table{width:100%;border-collapse:collapse}.pm-table th,.pm-table td{padding:9px;border-bottom:1px solid #eee;text-align:right;font-size:12px}.pm-table th{background:#fff8f0;color:#795a3c}.pm-msg{padding:10px 13px;border-radius:9px;background:#edf8f0;color:#267348}.pm-err{padding:10px 13px;border-radius:9px;background:#fff1ed;color:#a23d2e}.pm-note{padding:11px;border-radius:9px;background:#fff8eb;border:1px solid #f0dfc8;color:#79551f;font-size:12px;line-height:1.9}.pm-status{font-size:11px;font-weight:700;color:#87531c}.pm-money{white-space:nowrap;font-variant-numeric:tabular-nums}.pm-print-head{display:none}.pm-print-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.pm-print-summary>div{border:1px solid #e1e5ea;border-radius:8px;padding:8px}.pm-print-summary small{display:block;color:#657184}.pm-print-summary strong{display:block;margin-top:4px}
 @@media(max-width:850px){.pm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media print{@@page{size:A4;margin:12mm}body{background:#fff!important;color:#111!important}.app-sidebar,.app-topbar,.app-footer,.sidebar-scrim,.mobile-menu-button{display:none!important}.app-main,.app-content{margin:0!important;padding:0!important;width:100%!important;max-width:none!important}.pm-panel{box-shadow:none!important;border:0!important;padding:0!important}.pm-print-head{display:block!important;text-align:center;margin-bottom:18px}.pm-print-mode .pm-head,.pm-print-mode .pm-note,.pm-print-mode .pm-create,.pm-print-mode .pm-period-selector,.pm-print-mode .pm-detail{display:none!important}.pm-print-mode .pm-slip-list th:last-child,.pm-print-mode .pm-slip-list td:last-child{display:none!important}.pm-print-mode .pm-slip-list{display:block!important}.pm-single-print>*:not(.pm-print-slip){display:none!important}.pm-single-print .pm-print-slip{display:block!important}.pm-print-slip form,.pm-print-slip h3{display:none!important}.pm-actions,.pm-no-print{display:none!important}.pm-table{min-width:0!important}.pm-table th,.pm-table td{font-size:10px!important;padding:6px!important}a{color:#111!important;text-decoration:none!important}}
 @@media(max-width:560px){.pm-grid{grid-template-columns:1fr}.pm-panel{padding:12px}.pm-scroll{overflow-x:auto}.pm-table{min-width:600px}}
 </style>
-<div class="pm-wrap">
+<div class="pm-wrap @(Model.IsPrintMode ? "pm-print-mode" : "") @(Model.IsSinglePrint ? "pm-single-print" : "")">
     <header class="pm-head">
         <div><span class="eyebrow">منابع انسانی · ثبت داخلی پورتال</span><h1>ورود و صدور فیش حقوقی</h1><p class="muted">ثبت مستقل دوره‌های جدید؛ آرشیو تدبیر فقط برای سوابق قبلی استفاده می‌شود.</p></div>
         <a class="btn secondary" href="/Personnel/Payroll">بازگشت به آرشیو فیش‌ها</a>
@@ -17,7 +18,7 @@
     @if(!string.IsNullOrWhiteSpace(Model.Error)){<div class="pm-err" role="alert">@Model.Error</div>}
     <div class="pm-note">مبالغ این نسخه به‌صورت دستی و توسط واحد مجاز حقوق و دستمزد ثبت می‌شوند. پورتال فعلاً مالیات، بیمه یا خالص پرداختی را حدس نمی‌زند. پیش از تأیید، جمع ریز اقلام باید دقیقاً با جمع‌های سرآیند برابر باشد.</div>
 
-    <section class="pm-panel">
+    <section class="pm-panel pm-create">
         <h2>ایجاد دوره حقوق جدید</h2>
         <form method="post" asp-page-handler="CreatePeriod" class="pm-grid">
             <label>سال شمسی<input asp-for="PersianYear" type="number" min="1300" max="1600" required /></label>
@@ -28,16 +29,16 @@
 
     @if(Model.Periods.Count>0)
     {
-        <section class="pm-panel">
+        <section class="pm-panel pm-period-selector">
             <h2>دوره‌های ثبت‌شده</h2>
             <div class="pm-actions">
-                @foreach(var p in Model.Periods){<a class="btn @(Model.SelectedPeriod?.Id==p.Id?"primary":"secondary")" href="?periodId=@p.Id">@Model.PersianPeriod(p.PersianYear,p.PersianMonth) · @p.Status</a>}
+                @foreach(var p in Model.Periods){<a class="btn @(Model.SelectedPeriod?.Id==p.Id?"primary":"secondary")" href="?periodId=@p.Id">@Model.PersianPeriod(p.PersianYear,p.PersianMonth) · @Model.StatusLabel(p.Status)</a>}
             </div>
         </section>
     }
     @if(Model.SelectedPeriod is not null)
     {
-        <section class="pm-panel">
+        <section class="pm-panel pm-create">
             <h2>ثبت فیش جدید · دوره @Model.PersianPeriod(Model.SelectedPeriod.PersianYear,Model.SelectedPeriod.PersianMonth)</h2>
             @if(Model.SelectedPeriod.Status!="Open"){<p class="pm-note">این دوره بسته است و ثبت جدید در آن مجاز نیست.</p>}
             else if(Model.Employees.Count==0){<p class="pm-note">کارمند فعال و تأییدشده‌ای برای انتخاب وجود ندارد.</p>}
@@ -59,19 +60,23 @@
                 </form>
             }
         </section>
-        <section class="pm-panel">
+        <section class="pm-panel pm-slip-list">
+            <div class="pm-print-head"><h1>گزارش فیش‌های حقوقی</h1><strong>دوره @Model.PersianPeriod(Model.SelectedPeriod.PersianYear,Model.SelectedPeriod.PersianMonth)</strong><p>تعداد فیش‌ها: @Model.ToPersianDigits(Model.Slips.Count.ToString()) · جمع خالص پرداختی: @Model.Money(Model.Slips.Sum(x=>x.NetPay))</p></div>
+            <div class="pm-actions pm-no-print"><a class="btn primary" target="_blank" href="?periodId=@Model.SelectedPeriod.Id&print=group">چاپ گروهی فیش‌های این ماه</a></div>
             <h2>فیش‌های دوره</h2>
-            <div class="pm-scroll"><table class="pm-table"><thead><tr><th>شماره پرسنلی</th><th>نام</th><th>مزایا</th><th>کسورات</th><th>خالص ثبت‌شده</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
-            @foreach(var s in Model.Slips){<tr><td>@s.EmployeeNumberSnapshot</td><td>@s.EmployeeNameSnapshot</td><td class="pm-money">@Model.Money(s.BenefitsTotal)</td><td class="pm-money">@Model.Money(s.DeductionsTotal)</td><td class="pm-money">@Model.Money(s.NetPay)</td><td class="pm-status">@Model.StatusLabel(s.Status)</td><td><a class="btn secondary" href="?periodId=@s.PeriodId&slipId=@s.Id">ریز اقلام</a></td></tr>}
+            <div class="pm-scroll"><table class="pm-table"><thead><tr><th>شماره پرسنلی</th><th>نام</th><th>مبلغ پایه</th><th>مزایا</th><th>کسورات</th><th>هزینه کارفرما</th><th>خالص پرداختی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+            @foreach(var s in Model.Slips){<tr><td>@s.EmployeeNumberSnapshot</td><td>@s.EmployeeNameSnapshot</td><td class="pm-money">@Model.Money(s.BaseAmount)</td><td class="pm-money">@Model.Money(s.BenefitsTotal)</td><td class="pm-money">@Model.Money(s.DeductionsTotal)</td><td class="pm-money">@Model.Money(s.EmployerCostTotal)</td><td class="pm-money">@Model.Money(s.NetPay)</td><td class="pm-status">@Model.StatusLabel(s.Status)</td><td><a class="btn secondary" href="?periodId=@s.PeriodId&slipId=@s.Id">ریز اقلام</a> <a class="btn secondary pm-no-print" target="_blank" href="?periodId=@s.PeriodId&slipId=@s.Id&print=single">چاپ تکی</a></td></tr>}
             </tbody></table></div>
             @if(Model.Slips.Count==0){<p class="muted">هنوز فیشی برای این دوره ثبت نشده است.</p>}
         </section>
     }
     @if(Model.SelectedSlip is not null)
     {
-        <section class="pm-panel">
-            <h2>ریز اقلام فیش · @Model.SelectedSlip.EmployeeNameSnapshot</h2>
+        <section class="pm-panel pm-print-slip pm-detail">
+            <div class="pm-print-head"><h1>فیش حقوقی</h1><strong>@Model.PersianPeriod(Model.SelectedPeriod!.PersianYear,Model.SelectedPeriod.PersianMonth)</strong></div>
+            <h2>فیش حقوقی · @Model.SelectedSlip.EmployeeNameSnapshot</h2>
             <p>شماره پرسنلی: @Model.SelectedSlip.EmployeeNumberSnapshot · وضعیت: @Model.StatusLabel(Model.SelectedSlip.Status)</p>
+            <div class="pm-print-summary"><div><small>مبلغ پایه</small><strong>@Model.Money(Model.SelectedSlip.BaseAmount)</strong></div><div><small>جمع مزایا</small><strong>@Model.Money(Model.SelectedSlip.BenefitsTotal)</strong></div><div><small>جمع کسورات</small><strong>@Model.Money(Model.SelectedSlip.DeductionsTotal)</strong></div><div><small>مالیات</small><strong>@Model.Money(Model.SelectedSlip.TaxAmount)</strong></div><div><small>بیمه سهم کارمند</small><strong>@Model.Money(Model.SelectedSlip.EmployeeInsuranceAmount)</strong></div><div><small>بیمه سهم کارفرما</small><strong>@Model.Money(Model.SelectedSlip.EmployerInsuranceAmount)</strong></div><div><small>هزینه کل کارفرما</small><strong>@Model.Money(Model.SelectedSlip.EmployerCostTotal)</strong></div><div><small>خالص پرداختی</small><strong>@Model.Money(Model.SelectedSlip.NetPay)</strong></div></div>
             <div class="pm-scroll"><table class="pm-table"><thead><tr><th>شرح</th><th>نوع</th><th>مبلغ</th></tr></thead><tbody>
             @foreach(var line in Model.Lines){<tr><td>@line.Title</td><td>@Model.KindLabel(line.Kind)</td><td class="pm-money">@Model.Money(line.Amount)</td></tr>}
             </tbody></table></div>
@@ -95,3 +100,4 @@
         </section>
     }
 </div>
+@if (Model.IsPrintMode){<script>window.addEventListener("load",()=>window.print());</script>}
