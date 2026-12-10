@@ -46,7 +46,10 @@
     <div class="col-md-2"><div class="card p-3"><strong>مهلت بررسی گذشته</strong><div class="fs-3">@Model.OverdueReviewCount</div></div></div>
     <div class="col-md-2"><div class="card p-3"><strong>مهلت تصمیم گذشته</strong><div class="fs-3">@Model.OverdueDecisionCount</div></div></div>
     <div class="col-md-2"><div class="card p-3"><strong>اجرا و بسته‌شده</strong><div class="fs-3">@Model.ImplementedCount</div></div></div>
-    <div class="col-md-4"><div class="card p-3"><strong>نرخ مشارکت کارکنان</strong><div class="fs-3">@Model.ParticipationRate.ToString("N1")٪</div><small class="text-muted">@Model.ParticipantCount از @Model.ActiveEmployeeCount نفر فعال</small></div></div>
+    @if (Model.CanReview || Model.CanVerifyFinance || Model.CanApproveReward)
+    {
+        <div class="col-md-4"><div class="card p-3"><strong>نرخ مشارکت کارکنان</strong><div class="fs-3">@Model.ParticipationRate.ToString("N1")٪</div><small class="text-muted">@Model.ParticipantCount از @Model.ActiveEmployeeCount نفر فعال</small></div></div>
+    }
     <div class="col-md-8"><div class="card p-3"><strong>منافع خالص تأییدشده</strong><div class="fs-3">@Model.VerifiedNetBenefitTotal.ToString("N0")</div><small class="text-muted">فقط منافع دارای تأیید مالی؛ واحد پول مطابق سیاست مالی شرکت</small></div></div>
 </div>
 @if (Model.CanManagePolicy)
