@@ -89,14 +89,21 @@
                         <div class="col-12"><button class="btn btn-outline-primary btn-sm">ثبت برنامه پایلوت</button></div>
                     </form>
                 }
-                @if (Model.CanVerifyFinance && item.Status == SuggestionStatus.Pilot)
+                @if (Model.CanReview && item.Status == SuggestionStatus.Pilot)
                 {
-                    <form method="post" asp-page-handler="VerifyBenefit" asp-route-id="@item.Id" class="row g-2 mt-2">
+                    <form method="post" asp-page-handler="SubmitBenefit" asp-route-id="@item.Id" class="row g-2 mt-2">
                         <div class="col-md-3"><input name="GrossBenefit" type="number" min="0" step="0.01" class="form-control" placeholder="منفعت ناخالص" required /></div>
                         <div class="col-md-3"><input name="ImplementationCost" type="number" min="0" step="0.01" class="form-control" placeholder="هزینه اجرا" required /></div>
                         <div class="col-md-4"><input name="BenefitEvidenceReference" class="form-control" placeholder="مرجع سند/تراکنش تأییدکننده" required /></div>
                         <div class="col-md-4"><input name="FinanceVerificationNote" class="form-control" placeholder="یادداشت تأیید مالی" /></div>
                         <div class="col-12"><button class="btn btn-outline-success btn-sm">ثبت نتیجه و مستندات منفعت</button></div>
+                    </form>
+                }
+                @if (Model.CanVerifyFinance && item.Status == SuggestionStatus.BenefitVerification)
+                {
+                    <form method="post" asp-page-handler="VerifyBenefit" asp-route-id="@item.Id" class="row g-2 mt-2">
+                        <div class="col-md-9"><input name="FinanceVerificationNote" class="form-control" placeholder="یادداشت راستی‌آزمایی مالی و مرجع تطبیق" /></div>
+                        <div class="col-md-3"><button class="btn btn-outline-success btn-sm">تأیید مستقل مالی</button></div>
                     </form>
                 }
                 @if (Model.CanApproveReward && item.Status == SuggestionStatus.BenefitVerified)
