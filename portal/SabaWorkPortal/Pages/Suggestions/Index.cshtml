@@ -103,9 +103,11 @@
     {
         <div class="border rounded p-3 mb-3">
             <div class="d-flex flex-wrap justify-content-between gap-2">
-                <div><strong>@item.Title</strong><div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · مشارکت‌کنندگان: @item.Contributors.Count · آرای کمیته: @item.ReviewVotes.Count · @item.SubmittedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</div></div>
+                <div><strong>@item.Title</strong><div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · مشارکت‌کنندگان: @item.Contributors.Count · آرای کمیته: @item.ReviewVotes.Count · @PersianDate(item.SubmittedAtUtc)</div></div>
                 <span class="badge bg-secondary">@StatusLabel(item.Status)</span>
             </div>
+            @if (item.Status == SuggestionStatus.Submitted && item.ReviewDueAtUtc is not null) { <div class="small text-muted">مهلت بررسی: @PersianDate(item.ReviewDueAtUtc)</div> }
+            @if (item.Status == SuggestionStatus.UnderReview && item.DecisionDueAtUtc is not null) { <div class="small text-muted">مهلت تصمیم: @PersianDate(item.DecisionDueAtUtc)</div> }
             <p class="mt-2 mb-1">@item.ProblemStatement</p>
             <p class="mb-1"><strong>راهکار:</strong> @item.ProposedSolution</p>
             @if (item.VerifiedNetBenefit is decimal net) { <p class="mb-1"><strong>منفعت خالص ثبت‌شده:</strong> @net.ToString("N0")</p> }
