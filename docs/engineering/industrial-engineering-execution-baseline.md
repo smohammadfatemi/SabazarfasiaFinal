@@ -178,3 +178,28 @@ The current PR #34 branch's PortalDbContext registers ProductionBom, ProductionB
 - Deployment target is only `192.168.10.10`.
 - Release security gate: deploy with patched .NET / ASP.NET Core 10.0.16 runtime and Identity/EF standalone packages; verify installed Portal runtime before IIS cutover.
 - Suggestion evidence files default to `%ProgramData%\\SabaWorkPortal\\Suggestions` (outside webroot). Before enabling uploads on Portal, grant Modify only to `IIS AppPool\\SabaWorkPortal`, verify backup/restore coverage, and enable an approved malware-scanning control before widening accepted file types.
+
+
+## 10. Employee suggestion module implementation checkpoint — 2026-12-10
+Implementation branch: `feature/employee-suggestion-system`; draft PR #46.
+
+Delivered in code:
+- Suggestion intake, tracking code, categories, team contributors and role-based privacy (employees see only their own/team suggestions; committee/finance roles see company scope).
+- Committee votes with configurable quorum and majority decision; pilot owner, baseline, target and decision history.
+- Configurable company policy: committee quorum, review/decision SLA, urgent-suggestion pilot requirement and reward-policy text.
+- Operational and financial benefit reporting, independent FinanceManager verification, reward approval and settlement reference.
+- Rollout/SOP/training evidence required before closure; scheduled 3/6/12-month effectiveness reviews.
+- Secure evidence attachments: PDF/PNG/JPG/TXT allowlist, signature checks, 5-file/5-MB limits, private storage outside webroot, random storage keys, SHA-256 integrity and company/role-authorized downloads.
+- Persian-calendar dates, SLA and participation KPIs, CSV export, print view, notifications and audit events.
+
+Validation checkpoint:
+- Build successful; 175/175 tests successful.
+- EF model snapshot validation successful with EF Core 10.0.16; no pending model changes detected.
+- Five versioned migrations exist in the feature branch. They are not applied to the operational database.
+- Identity/EF package references and EF tooling upgraded to patched 10.0.16 after advisory GHSA-47j5-f64q-w7xc. The Portal server runtime must also be verified/upgraded to ASP.NET Core 10.0.16 before deployment.
+
+Remaining hardening before production:
+- Configure private storage ACL for `IIS AppPool\\SabaWorkPortal` and include the storage directory in backup/restore.
+- Connect an approved malware scanner before widening accepted file types.
+- Add scheduled SLA escalation notifications and a company-approved anonymous/confidential submission policy.
+- Complete end-to-end QA and deployment to the only target `192.168.10.10`; no live deployment or production migration has been performed.
