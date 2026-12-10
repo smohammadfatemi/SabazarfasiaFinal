@@ -526,9 +526,13 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         ActiveEmployeeCount = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
             .CountAsync(x => x.CompanyId == db.CurrentCompanyId && x.IsActive, ct);
         var visibleSuggestionIds = metricQuery.Select(x => x.Id);
-        ParticipantCount = await db.SuggestionContributors.AsNoTracking()
-            .Where(x => visibleSuggestionIds.Contains(x.SuggestionId))
-            .Select(x => x.UserId).Distinct().CountAsync(ct);
+        var activeParticipants =
+            from contributor in db.SuggestionContributors.AsNoTracking()
+            join membership in db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                on new { contributor.CompanyId, contributor.UserId } equals new { membership.CompanyId, membership.UserId }
+            where membership.IsActive && visibleSuggestionIds.Contains(contributor.SuggestionId)
+            select contributor.UserId;
+        ParticipantCount = await activeParticipants.Distinct().CountAsync(ct);
         ParticipationRate = ActiveEmployeeCount == 0 ? 0 : Math.Round(ParticipantCount * 100m / ActiveEmployeeCount, 1);
 
         IQueryable<EmployeeSuggestion> suggestionsQuery = db.Set<EmployeeSuggestion>().Include(x => x.Contributors)
