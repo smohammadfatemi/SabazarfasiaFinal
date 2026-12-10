@@ -156,24 +156,39 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostSubmitBenefitAsync(int id, CancellationToken ct)
+    {
+        if (!await EnsureReviewerAsync(ct)) return Forbid();
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.Status != SuggestionStatus.Pilot || GrossBenefit < 0 || ImplementationCost < 0
+            || string.IsNullOrWhiteSpace(BenefitEvidenceReference)) return BadRequest();
+        item.VerifiedGrossBenefit = GrossBenefit;
+        item.ImplementationCost = ImplementationCost;
+        item.VerifiedNetBenefit = SuggestionWorkflow.CalculateNetBenefit(GrossBenefit, ImplementationCost);
+        item.BenefitEvidenceReference = BenefitEvidenceReference.Trim();
+        SuggestionWorkflow.Transition(item, SuggestionStatus.BenefitVerification, UserId,
+            "نتیجه عملیاتی پایلوت ثبت شد و برای راستی‌آزمایی مالی ارسال شد.", DateTime.UtcNow);
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "نتیجه پایلوت ثبت شد و در انتظار تأیید مستقل مالی است.";
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostVerifyBenefitAsync(int id, CancellationToken ct)
     {
         if (!await EnsureFinanceVerifierAsync(ct)) return Forbid();
         var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
-        if (item.Status != SuggestionStatus.Pilot) return BadRequest();
-        if (GrossBenefit < 0 || ImplementationCost < 0 || string.IsNullOrWhiteSpace(BenefitEvidenceReference)) return BadRequest();
+        if (item.Status != SuggestionStatus.BenefitVerification || item.VerifiedNetBenefit is null
+            || string.IsNullOrWhiteSpace(item.BenefitEvidenceReference)) return BadRequest();
         var now = DateTime.UtcNow;
-        item.VerifiedGrossBenefit = GrossBenefit;
-        item.ImplementationCost = ImplementationCost;
-        item.VerifiedNetBenefit = SuggestionWorkflow.CalculateNetBenefit(GrossBenefit, ImplementationCost);
-        item.BenefitEvidenceReference = BenefitEvidenceReference.Trim();
         item.BenefitVerifiedByUserId = UserId;
         item.BenefitVerifiedAtUtc = now;
         item.FinanceVerificationNote = FinanceVerificationNote?.Trim();
-        SuggestionWorkflow.Transition(item, SuggestionStatus.BenefitVerified, UserId, "منافع مالی با مستندات بررسی و تأیید شد: " + (item.FinanceVerificationNote ?? "بدون توضیح"), now);
+        SuggestionWorkflow.Transition(item, SuggestionStatus.BenefitVerified, UserId,
+            "منافع مالی با مستندات بررسی و تأیید شد: " + (item.FinanceVerificationNote ?? "بدون توضیح"), now);
         await db.SaveChangesAsync(ct);
-        TempData["Success"] = "راستی‌آزمایی مالی منافع ثبت شد.";
+        TempData["Success"] = "راستی‌آزمایی مستقل مالی منافع ثبت شد.";
         return RedirectToPage();
     }
 
@@ -182,7 +197,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (!await EnsureRewardApproverAsync(ct)) return Forbid();
         var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
-        if (item.Status != SuggestionStatus.BenefitVerified || item.VerifiedNetBenefit is null || ApprovedRewardAmount < 0) return BadRequest();
+        if (item.Status != SuggestionStatus.BenefitVerified || item.BenefitVerifiedByUserId is null || item.VerifiedNetBenefit is null || ApprovedRewardAmount < 0) return BadRequest();
         item.ProposedRewardAmount = ProposedRewardAmount;
         item.ApprovedRewardAmount = ApprovedRewardAmount;
         item.RewardApprovedByUserId = UserId;
