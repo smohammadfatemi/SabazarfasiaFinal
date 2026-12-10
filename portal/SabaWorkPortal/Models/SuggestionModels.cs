@@ -107,3 +107,22 @@ public sealed class SuggestionContributor
     public bool IsPrimarySubmitter { get; set; }
     public DateTime AddedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public enum SuggestionRecommendation
+{
+    Approve = 1, Pilot = 2, Revise = 3, Reject = 4, Duplicate = 5
+}
+
+public sealed class SuggestionReviewVote
+{
+    public int CompanyId { get; set; }
+    public long Id { get; set; }
+    public int SuggestionId { get; set; }
+    [Required, MaxLength(450)] public string ReviewerUserId { get; set; } = "";
+    public int TechnicalScore { get; set; }
+    public int EconomicScore { get; set; }
+    public int SafetyQualityScore { get; set; }
+    public SuggestionRecommendation Recommendation { get; set; }
+    [MaxLength(1000)] public string? Comment { get; set; }
+    public DateTime VotedAtUtc { get; set; } = DateTime.UtcNow;
+}
