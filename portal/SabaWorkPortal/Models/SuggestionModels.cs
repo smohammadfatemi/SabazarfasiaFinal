@@ -60,6 +60,7 @@ public sealed class EmployeeSuggestion
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public byte[] RowVersion { get; set; } = [];
     public ICollection<SuggestionEvent> Events { get; set; } = new List<SuggestionEvent>();
+    public ICollection<SuggestionContributor> Contributors { get; set; } = new List<SuggestionContributor>();
 }
 
 public sealed class SuggestionEvent
@@ -91,4 +92,14 @@ public static class SuggestionCategoryLabels
         SuggestionCategory.Administration => "امور اداری",
         _ => "سایر"
     };
+}
+
+public sealed class SuggestionContributor
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int SuggestionId { get; set; }
+    [Required, MaxLength(450)] public string UserId { get; set; } = "";
+    public bool IsPrimarySubmitter { get; set; }
+    public DateTime AddedAtUtc { get; set; } = DateTime.UtcNow;
 }
