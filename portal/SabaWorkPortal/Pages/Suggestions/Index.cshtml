@@ -10,7 +10,8 @@
         SuggestionStatus.NeedsRevision => "نیازمند اصلاح",
         SuggestionStatus.Approved => "تصویب‌شده",
         SuggestionStatus.Pilot => "اجرای آزمایشی",
-        SuggestionStatus.BenefitVerification => "راستی‌آزمایی منافع",
+        SuggestionStatus.BenefitVerification => "در انتظار تأیید مالی",
+        SuggestionStatus.BenefitVerified => "منافع مالی تأییدشده",
         SuggestionStatus.RewardPending => "پاداش تصویب‌شده",
         SuggestionStatus.Implemented => "اجراشده",
         SuggestionStatus.Rejected => "ردشده",
@@ -57,9 +58,11 @@
             <p class="mt-2 mb-1">@item.ProblemStatement</p>
             <p class="mb-1"><strong>راهکار:</strong> @item.ProposedSolution</p>
             @if (item.VerifiedNetBenefit is decimal net) { <p class="mb-1"><strong>منفعت خالص ثبت‌شده:</strong> @net.ToString("N0")</p> }
-            @if (Model.CanReview)
+            @if (Model.CanReview || Model.CanVerifyFinance || Model.CanApproveReward)
             {
                 <hr />
+                @if (Model.CanReview)
+                {
                 <form method="post" asp-page-handler="Review" asp-route-id="@item.Id" class="row g-2">
                     <div class="col-md-2"><label class="form-label">فنی (۰-۱۰۰)</label><input name="TechnicalScore" type="number" min="0" max="100" class="form-control" value="@(item.TechnicalScore ?? 0)" /></div>
                     <div class="col-md-2"><label class="form-label">اقتصادی</label><input name="EconomicScore" type="number" min="0" max="100" class="form-control" value="@(item.EconomicScore ?? 0)" /></div>
@@ -67,7 +70,8 @@
                     <div class="col-md-6"><label class="form-label">یادداشت ارزیابی</label><input name="ReviewNotes" class="form-control" value="@item.ReviewNotes" /></div>
                     <div class="col-12"><button class="btn btn-outline-primary btn-sm" type="submit">ثبت ارزیابی و ارجاع به بررسی</button></div>
                 </form>
-                @if (item.Status == SuggestionStatus.UnderReview)
+                }
+                @if (Model.CanReview && item.Status == SuggestionStatus.UnderReview)
                 {
                     <form method="post" asp-page-handler="Decision" asp-route-id="@item.Id" class="row g-2 mt-2">
                         <div class="col-md-3"><select name="Decision" class="form-select"><option value="approve">تصویب</option><option value="pilot">تصویب پایلوت</option><option value="revise">اصلاح</option><option value="reject">رد</option><option value="duplicate">تکراری</option></select></div>
@@ -75,7 +79,7 @@
                         <div class="col-md-2"><button class="btn btn-primary btn-sm">ثبت تصمیم</button></div>
                     </form>
                 }
-                @if (item.Status is SuggestionStatus.Approved or SuggestionStatus.Pilot)
+                @if (Model.CanReview && item.Status is SuggestionStatus.Approved or SuggestionStatus.Pilot)
                 {
                     <form method="post" asp-page-handler="Pilot" asp-route-id="@item.Id" class="row g-2 mt-2">
                         <div class="col-md-3"><input name="PilotStart" type="date" class="form-control" required /></div>
@@ -85,16 +89,17 @@
                         <div class="col-12"><button class="btn btn-outline-primary btn-sm">ثبت برنامه پایلوت</button></div>
                     </form>
                 }
-                @if (item.Status == SuggestionStatus.Pilot)
+                @if (Model.CanVerifyFinance && item.Status == SuggestionStatus.Pilot)
                 {
                     <form method="post" asp-page-handler="VerifyBenefit" asp-route-id="@item.Id" class="row g-2 mt-2">
                         <div class="col-md-3"><input name="GrossBenefit" type="number" min="0" step="0.01" class="form-control" placeholder="منفعت ناخالص" required /></div>
                         <div class="col-md-3"><input name="ImplementationCost" type="number" min="0" step="0.01" class="form-control" placeholder="هزینه اجرا" required /></div>
-                        <div class="col-md-6"><input name="BenefitEvidenceReference" class="form-control" placeholder="مرجع سند/تراکنش تأییدکننده" required /></div>
+                        <div class="col-md-4"><input name="BenefitEvidenceReference" class="form-control" placeholder="مرجع سند/تراکنش تأییدکننده" required /></div>
+                        <div class="col-md-4"><input name="FinanceVerificationNote" class="form-control" placeholder="یادداشت تأیید مالی" /></div>
                         <div class="col-12"><button class="btn btn-outline-success btn-sm">ثبت نتیجه و مستندات منفعت</button></div>
                     </form>
                 }
-                @if (item.Status == SuggestionStatus.BenefitVerification)
+                @if (Model.CanApproveReward && item.Status == SuggestionStatus.BenefitVerified)
                 {
                     <form method="post" asp-page-handler="Reward" asp-route-id="@item.Id" class="row g-2 mt-2">
                         <div class="col-md-3"><input name="ProposedRewardAmount" type="number" min="0" step="0.01" class="form-control" placeholder="پاداش پیشنهادی" required /></div>
@@ -102,7 +107,7 @@
                         <div class="col-md-6"><button class="btn btn-outline-success btn-sm">تصویب پاداش (بدون پرداخت حقوق)</button></div>
                     </form>
                 }
-                @if (item.Status is SuggestionStatus.RewardPending or SuggestionStatus.Implemented)
+                @if (Model.CanReview && item.Status is SuggestionStatus.RewardPending or SuggestionStatus.Implemented)
                 {
                     <form method="post" asp-page-handler="Close" asp-route-id="@item.Id" class="mt-2"><button class="btn btn-outline-secondary btn-sm">ثبت اجرای نهایی/بستن چرخه</button></form>
                 }
