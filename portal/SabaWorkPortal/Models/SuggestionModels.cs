@@ -1,0 +1,90 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace SabaWorkPortal.Models;
+
+public enum SuggestionStatus
+{
+    Submitted = 1, UnderReview = 2, NeedsRevision = 3, Approved = 4, Pilot = 5,
+    BenefitVerification = 6, RewardPending = 7, Implemented = 8, Rejected = 9, Duplicate = 10, Closed = 11
+}
+
+public enum SuggestionCategory
+{
+    SafetyEnvironment = 1, Quality = 2, Production = 3, MaterialsAndWaste = 4,
+    Maintenance = 5, Energy = 6, InventoryLogistics = 7, CostProductivity = 8,
+    HumanResources = 9, Digitalization = 10, SalesCustomer = 11, Administration = 12
+}
+
+public sealed class EmployeeSuggestion
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    [Required, MaxLength(40)] public string TrackingCode { get; set; } = "";
+    [Required, MaxLength(200)] public string Title { get; set; } = "";
+    [Required, MaxLength(4000)] public string ProblemStatement { get; set; } = "";
+    [Required, MaxLength(4000)] public string ProposedSolution { get; set; } = "";
+    [MaxLength(2000)] public string? ExpectedBenefit { get; set; }
+    [MaxLength(160)] public string? Department { get; set; }
+    [MaxLength(160)] public string? AffectedArea { get; set; }
+    public SuggestionCategory Category { get; set; }
+    public bool IsUrgent { get; set; }
+    [Required, MaxLength(450)] public string SubmittedByUserId { get; set; } = "";
+    [MaxLength(450)] public string? AssignedReviewerUserId { get; set; }
+    public SuggestionStatus Status { get; set; } = SuggestionStatus.Submitted;
+    public int? TechnicalScore { get; set; }
+    public int? EconomicScore { get; set; }
+    public int? SafetyQualityScore { get; set; }
+    [MaxLength(3000)] public string? ReviewNotes { get; set; }
+    [MaxLength(2000)] public string? DecisionReason { get; set; }
+    [MaxLength(450)] public string? ImplementationOwnerUserId { get; set; }
+    public DateTime? PilotStartUtc { get; set; }
+    public DateTime? PilotEndUtc { get; set; }
+    [MaxLength(2000)] public string? PilotBaseline { get; set; }
+    [MaxLength(2000)] public string? PilotTarget { get; set; }
+    public decimal? VerifiedGrossBenefit { get; set; }
+    public decimal? ImplementationCost { get; set; }
+    public decimal? VerifiedNetBenefit { get; set; }
+    [MaxLength(1000)] public string? BenefitEvidenceReference { get; set; }
+    [MaxLength(450)] public string? BenefitVerifiedByUserId { get; set; }
+    public DateTime? BenefitVerifiedAtUtc { get; set; }
+    public decimal? ProposedRewardAmount { get; set; }
+    public decimal? ApprovedRewardAmount { get; set; }
+    [MaxLength(450)] public string? RewardApprovedByUserId { get; set; }
+    public DateTime? RewardApprovedAtUtc { get; set; }
+    [Required, MaxLength(450)] public string LastUpdatedByUserId { get; set; } = "";
+    public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+    public byte[] RowVersion { get; set; } = [];
+    public ICollection<SuggestionEvent> Events { get; set; } = new List<SuggestionEvent>();
+}
+
+public sealed class SuggestionEvent
+{
+    public int CompanyId { get; set; }
+    public long Id { get; set; }
+    public int SuggestionId { get; set; }
+    [Required, MaxLength(450)] public string ActorUserId { get; set; } = "";
+    [Required, MaxLength(40)] public string EventType { get; set; } = "";
+    [MaxLength(1000)] public string? Details { get; set; }
+    public DateTime OccurredAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public static class SuggestionCategoryLabels
+{
+    public static string ToPersian(this SuggestionCategory category) => category switch
+    {
+        SuggestionCategory.SafetyEnvironment => "ایمنی، بهداشت و محیط زیست",
+        SuggestionCategory.Quality => "کیفیت",
+        SuggestionCategory.Production => "تولید و روش‌های ساخت",
+        SuggestionCategory.MaterialsAndWaste => "مواد اولیه و ضایعات",
+        SuggestionCategory.Maintenance => "نگهداری و تعمیرات",
+        SuggestionCategory.Energy => "انرژی و تأسیسات",
+        SuggestionCategory.InventoryLogistics => "انبار و لجستیک",
+        SuggestionCategory.CostProductivity => "هزینه و بهره‌وری",
+        SuggestionCategory.HumanResources => "منابع انسانی و محیط کار",
+        SuggestionCategory.Digitalization => "فناوری اطلاعات و هوشمندسازی",
+        SuggestionCategory.SalesCustomer => "فروش و مشتریان",
+        SuggestionCategory.Administration => "امور اداری",
+        _ => "سایر"
+    };
+}
