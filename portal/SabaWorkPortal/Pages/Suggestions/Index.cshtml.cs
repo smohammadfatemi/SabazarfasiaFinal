@@ -1,0 +1,232 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
+
+namespace SabaWorkPortal.Pages.Suggestions;
+
+[Authorize]
+public sealed class IndexModel(PortalDbContext db, MenuPermissionService permissions) : PageModel
+{
+    public IReadOnlyList<EmployeeSuggestion> Items { get; private set; } = [];
+    public bool CanReview { get; private set; }
+    public bool CanApproveReward { get; private set; }
+    public int SubmittedCount { get; private set; }
+    public int InProgressCount { get; private set; }
+    public int ImplementedCount { get; private set; }
+
+    [BindProperty] public string Title { get; set; } = "";
+    [BindProperty] public string ProblemStatement { get; set; } = "";
+    [BindProperty] public string ProposedSolution { get; set; } = "";
+    [BindProperty] public string? ExpectedBenefit { get; set; }
+    [BindProperty] public string? Department { get; set; }
+    [BindProperty] public string? AffectedArea { get; set; }
+    [BindProperty] public SuggestionCategory Category { get; set; }
+    [BindProperty] public bool IsUrgent { get; set; }
+
+    [BindProperty] public int TechnicalScore { get; set; }
+    [BindProperty] public int EconomicScore { get; set; }
+    [BindProperty] public int SafetyQualityScore { get; set; }
+    [BindProperty] public string? ReviewNotes { get; set; }
+    [BindProperty] public string Decision { get; set; } = "";
+    [BindProperty] public string? DecisionReason { get; set; }
+
+    [BindProperty] public string? PilotBaseline { get; set; }
+    [BindProperty] public string? PilotTarget { get; set; }
+    [BindProperty] public DateTime? PilotStart { get; set; }
+    [BindProperty] public DateTime? PilotEnd { get; set; }
+    [BindProperty] public string? ImplementationOwnerUserId { get; set; }
+
+    [BindProperty] public decimal GrossBenefit { get; set; }
+    [BindProperty] public decimal ImplementationCost { get; set; }
+    [BindProperty] public string? BenefitEvidenceReference { get; set; }
+    [BindProperty] public decimal ProposedRewardAmount { get; set; }
+    [BindProperty] public decimal ApprovedRewardAmount { get; set; }
+
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
+    {
+        if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
+        await LoadAsync(ct);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostCreateAsync(CancellationToken ct)
+    {
+        if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
+        Title = (Title ?? "").Trim();
+        ProblemStatement = (ProblemStatement ?? "").Trim();
+        ProposedSolution = (ProposedSolution ?? "").Trim();
+        if (Title.Length is < 5 or > 200) ModelState.AddModelError(nameof(Title), "عنوان باید بین ۵ تا ۲۰۰ نویسه باشد.");
+        if (ProblemStatement.Length < 20) ModelState.AddModelError(nameof(ProblemStatement), "شرح وضعیت موجود را دقیق‌تر وارد کنید.");
+        if (ProposedSolution.Length < 20) ModelState.AddModelError(nameof(ProposedSolution), "راهکار پیشنهادی باید حداقل ۲۰ نویسه باشد.");
+        if (!Enum.IsDefined(Category)) ModelState.AddModelError(nameof(Category), "دسته‌بندی معتبر نیست.");
+        if (!ModelState.IsValid) { await LoadAsync(ct); return Page(); }
+
+        var now = DateTime.UtcNow;
+        var suggestion = new EmployeeSuggestion
+        {
+            TrackingCode = $"SP-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..20].ToUpperInvariant(),
+            Title = Title, ProblemStatement = ProblemStatement, ProposedSolution = ProposedSolution,
+            ExpectedBenefit = ExpectedBenefit?.Trim(), Department = Department?.Trim(),
+            AffectedArea = AffectedArea?.Trim(), Category = Category, IsUrgent = IsUrgent,
+            SubmittedByUserId = UserId, LastUpdatedByUserId = UserId,
+            Status = SuggestionStatus.Submitted, SubmittedAtUtc = now, UpdatedAtUtc = now
+        };
+        suggestion.Events.Add(new SuggestionEvent { ActorUserId = UserId, EventType = "Submitted", Details = "پیشنهاد توسط کارمند ثبت شد.", OccurredAtUtc = now });
+        db.Add(suggestion);
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = $"پیشنهاد با کد پیگیری {suggestion.TrackingCode} ثبت شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostReviewAsync(int id, CancellationToken ct)
+    {
+        if (!await EnsureReviewerAsync(ct)) return Forbid();
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.Status == SuggestionStatus.Submitted)
+            SuggestionWorkflow.Transition(item, SuggestionStatus.UnderReview, UserId, "ورود به مرحله ارزیابی", DateTime.UtcNow);
+        item.TechnicalScore = Math.Clamp(TechnicalScore, 0, 100);
+        item.EconomicScore = Math.Clamp(EconomicScore, 0, 100);
+        item.SafetyQualityScore = Math.Clamp(SafetyQualityScore, 0, 100);
+        item.ReviewNotes = ReviewNotes?.Trim();
+        item.AssignedReviewerUserId = UserId;
+        item.LastUpdatedByUserId = UserId;
+        item.UpdatedAtUtc = DateTime.UtcNow;
+        item.Events.Add(new SuggestionEvent { ActorUserId = UserId, EventType = "EvaluationRecorded", Details = item.ReviewNotes, OccurredAtUtc = DateTime.UtcNow });
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "ارزیابی ثبت شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostDecisionAsync(int id, CancellationToken ct)
+    {
+        if (!await EnsureReviewerAsync(ct)) return Forbid();
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.Status != SuggestionStatus.UnderReview) return BadRequest();
+        var next = Decision.Trim().ToLowerInvariant() switch
+        {
+            "approve" => SuggestionStatus.Approved,
+            "pilot" => SuggestionStatus.Pilot,
+            "revise" => SuggestionStatus.NeedsRevision,
+            "reject" => SuggestionStatus.Rejected,
+            "duplicate" => SuggestionStatus.Duplicate,
+            _ => (SuggestionStatus?)null
+        };
+        if (next is null || string.IsNullOrWhiteSpace(DecisionReason)) return BadRequest("تصمیم و دلیل آن الزامی است.");
+        item.DecisionReason = DecisionReason.Trim();
+        SuggestionWorkflow.Transition(item, next.Value, UserId, item.DecisionReason, DateTime.UtcNow);
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "تصمیم کمیته ثبت شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostPilotAsync(int id, CancellationToken ct)
+    {
+        if (!await EnsureReviewerAsync(ct)) return Forbid();
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.Status != SuggestionStatus.Approved && item.Status != SuggestionStatus.Pilot) return BadRequest();
+        if (PilotStart is null || PilotEnd is null || PilotEnd <= PilotStart || string.IsNullOrWhiteSpace(PilotBaseline) || string.IsNullOrWhiteSpace(PilotTarget))
+            return BadRequest("بازه پایلوت، خط مبنا و هدف الزامی است.");
+        item.PilotStartUtc = DateTime.SpecifyKind(PilotStart.Value, DateTimeKind.Utc);
+        item.PilotEndUtc = DateTime.SpecifyKind(PilotEnd.Value, DateTimeKind.Utc);
+        item.PilotBaseline = PilotBaseline.Trim();
+        item.PilotTarget = PilotTarget.Trim();
+        item.ImplementationOwnerUserId = ImplementationOwnerUserId?.Trim();
+        if (item.Status == SuggestionStatus.Approved)
+            SuggestionWorkflow.Transition(item, SuggestionStatus.Pilot, UserId, "برنامه پایلوت ثبت شد.", DateTime.UtcNow);
+        else
+        {
+            item.LastUpdatedByUserId = UserId;
+            item.UpdatedAtUtc = DateTime.UtcNow;
+            item.Events.Add(new SuggestionEvent { ActorUserId = UserId, EventType = "PilotPlanUpdated", Details = "برنامه پایلوت به‌روزرسانی شد.", OccurredAtUtc = DateTime.UtcNow });
+        }
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "برنامه اجرای آزمایشی ثبت شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostVerifyBenefitAsync(int id, CancellationToken ct)
+    {
+        if (!await EnsureReviewerAsync(ct)) return Forbid();
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.Status != SuggestionStatus.Pilot) return BadRequest();
+        if (GrossBenefit < 0 || ImplementationCost < 0 || string.IsNullOrWhiteSpace(BenefitEvidenceReference)) return BadRequest();
+        var now = DateTime.UtcNow;
+        item.VerifiedGrossBenefit = GrossBenefit;
+        item.ImplementationCost = ImplementationCost;
+        item.VerifiedNetBenefit = SuggestionWorkflow.CalculateNetBenefit(GrossBenefit, ImplementationCost);
+        item.BenefitEvidenceReference = BenefitEvidenceReference.Trim();
+        item.BenefitVerifiedByUserId = UserId;
+        item.BenefitVerifiedAtUtc = now;
+        SuggestionWorkflow.Transition(item, SuggestionStatus.BenefitVerification, UserId, "منافع پایلوت برای تأیید مالی ثبت شد.", now);
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "نتیجه پایلوت و مستندات منفعت ثبت شد؛ تأیید نهایی مالی هنوز لازم است.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRewardAsync(int id, CancellationToken ct)
+    {
+        if (!await EnsureRewardApproverAsync(ct)) return Forbid();
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.Status != SuggestionStatus.BenefitVerification || item.VerifiedNetBenefit is null || ApprovedRewardAmount < 0) return BadRequest();
+        item.ProposedRewardAmount = ProposedRewardAmount;
+        item.ApprovedRewardAmount = ApprovedRewardAmount;
+        item.RewardApprovedByUserId = UserId;
+        item.RewardApprovedAtUtc = DateTime.UtcNow;
+        SuggestionWorkflow.Transition(item, SuggestionStatus.RewardPending, UserId, "پاداش توسط نقش مجاز تصویب شد؛ پرداخت باید در سامانه مالی/حقوق انجام شود.", DateTime.UtcNow);
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "تصویب پاداش ثبت شد؛ این سامانه پرداخت حقوق انجام نمی‌دهد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostCloseAsync(int id, CancellationToken ct)
+    {
+        if (!await EnsureReviewerAsync(ct)) return Forbid();
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.Status is not (SuggestionStatus.Implemented or SuggestionStatus.RewardPending)) return BadRequest();
+        var next = item.Status == SuggestionStatus.RewardPending ? SuggestionStatus.Implemented : SuggestionStatus.Closed;
+        SuggestionWorkflow.Transition(item, next, UserId, "بستن چرخه پیشنهاد.", DateTime.UtcNow);
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "چرخه پیشنهاد به‌روزرسانی شد.";
+        return RedirectToPage();
+    }
+
+    private async Task<bool> EnsureReviewerAsync(CancellationToken ct)
+    {
+        var role = await permissions.GetCurrentRoleAsync(User, ct);
+        CanReview = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
+        return CanReview && await permissions.CanAccessAsync(User, "Suggestions", ct);
+    }
+
+    private async Task<bool> EnsureRewardApproverAsync(CancellationToken ct)
+    {
+        var role = await permissions.GetCurrentRoleAsync(User, ct);
+        CanApproveReward = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
+        return CanApproveReward && await permissions.CanAccessAsync(User, "Suggestions", ct);
+    }
+
+    private async Task LoadAsync(CancellationToken ct)
+    {
+        var role = await permissions.GetCurrentRoleAsync(User, ct);
+        CanReview = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
+        CanApproveReward = CanReview;
+        Items = await db.Set<EmployeeSuggestion>().AsNoTracking()
+            .OrderByDescending(x => x.IsUrgent).ThenByDescending(x => x.SubmittedAtUtc)
+            .Take(200).ToListAsync(ct);
+        SubmittedCount = Items.Count(x => x.Status == SuggestionStatus.Submitted);
+        InProgressCount = Items.Count(x => x.Status is SuggestionStatus.UnderReview or SuggestionStatus.Approved or SuggestionStatus.Pilot or SuggestionStatus.BenefitVerification);
+        ImplementedCount = Items.Count(x => x.Status is SuggestionStatus.Implemented or SuggestionStatus.Closed);
+    }
+}
