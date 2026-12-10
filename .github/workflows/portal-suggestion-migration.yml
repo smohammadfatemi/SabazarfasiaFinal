@@ -29,7 +29,7 @@ jobs:
       - name: Restore portal and tests
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
       - name: Install pinned EF Core CLI
-        run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
+        run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.16
       - name: Detect pending model changes
         id: detect
         env:
@@ -72,7 +72,7 @@ jobs:
             echo "No generated migration files to commit."
             exit 0
           fi
-          git commit -m "database: scaffold suggestion workflow migration with EF Core 10.0.15"
+          git commit -m "database: scaffold suggestion workflow migration with EF Core 10.0.16"
           git fetch origin feature/employee-suggestion-system
           git rebase origin/feature/employee-suggestion-system
           git push origin HEAD:feature/employee-suggestion-system
