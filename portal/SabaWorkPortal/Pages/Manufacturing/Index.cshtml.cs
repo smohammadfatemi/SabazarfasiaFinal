@@ -646,42 +646,90 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             .Select(x => x.Name).SingleOrDefaultAsync();
         TraceabilityLotStatus = lot.QualityStatus.ToString();
 
-        var orderIds = await db.ProductionMaterialIssues.AsNoTracking()
-            .Where(x => x.CompanyId == CompanyId && x.InventoryLotId == lot.Id)
-            .Select(x => x.ProductionOrderId)
-            .Union(db.ProductionOutputs.AsNoTracking()
-                .Where(x => x.CompanyId == CompanyId && x.FinishedLotId == lot.Id)
-                .Select(x => x.ProductionOrderId))
-            .Distinct().ToListAsync();
+        // Walk the complete lot/order graph in both directions. A finished lot can become
+        // a component in a later order, so a one-order lookup is not sufficient genealogy.
+        const int maxRelatedOrders = 1500;
+        const int maxRelatedLots = 1800;
+        var relatedOrderIds = new HashSet<long>();
+        var relatedLotIds = new HashSet<long> { lot.Id };
+        var frontierLotIds = new HashSet<long> { lot.Id };
+        var truncated = false;
 
-        if (orderIds.Count == 0)
+        while (frontierLotIds.Count > 0)
+        {
+            var currentLotIds = frontierLotIds.ToArray();
+            frontierLotIds.Clear();
+
+            var consumingOrders = await db.ProductionMaterialIssues.AsNoTracking()
+                .Where(x => x.CompanyId == CompanyId && currentLotIds.Contains(x.InventoryLotId))
+                .Select(x => x.ProductionOrderId).Distinct().ToListAsync();
+            var producingOrders = await db.ProductionOutputs.AsNoTracking()
+                .Where(x => x.CompanyId == CompanyId && currentLotIds.Contains(x.FinishedLotId))
+                .Select(x => x.ProductionOrderId).Distinct().ToListAsync();
+
+            var newlyFoundOrders = consumingOrders.Concat(producingOrders)
+                .Where(id => relatedOrderIds.Add(id)).ToArray();
+            if (newlyFoundOrders.Length == 0) continue;
+
+            if (relatedOrderIds.Count > maxRelatedOrders)
+            {
+                truncated = true;
+                break;
+            }
+
+            var componentLotIds = await db.ProductionMaterialIssues.AsNoTracking()
+                .Where(x => x.CompanyId == CompanyId && newlyFoundOrders.Contains(x.ProductionOrderId))
+                .Select(x => x.InventoryLotId).Distinct().ToListAsync();
+            var finishedLotIds = await db.ProductionOutputs.AsNoTracking()
+                .Where(x => x.CompanyId == CompanyId && newlyFoundOrders.Contains(x.ProductionOrderId))
+                .Select(x => x.FinishedLotId).Distinct().ToListAsync();
+
+            foreach (var relatedLotId in componentLotIds.Concat(finishedLotIds))
+            {
+                if (!relatedLotIds.Add(relatedLotId)) continue;
+                if (relatedLotIds.Count > maxRelatedLots)
+                {
+                    truncated = true;
+                    break;
+                }
+                frontierLotIds.Add(relatedLotId);
+            }
+            if (truncated) break;
+        }
+
+        if (relatedOrderIds.Count == 0)
         {
             TraceabilityMessage = "این بچ هنوز به دستور تولیدی متصل نشده است؛ رسید انبار و وضعیت کنترل کیفیت آن قابل مشاهده است.";
             return;
         }
 
+        var orderIds = relatedOrderIds.ToArray();
         var materialRows = await (from issue in db.ProductionMaterialIssues.AsNoTracking()
                                   join order in db.ProductionOrders.AsNoTracking() on issue.ProductionOrderId equals order.Id
                                   join item in db.InventoryItems.AsNoTracking() on issue.ComponentItemId equals item.Id
                                   join sourceLot in db.InventoryLots.AsNoTracking() on issue.InventoryLotId equals sourceLot.Id
                                   where issue.CompanyId == CompanyId && orderIds.Contains(issue.ProductionOrderId)
+                                  orderby issue.IssuedAtUtc
                                   select new TraceabilityRow(
-                                      issue.InventoryLotId == lot.Id ? "بچ مورد جست‌وجو؛ مصرف‌شده" : "ماده اولیه همراه",
+                                      issue.InventoryLotId == lot.Id ? "بچ مورد جست‌وجو؛ مصرف‌شده" : "ماده اولیه مرتبط در زنجیره",
                                       order.OrderNumber, sourceLot.LotCode, item.Name, issue.Quantity, issue.IssuedAtUtc))
-                                  .ToListAsync();
+                                  .Take(2000).ToListAsync();
 
         var outputRows = await (from output in db.ProductionOutputs.AsNoTracking()
                                 join order in db.ProductionOrders.AsNoTracking() on output.ProductionOrderId equals order.Id
                                 join finishedLot in db.InventoryLots.AsNoTracking() on output.FinishedLotId equals finishedLot.Id
                                 join item in db.InventoryItems.AsNoTracking() on finishedLot.InventoryItemId equals item.Id
                                 where output.CompanyId == CompanyId && orderIds.Contains(output.ProductionOrderId)
+                                orderby output.ProducedAtUtc
                                 select new TraceabilityRow(
-                                    output.FinishedLotId == lot.Id ? "بچ نهایی مورد جست‌وجو" : "بچ نهایی دیگر همان دستور",
+                                    output.FinishedLotId == lot.Id ? "بچ نهایی مورد جست‌وجو" : "محصول مرتبط در زنجیره",
                                     order.OrderNumber, finishedLot.LotCode, item.Name, output.Quantity, output.ProducedAtUtc))
-                                .ToListAsync();
+                                .Take(2000).ToListAsync();
 
         TraceabilityRows = materialRows.Concat(outputRows).OrderBy(x => x.AtUtc).ToList();
-        TraceabilityMessage = $"ردیابی دوطرفه برای {orderIds.Count} دستور تولید مرتبط پیدا شد.";
+        TraceabilityMessage = truncated
+            ? $"ردیابی زنجیره چندمرحله‌ای تا سقف ایمنی {relatedOrderIds.Count:N0} دستور انجام شد؛ برای ادامه، زنجیره را از بچ مرتبط بعدی جست‌وجو کنید."
+            : $"ردیابی کامل زنجیره چندمرحله‌ای برای {relatedOrderIds.Count:N0} دستور تولید مرتبط پیدا شد.";
     }
 
     private async Task LoadAsync()
