@@ -53,6 +53,16 @@
             <div class="col-md-6"><label asp-for="ExpectedBenefit" class="form-label">منفعت مورد انتظار</label><input asp-for="ExpectedBenefit" class="form-control" maxlength="2000" /></div>
             <div class="col-md-3"><label asp-for="Department" class="form-label">واحد سازمانی</label><input asp-for="Department" class="form-control" maxlength="160" /></div>
             <div class="col-md-3"><label asp-for="AffectedArea" class="form-label">خط/فرآیند/تجهیز مرتبط</label><input asp-for="AffectedArea" class="form-control" maxlength="160" /></div>
+            <div class="col-md-8">
+                <label class="form-label" for="ContributorUserIds">همکاران مشارکت‌کننده</label>
+                <select id="ContributorUserIds" name="ContributorUserIds" class="form-select" multiple size="4">
+                    @foreach (var employee in Model.AvailableEmployees)
+                    {
+                        <option value="@employee.UserId">@employee.DisplayName</option>
+                    }
+                </select>
+                <small class="text-muted">حداکثر ۱۰ همکار از اعضای فعال همین شرکت؛ ثبت‌کننده به‌صورت خودکار همکار اصلی است.</small>
+            </div>
             <div class="col-12"><div class="form-check"><input asp-for="IsUrgent" class="form-check-input" /><label asp-for="IsUrgent" class="form-check-label">پیشنهاد فوری (ایمنی/توقف/ریسک جدی)</label></div></div>
             <div class="col-12"><button type="submit" class="btn btn-primary">ثبت و دریافت کد پیگیری</button></div>
         </div>
@@ -65,7 +75,7 @@
     {
         <div class="border rounded p-3 mb-3">
             <div class="d-flex flex-wrap justify-content-between gap-2">
-                <div><strong>@item.Title</strong><div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · @item.SubmittedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</div></div>
+                <div><strong>@item.Title</strong><div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · مشارکت‌کنندگان: @item.Contributors.Count · @item.SubmittedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</div></div>
                 <span class="badge bg-secondary">@StatusLabel(item.Status)</span>
             </div>
             <p class="mt-2 mb-1">@item.ProblemStatement</p>
