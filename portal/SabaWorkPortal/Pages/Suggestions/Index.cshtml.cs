@@ -655,6 +655,12 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             || x.Status == SuggestionStatus.Closed, ct);
         OverdueReviewCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.Submitted && x.ReviewDueAtUtc < now, ct);
         OverdueDecisionCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.UnderReview && x.DecisionDueAtUtc < now, ct);
+        var metricSuggestionIds = metricQuery.Select(x => x.Id);
+        PendingEffectivenessCount = await db.SuggestionEffectivenessReviews
+            .CountAsync(x => x.Status == SuggestionEffectivenessStatus.Pending && metricSuggestionIds.Contains(x.SuggestionId), ct);
+        OverdueEffectivenessCount = await db.SuggestionEffectivenessReviews
+            .CountAsync(x => x.Status == SuggestionEffectivenessStatus.Pending && x.DueAtUtc < now
+                && metricSuggestionIds.Contains(x.SuggestionId), ct);
         VerifiedNetBenefitTotal = await metricQuery
             .Where(x => x.BenefitVerifiedAtUtc != null && x.VerifiedNetBenefit != null)
             .SumAsync(x => (decimal?)x.VerifiedNetBenefit, ct) ?? 0;
@@ -671,7 +677,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         ParticipationRate = ActiveEmployeeCount == 0 ? 0 : Math.Round(ParticipantCount * 100m / ActiveEmployeeCount, 1);
 
         IQueryable<EmployeeSuggestion> suggestionsQuery = db.Set<EmployeeSuggestion>().Include(x => x.Contributors)
-            .Include(x => x.Events).Include(x => x.ReviewVotes).Include(x => x.Attachments).AsNoTracking();
+            .Include(x => x.Events).Include(x => x.ReviewVotes).Include(x => x.Attachments).Include(x => x.EffectivenessReviews).AsNoTracking();
         if (!CanReview && !CanVerifyFinance && !CanApproveReward)
             suggestionsQuery = suggestionsQuery.Where(x => x.SubmittedByUserId == UserId
                 || x.Contributors.Any(contributor => contributor.UserId == UserId));
