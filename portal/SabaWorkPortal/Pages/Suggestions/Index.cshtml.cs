@@ -238,6 +238,48 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnGetExportCsvAsync(CancellationToken ct)
+    {
+        if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
+        var role = await permissions.GetCurrentRoleAsync(User, ct);
+        if (role is not ("SuperAdmin" or "CompanyAdmin" or "HRManager" or "FinanceManager")) return Forbid();
+        var items = await db.EmployeeSuggestions.AsNoTracking()
+            .OrderByDescending(x => x.SubmittedAtUtc).ToListAsync(ct);
+        static string Csv(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
+        static string StatusText(SuggestionStatus status) => status switch
+        {
+            SuggestionStatus.Submitted => "ثبت‌شده",
+            SuggestionStatus.UnderReview => "در حال ارزیابی",
+            SuggestionStatus.NeedsRevision => "نیازمند اصلاح",
+            SuggestionStatus.Approved => "تصویب‌شده",
+            SuggestionStatus.Pilot => "اجرای آزمایشی",
+            SuggestionStatus.BenefitVerification => "در انتظار تأیید مالی",
+            SuggestionStatus.BenefitVerified => "منافع تأییدشده",
+            SuggestionStatus.RewardPending => "در انتظار تسویه پاداش",
+            SuggestionStatus.Implemented => "اجراشده",
+            SuggestionStatus.Rejected => "ردشده",
+            SuggestionStatus.Duplicate => "تکراری",
+            SuggestionStatus.Closed => "بسته‌شده",
+            _ => "نامشخص"
+        };
+        var builder = new System.Text.StringBuilder();
+        builder.AppendLine("کد پیگیری,عنوان,حوزه,وضعیت,تاریخ ثبت UTC,سررسید بررسی UTC,سررسید تصمیم UTC,منفعت ناخالص تأییدشده,هزینه اجرا,منفعت خالص تأییدشده,پاداش مصوب,تعداد همکاران");
+        foreach (var item in items)
+        {
+            builder.AppendLine(string.Join(",", new[]
+            {
+                Csv(item.TrackingCode), Csv(item.Title), Csv(item.Category.ToPersian()), Csv(StatusText(item.Status)),
+                Csv(item.SubmittedAtUtc.ToString("O")), Csv(item.ReviewDueAtUtc?.ToString("O")),
+                Csv(item.DecisionDueAtUtc?.ToString("O")), Csv(item.VerifiedGrossBenefit?.ToString("0.00")),
+                Csv(item.ImplementationCost?.ToString("0.00")), Csv(item.VerifiedNetBenefit?.ToString("0.00")),
+                Csv(item.ApprovedRewardAmount?.ToString("0.00")), Csv("")
+            }));
+        }
+        var bytes = System.Text.Encoding.UTF8.GetPreamble()
+            .Concat(System.Text.Encoding.UTF8.GetBytes(builder.ToString())).ToArray();
+        return File(bytes, "text/csv; charset=utf-8", "employee-suggestions.csv");
+    }
+
     public async Task<IActionResult> OnGetDownloadAttachmentAsync(int attachmentId, CancellationToken ct)
     {
         if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
