@@ -168,19 +168,65 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         foreach (var contributorId in coAuthors)
             suggestion.Contributors.Add(new SuggestionContributor { CompanyId = companyId, UserId = contributorId, IsPrimarySubmitter = false, AddedAtUtc = now });
         suggestion.Events.Add(new SuggestionEvent { ActorUserId = UserId, EventType = "Submitted", Details = "پیشنهاد توسط کارمند ثبت شد.", OccurredAtUtc = now });
-        db.Add(suggestion);
-        var reviewers = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsActive && (x.Role == "CompanyAdmin" || x.Role == "HRManager"))
-            .Select(x => x.UserId).Distinct().ToListAsync(ct);
-        foreach (var reviewerId in reviewers)
-            db.Notifications.Add(new PortalNotification
+        var storedFiles = new List<StoredSuggestionAttachment>();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            db.Add(suggestion);
+            var reviewers = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.IsActive && (x.Role == "CompanyAdmin" || x.Role == "HRManager"))
+                .Select(x => x.UserId).Distinct().ToListAsync(ct);
+            foreach (var reviewerId in reviewers)
+                db.Notifications.Add(new PortalNotification
+                {
+                    CompanyId = companyId, UserId = reviewerId, Title = "پیشنهاد جدید",
+                    Message = "پیشنهاد «" + suggestion.Title + "» با کد " + suggestion.TrackingCode + " ثبت شد.",
+                    Link = "/Suggestions", CreatedAt = now
+                });
+            await db.SaveChangesAsync(ct);
+
+            foreach (var file in uploadedFiles)
             {
-                CompanyId = companyId, UserId = reviewerId, Title = "پیشنهاد جدید",
-                Message = $"پیشنهاد «{suggestion.Title}» با کد {suggestion.TrackingCode} ثبت شد.",
-                Link = "/Suggestions", CreatedAt = now
-            });
-        await db.SaveChangesAsync(ct);
-        TempData["Success"] = $"پیشنهاد با کد پیگیری {suggestion.TrackingCode} ثبت شد.";
+                var stored = await attachmentStorage.SaveAsync(companyId, file, ct);
+                storedFiles.Add(stored);
+                db.SuggestionAttachments.Add(new SuggestionAttachment
+                {
+                    CompanyId = companyId,
+                    SuggestionId = suggestion.Id,
+                    StorageKey = stored.StorageKey,
+                    OriginalFileName = stored.OriginalFileName,
+                    ContentType = stored.ContentType,
+                    Length = stored.Length,
+                    Sha256 = stored.Sha256,
+                    UploadedByUserId = UserId,
+                    UploadedAtUtc = now
+                });
+                suggestion.Events.Add(new SuggestionEvent
+                {
+                    CompanyId = companyId, ActorUserId = UserId, EventType = "AttachmentAdded",
+                    Details = "پیوست شواهد: " + stored.OriginalFileName, OccurredAtUtc = now
+                });
+            }
+            if (storedFiles.Count > 0) await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+        catch (InvalidDataException ex)
+        {
+            await transaction.RollbackAsync(ct);
+            foreach (var stored in storedFiles)
+                await attachmentStorage.DeleteAsync(companyId, stored.StorageKey);
+            ModelState.AddModelError(nameof(Attachments), ex.Message);
+            await LoadAsync(ct);
+            return Page();
+        }
+        catch
+        {
+            await transaction.RollbackAsync(ct);
+            foreach (var stored in storedFiles)
+                await attachmentStorage.DeleteAsync(companyId, stored.StorageKey);
+            throw;
+        }
+        TempData["Success"] = "پیشنهاد با کد پیگیری " + suggestion.TrackingCode + " ثبت شد.";
         return RedirectToPage();
     }
 
