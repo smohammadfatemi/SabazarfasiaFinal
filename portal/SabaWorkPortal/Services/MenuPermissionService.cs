@@ -1,5 +1,3 @@
-[Reading 195 lines from start (total: 195 lines, 0 remaining)]
-
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -195,5 +193,3 @@ public sealed class MenuAuthorizationMiddleware(RequestDelegate next)
         await next(context);
     }
 }
-
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]

@@ -1,5 +1,3 @@
-[Reading 40 lines from start (total: 40 lines, 0 remaining)]
-
 using Microsoft.AspNetCore.Http;
 using SabaWorkPortal.Services;
 using Xunit;
@@ -40,7 +38,3 @@ public sealed class PortalMenuCatalogTests
         Assert.True(PortalMenuCatalog.IsCrmArea(new PathString("/CRM/QuotationExport")));
     }
 }
-
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
-
-Note: you've used 90% of this month's Desktop Commander usage. Visit https://mcp.desktopcommander.app/ to learn more about usage and resets.

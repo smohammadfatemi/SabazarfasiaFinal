@@ -1,5 +1,3 @@
-[Reading 82 lines from start (total: 82 lines, 0 remaining)]
-
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
@@ -82,7 +80,3 @@ public sealed class PayrollModel(PortalDbContext db, TadbirPayrollArchiveService
         _ => $"نوع {type}؛ طبقه‌بندی نشده"
     };
 }
-
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
-
-Note: you've used 90% of this month's Desktop Commander usage. Visit https://mcp.desktopcommander.app/ to learn more about usage and resets.

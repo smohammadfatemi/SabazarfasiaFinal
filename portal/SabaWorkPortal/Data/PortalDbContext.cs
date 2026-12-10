@@ -1,5 +1,3 @@
-[Reading 690 lines from start (total: 690 lines, 0 remaining)]
-
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
@@ -690,5 +688,3 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         }
     }
 }
-
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]

@@ -1,5 +1,3 @@
-[Reading 56 lines from start (total: 56 lines, 0 remaining)]
-
 namespace SabaWorkPortal.Models;
 
 /// <summary>Tenant-scoped payroll period managed natively by the portal.</summary>
@@ -56,5 +54,3 @@ public sealed class PortalPayrollSlipLine
     public string CreatedByUserId { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
-
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]

@@ -1,5 +1,3 @@
-[Reading 207 lines from start (total: 207 lines, 0 remaining)]
-
 ﻿using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
@@ -207,5 +205,3 @@ public sealed class PayrollManageModel(PortalDbContext db) : PageModel
     };
 }
 
-
-[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
