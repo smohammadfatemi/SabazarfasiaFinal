@@ -514,10 +514,12 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         var now = DateTime.UtcNow;
         TotalCount = await metricQuery.CountAsync(ct);
         SubmittedCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.Submitted, ct);
-        InProgressCount = await metricQuery.CountAsync(x => x.Status is SuggestionStatus.UnderReview or SuggestionStatus.Approved
-            or SuggestionStatus.Pilot or SuggestionStatus.BenefitVerification or SuggestionStatus.BenefitVerified
-            or SuggestionStatus.RewardPending, ct);
-        ImplementedCount = await metricQuery.CountAsync(x => x.Status is SuggestionStatus.Implemented or SuggestionStatus.Closed, ct);
+        InProgressCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.UnderReview
+            || x.Status == SuggestionStatus.Approved || x.Status == SuggestionStatus.Pilot
+            || x.Status == SuggestionStatus.BenefitVerification || x.Status == SuggestionStatus.BenefitVerified
+            || x.Status == SuggestionStatus.RewardPending, ct);
+        ImplementedCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.Implemented
+            || x.Status == SuggestionStatus.Closed, ct);
         OverdueReviewCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.Submitted && x.ReviewDueAtUtc < now, ct);
         OverdueDecisionCount = await metricQuery.CountAsync(x => x.Status == SuggestionStatus.UnderReview && x.DecisionDueAtUtc < now, ct);
         VerifiedNetBenefitTotal = await metricQuery
