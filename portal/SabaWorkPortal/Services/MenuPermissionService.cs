@@ -1,4 +1,6 @@
-﻿using System.Security.Claims;
+[Reading 195 lines from start (total: 195 lines, 0 remaining)]
+
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
@@ -63,6 +65,12 @@ public static class PortalMenuCatalog
         {
             menuKey = "";
             return false;
+        }
+
+        if (path.StartsWithSegments(new PathString("/Personnel/PayrollManage"), StringComparison.OrdinalIgnoreCase))
+        {
+            menuKey = "Payroll";
+            return true;
         }
 
         foreach (var route in RestrictedCrmRoutes)
@@ -187,3 +195,5 @@ public sealed class MenuAuthorizationMiddleware(RequestDelegate next)
         await next(context);
     }
 }
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]

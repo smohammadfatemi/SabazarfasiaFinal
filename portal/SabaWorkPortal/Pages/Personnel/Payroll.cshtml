@@ -1,3 +1,5 @@
+[Reading 87 lines from start (total: 87 lines, 0 remaining)]
+
 @page
 @model SabaWorkPortal.Pages.Personnel.PayrollModel
 @{
@@ -12,7 +14,7 @@
 <div class="payroll-wrap">
     <header class="payroll-head">
         <div><span class="eyebrow">سرمایه انسانی · آرشیو محلی</span><h1>فیش حقوقی و سوابق پرداخت</h1><p class="muted">نسخه آرشیوی فقط‌خواندنی؛ اطلاعات از پایگاه بازیابی‌شده روی سرور پورتال خوانده می‌شود.</p></div>
-        <div class="payroll-actions no-print"><a class="btn secondary" href="/Personnel">بازگشت به پرونده پرسنلی</a>@if(Model.SelectedSlip is not null){<button class="btn primary" type="button" onclick="window.print()">چاپ فیش</button>}</div>
+        <div class="payroll-actions no-print"><a class="btn secondary" href="/Personnel">@if(Model.CanManage){<a class="btn secondary" href="/Personnel/PayrollManage">ورود و صدور فیش جدید</a>}بازگشت به پرونده پرسنلی</a>@if(Model.SelectedSlip is not null){<button class="btn primary" type="button" onclick="window.print()">چاپ فیش</button>}</div>
     </header>
     @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
     {
@@ -85,3 +87,5 @@
         }
     }
 </div>
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]

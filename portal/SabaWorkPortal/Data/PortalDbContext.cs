@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+[Reading 690 lines from start (total: 690 lines, 0 remaining)]
+
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
@@ -67,6 +69,9 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<PersonnelRecord> Personnel => Set<PersonnelRecord>();
     public DbSet<PersonnelEmploymentOrder> PersonnelEmploymentOrders => Set<PersonnelEmploymentOrder>();
     public DbSet<PersonnelLeaveRequest> PersonnelLeaveRequests => Set<PersonnelLeaveRequest>();
+    public DbSet<PortalPayrollPeriod> PayrollPeriods => Set<PortalPayrollPeriod>();
+    public DbSet<PortalPayrollSlip> PayrollSlips => Set<PortalPayrollSlip>();
+    public DbSet<PortalPayrollSlipLine> PayrollSlipLines => Set<PortalPayrollSlipLine>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -583,6 +588,33 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ManufacturingCorrectiveAction>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyCostingPolicy>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ManufacturingCostRate>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalPayrollPeriod>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<PortalPayrollPeriod>().HasIndex(x => new { x.CompanyId, x.PersianYear, x.PersianMonth }).IsUnique();
+        builder.Entity<PortalPayrollPeriod>().Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Entity<PortalPayrollPeriod>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<PortalPayrollPeriod>().Property(x => x.ClosedByUserId).HasMaxLength(450);
+        builder.Entity<PortalPayrollPeriod>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalPayrollSlip>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<PortalPayrollSlip>().HasIndex(x => new { x.CompanyId, x.PeriodId, x.PersonnelId }).IsUnique();
+        builder.Entity<PortalPayrollSlip>().Property(x => x.EmployeeNumberSnapshot).HasMaxLength(40).IsRequired();
+        builder.Entity<PortalPayrollSlip>().Property(x => x.EmployeeNameSnapshot).HasMaxLength(180).IsRequired();
+        builder.Entity<PortalPayrollSlip>().Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Entity<PortalPayrollSlip>().Property(x => x.Notes).HasMaxLength(1000);
+        builder.Entity<PortalPayrollSlip>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<PortalPayrollSlip>().Property(x => x.ApprovedByUserId).HasMaxLength(450);
+        builder.Entity<PortalPayrollSlip>().Property(x => x.IssuedByUserId).HasMaxLength(450);
+        builder.Entity<PortalPayrollSlip>().HasOne<PortalPayrollPeriod>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PeriodId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<PortalPayrollSlip>().HasOne<PersonnelRecord>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PersonnelId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<PortalPayrollSlip>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalPayrollSlipLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<PortalPayrollSlipLine>().Property(x => x.Title).HasMaxLength(160).IsRequired();
+        builder.Entity<PortalPayrollSlipLine>().Property(x => x.Kind).HasMaxLength(20).IsRequired();
+        builder.Entity<PortalPayrollSlipLine>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<PortalPayrollSlipLine>().HasOne<PortalPayrollSlip>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.SlipId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<PortalPayrollSlipLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelRecord>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelEmploymentOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelLeaveRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -635,7 +667,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
@@ -658,3 +690,5 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         }
     }
 }
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]

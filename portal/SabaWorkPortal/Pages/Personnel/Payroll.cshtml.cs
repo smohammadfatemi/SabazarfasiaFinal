@@ -1,3 +1,5 @@
+[Reading 82 lines from start (total: 82 lines, 0 remaining)]
+
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
@@ -18,6 +20,7 @@ public sealed class PayrollModel(PortalDbContext db, TadbirPayrollArchiveService
     public IReadOnlyList<PayrollArchiveLine> Lines { get; private set; } = [];
     public DateTime? SelectedDate { get; private set; }
     public bool ArchiveConfigured => archive.IsConfigured;
+    public bool CanManage { get; private set; }
     public string? ErrorMessage { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(DateTime? date, int? code, int? personId, CancellationToken cancellationToken)
@@ -30,6 +33,7 @@ public sealed class PayrollModel(PortalDbContext db, TadbirPayrollArchiveService
                  x.UserId == userId && x.CompanyId == companyId && x.IsActive &&
                  (x.Role == "CompanyAdmin" || x.Role == "HRManager"), cancellationToken));
         if (!hasAccess || companyId is null or <= 0) return Forbid();
+        CanManage = true;
         if (!archive.IsConfigured)
         {
             ErrorMessage = "اتصال آرشیو حقوق روی سرور پیکربندی نشده است.";
@@ -78,3 +82,7 @@ public sealed class PayrollModel(PortalDbContext db, TadbirPayrollArchiveService
         _ => $"نوع {type}؛ طبقه‌بندی نشده"
     };
 }
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
+
+Note: you've used 90% of this month's Desktop Commander usage. Visit https://mcp.desktopcommander.app/ to learn more about usage and resets.

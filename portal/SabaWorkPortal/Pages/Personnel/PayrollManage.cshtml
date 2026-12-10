@@ -1,0 +1,103 @@
+[Reading 97 lines from start (total: 97 lines, 0 remaining)]
+
+@page
+@model SabaWorkPortal.Pages.Personnel.PayrollManageModel
+@{
+    ViewData["Title"] = "ورود و صدور فیش حقوقی";
+}
+<style>
+.pm-wrap{display:grid;gap:15px}.pm-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.pm-panel{background:#fff;border:1px solid #eee5dc;border-radius:14px;padding:17px;box-shadow:0 5px 18px #553b1808}.pm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pm-grid label{display:grid;gap:5px;font-size:12px;color:#5b6675}.pm-grid input,.pm-grid select,.pm-grid textarea{width:100%;min-width:0;border:1px solid #e2e5e9;border-radius:8px;padding:9px;background:white;font:inherit}.pm-grid .wide{grid-column:1/-1}.pm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pm-table{width:100%;border-collapse:collapse}.pm-table th,.pm-table td{padding:9px;border-bottom:1px solid #eee;text-align:right;font-size:12px}.pm-table th{background:#fff8f0;color:#795a3c}.pm-msg{padding:10px 13px;border-radius:9px;background:#edf8f0;color:#267348}.pm-err{padding:10px 13px;border-radius:9px;background:#fff1ed;color:#a23d2e}.pm-note{padding:11px;border-radius:9px;background:#fff8eb;border:1px solid #f0dfc8;color:#79551f;font-size:12px;line-height:1.9}.pm-status{font-size:11px;font-weight:700;color:#87531c}.pm-money{white-space:nowrap;font-variant-numeric:tabular-nums}
+@@media(max-width:850px){.pm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:560px){.pm-grid{grid-template-columns:1fr}.pm-panel{padding:12px}.pm-scroll{overflow-x:auto}.pm-table{min-width:600px}}
+</style>
+<div class="pm-wrap">
+    <header class="pm-head">
+        <div><span class="eyebrow">منابع انسانی · ثبت داخلی پورتال</span><h1>ورود و صدور فیش حقوقی</h1><p class="muted">ثبت مستقل دوره‌های جدید؛ آرشیو تدبیر فقط برای سوابق قبلی استفاده می‌شود.</p></div>
+        <a class="btn secondary" href="/Personnel/Payroll">بازگشت به آرشیو فیش‌ها</a>
+    </header>
+    @if(!string.IsNullOrWhiteSpace(Model.Message)){<div class="pm-msg" role="status">@Model.Message</div>}
+    @if(!string.IsNullOrWhiteSpace(Model.Error)){<div class="pm-err" role="alert">@Model.Error</div>}
+    <div class="pm-note">مبالغ این نسخه به‌صورت دستی و توسط واحد مجاز حقوق و دستمزد ثبت می‌شوند. پورتال فعلاً مالیات، بیمه یا خالص پرداختی را حدس نمی‌زند. پیش از تأیید، جمع ریز اقلام باید دقیقاً با جمع‌های سرآیند برابر باشد.</div>
+
+    <section class="pm-panel">
+        <h2>ایجاد دوره حقوق جدید</h2>
+        <form method="post" asp-page-handler="CreatePeriod" class="pm-grid">
+            <label>سال شمسی<input asp-for="PersianYear" type="number" min="1300" max="1600" required /></label>
+            <label>ماه شمسی<select asp-for="PersianMonth"><option value="1">فروردین</option><option value="2">اردیبهشت</option><option value="3">خرداد</option><option value="4">تیر</option><option value="5">مرداد</option><option value="6">شهریور</option><option value="7">مهر</option><option value="8">آبان</option><option value="9">آذر</option><option value="10">دی</option><option value="11">بهمن</option><option value="12">اسفند</option></select></label>
+            <div class="wide pm-actions"><button class="btn primary" type="submit">ایجاد دوره</button></div>
+        </form>
+    </section>
+
+    @if(Model.Periods.Count>0)
+    {
+        <section class="pm-panel">
+            <h2>دوره‌های ثبت‌شده</h2>
+            <div class="pm-actions">
+                @foreach(var p in Model.Periods){<a class="btn @(Model.SelectedPeriod?.Id==p.Id?"primary":"secondary")" href="?periodId=@p.Id">@Model.PersianPeriod(p.PersianYear,p.PersianMonth) · @p.Status</a>}
+            </div>
+        </section>
+    }
+    @if(Model.SelectedPeriod is not null)
+    {
+        <section class="pm-panel">
+            <h2>ثبت فیش جدید · دوره @Model.PersianPeriod(Model.SelectedPeriod.PersianYear,Model.SelectedPeriod.PersianMonth)</h2>
+            @if(Model.SelectedPeriod.Status!="Open"){<p class="pm-note">این دوره بسته است و ثبت جدید در آن مجاز نیست.</p>}
+            else if(Model.Employees.Count==0){<p class="pm-note">کارمند فعال و تأییدشده‌ای برای انتخاب وجود ندارد.</p>}
+            else
+            {
+                <form method="post" asp-page-handler="CreateSlip" class="pm-grid">
+                    <input type="hidden" asp-for="PeriodId" />
+                    <label class="wide">کارمند<select asp-for="PersonnelId" required><option value="">انتخاب کارمند</option>@foreach(var e in Model.Employees){<option value="@e.Id">@e.EmployeeNumber · @e.FirstName @e.LastName</option>}</select></label>
+                    <label>مبلغ پایه<input asp-for="BaseAmount" type="number" min="0" step="0.01" required /></label>
+                    <label>جمع مزایا<input asp-for="BenefitsTotal" type="number" min="0" step="0.01" required /></label>
+                    <label>جمع کسورات<input asp-for="DeductionsTotal" type="number" min="0" step="0.01" required /></label>
+                    <label>هزینه سهم کارفرما<input asp-for="EmployerCostTotal" type="number" min="0" step="0.01" required /></label>
+                    <label>مالیات ثبت‌شده<input asp-for="TaxAmount" type="number" min="0" step="0.01" required /></label>
+                    <label>بیمه سهم کارمند<input asp-for="EmployeeInsuranceAmount" type="number" min="0" step="0.01" required /></label>
+                    <label>بیمه سهم کارفرما<input asp-for="EmployerInsuranceAmount" type="number" min="0" step="0.01" required /></label>
+                    <label>خالص پرداختی تأییدشده<input asp-for="NetPay" type="number" min="0" step="0.01" required /></label>
+                    <label class="wide">توضیحات<textarea asp-for="Notes" rows="2" maxlength="1000"></textarea></label>
+                    <div class="wide pm-actions"><button class="btn primary" type="submit">ثبت پیش‌نویس فیش</button></div>
+                </form>
+            }
+        </section>
+        <section class="pm-panel">
+            <h2>فیش‌های دوره</h2>
+            <div class="pm-scroll"><table class="pm-table"><thead><tr><th>شماره پرسنلی</th><th>نام</th><th>مزایا</th><th>کسورات</th><th>خالص ثبت‌شده</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+            @foreach(var s in Model.Slips){<tr><td>@s.EmployeeNumberSnapshot</td><td>@s.EmployeeNameSnapshot</td><td class="pm-money">@Model.Money(s.BenefitsTotal)</td><td class="pm-money">@Model.Money(s.DeductionsTotal)</td><td class="pm-money">@Model.Money(s.NetPay)</td><td class="pm-status">@Model.StatusLabel(s.Status)</td><td><a class="btn secondary" href="?periodId=@s.PeriodId&slipId=@s.Id">ریز اقلام</a></td></tr>}
+            </tbody></table></div>
+            @if(Model.Slips.Count==0){<p class="muted">هنوز فیشی برای این دوره ثبت نشده است.</p>}
+        </section>
+    }
+    @if(Model.SelectedSlip is not null)
+    {
+        <section class="pm-panel">
+            <h2>ریز اقلام فیش · @Model.SelectedSlip.EmployeeNameSnapshot</h2>
+            <p>شماره پرسنلی: @Model.SelectedSlip.EmployeeNumberSnapshot · وضعیت: @Model.StatusLabel(Model.SelectedSlip.Status)</p>
+            <div class="pm-scroll"><table class="pm-table"><thead><tr><th>شرح</th><th>نوع</th><th>مبلغ</th></tr></thead><tbody>
+            @foreach(var line in Model.Lines){<tr><td>@line.Title</td><td>@Model.KindLabel(line.Kind)</td><td class="pm-money">@Model.Money(line.Amount)</td></tr>}
+            </tbody></table></div>
+            @if(Model.SelectedSlip.Status=="Draft")
+            {
+                <h3>افزودن ردیف</h3>
+                <form method="post" asp-page-handler="AddLine" class="pm-grid">
+                    <input type="hidden" asp-for="SlipId" value="@Model.SelectedSlip.Id" />
+                    <label>شرح ردیف<input asp-for="LineTitle" maxlength="160" required /></label>
+                    <label>نوع ردیف<select asp-for="LineKind"><option value="Benefit">مزایا</option><option value="Deduction">کسورات</option><option value="EmployerCost">هزینه کارفرما</option></select></label>
+                    <label>مبلغ<input asp-for="LineAmount" type="number" min="0.01" step="0.01" required /></label>
+                    <div class="wide pm-actions"><button class="btn secondary" type="submit">افزودن ردیف</button></div>
+                </form>
+                <form method="post" asp-page-handler="Approve" class="pm-actions"><input type="hidden" name="SlipId" value="@Model.SelectedSlip.Id" /><button class="btn primary" type="submit">کنترل جمع‌ها و تأیید فیش</button></form>
+            }
+            @if(Model.SelectedSlip.Status=="Approved")
+            {
+                <form method="post" asp-page-handler="Issue" class="pm-actions"><input type="hidden" name="SlipId" value="@Model.SelectedSlip.Id" /><button class="btn primary" type="submit">صدور نهایی فیش</button></form>
+            }
+            <div class="pm-note">خالص پرداختی از روی جمع‌ها محاسبه یا بازنویسی نمی‌شود؛ مبلغ ثبت‌شده باید بر اساس محاسبات مصوب حقوق و دستمزد وارد و بررسی شود. مرحله بعدی، افزودن محاسبه‌گر قوانین حقوقی و خروجی PDF پس از تطبیق کامل با نمونه‌های واقعی است.</div>
+        </section>
+    }
+</div>
+
+[executed on device: Portal (0e727ccb-1e0f-41e8-ab49-c729c80f35d0)]
+
+Note: you've used 91% of this month's Desktop Commander usage. Visit https://mcp.desktopcommander.app/ to learn more about usage and resets.
