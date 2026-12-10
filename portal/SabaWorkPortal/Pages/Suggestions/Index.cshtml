@@ -126,6 +126,15 @@
                         <div class="col-md-3"><input name="PilotEnd" type="date" class="form-control" required /></div>
                         <div class="col-md-3"><input name="PilotBaseline" class="form-control" placeholder="خط مبنا" required /></div>
                         <div class="col-md-3"><input name="PilotTarget" class="form-control" placeholder="هدف قابل سنجش" required /></div>
+                        <div class="col-md-6">
+                            <select name="ImplementationOwnerUserId" class="form-select">
+                                <option value="">انتخاب مسئول اجرا (اختیاری)</option>
+                                @foreach (var employee in Model.AvailableEmployees)
+                                {
+                                    <option value="@employee.UserId">@employee.DisplayName</option>
+                                }
+                            </select>
+                        </div>
                         <div class="col-12"><button class="btn btn-outline-primary btn-sm">ثبت برنامه پایلوت</button></div>
                     </form>
                 }
