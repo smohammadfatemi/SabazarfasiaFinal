@@ -62,12 +62,16 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
         CriticalRequests = await requests.CountAsync(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
         UnassignedRequests = await requests.CountAsync(x => x.AssignedTechnicianId == null || x.AssignedTechnicianId == "", cancellationToken);
-        RequestStatuses = await requests.GroupBy(x => x.Status)
-            .Select(g => new RequestStatusRow(g.Key.ToString(), g.Count()))
+        var requestStatusCounts = await requests.GroupBy(x => x.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
-        RequestPriorities = await requests.GroupBy(x => x.Priority)
-            .Select(g => new PriorityRow(g.Key.ToString(), g.Count()))
+        RequestStatuses = requestStatusCounts
+            .Select(x => new RequestStatusRow(x.Status.ToString(), x.Count)).ToList();
+        var requestPriorityCounts = await requests.GroupBy(x => x.Priority)
+            .Select(g => new { Priority = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
+        RequestPriorities = requestPriorityCounts
+            .Select(x => new PriorityRow(x.Priority.ToString(), x.Count)).ToList();
 
         var tasks = db.ProjectTasks.AsNoTracking();
         OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
