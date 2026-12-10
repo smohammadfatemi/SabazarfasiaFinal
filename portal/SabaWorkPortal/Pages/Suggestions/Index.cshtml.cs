@@ -12,7 +12,9 @@ namespace SabaWorkPortal.Pages.Suggestions;
 [Authorize]
 public sealed class IndexModel(PortalDbContext db, MenuPermissionService permissions) : PageModel
 {
+    public sealed record EmployeeOption(string UserId, string DisplayName);
     public IReadOnlyList<EmployeeSuggestion> Items { get; private set; } = [];
+    public IReadOnlyList<EmployeeOption> AvailableEmployees { get; private set; } = [];
     public bool CanReview { get; private set; }
     public bool CanApproveReward { get; private set; }
     public bool CanVerifyFinance { get; private set; }
@@ -28,6 +30,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     [BindProperty] public string? AffectedArea { get; set; }
     [BindProperty] public SuggestionCategory Category { get; set; }
     [BindProperty] public bool IsUrgent { get; set; }
+    [BindProperty] public List<string> ContributorUserIds { get; set; } = [];
 
     [BindProperty] public int TechnicalScore { get; set; }
     [BindProperty] public int EconomicScore { get; set; }
@@ -71,6 +74,25 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (!Enum.IsDefined(Category)) ModelState.AddModelError(nameof(Category), "دسته‌بندی معتبر نیست.");
         if (!ModelState.IsValid) { await LoadAsync(ct); return Page(); }
 
+        var companyId = db.CurrentCompanyId!.Value;
+        var coAuthors = (ContributorUserIds ?? []).Where(x => !string.IsNullOrWhiteSpace(x) && x != UserId)
+            .Distinct(StringComparer.Ordinal).ToArray();
+        if (coAuthors.Length > 10)
+        {
+            ModelState.AddModelError(nameof(ContributorUserIds), "حداکثر ۱۰ همکار برای هر پیشنهاد قابل ثبت است.");
+            await LoadAsync(ct);
+            return Page();
+        }
+        var validCoAuthors = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive && coAuthors.Contains(x.UserId))
+            .Select(x => x.UserId).ToListAsync(ct);
+        if (validCoAuthors.Count != coAuthors.Length)
+        {
+            ModelState.AddModelError(nameof(ContributorUserIds), "یک یا چند همکار انتخاب‌شده عضو فعال شرکت جاری نیستند.");
+            await LoadAsync(ct);
+            return Page();
+        }
+
         var now = DateTime.UtcNow;
         var suggestion = new EmployeeSuggestion
         {
@@ -81,6 +103,9 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             SubmittedByUserId = UserId, LastUpdatedByUserId = UserId,
             Status = SuggestionStatus.Submitted, SubmittedAtUtc = now, UpdatedAtUtc = now
         };
+        suggestion.Contributors.Add(new SuggestionContributor { CompanyId = companyId, UserId = UserId, IsPrimarySubmitter = true, AddedAtUtc = now });
+        foreach (var contributorId in coAuthors)
+            suggestion.Contributors.Add(new SuggestionContributor { CompanyId = companyId, UserId = contributorId, IsPrimarySubmitter = false, AddedAtUtc = now });
         suggestion.Events.Add(new SuggestionEvent { ActorUserId = UserId, EventType = "Submitted", Details = "پیشنهاد توسط کارمند ثبت شد.", OccurredAtUtc = now });
         db.Add(suggestion);
         await db.SaveChangesAsync(ct);
@@ -266,6 +291,13 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         CanReview = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
         CanApproveReward = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
         CanVerifyFinance = role is "SuperAdmin" or "CompanyAdmin" or "FinanceManager";
+        AvailableEmployees = await (
+            from membership in db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+            where membership.CompanyId == db.CurrentCompanyId && membership.IsActive && membership.UserId != UserId
+            orderby user.DisplayName
+            select new EmployeeOption(user.Id, user.DisplayName))
+            .Take(500).ToListAsync(ct);
         Items = await db.Set<EmployeeSuggestion>().AsNoTracking()
             .OrderByDescending(x => x.IsUrgent).ThenByDescending(x => x.SubmittedAtUtc)
             .Take(200).ToListAsync(ct);
