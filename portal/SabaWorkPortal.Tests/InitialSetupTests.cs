@@ -96,7 +96,8 @@ public sealed class InitialSetupTests
 
         var company = await db.Companies.SingleAsync();
         var admin = await db.Users.SingleAsync();
-        var membership = await db.CompanyMemberships.SingleAsync();
+        // Bootstrap runs before a company context exists; bypass the fail-closed tenant filter only in this assertion.
+        var membership = await db.CompanyMemberships.IgnoreQueryFilters().SingleAsync();
 
         Assert.Equal("نمونه سازمان", company.Name);
         Assert.Equal("SAMPLE-01", company.Code);
