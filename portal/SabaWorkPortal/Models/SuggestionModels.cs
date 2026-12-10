@@ -5,7 +5,7 @@ namespace SabaWorkPortal.Models;
 public enum SuggestionStatus
 {
     Submitted = 1, UnderReview = 2, NeedsRevision = 3, Approved = 4, Pilot = 5,
-    BenefitVerification = 6, RewardPending = 7, Implemented = 8, Rejected = 9, Duplicate = 10, Closed = 11
+    BenefitVerification = 6, BenefitVerified = 7, RewardPending = 8, Implemented = 9, Rejected = 10, Duplicate = 11, Closed = 12
 }
 
 public enum SuggestionCategory
@@ -46,6 +46,7 @@ public sealed class EmployeeSuggestion
     public decimal? VerifiedNetBenefit { get; set; }
     [MaxLength(1000)] public string? BenefitEvidenceReference { get; set; }
     [MaxLength(450)] public string? BenefitVerifiedByUserId { get; set; }
+    [MaxLength(2000)] public string? FinanceVerificationNote { get; set; }
     public DateTime? BenefitVerifiedAtUtc { get; set; }
     public decimal? ProposedRewardAmount { get; set; }
     public decimal? ApprovedRewardAmount { get; set; }
