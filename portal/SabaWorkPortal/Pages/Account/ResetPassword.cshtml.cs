@@ -3,14 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Logging;
-using SabaWorkPortal.Services;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Account;
 
 [EnableRateLimiting("AccountRecovery")]
-public class ResetPasswordModel(UserManager<PortalUser> users, ISmsSender sms, ILogger<ResetPasswordModel> logger) : PageModel
+public class ResetPasswordModel(UserManager<PortalUser> users, ISmsSender sms, ILogger<ResetPasswordModel> logger, IEmailSender? email = null) : PageModel
 {
     [BindProperty] public string UserId { get; set; } = "";
     [BindProperty] public string Token { get; set; } = "";
@@ -46,7 +45,7 @@ public class ResetPasswordModel(UserManager<PortalUser> users, ISmsSender sms, I
 
         if (Password != ConfirmPassword)
         {
-            ModelState.AddModelError(string.Empty, "گذرواژه‌ها یکسان نیستند.");
+            ModelState.AddModelError(nameof(ConfirmPassword), "گذرواژه‌ها یکسان نیستند.");
             return Page();
         }
 
@@ -65,18 +64,27 @@ public class ResetPasswordModel(UserManager<PortalUser> users, ISmsSender sms, I
             return Page();
         }
 
+        await users.ResetAccessFailedCountAsync(user);
+        await users.SetLockoutEndDateAsync(user, null);
+        await users.UpdateSecurityStampAsync(user);
         if (!string.IsNullOrWhiteSpace(user.PhoneNumber) && user.PhoneNumberConfirmed)
         {
             try
             {
                 await sms.SendAsync(user.PhoneNumber, "صبا ظرف آسیا: گذرواژه حساب پورتال شما با موفقیت تغییر کرد. اگر این کار توسط شما انجام نشده، فوراً با مدیر سامانه تماس بگیرید.");
             }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Password change notification SMS delivery failed.");
-            }
+            catch (Exception ex) { logger.LogError(ex, "Password change SMS notification failed."); }
         }
-
-        return RedirectToPage("/Account/Login");
+        if (email is not null && user.EmailConfirmed && !string.IsNullOrWhiteSpace(user.Email))
+        {
+            try
+            {
+                await email.SendAsync(user.Email, "تغییر گذرواژه پورتال صبا ظرف آسیا",
+                    "<div dir=\"rtl\"><p>گذرواژه حساب پورتال شما با موفقیت تغییر کرد.</p><p>اگر این کار توسط شما انجام نشده، فوراً با مدیر سامانه تماس بگیرید.</p></div>",
+                    HttpContext.RequestAborted);
+            }
+            catch (Exception ex) { logger.LogError(ex, "Password change email notification failed."); }
+        }
+        return RedirectToPage("/Account/Login", new { passwordUpdated = true });
     }
 }

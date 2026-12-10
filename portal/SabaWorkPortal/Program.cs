@@ -85,6 +85,7 @@ builder.Services.AddHttpClient<IPPanelSmsSender>(client =>
     client.Timeout = TimeSpan.FromSeconds(20);
 });
 builder.Services.AddTransient<ISmsSender>(services => services.GetRequiredService<IPPanelSmsSender>());
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.Configure<ActiveDirectoryOptions>(builder.Configuration.GetSection("ActiveDirectory"));
 builder.Services.AddScoped<IActiveDirectoryAuthenticator, ActiveDirectoryAuthenticator>();
 builder.Services.AddRazorPages();
