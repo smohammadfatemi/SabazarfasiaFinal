@@ -70,6 +70,7 @@ public sealed class EmployeeSuggestion
     public ICollection<SuggestionEvent> Events { get; set; } = new List<SuggestionEvent>();
     public ICollection<SuggestionContributor> Contributors { get; set; } = new List<SuggestionContributor>();
     public ICollection<SuggestionReviewVote> ReviewVotes { get; set; } = new List<SuggestionReviewVote>();
+    public ICollection<SuggestionAttachment> Attachments { get; set; } = new List<SuggestionAttachment>();
 }
 
 public sealed class SuggestionEvent
@@ -143,4 +144,18 @@ public sealed class CompanySuggestionPolicy
     [MaxLength(2000)] public string? RewardPolicyDescription { get; set; }
     [Required, MaxLength(450)] public string UpdatedByUserId { get; set; } = "";
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class SuggestionAttachment
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int SuggestionId { get; set; }
+    [Required, MaxLength(32)] public string StorageKey { get; set; } = "";
+    [Required, MaxLength(255)] public string OriginalFileName { get; set; } = "";
+    [Required, MaxLength(128)] public string ContentType { get; set; } = "";
+    public long Length { get; set; }
+    [Required, MaxLength(64)] public string Sha256 { get; set; } = "";
+    [Required, MaxLength(450)] public string UploadedByUserId { get; set; } = "";
+    public DateTime UploadedAtUtc { get; set; } = DateTime.UtcNow;
 }
