@@ -2966,6 +2966,8 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasIndex("CompanyId", "StorageKey")
                         .IsUnique();
 
+                    b.HasIndex("CompanyId", "UploadedAtUtc");
+
                     b.HasIndex("CompanyId", "SuggestionId", "UploadedAtUtc");
 
                     b.ToTable("SuggestionAttachments", t =>
