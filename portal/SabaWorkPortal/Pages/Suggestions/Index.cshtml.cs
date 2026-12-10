@@ -27,6 +27,8 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public int ParticipantCount { get; private set; }
     public decimal ParticipationRate { get; private set; }
     public decimal VerifiedNetBenefitTotal { get; private set; }
+    public int PendingEffectivenessCount { get; private set; }
+    public int OverdueEffectivenessCount { get; private set; }
     public int PolicyMinimumCommitteeVotes { get; private set; } = 2;
     public int PolicyReviewSlaDays { get; private set; } = 3;
     public int PolicyDecisionSlaDays { get; private set; } = 7;
@@ -70,6 +72,10 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     [BindProperty] public string? RolloutReference { get; set; }
     [BindProperty] public string? SopReference { get; set; }
     [BindProperty] public string? TrainingEvidenceReference { get; set; }
+    [BindProperty] public decimal EffectivenessNetBenefit { get; set; }
+    [BindProperty] public string? EffectivenessOutcomeSummary { get; set; }
+    [BindProperty] public string? EffectivenessEvidenceReference { get; set; }
+    [BindProperty] public bool EffectivenessIsEffective { get; set; }
     [BindProperty] public int MinimumCommitteeVotes { get; set; } = 2;
     [BindProperty] public int ReviewSlaDays { get; set; } = 3;
     [BindProperty] public int DecisionSlaDays { get; set; } = 7;
@@ -476,6 +482,42 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostRecordEffectivenessReviewAsync(int reviewId, CancellationToken ct)
+    {
+        if (!await EnsureReviewerAsync(ct)) return Forbid();
+        var review = await db.SuggestionEffectivenessReviews.SingleOrDefaultAsync(x => x.Id == reviewId, ct);
+        if (review is null) return NotFound();
+        if (review.Status != SuggestionEffectivenessStatus.Pending || EffectivenessNetBenefit < 0
+            || string.IsNullOrWhiteSpace(EffectivenessOutcomeSummary) || EffectivenessOutcomeSummary.Length < 20
+            || EffectivenessOutcomeSummary.Length > 2000 || string.IsNullOrWhiteSpace(EffectivenessEvidenceReference)
+            || EffectivenessEvidenceReference.Length > 500) return BadRequest("نتیجه، مستند و منفعت غیرمنفی الزامی است.");
+        var suggestion = await db.EmployeeSuggestions.Include(x => x.Events).Include(x => x.Contributors)
+            .SingleOrDefaultAsync(x => x.Id == review.SuggestionId, ct);
+        if (suggestion is null) return NotFound();
+        var now = DateTime.UtcNow;
+        review.VerifiedNetBenefit = EffectivenessNetBenefit;
+        review.OutcomeSummary = EffectivenessOutcomeSummary.Trim();
+        review.EvidenceReference = EffectivenessEvidenceReference.Trim();
+        review.ReviewerUserId = UserId;
+        review.ReviewedAtUtc = now;
+        review.IsEffective = EffectivenessIsEffective;
+        review.Status = EffectivenessIsEffective
+            ? SuggestionEffectivenessStatus.VerifiedEffective
+            : SuggestionEffectivenessStatus.NotEffective;
+        suggestion.Events.Add(new SuggestionEvent
+        {
+            CompanyId = suggestion.CompanyId, ActorUserId = UserId,
+            EventType = "EffectivenessReview:" + review.ReviewPeriodMonths,
+            Details = (EffectivenessIsEffective ? "اثربخشی تأیید شد: " : "اثربخشی تأیید نشد: ") + review.OutcomeSummary,
+            OccurredAtUtc = now
+        });
+        AddContributorNotifications(suggestion, "نتیجه بازبینی اثربخشی",
+            $"نتیجه بازبینی {review.ReviewPeriodMonths} ماهه پیشنهاد «{suggestion.Title}» ثبت شد.");
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "بازبینی اثربخشی ثبت شد.";
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostConfirmRewardPaymentAsync(int id, CancellationToken ct)
     {
         if (!await EnsureFinanceVerifierAsync(ct)) return Forbid();
@@ -506,8 +548,21 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         item.RolloutReference = RolloutReference.Trim();
         item.SopReference = SopReference.Trim();
         item.TrainingEvidenceReference = TrainingEvidenceReference?.Trim();
-        item.EffectivenessReviewDueAtUtc = DateTime.UtcNow.AddMonths(3);
-        SuggestionWorkflow.Transition(item, SuggestionStatus.Closed, UserId, "چرخه پس از استقرار، ثبت دستورالعمل و برنامه بازبینی اثربخشی بسته شد.", DateTime.UtcNow);
+        var closedAt = DateTime.UtcNow;
+        item.EffectivenessReviewDueAtUtc = closedAt.AddMonths(3);
+        SuggestionWorkflow.Transition(item, SuggestionStatus.Closed, UserId, "چرخه پس از استقرار، ثبت دستورالعمل و برنامه بازبینی اثربخشی بسته شد.", closedAt);
+        foreach (var period in new[] { 3, 6, 12 })
+        {
+            var exists = await db.SuggestionEffectivenessReviews.AnyAsync(x => x.SuggestionId == id && x.ReviewPeriodMonths == period, ct);
+            if (!exists)
+                db.SuggestionEffectivenessReviews.Add(new SuggestionEffectivenessReview
+                {
+                    CompanyId = item.CompanyId, SuggestionId = id, ReviewPeriodMonths = period,
+                    DueAtUtc = closedAt.AddMonths(period), Status = SuggestionEffectivenessStatus.Pending
+                });
+        }
+        item.Events.Add(new SuggestionEvent { CompanyId = item.CompanyId, ActorUserId = UserId,
+            EventType = "EffectivenessScheduleCreated", Details = "بازبینی‌های اثربخشی ۳، ۶ و ۱۲ ماهه زمان‌بندی شد.", OccurredAtUtc = closedAt });
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "چرخه پیشنهاد به‌روزرسانی شد.";
         return RedirectToPage();
