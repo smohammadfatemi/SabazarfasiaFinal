@@ -60,6 +60,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<PersonnelRecord> Personnel => Set<PersonnelRecord>();
     public DbSet<PersonnelEmploymentOrder> PersonnelEmploymentOrders => Set<PersonnelEmploymentOrder>();
     public DbSet<PersonnelLeaveRequest> PersonnelLeaveRequests => Set<PersonnelLeaveRequest>();
+    public DbSet<EmployeeSuggestion> EmployeeSuggestions => Set<EmployeeSuggestion>();
+    public DbSet<SuggestionEvent> SuggestionEvents => Set<SuggestionEvent>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -203,6 +205,43 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<CrmQuotationApproval>().HasOne<CrmQuotation>().WithMany(x => x.Approvals)
             .HasForeignKey(x => new { x.CompanyId, x.QuotationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<EmployeeSuggestion>().Property(x => x.TrackingCode).HasMaxLength(40).IsRequired();
+        builder.Entity<EmployeeSuggestion>().Property(x => x.Title).HasMaxLength(200).IsRequired();
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ProblemStatement).HasMaxLength(4000).IsRequired();
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ProposedSolution).HasMaxLength(4000).IsRequired();
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ExpectedBenefit).HasMaxLength(2000);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.Department).HasMaxLength(160);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.AffectedArea).HasMaxLength(160);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.SubmittedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<EmployeeSuggestion>().Property(x => x.LastUpdatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<EmployeeSuggestion>().Property(x => x.AssignedReviewerUserId).HasMaxLength(450);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ImplementationOwnerUserId).HasMaxLength(450);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.BenefitVerifiedByUserId).HasMaxLength(450);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.RewardApprovedByUserId).HasMaxLength(450);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ReviewNotes).HasMaxLength(3000);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.DecisionReason).HasMaxLength(2000);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.VerifiedGrossBenefit).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ImplementationCost).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.VerifiedNetBenefit).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ProposedRewardAmount).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ApprovedRewardAmount).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.RowVersion).IsRowVersion();
+        builder.Entity<EmployeeSuggestion>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.TrackingCode }).IsUnique();
+        builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.Status, x.SubmittedAtUtc });
+        builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.Category, x.SubmittedAtUtc });
+        builder.Entity<EmployeeSuggestion>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_EmployeeSuggestions_ScoresRange", "[TechnicalScore] IS NULL OR ([TechnicalScore] BETWEEN 0 AND 100)");
+        });
+        builder.Entity<SuggestionEvent>().Property(x => x.ActorUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<SuggestionEvent>().Property(x => x.EventType).HasMaxLength(40).IsRequired();
+        builder.Entity<SuggestionEvent>().Property(x => x.Details).HasMaxLength(1000);
+        builder.Entity<SuggestionEvent>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.OccurredAtUtc });
+        builder.Entity<SuggestionEvent>().HasOne<EmployeeSuggestion>().WithMany(x => x.Events)
+            .HasForeignKey(x => new { x.CompanyId, x.SuggestionId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<ProductionBom>().Property(x => x.Code).HasMaxLength(64).IsRequired();
@@ -540,6 +579,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<PersonnelRecord>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelEmploymentOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PersonnelLeaveRequest>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<EmployeeSuggestion>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<SuggestionEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         builder.Entity<CrmActivity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -589,7 +630,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ProductionBom and not ProductionBomLine and not ProductionOrder and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ProductionBom and not ProductionBomLine and not ProductionOrder and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not EmployeeSuggestion and not SuggestionEvent)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
