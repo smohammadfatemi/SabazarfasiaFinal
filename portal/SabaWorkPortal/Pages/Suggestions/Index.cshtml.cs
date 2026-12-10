@@ -18,6 +18,19 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public bool CanReview { get; private set; }
     public bool CanApproveReward { get; private set; }
     public bool CanVerifyFinance { get; private set; }
+    public bool CanManagePolicy { get; private set; }
+    public int TotalCount { get; private set; }
+    public int OverdueReviewCount { get; private set; }
+    public int OverdueDecisionCount { get; private set; }
+    public int ActiveEmployeeCount { get; private set; }
+    public int ParticipantCount { get; private set; }
+    public decimal ParticipationRate { get; private set; }
+    public decimal VerifiedNetBenefitTotal { get; private set; }
+    public int PolicyMinimumCommitteeVotes { get; private set; } = 2;
+    public int PolicyReviewSlaDays { get; private set; } = 3;
+    public int PolicyDecisionSlaDays { get; private set; } = 7;
+    public bool PolicyRequirePilotForUrgent { get; private set; } = true;
+    public string? PolicyRewardDescription { get; private set; }
     public int SubmittedCount { get; private set; }
     public int InProgressCount { get; private set; }
     public int ImplementedCount { get; private set; }
@@ -56,6 +69,11 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     [BindProperty] public string? RolloutReference { get; set; }
     [BindProperty] public string? SopReference { get; set; }
     [BindProperty] public string? TrainingEvidenceReference { get; set; }
+    [BindProperty] public int MinimumCommitteeVotes { get; set; } = 2;
+    [BindProperty] public int ReviewSlaDays { get; set; } = 3;
+    [BindProperty] public int DecisionSlaDays { get; set; } = 7;
+    [BindProperty] public bool RequirePilotForUrgent { get; set; } = true;
+    [BindProperty] public string? RewardPolicyDescription { get; set; }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
