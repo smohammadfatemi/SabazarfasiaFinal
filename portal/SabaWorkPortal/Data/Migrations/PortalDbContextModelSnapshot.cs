@@ -237,6 +237,56 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("CompanyModuleSettings");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.CompanySuggestionPolicy", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DecisionSlaDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinimumCommitteeVotes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequirePilotForUrgent")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ReviewSlaDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RewardPolicyDescription")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .IsUnique();
+
+                    b.ToTable("CompanySuggestionPolicies", t =>
+                        {
+                            t.HasCheckConstraint("CK_CompanySuggestionPolicies_DecisionSla", "[DecisionSlaDays] BETWEEN 1 AND 90");
+
+                            t.HasCheckConstraint("CK_CompanySuggestionPolicies_MinimumVotes", "[MinimumCommitteeVotes] BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("CK_CompanySuggestionPolicies_ReviewSla", "[ReviewSlaDays] BETWEEN 1 AND 90");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.CompanyUserGroup", b =>
                 {
                     b.Property<int>("Id")
@@ -1307,6 +1357,12 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("DecisionAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DecisionDueAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("DecisionReason")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -1328,6 +1384,9 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<string>("FinanceVerificationNote")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("FirstReviewedAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<decimal?>("ImplementationCost")
                         .HasPrecision(18, 2)
@@ -1372,6 +1431,9 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("ReviewDueAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("ReviewNotes")
                         .HasMaxLength(3000)
@@ -1457,6 +1519,10 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsUnique();
 
                     b.HasIndex("CompanyId", "Category", "SubmittedAtUtc");
+
+                    b.HasIndex("CompanyId", "Status", "DecisionDueAtUtc");
+
+                    b.HasIndex("CompanyId", "Status", "ReviewDueAtUtc");
 
                     b.HasIndex("CompanyId", "Status", "SubmittedAtUtc");
 
