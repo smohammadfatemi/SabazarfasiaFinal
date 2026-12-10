@@ -561,10 +561,18 @@ public sealed class TenantBoundaryTests
 
             seed.CompanyMemberships.AddRange(
                 new UserCompanyMembership { CompanyId = 1, UserId = "operator-one", IsActive = true, VoipExtension = "200" },
-                new UserCompanyMembership { CompanyId = 2, UserId = "operator-two", IsActive = true, VoipExtension = "200" },
                 new UserCompanyMembership { CompanyId = 1, UserId = "inactive-operator", IsActive = false, VoipExtension = "201" });
 
             await seed.SaveChangesAsync();
+        }
+
+        await using (var companyTwoMembership = CreateContext(databaseName, 2))
+        {
+            companyTwoMembership.CompanyMemberships.Add(new UserCompanyMembership
+            {
+                CompanyId = 2, UserId = "operator-two", IsActive = true, VoipExtension = "200"
+            });
+            await companyTwoMembership.SaveChangesAsync();
             seed.VoipCalls.AddRange(
                 new VoipCall { CompanyId = 1, ExternalCallId = "company-one-call", Extension = "200", Direction = "inbound", Disposition = "ANSWERED", StartedAtUtc = DateTime.UtcNow },
                 new VoipCall { CompanyId = 1, ExternalCallId = "unmapped-call", Extension = "201", Direction = "inbound", Disposition = "NO ANSWER", StartedAtUtc = DateTime.UtcNow });
