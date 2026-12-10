@@ -72,6 +72,57 @@ Inventory and production postings must be transactional, concurrency-safe, tenan
 - Commercial/export: sales by SKU/customer/region, margin, receivables, export volume and conversion.
 - Every metric exposes definition, unit, date range, source, refresh time and drill-through; no hardcoded sample values in production.
 
+
+### E. Employee suggestion system (Nizam-e Pishnahadat) — mandatory module
+This is a first-class continuous-improvement workflow, not a generic feedback form. It must be available to authorized employees and isolated by company.
+
+**Submission and intake**
+- Accept individual or team suggestions; capture contributors, department, shift, affected site/line/asset/product/process and submission date.
+- Categories: safety/health/environment, quality, production methods/cycle time, material/yield/scrap, maintenance/reliability, energy/utilities, inventory/logistics, cost/productivity, HR/workplace, IT/digitalization, sales/customer experience and administration.
+- Capture current-state problem, evidence/attachments, proposed change, expected benefit, stakeholders, implementation needs, risks and urgency.
+- Issue a non-reusable tracking number; acknowledge receipt and expose status/history to the submitter. Confidential/anonymous-to-reviewer intake is policy-controlled and remains auditable by authorized administrators.
+
+**Lifecycle and governance**
+- Draft → Submitted → Completeness check → Expert review → Technical/economic/safety evaluation → Committee decision (approve / pilot / revise / reject / duplicate) → Planned → Pilot → Benefit verification → Reward approval → Closed / institutionalized.
+- Route by category and organizational responsibility. Configure SLA, overdue escalation, reviewer conflict-of-interest declarations, quorum and approval limits.
+- Evaluation records feasibility, technical risk, safety/environment and quality impact, capex/opex, owner, duration, dependencies, baseline and measurable target.
+- Rejections/duplicates require a reason; allow one reconsideration request. Preserve immutable decision history.
+- High-risk changes require formal change control and safety/quality/engineering approvals before trial or rollout.
+
+**Pilot and verified benefits**
+- Every pilot has an owner, scope, dates, risk controls, acceptance criteria, baseline, target, evidence plan and stop/rollback conditions.
+- Classify benefits separately: recurring cash saving, one-time saving, added contribution margin, capacity released, quality/yield improvement, risk reduction, safety/environment, customer benefit and intangible learning.
+- Finance validates monetary benefit from approved source transactions; process owners validate operational outcomes. Forecast/theoretical/unverified savings are never reported as realized.
+- Record gross benefit, implementation cost, net benefit, realization period, evidence and verification owner. Prevent double counting across projects and KPIs.
+- Successful pilots require controlled rollout, updated SOP/work instruction/training and 3/6/12-month effectiveness review as applicable.
+
+**Recognition and rewards**
+- Use a published, versioned and approved reward policy with configurable points/levels and monetary/non-monetary awards. System recommendations are not payment authorization.
+- Criteria may include verified net benefit, safety/quality impact, effort, collaboration and sustained results. Never reward unsafe shortcuts or projections.
+- Support team attribution and transparent allocation; committee/HR/Finance approval, budget check, payroll/benefit reference and payment status are access-controlled and audited.
+- Keep reward records separate from payroll source-of-truth; integrate through an approved HR/Finance interface, never direct writes to Tadbir.
+
+**Core records and controls**
+- Suggestion, contributor, category, affected object, attachment/evidence, review assignment, evaluation, committee meeting/decision, pilot, baseline/measurement, benefit verification, implementation task, reward decision and audit event.
+- CompanyId scope on every record and relationship; enforce read/write authorization, audit all status/score/reward changes, protect confidential submissions and prevent cross-company references.
+- Version configurable forms, categories, scoring rubrics, SLAs, committee membership and reward policies with effective dates; historical decisions retain the policy version used.
+- Persian RTL, Persian dates, accessible mobile-friendly submission, printable committee agenda/minutes and exportable reports.
+
+**Dashboards and KPIs**
+- Suggestions per 100 employees, participation rate, team/individual ratio and distribution by category/department/line.
+- Median time to first review and decision, backlog, SLA compliance, approval/pilot/implementation conversion.
+- Verified realized net savings, implementation cost, benefit by category and sustained benefit at 3/6/12 months.
+- Link quality/yield/scrap, downtime/MTBF/PM, energy intensity and safety indicators to verified source records where available.
+- Show denominator, date range, source, validation owner and refresh time; normalize departmental comparisons for headcount/shift/output where appropriate.
+
+**Required integrations**
+- Production: routing, cycle time, yield, scrap, setup and throughput.
+- Quality/CAPA: nonconformance, root cause, corrective action and effectiveness.
+- CMMS: failure, PM, downtime, spare parts and reliability.
+- Inventory/finance: material consumption, stock accuracy, cost baseline and verified financial benefit.
+- HR: employee/department identity and approved recognition.
+- ITSM: digitalization and service-process improvements.
+
 ## 4. Architecture and release constraints
 - System of record: SabaWorkPortal on 192.168.10.10; no alternate Portal deployment target.
 - Multi-company isolation on every query, write, relationship, uniqueness constraint and background job.
@@ -105,6 +156,7 @@ Do not deploy automatically when tool quota returns. First:
 10. Mark a workstream complete only after live verification.
 
 ## 7. Work queue
+- [ ] Implement employee suggestion system end-to-end: intake, routing, committee review, pilot, verified benefits, rewards, audit, tenant isolation and KPIs.
 - [ ] Diagnose and repair PR #34 EF model snapshot validation.
 - [ ] Expand BOM UI from single material row to multi-line, multi-level, versioned BOM with controlled approval and effective dates.
 - [ ] Implement production routing and operation reporting.
