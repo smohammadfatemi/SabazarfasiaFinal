@@ -725,7 +725,8 @@ public sealed class TenantBoundaryTests
         new EmployeeSuggestion { Id = 720, CompanyId = companyId, TrackingCode = "SP-720", Title = "Suggestion", ProblemStatement = "A sufficiently detailed current problem statement.", ProposedSolution = "A sufficiently detailed proposed solution.", SubmittedByUserId = "submitter", LastUpdatedByUserId = "submitter" },
         new SuggestionEvent { Id = 721, CompanyId = companyId, SuggestionId = 720, ActorUserId = "reviewer", EventType = "Reviewed" },
         new SuggestionContributor { Id = 722, CompanyId = companyId, SuggestionId = 720, UserId = "contributor" },
-        new SuggestionReviewVote { Id = 723, CompanyId = companyId, SuggestionId = 720, ReviewerUserId = "reviewer", TechnicalScore = 80, EconomicScore = 70, SafetyQualityScore = 90, Recommendation = SuggestionRecommendation.Pilot }
+        new SuggestionReviewVote { Id = 723, CompanyId = companyId, SuggestionId = 720, ReviewerUserId = "reviewer", TechnicalScore = 80, EconomicScore = 70, SafetyQualityScore = 90, Recommendation = SuggestionRecommendation.Pilot },
+        new CompanySuggestionPolicy { Id = 724, CompanyId = companyId, UpdatedByUserId = "company-admin" }
     ];
 
 
@@ -885,6 +886,25 @@ public sealed class TenantBoundaryTests
             db.Add(entity);
             Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
         }
+    }
+
+    [Fact]
+    public async Task CompanySuggestionPolicies_AreTenantScopedAndCompanyStamped()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        foreach (var companyId in new[] { 1, 2 })
+        {
+            await using var db = CreateContext(databaseName, companyId);
+            var policy = new CompanySuggestionPolicy { CompanyId = 999, UpdatedByUserId = $"admin-{companyId}" };
+            db.CompanySuggestionPolicies.Add(policy);
+            await db.SaveChangesAsync();
+            Assert.Equal(companyId, policy.CompanyId);
+        }
+
+        await using var selected = CreateContext(databaseName, 1);
+        var visible = await selected.CompanySuggestionPolicies.AsNoTracking().ToListAsync();
+        Assert.Single(visible);
+        Assert.Equal(1, visible[0].CompanyId);
     }
 
     [Fact]
