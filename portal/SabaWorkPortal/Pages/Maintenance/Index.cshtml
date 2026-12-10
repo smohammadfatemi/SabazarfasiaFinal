@@ -11,7 +11,7 @@
  <div class="stat-card"><strong>@Model.OverduePlans</strong><span>برنامه سررسیدگذشته</span></div>
  <div class="stat-card"><strong>@Model.OpenOrders</strong><span>دستورکار باز / در حال اجرا</span></div>
 </div>
-<nav class="manufacturing-tabs" aria-label="بخش‌های نگهداری"><a href="#assets">شناسنامه دارایی</a><a href="#plans">برنامه PM</a><a href="#orders">دستورکارها</a></nav>
+<nav class="manufacturing-tabs" aria-label="بخش‌های نگهداری"><a href="#assets">شناسنامه دارایی</a><a href="#plans">برنامه PM</a><a href="#orders">دستورکارها</a><a href="#spares">قطعات یدکی</a><a href="#kpis">تعریف شاخص‌ها</a></nav>
 <section class="form-panel manufacturing-panel" id="assets">
  <h2>۱. شناسنامه دارایی و بحرانی بودن تجهیزات</h2>
  <p>ساختار کدینگ، مشخصات سازنده، محل استقرار، درجه بحرانی بودن و سیاست نگهداری برای هر تجهیز ثبت می‌شود.</p>
@@ -37,6 +37,8 @@
  @foreach(var a in Model.Assets){<tr><td dir="ltr">@a.Code</td><td>@a.Name</td><td>@a.Location</td><td>@(a.Criticality switch{MaintenanceAssetCriticality.Low=>"کم",MaintenanceAssetCriticality.Medium=>"متوسط",MaintenanceAssetCriticality.High=>"زیاد",_=>"بحرانی"})</td><td>@(a.Strategy switch{MaintenanceStrategy.Corrective=>"اصلاحی",MaintenanceStrategy.Preventive=>"پیشگیرانه",MaintenanceStrategy.Predictive=>"پیش‌بینانه",_=>"مبتنی بر قابلیت اطمینان"})</td></tr>}
  @if(Model.Assets.Count==0){<tr><td colspan="5">هنوز دارایی ثبت نشده است.</td></tr>}
  </tbody></table></div>
+
+
 </section>
 <section class="form-panel manufacturing-panel" id="plans">
  <h2>۲. برنامه نگهداری پیشگیرانه (PM)</h2>
@@ -56,6 +58,8 @@
  @foreach(var p in Model.Plans){<tr><td dir="ltr">@p.AssetCode</td><td>@p.Title</td><td>@p.IntervalDays روز</td><td>@p.NextDueUtc.ToLocalTime().ToString("yyyy/MM/dd")</td><td>@(p.Active&&p.NextDueUtc.Date<DateTime.UtcNow.Date?"سررسید گذشته":p.Active?"فعال":"غیرفعال")</td></tr>}
  @if(Model.Plans.Count==0){<tr><td colspan="5">برنامه PM ثبت نشده است.</td></tr>}
  </tbody></table></div>
+
+
 </section>
 <section class="form-panel manufacturing-panel" id="orders">
  <h2>۳. دستورکار، توقف و نفرساعت تعمیرات</h2>
@@ -70,8 +74,48 @@
  <div class="table-responsive"><table class="data-table"><thead><tr><th>شماره</th><th>دارایی</th><th>نوع</th><th>وضعیت</th><th>برنامه</th><th>توقف (دقیقه)</th><th>نفرساعت (دقیقه)</th><th>اقدام</th></tr></thead><tbody>
  @foreach(var w in Model.Orders){<tr><td dir="ltr">@w.Number</td><td>@w.AssetCode — @w.AssetName</td><td>@w.Type</td><td>@w.Status</td><td>@w.ScheduledUtc.ToLocalTime().ToString("yyyy/MM/dd")</td><td>@w.Downtime</td><td>@w.Labor</td><td>
  @if(w.Status==MaintenanceWorkOrderStatus.Open){<form method="post" asp-page-handler="Start" asp-route-id="@w.Id"><button class="btn secondary" type="submit">شروع کار</button></form>}
- @if(w.Status==MaintenanceWorkOrderStatus.InProgress){<form method="post" asp-page-handler="Complete" class="crm-register-grid"><input type="hidden" asp-for="WorkOrderId" value="@w.Id"/><label>توقف (دقیقه)<input asp-for="DowntimeMinutes" type="number" min="0" step="0.01" required/></label><label>نفرکار (دقیقه)<input asp-for="LaborMinutes" type="number" min="0" step="0.01" required/></label><label>علت خرابی<input asp-for="FailureCause" maxlength="2000"/></label><label>شرح کار انجام‌شده<input asp-for="WorkPerformed" maxlength="2000" required/></label><label>ملاحظات ایمنی<input asp-for="SafetyNotes" maxlength="2000"/></label><button class="btn primary" type="submit">بستن دستورکار</button></form>}
+ @if(w.Status==MaintenanceWorkOrderStatus.InProgress){<form method="post" asp-page-handler="Complete" class="crm-register-grid"><input type="hidden" asp-for="WorkOrderId" value="@w.Id"/><label>توقف (دقیقه)<input asp-for="DowntimeMinutes" type="number" min="0" step="0.01" required/></label><label>نفرکار (دقیقه)<input asp-for="LaborMinutes" type="number" min="0" step="0.01" required/></label><label>شرح اولیه خرابی<input asp-for="FailureCause" maxlength="2000"/></label><label>حالت خرابی<input asp-for="FailureMode" maxlength="160" placeholder="مثلاً نشتی، شکست، داغی"/></label><label>مکانیسم خرابی<input asp-for="FailureMechanism" maxlength="160"/></label><label>دسته علت ریشه‌ای<input asp-for="RootCauseCategory" maxlength="120"/></label><label class="full-width">تحلیل علت ریشه‌ای (RCA)<textarea asp-for="RootCauseAnalysis" maxlength="3000" rows="2"></textarea></label><label class="full-width">اقدام فوری / مهار<textarea asp-for="ImmediateAction" maxlength="2000" rows="2"></textarea></label><label class="full-width">اقدام اصلاحی<textarea asp-for="CorrectiveAction" maxlength="2000" rows="2"></textarea></label><label class="full-width">اقدام پیشگیرانه برای جلوگیری از تکرار<textarea asp-for="PreventiveAction" maxlength="2000" rows="2"></textarea></label><label>اثر بر تولید (دقیقه)<input asp-for="ProductionImpactMinutes" type="number" min="0" step="0.01"/></label><label>عدد شمارنده کارکرد تجهیز<input asp-for="OperatingHoursAtFailure" type="number" min="0" step="0.0001"/></label><label>واحد شمارنده<input asp-for="OperatingCounterUnit" maxlength="20" placeholder="ساعت کارکرد"/></label><label><input asp-for="IsRepeatFailure" type="checkbox"/> خرابی تکرارشونده</label><label>شرح کار انجام‌شده<input asp-for="WorkPerformed" maxlength="2000" required/></label><label>ملاحظات ایمنی<input asp-for="SafetyNotes" maxlength="2000"/></label><button class="btn primary" type="submit">بستن دستورکار و ثبت تحلیل خرابی</button></form>}
  </td></tr>}
  @if(Model.Orders.Count==0){<tr><td colspan="8">دستورکاری ثبت نشده است.</td></tr>}
+ </tbody></table></div>
+
+
+</section>
+
+<section class="form-panel manufacturing-panel" id="spares">
+ <h2>۴. قطعات یدکی و اتصال به موجودی واقعی</h2>
+ <p>خروج قطعه فقط از بچ آزادشده و با کنترل موجودی محل انجام می‌شود؛ گردش انبار و سابقه دستورکار در یک تراکنش ثبت و بهای قطعه در دستورکار snapshot می‌شود.</p>
+ <form method="post" asp-page-handler="IssueSparePart" class="crm-register-grid">
+  <label>دستورکار در حال اجرا<select asp-for="SpareWorkOrderId" required><option value="">انتخاب دستورکار</option>@foreach(var w in Model.Orders.Where(x=>x.Status==MaintenanceWorkOrderStatus.InProgress)){<option value="@w.Id">@w.Number — @w.AssetName</option>}</select></label>
+  <label>قلم یدکی<select asp-for="SpareItemId" required><option value="">انتخاب قلم انبار</option>@foreach(var i in Model.SpareItems){<option value="@i.Id">@i.Sku — @i.Name (@i.Unit)</option>}</select></label>
+  <label>بچ آزادشده<select asp-for="SpareLotId" required><option value="">انتخاب بچ</option>@foreach(var l in Model.SpareLots){<option value="@l.Id">قلم #@l.InventoryItemId — @l.LotCode</option>}</select></label>
+  <label>محل انبار<select asp-for="SpareLocationId" required><option value="">انتخاب محل</option>@foreach(var l in Model.SpareLocations){<option value="@l.Id">@l.Code — @l.Name</option>}</select></label>
+  <label>مقدار مصرف<input asp-for="SpareQuantity" type="number" min="0.000001" step="0.000001" required/></label>
+  <button class="btn primary" type="submit">ثبت مصرف قطعه و خروج انبار</button>
+ </form>
+ <div class="table-responsive"><table class="data-table"><thead><tr><th>دستورکار</th><th>قطعه</th><th>بچ</th><th>محل</th><th>مقدار</th><th>بهای واحد ثبت‌شده</th><th>زمان</th></tr></thead><tbody>
+ @foreach(var part in Model.SpareIssues){<tr><td dir="ltr">@part.WorkOrderNumber</td><td>@part.ItemName</td><td dir="ltr">@part.LotCode</td><td>@part.LocationName</td><td>@part.Quantity</td><td>@part.UnitCost @part.Currency</td><td>@part.IssuedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td></tr>}
+ @if(Model.SpareIssues.Count==0){<tr><td colspan="7">مصرف قطعه یدکی ثبت نشده است.</td></tr>}
+ </tbody></table></div>
+</section>
+<section class="form-panel manufacturing-panel" id="kpis">
+ <h2>۵. شناسنامه شاخص‌های قابلیت اطمینان و نگهداری</h2>
+ <p>مطابق مرجع مهندسی، هر شاخص باید فرمول، واحد، مرز محاسبه، منبع داده، تناوب، مالک، هدف و حد هشدار مصوب داشته باشد. مقدار MTBF، MTTR و OEE تا اعتبارسنجی داده و تصویب تعریف محاسبه نمی‌شود.</p>
+ <form method="post" asp-page-handler="CreateKpi" class="crm-register-grid">
+  <label>کد شاخص<input asp-for="KpiCode" maxlength="40" required dir="ltr" placeholder="MTBF"/></label>
+  <label>نام شاخص<input asp-for="KpiName" maxlength="160" required/></label>
+  <label class="full-width">فرمول مصوب<textarea asp-for="KpiFormula" maxlength="2000" rows="2" required></textarea></label>
+  <label>واحد اندازه‌گیری<input asp-for="KpiUnit" maxlength="80" required placeholder="ساعت، دقیقه، درصد"/></label>
+  <label>تناوب محاسبه<input asp-for="KpiFrequency" maxlength="60" required placeholder="شیفتی / روزانه / ماهانه"/></label>
+  <label class="full-width">مرز محاسبه و قواعد شمول توقف<textarea asp-for="KpiBoundary" maxlength="1000" rows="2" required></textarea></label>
+  <label>منبع داده<input asp-for="KpiSource" maxlength="300" required placeholder="شمارنده تجهیز، دستورکار، تولید"/></label>
+  <label>شناسه کاربری مالک شاخص<input asp-for="KpiOwnerUserId" maxlength="450" required dir="ltr"/></label>
+  <label>هدف مصوب<input asp-for="KpiTarget" type="number" min="0" step="0.0001"/></label>
+  <label>حد هشدار<input asp-for="KpiWarning" type="number" min="0" step="0.0001"/></label>
+  <button class="btn primary" type="submit">ثبت پیش‌نویس شناسنامه شاخص</button>
+ </form>
+ <div class="table-responsive"><table class="data-table"><thead><tr><th>کد</th><th>شاخص</th><th>فرمول</th><th>واحد</th><th>مرز</th><th>منبع</th><th>تناوب</th><th>مالک</th><th>هدف</th><th>هشدار</th><th>وضعیت</th><th>اقدام</th></tr></thead><tbody>
+ @foreach(var k in Model.Kpis){<tr><td dir="ltr">@k.Code</td><td>@k.Name</td><td>@k.Formula</td><td>@k.Unit</td><td>@k.Boundary</td><td>@k.Source</td><td>@k.Frequency</td><td dir="ltr">@k.Owner</td><td>@k.Target</td><td>@k.Warning</td><td>@(k.Approved?"تصویب‌شده":"پیش‌نویس")</td><td>@if(!k.Approved){<form method="post" asp-page-handler="ApproveKpi"><input type="hidden" asp-for="KpiId" value="@k.Id"/><button class="btn secondary" type="submit">تصویب</button></form>}</td></tr>}
+ @if(Model.Kpis.Count==0){<tr><td colspan="12">هنوز شناسنامه شاخصی تعریف نشده است؛ فرمول یا مقدار شاخص به‌صورت حدسی تولید نمی‌شود.</td></tr>}
  </tbody></table></div>
 </section>

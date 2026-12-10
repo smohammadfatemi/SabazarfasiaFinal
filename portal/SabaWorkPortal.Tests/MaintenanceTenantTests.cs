@@ -90,4 +90,53 @@ public sealed class MaintenanceTenantTests
             fk.PrincipalKey.Properties.Select(x => x.Name));
         Assert.Equal(DeleteBehavior.Restrict, fk.DeleteBehavior);
     }
+
+    [Fact]
+    public async Task MaintenanceKpiDefinitions_AreStampedAndIsolatedByCompany()
+    {
+        var database = Guid.NewGuid().ToString("N");
+        await using (var companyA = Context(database, 101))
+        {
+            companyA.MaintenanceKpiDefinitions.Add(new MaintenanceKpiDefinition
+            {
+                CompanyId = 999, Code = "MTBF", Name = "میانگین زمان بین خرابی",
+                Formula = "فرمول مصوب شرکت", Unit = "ساعت", CalculationBoundary = "تجهیزات بحرانی خط ۱",
+                DataSource = "شمارنده کارکرد و دستورکار", Frequency = "ماهانه",
+                OwnerUserId = "owner-a", TargetValue = 100m, WarningThreshold = 80m,
+                CreatedByUserId = "admin-a"
+            });
+            await companyA.SaveChangesAsync();
+        }
+
+        await using (var companyB = Context(database, 202))
+        {
+            Assert.Empty(await companyB.MaintenanceKpiDefinitions.ToListAsync());
+            companyB.MaintenanceKpiDefinitions.Add(new MaintenanceKpiDefinition
+            {
+                Code = "MTTR", Name = "میانگین زمان تعمیر", Formula = "فرمول مصوب",
+                Unit = "دقیقه", CalculationBoundary = "تجهیزات بحرانی", DataSource = "دستورکار",
+                Frequency = "ماهانه", OwnerUserId = "owner-b", CreatedByUserId = "admin-b"
+            });
+            await companyB.SaveChangesAsync();
+        }
+
+        await using var selected = Context(database, 101);
+        var kpi = Assert.Single(await selected.MaintenanceKpiDefinitions.ToListAsync());
+        Assert.Equal(101, kpi.CompanyId);
+        Assert.Equal("MTBF", kpi.Code);
+        Assert.False(kpi.IsApproved);
+    }
+
+    [Fact]
+    public async Task MaintenanceKpiWrites_RequireAValidatedCompany()
+    {
+        await using var db = Context(Guid.NewGuid().ToString("N"), null);
+        db.MaintenanceKpiDefinitions.Add(new MaintenanceKpiDefinition
+        {
+            Code = "OEE", Name = "اثربخشی کلی تجهیزات", Formula = "فرمول مصوب",
+            Unit = "درصد", CalculationBoundary = "خط تولید", DataSource = "MES",
+            Frequency = "روزانه", OwnerUserId = "owner", CreatedByUserId = "user"
+        });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
 }

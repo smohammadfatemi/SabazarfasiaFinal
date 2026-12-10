@@ -73,6 +73,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<MaintenanceAsset> MaintenanceAssets => Set<MaintenanceAsset>();
     public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
     public DbSet<MaintenanceWorkOrder> MaintenanceWorkOrders => Set<MaintenanceWorkOrder>();
+    public DbSet<MaintenanceWorkOrderPart> MaintenanceWorkOrderParts => Set<MaintenanceWorkOrderPart>();
+    public DbSet<MaintenanceKpiDefinition> MaintenanceKpiDefinitions => Set<MaintenanceKpiDefinition>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -149,11 +151,47 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<MaintenancePlan>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<MaintenanceWorkOrder>().Property(x => x.WorkOrderNumber).HasMaxLength(48).IsRequired();
         builder.Entity<MaintenanceWorkOrder>().Property(x => x.ResponsibleUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<MaintenanceWorkOrder>().Property(x => x.FailureMode).HasMaxLength(160);
+        builder.Entity<MaintenanceWorkOrder>().Property(x => x.FailureMechanism).HasMaxLength(160);
+        builder.Entity<MaintenanceWorkOrder>().Property(x => x.RootCauseCategory).HasMaxLength(120);
+        builder.Entity<MaintenanceWorkOrder>().Property(x => x.RootCauseAnalysis).HasMaxLength(3000);
+        builder.Entity<MaintenanceWorkOrder>().Property(x => x.ImmediateAction).HasMaxLength(2000);
+        builder.Entity<MaintenanceWorkOrder>().Property(x => x.CorrectiveAction).HasMaxLength(2000);
+        builder.Entity<MaintenanceWorkOrder>().Property(x => x.PreventiveAction).HasMaxLength(2000);
         builder.Entity<MaintenanceWorkOrder>().HasIndex(x => new { x.CompanyId, x.WorkOrderNumber }).IsUnique();
         builder.Entity<MaintenanceWorkOrder>().HasIndex(x => new { x.CompanyId, x.AssetId, x.Status, x.ScheduledAtUtc });
         builder.Entity<MaintenanceWorkOrder>().HasOne<MaintenanceAsset>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<MaintenanceWorkOrder>().HasOne<MaintenancePlan>().WithMany().HasForeignKey(x => new { x.CompanyId, x.PlanId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<MaintenanceWorkOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.Code).HasMaxLength(40).IsRequired();
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.Formula).HasMaxLength(2000).IsRequired();
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.Unit).HasMaxLength(80).IsRequired();
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.CalculationBoundary).HasMaxLength(1000).IsRequired();
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.DataSource).HasMaxLength(300).IsRequired();
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.Frequency).HasMaxLength(60).IsRequired();
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.OwnerUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<MaintenanceKpiDefinition>().Property(x => x.ApprovedByUserId).HasMaxLength(450);
+        builder.Entity<MaintenanceKpiDefinition>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<MaintenanceKpiDefinition>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<MaintenanceKpiDefinition>().HasIndex(x => new { x.CompanyId, x.IsActive, x.IsApproved });
+        builder.Entity<MaintenanceKpiDefinition>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<MaintenanceWorkOrderPart>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<MaintenanceWorkOrderPart>().Property(x => x.IssuedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<MaintenanceWorkOrderPart>().HasIndex(x => new { x.CompanyId, x.WorkOrderId, x.IssuedAtUtc });
+        builder.Entity<MaintenanceWorkOrderPart>().HasIndex(x => new { x.CompanyId, x.InventoryMovementId }).IsUnique();
+        builder.Entity<MaintenanceWorkOrderPart>().HasOne<MaintenanceWorkOrder>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.WorkOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<MaintenanceWorkOrderPart>().HasOne<InventoryItem>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.InventoryItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<MaintenanceWorkOrderPart>().HasOne<InventoryLot>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.InventoryItemId, x.InventoryLotId }).HasPrincipalKey(x => new { x.CompanyId, x.InventoryItemId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<MaintenanceWorkOrderPart>().HasOne<WarehouseLocation>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<MaintenanceWorkOrderPart>().HasOne<InventoryMovement>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.InventoryMovementId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<MaintenanceWorkOrderPart>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         builder.Entity<UserEquipment>().Property(x => x.AssetTag).HasMaxLength(40).IsRequired();
         builder.Entity<UserEquipment>().Property(x => x.Title).HasMaxLength(160).IsRequired();
@@ -254,6 +292,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<WarehouseLocation>().Property(x => x.Description).HasMaxLength(500);
         builder.Entity<WarehouseLocation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<WarehouseLocation>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<InventoryMovement>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<InventoryMovement>().Property(x => x.Quantity).HasPrecision(18, 6);
         builder.Entity<InventoryMovement>().Property(x => x.ReferenceNumber).HasMaxLength(80);
         builder.Entity<InventoryMovement>().Property(x => x.Notes).HasMaxLength(1000);
@@ -689,7 +728,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceKpiDefinition)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
