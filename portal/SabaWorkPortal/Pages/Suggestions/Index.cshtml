@@ -26,10 +26,29 @@
 </div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 <div class="row g-3 mb-4">
-    <div class="col-md-4"><div class="card p-3"><strong>در انتظار بررسی</strong><div class="fs-3">@Model.SubmittedCount</div></div></div>
-    <div class="col-md-4"><div class="card p-3"><strong>در جریان ارزیابی/اجرا</strong><div class="fs-3">@Model.InProgressCount</div></div></div>
-    <div class="col-md-4"><div class="card p-3"><strong>اجراشده و بسته‌شده</strong><div class="fs-3">@Model.ImplementedCount</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><strong>کل پیشنهادها</strong><div class="fs-3">@Model.TotalCount</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><strong>در انتظار بررسی</strong><div class="fs-3">@Model.SubmittedCount</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><strong>در جریان کار</strong><div class="fs-3">@Model.InProgressCount</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><strong>مهلت بررسی گذشته</strong><div class="fs-3">@Model.OverdueReviewCount</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><strong>مهلت تصمیم گذشته</strong><div class="fs-3">@Model.OverdueDecisionCount</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><strong>اجرا و بسته‌شده</strong><div class="fs-3">@Model.ImplementedCount</div></div></div>
+    <div class="col-md-4"><div class="card p-3"><strong>نرخ مشارکت کارکنان</strong><div class="fs-3">@Model.ParticipationRate.ToString("N1")٪</div><small class="text-muted">@Model.ParticipantCount از @Model.ActiveEmployeeCount نفر فعال</small></div></div>
+    <div class="col-md-8"><div class="card p-3"><strong>منافع خالص تأییدشده</strong><div class="fs-3">@Model.VerifiedNetBenefitTotal.ToString("N0")</div><small class="text-muted">فقط منافع دارای تأیید مالی؛ واحد پول مطابق سیاست مالی شرکت</small></div></div>
 </div>
+@if (Model.CanManagePolicy)
+{
+    <div class="card p-4 mb-4">
+        <h2 class="h5">سیاست و تنظیمات نظام پیشنهادات</h2>
+        <form method="post" asp-page-handler="SavePolicy" class="row g-3">
+            <div class="col-md-3"><label class="form-label">حداقل رأی کمیته</label><input asp-for="MinimumCommitteeVotes" type="number" min="1" max="5" class="form-control" value="@Model.PolicyMinimumCommitteeVotes" required /></div>
+            <div class="col-md-3"><label class="form-label">مهلت بررسی (روز)</label><input asp-for="ReviewSlaDays" type="number" min="1" max="90" class="form-control" value="@Model.PolicyReviewSlaDays" required /></div>
+            <div class="col-md-3"><label class="form-label">مهلت تصمیم (روز)</label><input asp-for="DecisionSlaDays" type="number" min="1" max="90" class="form-control" value="@Model.PolicyDecisionSlaDays" required /></div>
+            <div class="col-md-3"><div class="form-check mt-4"><input asp-for="RequirePilotForUrgent" class="form-check-input" checked="@Model.PolicyRequirePilotForUrgent" /><label asp-for="RequirePilotForUrgent" class="form-check-label">پیشنهاد فوری الزاماً پایلوت شود</label></div></div>
+            <div class="col-12"><label class="form-label">سیاست پاداش و معیارهای تشویق</label><textarea asp-for="RewardPolicyDescription" class="form-control" rows="2" maxlength="2000">@Model.PolicyRewardDescription</textarea></div>
+            <div class="col-12"><button class="btn btn-outline-primary" type="submit">ذخیره سیاست شرکت</button></div>
+        </form>
+    </div>
+}
 <div class="card p-4 mb-4">
     <h2 class="h5">ثبت پیشنهاد جدید</h2>
     <form method="post" asp-page-handler="Create">
