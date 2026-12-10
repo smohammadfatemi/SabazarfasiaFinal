@@ -294,6 +294,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         item.BenefitEvidenceReference = BenefitEvidenceReference.Trim();
         SuggestionWorkflow.Transition(item, SuggestionStatus.BenefitVerification, UserId,
             "نتیجه عملیاتی پایلوت ثبت شد و برای راستی‌آزمایی مالی ارسال شد.", DateTime.UtcNow);
+        await NotifyRolesAsync(item.CompanyId, ["FinanceManager", "CompanyAdmin"], "درخواست راستی‌آزمایی مالی", $"منافع پیشنهاد «{item.Title}» برای بررسی مالی ارسال شد.", ct);
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "نتیجه پایلوت ثبت شد و در انتظار تأیید مستقل مالی است.";
         return RedirectToPage();
@@ -313,6 +314,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         item.FinanceVerificationNote = FinanceVerificationNote?.Trim();
         SuggestionWorkflow.Transition(item, SuggestionStatus.BenefitVerified, UserId,
             "منافع مالی با مستندات بررسی و تأیید شد: " + (item.FinanceVerificationNote ?? "بدون توضیح"), now);
+        AddContributorNotifications(item, "تأیید منافع مالی", $"منافع مالی پیشنهاد «{item.Title}» تأیید شد و برای تصویب پاداش ارسال گردید.");
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "راستی‌آزمایی مستقل مالی منافع ثبت شد.";
         return RedirectToPage();
@@ -329,6 +331,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         item.RewardApprovedByUserId = UserId;
         item.RewardApprovedAtUtc = DateTime.UtcNow;
         SuggestionWorkflow.Transition(item, SuggestionStatus.RewardPending, UserId, "پاداش توسط نقش مجاز تصویب شد؛ پرداخت باید در سامانه مالی/حقوق انجام شود.", DateTime.UtcNow);
+        await NotifyRolesAsync(item.CompanyId, ["FinanceManager", "CompanyAdmin"], "پاداش در انتظار تسویه", $"پاداش پیشنهاد «{item.Title}» تصویب شد و نیازمند ثبت تسویه است.", ct);
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "تصویب پاداش ثبت شد؛ این سامانه پرداخت حقوق انجام نمی‌دهد.";
         return RedirectToPage();
@@ -347,6 +350,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         item.RewardPaymentReference = RewardPaymentReference.Trim();
         SuggestionWorkflow.Transition(item, SuggestionStatus.Implemented, UserId,
             "پرداخت/تحویل پاداش با ارجاع " + item.RewardPaymentReference + " تأیید شد.", now);
+        AddContributorNotifications(item, "تسویه پاداش", $"تسویه پاداش پیشنهاد «{item.Title}» ثبت شد.");
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "تسویه پاداش ثبت شد و پیشنهاد به مرحله اجراشده رسید.";
         return RedirectToPage();
@@ -368,6 +372,19 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "چرخه پیشنهاد به‌روزرسانی شد.";
         return RedirectToPage();
+    }
+
+    private async Task NotifyRolesAsync(int companyId, string[] roles, string title, string message, CancellationToken ct)
+    {
+        var recipients = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive && roles.Contains(x.Role))
+            .Select(x => x.UserId).Distinct().ToListAsync(ct);
+        foreach (var recipient in recipients)
+            db.Notifications.Add(new PortalNotification
+            {
+                CompanyId = companyId, UserId = recipient, Title = title,
+                Message = message, Link = "/Suggestions", CreatedAt = DateTime.UtcNow
+            });
     }
 
     private void AddContributorNotifications(EmployeeSuggestion item, string title, string message)
