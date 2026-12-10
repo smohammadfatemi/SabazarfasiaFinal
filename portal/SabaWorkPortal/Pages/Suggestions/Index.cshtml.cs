@@ -84,6 +84,33 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         return Page();
     }
 
+    public async Task<IActionResult> OnPostSavePolicyAsync(CancellationToken ct)
+    {
+        if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
+        var role = await permissions.GetCurrentRoleAsync(User, ct);
+        if (role is not ("SuperAdmin" or "CompanyAdmin")) return Forbid();
+        if (MinimumCommitteeVotes is < 1 or > 5 || ReviewSlaDays is < 1 or > 90
+            || DecisionSlaDays is < 1 or > 90 || (RewardPolicyDescription?.Length ?? 0) > 2000)
+            return BadRequest("نصاب کمیته باید ۱ تا ۵ و مهلت‌ها باید ۱ تا ۹۰ روز باشند.");
+        var companyId = db.CurrentCompanyId.Value;
+        var policy = await db.CompanySuggestionPolicies.SingleOrDefaultAsync(ct);
+        if (policy is null)
+        {
+            policy = new CompanySuggestionPolicy { CompanyId = companyId };
+            db.CompanySuggestionPolicies.Add(policy);
+        }
+        policy.MinimumCommitteeVotes = MinimumCommitteeVotes;
+        policy.ReviewSlaDays = ReviewSlaDays;
+        policy.DecisionSlaDays = DecisionSlaDays;
+        policy.RequirePilotForUrgent = RequirePilotForUrgent;
+        policy.RewardPolicyDescription = RewardPolicyDescription?.Trim();
+        policy.UpdatedByUserId = UserId;
+        policy.UpdatedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = "سیاست و مهلت‌های نظام پیشنهادات ذخیره شد.";
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostCreateAsync(CancellationToken ct)
     {
         if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
@@ -116,6 +143,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         }
 
         var now = DateTime.UtcNow;
+        var policy = await db.CompanySuggestionPolicies.SingleOrDefaultAsync(ct) ?? new CompanySuggestionPolicy { CompanyId = companyId };
         var suggestion = new EmployeeSuggestion
         {
             TrackingCode = $"SP-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..28].ToUpperInvariant(),
@@ -123,7 +151,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             ExpectedBenefit = ExpectedBenefit?.Trim(), Department = Department?.Trim(),
             AffectedArea = AffectedArea?.Trim(), Category = Category, IsUrgent = IsUrgent,
             SubmittedByUserId = UserId, LastUpdatedByUserId = UserId,
-            Status = SuggestionStatus.Submitted, SubmittedAtUtc = now, UpdatedAtUtc = now
+            Status = SuggestionStatus.Submitted, ReviewDueAtUtc = now.AddDays(policy.ReviewSlaDays), SubmittedAtUtc = now, UpdatedAtUtc = now
         };
         suggestion.Contributors.Add(new SuggestionContributor { CompanyId = companyId, UserId = UserId, IsPrimarySubmitter = true, AddedAtUtc = now });
         foreach (var contributorId in coAuthors)
