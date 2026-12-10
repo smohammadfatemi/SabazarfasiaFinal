@@ -22,6 +22,9 @@ public sealed class SuggestionAttachmentStorageTests : IDisposable
         Assert.Equal(bytes.Length, saved.Length);
         Assert.Equal(64, saved.Sha256.Length);
 
+        await Assert.ThrowsAsync<FileNotFoundException>(() => storage.OpenReadAsync(43, saved.StorageKey, saved.Sha256));
+        await Assert.ThrowsAsync<IOException>(() => storage.OpenReadAsync(42, saved.StorageKey, new string('0', 64)));
+
         await using var downloaded = await storage.OpenReadAsync(42, saved.StorageKey, saved.Sha256);
         using var output = new MemoryStream();
         await downloaded.CopyToAsync(output);
