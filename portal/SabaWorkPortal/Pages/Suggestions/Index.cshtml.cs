@@ -36,6 +36,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     [BindProperty] public int EconomicScore { get; set; }
     [BindProperty] public int SafetyQualityScore { get; set; }
     [BindProperty] public string? ReviewNotes { get; set; }
+    [BindProperty] public string ReviewRecommendation { get; set; } = "pilot";
     [BindProperty] public string Decision { get; set; } = "";
     [BindProperty] public string? DecisionReason { get; set; }
 
@@ -150,23 +151,50 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostReviewAsync(int id, CancellationToken ct)
     {
         if (!await EnsureReviewerAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
         if (item.Status is not (SuggestionStatus.Submitted or SuggestionStatus.UnderReview)) return BadRequest();
         if (TechnicalScore is < 0 or > 100 || EconomicScore is < 0 or > 100 || SafetyQualityScore is < 0 or > 100
             || (ReviewNotes?.Length ?? 0) > 1000) return BadRequest("امتیازها باید بین ۰ تا ۱۰۰ و یادداشت حداکثر ۱۰۰۰ نویسه باشد.");
+        var recommendation = ReviewRecommendation.Trim().ToLowerInvariant() switch
+        {
+            "approve" => SuggestionRecommendation.Approve,
+            "pilot" => SuggestionRecommendation.Pilot,
+            "revise" => SuggestionRecommendation.Revise,
+            "reject" => SuggestionRecommendation.Reject,
+            "duplicate" => SuggestionRecommendation.Duplicate,
+            _ => (SuggestionRecommendation?)null
+        };
+        if (recommendation is null) return BadRequest("نظر کمیته معتبر نیست.");
+        var now = DateTime.UtcNow;
         if (item.Status == SuggestionStatus.Submitted)
-            SuggestionWorkflow.Transition(item, SuggestionStatus.UnderReview, UserId, "ورود به مرحله ارزیابی", DateTime.UtcNow);
-        item.TechnicalScore = TechnicalScore;
-        item.EconomicScore = Math.Clamp(EconomicScore, 0, 100);
-        item.SafetyQualityScore = Math.Clamp(SafetyQualityScore, 0, 100);
-        item.ReviewNotes = ReviewNotes?.Trim();
+            SuggestionWorkflow.Transition(item, SuggestionStatus.UnderReview, UserId, "ورود به مرحله ارزیابی کمیته", now);
+
+        var vote = await db.SuggestionReviewVotes.SingleOrDefaultAsync(x => x.SuggestionId == id && x.ReviewerUserId == UserId, ct);
+        if (vote is null)
+        {
+            vote = new SuggestionReviewVote { CompanyId = db.CurrentCompanyId!.Value, SuggestionId = id, ReviewerUserId = UserId };
+            db.SuggestionReviewVotes.Add(vote);
+        }
+        vote.TechnicalScore = TechnicalScore;
+        vote.EconomicScore = EconomicScore;
+        vote.SafetyQualityScore = SafetyQualityScore;
+        vote.Recommendation = recommendation.Value;
+        vote.Comment = ReviewNotes?.Trim();
+        vote.VotedAtUtc = now;
         item.AssignedReviewerUserId = UserId;
         item.LastUpdatedByUserId = UserId;
-        item.UpdatedAtUtc = DateTime.UtcNow;
-        item.Events.Add(new SuggestionEvent { ActorUserId = UserId, EventType = "EvaluationRecorded", Details = item.ReviewNotes, OccurredAtUtc = DateTime.UtcNow });
+        item.UpdatedAtUtc = now;
+        item.Events.Add(new SuggestionEvent { ActorUserId = UserId, EventType = "CommitteeVoteRecorded", Details = $"نظر کمیته: {recommendation.Value}؛ {ReviewNotes}", OccurredAtUtc = now });
         await db.SaveChangesAsync(ct);
-        TempData["Success"] = "ارزیابی ثبت شد.";
+
+        var votes = await db.SuggestionReviewVotes.Where(x => x.SuggestionId == id).ToListAsync(ct);
+        item.TechnicalScore = (int)Math.Round(votes.Average(x => x.TechnicalScore));
+        item.EconomicScore = (int)Math.Round(votes.Average(x => x.EconomicScore));
+        item.SafetyQualityScore = (int)Math.Round(votes.Average(x => x.SafetyQualityScore));
+        item.ReviewNotes = $"تعداد رأی: {votes.Count}؛ آخرین نظر: {recommendation.Value}";
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = $"رأی شما ثبت شد. تعداد آرای معتبر: {votes.Count}.";
         return RedirectToPage();
     }
 
@@ -176,6 +204,16 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
         if (item.Status != SuggestionStatus.UnderReview) return BadRequest();
+        var companyId = db.CurrentCompanyId!.Value;
+        var committeeSize = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .CountAsync(x => x.CompanyId == companyId && x.IsActive && (x.Role == "CompanyAdmin" || x.Role == "HRManager"), ct);
+        var votes = await db.SuggestionReviewVotes.Where(x => x.SuggestionId == id).ToListAsync(ct);
+        var quorum = Math.Min(2, committeeSize);
+        if (quorum == 0 || votes.Select(x => x.ReviewerUserId).Distinct(StringComparer.Ordinal).Count() < quorum)
+        {
+            TempData["Success"] = $"برای تصمیم نهایی حداقل {quorum} رأی از اعضای فعال کمیته لازم است.";
+            return RedirectToPage();
+        }
         var next = Decision.Trim().ToLowerInvariant() switch
         {
             "approve" => SuggestionStatus.Approved,
@@ -186,6 +224,21 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             _ => (SuggestionStatus?)null
         };
         if (next is null || string.IsNullOrWhiteSpace(DecisionReason) || DecisionReason.Length > 900) return BadRequest("تصمیم و دلیل آن الزامی است؛ دلیل حداکثر ۹۰۰ نویسه باشد.");
+        var requiredRecommendation = next.Value switch
+        {
+            SuggestionStatus.Approved => SuggestionRecommendation.Approve,
+            SuggestionStatus.Pilot => SuggestionRecommendation.Pilot,
+            SuggestionStatus.NeedsRevision => SuggestionRecommendation.Revise,
+            SuggestionStatus.Rejected => SuggestionRecommendation.Reject,
+            SuggestionStatus.Duplicate => SuggestionRecommendation.Duplicate,
+            _ => (SuggestionRecommendation?)null
+        };
+        var matchingVotes = requiredRecommendation is null ? 0 : votes.Count(x => x.Recommendation == requiredRecommendation.Value);
+        if (matchingVotes < (votes.Count / 2 + 1))
+        {
+            TempData["Success"] = "تصمیم انتخاب‌شده اکثریت آرای کمیته را ندارد؛ رأی‌گیری یا بررسی مجدد لازم است.";
+            return RedirectToPage();
+        }
         item.DecisionReason = DecisionReason.Trim();
         SuggestionWorkflow.Transition(item, next.Value, UserId, item.DecisionReason, DateTime.UtcNow);
         AddContributorNotifications(item, "نتیجه بررسی پیشنهاد", $"وضعیت پیشنهاد «{item.Title}» تغییر کرد: {item.Status}.");
@@ -359,7 +412,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             orderby user.DisplayName
             select new EmployeeOption(user.Id, user.DisplayName))
             .Take(500).ToListAsync(ct);
-        Items = await db.Set<EmployeeSuggestion>().Include(x => x.Contributors).Include(x => x.Events).AsNoTracking()
+        Items = await db.Set<EmployeeSuggestion>().Include(x => x.Contributors).Include(x => x.Events).Include(x => x.ReviewVotes).AsNoTracking()
             .OrderByDescending(x => x.IsUrgent).ThenByDescending(x => x.SubmittedAtUtc)
             .Take(200).ToListAsync(ct);
         SubmittedCount = Items.Count(x => x.Status == SuggestionStatus.Submitted);
