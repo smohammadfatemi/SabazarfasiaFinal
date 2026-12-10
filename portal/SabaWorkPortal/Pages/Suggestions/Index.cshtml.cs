@@ -182,7 +182,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             "duplicate" => SuggestionStatus.Duplicate,
             _ => (SuggestionStatus?)null
         };
-        if (next is null || string.IsNullOrWhiteSpace(DecisionReason)) return BadRequest("تصمیم و دلیل آن الزامی است.");
+        if (next is null || string.IsNullOrWhiteSpace(DecisionReason) || DecisionReason.Length > 900) return BadRequest("تصمیم و دلیل آن الزامی است؛ دلیل حداکثر ۹۰۰ نویسه باشد.");
         item.DecisionReason = DecisionReason.Trim();
         SuggestionWorkflow.Transition(item, next.Value, UserId, item.DecisionReason, DateTime.UtcNow);
         AddContributorNotifications(item, "نتیجه بررسی پیشنهاد", $"وضعیت پیشنهاد «{item.Title}» تغییر کرد: {item.Status}.");
@@ -199,6 +199,12 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (item.Status != SuggestionStatus.Approved && item.Status != SuggestionStatus.Pilot) return BadRequest();
         if (PilotStart is null || PilotEnd is null || PilotEnd <= PilotStart || string.IsNullOrWhiteSpace(PilotBaseline) || string.IsNullOrWhiteSpace(PilotTarget))
             return BadRequest("بازه پایلوت، خط مبنا و هدف الزامی است.");
+        if (!string.IsNullOrWhiteSpace(ImplementationOwnerUserId))
+        {
+            var ownerIsMember = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                .AnyAsync(x => x.CompanyId == db.CurrentCompanyId && x.UserId == ImplementationOwnerUserId && x.IsActive, ct);
+            if (!ownerIsMember) return BadRequest("مسئول اجرا باید عضو فعال شرکت جاری باشد.");
+        }
         item.PilotStartUtc = DateTime.SpecifyKind(PilotStart.Value, DateTimeKind.Utc);
         item.PilotEndUtc = DateTime.SpecifyKind(PilotEnd.Value, DateTimeKind.Utc);
         item.PilotBaseline = PilotBaseline.Trim();
@@ -245,6 +251,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         var now = DateTime.UtcNow;
         item.BenefitVerifiedByUserId = UserId;
         item.BenefitVerifiedAtUtc = now;
+        if ((FinanceVerificationNote?.Length ?? 0) > 900) return BadRequest("یادداشت مالی حداکثر ۹۰۰ نویسه باشد.");
         item.FinanceVerificationNote = FinanceVerificationNote?.Trim();
         SuggestionWorkflow.Transition(item, SuggestionStatus.BenefitVerified, UserId,
             "منافع مالی با مستندات بررسی و تأیید شد: " + (item.FinanceVerificationNote ?? "بدون توضیح"), now);
