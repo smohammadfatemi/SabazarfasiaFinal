@@ -155,7 +155,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (item is null) return NotFound();
         if (item.Status is not (SuggestionStatus.Submitted or SuggestionStatus.UnderReview)) return BadRequest();
         if (TechnicalScore is < 0 or > 100 || EconomicScore is < 0 or > 100 || SafetyQualityScore is < 0 or > 100
-            || (ReviewNotes?.Length ?? 0) > 1000) return BadRequest("امتیازها باید بین ۰ تا ۱۰۰ و یادداشت حداکثر ۱۰۰۰ نویسه باشد.");
+            || (ReviewNotes?.Length ?? 0) > 900) return BadRequest("امتیازها باید بین ۰ تا ۱۰۰ و یادداشت حداکثر ۱۰۰۰ نویسه باشد.");
         var recommendation = ReviewRecommendation.Trim().ToLowerInvariant() switch
         {
             "approve" => SuggestionRecommendation.Approve,
@@ -205,10 +205,12 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (item is null) return NotFound();
         if (item.Status != SuggestionStatus.UnderReview) return BadRequest();
         var companyId = db.CurrentCompanyId!.Value;
-        var committeeSize = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
-            .CountAsync(x => x.CompanyId == companyId && x.IsActive && (x.Role == "CompanyAdmin" || x.Role == "HRManager"), ct);
-        var votes = await db.SuggestionReviewVotes.Where(x => x.SuggestionId == id).ToListAsync(ct);
-        var quorum = Math.Min(2, committeeSize);
+        var activeReviewerIds = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive && (x.Role == "CompanyAdmin" || x.Role == "HRManager"))
+            .Select(x => x.UserId).Distinct().ToListAsync(ct);
+        var votes = await db.SuggestionReviewVotes
+            .Where(x => x.SuggestionId == id && activeReviewerIds.Contains(x.ReviewerUserId)).ToListAsync(ct);
+        var quorum = Math.Min(2, activeReviewerIds.Count);
         if (quorum == 0 || votes.Select(x => x.ReviewerUserId).Distinct(StringComparer.Ordinal).Count() < quorum)
         {
             TempData["Success"] = $"برای تصمیم نهایی حداقل {quorum} رأی از اعضای فعال کمیته لازم است.";
