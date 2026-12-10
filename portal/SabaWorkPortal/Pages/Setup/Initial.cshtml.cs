@@ -131,7 +131,7 @@ public sealed class InitialModel(
             Role = "CompanyAdmin",
             IsActive = true
         });
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveInitialSetupMembershipAsync(company.Id, admin.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         Response.Cookies.Append("ActiveCompany", company.Id.ToString(), new CookieOptions
