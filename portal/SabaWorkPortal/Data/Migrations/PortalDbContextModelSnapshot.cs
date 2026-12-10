@@ -2916,6 +2916,64 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("ServiceRequestSlaPolicies");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<long>("Length")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("SuggestionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UploadedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "SuggestionId", "UploadedAtUtc");
+
+                    b.ToTable("SuggestionAttachments", t =>
+                        {
+                            t.HasCheckConstraint("CK_SuggestionAttachments_Length", "[Length] BETWEEN 1 AND 5242880");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.SuggestionContributor", b =>
                 {
                     b.Property<int>("Id")
@@ -3753,6 +3811,16 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionAttachment", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.EmployeeSuggestion", null)
+                        .WithMany("Attachments")
+                        .HasForeignKey("CompanyId", "SuggestionId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.SuggestionContributor", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.EmployeeSuggestion", null)
@@ -3833,6 +3901,8 @@ namespace SabaWorkPortal.Data.Migrations
 
             modelBuilder.Entity("SabaWorkPortal.Models.EmployeeSuggestion", b =>
                 {
+                    b.Navigation("Attachments");
+
                     b.Navigation("Contributors");
 
                     b.Navigation("Events");
