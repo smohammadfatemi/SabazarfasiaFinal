@@ -74,7 +74,7 @@ public sealed class PayrollModel(PortalDbContext db, TadbirPayrollArchiveService
         1 or 7 => "مزایا",
         2 or 8 => "کسورات ثبت‌شده",
         4 => "هزینه سهم کارفرما",
-        6 => "نوع ۶؛ نیازمند تطبیق",
+        6 => "کسورات (نوع ۶)",
         _ => $"نوع {type}؛ طبقه‌بندی نشده"
     };
 }

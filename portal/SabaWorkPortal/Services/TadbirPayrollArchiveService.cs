@@ -5,11 +5,19 @@ namespace SabaWorkPortal.Services;
 
 public sealed record PayrollArchivePeriod(DateTime PayDate, int SlipCount);
 public sealed record PayrollArchiveSlip(int Code, int PersonId, string EmployeeNumber, string FirstName,
-    string LastName, DateTime PayDate, decimal Benefits, decimal Deductions);
+    string LastName, DateTime PayDate, decimal Benefits, decimal Deductions)
+{
+    // Mirrors Tadbir's __RepPrsPaymentI__: net = JameMazaya - JameKosoor.
+    public decimal NetPay => Benefits - Deductions;
+}
 public sealed record PayrollArchiveHeader(int Code, int PersonId, string EmployeeNumber, string FirstName,
     string LastName, DateTime PayDate, decimal Benefits, decimal Deductions, decimal TaxableMonthly,
     decimal TaxableNonMonthly, decimal TaxMonthly, decimal TaxNonMonthly, decimal InsuranceBase,
-    decimal InsuranceShare, decimal WorkDays, decimal BaseAmount);
+    decimal InsuranceShare, decimal WorkDays, decimal BaseAmount)
+{
+    // Use the persisted header totals, not a re-sum of detail rows with report-specific FType filters.
+    public decimal NetPay => Benefits - Deductions;
+}
 public sealed record PayrollArchiveLine(string FactorName, int FactorCode, int FactorType,
     int DetailCode, decimal Amount);
 
