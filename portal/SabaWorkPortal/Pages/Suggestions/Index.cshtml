@@ -12,7 +12,7 @@
         SuggestionStatus.Pilot => "اجرای آزمایشی",
         SuggestionStatus.BenefitVerification => "در انتظار تأیید مالی",
         SuggestionStatus.BenefitVerified => "منافع مالی تأییدشده",
-        SuggestionStatus.RewardPending => "پاداش تصویب‌شده",
+        SuggestionStatus.RewardPending => "در انتظار ثبت تسویه پاداش",
         SuggestionStatus.Implemented => "اجراشده",
         SuggestionStatus.Rejected => "ردشده",
         SuggestionStatus.Duplicate => "تکراری",
@@ -126,7 +126,14 @@
                         <div class="col-md-6"><button class="btn btn-outline-success btn-sm">تصویب پاداش (بدون پرداخت حقوق)</button></div>
                     </form>
                 }
-                @if (Model.CanReview && (item.Status is SuggestionStatus.RewardPending or SuggestionStatus.Implemented))
+                @if (Model.CanVerifyFinance && item.Status == SuggestionStatus.RewardPending)
+                {
+                    <form method="post" asp-page-handler="ConfirmRewardPayment" asp-route-id="@item.Id" class="row g-2 mt-2">
+                        <div class="col-md-9"><input name="RewardPaymentReference" class="form-control" placeholder="شماره سند پرداخت یا ارجاع تحویل پاداش غیرنقدی" required /></div>
+                        <div class="col-md-3"><button class="btn btn-outline-success btn-sm">تأیید تسویه پاداش</button></div>
+                    </form>
+                }
+                @if (Model.CanReview && item.Status == SuggestionStatus.Implemented)
                 {
                     <form method="post" asp-page-handler="Close" asp-route-id="@item.Id" class="mt-2"><button class="btn btn-outline-secondary btn-sm">ثبت اجرای نهایی/بستن چرخه</button></form>
                 }
