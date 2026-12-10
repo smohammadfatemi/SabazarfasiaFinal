@@ -230,6 +230,25 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnGetDownloadAttachmentAsync(int attachmentId, CancellationToken ct)
+    {
+        if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
+        var attachment = await db.SuggestionAttachments.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == attachmentId, ct);
+        if (attachment is null) return NotFound();
+        var suggestion = await db.EmployeeSuggestions.Include(x => x.Contributors)
+            .SingleOrDefaultAsync(x => x.Id == attachment.SuggestionId, ct);
+        if (suggestion is null) return NotFound();
+        var role = await permissions.GetCurrentRoleAsync(User, ct);
+        var privileged = role is "SuperAdmin" or "CompanyAdmin" or "HRManager" or "FinanceManager";
+        var isContributor = suggestion.SubmittedByUserId == UserId
+            || suggestion.Contributors.Any(x => x.UserId == UserId);
+        if (!privileged && !isContributor) return Forbid();
+        var stream = await attachmentStorage.OpenReadAsync(db.CurrentCompanyId.Value,
+            attachment.StorageKey, attachment.Sha256, ct);
+        return File(stream, attachment.ContentType, attachment.OriginalFileName, enableRangeProcessing: false);
+    }
+
     public async Task<IActionResult> OnPostResubmitAsync(int id, CancellationToken ct)
     {
         if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
@@ -595,7 +614,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         ParticipationRate = ActiveEmployeeCount == 0 ? 0 : Math.Round(ParticipantCount * 100m / ActiveEmployeeCount, 1);
 
         IQueryable<EmployeeSuggestion> suggestionsQuery = db.Set<EmployeeSuggestion>().Include(x => x.Contributors)
-            .Include(x => x.Events).Include(x => x.ReviewVotes).AsNoTracking();
+            .Include(x => x.Events).Include(x => x.ReviewVotes).Include(x => x.Attachments).AsNoTracking();
         if (!CanReview && !CanVerifyFinance && !CanApproveReward)
             suggestionsQuery = suggestionsQuery.Where(x => x.SubmittedByUserId == UserId
                 || x.Contributors.Any(contributor => contributor.UserId == UserId));
