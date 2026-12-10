@@ -158,6 +158,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         var policy = await db.CompanySuggestionPolicies.SingleOrDefaultAsync(ct) ?? new CompanySuggestionPolicy { CompanyId = companyId };
         var suggestion = new EmployeeSuggestion
         {
+            CompanyId = companyId,
             TrackingCode = $"SP-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..28].ToUpperInvariant(),
             Title = Title, ProblemStatement = ProblemStatement, ProposedSolution = ProposedSolution,
             ExpectedBenefit = ExpectedBenefit?.Trim(), Department = Department?.Trim(),
