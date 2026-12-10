@@ -220,6 +220,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<EmployeeSuggestion>().Property(x => x.ImplementationOwnerUserId).HasMaxLength(450);
         builder.Entity<EmployeeSuggestion>().Property(x => x.BenefitVerifiedByUserId).HasMaxLength(450);
         builder.Entity<EmployeeSuggestion>().Property(x => x.RewardApprovedByUserId).HasMaxLength(450);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.RewardPaidByUserId).HasMaxLength(450);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.RewardPaymentReference).HasMaxLength(500);
         builder.Entity<EmployeeSuggestion>().Property(x => x.ReviewNotes).HasMaxLength(3000);
         builder.Entity<EmployeeSuggestion>().Property(x => x.DecisionReason).HasMaxLength(2000);
         builder.Entity<EmployeeSuggestion>().Property(x => x.VerifiedGrossBenefit).HasPrecision(18, 2);
