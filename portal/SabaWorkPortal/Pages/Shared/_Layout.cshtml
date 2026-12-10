@@ -133,6 +133,7 @@
                     <summary><span class="group-icon">♙</span><span>@L("منابع انسانی و پرسنلی", "Human Resources")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Personnel" ? "active" : "")" href="/Personnel"><span class="side-icon">♙</span><span>@L("فهرست و پرونده کارکنان", "Employee Directory & Records")</span></a>
+                        @if (visibleMenuKeys.Contains("Payroll")) { <a class="side-link @(path.StartsWith("/Personnel/Payroll", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Payroll"><span class="side-icon">▤</span><span>@L("فیش حقوقی و آرشیو پرداخت", "Payroll Archive & Payslips")</span></a> }
                         @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.StartsWith("/Personnel/Integration", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Integration"><span class="side-icon">⇄</span><span>@L("اتصال به تدبیر", "Tadbir Integration")</span></a>
                         <a class="side-link @(path.StartsWith("/Personnel/Orders", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Orders"><span class="side-icon">▤</span><span>@L("احکام و سوابق استخدامی", "Employment Orders")</span></a>
                         <a class="side-link @(path.StartsWith("/Personnel/Leave", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Leave"><span class="side-icon">◷</span><span>@L("مرخصی و کاردکس", "Leave & Balances")</span></a> }

@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
@@ -36,6 +36,7 @@ public static class PortalMenuCatalog
         new("CrmAdmin", "مرکز تماس، ورود تماس‌ها و گزارش فروش", "فروش و ارتباط با مشتری", "/CRM/Calls"),
         new("Correspondence", "مکاتبات اداری", "عملیات اداری", "/Correspondence"),
         new("Equipment", "دفتر تجهیزات و اموال", "عملیات اداری", "/Equipment"),
+        new("Payroll", "فیش حقوقی و آرشیو پرداخت", "منابع انسانی", "/Personnel/Payroll"),
         new("Quotations", "پیش‌فاکتورها", "فروش و ارتباط با مشتری", "/CRM/Quotations"),
         new("QuotationTemplates", "قالب پیش‌فاکتور", "فروش و ارتباط با مشتری", "/CRM/QuotationTemplate"),
         new("Warehouse", "انبار و موجودی", "عملیات اداری", "/Warehouse"),
@@ -122,6 +123,8 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
         if (user.IsInRole("SuperAdmin")) return true;
         var role = await GetCurrentRoleAsync(user, cancellationToken);
         if (role is null) return false;
+
+        if (menuKey == "Payroll") return role is "CompanyAdmin" or "HRManager";
 
         // Company administrators must retain access to their own administration surfaces.
         if (menuKey is "RolePermissions" or "Memberships" or "UserGroups" or "Branding" or "QuotationTemplates")

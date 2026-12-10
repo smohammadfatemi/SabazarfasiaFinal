@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using SabaWorkPortal.Services;
 using Xunit;
 
@@ -17,6 +17,8 @@ public sealed class PortalMenuCatalogTests
     [InlineData("/CRM/Customers", "CRM")]
     [InlineData("/CRM/Customers/42", "CRM")]
     [InlineData("/Correspondence", "Correspondence")]
+    [InlineData("/Personnel/Payroll", "Payroll")]
+    [InlineData("/Personnel/Payroll/Details", "Payroll")]
     [InlineData("/Admin/Branding", "Branding")]
     public void Resolve_maps_operational_routes_to_their_permission_key(string route, string expectedKey)
     {
