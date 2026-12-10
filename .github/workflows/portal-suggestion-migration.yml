@@ -1,0 +1,70 @@
+name: Scaffold Portal suggestion migration (code-only)
+
+on:
+  push:
+    branches: [feature/employee-suggestion-system]
+    paths:
+      - 'portal/SabaWorkPortal/Models/SuggestionModels.cs'
+      - 'portal/SabaWorkPortal/Data/PortalDbContext.cs'
+      - '.github/workflows/portal-suggestion-migration.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portal-suggestion-migration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/employee-suggestion-system
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore portal and tests
+        run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+      - name: Install pinned EF Core CLI
+        run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
+      - name: Detect pending model changes
+        env:
+          ConnectionStrings__Portal: "Server=localhost;Database=PortalModelScaffold;Integrated Security=True;TrustServerCertificate=True"
+        shell: bash
+        run: |
+          set +e
+          ./.tools/dotnet-ef migrations has-pending-model-changes --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj > /tmp/ef-model-check.log 2>&1
+          result=$?
+          set -e
+          if [ "$result" -eq 0 ]; then
+            echo "No pending EF model changes; no migration generated."
+            exit 0
+          fi
+          if ! grep -q "Changes have been made to the model since the last migration" /tmp/ef-model-check.log; then
+            cat /tmp/ef-model-check.log
+            exit "$result"
+          fi
+          echo "Pending EF model changes confirmed; generating migration from the compiled model."
+      - name: Scaffold migration and model snapshot
+        env:
+          ConnectionStrings__Portal: "Server=localhost;Database=PortalModelScaffold;Integrated Security=True;TrustServerCertificate=True"
+        run: ./.tools/dotnet-ef migrations add AddEmployeeSuggestionWorkflow --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output-dir Data/Migrations
+      - name: Build and test generated migration
+        run: |
+          dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
+          dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release --no-restore
+      - name: Commit generated migration and snapshot
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add portal/SabaWorkPortal/Data/Migrations
+          if git diff --cached --quiet; then
+            echo "No generated migration files to commit."
+            exit 0
+          fi
+          git commit -m "database: scaffold suggestion workflow migration with EF Core 10.0.15"
+          git push origin HEAD:feature/employee-suggestion-system
