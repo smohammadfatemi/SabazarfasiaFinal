@@ -108,6 +108,16 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             suggestion.Contributors.Add(new SuggestionContributor { CompanyId = companyId, UserId = contributorId, IsPrimarySubmitter = false, AddedAtUtc = now });
         suggestion.Events.Add(new SuggestionEvent { ActorUserId = UserId, EventType = "Submitted", Details = "پیشنهاد توسط کارمند ثبت شد.", OccurredAtUtc = now });
         db.Add(suggestion);
+        var reviewers = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive && (x.Role == "CompanyAdmin" || x.Role == "HRManager"))
+            .Select(x => x.UserId).Distinct().ToListAsync(ct);
+        foreach (var reviewerId in reviewers)
+            db.Notifications.Add(new PortalNotification
+            {
+                CompanyId = companyId, UserId = reviewerId, Title = "پیشنهاد جدید",
+                Message = $"پیشنهاد «{suggestion.Title}» با کد {suggestion.TrackingCode} ثبت شد.",
+                Link = "/Suggestions", CreatedAt = now
+            });
         await db.SaveChangesAsync(ct);
         TempData["Success"] = $"پیشنهاد با کد پیگیری {suggestion.TrackingCode} ثبت شد.";
         return RedirectToPage();
@@ -116,7 +126,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostReviewAsync(int id, CancellationToken ct)
     {
         if (!await EnsureReviewerAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
         if (item.Status == SuggestionStatus.Submitted)
             SuggestionWorkflow.Transition(item, SuggestionStatus.UnderReview, UserId, "ورود به مرحله ارزیابی", DateTime.UtcNow);
@@ -151,6 +161,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (next is null || string.IsNullOrWhiteSpace(DecisionReason)) return BadRequest("تصمیم و دلیل آن الزامی است.");
         item.DecisionReason = DecisionReason.Trim();
         SuggestionWorkflow.Transition(item, next.Value, UserId, item.DecisionReason, DateTime.UtcNow);
+        AddContributorNotifications(item, "نتیجه بررسی پیشنهاد", $"وضعیت پیشنهاد «{item.Title}» تغییر کرد: {item.Status}.");
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "تصمیم کمیته ثبت شد.";
         return RedirectToPage();
@@ -223,7 +234,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (!await EnsureRewardApproverAsync(ct)) return Forbid();
         var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
-        if (item.Status != SuggestionStatus.BenefitVerified || item.BenefitVerifiedByUserId is null || item.VerifiedNetBenefit is null || ApprovedRewardAmount < 0) return BadRequest();
+        if (item.Status != SuggestionStatus.BenefitVerified || item.BenefitVerifiedByUserId is null || item.VerifiedNetBenefit is null || ProposedRewardAmount < 0 || ApprovedRewardAmount < 0) return BadRequest();
         item.ProposedRewardAmount = ProposedRewardAmount;
         item.ApprovedRewardAmount = ApprovedRewardAmount;
         item.RewardApprovedByUserId = UserId;
@@ -264,6 +275,16 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         return RedirectToPage();
     }
 
+    private void AddContributorNotifications(EmployeeSuggestion item, string title, string message)
+    {
+        foreach (var contributorId in item.Contributors.Select(x => x.UserId).Distinct(StringComparer.Ordinal))
+            db.Notifications.Add(new PortalNotification
+            {
+                CompanyId = item.CompanyId, UserId = contributorId, Title = title,
+                Message = message, Link = "/Suggestions", CreatedAt = DateTime.UtcNow
+            });
+    }
+
     private async Task<bool> EnsureReviewerAsync(CancellationToken ct)
     {
         var role = await permissions.GetCurrentRoleAsync(User, ct);
@@ -298,7 +319,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             orderby user.DisplayName
             select new EmployeeOption(user.Id, user.DisplayName))
             .Take(500).ToListAsync(ct);
-        Items = await db.Set<EmployeeSuggestion>().Include(x => x.Contributors).AsNoTracking()
+        Items = await db.Set<EmployeeSuggestion>().Include(x => x.Contributors).Include(x => x.Events).AsNoTracking()
             .OrderByDescending(x => x.IsUrgent).ThenByDescending(x => x.SubmittedAtUtc)
             .Take(200).ToListAsync(ct);
         SubmittedCount = Items.Count(x => x.Status == SuggestionStatus.Submitted);
