@@ -136,8 +136,10 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (role != "CompanyAdmin" && !User.IsInRole("SuperAdmin")) return Forbid();
         if (!Enum.IsDefined(SelectedValuationMethod) || !Enum.IsDefined(SelectedReportingFramework) || !Enum.IsDefined(SelectedPickingMethod))
             return await InvalidAsync(role, "روش ارزش‌گذاری یا روش برداشت معتبر نیست.");
+        var managementOnlyPolicy = ManagementOnly ||
+            SelectedReportingFramework == InventoryReportingFramework.ManagementOnly;
         if (SelectedValuationMethod == InventoryValuationMethod.LIFO &&
-            SelectedReportingFramework != InventoryReportingFramework.USGAAP && !ManagementOnly)
+            SelectedReportingFramework != InventoryReportingFramework.USGAAP && !managementOnlyPolicy)
             return await InvalidAsync(role, "LIFO برای گزارش مالی IFRS/استاندارد محلی بدون مجوز مشخص قابل انتخاب نیست؛ فقط در US GAAP یا گزارش مدیریتی مستقل فعال می‌شود.");
         if (SelectedReportingFramework == InventoryReportingFramework.ManagementOnly) ManagementOnly = true;
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
