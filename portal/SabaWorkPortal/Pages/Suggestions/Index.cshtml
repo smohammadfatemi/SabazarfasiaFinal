@@ -34,7 +34,20 @@
     <form method="post" asp-page-handler="Create">
         <div class="row g-3">
             <div class="col-md-8"><label asp-for="Title" class="form-label">عنوان پیشنهاد</label><input asp-for="Title" class="form-control" maxlength="200" required /></div>
-            <div class="col-md-4"><label asp-for="Category" class="form-label">حوزه</label><select asp-for="Category" asp-items="Html.GetEnumSelectList<SuggestionCategory>()" class="form-select"></select></div>
+            <div class="col-md-4"><label asp-for="Category" class="form-label">حوزه</label><select asp-for="Category" class="form-select">
+<option value="1">ایمنی، بهداشت و محیط زیست</option>
+<option value="2">کیفیت</option>
+<option value="3">تولید و روش‌های ساخت</option>
+<option value="4">مواد اولیه و ضایعات</option>
+<option value="5">نگهداری و تعمیرات</option>
+<option value="6">انرژی و تأسیسات</option>
+<option value="7">انبار و لجستیک</option>
+<option value="8">هزینه و بهره‌وری</option>
+<option value="9">منابع انسانی و محیط کار</option>
+<option value="10">فناوری اطلاعات و هوشمندسازی</option>
+<option value="11">فروش و مشتریان</option>
+<option value="12">امور اداری</option>
+</select></div>
             <div class="col-12"><label asp-for="ProblemStatement" class="form-label">شرح وضعیت موجود و مسئله</label><textarea asp-for="ProblemStatement" class="form-control" rows="3" minlength="20" required></textarea></div>
             <div class="col-12"><label asp-for="ProposedSolution" class="form-label">راهکار پیشنهادی</label><textarea asp-for="ProposedSolution" class="form-control" rows="3" minlength="20" required></textarea></div>
             <div class="col-md-6"><label asp-for="ExpectedBenefit" class="form-label">منفعت مورد انتظار</label><input asp-for="ExpectedBenefit" class="form-control" maxlength="2000" /></div>
@@ -79,7 +92,7 @@
                         <div class="col-md-2"><button class="btn btn-primary btn-sm">ثبت تصمیم</button></div>
                     </form>
                 }
-                @if (Model.CanReview && item.Status is SuggestionStatus.Approved or SuggestionStatus.Pilot)
+                @if (Model.CanReview && (item.Status is SuggestionStatus.Approved or SuggestionStatus.Pilot))
                 {
                     <form method="post" asp-page-handler="Pilot" asp-route-id="@item.Id" class="row g-2 mt-2">
                         <div class="col-md-3"><input name="PilotStart" type="date" class="form-control" required /></div>
@@ -95,7 +108,6 @@
                         <div class="col-md-3"><input name="GrossBenefit" type="number" min="0" step="0.01" class="form-control" placeholder="منفعت ناخالص" required /></div>
                         <div class="col-md-3"><input name="ImplementationCost" type="number" min="0" step="0.01" class="form-control" placeholder="هزینه اجرا" required /></div>
                         <div class="col-md-4"><input name="BenefitEvidenceReference" class="form-control" placeholder="مرجع سند/تراکنش تأییدکننده" required /></div>
-                        <div class="col-md-4"><input name="FinanceVerificationNote" class="form-control" placeholder="یادداشت تأیید مالی" /></div>
                         <div class="col-12"><button class="btn btn-outline-success btn-sm">ثبت نتیجه و مستندات منفعت</button></div>
                     </form>
                 }
@@ -114,7 +126,7 @@
                         <div class="col-md-6"><button class="btn btn-outline-success btn-sm">تصویب پاداش (بدون پرداخت حقوق)</button></div>
                     </form>
                 }
-                @if (Model.CanReview && item.Status is SuggestionStatus.RewardPending or SuggestionStatus.Implemented)
+                @if (Model.CanReview && (item.Status is SuggestionStatus.RewardPending or SuggestionStatus.Implemented))
                 {
                     <form method="post" asp-page-handler="Close" asp-route-id="@item.Id" class="mt-2"><button class="btn btn-outline-secondary btn-sm">ثبت اجرای نهایی/بستن چرخه</button></form>
                 }
