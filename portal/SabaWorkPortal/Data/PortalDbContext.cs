@@ -9,6 +9,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     : IdentityDbContext<PortalUser>(options)
 {
     public int? CurrentCompanyId => scope.CompanyId;
+    private bool _allowInitialSetupMembershipWrite;
 
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
     public DbSet<WorkProject> Projects => Set<WorkProject>();
@@ -194,6 +195,41 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
+    // The first installation has no authenticated company context yet. Permit exactly
+    // one narrowly validated CompanyAdmin membership for the first SuperAdmin account.
+    public async Task<int> SaveInitialSetupMembershipAsync(int companyId, string userId, CancellationToken cancellationToken = default)
+    {
+        if (CurrentCompanyId is not null)
+            throw new InvalidOperationException("Initial setup membership writes are only available before a company context exists.");
+
+        var pending = ChangeTracker.Entries<UserCompanyMembership>()
+            .Where(x => x.State == EntityState.Added)
+            .ToList();
+        if (pending.Count != 1 || pending[0].Entity.CompanyId != companyId
+            || pending[0].Entity.UserId != userId || pending[0].Entity.Role != "CompanyAdmin"
+            || !pending[0].Entity.IsActive)
+            throw new InvalidOperationException("Initial setup may create only the first active CompanyAdmin membership.");
+
+        var isFirstCompanyAndUser = await Companies.CountAsync(cancellationToken) == 1
+            && await Users.CountAsync(cancellationToken) == 1
+            && await Companies.AnyAsync(x => x.Id == companyId && x.IsActive, cancellationToken);
+        var hasGlobalSuperAdmin = await UserRoles.Join(Roles, userRole => userRole.RoleId, role => role.Id,
+                (userRole, role) => new { userRole.UserId, role.Name })
+            .AnyAsync(x => x.UserId == userId && x.Name == "SuperAdmin", cancellationToken);
+        if (!isFirstCompanyAndUser || !hasGlobalSuperAdmin)
+            throw new InvalidOperationException("Initial setup membership does not match the first verified SuperAdmin installation.");
+
+        _allowInitialSetupMembershipWrite = true;
+        try
+        {
+            return await SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            _allowInitialSetupMembershipWrite = false;
+        }
+    }
+
     private void EnforceTenantWriteBoundary()
     {
         var tenantId = CurrentCompanyId;
@@ -203,7 +239,13 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 continue;
 
             if (tenantId is null || tenantId <= 0)
+            {
+                if (_allowInitialSetupMembershipWrite
+                    && entry.Entity is UserCompanyMembership
+                    && entry.State == EntityState.Added)
+                    continue;
                 throw new InvalidOperationException("Tenant-scoped writes are blocked because no validated active company is selected.");
+            }
 
             var companyProperty = entry.Property(nameof(ServiceRequest.CompanyId));
             if (entry.State == EntityState.Added)
