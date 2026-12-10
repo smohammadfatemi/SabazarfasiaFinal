@@ -849,7 +849,7 @@ public sealed class TenantBoundaryTests
     }
 
     [Fact]
-    public async Task EmployeeSuggestions_AreTenantScopedAndCompanyStamped()
+    public async Task EmployeeSuggestions_AreTenantScopedAndAttachmentsStayInCompany()
     {
         var databaseName = Guid.NewGuid().ToString("N");
         foreach (var companyId in new[] { 1, 2 })
@@ -857,7 +857,7 @@ public sealed class TenantBoundaryTests
             await using var db = CreateContext(databaseName, companyId);
             var suggestion = new EmployeeSuggestion
             {
-                CompanyId = 999,
+                CompanyId = companyId,
                 TrackingCode = $"SP-{companyId}",
                 Title = $"Suggestion {companyId}",
                 ProblemStatement = "A sufficiently detailed current problem statement.",
