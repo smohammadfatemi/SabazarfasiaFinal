@@ -37,7 +37,21 @@
 }
 <div class="page-header">
     <div><h1>نظام پیشنهادات و بهبود مستمر</h1><p>از ایده تا ارزیابی، اجرای آزمایشی و سنجش منفعت واقعی</p></div>
+    @if (Model.CanReview || Model.CanVerifyFinance || Model.CanApproveReward)
+    {
+        <div class="d-flex gap-2 no-print">
+            <a class="btn btn-outline-primary" asp-page-handler="ExportCsv">دریافت گزارش CSV</a>
+            <button type="button" class="btn btn-outline-secondary" onclick="window.print()">چاپ گزارش</button>
+        </div>
+    }
 </div>
+<style>
+@media print {
+    .no-print, form, .btn { display: none !important; }
+    .card { break-inside: avoid; box-shadow: none !important; }
+    a { color: inherit !important; text-decoration: none !important; }
+}
+</style>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 <div class="row g-3 mb-4">
     <div class="col-md-2"><div class="card p-3"><strong>کل پیشنهادها</strong><div class="fs-3">@Model.TotalCount</div></div></div>
