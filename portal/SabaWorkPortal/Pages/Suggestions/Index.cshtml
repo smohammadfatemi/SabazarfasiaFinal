@@ -45,6 +45,8 @@
     <div class="col-md-2"><div class="card p-3"><strong>در جریان کار</strong><div class="fs-3">@Model.InProgressCount</div></div></div>
     <div class="col-md-2"><div class="card p-3"><strong>مهلت بررسی گذشته</strong><div class="fs-3">@Model.OverdueReviewCount</div></div></div>
     <div class="col-md-2"><div class="card p-3"><strong>مهلت تصمیم گذشته</strong><div class="fs-3">@Model.OverdueDecisionCount</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><strong>بازبینی اثربخشی باز</strong><div class="fs-3">@Model.PendingEffectivenessCount</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><strong>بازبینی اثربخشی معوق</strong><div class="fs-3">@Model.OverdueEffectivenessCount</div></div></div>
     <div class="col-md-2"><div class="card p-3"><strong>اجرا و بسته‌شده</strong><div class="fs-3">@Model.ImplementedCount</div></div></div>
     @if (Model.CanReview || Model.CanVerifyFinance || Model.CanApproveReward)
     {
@@ -142,6 +144,30 @@
                 <form method="post" asp-page-handler="Resubmit" asp-route-id="@item.Id" class="mt-2">
                     <button class="btn btn-outline-primary btn-sm">ارسال مجدد پس از اصلاح</button>
                 </form>
+            }
+            @if (item.EffectivenessReviews.Count > 0)
+            {
+                <details class="mt-2">
+                    <summary>بازبینی اثربخشی ۳، ۶ و ۱۲ ماهه</summary>
+                    @foreach (var review in item.EffectivenessReviews.OrderBy(x => x.ReviewPeriodMonths))
+                    {
+                        <div class="border rounded p-2 mt-2">
+                            <div class="small"><strong>بازبینی @review.ReviewPeriodMonths ماهه</strong> · سررسید: @PersianDate(review.DueAtUtc) · وضعیت: @(review.Status switch { SuggestionEffectivenessStatus.Pending => "در انتظار", SuggestionEffectivenessStatus.VerifiedEffective => "اثربخش", SuggestionEffectivenessStatus.NotEffective => "اثربخش نبود", _ => "به تعویق افتاده" })</div>
+                            @if (review.VerifiedNetBenefit is decimal benefit) { <div class="small">منفعت خالص دوره: @benefit.ToString("N0")</div> }
+                            @if (!string.IsNullOrWhiteSpace(review.OutcomeSummary)) { <p class="small mb-1">@review.OutcomeSummary</p> }
+                            @if (Model.CanReview && review.Status == SuggestionEffectivenessStatus.Pending)
+                            {
+                                <form method="post" asp-page-handler="RecordEffectivenessReview" asp-route-reviewId="@review.Id" class="row g-2 mt-1">
+                                    <div class="col-md-3"><input name="EffectivenessNetBenefit" type="number" min="0" step="0.01" class="form-control" placeholder="منفعت خالص دوره" required /></div>
+                                    <div class="col-md-4"><input name="EffectivenessEvidenceReference" class="form-control" placeholder="مرجع سند/داده" maxlength="500" required /></div>
+                                    <div class="col-md-5"><input name="EffectivenessOutcomeSummary" class="form-control" placeholder="نتیجه و مقایسه با خط مبنا" minlength="20" maxlength="2000" required /></div>
+                                    <div class="col-md-8"><div class="form-check"><input name="EffectivenessIsEffective" type="checkbox" value="true" class="form-check-input" /><label class="form-check-label">بهبود در این دوره پایدار و اثربخش است</label></div></div>
+                                    <div class="col-md-4"><button class="btn btn-outline-success btn-sm">ثبت بازبینی دوره‌ای</button></div>
+                                </form>
+                            }
+                        </div>
+                    }
+                </details>
             }
             <details class="mt-2">
                 <summary>تاریخچه گردش‌کار (@item.Events.Count)</summary>
