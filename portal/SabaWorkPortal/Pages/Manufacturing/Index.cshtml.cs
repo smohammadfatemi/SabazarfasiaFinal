@@ -667,15 +667,21 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                 .Where(x => x.CompanyId == CompanyId && currentLotIds.Contains(x.FinishedLotId))
                 .Select(x => x.ProductionOrderId).Distinct().ToListAsync();
 
-            var newlyFoundOrders = consumingOrders.Concat(producingOrders)
-                .Where(id => relatedOrderIds.Add(id)).ToArray();
-            if (newlyFoundOrders.Length == 0) continue;
-
-            if (relatedOrderIds.Count > maxRelatedOrders)
+            var newlyFoundOrderList = new List<long>();
+            foreach (var candidateOrderId in consumingOrders.Concat(producingOrders).Distinct())
             {
-                truncated = true;
-                break;
+                if (relatedOrderIds.Contains(candidateOrderId)) continue;
+                if (relatedOrderIds.Count >= maxRelatedOrders)
+                {
+                    truncated = true;
+                    break;
+                }
+                relatedOrderIds.Add(candidateOrderId);
+                newlyFoundOrderList.Add(candidateOrderId);
             }
+            if (truncated) break;
+            var newlyFoundOrders = newlyFoundOrderList.ToArray();
+            if (newlyFoundOrders.Length == 0) continue;
 
             var componentLotIds = await db.ProductionMaterialIssues.AsNoTracking()
                 .Where(x => x.CompanyId == CompanyId && newlyFoundOrders.Contains(x.ProductionOrderId))
