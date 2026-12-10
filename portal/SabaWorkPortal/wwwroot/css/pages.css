@@ -316,3 +316,13 @@
 .home-bottom-icon{width:37px;height:37px;display:grid;place-items:center;flex:none;border-radius:11px;background:#fff;color:var(--brand);font-size:19px}.home-bottom-strip>div:nth-child(2){flex:1}.home-bottom-strip strong{font-size:13px}.home-bottom-strip p{margin:3px 0 0;color:var(--muted);font-size:10px}.home-bottom-strip>a{font-size:11px;font-weight:800;color:var(--brand-dark);white-space:nowrap}
 @media(max-width:1000px){.workspace-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-welcome{padding:27px}.welcome-visual{min-height:180px}}
 @media(max-width:680px){.workspace-welcome{margin:18px 5vw;padding:23px 20px;grid-template-columns:1fr}.welcome-visual{min-height:150px}.visual-window{height:150px;width:250px}.visual-window-body{height:118px}.home-section-head{margin-inline:5vw;align-items:flex-start;flex-direction:column}.workspace-module-grid{margin-inline:5vw;grid-template-columns:1fr}.workspace-module{min-height:168px}.home-bottom-strip{margin-inline:5vw;align-items:flex-start;flex-wrap:wrap}.home-bottom-strip>a{margin-right:50px}}
+
+/* Accessible, lightweight management-report bars inspired by executive chart dashboards. */
+.report-bar-chart{display:grid;gap:14px;padding:8px 0 18px}
+.report-bar-row{display:grid;grid-template-columns:minmax(110px,180px) minmax(80px,1fr) 64px;gap:12px;align-items:center}
+.report-bar-label{font-size:13px;color:var(--text,#334155);overflow-wrap:anywhere}
+.report-bar-track{display:block;height:13px;border-radius:999px;background:#fff0df;overflow:hidden;direction:rtl}
+.report-bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#ea580c);min-width:3px}
+.report-bar-fill-alt{background:linear-gradient(90deg,#fdba74,#c2410c)}
+.report-bar-value{font-size:13px;font-variant-numeric:tabular-nums;color:#9a4d0a;text-align:left}
+@media(max-width:620px){.report-bar-row{grid-template-columns:minmax(84px,110px) minmax(60px,1fr) 48px;gap:8px}.report-bar-label,.report-bar-value{font-size:12px}}
