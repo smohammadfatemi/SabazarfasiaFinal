@@ -248,7 +248,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (!privileged && !isContributor) return Forbid();
         var stream = await attachmentStorage.OpenReadAsync(db.CurrentCompanyId.Value,
             attachment.StorageKey, attachment.Sha256, ct);
-        return File(stream, attachment.ContentType, attachment.OriginalFileName, enableRangeProcessing: false);
+        return File(stream, attachment.ContentType, attachment.OriginalFileName);
     }
 
     public async Task<IActionResult> OnPostResubmitAsync(int id, CancellationToken ct)
