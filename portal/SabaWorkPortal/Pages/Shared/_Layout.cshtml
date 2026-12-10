@@ -136,6 +136,15 @@
                     </div>
                 </details>
                 }
+                @if (visibleMenuKeys.Contains("Suggestions"))
+                {
+                    <details class="nav-group" open="@(path.StartsWith("/Suggestions", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                        <summary><span class="group-icon">✧</span><span>بهبود مستمر</span><span class="group-chevron">⌄</span></summary>
+                        <div class="nav-group-links">
+                            <a class="side-link @(path.StartsWith("/Suggestions", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions"><span class="side-icon">✧</span><span>نظام پیشنهادات</span></a>
+                        </div>
+                    </details>
+                }
                 @if (visibleMenuKeys.Contains("Warehouse") || visibleMenuKeys.Contains("Equipment") || visibleMenuKeys.Contains("Production") || isCompanyAdmin || isSuperAdmin)
                 {
                 <details class="nav-group" open="@(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Production", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
