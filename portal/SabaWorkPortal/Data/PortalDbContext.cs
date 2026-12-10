@@ -249,6 +249,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.TrackingCode }).IsUnique();
         builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.Status, x.SubmittedAtUtc });
         builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.Category, x.SubmittedAtUtc });
+        builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.Status, x.ReviewDueAtUtc });
+        builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.Status, x.DecisionDueAtUtc });
         builder.Entity<EmployeeSuggestion>().ToTable(t =>
         {
             t.HasCheckConstraint("CK_EmployeeSuggestions_TechnicalScoreRange", "[TechnicalScore] IS NULL OR ([TechnicalScore] BETWEEN 0 AND 100)");
