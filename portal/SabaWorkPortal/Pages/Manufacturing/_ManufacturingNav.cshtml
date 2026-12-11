@@ -1,0 +1,10 @@
+@model SabaWorkPortal.Pages.Manufacturing.IndexModel
+<nav class="manufacturing-tabs manufacturing-module-nav" aria-label="زیرسامانه‌های تولید">
+    <a class="@(Model.CurrentStage == "dashboard" ? "active" : "")" href="/Manufacturing" aria-current="@(Model.CurrentStage == "dashboard" ? "page" : null)">داشبورد</a>
+    @if (Model.AllowedStages.Contains("engineering")) { <a class="@(Model.CurrentStage == "engineering" ? "active" : "")" href="/Manufacturing/Engineering" aria-current="@(Model.CurrentStage == "engineering" ? "page" : null)">مهندسی محصول و BOM</a> }
+    @if (Model.AllowedStages.Contains("orders")) { <a class="@(Model.CurrentStage == "orders" ? "active" : "")" href="/Manufacturing/Orders" aria-current="@(Model.CurrentStage == "orders" ? "page" : null)">دستورهای تولید</a> }
+    @if (Model.AllowedStages.Contains("execution")) { <a class="@(Model.CurrentStage == "execution" ? "active" : "")" href="/Manufacturing/Execution" aria-current="@(Model.CurrentStage == "execution" ? "page" : null)">اجرای عملیات</a> }
+    @if (Model.AllowedStages.Contains("traceability")) { <a class="@(Model.CurrentStage == "traceability" ? "active" : "")" href="/Manufacturing/Traceability" aria-current="@(Model.CurrentStage == "traceability" ? "page" : null)">ردیابی بچ‌ها</a> }
+    @if (Model.AllowedStages.Contains("costing")) { <a class="@(Model.CurrentStage == "costing" ? "active" : "")" href="/Manufacturing/Costing" aria-current="@(Model.CurrentStage == "costing" ? "page" : null)">بهای تمام‌شده</a> }
+    @if (Model.AllowedStages.Contains("improvement")) { <a class="@(Model.CurrentStage == "improvement" ? "active" : "")" href="/Manufacturing/Improvement" aria-current="@(Model.CurrentStage == "improvement" ? "page" : null)">اقدام اصلاحی</a> }
+</nav>

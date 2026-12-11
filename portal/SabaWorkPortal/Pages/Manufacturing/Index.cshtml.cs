@@ -24,6 +24,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public sealed record CostEntryRow(string OrderNumber, ProductionCostCategory Category, decimal Amount, string Currency, string Description, decimal? Quantity, decimal? UnitRate, DateTime OccurredAtUtc);
     public sealed record TraceabilityRow(string Relation, string OrderNumber, string RelatedLotCode, string ItemName, decimal Quantity, DateTime AtUtc);
 
+    public IReadOnlySet<string> AllowedStages { get; private set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    public string CurrentStage { get; private set; } = "dashboard";
     public IReadOnlyList<InventoryItem> Items { get; private set; } = [];
     public IReadOnlyList<WarehouseLocation> Locations { get; private set; } = [];
     public IReadOnlyList<BomRow> Boms { get; private set; } = [];
@@ -49,7 +51,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public ManufacturingCostRateType CostRateType { get; set; } = ManufacturingCostRateType.DirectLaborPerMinute;
     [BindProperty] public decimal CostRateValue { get; set; }
     [BindProperty] public string CostRateCurrency { get; set; } = "IRR";
-    [BindProperty] public DateTime CostRateEffectiveFrom { get; set; } = DateTime.Today;
+    [BindProperty] public string CostRateEffectiveFrom { get; set; } = PersianDateFormatter.Today;
     public string? Notice { get; private set; }
 
     [BindProperty] public int ProductItemId { get; set; }
@@ -65,7 +67,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
     [BindProperty] public int OrderBomId { get; set; }
     [BindProperty] public decimal PlannedQuantity { get; set; }
-    [BindProperty] public DateTime PlannedStart { get; set; } = DateTime.Today;
+    [BindProperty] public string PlannedStart { get; set; } = PersianDateFormatter.Today;
 
     [BindProperty] public long OrderId { get; set; }
     [BindProperty] public long LotId { get; set; }
@@ -101,7 +103,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public string RootCause { get; set; } = "";
     [BindProperty] public string CorrectiveActionText { get; set; } = "";
     [BindProperty] public string ActionOwnerUserId { get; set; } = "";
-    [BindProperty] public DateTime ActionDueAt { get; set; } = DateTime.Today.AddDays(7);
+    [BindProperty] public string ActionDueAt { get; set; } = PersianDateFormatter.Format(DateTime.Today.AddDays(7));
     [BindProperty] public long VerifyActionId { get; set; }
     [BindProperty] public decimal EffectivenessScore { get; set; }
     [BindProperty] public string EffectivenessEvidence { get; set; } = "";
@@ -118,6 +120,28 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private int CompanyId => db.CurrentCompanyId ?? 0;
+
+    private static string ResolveStage(string? path) => (path ?? "").TrimEnd('/').ToLowerInvariant() switch
+
+    {
+
+        "/manufacturing/engineering" => "engineering",
+
+        "/manufacturing/orders" => "orders",
+
+        "/manufacturing/execution" => "execution",
+
+        "/manufacturing/traceability" => "traceability",
+
+        "/manufacturing/costing" => "costing",
+
+        "/manufacturing/improvement" => "improvement",
+
+        _ => "dashboard"
+
+    };
+
+
 
     private async Task<string?> RoleAsync()
     {
@@ -139,7 +163,9 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnGetAsync(string? lotCode = null)
     {
         var role = await RoleAsync();
-        if (role is null || !await CanOperateAsync(role)) return Forbid();
+        CurrentStage = ResolveStage(Request.Path.Value);
+        AllowedStages = ManufacturingStageAccess.GetAllowedStages(role, User.IsInRole("SuperAdmin"));
+        if (role is null || !await CanOperateAsync(role) || !AllowedStages.Contains(CurrentStage)) return Forbid();
         CanManage = await CanApproveAsync(role);
         CanConfigureCosting = User.IsInRole("SuperAdmin") || role == "CompanyAdmin";
         Notice = TempData["ManufacturingNotice"] as string;
@@ -184,11 +210,11 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (role != "CompanyAdmin" && !User.IsInRole("SuperAdmin")) return Forbid();
         CostRateCurrency = (CostRateCurrency ?? "").Trim().ToUpperInvariant();
         if (!Enum.IsDefined(CostRateType) || CostRateValue < 0 || (CostRateType != ManufacturingCostRateType.OverheadPercent && CostRateValue == 0) || CostRateValue > 999999999999m ||
-            CostRateCurrency.Length != 3 || !CostRateCurrency.All(char.IsAsciiLetter) || CostRateEffectiveFrom == default ||
+            CostRateCurrency.Length != 3 || !CostRateCurrency.All(char.IsAsciiLetter) || !PersianDateParser.TryParseDate(CostRateEffectiveFrom, out var costRateDate) ||
             (CostRateType == ManufacturingCostRateType.OverheadPercent && CostRateValue > 1000m))
             return await InvalidAsync(role, "نوع نرخ، مبلغ، ارز یا تاریخ اثرگذاری معتبر نیست.");
 
-        var effectiveFrom = DateTime.SpecifyKind(CostRateEffectiveFrom.Date, DateTimeKind.Utc);
+        var effectiveFrom = DateTime.SpecifyKind(costRateDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
         if (await db.ManufacturingCostRates.AnyAsync(x => x.RateType == CostRateType && x.EffectiveFromUtc == effectiveFrom))
             return await InvalidAsync(role, "برای این سرفصل در تاریخ انتخاب‌شده نرخ ثبت شده است؛ تاریخ جدید انتخاب کنید تا سابقه نرخ‌ها حفظ شود.");
 
@@ -284,10 +310,10 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var role = await RoleAsync();
         if (!HasAnyCompanyRole(role, "CompanyAdmin", "ProductionManager", "ProductionPlanner")) return Forbid();
         var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == OrderBomId && x.Status == ManufacturingBomStatus.Approved);
-        if (bom is null || PlannedQuantity <= 0 || PlannedQuantity > 999999999999m || PlannedStart == default)
+        if (bom is null || PlannedQuantity <= 0 || PlannedQuantity > 999999999999m || !PersianDateParser.TryParseDate(PlannedStart, out var plannedStartDate))
             return await InvalidAsync(role, "دستور تولید فقط از فرمول تأییدشده و با مقدار برنامه معتبر ایجاد می‌شود.");
         var orderNumber = $"MO-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}"[..26].ToUpperInvariant();
-        db.ProductionOrders.Add(new ProductionOrder { OrderNumber = orderNumber, BomId = bom.Id, ProductItemId = bom.ProductItemId, PlannedQuantity = PlannedQuantity, PlannedStartUtc = DateTime.SpecifyKind(PlannedStart.Date, DateTimeKind.Utc), CreatedByUserId = UserId });
+        db.ProductionOrders.Add(new ProductionOrder { OrderNumber = orderNumber, BomId = bom.Id, ProductItemId = bom.ProductItemId, PlannedQuantity = PlannedQuantity, PlannedStartUtc = DateTime.SpecifyKind(plannedStartDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc), CreatedByUserId = UserId });
         await db.SaveChangesAsync();
         return RedirectNotice($"دستور تولید {orderNumber} ثبت شد.");
     }
@@ -557,13 +583,13 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         CorrectiveActionText = (CorrectiveActionText ?? "").Trim();
         ActionOwnerUserId = (ActionOwnerUserId ?? "").Trim();
         if (ActionTitle.Length is < 3 or > 200 || RootCause.Length is < 5 or > 2000 ||
-            CorrectiveActionText.Length is < 5 or > 2000 || ActionOwnerUserId.Length is < 1 or > 450 || ActionDueAt == default)
+            CorrectiveActionText.Length is < 5 or > 2000 || ActionOwnerUserId.Length is < 1 or > 450 || !PersianDateParser.TryParseDate(ActionDueAt, out var actionDueDate))
             return await InvalidAsync(role, "عنوان، علت ریشه‌ای، اقدام، مسئول یا موعد معتبر نیست.");
         var ownerExists = await db.CompanyMemberships.AnyAsync(x => x.CompanyId == CompanyId && x.UserId == ActionOwnerUserId && x.IsActive);
         if (!ownerExists) return await InvalidAsync(role, "مسئول انتخاب‌شده عضو فعال شرکت نیست.");
         if (ActionOrderId.HasValue && !await db.ProductionOrders.AnyAsync(x => x.Id == ActionOrderId.Value))
             return await InvalidAsync(role, "دستور تولید مرتبط در شرکت فعال وجود ندارد.");
-        db.ManufacturingCorrectiveActions.Add(new ManufacturingCorrectiveAction { ProductionOrderId = ActionOrderId, Title = ActionTitle, RootCause = RootCause, CorrectiveAction = CorrectiveActionText, OwnerUserId = ActionOwnerUserId, DueAtUtc = DateTime.SpecifyKind(ActionDueAt.Date, DateTimeKind.Utc), Status = CorrectiveActionStatus.Open });
+        db.ManufacturingCorrectiveActions.Add(new ManufacturingCorrectiveAction { ProductionOrderId = ActionOrderId, Title = ActionTitle, RootCause = RootCause, CorrectiveAction = CorrectiveActionText, OwnerUserId = ActionOwnerUserId, DueAtUtc = DateTime.SpecifyKind(actionDueDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc), Status = CorrectiveActionStatus.Open });
         await db.SaveChangesAsync();
         return RedirectNotice("اقدام اصلاحی ثبت و برای مسئول تعیین‌شده پیگیری‌پذیر شد.");
     }
@@ -609,6 +635,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
     private async Task<IActionResult> InvalidAsync(string? role, string message)
     {
+        CurrentStage = ResolveStage(Request.Path.Value);
+        AllowedStages = ManufacturingStageAccess.GetAllowedStages(role, User.IsInRole("SuperAdmin"));
         ModelState.AddModelError(string.Empty, message);
         CanManage = await CanApproveAsync(role);
         CanConfigureCosting = User.IsInRole("SuperAdmin") || role == "CompanyAdmin";

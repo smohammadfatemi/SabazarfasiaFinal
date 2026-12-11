@@ -33,6 +33,10 @@
         .Any(extension => System.IO.File.Exists(System.IO.Path.Combine(brandingDirectory, "logo" + extension)));
     if (uploadedLogo) logoPath = "/Admin/Branding?handler=Logo";
     var isSuperAdmin = User.IsInRole("SuperAdmin");
+    var currentCompanyRole = authenticated && CompanyScope.CompanyId is int roleCompanyId
+        ? await PortalDb.CompanyMemberships.AsNoTracking().Where(m => m.CompanyId == roleCompanyId && m.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier) && m.IsActive).Select(m => m.Role).FirstOrDefaultAsync()
+        : null;
+    var allowedManufacturingStages = SabaWorkPortal.Services.ManufacturingStageAccess.GetAllowedStages(currentCompanyRole, isSuperAdmin);
     var isCompanyAdmin = false;
     var isHrManager = false;
     var isFinanceManager = false;
@@ -197,7 +201,23 @@
                 {
                 <details class="nav-group" open="@(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">▧</span><span>@L("تولید و بهای تمام‌شده", "Manufacturing & Product Costing")</span><span class="group-chevron">⌄</span></summary>
-                    <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a></div>
+                    <div class="nav-group-links">
+
+                        <a class="side-link @(path.Equals("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("داشبورد تولید", "Production dashboard")</span></a>
+
+                        @if (allowedManufacturingStages.Contains("engineering")) { <a class="side-link @(path.StartsWith("/Manufacturing/Engineering", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing/Engineering"><span class="side-icon">◇</span><span>@L("مهندسی محصول و BOM", "Product engineering & BOM")</span></a> }
+
+                        @if (allowedManufacturingStages.Contains("orders")) { <a class="side-link @(path.StartsWith("/Manufacturing/Orders", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing/Orders"><span class="side-icon">▤</span><span>@L("برنامه و دستور تولید", "Production orders")</span></a> }
+
+                        @if (allowedManufacturingStages.Contains("execution")) { <a class="side-link @(path.StartsWith("/Manufacturing/Execution", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing/Execution"><span class="side-icon">⚙</span><span>@L("اجرای عملیات تولید", "Production execution")</span></a> }
+
+                        @if (allowedManufacturingStages.Contains("traceability")) { <a class="side-link @(path.StartsWith("/Manufacturing/Traceability", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing/Traceability"><span class="side-icon">⌕</span><span>@L("ردیابی مواد و محصول", "Material & product traceability")</span></a> }
+
+                        @if (allowedManufacturingStages.Contains("costing")) { <a class="side-link @(path.StartsWith("/Manufacturing/Costing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing/Costing"><span class="side-icon">◈</span><span>@L("بهای تمام‌شده", "Product costing")</span></a> }
+
+                        @if (allowedManufacturingStages.Contains("improvement")) { <a class="side-link @(path.StartsWith("/Manufacturing/Improvement", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing/Improvement"><span class="side-icon">↗</span><span>@L("اقدام اصلاحی و اثربخشی", "Corrective actions")</span></a> }
+
+                    </div>
                 </details>
                 }
                 @if (visibleMenuKeys.Contains("Warehouse") || visibleMenuKeys.Contains("Equipment"))

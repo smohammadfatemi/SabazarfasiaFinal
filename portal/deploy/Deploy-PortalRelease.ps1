@@ -257,8 +257,16 @@ try {
         throw 'IIS release switch was not approved; deployment cancelled.'
     }
     if ($appPoolWasStarted) { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
-    Set-ItemProperty -Path "IIS:\Sites\$SiteName" -Name physicalPath -Value $releasePath
+    $appCmdPath = Join-Path $env:windir 'System32\inetsrv\appcmd.exe'
+    if (-not (Test-Path -LiteralPath $appCmdPath)) { throw "IIS appcmd.exe was not found at '$appCmdPath'." }
+    & $appCmdPath set vdir "$SiteName/" "/physicalPath:$releasePath" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "IIS appcmd failed to switch '$SiteName' to '$releasePath' (exit $LASTEXITCODE)." }
     $siteSwitched = $true
+    $actualPhysicalPath = [IO.Path]::GetFullPath((Get-Website -Name $SiteName).PhysicalPath).TrimEnd([char]92)
+    $expectedPhysicalPath = [IO.Path]::GetFullPath($releasePath).TrimEnd([char]92)
+    if (-not [string]::Equals($actualPhysicalPath, $expectedPhysicalPath, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "IIS physical-path verification failed. Expected '$expectedPhysicalPath'; found '$actualPhysicalPath'."
+    }
     if ($siteWasStarted -and (Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
     if ($appPoolWasStarted) { Start-WebAppPool -Name $appPoolName }
 
@@ -313,7 +321,14 @@ catch {
         Write-Warning 'Release health failed. Restoring the previous IIS physical path; database migrations remain applied and are not automatically rolled back.'
         try {
             if ((Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started') { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
-            Set-ItemProperty -Path "IIS:\Sites\$SiteName" -Name physicalPath -Value $oldPath
+            $appCmdPath = Join-Path $env:windir 'System32\inetsrv\appcmd.exe'
+            & $appCmdPath set vdir "$SiteName/" "/physicalPath:$oldPath" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "IIS appcmd could not restore the previous path '$oldPath' (exit $LASTEXITCODE)." }
+            $restoredPhysicalPath = [IO.Path]::GetFullPath((Get-Website -Name $SiteName).PhysicalPath).TrimEnd([char]92)
+            $expectedOldPath = [IO.Path]::GetFullPath($oldPath).TrimEnd([char]92)
+            if (-not [string]::Equals($restoredPhysicalPath, $expectedOldPath, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "IIS rollback verification failed. Expected '$expectedOldPath'; found '$restoredPhysicalPath'."
+            }
             if ($siteWasStarted) { Start-Website -Name $SiteName }
             if ($appPoolWasStarted) { Start-WebAppPool -Name $appPoolName }
         }

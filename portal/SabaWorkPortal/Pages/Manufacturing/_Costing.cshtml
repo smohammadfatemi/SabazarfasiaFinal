@@ -1,0 +1,79 @@
+@model SabaWorkPortal.Pages.Manufacturing.IndexModel
+<section class="form-panel manufacturing-panel" id="rates">
+    <h2>نرخ‌های مبنای بهای تمام‌شده</h2>
+    <p>نرخ دستمزد، ماشین، توقف، انرژی و درصد سربار به‌صورت تاریخ‌دار نگهداری می‌شود. هنگام ثبت هر عملیات، هزینه‌ها با نرخ مؤثر همان تاریخ محاسبه و با نرخ و مقدار snapshot ذخیره می‌شوند؛ تغییر نرخ، سوابق قبلی را تغییر نمی‌دهد. برای سربار می‌توان صفر درصد را صریحاً ثبت کرد؛ سایر نرخ‌ها باید مثبت باشند.</p>
+    @if (Model.CanConfigureCosting)
+    {
+        <form method="post" asp-page-handler="SaveCostRate" class="crm-register-grid">
+            <label>نوع نرخ
+                <select asp-for="CostRateType">
+                    <option value="1">دستمزد مستقیم به‌ازای دقیقه</option>
+                    <option value="2">کارکرد ماشین به‌ازای دقیقه</option>
+                    <option value="3">انرژی به‌ازای kWh</option>
+                    <option value="4">توقف ماشین به‌ازای دقیقه</option>
+                    <option value="5">درصد تخصیص سربار از هزینه مستقیم</option>
+                </select>
+            </label>
+            <label>مقدار نرخ<input asp-for="CostRateValue" type="number" min="0" step="0.000001" required /></label>
+            <label>ارز (کد ISO)<input asp-for="CostRateCurrency" maxlength="3" dir="ltr" required /></label>
+            <label>تاریخ اثرگذاری<input asp-for="CostRateEffectiveFrom" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۰" maxlength="10" required /></label>
+            <button class="btn primary" type="submit">ثبت نرخ جدید</button>
+        </form>
+    }
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>سرفصل نرخ</th><th>مقدار</th><th>ارز</th><th>مؤثر از</th></tr></thead>
+        <tbody>
+        @if (Model.CostRates.Count == 0) { <tr><td colspan="4">هنوز نرخ هزینه‌ای تعریف نشده است؛ ثبت زمان عملیات تا تعریف نرخ‌های لازم مسدود خواهد بود.</td></tr> }
+        @foreach (var rate in Model.CostRates) { <tr><td>@Model.CostRateName(rate.Type)</td><td>@rate.Rate</td><td>@rate.Currency</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(rate.EffectiveFromUtc)</td></tr> }
+        </tbody>
+    </table></div>
+</section>
+<section class="form-panel manufacturing-panel" id="costing-policy">
+    <h2>سیاست ارزش‌گذاری موجودی و روش برداشت فیزیکی</h2>
+    <p>روش ارزش‌گذاری حسابداری از روش برداشت فیزیکی جداست. سیاست جدید از تاریخ فعال‌سازی روی اسناد بعدی اعمال می‌شود و اسناد بسته‌شده را بازنویسی نمی‌کند.</p>
+    <p><strong>سیاست جاری:</strong> @(Model.ActiveCostingPolicy?.ValuationMethod.ToString() ?? "ActualLotCost") · @(Model.ActiveCostingPolicy?.PhysicalPickingMethod.ToString() ?? "Manual")</p>
+    @if (Model.CanConfigureCosting)
+    {
+    <form method="post" asp-page-handler="SaveCostingPolicy" class="crm-register-grid">
+        <label>روش ارزش‌گذاری
+            <select asp-for="SelectedValuationMethod">
+                <option value="1">FIFO — اولین ورود، اولین خروج</option>
+                <option value="2">LIFO — آخرین ورود، اولین خروج</option>
+                <option value="3">Moving Weighted Average — میانگین موزون متحرک</option>
+                <option value="4">Specific Identification — شناسایی اختصاصی بچ</option>
+                <option value="5">Actual Lot Cost — بهای واقعی هر بچ</option>
+            </select>
+        </label>
+        <label>چارچوب گزارشگری
+            <select asp-for="SelectedReportingFramework">
+                <option value="1">IFRS</option><option value="2">US GAAP</option><option value="3">استاندارد محلی</option><option value="4">فقط گزارش مدیریتی</option>
+            </select>
+        </label>
+        <label>روش برداشت فیزیکی
+            <select asp-for="SelectedPickingMethod">
+                <option value="1">FIFO</option><option value="2">FEFO — نزدیک‌ترین انقضا</option><option value="3">انتخاب دستی مجاز</option>
+            </select>
+        </label>
+        <label><input asp-for="ManagementOnly" type="checkbox" /> استفاده صرفاً مدیریتی (خارج از دفاتر مالی رسمی)</label>
+        <button class="btn primary" type="submit">ذخیره سیاست بهایابی</button>
+    </form>
+    }
+    <small>در LIFO، اگر چارچوب گزارشگری IFRS یا محلی باشد، فعال‌سازی فقط به‌صورت گزارش مدیریتی مستقل مجاز است. چندارزی بدون نرخ تبدیل مصوب قابل تجمیع نیست.</small>
+</section>
+<section class="form-panel manufacturing-panel" id="costs">
+    <h2>۴. ثبت هزینه واقعی دستور تولید</h2>
+    <p>هزینه‌ها به تفکیک مواد، دستمزد، ماشین، انرژی، کیفیت، سربار و حمل ثبت می‌شوند. تجمیع KPI هزینه فقط در ارز یکسان معتبر است.</p>
+    <form method="post" asp-page-handler="AddCost" class="crm-register-grid">
+        <label>دستور تولید<select asp-for="OrderId" required><option value="">انتخاب دستور</option>@foreach(var o in Model.Orders.Where(x=>x.Status!=ProductionOrderStatus.Completed && x.Status!=ProductionOrderStatus.Cancelled)){<option value="@o.Id">@o.Number</option>}</select></label>
+        <label>سرفصل هزینه<select asp-for="CostCategory"><option value="1">مواد</option><option value="2">دستمزد</option><option value="3">ماشین‌آلات</option><option value="4">انرژی</option><option value="5">کیفیت</option><option value="6">سربار</option><option value="7">حمل</option><option value="8">سایر</option></select></label>
+        <label>مبلغ<input asp-for="CostAmount" type="number" min="0.01" step="0.01" required /></label>
+        <label>ارز (کد ISO)<input asp-for="CostCurrency" maxlength="3" dir="ltr" required /></label>
+        <label>شرح و سند مرجع<input asp-for="CostDescription" maxlength="300" required /></label>
+        <button class="btn primary" type="submit">ثبت هزینه</button>
+    </form>
+    <h3>دفتر هزینه‌های ثبت‌شده و محاسبه‌شده</h3>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>دستور</th><th>سرفصل</th><th>شرح</th><th>مقدار مبنا</th><th>نرخ snapshot</th><th>مبلغ</th><th>ارز</th><th>تاریخ</th></tr></thead><tbody>
+    @if (Model.CostEntries.Count == 0) { <tr><td colspan="8">هنوز هزینه‌ای برای دستورهای تولید ثبت نشده است.</td></tr> }
+    @foreach (var entry in Model.CostEntries) { <tr><td dir="ltr">@entry.OrderNumber</td><td>@(entry.Category switch { ProductionCostCategory.Material => "مواد", ProductionCostCategory.Labor => "دستمزد", ProductionCostCategory.Machine => "ماشین و توقف", ProductionCostCategory.Energy => "انرژی", ProductionCostCategory.Quality => "کیفیت", ProductionCostCategory.Overhead => "سربار", ProductionCostCategory.Freight => "حمل", _ => "سایر" })</td><td>@entry.Description</td><td>@(entry.Quantity?.ToString("N3") ?? "—")</td><td>@(entry.UnitRate?.ToString("N6") ?? "—")</td><td>@entry.Amount.ToString("N2")</td><td>@entry.Currency</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(entry.OccurredAtUtc, true)</td></tr> }
+    </tbody></table></div>
+</section>

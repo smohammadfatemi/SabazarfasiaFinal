@@ -1,0 +1,31 @@
+@model SabaWorkPortal.Pages.Manufacturing.IndexModel
+<section class="manufacturing-kpis">
+@foreach (var kpi in Model.Kpis)
+{
+    <article class="manufacturing-kpi"><span>@kpi.Name</span><strong>@kpi.Value</strong><small>@kpi.Unit</small><p>@kpi.Description</p></article>
+}
+</section>
+<section class="form-panel manufacturing-panel" id="factory-readiness">
+    <div class="section-heading">
+        <div><h2>آمادگی راه‌اندازی چرخه کارخانه</h2><p class="ticket-meta">پیش‌نیازهای واقعی ثبت مواد، تولید، ردیابی و محاسبه بهای تمام‌شده</p></div>
+        <a class="btn secondary" href="/Warehouse">مدیریت کالاها و انبارها</a>
+    </div>
+    <div class="manufacturing-kpis">
+        <article class="manufacturing-kpi"><span>کالا و مواد اولیه</span><strong>@Model.Items.Count</strong><small>قلم فعال</small><p><a href="/Warehouse">تعریف و مدیریت کالا</a></p></article>
+        <article class="manufacturing-kpi"><span>محل‌های انبار</span><strong>@Model.Locations.Count</strong><small>محل فعال</small><p><a href="/Warehouse">تعریف محل انبار</a></p></article>
+        <article class="manufacturing-kpi"><span>فرمول‌های ساخت</span><strong>@Model.Boms.Count</strong><small>@Model.Boms.Count(x => x.Status == ManufacturingBomStatus.Approved) فرمول تأییدشده</small><p><a href="/Manufacturing/Engineering">مدیریت BOM</a></p></article>
+        <article class="manufacturing-kpi"><span>دستورهای تولید</span><strong>@Model.Orders.Count</strong><small>آخرین دستورهای ثبت‌شده</small><p><a href="/Manufacturing/Orders">مدیریت دستورها</a></p></article>
+    </div>
+    @if (Model.Items.Count == 0 || Model.Locations.Count == 0)
+    {
+        <p class="ticket-meta">برای شروع ردیابی مواد و ثبت حواله تولید، ابتدا کالاها و محل‌های انبار را در بخش انبار تعریف کنید. تا تکمیل این اطلاعات پایه، فهرست‌های انتخابی تولید خالی می‌مانند.</p>
+    }
+</section>
+<section class="manufacturing-module-grid" aria-label="فضاهای کاری تولید">
+    @if (Model.AllowedStages.Contains("engineering")) { <a href="/Manufacturing/Engineering"><strong>مهندسی محصول و BOM</strong><span>ساختار مواد، نسخه‌بندی و تأیید فرمول</span></a> }
+    @if (Model.AllowedStages.Contains("orders")) { <a href="/Manufacturing/Orders"><strong>برنامه و دستور تولید</strong><span>ایجاد، آزادسازی و پیگیری دستور ساخت</span></a> }
+    @if (Model.AllowedStages.Contains("execution")) { <a href="/Manufacturing/Execution"><strong>اجرای عملیات تولید</strong><span>حواله مواد، زمان، توقف، ضایعات و محصول</span></a> }
+    @if (Model.AllowedStages.Contains("traceability")) { <a href="/Manufacturing/Traceability"><strong>ردیابی مواد و محصول</strong><span>پیوند بچ ورودی، دستور ساخت و بچ خروجی</span></a> }
+    @if (Model.AllowedStages.Contains("costing")) { <a href="/Manufacturing/Costing"><strong>بهای تمام‌شده</strong><span>نرخ‌های مبنا، سیاست بهایابی و دفتر هزینه</span></a> }
+    @if (Model.AllowedStages.Contains("improvement")) { <a href="/Manufacturing/Improvement"><strong>اقدامات اصلاحی</strong><span>علت ریشه‌ای، مسئول، موعد و اثربخشی</span></a> }
+</section>
