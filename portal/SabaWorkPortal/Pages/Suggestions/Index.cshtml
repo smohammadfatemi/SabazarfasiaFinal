@@ -117,6 +117,13 @@
                 <small class="text-muted">حداکثر ۱۰ همکار از اعضای فعال همین شرکت؛ ثبت‌کننده به‌صورت خودکار همکار اصلی است.</small>
             </div>
             <div class="col-12"><div class="form-check"><input asp-for="IsUrgent" class="form-check-input" /><label asp-for="IsUrgent" class="form-check-label">پیشنهاد فوری (ایمنی/توقف/ریسک جدی)</label></div></div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input asp-for="IsAnonymousToReviewers" class="form-check-input" />
+                    <label asp-for="IsAnonymousToReviewers" class="form-check-label">هویت من در ارزیابی کمیته نمایش داده نشود</label>
+                </div>
+                <small class="text-muted">شناسه ثبت‌کننده برای پیگیری و کنترل داخلی محفوظ می‌ماند؛ فقط در نمای ارزیابی کمیته پنهان می‌شود.</small>
+            </div>
             <div class="col-12"><button type="submit" class="btn btn-primary">ثبت و دریافت کد پیگیری</button></div>
         </div>
     </form>
@@ -128,7 +135,9 @@
     {
         <div class="border rounded p-3 mb-3">
             <div class="d-flex flex-wrap justify-content-between gap-2">
-                <div><strong>@item.Title</strong><div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · مشارکت‌کنندگان: @item.Contributors.Count · آرای کمیته: @item.ReviewVotes.Count · @PersianDate(item.SubmittedAtUtc)</div></div>
+                <div><strong>@item.Title</strong>
+                    @if (item.IsAnonymousToReviewers) { <span class="badge bg-light text-dark">هویت محرمانه برای کمیته</span> }
+                    <div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · مشارکت‌کنندگان: @item.Contributors.Count · آرای کمیته: @item.ReviewVotes.Count · @PersianDate(item.SubmittedAtUtc)</div></div>
                 <span class="badge bg-secondary">@StatusLabel(item.Status)</span>
             </div>
             @if (item.Status == SuggestionStatus.Submitted && item.ReviewDueAtUtc is not null) { <div class="small text-muted">مهلت بررسی: @PersianDate(item.ReviewDueAtUtc)</div> }

@@ -47,6 +47,7 @@ public sealed class SuggestionTenantBoundaryTests
                     ProblemStatement = "در مرحله برش بخشی از مواد اولیه بدون استفاده باقی می‌ماند.",
                     ProposedSolution = "بهینه‌سازی الگوی برش و ثبت علت ضایعات در هر سفارش تولید.",
                     Category = SuggestionCategory.MaterialsAndWaste,
+                    IsAnonymousToReviewers = true,
                     SubmittedByUserId = "integration-test-user",
                     LastUpdatedByUserId = "integration-test-user",
                     Events =
@@ -65,8 +66,9 @@ public sealed class SuggestionTenantBoundaryTests
             await using (var companyBContext = CreateContext(companyB))
             {
                 Assert.Equal(0, await companyBContext.EmployeeSuggestions.CountAsync());
-                Assert.Equal(1, await companyBContext.EmployeeSuggestions
-                    .IgnoreQueryFilters().CountAsync(x => x.TrackingCode == trackingCode));
+                var crossTenantVisible = await companyBContext.EmployeeSuggestions
+                    .IgnoreQueryFilters().SingleAsync(x => x.TrackingCode == trackingCode);
+                Assert.True(crossTenantVisible.IsAnonymousToReviewers);
 
                 companyBContext.EmployeeSuggestions.Add(new EmployeeSuggestion
                 {

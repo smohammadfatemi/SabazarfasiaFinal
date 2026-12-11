@@ -28,6 +28,7 @@ public sealed class EmployeeSuggestion
     [MaxLength(160)] public string? AffectedArea { get; set; }
     public SuggestionCategory Category { get; set; }
     public bool IsUrgent { get; set; }
+    public bool IsAnonymousToReviewers { get; set; }
     [Required, MaxLength(450)] public string SubmittedByUserId { get; set; } = "";
     [MaxLength(450)] public string? AssignedReviewerUserId { get; set; }
     public SuggestionStatus Status { get; set; } = SuggestionStatus.Submitted;

@@ -46,6 +46,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     [BindProperty] public string? AffectedArea { get; set; }
     [BindProperty] public SuggestionCategory Category { get; set; }
     [BindProperty] public bool IsUrgent { get; set; }
+    [BindProperty] public bool IsAnonymousToReviewers { get; set; }
     [BindProperty] public List<string> ContributorUserIds { get; set; } = [];
 
     [BindProperty] public int TechnicalScore { get; set; }
@@ -158,7 +159,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             TrackingCode = $"SP-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..28].ToUpperInvariant(),
             Title = Title, ProblemStatement = ProblemStatement, ProposedSolution = ProposedSolution,
             ExpectedBenefit = ExpectedBenefit?.Trim(), Department = Department?.Trim(),
-            AffectedArea = AffectedArea?.Trim(), Category = Category, IsUrgent = IsUrgent,
+            AffectedArea = AffectedArea?.Trim(), Category = Category, IsUrgent = IsUrgent, IsAnonymousToReviewers = IsAnonymousToReviewers,
             SubmittedByUserId = UserId, LastUpdatedByUserId = UserId,
             Status = SuggestionStatus.Submitted, ReviewDueAtUtc = now.AddDays(policy.ReviewSlaDays), SubmittedAtUtc = now, UpdatedAtUtc = now
         };
