@@ -17,7 +17,7 @@ namespace SabaWorkPortal.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -287,6 +287,56 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("CompanyModuleSettings");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.CompanySuggestionPolicy", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DecisionSlaDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinimumCommitteeVotes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequirePilotForUrgent")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ReviewSlaDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RewardPolicyDescription")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .IsUnique();
+
+                    b.ToTable("CompanySuggestionPolicies", t =>
+                        {
+                            t.HasCheckConstraint("CK_CompanySuggestionPolicies_DecisionSla", "[DecisionSlaDays] BETWEEN 1 AND 90");
+
+                            t.HasCheckConstraint("CK_CompanySuggestionPolicies_MinimumVotes", "[MinimumCommitteeVotes] BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("CK_CompanySuggestionPolicies_ReviewSla", "[ReviewSlaDays] BETWEEN 1 AND 90");
+                        });
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.CompanyUserGroup", b =>
@@ -1320,6 +1370,229 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("CrmTargetGroups");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.EmployeeSuggestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AffectedArea")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<decimal?>("ApprovedRewardAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("AssignedReviewerUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("BenefitEvidenceReference")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("BenefitVerifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("BenefitVerifiedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DecisionAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DecisionDueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<int?>("EconomicScore")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EffectivenessReviewDueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExpectedBenefit")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("FinanceVerificationNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("FirstReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ImplementationCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ImplementationOwnerUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsAnonymousToReviewers")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUrgent")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastUpdatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("PilotBaseline")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("PilotEndUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PilotStartUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PilotTarget")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ProblemStatement")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<decimal?>("ProposedRewardAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ProposedSolution")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("ReviewDueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<DateTime?>("RewardApprovedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RewardApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("RewardPaidAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RewardPaidByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("RewardPaymentReference")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RolloutReference")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("SafetyQualityScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SopReference")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SubmittedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("TechnicalScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TrackingCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("TrainingEvidenceReference")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("VerifiedGrossBenefit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("VerifiedNetBenefit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "TrackingCode")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "Category", "SubmittedAtUtc");
+
+                    b.HasIndex("CompanyId", "Status", "DecisionDueAtUtc");
+
+                    b.HasIndex("CompanyId", "Status", "ReviewDueAtUtc");
+
+                    b.HasIndex("CompanyId", "Status", "SubmittedAtUtc");
+
+                    b.ToTable("EmployeeSuggestions", t =>
+                        {
+                            t.HasCheckConstraint("CK_EmployeeSuggestions_BenefitsNonNegative", "([VerifiedGrossBenefit] IS NULL OR [VerifiedGrossBenefit] >= (0)) AND ([ImplementationCost] IS NULL OR [ImplementationCost] >= (0))");
+
+                            t.HasCheckConstraint("CK_EmployeeSuggestions_EconomicScoreRange", "[EconomicScore] IS NULL OR ([EconomicScore] BETWEEN 0 AND 100)");
+
+                            t.HasCheckConstraint("CK_EmployeeSuggestions_RewardsNonNegative", "([ProposedRewardAmount] IS NULL OR [ProposedRewardAmount] >= (0)) AND ([ApprovedRewardAmount] IS NULL OR [ApprovedRewardAmount] >= (0))");
+
+                            t.HasCheckConstraint("CK_EmployeeSuggestions_SafetyQualityScoreRange", "[SafetyQualityScore] IS NULL OR ([SafetyQualityScore] BETWEEN 0 AND 100)");
+
+                            t.HasCheckConstraint("CK_EmployeeSuggestions_TechnicalScoreRange", "[TechnicalScore] IS NULL OR ([TechnicalScore] BETWEEN 0 AND 100)");
+                        });
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.InventoryItem", b =>
@@ -3688,6 +3961,248 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("ServiceRequestSlaPolicies");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<long>("Length")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("SuggestionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UploadedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "SuggestionId", "UploadedAtUtc");
+
+                    b.ToTable("SuggestionAttachments", t =>
+                        {
+                            t.HasCheckConstraint("CK_SuggestionAttachments_Length", "[Length] BETWEEN 1 AND 5242880");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionContributor", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AddedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsPrimarySubmitter")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SuggestionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "SuggestionId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("SuggestionContributors");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionEffectivenessReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EvidenceReference")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool?>("IsEffective")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OutcomeSummary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("ReviewPeriodMonths")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewerUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SuggestionId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("VerifiedNetBenefit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Status", "DueAtUtc");
+
+                    b.HasIndex("CompanyId", "SuggestionId", "ReviewPeriodMonths")
+                        .IsUnique();
+
+                    b.ToTable("SuggestionEffectivenessReviews", t =>
+                        {
+                            t.HasCheckConstraint("CK_SuggestionEffectivenessReviews_Benefit", "[VerifiedNetBenefit] IS NULL OR [VerifiedNetBenefit] >= (0)");
+
+                            t.HasCheckConstraint("CK_SuggestionEffectivenessReviews_Period", "[ReviewPeriodMonths] IN (3, 6, 12)");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ActorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SuggestionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "SuggestionId", "EventType")
+                        .IsUnique()
+                        .HasFilter("[EventType] IN ('SlaReviewOverdueNotified', 'SlaDecisionOverdueNotified')");
+
+                    b.HasIndex("CompanyId", "SuggestionId", "OccurredAtUtc");
+
+                    b.ToTable("SuggestionEvents");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionReviewVote", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EconomicScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Recommendation")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReviewerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("SafetyQualityScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SuggestionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TechnicalScore")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("VotedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "SuggestionId", "ReviewerUserId")
+                        .IsUnique();
+
+                    b.ToTable("SuggestionReviewVotes", t =>
+                        {
+                            t.HasCheckConstraint("CK_SuggestionReviewVotes_ScoresRange", "[TechnicalScore] BETWEEN 0 AND 100 AND [EconomicScore] BETWEEN 0 AND 100 AND [SafetyQualityScore] BETWEEN 0 AND 100");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.UserCompanyMembership", b =>
                 {
                     b.Property<int>("Id")
@@ -4596,6 +5111,56 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionAttachment", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.EmployeeSuggestion", null)
+                        .WithMany("Attachments")
+                        .HasForeignKey("CompanyId", "SuggestionId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionContributor", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.EmployeeSuggestion", null)
+                        .WithMany("Contributors")
+                        .HasForeignKey("CompanyId", "SuggestionId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionEffectivenessReview", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.EmployeeSuggestion", null)
+                        .WithMany("EffectivenessReviews")
+                        .HasForeignKey("CompanyId", "SuggestionId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionEvent", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.EmployeeSuggestion", null)
+                        .WithMany("Events")
+                        .HasForeignKey("CompanyId", "SuggestionId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SuggestionReviewVote", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.EmployeeSuggestion", null)
+                        .WithMany("ReviewVotes")
+                        .HasForeignKey("CompanyId", "SuggestionId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.UserCompanyMembership", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.Company", "Company")
@@ -4642,6 +5207,19 @@ namespace SabaWorkPortal.Data.Migrations
             modelBuilder.Entity("SabaWorkPortal.Models.CrmQuotationLine", b =>
                 {
                     b.Navigation("TechnicalSpecifications");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.EmployeeSuggestion", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("Contributors");
+
+                    b.Navigation("EffectivenessReviews");
+
+                    b.Navigation("Events");
+
+                    b.Navigation("ReviewVotes");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.ManufacturingBom", b =>
