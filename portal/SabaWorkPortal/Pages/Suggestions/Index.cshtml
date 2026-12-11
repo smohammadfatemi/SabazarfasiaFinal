@@ -51,6 +51,8 @@
     .card { break-inside: avoid; box-shadow: none !important; }
     a { color: inherit !important; text-decoration: none !important; }
 }
+.suggestion-card { background:#fff; border-color:#e7eaf0 !important; border-inline-start:4px solid #e87524 !important; border-radius:14px !important; }
+.suggestion-card details > summary { cursor:pointer; font-weight:600; }
 </style>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 <div class="row g-3 mb-4">
@@ -70,8 +72,8 @@
 </div>
 @if (Model.CanManagePolicy)
 {
-    <div class="card p-4 mb-4">
-        <h2 class="h5">سیاست و تنظیمات نظام پیشنهادات</h2>
+    <details class="card p-4 mb-4">
+        <summary class="h5">سیاست و تنظیمات نظام پیشنهادات</summary>
         <form method="post" asp-page-handler="SavePolicy" class="row g-3">
             <div class="col-md-3"><label class="form-label">حداقل رأی کمیته</label><input asp-for="MinimumCommitteeVotes" type="number" min="1" max="5" class="form-control" required /></div>
             <div class="col-md-3"><label class="form-label">مهلت بررسی (روز)</label><input asp-for="ReviewSlaDays" type="number" min="1" max="90" class="form-control" required /></div>
@@ -80,11 +82,12 @@
             <div class="col-12"><label class="form-label">سیاست پاداش و معیارهای تشویق</label><textarea asp-for="RewardPolicyDescription" class="form-control" rows="2" maxlength="2000"></textarea></div>
             <div class="col-12"><button class="btn btn-outline-primary" type="submit">ذخیره سیاست شرکت</button></div>
         </form>
-    </div>
+    </details>
 }
-<div class="card p-4 mb-4">
-    <h2 class="h5">ثبت پیشنهاد جدید</h2>
-    <form method="post" asp-page-handler="Create" enctype="multipart/form-data">
+<details class="card p-4 mb-4">
+    <summary class="h5">ثبت پیشنهاد جدید</summary>
+    <p class="text-muted small">پیوست فایل تا تکمیل کنترل‌های نگهداری و اسکن امنیتی غیرفعال است؛ اطلاعات پیشنهاد را در فرم ثبت کنید.</p>
+    <form method="post" asp-page-handler="Create">
         <div class="row g-3">
             <div class="col-md-8"><label asp-for="Title" class="form-label">عنوان پیشنهاد</label><input asp-for="Title" class="form-control" maxlength="200" required /></div>
             <div class="col-md-4"><label asp-for="Category" class="form-label">حوزه</label><select asp-for="Category" class="form-select">
@@ -127,13 +130,37 @@
             <div class="col-12"><button type="submit" class="btn btn-primary">ثبت و دریافت کد پیگیری</button></div>
         </div>
     </form>
-</div>
+</details>
 <div class="card p-3">
     <h2 class="h5">فهرست پیشنهادها</h2>
     @if (Model.Items.Count == 0) { <p class="text-muted">هنوز پیشنهادی ثبت نشده است.</p> }
+    <form method="get" class="row g-2 align-items-end mb-3 no-print">
+        <div class="col-md-6">
+            <label class="form-label" for="SearchTerm">جست‌وجو در عنوان، شرح یا کد پیگیری</label>
+            <input id="SearchTerm" name="SearchTerm" value="@Model.SearchTerm" class="form-control" maxlength="120" placeholder="عنوان یا کد پیشنهاد را وارد کنید" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="StatusFilter">وضعیت گردش کار</label>
+            <select id="StatusFilter" name="StatusFilter" class="form-select">
+                <option value="">همه وضعیت‌ها</option>
+                @foreach (var status in Enum.GetValues<SuggestionStatus>())
+                {
+                    <option value="@status" selected="@(Model.StatusFilter == status.ToString())">@StatusLabel(status)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">اعمال فیلتر</button>
+            <a asp-page="/Suggestions/Index" class="btn btn-outline-secondary">پاک‌کردن</a>
+        </div>
+    </form>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-muted small">نمایش @Model.Items.Count از @Model.FilteredCount پیشنهاد فیلترشده</span>
+        <span class="text-muted small">صفحه @Model.PageNumber از @Model.TotalPages</span>
+    </div>
     @foreach (var item in Model.Items)
     {
-        <div class="border rounded p-3 mb-3">
+        <div class="suggestion-card border rounded p-3 mb-3">
             <div class="d-flex flex-wrap justify-content-between gap-2">
                 <div><strong>@item.Title</strong>
                     @if (item.IsAnonymousToReviewers) { <span class="badge bg-light text-dark">هویت محرمانه برای کمیته</span> }
@@ -219,8 +246,8 @@
                 @if (Model.CanReview && (item.Status is SuggestionStatus.Approved or SuggestionStatus.Pilot))
                 {
                     <form method="post" asp-page-handler="Pilot" asp-route-id="@item.Id" class="row g-2 mt-2">
-                        <div class="col-md-3"><input name="PilotStart" type="date" class="form-control" required /></div>
-                        <div class="col-md-3"><input name="PilotEnd" type="date" class="form-control" required /></div>
+                        <div class="col-md-3"><input name="PilotStartPersian" type="text" inputmode="numeric" maxlength="10" placeholder="شروع: ۱۴۰۵/۰۹/۲۰" class="form-control" required /></div>
+                        <div class="col-md-3"><input name="PilotEndPersian" type="text" inputmode="numeric" maxlength="10" placeholder="پایان: ۱۴۰۵/۰۹/۳۰" class="form-control" required /></div>
                         <div class="col-md-3"><input name="PilotBaseline" class="form-control" placeholder="خط مبنا" required /></div>
                         <div class="col-md-3"><input name="PilotTarget" class="form-control" placeholder="هدف قابل سنجش" required /></div>
                         <div class="col-md-6">
@@ -277,5 +304,19 @@
                 }
             }
         </div>
+    }
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="d-flex justify-content-between align-items-center mt-3 no-print" aria-label="صفحه‌بندی پیشنهادها">
+            @if (Model.PageNumber > 1)
+            {
+                <a class="btn btn-outline-primary" asp-route-SearchTerm="@Model.SearchTerm" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber - 1)">صفحه قبل</a>
+            }
+            else { <span></span> }
+            @if (Model.PageNumber < Model.TotalPages)
+            {
+                <a class="btn btn-outline-primary" asp-route-SearchTerm="@Model.SearchTerm" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber + 1)">صفحه بعد</a>
+            }
+        </nav>
     }
 </div>

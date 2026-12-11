@@ -1,4 +1,4 @@
-﻿using SabaWorkPortal.Models;
+using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 using Xunit;
 
@@ -37,7 +37,7 @@ public sealed class SuggestionWorkflowTests
     public void TransitionAddsImmutableAuditEventAndUpdatesActor()
     {
         var item = new EmployeeSuggestion { CompanyId = 7, Status = SuggestionStatus.Submitted };
-        SuggestionWorkflow.Transition(item, SuggestionStatus.UnderReview, "reviewer-1", "╪¿╪▒╪▒╪│█î ╪ó╪║╪º╪▓ ╪┤╪»", DateTime.UtcNow);
+        SuggestionWorkflow.Transition(item, SuggestionStatus.UnderReview, "reviewer-1", "بررسی آغاز شد", DateTime.UtcNow);
         var audit = Assert.Single(item.Events);
         Assert.Equal(7, audit.CompanyId);
         Assert.Equal("reviewer-1", audit.ActorUserId);
@@ -55,4 +55,52 @@ public sealed class SuggestionWorkflowTests
     [Fact]
     public void RejectsNegativeBenefitInputs()
         => Assert.Throws<ArgumentOutOfRangeException>(() => SuggestionWorkflow.CalculateNetBenefit(-1, 0));
+
+    [Fact]
+    public void SubmitterAndCoAuthorsCannotReviewTheirOwnSuggestion()
+    {
+        var item = new EmployeeSuggestion { SubmittedByUserId = "author" };
+        item.Contributors.Add(new SuggestionContributor { UserId = "author" });
+        item.Contributors.Add(new SuggestionContributor { UserId = "coauthor" });
+
+        Assert.False(SuggestionWorkflow.IsEligibleForIndependentReview(item, "author"));
+        Assert.False(SuggestionWorkflow.IsEligibleForIndependentReview(item, "coauthor"));
+        Assert.True(SuggestionWorkflow.IsEligibleForIndependentReview(item, "independent-reviewer"));
+        Assert.False(SuggestionWorkflow.IsEligibleForIndependentReview(item, ""));
+    }
+
+    [Fact]
+    public void RewardApprovalRequiresIndependentFinanceVerifierAndCannotExceedProposal()
+    {
+        var item = new EmployeeSuggestion
+        {
+            Status = SuggestionStatus.BenefitVerified,
+            SubmittedByUserId = "author",
+            BenefitVerifiedByUserId = "finance-1"
+        };
+        item.Contributors.Add(new SuggestionContributor { UserId = "author" });
+
+        Assert.False(SuggestionWorkflow.CanApproveReward(item, "finance-1", 100, 80));
+        Assert.False(SuggestionWorkflow.CanApproveReward(item, "author", 100, 80));
+        Assert.False(SuggestionWorkflow.CanApproveReward(item, "hr-1", 80, 100));
+        Assert.True(SuggestionWorkflow.CanApproveReward(item, "hr-1", 100, 80));
+    }
+
+    [Fact]
+    public void RewardPaymentMustBeIndependentFromApproverAndSubmitter()
+    {
+        var item = new EmployeeSuggestion
+        {
+            Status = SuggestionStatus.RewardPending,
+            SubmittedByUserId = "author",
+            BenefitVerifiedByUserId = "finance-1",
+            RewardApprovedByUserId = "hr-1"
+        };
+        item.Contributors.Add(new SuggestionContributor { UserId = "author" });
+
+        Assert.False(SuggestionWorkflow.CanConfirmRewardPayment(item, "author"));
+        Assert.False(SuggestionWorkflow.CanConfirmRewardPayment(item, "finance-1"));
+        Assert.False(SuggestionWorkflow.CanConfirmRewardPayment(item, "hr-1"));
+        Assert.True(SuggestionWorkflow.CanConfirmRewardPayment(item, "finance-2"));
+    }
 }

@@ -37,6 +37,12 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public int SubmittedCount { get; private set; }
     public int InProgressCount { get; private set; }
     public int ImplementedCount { get; private set; }
+    public int FilteredCount { get; private set; }
+    public int TotalPages { get; private set; } = 1;
+    public const int PageSize = 20;
+    [BindProperty(SupportsGet = true)] public string? SearchTerm { get; set; }
+    [BindProperty(SupportsGet = true)] public string? StatusFilter { get; set; }
+    [BindProperty(SupportsGet = true)] public int PageNumber { get; set; } = 1;
 
     [BindProperty] public string Title { get; set; } = "";
     [BindProperty] public string ProblemStatement { get; set; } = "";
@@ -59,8 +65,8 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
 
     [BindProperty] public string? PilotBaseline { get; set; }
     [BindProperty] public string? PilotTarget { get; set; }
-    [BindProperty] public DateTime? PilotStart { get; set; }
-    [BindProperty] public DateTime? PilotEnd { get; set; }
+    [BindProperty] public string? PilotStartPersian { get; set; }
+    [BindProperty] public string? PilotEndPersian { get; set; }
     [BindProperty] public string? ImplementationOwnerUserId { get; set; }
 
     [BindProperty] public decimal GrossBenefit { get; set; }
@@ -191,6 +197,13 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         var items = await db.EmployeeSuggestions.Include(x => x.Contributors).AsNoTracking()
             .OrderByDescending(x => x.SubmittedAtUtc).ToListAsync(ct);
         static string Csv(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
+        static string PersianDate(DateTime? value)
+        {
+            if (value is null) return "";
+            var local = value.Value.ToLocalTime();
+            var calendar = new PersianCalendar();
+            return $"{calendar.GetYear(local):0000}/{calendar.GetMonth(local):00}/{calendar.GetDayOfMonth(local):00} {local:HH:mm}";
+        }
         static string StatusText(SuggestionStatus status) => status switch
         {
             SuggestionStatus.Submitted => "ثبت‌شده",
@@ -208,14 +221,14 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             _ => "نامشخص"
         };
         var builder = new System.Text.StringBuilder();
-        builder.AppendLine("کد پیگیری,عنوان,حوزه,وضعیت,تاریخ ثبت UTC,سررسید بررسی UTC,سررسید تصمیم UTC,منفعت ناخالص تأییدشده,هزینه اجرا,منفعت خالص تأییدشده,پاداش مصوب,تعداد همکاران");
+        builder.AppendLine("کد پیگیری,عنوان,حوزه,وضعیت,تاریخ ثبت شمسی,سررسید بررسی شمسی,سررسید تصمیم شمسی,منفعت ناخالص تأییدشده,هزینه اجرا,منفعت خالص تأییدشده,پاداش مصوب,تعداد همکاران");
         foreach (var item in items)
         {
             builder.AppendLine(string.Join(",", new[]
             {
                 Csv(item.TrackingCode), Csv(item.Title), Csv(item.Category.ToPersian()), Csv(StatusText(item.Status)),
-                Csv(item.SubmittedAtUtc.ToString("O")), Csv(item.ReviewDueAtUtc?.ToString("O")),
-                Csv(item.DecisionDueAtUtc?.ToString("O")), Csv(item.VerifiedGrossBenefit?.ToString("0.00", CultureInfo.InvariantCulture)),
+                Csv(PersianDate(item.SubmittedAtUtc)), Csv(PersianDate(item.ReviewDueAtUtc)),
+                Csv(PersianDate(item.DecisionDueAtUtc)), Csv(item.VerifiedGrossBenefit?.ToString("0.00", CultureInfo.InvariantCulture)),
                 Csv(item.ImplementationCost?.ToString("0.00", CultureInfo.InvariantCulture)), Csv(item.VerifiedNetBenefit?.ToString("0.00", CultureInfo.InvariantCulture)),
                 Csv(item.ApprovedRewardAmount?.ToString("0.00", CultureInfo.InvariantCulture)), Csv(item.Contributors.Count.ToString(CultureInfo.InvariantCulture))
             }));
@@ -255,8 +268,11 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostReviewAsync(int id, CancellationToken ct)
     {
         if (!await EnsureReviewerAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
+        if (!SuggestionWorkflow.IsEligibleForIndependentReview(item, UserId)) return Forbid();
+        var eligibleReviewerIds = await GetEligibleReviewerIdsAsync(item.CompanyId, item, ct);
+        if (!eligibleReviewerIds.Contains(UserId, StringComparer.Ordinal)) return Forbid();
         if (item.Status is not (SuggestionStatus.Submitted or SuggestionStatus.UnderReview)) return BadRequest();
         if (TechnicalScore is < 0 or > 100 || EconomicScore is < 0 or > 100 || SafetyQualityScore is < 0 or > 100
             || (ReviewNotes?.Length ?? 0) > 900) return BadRequest("امتیازها باید بین ۰ تا ۱۰۰ و یادداشت حداکثر ۱۰۰۰ نویسه باشد.");
@@ -297,7 +313,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         item.Events.Add(new SuggestionEvent { CompanyId = item.CompanyId, ActorUserId = UserId, EventType = "CommitteeVoteRecorded", Details = $"نظر کمیته: {recommendation.Value}؛ {ReviewNotes}", OccurredAtUtc = now });
         await db.SaveChangesAsync(ct);
 
-        var votes = await db.SuggestionReviewVotes.Where(x => x.SuggestionId == id).ToListAsync(ct);
+        var votes = await db.SuggestionReviewVotes.Where(x => x.SuggestionId == id && eligibleReviewerIds.Contains(x.ReviewerUserId)).ToListAsync(ct);
         item.TechnicalScore = (int)Math.Round(votes.Average(x => x.TechnicalScore));
         item.EconomicScore = (int)Math.Round(votes.Average(x => x.EconomicScore));
         item.SafetyQualityScore = (int)Math.Round(votes.Average(x => x.SafetyQualityScore));
@@ -310,13 +326,12 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostDecisionAsync(int id, CancellationToken ct)
     {
         if (!await EnsureReviewerAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
+        if (!SuggestionWorkflow.IsEligibleForIndependentReview(item, UserId)) return Forbid();
         if (item.Status != SuggestionStatus.UnderReview) return BadRequest();
         var companyId = db.CurrentCompanyId!.Value;
-        var activeReviewerIds = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsActive && (x.Role == "CompanyAdmin" || x.Role == "HRManager"))
-            .Select(x => x.UserId).Distinct().ToListAsync(ct);
+        var activeReviewerIds = await GetEligibleReviewerIdsAsync(item.CompanyId, item, ct);
         var votes = await db.SuggestionReviewVotes
             .Where(x => x.SuggestionId == id && activeReviewerIds.Contains(x.ReviewerUserId)).ToListAsync(ct);
         var policy = await db.CompanySuggestionPolicies.SingleOrDefaultAsync(ct);
@@ -365,19 +380,23 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostPilotAsync(int id, CancellationToken ct)
     {
         if (!await EnsureReviewerAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
+        if (!SuggestionWorkflow.IsEligibleForIndependentReview(item, UserId)) return Forbid();
         if (item.Status != SuggestionStatus.Approved && item.Status != SuggestionStatus.Pilot) return BadRequest();
-        if (PilotStart is null || PilotEnd is null || PilotEnd <= PilotStart || string.IsNullOrWhiteSpace(PilotBaseline) || string.IsNullOrWhiteSpace(PilotTarget))
-            return BadRequest("بازه پایلوت، خط مبنا و هدف الزامی است.");
+        if (!PersianDateParser.TryParseDate(PilotStartPersian, out var pilotStartDate)
+            || !PersianDateParser.TryParseDate(PilotEndPersian, out var pilotEndDate)
+            || pilotEndDate <= pilotStartDate
+            || string.IsNullOrWhiteSpace(PilotBaseline) || string.IsNullOrWhiteSpace(PilotTarget))
+            return BadRequest("تاریخ شروع و پایان را به شمسی و با قالب ۱۴۰۵/۰۹/۲۰ وارد کنید؛ پایان باید بعد از شروع باشد.");
         if (!string.IsNullOrWhiteSpace(ImplementationOwnerUserId))
         {
             var ownerIsMember = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
                 .AnyAsync(x => x.CompanyId == db.CurrentCompanyId && x.UserId == ImplementationOwnerUserId && x.IsActive, ct);
             if (!ownerIsMember) return BadRequest("مسئول اجرا باید عضو فعال شرکت جاری باشد.");
         }
-        item.PilotStartUtc = DateTime.SpecifyKind(PilotStart.Value, DateTimeKind.Utc);
-        item.PilotEndUtc = DateTime.SpecifyKind(PilotEnd.Value, DateTimeKind.Utc);
+        item.PilotStartUtc = DateTime.SpecifyKind(pilotStartDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+        item.PilotEndUtc = DateTime.SpecifyKind(pilotEndDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
         item.PilotBaseline = PilotBaseline.Trim();
         item.PilotTarget = PilotTarget.Trim();
         item.ImplementationOwnerUserId = ImplementationOwnerUserId?.Trim();
@@ -397,8 +416,9 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostSubmitBenefitAsync(int id, CancellationToken ct)
     {
         if (!await EnsureReviewerAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
+        if (!SuggestionWorkflow.IsEligibleForIndependentReview(item, UserId)) return Forbid();
         if (item.Status != SuggestionStatus.Pilot || GrossBenefit < 0 || ImplementationCost < 0
             || string.IsNullOrWhiteSpace(BenefitEvidenceReference)) return BadRequest();
         item.VerifiedGrossBenefit = GrossBenefit;
@@ -416,8 +436,9 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostVerifyBenefitAsync(int id, CancellationToken ct)
     {
         if (!await EnsureFinanceVerifierAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
+        if (!SuggestionWorkflow.IsEligibleForIndependentReview(item, UserId)) return Forbid();
         if (item.Status != SuggestionStatus.BenefitVerification || item.VerifiedNetBenefit is null
             || string.IsNullOrWhiteSpace(item.BenefitEvidenceReference)) return BadRequest();
         var now = DateTime.UtcNow;
@@ -436,9 +457,10 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostRewardAsync(int id, CancellationToken ct)
     {
         if (!await EnsureRewardApproverAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
-        if (item.Status != SuggestionStatus.BenefitVerified || item.BenefitVerifiedByUserId is null || item.VerifiedNetBenefit is null || ProposedRewardAmount < 0 || ApprovedRewardAmount < 0) return BadRequest();
+        if (!SuggestionWorkflow.CanApproveReward(item, UserId, ProposedRewardAmount, ApprovedRewardAmount)) return BadRequest();
+
         item.ProposedRewardAmount = ProposedRewardAmount;
         item.ApprovedRewardAmount = ApprovedRewardAmount;
         item.RewardApprovedByUserId = UserId;
@@ -462,6 +484,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         var suggestion = await db.EmployeeSuggestions.Include(x => x.Events).Include(x => x.Contributors)
             .SingleOrDefaultAsync(x => x.Id == review.SuggestionId, ct);
         if (suggestion is null) return NotFound();
+        if (!SuggestionWorkflow.IsEligibleForIndependentReview(suggestion, UserId)) return Forbid();
         var now = DateTime.UtcNow;
         review.VerifiedNetBenefit = EffectivenessNetBenefit;
         review.OutcomeSummary = EffectivenessOutcomeSummary.Trim();
@@ -489,8 +512,9 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostConfirmRewardPaymentAsync(int id, CancellationToken ct)
     {
         if (!await EnsureFinanceVerifierAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
+        if (!SuggestionWorkflow.CanConfirmRewardPayment(item, UserId)) return Forbid();
         if (item.Status != SuggestionStatus.RewardPending || string.IsNullOrWhiteSpace(RewardPaymentReference))
             return BadRequest("ارجاع پرداخت یا تحویل پاداش الزامی است.");
         var now = DateTime.UtcNow;
@@ -508,8 +532,9 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnPostCloseAsync(int id, CancellationToken ct)
     {
         if (!await EnsureReviewerAsync(ct)) return Forbid();
-        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = await db.Set<EmployeeSuggestion>().Include(x => x.Events).Include(x => x.Contributors).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
+        if (!SuggestionWorkflow.IsEligibleForIndependentReview(item, UserId)) return Forbid();
         if (item.Status != SuggestionStatus.Implemented || string.IsNullOrWhiteSpace(RolloutReference)
             || string.IsNullOrWhiteSpace(SopReference) || RolloutReference.Length > 500 || SopReference.Length > 300
             || (TrainingEvidenceReference?.Length ?? 0) > 300) return BadRequest("مرجع استقرار و شماره/مرجع دستورالعمل استاندارد الزامی است.");
@@ -557,6 +582,23 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
                 CompanyId = item.CompanyId, UserId = contributorId, Title = title,
                 Message = message, Link = "/Suggestions", CreatedAt = DateTime.UtcNow
             });
+    }
+
+    private async Task<List<string>> GetEligibleReviewerIdsAsync(int companyId, EmployeeSuggestion item, CancellationToken ct)
+    {
+        var excludedIds = item.Contributors.Select(x => x.UserId)
+            .Append(item.SubmittedByUserId)
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        return await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive
+                && (x.Role == "CompanyAdmin" || x.Role == "HRManager")
+                && !excludedIds.Contains(x.UserId))
+            .Select(x => x.UserId)
+            .Distinct()
+            .ToListAsync(ct);
     }
 
     private async Task<bool> EnsureReviewerAsync(CancellationToken ct)
@@ -649,8 +691,18 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         if (!CanReview && !CanVerifyFinance && !CanApproveReward)
             suggestionsQuery = suggestionsQuery.Where(x => x.SubmittedByUserId == UserId
                 || x.Contributors.Any(contributor => contributor.UserId == UserId));
+        if (!string.IsNullOrWhiteSpace(SearchTerm))
+        {
+            var term = SearchTerm.Trim();
+            suggestionsQuery = suggestionsQuery.Where(x => x.Title.Contains(term) || x.TrackingCode.Contains(term) || x.ProblemStatement.Contains(term));
+        }
+        if (Enum.TryParse<SuggestionStatus>(StatusFilter, true, out var statusFilter) && Enum.IsDefined(statusFilter))
+            suggestionsQuery = suggestionsQuery.Where(x => x.Status == statusFilter);
+        FilteredCount = await suggestionsQuery.CountAsync(ct);
+        TotalPages = Math.Max(1, (int)Math.Ceiling(FilteredCount / (double)PageSize));
+        PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
         Items = await suggestionsQuery
             .OrderByDescending(x => x.IsUrgent).ThenByDescending(x => x.SubmittedAtUtc)
-            .Take(200).ToListAsync(ct);
+            .Skip((PageNumber - 1) * PageSize).Take(PageSize).ToListAsync(ct);
     }
 }
