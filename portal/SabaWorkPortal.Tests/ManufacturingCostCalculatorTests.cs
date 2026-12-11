@@ -23,11 +23,12 @@ public sealed class ManufacturingCostCalculatorTests
 
         Assert.Equal(5, result.Count);
         Assert.Equal(6000m, result.Single(x => x.Category == ProductionCostCategory.Labor).Amount);
-        Assert.Equal(6000m, result.Single(x => x.Description.StartsWith("کارکرد ماشین")).Amount);
-        Assert.Equal(500m, result.Single(x => x.Description.StartsWith("هزینه توقف ماشین")).Amount);
+        Assert.Equal(6000m, result.Single(x => x.CostRateId == 2).Amount);
+        Assert.Equal(500m, result.Single(x => x.CostRateId == 3).Amount);
         Assert.Equal(1500m, result.Single(x => x.Category == ProductionCostCategory.Energy).Amount);
         Assert.Equal(1400m, result.Single(x => x.Category == ProductionCostCategory.Overhead).Amount);
         Assert.All(result, x => Assert.Equal("IRR", x.CurrencyCode));
+        Assert.Contains("دستمزد مستقیم", result.Single(x => x.Category == ProductionCostCategory.Labor).Description);
     }
 
     [Fact]
@@ -35,7 +36,7 @@ public sealed class ManufacturingCostCalculatorTests
     {
         var onlyMachine = Rates.Where(x => x.RateType == ManufacturingCostRateType.MachinePerMinute).ToArray();
         var error = Assert.Throws<InvalidOperationException>(() =>
-            ManufacturingCostCalculator.Calculate(new ManufacturingOperationCostInput(10m, 5m, 0m, 0m), onlyMachine, "WELD", "جوش"));
+            ManufacturingCostCalculator.Calculate(new ManufacturingOperationCostInput(10m, 5m, 0m, 0m), onlyMachine, "WELD", "جوشکاری"));
         Assert.Contains("دستمزد مستقیم", error.Message);
     }
 
@@ -56,5 +57,31 @@ public sealed class ManufacturingCostCalculatorTests
         var result = ManufacturingCostCalculator.Calculate(
             new ManufacturingOperationCostInput(0m, 0m, 0m, 0m), [], "QC", "کنترل کیفیت");
         Assert.Empty(result);
+    }
+
+    [Fact]
+    public void RejectsDuplicateEffectiveRatesRatherThanChoosingAnArbitraryRate()
+    {
+        var duplicate = Rates.Append(new ManufacturingCostRate
+        {
+            Id = 6, RateType = ManufacturingCostRateType.DirectLaborPerMinute,
+            UnitRate = 125m, CurrencyCode = "IRR"
+        }).ToArray();
+
+        Assert.Contains("بیش از یک نرخ", Assert.Throws<InvalidOperationException>(() =>
+            ManufacturingCostCalculator.Calculate(new ManufacturingOperationCostInput(1m, 0m, 0m, 0m),
+                duplicate, "CUT", "برش")).Message);
+    }
+
+    [Fact]
+    public void RejectsInvalidCurrencyCode()
+    {
+        var invalid = Rates.Select(x => x.RateType == ManufacturingCostRateType.DirectLaborPerMinute
+            ? new ManufacturingCostRate { Id = x.Id, RateType = x.RateType, UnitRate = x.UnitRate, CurrencyCode = "IR" }
+            : x).ToArray();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            ManufacturingCostCalculator.Calculate(new ManufacturingOperationCostInput(1m, 0m, 0m, 0m),
+                invalid, "CUT", "برش"));
     }
 }

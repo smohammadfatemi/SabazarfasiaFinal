@@ -25,9 +25,16 @@ public static class ManufacturingCostCalculator
         string operationCode,
         string operationName)
     {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(effectiveRates);
+        if (string.IsNullOrWhiteSpace(operationCode))
+            throw new ArgumentException("کد عملیات الزامی است.", nameof(operationCode));
+        if (string.IsNullOrWhiteSpace(operationName))
+            throw new ArgumentException("عنوان عملیات الزامی است.", nameof(operationName));
+
         if (input.LaborMinutes < 0 || input.MachineMinutes < 0 ||
             input.DowntimeMinutes < 0 || input.EnergyKwh < 0)
-            throw new ArgumentOutOfRangeException(nameof(input), "Operation quantities cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(input), "مقادیر زمان و مصرف عملیات نمی‌توانند منفی باشند.");
 
         var lines = new List<ManufacturingOperationCostLine>();
         var directBase = 0m;
@@ -40,11 +47,12 @@ public static class ManufacturingCostCalculator
         Add(ManufacturingCostRateType.DowntimePerMinute, input.DowntimeMinutes,
             ProductionCostCategory.Machine, "هزینه توقف ماشین", "دقیقه");
         Add(ManufacturingCostRateType.EnergyPerKwh, input.EnergyKwh,
-            ProductionCostCategory.Energy, "مصرف انرژی", "kWh");
+            ProductionCostCategory.Energy, "مصرف انرژی", "کیلووات‌ساعت");
 
-        var overhead = effectiveRates.SingleOrDefault(x => x.RateType == ManufacturingCostRateType.OverheadPercent);
+        var overhead = GetOptionalRate(ManufacturingCostRateType.OverheadPercent);
         if (directBase > 0 && overhead is null)
-            throw new InvalidOperationException("نرخ تخصیص سربار برای تاریخ عملیات ثبت نشده است؛ برای جلوگیری از کم‌نمایی بهای تمام‌شده، ابتدا نرخ سربار را تعریف کنید.");
+            throw new InvalidOperationException("برای محاسبه بهای تمام‌شده، نرخ سربار معتبر برای تاریخ عملیات تعریف نشده است.");
+
         if (overhead is not null && directBase > 0)
         {
             ValidateRate(overhead);
@@ -61,12 +69,20 @@ public static class ManufacturingCostCalculator
 
         return lines;
 
+        ManufacturingCostRate? GetOptionalRate(ManufacturingCostRateType type)
+        {
+            var matches = effectiveRates.Where(x => x.RateType == type).ToArray();
+            if (matches.Length > 1)
+                throw new InvalidOperationException($"برای نرخ {type} بیش از یک نرخ مؤثر انتخاب شده است؛ بازه اعتبار نرخ‌ها را اصلاح کنید.");
+            return matches.SingleOrDefault();
+        }
+
         void Add(ManufacturingCostRateType type, decimal quantity, ProductionCostCategory category,
             string label, string unit)
         {
             if (quantity == 0) return;
-            var rate = effectiveRates.SingleOrDefault(x => x.RateType == type)
-                ?? throw new InvalidOperationException($"نرخ «{label}» برای این تاریخ ثبت نشده است؛ ابتدا نرخ هزینه را در تنظیمات تولید تعریف کنید.");
+            var rate = GetOptionalRate(type)
+                ?? throw new InvalidOperationException($"نرخ «{label}» برای تاریخ این عملیات ثبت نشده است؛ ابتدا نرخ هزینه را در تنظیمات تولید تعریف کنید.");
             ValidateRate(rate);
             var currency = rate.CurrencyCode.Trim().ToUpperInvariant();
             currencies.Add(currency);
@@ -80,10 +96,14 @@ public static class ManufacturingCostCalculator
 
     private static void ValidateRate(ManufacturingCostRate rate)
     {
-        if ((rate.RateType == ManufacturingCostRateType.OverheadPercent ? rate.UnitRate < 0 : rate.UnitRate <= 0) ||
-            rate.CurrencyCode.Length != 3 || !rate.CurrencyCode.All(char.IsAsciiLetter))
-            throw new InvalidOperationException($"نرخ {rate.RateType} باید مبلغ مثبت و کد ارز سه‌حرفی معتبر داشته باشد.");
+        if (
+            (rate.RateType == ManufacturingCostRateType.OverheadPercent ? rate.UnitRate < 0 : rate.UnitRate <= 0) ||
+            string.IsNullOrWhiteSpace(rate.CurrencyCode) ||
+            rate.CurrencyCode.Trim().Length != 3 ||
+            !rate.CurrencyCode.Trim().All(char.IsAsciiLetter))
+            throw new InvalidOperationException($"نرخ {rate.RateType} باید مبلغ معتبر و کد ارز سه‌حرفی داشته باشد.");
+
         if (rate.RateType == ManufacturingCostRateType.OverheadPercent && rate.UnitRate > 1000m)
-            throw new InvalidOperationException("درصد سربار نمی‌تواند از ۱۰۰۰ درصد بیشتر باشد.");
+            throw new InvalidOperationException("درصد سربار نمی‌تواند بیشتر از ۱۰۰۰ درصد باشد.");
     }
 }
