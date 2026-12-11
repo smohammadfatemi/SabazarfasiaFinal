@@ -6,18 +6,18 @@ public static class ManufacturingStageAccess
     {
         var stages = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "dashboard" };
         if (isSuperAdmin)
-            return new HashSet<string>(new[] { "dashboard", "engineering", "orders", "execution", "traceability", "costing", "improvement" }, StringComparer.OrdinalIgnoreCase);
+            return new HashSet<string>(new[] { "dashboard", "engineering", "orders", "execution", "traceability", "costing", "improvement", "planning" }, StringComparer.OrdinalIgnoreCase);
 
         switch (companyRole)
         {
             case "CompanyAdmin":
-                stages.UnionWith(["engineering", "orders", "execution", "traceability", "costing", "improvement"]);
+                stages.UnionWith(["engineering", "orders", "execution", "traceability", "costing", "improvement", "planning"]);
                 break;
             case "ProductionManager":
-                stages.UnionWith(["engineering", "orders", "execution", "traceability", "improvement"]);
+                stages.UnionWith(["engineering", "orders", "execution", "traceability", "improvement", "planning"]);
                 break;
             case "ProductionPlanner":
-                stages.UnionWith(["engineering", "orders", "traceability"]);
+                stages.UnionWith(["engineering", "orders", "traceability", "planning"]);
                 break;
             case "ProductionOperator":
             case "WarehouseManager":

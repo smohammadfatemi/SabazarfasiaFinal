@@ -3142,6 +3142,53 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionCapacityLoad", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AvailableMinutes")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("OverloadMinutes")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<long>("PlanningLineId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PlanningRunId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("RequiredMinutes")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<int>("WorkCenterId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("WorkDateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "PlanningLineId");
+
+                    b.HasIndex("CompanyId", "WorkCenterId");
+
+                    b.HasIndex("CompanyId", "PlanningRunId", "PlanningLineId", "WorkCenterId", "WorkDateUtc")
+                        .IsUnique();
+
+                    b.ToTable("ProductionCapacityLoads");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ProductionCostEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -3208,6 +3255,72 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("ProductionCostEntries");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionDemand", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("DemandNumber")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("nvarchar(48)");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("PlannedQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "DemandNumber")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "ProductItemId");
+
+                    b.HasIndex("CompanyId", "Status", "DueAtUtc", "Priority");
+
+                    b.ToTable("ProductionDemands", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductionDemands_Quantities", "[Quantity] > (0) AND [PlannedQuantity] >= (0) AND [PlannedQuantity] <= [Quantity] AND [Priority] BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ProductionMaterialIssue", b =>
                 {
                     b.Property<long>("Id")
@@ -3271,6 +3384,128 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasIndex("CompanyId", "ProductionOrderId", "ComponentItemId", "IssuedAtUtc");
 
                     b.ToTable("ProductionMaterialIssues");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionMaterialRequirement", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AvailableQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("BomId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ComponentItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("GrossRequirement")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("NetRequirement")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("ParentProductItemId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("PlanningLineId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PlanningRunId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("RequiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("ScrapAllowanceQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "ComponentItemId");
+
+                    b.HasIndex("CompanyId", "PlanningLineId");
+
+                    b.HasIndex("CompanyId", "PlanningRunId", "ComponentItemId", "RequiredAtUtc");
+
+                    b.ToTable("ProductionMaterialRequirements");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionMaterialReservation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ComponentItemId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<long>("InventoryLotId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ProductionOrderId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<DateTime?>("ReleasedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ReservedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WarehouseLocationId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "WarehouseLocationId");
+
+                    b.HasIndex("CompanyId", "InventoryLotId", "WarehouseLocationId", "Status");
+
+                    b.HasIndex("CompanyId", "ComponentItemId", "InventoryLotId", "WarehouseLocationId", "Status");
+
+                    b.HasIndex("CompanyId", "ProductionOrderId", "ComponentItemId", "InventoryLotId", "WarehouseLocationId")
+                        .IsUnique();
+
+                    b.ToTable("ProductionMaterialReservations", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductionMaterialReservations_Quantity_Positive", "[Quantity] > (0)");
+                        });
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.ProductionOperationEntry", b =>
@@ -3403,6 +3638,12 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<DateTime>("PlannedStartUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<long?>("PlanningLineId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("PlanningRunId")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("ProductItemId")
                         .HasColumnType("int");
 
@@ -3426,6 +3667,12 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasIndex("CompanyId", "OrderNumber")
                         .IsUnique();
+
+                    b.HasIndex("CompanyId", "PlanningLineId")
+                        .IsUnique()
+                        .HasFilter("[PlanningLineId] IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "PlanningRunId");
 
                     b.HasIndex("CompanyId", "ProductItemId");
 
@@ -3468,6 +3715,316 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasIndex("CompanyId", "ProductionOrderId", "ProducedAtUtc");
 
                     b.ToTable("ProductionOutputs");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionPlanningCalendarDay", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AvailableMinutes")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsWorkingDay")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ShiftPattern")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("WorkDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "WorkDate")
+                        .IsUnique();
+
+                    b.ToTable("ProductionPlanningCalendarDays", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductionPlanningCalendarDays_Minutes", "[AvailableMinutes] >= (0) AND ([IsWorkingDay] = 1 OR [AvailableMinutes] = 0)");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionPlanningLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AvailableFinishedQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("BomId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("DemandId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("DemandQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("PlannedFinishUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("PlannedQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<DateTime>("PlannedStartUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("PlanningRunId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnplannedQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "DemandId");
+
+                    b.HasIndex("CompanyId", "ProductItemId");
+
+                    b.HasIndex("CompanyId", "PlanningRunId", "DemandId")
+                        .IsUnique();
+
+                    b.ToTable("ProductionPlanningLines");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionPlanningRun", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("CalculatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CalculationNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<decimal>("CapacityOverloadMinutes")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("DemandCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("HorizonEndUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("HorizonStartUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("MaterialShortageQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("MissingRoutingCount")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PlannedQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("RunNumber")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("nvarchar(48)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalDemandQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("UnscheduledOperationCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "RunNumber")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "Status", "HorizonStartUtc", "HorizonEndUtc");
+
+                    b.ToTable("ProductionPlanningRuns", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductionPlanningRuns_Horizon", "[HorizonEndUtc] > [HorizonStartUtc]");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionRoutingOperation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EffectiveFromUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EffectiveToUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OperationCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("OperationName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("ProductItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RunMinutesPerUnit")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("decimal(12,4)");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("SetupMinutes")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<int>("WorkCenterId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "WorkCenterId");
+
+                    b.HasIndex("CompanyId", "ProductItemId", "Sequence", "EffectiveFromUtc");
+
+                    b.ToTable("ProductionRoutingOperations", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductionRoutingOperations_Times", "[SetupMinutes] >= (0) AND [RunMinutesPerUnit] > (0)");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionWorkCenter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsBottleneck")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("MinutesPerShift")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("ShiftsPerDay")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkingDaysPerWeek")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("ProductionWorkCenters", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductionWorkCenters_Capacity", "[MinutesPerShift] > (0) AND [ShiftsPerDay] BETWEEN 1 AND 4 AND [WorkingDaysPerWeek] BETWEEN 1 AND 7");
+                        });
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.ProjectBaseline", b =>
@@ -4926,6 +5483,30 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionCapacityLoad", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ProductionPlanningLine", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PlanningLineId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionPlanningRun", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PlanningRunId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionWorkCenter", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "WorkCenterId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ProductionCostEntry", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.ManufacturingCostRate", null)
@@ -4948,11 +5529,76 @@ namespace SabaWorkPortal.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionDemand", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.InventoryItem", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProductItemId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ProductionMaterialIssue", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.ProductionOrder", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "ProductionOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.InventoryLot", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ComponentItemId", "InventoryLotId")
+                        .HasPrincipalKey("CompanyId", "InventoryItemId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionMaterialRequirement", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.InventoryItem", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ComponentItemId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionPlanningLine", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PlanningLineId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionPlanningRun", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PlanningRunId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionMaterialReservation", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.InventoryItem", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ComponentItemId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProductionOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.WarehouseLocation", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "WarehouseLocationId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -4984,6 +5630,18 @@ namespace SabaWorkPortal.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SabaWorkPortal.Models.ProductionPlanningLine", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PlanningLineId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionPlanningRun", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PlanningRunId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SabaWorkPortal.Models.InventoryItem", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "ProductItemId")
@@ -5004,6 +5662,47 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasOne("SabaWorkPortal.Models.ProductionOrder", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "ProductionOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionPlanningLine", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ProductionDemand", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "DemandId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionPlanningRun", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PlanningRunId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.InventoryItem", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProductItemId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionRoutingOperation", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.InventoryItem", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProductItemId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionWorkCenter", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "WorkCenterId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

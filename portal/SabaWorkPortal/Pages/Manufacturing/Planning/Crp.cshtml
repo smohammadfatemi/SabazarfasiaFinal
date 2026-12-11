@@ -1,0 +1,115 @@
+@page
+@model SabaWorkPortal.Pages.ProductionPlanning.PlanningModel
+@{
+    ViewData["Title"] = "Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ Ø¸Ø±ÙÛŒØª Ùˆ Ù…Ø³ÛŒØ± Ø³Ø§Ø®Øª CRP";
+}
+<section dir="rtl" class="planning-page">
+    <h1>Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ ØªÙˆÙ„ÛŒØ¯ | Ø¸Ø±ÙÛŒØª Ùˆ Ù…Ø³ÛŒØ± Ø³Ø§Ø®Øª (CRP)</h1>
+    <p>Ø¸Ø±ÙÛŒØª ÙˆØ§Ù‚Ø¹ÛŒ Ù…Ø±Ø§Ú©Ø² Ú©Ø§Ø±ÛŒØŒ ØªÙ‚ÙˆÛŒÙ… Ø´ÛŒÙØªâ€ŒÙ‡Ø§ØŒ Ø²Ù…Ø§Ù† Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ø¹Ù…Ù„ÛŒØ§Øª Ùˆ Ú¯Ù„ÙˆÚ¯Ø§Ù‡â€ŒÙ‡Ø§ Ø±Ø§ Ø¨Ø§ Ø¨Ø±Ù†Ø§Ù…Ù‡ ØªÙˆÙ„ÛŒØ¯ ØªØ·Ø¨ÛŒÙ‚ Ø¯Ù‡ÛŒØ¯.</p>
+    @await Html.PartialAsync("_PlanningNav")
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
+
+    <div class="planning-panel">
+        <h3>Ù…Ø­Ø§Ø³Ø¨Ù‡ Ø¨Ø§Ø± Ø¸Ø±ÙÛŒØª Ø¨Ø±Ø§ÛŒ Ù†Ø³Ø®Ù‡ MPS</h3>
+        <p>Ù…Ø­Ø§Ø³Ø¨Ù‡ ÙÙ‚Ø· Ø±ÙˆÛŒ Ù†Ø³Ø®Ù‡ Ù…Ø­Ø§Ø³Ø¨Ù‡â€ŒØ´Ø¯Ù‡ Ø§Ù†Ø¬Ø§Ù… Ù…ÛŒâ€ŒØ´ÙˆØ¯ Ùˆ Ø¨Ø§Ø± Ù‡Ø± Ø¹Ù…Ù„ÛŒØ§Øª Ø±Ø§ Ø¯Ø± Ø±ÙˆØ² Ùˆ Ù…Ø±Ú©Ø² Ú©Ø§Ø±ÛŒ Ø«Ø¨Øª Ù…ÛŒâ€ŒÚ©Ù†Ø¯.</p>
+        @if (Model.CanManage) {
+        <form method="post" asp-page-handler="CalculateCrp" class="planning-form">
+            <label>Ù†Ø³Ø®Ù‡ Ø¨Ø±Ù†Ø§Ù…Ù‡
+                <select asp-for="PlanningRunId" required>
+                    <option value="">Ø§Ù†ØªØ®Ø§Ø¨ Ù†Ø³Ø®Ù‡ Ù…Ø­Ø§Ø³Ø¨Ù‡â€ŒØ´Ø¯Ù‡</option>
+                    @foreach (var r in Model.Runs.Where(x => x.Status == SabaWorkPortal.Models.ProductionPlanningRunStatus.Calculated)) {
+                        <option value="@r.Id">@r.RunNumber - @r.PlannedQuantity.ToString("N2")</option>
+                    }
+                </select>
+            </label>
+            <div style="align-self:end"><button type="submit">Ù…Ø­Ø§Ø³Ø¨Ù‡ Ùˆ Ø«Ø¨Øª Ø¨Ø§Ø± Ø¸Ø±ÙÛŒØª</button></div>
+        </form>
+        }
+        <div class="planning-table-wrap"><table class="planning-table">
+            <thead><tr><th>Ù…Ø±Ú©Ø² Ú©Ø§Ø±ÛŒ</th><th>ØªØ§Ø±ÛŒØ®</th><th>Ø²Ù…Ø§Ù† Ù…ÙˆØ±Ø¯Ù†ÛŒØ§Ø² (Ø¯Ù‚ÛŒÙ‚Ù‡)</th><th>Ø¸Ø±ÙÛŒØª Ø¯Ø± Ø¯Ø³ØªØ±Ø³</th><th>Ø§Ø¶Ø§ÙÙ‡â€ŒØ¨Ø§Ø±</th></tr></thead>
+            <tbody>
+            @foreach (var load in Model.CapacityLoads) {
+                var center = Model.WorkCenters.FirstOrDefault(x => x.Id == load.WorkCenterId);
+                <tr><td>@(center?.Name ?? load.WorkCenterId.ToString())</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(load.WorkDateUtc)</td><td>@load.RequiredMinutes.ToString("N1")</td><td>@load.AvailableMinutes.ToString("N1")</td><td>@load.OverloadMinutes.ToString("N1")</td></tr>
+            }
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="planning-panel">
+        <h3>ØªÙ‚ÙˆÛŒÙ… Ú©Ø§Ø±ÛŒ Ùˆ Ø´ÛŒÙØªâ€ŒÙ‡Ø§</h3>
+        @if (Model.CanManage) {
+        <form method="post" asp-page-handler="SaveCalendarDay" class="planning-form">
+            <label>ØªØ§Ø±ÛŒØ® (Ø´Ù…Ø³ÛŒ) <input asp-for="CalendarDate" inputmode="numeric" placeholder="Û±Û´Û°Ûµ/Û°Û±/Û°Û±" required /></label>
+            <label>Ù†ÙˆØ¹ Ø±ÙˆØ²
+                <select asp-for="CalendarIsWorkingDay"><option value="true">Ø±ÙˆØ² Ú©Ø§Ø±ÛŒ</option><option value="false">ØªØ¹Ø·ÛŒÙ„</option></select>
+            </label>
+            <label>Ø¸Ø±ÙÛŒØª Ø¯Ø± Ø¯Ø³ØªØ±Ø³ (Ø¯Ù‚ÛŒÙ‚Ù‡) <input asp-for="CalendarAvailableMinutes" type="number" min="0" max="1440" step=".01" required /></label>
+            <label>Ø§Ù„Ú¯ÙˆÛŒ Ø´ÛŒÙØª <input asp-for="CalendarShiftPattern" maxlength="80" placeholder="Ù…Ø«Ù„Ø§Ù‹ Ø¯Ùˆ Ø´ÛŒÙØª ØµØ¨Ø­ Ùˆ Ø¹ØµØ±" /></label>
+            <div style="align-self:end"><button type="submit">Ø«Ø¨Øª Ø±ÙˆØ² Ú©Ø§Ø±ÛŒ</button></div>
+        </form>
+        }
+        <div class="planning-table-wrap"><table class="planning-table">
+            <thead><tr><th>ØªØ§Ø±ÛŒØ®</th><th>ÙˆØ¶Ø¹ÛŒØª Ø±ÙˆØ²</th><th>Ø¸Ø±ÙÛŒØª Ø¯Ù‚ÛŒÙ‚Ù‡</th><th>Ø§Ù„Ú¯ÙˆÛŒ Ø´ÛŒÙØª</th></tr></thead>
+            <tbody>
+            @foreach (var d in Model.CalendarDays) {
+                <tr><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(d.WorkDate.ToDateTime(TimeOnly.MinValue))</td><td>@(d.IsWorkingDay ? "Ú©Ø§Ø±ÛŒ" : "ØªØ¹Ø·ÛŒÙ„")</td><td>@d.AvailableMinutes.ToString("N1")</td><td>@d.ShiftPattern</td></tr>
+            }
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="planning-panel">
+        <h3>ØªØ¹Ø±ÛŒÙ Ù…Ø±Ø§Ú©Ø² Ú©Ø§Ø±ÛŒ</h3>
+        @if (Model.CanManage) {
+        <form method="post" asp-page-handler="CreateWorkCenter" class="planning-form">
+            <label>Ú©Ø¯ Ù…Ø±Ú©Ø² Ú©Ø§Ø±ÛŒ <input asp-for="WorkCenterCode" maxlength="32" required /></label>
+            <label>Ù†Ø§Ù… Ù…Ø±Ú©Ø² Ú©Ø§Ø±ÛŒ <input asp-for="WorkCenterName" maxlength="120" required /></label>
+            <label>Ø¯Ù‚ÛŒÙ‚Ù‡ Ø¯Ø± Ù‡Ø± Ø´ÛŒÙØª <input asp-for="MinutesPerShift" type="number" min="1" step=".01" required /></label>
+            <label>ØªØ¹Ø¯Ø§Ø¯ Ø´ÛŒÙØª Ø±ÙˆØ²Ø§Ù†Ù‡ <input asp-for="ShiftsPerDay" type="number" min="1" max="4" required /></label>
+            <label>Ø±ÙˆØ² Ú©Ø§Ø±ÛŒ Ø¯Ø± Ù‡ÙØªÙ‡ <input asp-for="WorkingDaysPerWeek" type="number" min="1" max="7" required /></label>
+            <div style="align-self:end"><button type="submit">Ø«Ø¨Øª Ù…Ø±Ú©Ø² Ú©Ø§Ø±ÛŒ</button></div>
+        </form>
+        }
+        <div class="planning-table-wrap"><table class="planning-table">
+            <thead><tr><th>Ú©Ø¯</th><th>Ù†Ø§Ù… Ù…Ø±Ú©Ø²</th><th>Ø¸Ø±ÙÛŒØª Ø±ÙˆØ²Ø§Ù†Ù‡</th></tr></thead><tbody>
+            @foreach (var w in Model.WorkCenters) { <tr><td>@w.Code</td><td>@w.Name</td><td>@((w.MinutesPerShift*w.ShiftsPerDay).ToString("N1")) Ø¯Ù‚ÛŒÙ‚Ù‡</td></tr> }
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="planning-panel">
+        <h3>ØªØ¹Ø±ÛŒÙ Ù…Ø³ÛŒØ± Ø³Ø§Ø®Øª Ùˆ Ø¹Ù…Ù„ÛŒØ§Øª</h3>
+        @if (Model.CanManage) {
+        <form method="post" asp-page-handler="CreateRouting" class="planning-form">
+            <label>Ù…Ø­ØµÙˆÙ„
+                <select asp-for="RoutingProductItemId" required><option value="">Ø§Ù†ØªØ®Ø§Ø¨ Ù…Ø­ØµÙˆÙ„</option>@foreach (var p in Model.Products) { <option value="@p.Id">@p.Sku - @p.Name</option> }</select>
+            </label>
+            <label>Ù…Ø±Ú©Ø² Ú©Ø§Ø±ÛŒ
+                <select asp-for="RoutingWorkCenterId" required><option value="">Ø§Ù†ØªØ®Ø§Ø¨ Ù…Ø±Ú©Ø² Ú©Ø§Ø±ÛŒ</option>@foreach (var w in Model.WorkCenters) { <option value="@w.Id">@w.Code - @w.Name</option> }</select>
+            </label>
+            <label>Ú©Ø¯ Ø¹Ù…Ù„ÛŒØ§Øª <input asp-for="OperationCode" maxlength="32" required /></label>
+            <label>Ø¹Ù†ÙˆØ§Ù† Ø¹Ù…Ù„ÛŒØ§Øª <input asp-for="OperationName" maxlength="120" required /></label>
+            <label>ØªØ±ØªÛŒØ¨ Ø¹Ù…Ù„ÛŒØ§Øª <input asp-for="OperationSequence" type="number" min="1" required /></label>
+            <label>Ø²Ù…Ø§Ù† Ø¢Ù…Ø§Ø¯Ù‡â€ŒØ³Ø§Ø²ÛŒ (Ø¯Ù‚ÛŒÙ‚Ù‡) <input asp-for="SetupMinutes" type="number" min="0" step=".01" required /></label>
+            <label>Ø²Ù…Ø§Ù† Ø§Ø¬Ø±Ø§ÛŒ Ù‡Ø± ÙˆØ§Ø­Ø¯ (Ø¯Ù‚ÛŒÙ‚Ù‡) <input asp-for="RunMinutesPerUnit" type="number" min=".0001" step=".0001" required /></label>
+            <div style="align-self:end"><button type="submit">Ø«Ø¨Øª Ø¹Ù…Ù„ÛŒØ§Øª Ù…Ø³ÛŒØ± Ø³Ø§Ø®Øª</button></div>
+        </form>
+        }
+    </div>
+
+    <div class="planning-grid">
+        <div class="planning-panel">
+            <h3>Ù…Ø±Ø§Ú©Ø² Ú©Ø§Ø±ÛŒ ÙØ¹Ø§Ù„</h3>
+            <div class="planning-table-wrap"><table class="planning-table"><thead><tr><th>Ú©Ø¯</th><th>Ù†Ø§Ù…</th><th>Ø¸Ø±ÙÛŒØª Ù‡Ø± Ø´ÛŒÙØª</th></tr></thead><tbody>
+            @foreach (var w in Model.WorkCenters) { <tr><td>@w.Code</td><td>@w.Name</td><td>@w.MinutesPerShift.ToString("N1") Ø¯Ù‚ÛŒÙ‚Ù‡</td></tr> }
+            </tbody></table></div>
+        </div>
+        <div class="planning-panel">
+            <h3>Ø¹Ù…Ù„ÛŒØ§Øª Ù…Ø³ÛŒØ± Ø³Ø§Ø®Øª</h3>
+            <div class="planning-table-wrap"><table class="planning-table"><thead><tr><th>Ø´Ù†Ø§Ø³Ù‡ Ù…Ø­ØµÙˆÙ„</th><th>Ù…Ø±Ú©Ø² Ú©Ø§Ø±ÛŒ</th><th>ØªØ±ØªÛŒØ¨</th><th>Ø¹Ù…Ù„ÛŒØ§Øª</th><th>Ø¯Ù‚ÛŒÙ‚Ù‡/ÙˆØ§Ø­Ø¯</th></tr></thead><tbody>
+            @foreach (var r in Model.Routings) { <tr><td>@r.ProductItemId</td><td>@r.WorkCenterId</td><td>@r.Sequence</td><td>@r.OperationName</td><td>@r.RunMinutesPerUnit.ToString("N3")</td></tr> }
+            </tbody></table></div>
+        </div>
+    </div>
+</section>

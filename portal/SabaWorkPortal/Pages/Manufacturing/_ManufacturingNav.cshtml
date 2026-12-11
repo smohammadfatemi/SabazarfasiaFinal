@@ -7,4 +7,5 @@
     @if (Model.AllowedStages.Contains("traceability")) { <a class="@(Model.CurrentStage == "traceability" ? "active" : "")" href="/Manufacturing/Traceability" aria-current="@(Model.CurrentStage == "traceability" ? "page" : null)">ردیابی بچ‌ها</a> }
     @if (Model.AllowedStages.Contains("costing")) { <a class="@(Model.CurrentStage == "costing" ? "active" : "")" href="/Manufacturing/Costing" aria-current="@(Model.CurrentStage == "costing" ? "page" : null)">بهای تمام‌شده</a> }
     @if (Model.AllowedStages.Contains("improvement")) { <a class="@(Model.CurrentStage == "improvement" ? "active" : "")" href="/Manufacturing/Improvement" aria-current="@(Model.CurrentStage == "improvement" ? "page" : null)">اقدام اصلاحی</a> }
+    @if (Model.AllowedStages.Contains("planning")) { <a class="@(Model.CurrentStage == "planning" ? "active" : "")" href="/Manufacturing/Planning/Demand">Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ ØªÙˆÙ„ÛŒØ¯</a> }
 </nav>

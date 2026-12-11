@@ -1,0 +1,28 @@
+@{
+    var stage = Model.Stage;
+}
+<nav class="planning-nav" aria-label="مراحل برنامه‌ریزی و کنترل تولید">
+    <a class="@(stage == "demand" ? "active" : "")" href="/Manufacturing/Planning/Demand">۱. تقاضا</a>
+    <a class="@(stage == "mps" ? "active" : "")" href="/Manufacturing/Planning/Mps">۲. برنامه اصلی MPS</a>
+    <a class="@(stage == "mrp" ? "active" : "")" href="/Manufacturing/Planning/Mrp">۳. نیاز مواد MRP</a>
+    <a class="@(stage == "crp" ? "active" : "")" href="/Manufacturing/Planning/Crp">۴. ظرفیت و مسیر CRP</a>
+    <a class="@(stage == "actuals" ? "active" : "")" href="/Manufacturing/Planning/Actuals">۵. عملکرد واقعی</a>
+</nav>
+<style>
+.planning-nav{display:flex;flex-wrap:wrap;gap:.65rem;margin:1rem 0 1.4rem}
+.planning-nav a{padding:.75rem 1rem;border:1px solid #e7e2da;border-radius:12px;background:#fff;color:#5a5148;text-decoration:none;font-weight:600}
+.planning-nav a.active{background:#fff1e5;border-color:#ef9a52;color:#a94c08;box-shadow:0 3px 12px #9a5a1715}
+.planning-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+.planning-page{max-width:1440px;margin:auto;padding:1rem;color:#3e342c}
+.planning-panel{background:#fff;border:1px solid #eee6dc;border-radius:16px;padding:1.1rem;margin-bottom:1rem}
+.planning-panel h3{margin-top:0;color:#7a3d12;font-size:1.05rem}
+.planning-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem}
+.planning-form label{display:flex;flex-direction:column;gap:.35rem;font-weight:600}
+.planning-form input,.planning-form select{min-height:42px;border:1px solid #ddd3c8;border-radius:9px;padding:.5rem;background:#fff}
+.planning-panel button{background:#e87522;color:#fff;border:0;border-radius:9px;padding:.7rem 1.2rem;font-weight:700;cursor:pointer}
+.planning-table-wrap{overflow:auto}
+.planning-table{width:100%;border-collapse:collapse;min-width:650px}
+.planning-table th,.planning-table td{padding:.7rem;border-bottom:1px solid #eee;text-align:right}
+.planning-table th{background:#fff7ef;color:#77421c}
+.planning-note{padding:.8rem 1rem;background:#fff8e9;border-right:4px solid #e7a23b;border-radius:9px;margin:.8rem 0}
+</style>

@@ -48,9 +48,18 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<ManufacturingBomLine> ManufacturingBomLines => Set<ManufacturingBomLine>();
     public DbSet<ProductionOrder> ProductionOrders => Set<ProductionOrder>();
     public DbSet<ProductionMaterialIssue> ProductionMaterialIssues => Set<ProductionMaterialIssue>();
+    public DbSet<ProductionMaterialReservation> ProductionMaterialReservations => Set<ProductionMaterialReservation>();
     public DbSet<ProductionOperationEntry> ProductionOperationEntries => Set<ProductionOperationEntry>();
     public DbSet<ProductionOutput> ProductionOutputs => Set<ProductionOutput>();
     public DbSet<ProductionCostEntry> ProductionCostEntries => Set<ProductionCostEntry>();
+    public DbSet<ProductionDemand> ProductionDemands => Set<ProductionDemand>();
+    public DbSet<ProductionPlanningRun> ProductionPlanningRuns => Set<ProductionPlanningRun>();
+    public DbSet<ProductionPlanningLine> ProductionPlanningLines => Set<ProductionPlanningLine>();
+    public DbSet<ProductionMaterialRequirement> ProductionMaterialRequirements => Set<ProductionMaterialRequirement>();
+    public DbSet<ProductionWorkCenter> ProductionWorkCenters => Set<ProductionWorkCenter>();
+    public DbSet<ProductionRoutingOperation> ProductionRoutingOperations => Set<ProductionRoutingOperation>();
+    public DbSet<ProductionCapacityLoad> ProductionCapacityLoads => Set<ProductionCapacityLoad>();
+    public DbSet<ProductionPlanningCalendarDay> ProductionPlanningCalendarDays => Set<ProductionPlanningCalendarDay>();
     public DbSet<ManufacturingCorrectiveAction> ManufacturingCorrectiveActions => Set<ManufacturingCorrectiveAction>();
     public DbSet<CompanyCostingPolicy> CompanyCostingPolicies => Set<CompanyCostingPolicy>();
     public DbSet<ManufacturingCostRate> ManufacturingCostRates => Set<ManufacturingCostRate>();
@@ -346,6 +355,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ProductionOrder>().Property(x => x.OrderNumber).HasMaxLength(48).IsRequired();
         builder.Entity<ProductionOrder>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<ProductionOrder>().HasIndex(x => new { x.CompanyId, x.OrderNumber }).IsUnique();
+
+        builder.Entity<ProductionOrder>().HasIndex(x => new { x.CompanyId, x.PlanningLineId }).IsUnique().HasFilter("[PlanningLineId] IS NOT NULL");
+        builder.Entity<ProductionOrder>().HasOne<ProductionPlanningRun>().WithMany().HasForeignKey(x => new { x.CompanyId, x.PlanningRunId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionOrder>().HasOne<ProductionPlanningLine>().WithMany().HasForeignKey(x => new { x.CompanyId, x.PlanningLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ProductionOrder>().HasOne<ManufacturingBom>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.BomId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ProductionOrder>().HasOne<InventoryItem>().WithMany()
@@ -356,6 +369,21 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasForeignKey(x => new { x.CompanyId, x.ComponentItemId, x.InventoryLotId }).HasPrincipalKey(x => new { x.CompanyId, x.InventoryItemId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ProductionMaterialIssue>().Property(x => x.IssuedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<ProductionMaterialIssue>().HasIndex(x => new { x.CompanyId, x.ProductionOrderId, x.ComponentItemId, x.IssuedAtUtc });
+        builder.Entity<ProductionMaterialReservation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ProductionMaterialReservation>().Property(x => x.Quantity).HasPrecision(18, 6);
+        builder.Entity<ProductionMaterialReservation>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProductionMaterialReservation>().HasIndex(x => new { x.CompanyId, x.ProductionOrderId, x.ComponentItemId, x.InventoryLotId, x.WarehouseLocationId }).IsUnique();
+        builder.Entity<ProductionMaterialReservation>().HasIndex(x => new { x.CompanyId, x.ComponentItemId, x.InventoryLotId, x.WarehouseLocationId, x.Status });
+        builder.Entity<ProductionMaterialReservation>().HasIndex(x => new { x.CompanyId, x.InventoryLotId, x.WarehouseLocationId, x.Status });
+        builder.Entity<ProductionMaterialReservation>().ToTable(t => t.HasCheckConstraint("CK_ProductionMaterialReservations_Quantity_Positive", "[Quantity] > (0)"));
+        builder.Entity<ProductionMaterialReservation>().HasOne<ProductionOrder>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProductionOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionMaterialReservation>().HasOne<InventoryItem>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ComponentItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionMaterialReservation>().HasOne<InventoryLot>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ComponentItemId, x.InventoryLotId }).HasPrincipalKey(x => new { x.CompanyId, x.InventoryItemId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionMaterialReservation>().HasOne<WarehouseLocation>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ProductionOperationEntry>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ProductionOperationEntry>().HasOne<ProductionOrder>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.ProductionOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
@@ -385,6 +413,78 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ProductionCostEntry>().Property(x => x.Description).HasMaxLength(300).IsRequired();
         builder.Entity<ProductionCostEntry>().Property(x => x.RecordedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<ProductionCostEntry>().HasIndex(x => new { x.CompanyId, x.ProductionOrderId, x.Category, x.OccurredAtUtc });
+        // Production planning: tenant-safe demand, MPS, MRP and CRP snapshots.
+        builder.Entity<ProductionDemand>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ProductionDemand>().Property(x => x.DemandNumber).HasMaxLength(48).IsRequired();
+        builder.Entity<ProductionDemand>().Property(x => x.SourceReference).HasMaxLength(100);
+        builder.Entity<ProductionDemand>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProductionDemand>().HasIndex(x => new { x.CompanyId, x.DemandNumber }).IsUnique();
+        builder.Entity<ProductionDemand>().HasIndex(x => new { x.CompanyId, x.Status, x.DueAtUtc, x.Priority });
+        builder.Entity<ProductionDemand>().HasOne<InventoryItem>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProductItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionDemand>().ToTable(t => t.HasCheckConstraint("CK_ProductionDemands_Quantities", "[Quantity] > (0) AND [PlannedQuantity] >= (0) AND [PlannedQuantity] <= [Quantity] AND [Priority] BETWEEN 1 AND 5"));
+
+        builder.Entity<ProductionPlanningRun>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ProductionPlanningRun>().Property(x => x.RunNumber).HasMaxLength(48).IsRequired();
+        builder.Entity<ProductionPlanningRun>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProductionPlanningRun>().Property(x => x.ApprovedByUserId).HasMaxLength(450);
+        builder.Entity<ProductionPlanningRun>().HasIndex(x => new { x.CompanyId, x.RunNumber }).IsUnique();
+        builder.Entity<ProductionPlanningRun>().HasIndex(x => new { x.CompanyId, x.Status, x.HorizonStartUtc, x.HorizonEndUtc });
+        builder.Entity<ProductionPlanningRun>().ToTable(t => t.HasCheckConstraint("CK_ProductionPlanningRuns_Horizon", "[HorizonEndUtc] > [HorizonStartUtc]"));
+
+        builder.Entity<ProductionPlanningLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ProductionPlanningLine>().HasIndex(x => new { x.CompanyId, x.PlanningRunId, x.DemandId }).IsUnique();
+        builder.Entity<ProductionPlanningLine>().HasOne<ProductionPlanningRun>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PlanningRunId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProductionPlanningLine>().HasOne<ProductionDemand>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.DemandId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionPlanningLine>().HasOne<InventoryItem>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProductItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ProductionMaterialRequirement>().HasIndex(x => new { x.CompanyId, x.PlanningRunId, x.ComponentItemId, x.RequiredAtUtc });
+        builder.Entity<ProductionMaterialRequirement>().HasOne<ProductionPlanningRun>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PlanningRunId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionMaterialRequirement>().HasOne<ProductionPlanningLine>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PlanningLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProductionMaterialRequirement>().HasOne<InventoryItem>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ComponentItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ProductionWorkCenter>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ProductionWorkCenter>().Property(x => x.Code).HasMaxLength(32).IsRequired();
+        builder.Entity<ProductionWorkCenter>().Property(x => x.Name).HasMaxLength(120).IsRequired();
+        builder.Entity<ProductionWorkCenter>().Property(x => x.Location).HasMaxLength(300);
+        builder.Entity<ProductionWorkCenter>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<ProductionWorkCenter>().ToTable(t => t.HasCheckConstraint("CK_ProductionWorkCenters_Capacity", "[MinutesPerShift] > (0) AND [ShiftsPerDay] BETWEEN 1 AND 4 AND [WorkingDaysPerWeek] BETWEEN 1 AND 7"));
+
+        builder.Entity<ProductionRoutingOperation>().HasIndex(x => new { x.CompanyId, x.ProductItemId, x.Sequence, x.EffectiveFromUtc });
+        builder.Entity<ProductionRoutingOperation>().Property(x => x.OperationCode).HasMaxLength(32).IsRequired();
+        builder.Entity<ProductionRoutingOperation>().Property(x => x.OperationName).HasMaxLength(120).IsRequired();
+        builder.Entity<ProductionRoutingOperation>().HasOne<InventoryItem>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ProductItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionRoutingOperation>().HasOne<ProductionWorkCenter>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.WorkCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionRoutingOperation>().ToTable(t => t.HasCheckConstraint("CK_ProductionRoutingOperations_Times", "[SetupMinutes] >= (0) AND [RunMinutesPerUnit] > (0)"));
+
+        builder.Entity<ProductionPlanningCalendarDay>().HasIndex(x => new { x.CompanyId, x.WorkDate }).IsUnique();
+        builder.Entity<ProductionPlanningCalendarDay>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ProductionPlanningCalendarDay>().Property(x => x.ShiftPattern).HasMaxLength(80);
+        builder.Entity<ProductionPlanningCalendarDay>().Property(x => x.Notes).HasMaxLength(500);
+        builder.Entity<ProductionPlanningCalendarDay>().ToTable(t => t.HasCheckConstraint("CK_ProductionPlanningCalendarDays_Minutes", "[AvailableMinutes] >= (0) AND ([IsWorkingDay] = 1 OR [AvailableMinutes] = 0)"));
+        builder.Entity<ProductionCapacityLoad>().HasIndex(x => new { x.CompanyId, x.PlanningRunId, x.PlanningLineId, x.WorkCenterId, x.WorkDateUtc }).IsUnique();
+        builder.Entity<ProductionCapacityLoad>().HasOne<ProductionPlanningRun>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PlanningRunId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionCapacityLoad>().HasOne<ProductionPlanningLine>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.PlanningLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProductionCapacityLoad>().HasOne<ProductionWorkCenter>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.WorkCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionDemand>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionPlanningRun>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionPlanningLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionMaterialRequirement>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionWorkCenter>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionRoutingOperation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionCapacityLoad>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionPlanningCalendarDay>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ManufacturingCorrectiveAction>().Property(x => x.Title).HasMaxLength(200).IsRequired();
         builder.Entity<ManufacturingCorrectiveAction>().Property(x => x.RootCause).HasMaxLength(2000).IsRequired();
         builder.Entity<ManufacturingCorrectiveAction>().Property(x => x.CorrectiveAction).HasMaxLength(2000).IsRequired();
@@ -650,6 +750,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ManufacturingBomLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProductionOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProductionMaterialIssue>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ProductionMaterialReservation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProductionOperationEntry>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProductionOutput>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProductionCostEntry>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -819,7 +920,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceKpiDefinition and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceKpiDefinition and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview)
                 continue;
 
             if (tenantId is null || tenantId <= 0)

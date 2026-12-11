@@ -27,6 +27,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public IReadOnlySet<string> AllowedStages { get; private set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public string CurrentStage { get; private set; } = "dashboard";
     public IReadOnlyList<InventoryItem> Items { get; private set; } = [];
+    public IReadOnlyList<InventoryLot> AvailableLots { get; private set; } = [];
     public IReadOnlyList<WarehouseLocation> Locations { get; private set; } = [];
     public IReadOnlyList<BomRow> Boms { get; private set; } = [];
     public IReadOnlyList<OrderRow> Orders { get; private set; } = [];
@@ -266,7 +267,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             return await InvalidAsync(role, "فقط به فرمول پیش‌نویس می‌توان ماده معتبر اضافه کرد.");
         if (await db.ManufacturingBomLines.AnyAsync(x => x.BomId == bom.Id && x.ComponentItemId == component.Id))
             return await InvalidAsync(role, "این ماده قبلاً در فرمول ثبت شده است.");
-        var sequence = await db.ManufacturingBomLines.Where(x => x.BomId == bom.Id).Select(x => (int?)x.Sequence).MaxAsync() ?? 0;
+        var sequence = await db.ManufacturingBomLines.Where(x => x.CompanyId == CompanyId && x.BomId == bom.Id).Select(x => (int?)x.Sequence).MaxAsync() ?? 0;
         db.ManufacturingBomLines.Add(new ManufacturingBomLine { BomId = bom.Id, ComponentItemId = component.Id, QuantityPerOutput = LineQuantity, ScrapAllowancePercent = LineScrapPercent, Sequence = sequence + 1 });
         await db.SaveChangesAsync();
         return RedirectNotice("ماده جدید به فرمول پیش‌نویس اضافه شد.");
@@ -276,9 +277,9 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         var role = await RoleAsync();
         if (role is null || !await CanApproveAsync(role)) return Forbid();
-        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == bomId);
+        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == bomId);
         if (bom is null) return NotFound();
-        var lines = await db.ManufacturingBomLines.Where(x => x.BomId == bom.Id).ToListAsync();
+        var lines = await db.ManufacturingBomLines.Where(x => x.CompanyId == CompanyId && x.BomId == bom.Id).ToListAsync();
         if (bom.Status != ManufacturingBomStatus.Draft || lines.Count == 0 || lines.Any(x => x.QuantityPerOutput <= 0))
             return await InvalidAsync(role, "فرمول خالی یا نامعتبر قابل تأیید نیست.");
         // Prevent circular product recipes before approval.
@@ -318,17 +319,175 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         return RedirectNotice($"دستور تولید {orderNumber} ثبت شد.");
     }
 
+    public async Task<IActionResult> OnPostCancelOrderAsync(long orderId)
+    {
+        var role = await RoleAsync();
+        if (role is null || !await CanApproveAsync(role)) return Forbid();
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == orderId);
+        if (order is null) return NotFound();
+        if (order.Status is not (ProductionOrderStatus.Planned or ProductionOrderStatus.Released))
+            return await InvalidAsync(role, "Only a not-yet-started production order can be cancelled.");
+
+        var hasExecution = await db.ProductionMaterialIssues.AnyAsync(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id) ||
+            await db.ProductionOperationEntries.AnyAsync(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id) ||
+            await db.ProductionOutputs.AnyAsync(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id);
+        if (hasExecution)
+            return await InvalidAsync(role, "This order has actual production activity; use a controlled corrective process instead of cancellation.");
+
+        var reservations = await db.ProductionMaterialReservations
+            .Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id && x.Status == ProductionMaterialReservationStatus.Active)
+            .ToListAsync();
+        var now = DateTime.UtcNow;
+        foreach (var reservation in reservations)
+        {
+            reservation.Status = ProductionMaterialReservationStatus.Released;
+            reservation.ReleasedAtUtc = now;
+        }
+
+        if (order.PlanningLineId.HasValue)
+        {
+            var line = await db.ProductionPlanningLines.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == order.PlanningLineId.Value);
+            if (line is not null)
+            {
+                var demand = await db.ProductionDemands.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == line.DemandId);
+                if (demand is not null)
+                {
+                    demand.PlannedQuantity = Math.Max(0m, demand.PlannedQuantity - line.PlannedQuantity);
+                    demand.Status = demand.PlannedQuantity == 0m
+                        ? ProductionDemandStatus.Open
+                        : ProductionDemandStatus.PartiallyPlanned;
+                }
+            }
+        }
+
+        order.Status = ProductionOrderStatus.Cancelled;
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return RedirectNotice("Production order cancelled; unused material reservations have been released.");
+    }
+
+    public async Task<IActionResult> OnPostReserveManualMaterialAsync()
+    {
+        var role = await RoleAsync();
+        if (!HasAnyCompanyRole(role, "CompanyAdmin", "ProductionManager", "ProductionPlanner", "WarehouseManager", "WarehouseStaff"))
+            return Forbid();
+        if (IssueQuantity <= 0m || LotId <= 0 || IssueLocationId <= 0 || OrderId <= 0)
+            return await InvalidAsync(role, "Choose a production order, released lot, active warehouse and positive quantity.");
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == OrderId);
+        var lot = await db.InventoryLots.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == LotId &&
+            x.QualityStatus == InventoryLotQualityStatus.Released &&
+            (x.ExpiryDate == null || x.ExpiryDate >= DateTime.UtcNow.Date));
+        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == IssueLocationId && x.IsActive);
+        if (order is null || lot is null || location is null ||
+            order.Status is not (ProductionOrderStatus.Planned or ProductionOrderStatus.Released))
+            return await InvalidAsync(role, "The order, released lot or active warehouse is not valid.");
+
+        var policy = await db.CompanyCostingPolicies.AsNoTracking().SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.IsActive);
+        if ((policy?.PhysicalPickingMethod ?? InventoryPickingMethod.Manual) != InventoryPickingMethod.Manual)
+            return await InvalidAsync(role, "Manual reservation is available only when the company's picking policy is Manual.");
+
+        var required = await RequiredMaterialQuantityAsync(order.BomId, order.PlannedQuantity,
+            lot.InventoryItemId, new HashSet<int>(), 0);
+        if (required <= 0m)
+            return await InvalidAsync(role, "The selected lot item is not a component of this order's approved BOM.");
+
+        var issued = await db.ProductionMaterialIssues.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id &&
+            x.ComponentItemId == lot.InventoryItemId).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var activeForOrder = await db.ProductionMaterialReservations.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id &&
+            x.ComponentItemId == lot.InventoryItemId && x.Status == ProductionMaterialReservationStatus.Active)
+            .SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var remainingNeed = required - issued - activeForOrder;
+        if (IssueQuantity > remainingNeed)
+            return await InvalidAsync(role, $"Requested reservation exceeds remaining requirement ({Math.Max(0m, remainingNeed):N3}).");
+
+        var movements = await db.InventoryMovements.Where(x => x.CompanyId == CompanyId && x.InventoryLotId == lot.Id &&
+            x.WarehouseLocationId == location.Id).ToListAsync();
+        var balance = movements.Sum(x => x.Type is InventoryMovementType.Receipt or InventoryMovementType.AdjustmentIncrease
+            ? x.Quantity : -x.Quantity);
+        var reserved = await db.ProductionMaterialReservations.Where(x => x.CompanyId == CompanyId && x.InventoryLotId == lot.Id &&
+            x.WarehouseLocationId == location.Id && x.Status == ProductionMaterialReservationStatus.Active)
+            .SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var available = balance - reserved;
+        if (IssueQuantity > available)
+            return await InvalidAsync(role, $"Lot free balance is insufficient. Available: {Math.Max(0m, available):N3}.");
+
+        var existing = await db.ProductionMaterialReservations.SingleOrDefaultAsync(x => x.CompanyId == CompanyId &&
+            x.ProductionOrderId == order.Id && x.ComponentItemId == lot.InventoryItemId &&
+            x.InventoryLotId == lot.Id && x.WarehouseLocationId == location.Id);
+        var now = DateTime.UtcNow;
+        if (existing is not null)
+        {
+            if (existing.Status == ProductionMaterialReservationStatus.Consumed)
+                return await InvalidAsync(role, "This lot allocation was already consumed; use a new lot allocation.");
+            existing.Quantity = existing.Status == ProductionMaterialReservationStatus.Active
+                ? existing.Quantity + IssueQuantity : IssueQuantity;
+            existing.Status = ProductionMaterialReservationStatus.Active;
+            existing.ReservedAtUtc = now;
+            existing.ReleasedAtUtc = null;
+            existing.ConsumedAtUtc = null;
+        }
+        else
+        {
+            db.ProductionMaterialReservations.Add(new ProductionMaterialReservation
+            {
+                CompanyId = CompanyId,
+                ProductionOrderId = order.Id,
+                ComponentItemId = lot.InventoryItemId,
+                InventoryLotId = lot.Id,
+                WarehouseLocationId = location.Id,
+                Quantity = IssueQuantity,
+                Status = ProductionMaterialReservationStatus.Active,
+                CreatedByUserId = UserId,
+                ReservedAtUtc = now
+            });
+        }
+
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return RedirectNotice("Manual lot reservation saved.");
+    }
+
     public async Task<IActionResult> OnPostReleaseOrderAsync(long orderId)
     {
         var role = await RoleAsync();
         if (role is null || !await CanApproveAsync(role)) return Forbid();
-        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == orderId);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == orderId);
         if (order is null) return NotFound();
-        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == order.BomId && x.Status == ManufacturingBomStatus.Approved);
+        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == order.BomId && x.Status == ManufacturingBomStatus.Approved);
         if (order.Status != ProductionOrderStatus.Planned || bom is null)
             return await InvalidAsync(role, "فقط دستور برنامه‌ریزی‌شده با فرمول تأییدشده قابل آزادسازی است.");
+        if (order.PlanningLineId.HasValue)
+        {
+            var materialRequirements = await db.ProductionMaterialRequirements
+                .Where(x => x.CompanyId == CompanyId && x.PlanningLineId == order.PlanningLineId.Value)
+                .GroupBy(x => x.ComponentItemId)
+                .Select(g => new { ComponentItemId = g.Key, Required = g.Sum(x => x.GrossRequirement) })
+                .ToListAsync();
+            if (materialRequirements.Count == 0)
+                return await InvalidAsync(role, "Planning order has no material requirements; recalculate and validate MRP before release.");
+
+            foreach (var requirement in materialRequirements)
+            {
+                var reserved = await db.ProductionMaterialReservations
+                    .Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id && x.ComponentItemId == requirement.ComponentItemId &&
+                        x.Status == ProductionMaterialReservationStatus.Active)
+                    .SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+                var issued = await db.ProductionMaterialIssues
+                    .Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id && x.ComponentItemId == requirement.ComponentItemId)
+                    .SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+                if (reserved + issued < requirement.Required)
+                    return await InvalidAsync(role, $"Material reservation incomplete for item {requirement.ComponentItemId}. Required: {requirement.Required:N3}; reserved/issued: {reserved + issued:N3}.");
+            }
+        }
+
         order.Status = ProductionOrderStatus.Released;
         await db.SaveChangesAsync();
+                await tx.CommitAsync();
         return RedirectNotice("دستور تولید برای اجرا آزاد شد.");
     }
 
@@ -336,11 +495,11 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     private async Task<decimal> RequiredMaterialQuantityAsync(int bomId, decimal requestedOutput, int componentItemId, HashSet<int> productPath, int depth)
     {
         if (depth > 20) throw new InvalidOperationException("Manufacturing BOM nesting exceeds the supported safe depth.");
-        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == bomId && x.Status == ManufacturingBomStatus.Approved)
+        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == bomId && x.Status == ManufacturingBomStatus.Approved)
             ?? throw new InvalidOperationException("An approved BOM version is required for material explosion.");
         if (!productPath.Add(bom.ProductItemId))
             throw new InvalidOperationException("A circular manufacturing BOM was detected.");
-        var lines = await db.ManufacturingBomLines.Where(x => x.BomId == bom.Id).OrderBy(x => x.Sequence).ToListAsync();
+        var lines = await db.ManufacturingBomLines.Where(x => x.CompanyId == CompanyId && x.BomId == bom.Id).OrderBy(x => x.Sequence).ToListAsync();
         var required = 0m;
         foreach (var line in lines)
         {
@@ -351,7 +510,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                 continue;
             }
             var childBomId = await db.ManufacturingBoms
-                .Where(x => x.ProductItemId == line.ComponentItemId && x.Status == ManufacturingBomStatus.Approved)
+                .Where(x => x.CompanyId == CompanyId && x.ProductItemId == line.ComponentItemId && x.Status == ManufacturingBomStatus.Approved)
                 .OrderByDescending(x => x.EffectiveFromUtc).ThenByDescending(x => x.Id)
                 .Select(x => (int?)x.Id).FirstOrDefaultAsync();
             if (childBomId.HasValue)
@@ -368,27 +527,47 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (IssueQuantity <= 0 || IssueQuantity > 999999999999m || IssueLocationId <= 0)
             return await InvalidAsync(role, "مقدار یا محل انبار معتبر نیست.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId);
-        var lot = await db.InventoryLots.SingleOrDefaultAsync(x => x.Id == LotId && x.QualityStatus == InventoryLotQualityStatus.Released);
-        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == IssueLocationId && x.IsActive);
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == OrderId);
+        var lot = await db.InventoryLots.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == LotId &&
+            x.QualityStatus == InventoryLotQualityStatus.Released &&
+            (x.ExpiryDate == null || x.ExpiryDate >= DateTime.UtcNow.Date));
+        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == IssueLocationId && x.IsActive);
         if (order is null || lot is null || location is null || order.Status is not (ProductionOrderStatus.Released or ProductionOrderStatus.InProgress))
             return await InvalidAsync(role, "دستور فعال، بچ آزادشده یا محل انبار معتبر نیست.");
         var plannedNeed = await RequiredMaterialQuantityAsync(order.BomId, order.PlannedQuantity, lot.InventoryItemId, new HashSet<int>(), 0);
-        var alreadyIssued = await db.ProductionMaterialIssues.Where(x => x.ProductionOrderId == order.Id && x.ComponentItemId == lot.InventoryItemId).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var alreadyIssued = await db.ProductionMaterialIssues.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id && x.ComponentItemId == lot.InventoryItemId).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
         if (alreadyIssued + IssueQuantity > plannedNeed)
             return await InvalidAsync(role, $"مصرف از نیاز مجاز فرمول چندسطحی بیشتر است. نیاز مجاز: {plannedNeed:N3}.");
-        var itemLots = await db.InventoryLots.Where(x => x.InventoryItemId == lot.InventoryItemId && x.QualityStatus == InventoryLotQualityStatus.Released).ToListAsync();
-        var itemMovements = await db.InventoryMovements.Where(x => x.InventoryItemId == lot.InventoryItemId && x.InventoryLotId != null).ToListAsync();
+        var todayUtc = DateTime.UtcNow.Date;
+        var itemLots = await db.InventoryLots.Where(x => x.CompanyId == CompanyId && x.InventoryItemId == lot.InventoryItemId && x.QualityStatus == InventoryLotQualityStatus.Released && (x.ExpiryDate == null || x.ExpiryDate >= todayUtc)).ToListAsync();
+        var itemMovements = await db.InventoryMovements.Where(x => x.CompanyId == CompanyId && x.InventoryItemId == lot.InventoryItemId && x.InventoryLotId != null).ToListAsync();
         decimal BalanceForLot(long lotId, int? locationId = null) => itemMovements
             .Where(x => x.InventoryLotId == lotId && (!locationId.HasValue || x.WarehouseLocationId == locationId.Value))
             .Sum(x => x.Type is InventoryMovementType.Receipt or InventoryMovementType.AdjustmentIncrease ? x.Quantity : -x.Quantity);
         var locationBalance = BalanceForLot(lot.Id, location.Id);
-        if (IssueQuantity > locationBalance)
-            return await InvalidAsync(role, $"موجودی همین بچ در محل انتخاب‌شده کافی نیست. مانده قابل مصرف: {locationBalance:N3}.");
-        var policy = await db.CompanyCostingPolicies.AsNoTracking().SingleOrDefaultAsync(x => x.IsActive);
+        var activeReservationsForLotLocation = await db.ProductionMaterialReservations
+            .Where(x => x.CompanyId == CompanyId && x.ComponentItemId == lot.InventoryItemId && x.WarehouseLocationId == location.Id &&
+                x.Status == ProductionMaterialReservationStatus.Active)
+            .ToListAsync();
+        var ownReservedQuantity = activeReservationsForLotLocation
+            .Where(x => x.ProductionOrderId == order.Id && x.ComponentItemId == lot.InventoryItemId)
+            .Sum(x => x.Quantity);
+        var ownReservedForComponent = await db.ProductionMaterialReservations
+            .Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id && x.ComponentItemId == lot.InventoryItemId &&
+                x.Status == ProductionMaterialReservationStatus.Active)
+            .SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        if (ownReservedForComponent > 0m && IssueQuantity > ownReservedQuantity)
+            return await InvalidAsync(role, "Issue from the order's reserved lot allocation only; reserve the selected lot before issuing it.");
+        var reservedByOtherOrders = activeReservationsForLotLocation
+            .Where(x => x.InventoryLotId == lot.Id && x.ProductionOrderId != order.Id)
+            .Sum(x => x.Quantity);
+        var freeUnreservedBalance = Math.Max(0m, locationBalance - reservedByOtherOrders - ownReservedQuantity);
+        if (IssueQuantity > freeUnreservedBalance + ownReservedQuantity)
+            return await InvalidAsync(role, $"Insufficient free lot balance after production reservations. Available: {freeUnreservedBalance + ownReservedQuantity:N3}.");
+        var policy = await db.CompanyCostingPolicies.AsNoTracking().SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.IsActive);
         var valuationMethod = policy?.ValuationMethod ?? InventoryValuationMethod.ActualLotCost;
         var pickingMethod = policy?.PhysicalPickingMethod ?? InventoryPickingMethod.Manual;
-        var availableAtLocation = itemLots.Select(x => new { Lot = x, Balance = BalanceForLot(x.Id, location.Id) })
+        var availableAtLocation = itemLots.Select(x => new { Lot = x, Balance = BalanceForLot(x.Id, location.Id) - activeReservationsForLotLocation.Where(r => r.InventoryLotId == x.Id && r.ProductionOrderId != order.Id).Sum(r => r.Quantity) })
             .Where(x => x.Balance > 0).ToList();
         if (pickingMethod == InventoryPickingMethod.FIFO)
         {
@@ -408,6 +587,24 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var now = DateTime.UtcNow;
         db.InventoryMovements.Add(new InventoryMovement { InventoryItemId = lot.InventoryItemId, WarehouseLocationId = location.Id, InventoryLotId = lot.Id, Type = InventoryMovementType.Issue, Quantity = IssueQuantity, ReferenceNumber = $"MO-{order.OrderNumber}", Notes = "مصرف مواد برای دستور تولید", CreatedByUserId = UserId, OccurredAtUtc = now });
         db.ProductionMaterialIssues.Add(new ProductionMaterialIssue { ProductionOrderId = order.Id, ComponentItemId = lot.InventoryItemId, InventoryLotId = lot.Id, Quantity = IssueQuantity, UnitCostSnapshot = valuation.UnitCost, ExtendedCost = valuation.ExtendedCost, CurrencyCode = valuation.CurrencyCode, ValuationMethod = valuationMethod, ValuationLayerDetailsJson = JsonSerializer.Serialize(valuation.Allocations), IssuedByUserId = UserId, IssuedAtUtc = now, ReferenceNumber = order.OrderNumber });
+        var remainingToConsume = Math.Min(IssueQuantity, ownReservedQuantity);
+        foreach (var reservation in activeReservationsForLotLocation
+            .Where(x => x.ProductionOrderId == order.Id && x.ComponentItemId == lot.InventoryItemId)
+            .OrderBy(x => x.ReservedAtUtc).ThenBy(x => x.Id))
+        {
+            if (remainingToConsume <= 0m) break;
+            var consumed = Math.Min(remainingToConsume, reservation.Quantity);
+            remainingToConsume -= consumed;
+            if (consumed == reservation.Quantity)
+            {
+                reservation.Status = ProductionMaterialReservationStatus.Consumed;
+                reservation.ConsumedAtUtc = now;
+            }
+            else
+            {
+                reservation.Quantity -= consumed;
+            }
+        }
         order.Status = ProductionOrderStatus.InProgress;
         order.StartedAtUtc ??= now;
         await db.SaveChangesAsync();
@@ -440,7 +637,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                 effectiveRates, OperationCode, OperationName);
         }
         catch (InvalidOperationException ex) { return await InvalidAsync(role, ex.Message); }
-        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
         if (order is null) return await InvalidAsync(role, "فقط دستور در حال اجرا عملیات می‌پذیرد.");
         var priorSequence = await db.ProductionOperationEntries.Where(x => x.ProductionOrderId == order.Id).Select(x => (int?)x.Sequence).MaxAsync() ?? 0;
         if (OperationSequence < priorSequence || OperationSequence > priorSequence + 1)
@@ -507,8 +704,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (!HasAnyCompanyRole(role, "CompanyAdmin", "ProductionManager", "WarehouseManager", "QualityManager")) return Forbid();
         OutputLotCode = (OutputLotCode ?? "").Trim().ToUpperInvariant();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
-        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == OutputLocationId && x.IsActive);
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
+        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == OutputLocationId && x.IsActive);
         if (order is null || location is null || OutputQuantity <= 0 || OutputLotCode.Length is < 2 or > 48)
             return await InvalidAsync(role, "دستور، محل انبار یا مشخصات بچ محصول نهایی معتبر نیست.");
         if (await db.InventoryLots.AnyAsync(x => x.LotCode == OutputLotCode))
@@ -532,7 +729,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var role = await RoleAsync();
         if (role is null || !await CanApproveAsync(role)) return Forbid();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == orderId);
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == orderId);
         if (order is null) return NotFound();
         var outputs = await db.ProductionOutputs.Where(x => x.ProductionOrderId == order.Id).ToListAsync();
         if (order.Status != ProductionOrderStatus.InProgress || outputs.Count == 0 ||
@@ -563,7 +760,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (!HasAnyCompanyRole(role, "CompanyAdmin", "FinanceManager", "CostAccountant")) return Forbid();
         CostCurrency = (CostCurrency ?? "").Trim().ToUpperInvariant();
         CostDescription = (CostDescription ?? "").Trim();
-        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.Id == OrderId);
+        var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == OrderId);
         if (order is null || order.Status is ProductionOrderStatus.Completed or ProductionOrderStatus.Cancelled ||
             CostAmount <= 0 || CostAmount > 999999999999999m || CostCurrency.Length != 3 ||
             !CostCurrency.All(char.IsAsciiLetter) || CostDescription.Length is < 2 or > 300 ||
@@ -742,7 +939,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                                   join order in db.ProductionOrders.AsNoTracking() on issue.ProductionOrderId equals order.Id
                                   join item in db.InventoryItems.AsNoTracking() on issue.ComponentItemId equals item.Id
                                   join sourceLot in db.InventoryLots.AsNoTracking() on issue.InventoryLotId equals sourceLot.Id
-                                  where issue.CompanyId == CompanyId && orderIds.Contains(issue.ProductionOrderId)
+                                  where issue.CompanyId == CompanyId && order.CompanyId == CompanyId && item.CompanyId == CompanyId && lot.CompanyId == CompanyId && orderIds.Contains(issue.ProductionOrderId)
                                   orderby issue.IssuedAtUtc
                                   select new TraceabilityRow(
                                       issue.InventoryLotId == lot.Id ? "بچ مورد جست‌وجو؛ مصرف‌شده" : "ماده اولیه مرتبط در زنجیره",
@@ -768,19 +965,20 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
     private async Task LoadAsync()
     {
-        ActiveCostingPolicy = await db.CompanyCostingPolicies.AsNoTracking().SingleOrDefaultAsync(x => x.IsActive);
-        var rateHistory = await db.ManufacturingCostRates.AsNoTracking().Where(x => x.EffectiveFromUtc <= DateTime.UtcNow)
+        ActiveCostingPolicy = await db.CompanyCostingPolicies.AsNoTracking().SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.IsActive);
+        var rateHistory = await db.ManufacturingCostRates.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.EffectiveFromUtc <= DateTime.UtcNow)
             .OrderByDescending(x => x.EffectiveFromUtc).ToListAsync();
         CostRates = rateHistory.GroupBy(x => x.RateType).Select(x => new CostRateRow(x.Key, x.First().UnitRate, x.First().CurrencyCode, x.First().EffectiveFromUtc)).OrderBy(x => x.Type).ToList();
         if (ActiveCostingPolicy is not null) { SelectedValuationMethod = ActiveCostingPolicy.ValuationMethod; SelectedReportingFramework = ActiveCostingPolicy.ReportingFramework; SelectedPickingMethod = ActiveCostingPolicy.PhysicalPickingMethod; ManagementOnly = ActiveCostingPolicy.ManagementOnly; }
-        Items = await db.InventoryItems.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Sku).ToListAsync();
-        Locations = await db.WarehouseLocations.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Code).ToListAsync();
+        Items = await db.InventoryItems.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive).OrderBy(x => x.Sku).ToListAsync();
+        Locations = await db.WarehouseLocations.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive).OrderBy(x => x.Code).ToListAsync();
+        AvailableLots = await db.InventoryLots.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.QualityStatus == InventoryLotQualityStatus.Released && (x.ExpiryDate == null || x.ExpiryDate >= DateTime.UtcNow.Date)).OrderBy(x => x.ReceivedAtUtc).ThenBy(x => x.LotCode).Take(500).ToListAsync();
         Boms = await (from bom in db.ManufacturingBoms.AsNoTracking()
                       join product in db.InventoryItems.AsNoTracking() on bom.ProductItemId equals product.Id
-                      where bom.CompanyId == CompanyId
+                      where bom.CompanyId == CompanyId && product.CompanyId == CompanyId
                       orderby bom.ProductItemId, bom.Version
                       select new BomRow(bom.Id, product.Sku, product.Name, bom.Version, bom.OutputQuantity, bom.Status,
-                          db.ManufacturingBomLines.Count(line => line.BomId == bom.Id))).ToListAsync();
+                          db.ManufacturingBomLines.Count(line => line.CompanyId == CompanyId && line.BomId == bom.Id))).ToListAsync();
         var orderHeaders = await (from order in db.ProductionOrders.AsNoTracking()
                                   join product in db.InventoryItems.AsNoTracking() on order.ProductItemId equals product.Id
                                   where order.CompanyId == CompanyId
@@ -805,7 +1003,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             costDisplayByOrder.GetValueOrDefault(order.Id, "—"))).ToList();
         CostEntries = await (from cost in db.ProductionCostEntries.AsNoTracking()
                              join order in db.ProductionOrders.AsNoTracking() on cost.ProductionOrderId equals order.Id
-                             where cost.CompanyId == CompanyId
+                             where cost.CompanyId == CompanyId && order.CompanyId == CompanyId
                              orderby cost.OccurredAtUtc descending
                              select new CostEntryRow(order.OrderNumber, cost.Category, cost.Amount, cost.CurrencyCode,
                                  cost.Description, cost.QuantitySnapshot, cost.UnitRateSnapshot, cost.OccurredAtUtc)).Take(150).ToListAsync();
@@ -813,12 +1011,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                         join order in db.ProductionOrders.AsNoTracking() on issue.ProductionOrderId equals order.Id
                         join item in db.InventoryItems.AsNoTracking() on issue.ComponentItemId equals item.Id
                         join lot in db.InventoryLots.AsNoTracking() on issue.InventoryLotId equals lot.Id
-                        where issue.CompanyId == CompanyId
+                        where issue.CompanyId == CompanyId && order.CompanyId == CompanyId && item.CompanyId == CompanyId && lot.CompanyId == CompanyId
                         orderby issue.IssuedAtUtc descending
                         select new IssueRow(issue.Id, order.OrderNumber, item.Name, lot.LotCode, issue.Quantity, issue.ExtendedCost, issue.ValuationMethod, issue.IssuedAtUtc)).Take(100).ToListAsync();
         Operations = await (from op in db.ProductionOperationEntries.AsNoTracking()
                             join order in db.ProductionOrders.AsNoTracking() on op.ProductionOrderId equals order.Id
-                            where op.CompanyId == CompanyId
+                            where op.CompanyId == CompanyId && order.CompanyId == CompanyId
                             orderby op.CompletedAtUtc descending
                             select new OperationRow(op.Id, order.OrderNumber, op.OperationName, op.InputQuantity, op.GoodQuantity, op.ScrapQuantity, op.ReworkQuantity, op.LaborMinutes, op.MachineMinutes, op.DowntimeMinutes, op.EnergyKwh)).Take(100).ToListAsync();
         Actions = await db.ManufacturingCorrectiveActions.AsNoTracking().Where(x => x.CompanyId == CompanyId).OrderBy(x => x.DueAtUtc)
@@ -846,7 +1044,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var costCurrencies = await db.ProductionCostEntries.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId)).Select(x => x.CurrencyCode)
             .Union(db.ProductionMaterialIssues.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId)).Select(x => x.CurrencyCode)).Distinct().CountAsync();
         var outputQty = await db.ProductionOutputs.AsNoTracking().Where(x => x.CompanyId == CompanyId && completedOrderIds.Contains(x.ProductionOrderId))
-            .Join(db.InventoryLots.AsNoTracking().Where(x => x.QualityStatus == InventoryLotQualityStatus.Released), output => output.FinishedLotId, lot => lot.Id, (output, lot) => output.Quantity)
+            .Join(db.InventoryLots.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.QualityStatus == InventoryLotQualityStatus.Released), output => output.FinishedLotId, lot => lot.Id, (output, lot) => output.Quantity)
             .SumAsync(x => (decimal?)x) ?? 0m;
         var verifiedActions = await db.ManufacturingCorrectiveActions.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.EffectivenessVerifiedAtUtc != null).ToListAsync();
         Kpis =

@@ -156,8 +156,9 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
   var location=await db.WarehouseLocations.SingleOrDefaultAsync(x=>x.Id==SpareLocationId&&x.IsActive);
   if(work is null||item is null||lot is null||location is null)return Invalid("دستورکار در حال اجرا، قلم، بچ آزادشده یا محل انبار معتبر نیست.");
   var movements=await db.InventoryMovements.Where(x=>x.InventoryItemId==item.Id&&x.InventoryLotId!=null).ToListAsync();
+  var reservations=await db.ProductionMaterialReservations.Where(x=>x.ComponentItemId==item.Id&&x.WarehouseLocationId==location.Id&&x.Status==ProductionMaterialReservationStatus.Active).ToListAsync();
   decimal Balance(long lotId,int locationId)=>movements.Where(x=>x.InventoryLotId==lotId&&x.WarehouseLocationId==locationId)
-   .Sum(x=>x.Type is InventoryMovementType.Receipt or InventoryMovementType.AdjustmentIncrease?x.Quantity:-x.Quantity);
+   .Sum(x=>x.Type is InventoryMovementType.Receipt or InventoryMovementType.AdjustmentIncrease?x.Quantity:-x.Quantity)-reservations.Where(x=>x.InventoryLotId==lotId).Sum(x=>x.Quantity);
   var balance=Balance(lot.Id,location.Id);
   if(SpareQuantity>balance)return Invalid($"موجودی قطعه در محل انتخاب‌شده کافی نیست. مانده: {balance:N3} {item.Unit}.");
   var releasedLots=await db.InventoryLots.Where(x=>x.InventoryItemId==item.Id&&x.QualityStatus==InventoryLotQualityStatus.Released).ToListAsync();

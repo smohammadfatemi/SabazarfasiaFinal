@@ -42,6 +42,8 @@ public sealed class ProductionOrder
     public int CompanyId { get; set; }
     [Required, MaxLength(48)] public string OrderNumber { get; set; } = "";
     public int BomId { get; set; }
+    public long? PlanningRunId { get; set; }
+    public long? PlanningLineId { get; set; }
     public int ProductItemId { get; set; }
     [Precision(18, 6)] public decimal PlannedQuantity { get; set; }
     [Precision(18, 6)] public decimal GoodQuantity { get; set; }

@@ -210,7 +210,8 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
             (x.Type == InventoryMovementType.Receipt || x.Type == InventoryMovementType.AdjustmentIncrease)).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
         var outbound = await db.InventoryMovements.Where(x => x.InventoryLotId == lotId && x.WarehouseLocationId == locationId &&
             (x.Type == InventoryMovementType.Issue || x.Type == InventoryMovementType.AdjustmentDecrease)).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
-        var available = inbound - outbound;
+        var reserved = await db.ProductionMaterialReservations.Where(x => x.InventoryLotId == lotId && x.WarehouseLocationId == locationId && x.Status == ProductionMaterialReservationStatus.Active).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var available = inbound - outbound - reserved;
         if (available < IssueQuantity)
         {
             await transaction.RollbackAsync();

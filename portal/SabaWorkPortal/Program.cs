@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using System.Globalization;
@@ -219,4 +219,5 @@ app.MapGet("/culture/{culture}", (string culture, HttpContext context) =>
     return Results.LocalRedirect(returnUrl);
 }).AllowAnonymous();
 app.MapRazorPages().RequireRateLimiting("PortalRequests");
+
 app.Run();
