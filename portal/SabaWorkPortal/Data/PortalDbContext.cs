@@ -733,6 +733,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<SuggestionEvent>().Property(x => x.EventType).HasMaxLength(40).IsRequired();
         builder.Entity<SuggestionEvent>().Property(x => x.Details).HasMaxLength(1000);
         builder.Entity<SuggestionEvent>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.OccurredAtUtc });
+        builder.Entity<SuggestionEvent>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.EventType }).IsUnique()
+            .HasFilter("[EventType] IN ('SlaReviewOverdueNotified', 'SlaDecisionOverdueNotified')");
         builder.Entity<SuggestionEvent>().HasOne<EmployeeSuggestion>().WithMany(x => x.Events)
             .HasForeignKey(x => new { x.CompanyId, x.SuggestionId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<SuggestionContributor>().Property(x => x.UserId).HasMaxLength(450).IsRequired();

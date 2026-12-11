@@ -4142,6 +4142,10 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId", "SuggestionId", "EventType")
+                        .IsUnique()
+                        .HasFilter("[EventType] IN ('SlaReviewOverdueNotified', 'SlaDecisionOverdueNotified')");
+
                     b.HasIndex("CompanyId", "SuggestionId", "OccurredAtUtc");
 
                     b.ToTable("SuggestionEvents");
