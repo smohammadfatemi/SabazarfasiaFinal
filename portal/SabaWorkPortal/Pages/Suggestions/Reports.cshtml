@@ -1,0 +1,41 @@
+@page "/Suggestions/Reports"
+@model SabaWorkPortal.Pages.Suggestions.IndexModel
+@using SabaWorkPortal.Models
+@{
+    ViewData["Title"] = "گزارش‌ها و شاخص‌های نظام پیشنهادها";
+    string StatusLabel(SuggestionStatus status) => status switch
+    {
+        SuggestionStatus.Submitted => "ثبت‌شده",
+        SuggestionStatus.UnderReview => "در حال ارزیابی",
+        SuggestionStatus.NeedsRevision => "نیازمند اصلاح",
+        SuggestionStatus.Approved => "تصویب‌شده",
+        SuggestionStatus.Pilot => "اجرای آزمایشی",
+        SuggestionStatus.BenefitVerification => "در انتظار تأیید مالی",
+        SuggestionStatus.BenefitVerified => "منافع تأییدشده",
+        SuggestionStatus.RewardPending => "در انتظار تسویه پاداش",
+        SuggestionStatus.Implemented => "اجراشده",
+        SuggestionStatus.Rejected => "ردشده",
+        SuggestionStatus.Duplicate => "تکراری",
+        SuggestionStatus.Closed => "بسته‌شده",
+        _ => "نامشخص"
+    };
+}
+<section class="page-head"><p class="eyebrow">CONTINUOUS IMPROVEMENT · KPI & REPORTING</p><h1>گزارش‌ها و شاخص‌های نظام پیشنهادها</h1><p>پایش حجم پیشنهادها، وضعیت گردش، مهلت‌ها، مشارکت کارکنان و منافع مالی تأییدشده.</p></section>
+<div class="d-flex flex-wrap gap-2 mb-3 no-print">
+    <a class="btn btn-outline-primary" asp-page-handler="ExportCsv">دریافت گزارش CSV</a>
+    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">چاپ گزارش</button>
+</div>
+<form method="get" class="card p-3 row g-2 align-items-end mb-3 no-print">
+    <div class="col-md-6"><label class="form-label" for="SearchTerm">جست‌وجو در عنوان، شرح یا کد پیگیری</label><input id="SearchTerm" name="SearchTerm" value="@Model.SearchTerm" class="form-control" maxlength="120" /></div>
+    <div class="col-md-3"><label class="form-label" for="StatusFilter">وضعیت گردش‌کار</label><select id="StatusFilter" name="StatusFilter" class="form-select"><option value="">همه وضعیت‌ها</option>@foreach (var status in Enum.GetValues<SuggestionStatus>()) { <option value="@status" selected="@(Model.StatusFilter == status.ToString())">@StatusLabel(status)</option> }</select></div>
+    <div class="col-md-3 d-flex gap-2"><button type="submit" class="btn btn-primary">اعمال فیلتر</button><a asp-page="/Suggestions/Reports" class="btn btn-outline-secondary">پاک‌کردن</a></div>
+</form>
+<div class="card p-3 mb-3"><span>نمایش @Model.Items.Count از @Model.FilteredCount پیشنهاد · صفحه @Model.PageNumber از @Model.TotalPages</span></div>
+<partial name="_SuggestionStage" model="Model" />
+@if (Model.TotalPages > 1)
+{
+    <nav class="d-flex justify-content-between align-items-center mt-3 no-print" aria-label="صفحه‌بندی پیشنهادها">
+        @if (Model.PageNumber > 1) { <a class="btn btn-outline-primary" asp-route-SearchTerm="@Model.SearchTerm" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber - 1)">صفحه قبل</a> } else { <span></span> }
+        @if (Model.PageNumber < Model.TotalPages) { <a class="btn btn-outline-primary" asp-route-SearchTerm="@Model.SearchTerm" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber + 1)">صفحه بعد</a> }
+    </nav>
+}

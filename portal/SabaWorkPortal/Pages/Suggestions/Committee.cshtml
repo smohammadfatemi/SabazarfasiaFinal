@@ -1,0 +1,9 @@
+@page "/Suggestions/Committee"
+@model SabaWorkPortal.Pages.Suggestions.IndexModel
+@{
+    ViewData["Title"] = "کارتابل کمیته پیشنهادها";
+}
+<section class="page-head"><p class="eyebrow">CONTINUOUS IMPROVEMENT · COMMITTEE</p><h1>کارتابل ارزیابی و تصمیم کمیته</h1><p>غربالگری، امتیازدهی مستقل، ثبت رأی و تصمیم مستند درباره هر پیشنهاد.</p></section>
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<div class="card p-3 mb-3"><strong>قاعده حاکمیتی:</strong> ثبت‌کننده و همکاران پیشنهاد مجاز به ارزیابی یا رأی‌دادن به همان پیشنهاد نیستند؛ نصاب فقط با آرای واجد شرایط محاسبه می‌شود.</div>
+<partial name="_SuggestionStage" model="Model" />

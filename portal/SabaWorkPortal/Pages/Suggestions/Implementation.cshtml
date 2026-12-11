@@ -1,0 +1,8 @@
+@page "/Suggestions/Implementation"
+@model SabaWorkPortal.Pages.Suggestions.IndexModel
+@{
+    ViewData["Title"] = "استقرار و اثربخشی پیشنهادها";
+}
+<section class="page-head"><p class="eyebrow">CONTINUOUS IMPROVEMENT · STANDARDIZATION</p><h1>استقرار، استانداردسازی و اثربخشی</h1><p>ثبت مرجع استقرار، اصلاح دستورالعمل، شواهد آموزش و بازبینی‌های ۳، ۶ و ۱۲ ماهه.</p></section>
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<partial name="_SuggestionStage" model="Model" />

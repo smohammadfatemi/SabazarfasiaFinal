@@ -1,0 +1,8 @@
+@page "/Suggestions/My"
+@model SabaWorkPortal.Pages.Suggestions.IndexModel
+@{
+    ViewData["Title"] = "پیشنهادهای من";
+}
+<section class="page-head"><p class="eyebrow">CONTINUOUS IMPROVEMENT · MY WORK</p><h1>پیشنهادهای من و مشارکت‌های من</h1><p>وضعیت بررسی، درخواست اصلاح، تصمیم کمیته و تاریخچه گردش پیشنهادهایی که ثبت کرده‌اید یا در آن‌ها مشارکت دارید.</p></section>
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<partial name="_SuggestionStage" model="Model" />

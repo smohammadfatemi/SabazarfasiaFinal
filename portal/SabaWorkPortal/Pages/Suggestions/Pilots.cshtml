@@ -1,0 +1,8 @@
+@page "/Suggestions/Pilots"
+@model SabaWorkPortal.Pages.Suggestions.IndexModel
+@{
+    ViewData["Title"] = "مدیریت پایلوت پیشنهادها";
+}
+<section class="page-head"><p class="eyebrow">CONTINUOUS IMPROVEMENT · PILOT</p><h1>برنامه‌ریزی و اجرای پایلوت</h1><p>تعریف خط مبنا، هدف قابل سنجش، بازه اجرای شمسی، مسئول اجرا و ثبت نتیجه منفعت آزمایشی.</p></section>
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<partial name="_SuggestionStage" model="Model" />

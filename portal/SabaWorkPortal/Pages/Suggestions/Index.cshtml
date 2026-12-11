@@ -1,322 +1,47 @@
 @page
 @model SabaWorkPortal.Pages.Suggestions.IndexModel
-@using SabaWorkPortal.Models
-@using System.Security.Claims
-@using System.Globalization
 @{
-    ViewData["Title"] = "نظام پیشنهادات";
-    string PersianDate(DateTime? value)
-    {
-        if (value is null) return "—";
-        var date = value.Value.ToLocalTime();
-        var calendar = new PersianCalendar();
-        return string.Format("{0:0000}/{1:00}/{2:00}", calendar.GetYear(date), calendar.GetMonth(date), calendar.GetDayOfMonth(date));
-    }
-    string PersianDateTime(DateTime value)
-    {
-        var date = value.ToLocalTime();
-        var calendar = new PersianCalendar();
-        return string.Format("{0:0000}/{1:00}/{2:00} {3:00}:{4:00}", calendar.GetYear(date), calendar.GetMonth(date), calendar.GetDayOfMonth(date), date.Hour, date.Minute);
-    }
-    string StatusLabel(SuggestionStatus status) => status switch
-    {
-        SuggestionStatus.Submitted => "ثبت‌شده",
-        SuggestionStatus.UnderReview => "در حال ارزیابی",
-        SuggestionStatus.NeedsRevision => "نیازمند اصلاح",
-        SuggestionStatus.Approved => "تصویب‌شده",
-        SuggestionStatus.Pilot => "اجرای آزمایشی",
-        SuggestionStatus.BenefitVerification => "در انتظار تأیید مالی",
-        SuggestionStatus.BenefitVerified => "منافع مالی تأییدشده",
-        SuggestionStatus.RewardPending => "در انتظار ثبت تسویه پاداش",
-        SuggestionStatus.Implemented => "اجراشده",
-        SuggestionStatus.Rejected => "ردشده",
-        SuggestionStatus.Duplicate => "تکراری",
-        SuggestionStatus.Closed => "بسته‌شده",
-        _ => "نامشخص"
-    };
+    ViewData["Title"] = "میزکار نظام پیشنهادها";
 }
-<div class="page-header">
-    <div><h1>نظام پیشنهادات و بهبود مستمر</h1><p>از ایده تا ارزیابی، اجرای آزمایشی و سنجش منفعت واقعی</p></div>
-    @if (Model.CanReview || Model.CanVerifyFinance || Model.CanApproveReward)
-    {
-        <div class="d-flex gap-2 no-print">
-            <a class="btn btn-outline-primary" asp-page-handler="ExportCsv">دریافت گزارش CSV</a>
-            <button type="button" class="btn btn-outline-secondary" onclick="window.print()">چاپ گزارش</button>
-        </div>
-    }
-</div>
-<style>
-@@media print {
-    .no-print, form, .btn { display: none !important; }
-    .card { break-inside: avoid; box-shadow: none !important; }
-    a { color: inherit !important; text-decoration: none !important; }
-}
-.suggestion-card { background:#fff; border-color:#e7eaf0 !important; border-inline-start:4px solid #e87524 !important; border-radius:14px !important; }
-.suggestion-card details > summary { cursor:pointer; font-weight:600; }
-</style>
-@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+<section class="page-head">
+    <p class="eyebrow">CONTINUOUS IMPROVEMENT · WORKSPACE</p>
+    <h1>میزکار نظام پیشنهادها و بهبود مستمر</h1>
+    <p>گردش پیشنهاد از ثبت مسئله تا ارزیابی، پایلوت، تأیید منفعت، استقرار و پایش اثربخشی.</p>
+</section>
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
 <div class="row g-3 mb-4">
-    <div class="col-md-2"><div class="card p-3"><strong>کل پیشنهادها</strong><div class="fs-3">@Model.TotalCount</div></div></div>
-    <div class="col-md-2"><div class="card p-3"><strong>در انتظار بررسی</strong><div class="fs-3">@Model.SubmittedCount</div></div></div>
-    <div class="col-md-2"><div class="card p-3"><strong>در جریان کار</strong><div class="fs-3">@Model.InProgressCount</div></div></div>
-    <div class="col-md-2"><div class="card p-3"><strong>مهلت بررسی گذشته</strong><div class="fs-3">@Model.OverdueReviewCount</div></div></div>
-    <div class="col-md-2"><div class="card p-3"><strong>مهلت تصمیم گذشته</strong><div class="fs-3">@Model.OverdueDecisionCount</div></div></div>
-    <div class="col-md-2"><div class="card p-3"><strong>بازبینی اثربخشی باز</strong><div class="fs-3">@Model.PendingEffectivenessCount</div></div></div>
-    <div class="col-md-2"><div class="card p-3"><strong>بازبینی اثربخشی معوق</strong><div class="fs-3">@Model.OverdueEffectivenessCount</div></div></div>
-    <div class="col-md-2"><div class="card p-3"><strong>اجرا و بسته‌شده</strong><div class="fs-3">@Model.ImplementedCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><strong>کل پیشنهادهای قابل مشاهده</strong><div class="fs-3">@Model.TotalCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><strong>در انتظار بررسی</strong><div class="fs-3">@Model.SubmittedCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><strong>در جریان اجرا</strong><div class="fs-3">@Model.InProgressCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><strong>اجراشده و بسته‌شده</strong><div class="fs-3">@Model.ImplementedCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><strong>بررسی معوق</strong><div class="fs-3">@Model.OverdueReviewCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><strong>تصمیم معوق</strong><div class="fs-3">@Model.OverdueDecisionCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><strong>بازبینی اثربخشی باز</strong><div class="fs-3">@Model.PendingEffectivenessCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><strong>بازبینی اثربخشی معوق</strong><div class="fs-3">@Model.OverdueEffectivenessCount</div></div></div>
     @if (Model.CanReview || Model.CanVerifyFinance || Model.CanApproveReward)
     {
-        <div class="col-md-4"><div class="card p-3"><strong>نرخ مشارکت کارکنان</strong><div class="fs-3">@Model.ParticipationRate.ToString("N1")٪</div><small class="text-muted">@Model.ParticipantCount از @Model.ActiveEmployeeCount نفر فعال</small></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100"><strong>نرخ مشارکت کارکنان</strong><div class="fs-3">@Model.ParticipationRate.ToString("N1")٪</div><small class="text-muted">@Model.ParticipantCount از @Model.ActiveEmployeeCount نفر فعال</small></div></div>
+        <div class="col-md-8"><div class="card p-3 h-100"><strong>منافع خالص تأییدشده</strong><div class="fs-3">@Model.VerifiedNetBenefitTotal.ToString("N0")</div><small class="text-muted">فقط منافع دارای تأیید مالی؛ واحد پول مطابق سیاست مالی شرکت</small></div></div>
     }
-    <div class="col-md-8"><div class="card p-3"><strong>منافع خالص تأییدشده</strong><div class="fs-3">@Model.VerifiedNetBenefitTotal.ToString("N0")</div><small class="text-muted">فقط منافع دارای تأیید مالی؛ واحد پول مطابق سیاست مالی شرکت</small></div></div>
 </div>
-@if (Model.CanManagePolicy)
-{
-    <details class="card p-4 mb-4">
-        <summary class="h5">سیاست و تنظیمات نظام پیشنهادات</summary>
-        <form method="post" asp-page-handler="SavePolicy" class="row g-3">
-            <div class="col-md-3"><label class="form-label">حداقل رأی کمیته</label><input asp-for="MinimumCommitteeVotes" type="number" min="1" max="5" class="form-control" required /></div>
-            <div class="col-md-3"><label class="form-label">مهلت بررسی (روز)</label><input asp-for="ReviewSlaDays" type="number" min="1" max="90" class="form-control" required /></div>
-            <div class="col-md-3"><label class="form-label">مهلت تصمیم (روز)</label><input asp-for="DecisionSlaDays" type="number" min="1" max="90" class="form-control" required /></div>
-            <div class="col-md-3"><div class="form-check mt-4"><input asp-for="RequirePilotForUrgent" class="form-check-input" /><label asp-for="RequirePilotForUrgent" class="form-check-label">پیشنهاد فوری الزاماً پایلوت شود</label></div></div>
-            <div class="col-12"><label class="form-label">سیاست پاداش و معیارهای تشویق</label><textarea asp-for="RewardPolicyDescription" class="form-control" rows="2" maxlength="2000"></textarea></div>
-            <div class="col-12"><button class="btn btn-outline-primary" type="submit">ذخیره سیاست شرکت</button></div>
-        </form>
-    </details>
-}
-<details class="card p-4 mb-4">
-    <summary class="h5">ثبت پیشنهاد جدید</summary>
-    <p class="text-muted small">پیوست فایل تا تکمیل کنترل‌های نگهداری و اسکن امنیتی غیرفعال است؛ اطلاعات پیشنهاد را در فرم ثبت کنید.</p>
-    <form method="post" asp-page-handler="Create">
-        <div class="row g-3">
-            <div class="col-md-8"><label asp-for="Title" class="form-label">عنوان پیشنهاد</label><input asp-for="Title" class="form-control" maxlength="200" required /></div>
-            <div class="col-md-4"><label asp-for="Category" class="form-label">حوزه</label><select asp-for="Category" class="form-select">
-<option value="1">ایمنی، بهداشت و محیط زیست</option>
-<option value="2">کیفیت</option>
-<option value="3">تولید و روش‌های ساخت</option>
-<option value="4">مواد اولیه و ضایعات</option>
-<option value="5">نگهداری و تعمیرات</option>
-<option value="6">انرژی و تأسیسات</option>
-<option value="7">انبار و لجستیک</option>
-<option value="8">هزینه و بهره‌وری</option>
-<option value="9">منابع انسانی و محیط کار</option>
-<option value="10">فناوری اطلاعات و هوشمندسازی</option>
-<option value="11">فروش و مشتریان</option>
-<option value="12">امور اداری</option>
-</select></div>
-            <div class="col-12"><label asp-for="ProblemStatement" class="form-label">شرح وضعیت موجود و مسئله</label><textarea asp-for="ProblemStatement" class="form-control" rows="3" minlength="20" required></textarea></div>
-            <div class="col-12"><label asp-for="ProposedSolution" class="form-label">راهکار پیشنهادی</label><textarea asp-for="ProposedSolution" class="form-control" rows="3" minlength="20" required></textarea></div>
-            <div class="col-md-6"><label asp-for="ExpectedBenefit" class="form-label">منفعت مورد انتظار</label><input asp-for="ExpectedBenefit" class="form-control" maxlength="2000" /></div>
-            <div class="col-md-3"><label asp-for="Department" class="form-label">واحد سازمانی</label><input asp-for="Department" class="form-control" maxlength="160" /></div>
-            <div class="col-md-3"><label asp-for="AffectedArea" class="form-label">خط/فرآیند/تجهیز مرتبط</label><input asp-for="AffectedArea" class="form-control" maxlength="160" /></div>
-            <div class="col-md-8">
-                <label class="form-label" for="ContributorUserIds">همکاران مشارکت‌کننده</label>
-                <select id="ContributorUserIds" name="ContributorUserIds" class="form-select" multiple size="4">
-                    @foreach (var employee in Model.AvailableEmployees)
-                    {
-                        <option value="@employee.UserId">@employee.DisplayName</option>
-                    }
-                </select>
-                <small class="text-muted">حداکثر ۱۰ همکار از اعضای فعال همین شرکت؛ ثبت‌کننده به‌صورت خودکار همکار اصلی است.</small>
-            </div>
-            <div class="col-12"><div class="form-check"><input asp-for="IsUrgent" class="form-check-input" /><label asp-for="IsUrgent" class="form-check-label">پیشنهاد فوری (ایمنی/توقف/ریسک جدی)</label></div></div>
-            <div class="col-12">
-                <div class="form-check">
-                    <input asp-for="IsAnonymousToReviewers" class="form-check-input" />
-                    <label asp-for="IsAnonymousToReviewers" class="form-check-label">هویت من در ارزیابی کمیته نمایش داده نشود</label>
-                </div>
-                <small class="text-muted">شناسه ثبت‌کننده برای پیگیری و کنترل داخلی محفوظ می‌ماند؛ فقط در نمای ارزیابی کمیته پنهان می‌شود.</small>
-            </div>
-            <div class="col-12"><button type="submit" class="btn btn-primary">ثبت و دریافت کد پیگیری</button></div>
-        </div>
-    </form>
-</details>
-<div class="card p-3">
-    <h2 class="h5">فهرست پیشنهادها</h2>
-    @if (Model.Items.Count == 0) { <p class="text-muted">هنوز پیشنهادی ثبت نشده است.</p> }
-    <form method="get" class="row g-2 align-items-end mb-3 no-print">
-        <div class="col-md-6">
-            <label class="form-label" for="SearchTerm">جست‌وجو در عنوان، شرح یا کد پیگیری</label>
-            <input id="SearchTerm" name="SearchTerm" value="@Model.SearchTerm" class="form-control" maxlength="120" placeholder="عنوان یا کد پیشنهاد را وارد کنید" />
-        </div>
-        <div class="col-md-3">
-            <label class="form-label" for="StatusFilter">وضعیت گردش کار</label>
-            <select id="StatusFilter" name="StatusFilter" class="form-select">
-                <option value="">همه وضعیت‌ها</option>
-                @foreach (var status in Enum.GetValues<SuggestionStatus>())
-                {
-                    <option value="@status" selected="@(Model.StatusFilter == status.ToString())">@StatusLabel(status)</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary">اعمال فیلتر</button>
-            <a asp-page="/Suggestions/Index" class="btn btn-outline-secondary">پاک‌کردن</a>
-        </div>
-    </form>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <span class="text-muted small">نمایش @Model.Items.Count از @Model.FilteredCount پیشنهاد فیلترشده</span>
-        <span class="text-muted small">صفحه @Model.PageNumber از @Model.TotalPages</span>
+<section class="card p-4 mb-4">
+    <h2 class="h5">مسیر گردش‌کار</h2>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a class="btn btn-outline-primary" asp-page="/Suggestions/Submit">۱. ثبت پیشنهاد</a><span>←</span>
+        @if (Model.CanReview) { <a class="btn btn-outline-primary" asp-page="/Suggestions/Committee">۲. ارزیابی کمیته</a><span>←</span><a class="btn btn-outline-primary" asp-page="/Suggestions/Pilots">۳. پایلوت</a><span>←</span> }
+        @if (Model.CanVerifyFinance || Model.CanApproveReward) { <a class="btn btn-outline-primary" asp-page="/Suggestions/Finance">۴. کنترل مالی و پاداش</a><span>←</span> }
+        @if (Model.CanReview) { <a class="btn btn-outline-primary" asp-page="/Suggestions/Implementation">۵. استقرار و اثربخشی</a> }
     </div>
-    @foreach (var item in Model.Items)
+</section>
+<div class="row g-3">
+    <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Submit"><h2 class="h5">ثبت پیشنهاد جدید</h2><p class="text-muted mb-0">شرح مسئله، راهکار، منفعت مورد انتظار و مشارکت‌کنندگان.</p></a></div>
+    <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/My"><h2 class="h5">پیشنهادهای من</h2><p class="text-muted mb-0">پیگیری کد، وضعیت، درخواست اصلاح و تاریخچه گردش پیشنهادها.</p></a></div>
+    @if (Model.CanReview)
     {
-        <div class="suggestion-card border rounded p-3 mb-3">
-            <div class="d-flex flex-wrap justify-content-between gap-2">
-                <div><strong>@item.Title</strong>
-                    @if (item.IsAnonymousToReviewers) { <span class="badge bg-light text-dark">هویت محرمانه برای کمیته</span> }
-                    <div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · مشارکت‌کنندگان: @item.Contributors.Count · آرای کمیته: @item.ReviewVotes.Count · @PersianDate(item.SubmittedAtUtc)</div></div>
-                <span class="badge bg-secondary">@StatusLabel(item.Status)</span>
-            </div>
-            @if (item.Status == SuggestionStatus.Submitted && item.ReviewDueAtUtc is not null) { <div class="small text-muted">مهلت بررسی: @PersianDate(item.ReviewDueAtUtc)</div> }
-            @if (item.Status == SuggestionStatus.UnderReview && item.DecisionDueAtUtc is not null) { <div class="small text-muted">مهلت تصمیم: @PersianDate(item.DecisionDueAtUtc)</div> }
-            <p class="mt-2 mb-1">@item.ProblemStatement</p>
-            <p class="mb-1"><strong>راهکار:</strong> @item.ProposedSolution</p>
-            @if (item.VerifiedNetBenefit is decimal net) { <p class="mb-1"><strong>منفعت خالص ثبت‌شده:</strong> @net.ToString("N0")</p> }
-            @if (item.RewardPaymentReference is not null) { <p class="mb-1"><strong>مرجع تسویه پاداش:</strong> @item.RewardPaymentReference</p> }
-            @if (item.Status == SuggestionStatus.NeedsRevision && item.SubmittedByUserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
-            {
-                <form method="post" asp-page-handler="Resubmit" asp-route-id="@item.Id" class="mt-2">
-                    <button class="btn btn-outline-primary btn-sm">ارسال مجدد پس از اصلاح</button>
-                </form>
-            }
-            @if (item.EffectivenessReviews.Count > 0)
-            {
-                <details class="mt-2">
-                    <summary>بازبینی اثربخشی ۳، ۶ و ۱۲ ماهه</summary>
-                    @foreach (var review in item.EffectivenessReviews.OrderBy(x => x.ReviewPeriodMonths))
-                    {
-                        <div class="border rounded p-2 mt-2">
-                            <div class="small"><strong>بازبینی @review.ReviewPeriodMonths ماهه</strong> · سررسید: @PersianDate(review.DueAtUtc) · وضعیت: @(review.Status switch { SuggestionEffectivenessStatus.Pending => "در انتظار", SuggestionEffectivenessStatus.VerifiedEffective => "اثربخش", SuggestionEffectivenessStatus.NotEffective => "اثربخش نبود", _ => "به تعویق افتاده" })</div>
-                            @if (review.VerifiedNetBenefit is decimal benefit) { <div class="small">منفعت خالص دوره: @benefit.ToString("N0")</div> }
-                            @if (!string.IsNullOrWhiteSpace(review.OutcomeSummary)) { <p class="small mb-1">@review.OutcomeSummary</p> }
-                            @if (Model.CanReview && review.Status == SuggestionEffectivenessStatus.Pending)
-                            {
-                                <form method="post" asp-page-handler="RecordEffectivenessReview" asp-route-reviewId="@review.Id" class="row g-2 mt-1">
-                                    <div class="col-md-3"><input name="EffectivenessNetBenefit" type="number" min="0" step="0.01" class="form-control" placeholder="منفعت خالص دوره" required /></div>
-                                    <div class="col-md-4"><input name="EffectivenessEvidenceReference" class="form-control" placeholder="مرجع سند/داده" maxlength="500" required /></div>
-                                    <div class="col-md-5"><input name="EffectivenessOutcomeSummary" class="form-control" placeholder="نتیجه و مقایسه با خط مبنا" minlength="20" maxlength="2000" required /></div>
-                                    <div class="col-md-8"><div class="form-check"><input name="EffectivenessIsEffective" type="checkbox" value="true" class="form-check-input" /><label class="form-check-label">بهبود در این دوره پایدار و اثربخش است</label></div></div>
-                                    <div class="col-md-4"><button class="btn btn-outline-success btn-sm">ثبت بازبینی دوره‌ای</button></div>
-                                </form>
-                            }
-                        </div>
-                    }
-                </details>
-            }
-            <details class="mt-2">
-                <summary>تاریخچه گردش‌کار (@item.Events.Count)</summary>
-                <ul class="small mt-2">
-                    @foreach (var ev in item.Events.OrderByDescending(x => x.OccurredAtUtc).Take(8))
-                    {
-                        <li><strong>@ev.EventType</strong> — @PersianDateTime(ev.OccurredAtUtc) @if (!string.IsNullOrWhiteSpace(ev.Details)) { <span>— @ev.Details</span> }</li>
-                    }
-                </ul>
-            </details>
-            @if (Model.CanReview || Model.CanVerifyFinance || Model.CanApproveReward)
-            {
-                <hr />
-                @if (Model.CanReview)
-                {
-                <form method="post" asp-page-handler="Review" asp-route-id="@item.Id" class="row g-2">
-                    <div class="col-md-2"><label class="form-label">فنی (۰-۱۰۰)</label><input name="TechnicalScore" type="number" min="0" max="100" class="form-control" value="@(item.TechnicalScore ?? 0)" /></div>
-                    <div class="col-md-2"><label class="form-label">اقتصادی</label><input name="EconomicScore" type="number" min="0" max="100" class="form-control" value="@(item.EconomicScore ?? 0)" /></div>
-                    <div class="col-md-2"><label class="form-label">ایمنی/کیفیت</label><input name="SafetyQualityScore" type="number" min="0" max="100" class="form-control" value="@(item.SafetyQualityScore ?? 0)" /></div>
-                    <div class="col-md-6"><label class="form-label">یادداشت ارزیابی</label><input name="ReviewNotes" class="form-control" value="@item.ReviewNotes" /></div>
-                    <div class="col-md-4">
-                        <label class="form-label">نظر عضو کمیته</label>
-                        <select name="ReviewRecommendation" class="form-select">
-                            <option value="pilot">اجرای آزمایشی</option>
-                            <option value="approve">تصویب</option>
-                            <option value="revise">اصلاح</option>
-                            <option value="reject">رد</option>
-                            <option value="duplicate">تکراری</option>
-                        </select>
-                    </div>
-                    <div class="col-12"><button class="btn btn-outline-primary btn-sm" type="submit">ثبت رأی عضو کمیته</button></div>
-                </form>
-                }
-                @if (Model.CanReview && item.Status == SuggestionStatus.UnderReview)
-                {
-                    <form method="post" asp-page-handler="Decision" asp-route-id="@item.Id" class="row g-2 mt-2">
-                        <div class="col-md-3"><select name="Decision" class="form-select"><option value="approve">تصویب</option><option value="pilot">تصویب پایلوت</option><option value="revise">اصلاح</option><option value="reject">رد</option><option value="duplicate">تکراری</option></select></div>
-                        <div class="col-md-7"><input name="DecisionReason" class="form-control" placeholder="دلیل تصمیم الزامی" required /></div>
-                        <div class="col-md-2"><button class="btn btn-primary btn-sm">ثبت تصمیم</button></div>
-                    </form>
-                }
-                @if (Model.CanReview && (item.Status is SuggestionStatus.Approved or SuggestionStatus.Pilot))
-                {
-                    <form method="post" asp-page-handler="Pilot" asp-route-id="@item.Id" class="row g-2 mt-2">
-                        <div class="col-md-3"><input name="PilotStartPersian" type="text" inputmode="numeric" maxlength="10" placeholder="شروع: ۱۴۰۵/۰۹/۲۰" class="form-control" required /></div>
-                        <div class="col-md-3"><input name="PilotEndPersian" type="text" inputmode="numeric" maxlength="10" placeholder="پایان: ۱۴۰۵/۰۹/۳۰" class="form-control" required /></div>
-                        <div class="col-md-3"><input name="PilotBaseline" class="form-control" placeholder="خط مبنا" required /></div>
-                        <div class="col-md-3"><input name="PilotTarget" class="form-control" placeholder="هدف قابل سنجش" required /></div>
-                        <div class="col-md-6">
-                            <select name="ImplementationOwnerUserId" class="form-select">
-                                <option value="">انتخاب مسئول اجرا (اختیاری)</option>
-                                @foreach (var employee in Model.AvailableEmployees)
-                                {
-                                    <option value="@employee.UserId">@employee.DisplayName</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-12"><button class="btn btn-outline-primary btn-sm">ثبت برنامه پایلوت</button></div>
-                    </form>
-                }
-                @if (Model.CanReview && item.Status == SuggestionStatus.Pilot)
-                {
-                    <form method="post" asp-page-handler="SubmitBenefit" asp-route-id="@item.Id" class="row g-2 mt-2">
-                        <div class="col-md-3"><input name="GrossBenefit" type="number" min="0" step="0.01" class="form-control" placeholder="منفعت ناخالص" required /></div>
-                        <div class="col-md-3"><input name="ImplementationCost" type="number" min="0" step="0.01" class="form-control" placeholder="هزینه اجرا" required /></div>
-                        <div class="col-md-4"><input name="BenefitEvidenceReference" class="form-control" placeholder="مرجع سند/تراکنش تأییدکننده" required /></div>
-                        <div class="col-12"><button class="btn btn-outline-success btn-sm">ثبت نتیجه و مستندات منفعت</button></div>
-                    </form>
-                }
-                @if (Model.CanVerifyFinance && item.Status == SuggestionStatus.BenefitVerification)
-                {
-                    <form method="post" asp-page-handler="VerifyBenefit" asp-route-id="@item.Id" class="row g-2 mt-2">
-                        <div class="col-md-9"><input name="FinanceVerificationNote" class="form-control" placeholder="یادداشت راستی‌آزمایی مالی و مرجع تطبیق" /></div>
-                        <div class="col-md-3"><button class="btn btn-outline-success btn-sm">تأیید مستقل مالی</button></div>
-                    </form>
-                }
-                @if (Model.CanApproveReward && item.Status == SuggestionStatus.BenefitVerified)
-                {
-                    <form method="post" asp-page-handler="Reward" asp-route-id="@item.Id" class="row g-2 mt-2">
-                        <div class="col-md-3"><input name="ProposedRewardAmount" type="number" min="0" step="0.01" class="form-control" placeholder="پاداش پیشنهادی" required /></div>
-                        <div class="col-md-3"><input name="ApprovedRewardAmount" type="number" min="0" step="0.01" class="form-control" placeholder="پاداش مصوب" required /></div>
-                        <div class="col-md-6"><button class="btn btn-outline-success btn-sm">تصویب پاداش (بدون پرداخت حقوق)</button></div>
-                    </form>
-                }
-                @if (Model.CanVerifyFinance && item.Status == SuggestionStatus.RewardPending)
-                {
-                    <form method="post" asp-page-handler="ConfirmRewardPayment" asp-route-id="@item.Id" class="row g-2 mt-2">
-                        <div class="col-md-9"><input name="RewardPaymentReference" class="form-control" placeholder="شماره سند پرداخت یا ارجاع تحویل پاداش غیرنقدی" required /></div>
-                        <div class="col-md-3"><button class="btn btn-outline-success btn-sm">تأیید تسویه پاداش</button></div>
-                    </form>
-                }
-                @if (Model.CanReview && item.Status == SuggestionStatus.Implemented)
-                {
-                    <form method="post" asp-page-handler="Close" asp-route-id="@item.Id" class="row g-2 mt-2">
-                        <div class="col-md-4"><input name="RolloutReference" class="form-control" placeholder="مرجع استقرار کامل" maxlength="500" required /></div>
-                        <div class="col-md-4"><input name="SopReference" class="form-control" placeholder="شماره دستورالعمل/SOP اصلاح‌شده" maxlength="300" required /></div>
-                        <div class="col-md-4"><input name="TrainingEvidenceReference" class="form-control" placeholder="مرجع آموزش کارکنان (اختیاری)" maxlength="300" /></div>
-                        <div class="col-12"><button class="btn btn-outline-secondary btn-sm">ثبت استقرار و بستن چرخه</button></div>
-                    </form>
-                }
-            }
-        </div>
+        <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Committee"><h2 class="h5">کارتابل کمیته</h2><p class="text-muted mb-0">امتیازدهی، رأی مستقل و تصمیم مستند.</p></a></div>
+        <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Pilots"><h2 class="h5">برنامه‌ریزی و اجرای پایلوت</h2><p class="text-muted mb-0">خط مبنا، هدف، مسئول، زمان و نتیجه آزمایشی.</p></a></div>
+        <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Implementation"><h2 class="h5">استقرار و اثربخشی</h2><p class="text-muted mb-0">استانداردسازی، آموزش و بازبینی ۳، ۶ و ۱۲ ماهه.</p></a></div>
     }
-    @if (Model.TotalPages > 1)
-    {
-        <nav class="d-flex justify-content-between align-items-center mt-3 no-print" aria-label="صفحه‌بندی پیشنهادها">
-            @if (Model.PageNumber > 1)
-            {
-                <a class="btn btn-outline-primary" asp-route-SearchTerm="@Model.SearchTerm" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber - 1)">صفحه قبل</a>
-            }
-            else { <span></span> }
-            @if (Model.PageNumber < Model.TotalPages)
-            {
-                <a class="btn btn-outline-primary" asp-route-SearchTerm="@Model.SearchTerm" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber + 1)">صفحه بعد</a>
-            }
-        </nav>
-    }
+    @if (Model.CanVerifyFinance || Model.CanApproveReward) { <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Finance"><h2 class="h5">راستی‌آزمایی مالی و پاداش</h2><p class="text-muted mb-0">تأیید منفعت، تصویب پاداش و ثبت تسویه.</p></a></div><div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Reports"><h2 class="h5">گزارش‌ها و شاخص‌ها</h2><p class="text-muted mb-0">جست‌وجو، فیلتر، مهلت‌ها، مشارکت و منافع تأییدشده.</p></a></div> }
+    @if (Model.CanManagePolicy) { <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Settings"><h2 class="h5">سیاست و تنظیمات</h2><p class="text-muted mb-0">نصاب کمیته، SLA و سیاست پاداش شرکت.</p></a></div> }
 </div>

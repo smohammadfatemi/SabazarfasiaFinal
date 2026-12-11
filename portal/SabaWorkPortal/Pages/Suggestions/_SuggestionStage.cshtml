@@ -1,0 +1,183 @@
+@model SabaWorkPortal.Pages.Suggestions.IndexModel
+@using SabaWorkPortal.Models
+@using System.Security.Claims
+@using System.Globalization
+@{
+    var stage = Model.CurrentStage;
+    string PersianDate(DateTime? value)
+    {
+        if (value is null) return "—";
+        var date = value.Value.ToLocalTime();
+        var calendar = new PersianCalendar();
+        return string.Format("{0:0000}/{1:00}/{2:00}", calendar.GetYear(date), calendar.GetMonth(date), calendar.GetDayOfMonth(date));
+    }
+    string PersianDateTime(DateTime value)
+    {
+        var date = value.ToLocalTime();
+        var calendar = new PersianCalendar();
+        return string.Format("{0:0000}/{1:00}/{2:00} {3:00}:{4:00}", calendar.GetYear(date), calendar.GetMonth(date), calendar.GetDayOfMonth(date), date.Hour, date.Minute);
+    }
+    string StatusLabel(SuggestionStatus status) => status switch
+    {
+        SuggestionStatus.Submitted => "ثبت‌شده",
+        SuggestionStatus.UnderReview => "در حال ارزیابی",
+        SuggestionStatus.NeedsRevision => "نیازمند اصلاح",
+        SuggestionStatus.Approved => "تصویب‌شده",
+        SuggestionStatus.Pilot => "اجرای آزمایشی",
+        SuggestionStatus.BenefitVerification => "در انتظار تأیید مالی",
+        SuggestionStatus.BenefitVerified => "منافع مالی تأییدشده",
+        SuggestionStatus.RewardPending => "در انتظار ثبت تسویه پاداش",
+        SuggestionStatus.Implemented => "اجراشده",
+        SuggestionStatus.Rejected => "ردشده",
+        SuggestionStatus.Duplicate => "تکراری",
+        SuggestionStatus.Closed => "بسته‌شده",
+        _ => "نامشخص"
+    };
+}
+<style>
+@@media print { .no-print, form, .btn { display:none !important; } .card { break-inside:avoid; box-shadow:none !important; } }
+.suggestion-card { background:#fff; border-color:#e7eaf0 !important; border-inline-start:4px solid #e87524 !important; border-radius:14px !important; }
+.suggestion-card details > summary { cursor:pointer; font-weight:600; }
+</style>
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-light border">در این کارتابل، موردی برای نمایش وجود ندارد.</div>
+}
+@foreach (var item in Model.Items)
+{
+    <article class="suggestion-card border rounded p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div><strong>@item.Title</strong>
+                @if (item.IsAnonymousToReviewers && stage == "committee") { <span class="badge bg-light text-dark">هویت محرمانه برای کمیته</span> }
+                <div class="small text-muted">@item.TrackingCode · @item.Category.ToPersian() · مشارکت‌کنندگان: @item.Contributors.Count · آرای کمیته: @item.ReviewVotes.Count · @PersianDate(item.SubmittedAtUtc)</div>
+            </div>
+            <span class="badge bg-secondary">@StatusLabel(item.Status)</span>
+        </div>
+        @if (item.Status == SuggestionStatus.Submitted && item.ReviewDueAtUtc is not null) { <div class="small text-muted">مهلت بررسی: @PersianDate(item.ReviewDueAtUtc)</div> }
+        @if (item.Status == SuggestionStatus.UnderReview && item.DecisionDueAtUtc is not null) { <div class="small text-muted">مهلت تصمیم: @PersianDate(item.DecisionDueAtUtc)</div> }
+        <p class="mt-2 mb-1">@item.ProblemStatement</p>
+        <p class="mb-1"><strong>راهکار:</strong> @item.ProposedSolution</p>
+        @if (!string.IsNullOrWhiteSpace(item.ExpectedBenefit)) { <p class="mb-1"><strong>منفعت مورد انتظار:</strong> @item.ExpectedBenefit</p> }
+        @if (item.VerifiedNetBenefit is decimal net) { <p class="mb-1"><strong>منفعت خالص تأییدشده:</strong> @net.ToString("N0")</p> }
+        @if (item.RewardPaymentReference is not null) { <p class="mb-1"><strong>مرجع تسویه پاداش:</strong> @item.RewardPaymentReference</p> }
+
+        @if (stage == "my" && item.Status == SuggestionStatus.NeedsRevision && item.SubmittedByUserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
+        {
+            <form method="post" asp-page-handler="Resubmit" asp-route-id="@item.Id" class="mt-2"><button class="btn btn-outline-primary btn-sm">ارسال مجدد پس از اصلاح</button></form>
+        }
+
+        @if (stage == "committee" && Model.CanReview)
+        {
+            <hr />
+            <form method="post" asp-page-handler="Review" asp-route-id="@item.Id" class="row g-2">
+                <div class="col-md-2"><label class="form-label">فنی (۰-۱۰۰)</label><input name="TechnicalScore" type="number" min="0" max="100" class="form-control" value="@(item.TechnicalScore ?? 0)" /></div>
+                <div class="col-md-2"><label class="form-label">اقتصادی</label><input name="EconomicScore" type="number" min="0" max="100" class="form-control" value="@(item.EconomicScore ?? 0)" /></div>
+                <div class="col-md-2"><label class="form-label">ایمنی/کیفیت</label><input name="SafetyQualityScore" type="number" min="0" max="100" class="form-control" value="@(item.SafetyQualityScore ?? 0)" /></div>
+                <div class="col-md-6"><label class="form-label">یادداشت ارزیابی</label><input name="ReviewNotes" class="form-control" value="@item.ReviewNotes" /></div>
+                <div class="col-md-4"><label class="form-label">نظر عضو کمیته</label><select name="ReviewRecommendation" class="form-select"><option value="pilot">اجرای آزمایشی</option><option value="approve">تصویب</option><option value="revise">اصلاح</option><option value="reject">رد</option><option value="duplicate">تکراری</option></select></div>
+                <div class="col-12"><button class="btn btn-outline-primary btn-sm" type="submit">ثبت رأی عضو کمیته</button></div>
+            </form>
+            @if (item.Status == SuggestionStatus.UnderReview)
+            {
+                <form method="post" asp-page-handler="Decision" asp-route-id="@item.Id" class="row g-2 mt-2">
+                    <div class="col-md-3"><select name="Decision" class="form-select"><option value="approve">تصویب</option><option value="pilot">تصویب پایلوت</option><option value="revise">اصلاح</option><option value="reject">رد</option><option value="duplicate">تکراری</option></select></div>
+                    <div class="col-md-7"><input name="DecisionReason" class="form-control" placeholder="دلیل تصمیم الزامی" required /></div>
+                    <div class="col-md-2"><button class="btn btn-primary btn-sm">ثبت تصمیم</button></div>
+                </form>
+            }
+        }
+
+        @if (stage == "pilots" && Model.CanReview && (item.Status is SuggestionStatus.Approved or SuggestionStatus.Pilot))
+        {
+            <hr />
+            <form method="post" asp-page-handler="Pilot" asp-route-id="@item.Id" class="row g-2">
+                <div class="col-md-3"><input name="PilotStartPersian" type="text" inputmode="numeric" maxlength="10" placeholder="شروع: ۱۴۰۵/۰۹/۲۰" class="form-control" required /></div>
+                <div class="col-md-3"><input name="PilotEndPersian" type="text" inputmode="numeric" maxlength="10" placeholder="پایان: ۱۴۰۵/۰۹/۳۰" class="form-control" required /></div>
+                <div class="col-md-3"><input name="PilotBaseline" class="form-control" placeholder="خط مبنا" required /></div>
+                <div class="col-md-3"><input name="PilotTarget" class="form-control" placeholder="هدف قابل سنجش" required /></div>
+                <div class="col-md-6"><select name="ImplementationOwnerUserId" class="form-select"><option value="">انتخاب مسئول اجرا (اختیاری)</option>@foreach (var employee in Model.AvailableEmployees) { <option value="@employee.UserId">@employee.DisplayName</option> }</select></div>
+                <div class="col-12"><button class="btn btn-outline-primary btn-sm">ثبت/به‌روزرسانی برنامه پایلوت</button></div>
+            </form>
+            @if (item.Status == SuggestionStatus.Pilot)
+            {
+                <form method="post" asp-page-handler="SubmitBenefit" asp-route-id="@item.Id" class="row g-2 mt-2">
+                    <div class="col-md-3"><input name="GrossBenefit" type="number" min="0" step="0.01" class="form-control" placeholder="منفعت ناخالص" required /></div>
+                    <div class="col-md-3"><input name="ImplementationCost" type="number" min="0" step="0.01" class="form-control" placeholder="هزینه اجرا" required /></div>
+                    <div class="col-md-4"><input name="BenefitEvidenceReference" class="form-control" placeholder="مرجع سند/تراکنش تأییدکننده" required /></div>
+                    <div class="col-12"><button class="btn btn-outline-success btn-sm">ارسال نتیجه پایلوت برای تأیید مالی</button></div>
+                </form>
+            }
+        }
+
+        @if (stage == "finance")
+        {
+            <hr />
+            @if (Model.CanVerifyFinance && item.Status == SuggestionStatus.BenefitVerification)
+            {
+                <form method="post" asp-page-handler="VerifyBenefit" asp-route-id="@item.Id" class="row g-2"><div class="col-md-9"><input name="FinanceVerificationNote" class="form-control" placeholder="یادداشت راستی‌آزمایی مالی و مرجع تطبیق" /></div><div class="col-md-3"><button class="btn btn-outline-success btn-sm">تأیید مستقل مالی</button></div></form>
+            }
+            @if (Model.CanApproveReward && item.Status == SuggestionStatus.BenefitVerified)
+            {
+                <form method="post" asp-page-handler="Reward" asp-route-id="@item.Id" class="row g-2"><div class="col-md-3"><input name="ProposedRewardAmount" type="number" min="0" step="0.01" class="form-control" placeholder="پاداش پیشنهادی" required /></div><div class="col-md-3"><input name="ApprovedRewardAmount" type="number" min="0" step="0.01" class="form-control" placeholder="پاداش مصوب" required /></div><div class="col-md-6"><button class="btn btn-outline-success btn-sm">تصویب پاداش</button></div></form>
+            }
+            @if (Model.CanVerifyFinance && item.Status == SuggestionStatus.RewardPending)
+            {
+                <form method="post" asp-page-handler="ConfirmRewardPayment" asp-route-id="@item.Id" class="row g-2"><div class="col-md-9"><input name="RewardPaymentReference" class="form-control" placeholder="شماره سند پرداخت یا ارجاع تحویل پاداش غیرنقدی" required /></div><div class="col-md-3"><button class="btn btn-outline-success btn-sm">تأیید تسویه پاداش</button></div></form>
+            }
+        }
+
+        @if (stage == "implementation")
+        {
+            <hr />
+            @if (item.Status == SuggestionStatus.Implemented && Model.CanReview)
+            {
+                <form method="post" asp-page-handler="Close" asp-route-id="@item.Id" class="row g-2">
+                    <div class="col-md-4"><input name="RolloutReference" class="form-control" placeholder="مرجع استقرار کامل" maxlength="500" required /></div>
+                    <div class="col-md-4"><input name="SopReference" class="form-control" placeholder="شماره دستورالعمل/SOP اصلاح‌شده" maxlength="300" required /></div>
+                    <div class="col-md-4"><input name="TrainingEvidenceReference" class="form-control" placeholder="مرجع آموزش کارکنان (اختیاری)" maxlength="300" /></div>
+                    <div class="col-12"><button class="btn btn-outline-secondary btn-sm">ثبت استقرار و برنامه‌ریزی اثربخشی</button></div>
+                </form>
+            }
+            @if (item.EffectivenessReviews.Count > 0)
+            {
+                <details class="mt-2"><summary>بازبینی اثربخشی ۳، ۶ و ۱۲ ماهه</summary>
+                    @foreach (var review in item.EffectivenessReviews.OrderBy(x => x.ReviewPeriodMonths))
+                    {
+                        <div class="border rounded p-2 mt-2">
+                            <div class="small"><strong>بازبینی @review.ReviewPeriodMonths ماهه</strong> · سررسید: @PersianDate(review.DueAtUtc) · وضعیت: @(review.Status switch { SuggestionEffectivenessStatus.Pending => "در انتظار", SuggestionEffectivenessStatus.VerifiedEffective => "اثربخش", SuggestionEffectivenessStatus.NotEffective => "اثربخش نبود", _ => "به تعویق افتاده" })</div>
+                            @if (review.VerifiedNetBenefit is decimal benefit) { <div class="small">منفعت خالص دوره: @benefit.ToString("N0")</div> }
+                            @if (!string.IsNullOrWhiteSpace(review.OutcomeSummary)) { <p class="small mb-1">@review.OutcomeSummary</p> }
+                            @if (Model.CanReview && review.Status == SuggestionEffectivenessStatus.Pending)
+                            {
+                                <form method="post" asp-page-handler="RecordEffectivenessReview" asp-route-reviewId="@review.Id" class="row g-2 mt-1">
+                                    <div class="col-md-3"><input name="EffectivenessNetBenefit" type="number" min="0" step="0.01" class="form-control" placeholder="منفعت خالص دوره" required /></div>
+                                    <div class="col-md-4"><input name="EffectivenessEvidenceReference" class="form-control" placeholder="مرجع سند/داده" maxlength="500" required /></div>
+                                    <div class="col-md-5"><input name="EffectivenessOutcomeSummary" class="form-control" placeholder="نتیجه و مقایسه با خط مبنا" minlength="20" maxlength="2000" required /></div>
+                                    <div class="col-md-8"><div class="form-check"><input name="EffectivenessIsEffective" type="checkbox" value="true" class="form-check-input" /><label class="form-check-label">بهبود در این دوره پایدار و اثربخش است</label></div></div>
+                                    <div class="col-md-4"><button class="btn btn-outline-success btn-sm">ثبت بازبینی دوره‌ای</button></div>
+                                </form>
+                            }
+                        </div>
+                    }
+                </details>
+            }
+        }
+
+        @if (stage != "reports" && item.Events.Count > 0)
+        {
+            <details class="mt-2">
+                <summary>@("\u062A\u0627\u0631\u06CC\u062E\u0686\u0647 \u06AF\u0631\u062F\u0634\u200C\u06A9\u0627\u0631") (@item.Events.Count)</summary>
+                <ul class="small mt-2">
+                    @foreach (var ev in item.Events.OrderByDescending(x => x.OccurredAtUtc).Take(8))
+                    {
+                        <li><strong>@ev.EventType</strong> â€” @PersianDateTime(ev.OccurredAtUtc) @if (!string.IsNullOrWhiteSpace(ev.Details)) { <span>â€” @ev.Details</span> }</li>
+                    }
+                </ul>
+            </details>
+        }
+        @if (stage == "reports")
+        {
+            <details class="mt-2"><summary>تاریخچه گردش‌کار (@item.Events.Count)</summary><ul class="small mt-2">@foreach (var ev in item.Events.OrderByDescending(x => x.OccurredAtUtc).Take(12)) { <li><strong>@ev.EventType</strong> — @PersianDateTime(ev.OccurredAtUtc) @if (!string.IsNullOrWhiteSpace(ev.Details)) { <span>— @ev.Details</span> }</li> }</ul></details>
+        }
+    </article>
+}

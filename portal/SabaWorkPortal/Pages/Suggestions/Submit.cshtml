@@ -1,0 +1,42 @@
+@page "/Suggestions/Submit"
+@model SabaWorkPortal.Pages.Suggestions.IndexModel
+@using SabaWorkPortal.Models
+@{
+    ViewData["Title"] = "ثبت پیشنهاد جدید";
+}
+<section class="page-head">
+    <p class="eyebrow">CONTINUOUS IMPROVEMENT · SUBMISSION</p>
+    <h1>ثبت پیشنهاد جدید</h1>
+    <p>شرح مسئله، راهکار، منفعت مورد انتظار و همکاران را ثبت کنید؛ سپس وضعیت را در کارتابل پیشنهادهای من پیگیری کنید.</p>
+</section>
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<section class="card p-4 mb-4">
+    <h2 class="h5">فرم ثبت پیشنهاد</h2>
+    <p class="text-muted small">پیوست فایل تا تکمیل کنترل‌های نگهداری، سطح دسترسی و اسکن امنیتی فعال نیست؛ اطلاعات پیشنهاد را در فرم ثبت کنید.</p>
+    <form method="post" asp-page-handler="Create">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <div class="row g-3">
+            <div class="col-md-8"><label asp-for="Title" class="form-label">عنوان پیشنهاد</label><input asp-for="Title" class="form-control" maxlength="200" required /></div>
+            <div class="col-md-4"><label asp-for="Category" class="form-label">حوزه</label><select asp-for="Category" class="form-select">@foreach (var category in Enum.GetValues<SuggestionCategory>()) { <option value="@category">@category.ToPersian()</option> }</select></div>
+            <div class="col-12"><label asp-for="ProblemStatement" class="form-label">شرح وضعیت موجود و مسئله</label><textarea asp-for="ProblemStatement" class="form-control" rows="3" minlength="20" required></textarea></div>
+            <div class="col-12"><label asp-for="ProposedSolution" class="form-label">راهکار پیشنهادی</label><textarea asp-for="ProposedSolution" class="form-control" rows="3" minlength="20" required></textarea></div>
+            <div class="col-md-6"><label asp-for="ExpectedBenefit" class="form-label">منفعت مورد انتظار</label><input asp-for="ExpectedBenefit" class="form-control" maxlength="2000" /></div>
+            <div class="col-md-3"><label asp-for="Department" class="form-label">واحد سازمانی</label><input asp-for="Department" class="form-control" maxlength="160" /></div>
+            <div class="col-md-3"><label asp-for="AffectedArea" class="form-label">خط/فرآیند/تجهیز مرتبط</label><input asp-for="AffectedArea" class="form-control" maxlength="160" /></div>
+            <div class="col-md-8">
+                <label class="form-label" for="ContributorUserIds">همکاران مشارکت‌کننده</label>
+                <select id="ContributorUserIds" name="ContributorUserIds" class="form-select" multiple size="4">
+                    @foreach (var employee in Model.AvailableEmployees) { <option value="@employee.UserId">@employee.DisplayName</option> }
+                </select>
+                <small class="text-muted">حداکثر ۱۰ همکار از اعضای فعال همین شرکت؛ ثبت‌کننده به‌صورت خودکار همکار اصلی است.</small>
+            </div>
+            <div class="col-12"><div class="form-check"><input asp-for="IsUrgent" class="form-check-input" /><label asp-for="IsUrgent" class="form-check-label">پیشنهاد فوری (ایمنی/توقف/ریسک جدی)</label></div></div>
+            <div class="col-12">
+                <div class="form-check"><input asp-for="IsAnonymousToReviewers" class="form-check-input" /><label asp-for="IsAnonymousToReviewers" class="form-check-label">هویت من در ارزیابی کمیته نمایش داده نشود</label></div>
+                <small class="text-muted">شناسه ثبت‌کننده برای پیگیری و کنترل داخلی محفوظ می‌ماند؛ فقط در نمای ارزیابی کمیته پنهان می‌شود.</small>
+            </div>
+            <div class="col-12"><button type="submit" class="btn btn-primary">ثبت و دریافت کد پیگیری</button></div>
+        </div>
+    </form>
+</section>
+<a class="btn btn-outline-primary" href="/Suggestions/My">مشاهده پیشنهادهای من و پیگیری وضعیت</a>

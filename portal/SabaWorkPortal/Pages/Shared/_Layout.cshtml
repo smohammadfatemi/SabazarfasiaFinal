@@ -1,4 +1,4 @@
-﻿@using System.Security.Claims
+@using System.Security.Claims
 @using System.Globalization
 @using Microsoft.EntityFrameworkCore
 @inject SabaWorkPortal.Data.PortalDbContext PortalDb
@@ -35,6 +35,7 @@
     var isSuperAdmin = User.IsInRole("SuperAdmin");
     var isCompanyAdmin = false;
     var isHrManager = false;
+    var isFinanceManager = false;
     if (authenticated && !isSuperAdmin && CompanyScope.CompanyId is int activeCompanyId)
     {
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -42,6 +43,7 @@
         {
             isCompanyAdmin = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "CompanyAdmin");
             isHrManager = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "HRManager");
+            isFinanceManager = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "FinanceManager");
         }
     }
 }
@@ -141,11 +143,55 @@
                 </details>
                 }
                 @if (visibleMenuKeys.Contains("Suggestions"))
+
                 {
+
                     <details class="nav-group" open="@(path.StartsWith("/Suggestions", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
-                        <summary><span class="group-icon">✧</span><span>@L("بهبود مستمر", "Continuous Improvement")</span><span class="group-chevron">⌄</span></summary>
-                        <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Suggestions", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions"><span class="side-icon">✧</span><span>@L("نظام پیشنهادات کارکنان", "Employee Suggestions")</span></a></div>
+
+                        <summary><span class="group-icon">✦</span><span>@L("\u0628\u0647\u0628\u0648\u062f\u0020\u0645\u0633\u062a\u0645\u0631\u0020\u0648\u0020\u0646\u0638\u0627\u0645\u0020\u067e\u06cc\u0634\u0646\u0647\u0627\u062f\u0647\u0627", "Continuous Improvement")</span><span class="group-chevron">⌄</span></summary>
+
+                        <div class="nav-group-links">
+
+                            <a class="side-link @(path.Equals("/Suggestions", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions"><span class="side-icon">W</span><span>@L("\u0645\u06cc\u0632\u06a9\u0627\u0631\u0020\u0648\u0020\u067e\u0627\u06cc\u0634", "Workspace & KPIs")</span></a>
+
+                            <a class="side-link @(path.StartsWith("/Suggestions/Submit", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions/Submit"><span class="side-icon">+</span><span>@L("\u062b\u0628\u062a\u0020\u067e\u06cc\u0634\u0646\u0647\u0627\u062f\u0020\u062c\u062f\u06cc\u062f", "Submit Suggestion")</span></a>
+
+                            <a class="side-link @(path.StartsWith("/Suggestions/My", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions/My"><span class="side-icon">M</span><span>@L("\u067e\u06cc\u0634\u0646\u0647\u0627\u062f\u0647\u0627\u06cc\u0020\u0645\u0646", "My Suggestions")</span></a>
+
+                            @if (isSuperAdmin || isCompanyAdmin || isHrManager)
+
+                            {
+
+                                <a class="side-link @(path.StartsWith("/Suggestions/Committee", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions/Committee"><span class="side-icon">C</span><span>@L("\u06a9\u0627\u0631\u062a\u0627\u0628\u0644\u0020\u0627\u0631\u0632\u06cc\u0627\u0628\u06cc\u0020\u06a9\u0645\u06cc\u062a\u0647", "Committee Review")</span></a>
+
+                                <a class="side-link @(path.StartsWith("/Suggestions/Pilots", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions/Pilots"><span class="side-icon">P</span><span>@L("\u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc\u0020\u0648\u0020\u0627\u062c\u0631\u0627\u06cc\u0020\u067e\u0627\u06cc\u0644\u0648\u062a", "Pilot Management")</span></a>
+
+                                <a class="side-link @(path.StartsWith("/Suggestions/Implementation", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions/Implementation"><span class="side-icon">I</span><span>@L("\u0627\u0633\u062a\u0642\u0631\u0627\u0631\u0020\u0648\u0020\u0627\u062b\u0631\u0628\u062e\u0634\u06cc", "Implementation & Effectiveness")</span></a>
+
+                            }
+
+                            @if (isSuperAdmin || isCompanyAdmin || isHrManager || isFinanceManager)
+
+                            {
+
+                                <a class="side-link @(path.StartsWith("/Suggestions/Finance", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions/Finance"><span class="side-icon">F</span><span>@L("\u062a\u0623\u06cc\u06cc\u062f\u0020\u0645\u0627\u0644\u06cc\u0020\u0648\u0020\u067e\u0627\u062f\u0627\u0634", "Finance & Rewards")</span></a>
+
+                                <a class="side-link @(path.StartsWith("/Suggestions/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions/Reports"><span class="side-icon">R</span><span>@L("\u06af\u0632\u0627\u0631\u0634\u200c\u0647\u0627\u0020\u0648\u0020\u0634\u0627\u062e\u0635\u200c\u0647\u0627", "Reports & KPIs")</span></a>
+
+                            }
+
+                            @if (isSuperAdmin || isCompanyAdmin)
+
+                            {
+
+                                <a class="side-link @(path.StartsWith("/Suggestions/Settings", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Suggestions/Settings"><span class="side-icon">S</span><span>@L("\u0633\u06cc\u0627\u0633\u062a\u0020\u0648\u0020\u062a\u0646\u0638\u06cc\u0645\u0627\u062a", "Policy & Settings")</span></a>
+
+                            }
+
+                        </div>
+
                     </details>
+
                 }
                 @if (visibleMenuKeys.Contains("Manufacturing"))
                 {

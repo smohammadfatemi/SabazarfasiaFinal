@@ -15,6 +15,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
 {
     public sealed record EmployeeOption(string UserId, string DisplayName);
     public IReadOnlyList<EmployeeSuggestion> Items { get; private set; } = [];
+    public string CurrentStage { get; private set; } = "dashboard";
     public IReadOnlyList<EmployeeOption> AvailableEmployees { get; private set; } = [];
     public bool CanReview { get; private set; }
     public bool CanApproveReward { get; private set; }
@@ -95,8 +96,36 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
         if (db.CurrentCompanyId is null || !await permissions.CanAccessAsync(User, "Suggestions", ct)) return Forbid();
+
+        CurrentStage = ResolveStage(Request.Path.Value);
+        var role = await permissions.GetCurrentRoleAsync(User, ct);
+        var canReview = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
+        var canFinance = role is "SuperAdmin" or "CompanyAdmin" or "HRManager" or "FinanceManager";
+
+        if ((CurrentStage is "committee" or "pilots" or "implementation") && !canReview) return Forbid();
+        if (CurrentStage == "finance" && !canFinance) return Forbid();
+        if (CurrentStage == "reports" && !canFinance) return Forbid();
+        if (CurrentStage == "settings" && role is not ("SuperAdmin" or "CompanyAdmin")) return Forbid();
+
         await LoadAsync(ct);
         return Page();
+    }
+
+    private static string ResolveStage(string? path)
+    {
+        var normalized = (path ?? string.Empty).TrimEnd('/').ToLowerInvariant();
+        return normalized switch
+        {
+            "/suggestions/submit" => "submit",
+            "/suggestions/my" => "my",
+            "/suggestions/settings" => "settings",
+            "/suggestions/committee" => "committee",
+            "/suggestions/pilots" => "pilots",
+            "/suggestions/finance" => "finance",
+            "/suggestions/implementation" => "implementation",
+            "/suggestions/reports" => "reports",
+            _ => "dashboard"
+        };
     }
 
     public async Task<IActionResult> OnPostSavePolicyAsync(CancellationToken ct)
@@ -182,7 +211,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             {
                 CompanyId = companyId, UserId = reviewerId, Title = "پیشنهاد جدید",
                 Message = "پیشنهاد «" + suggestion.Title + "» با کد " + suggestion.TrackingCode + " ثبت شد.",
-                Link = "/Suggestions", CreatedAt = now
+                Link = "/Suggestions/Committee", CreatedAt = now
             });
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "پیشنهاد با کد پیگیری " + suggestion.TrackingCode + " ثبت شد.";
@@ -258,7 +287,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             db.Notifications.Add(new PortalNotification
             {
                 CompanyId = item.CompanyId, UserId = reviewerId, Title = "پیشنهاد اصلاح‌شده",
-                Message = $"پیشنهاد «{item.Title}» مجدداً ارسال شد.", Link = "/Suggestions", CreatedAt = DateTime.UtcNow
+                Message = $"پیشنهاد «{item.Title}» مجدداً ارسال شد.", Link = "/Suggestions/My", CreatedAt = DateTime.UtcNow
             });
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "پیشنهاد اصلاح‌شده مجدداً ارسال شد.";
@@ -570,7 +599,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             db.Notifications.Add(new PortalNotification
             {
                 CompanyId = companyId, UserId = recipient, Title = title,
-                Message = message, Link = "/Suggestions", CreatedAt = DateTime.UtcNow
+                Message = message, Link = "/Suggestions/Finance", CreatedAt = DateTime.UtcNow
             });
     }
 
@@ -580,7 +609,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
             db.Notifications.Add(new PortalNotification
             {
                 CompanyId = item.CompanyId, UserId = contributorId, Title = title,
-                Message = message, Link = "/Suggestions", CreatedAt = DateTime.UtcNow
+                Message = message, Link = "/Suggestions/My", CreatedAt = DateTime.UtcNow
             });
     }
 
@@ -624,6 +653,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
 
     private async Task LoadAsync(CancellationToken ct)
     {
+        CurrentStage = ResolveStage(Request.Path.Value);
         var role = await permissions.GetCurrentRoleAsync(User, ct);
         CanReview = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
         CanApproveReward = role is "SuperAdmin" or "CompanyAdmin" or "HRManager";
@@ -698,6 +728,23 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         }
         if (Enum.TryParse<SuggestionStatus>(StatusFilter, true, out var statusFilter) && Enum.IsDefined(statusFilter))
             suggestionsQuery = suggestionsQuery.Where(x => x.Status == statusFilter);
+
+        suggestionsQuery = CurrentStage switch
+        {
+            "my" => suggestionsQuery.Where(x => x.SubmittedByUserId == UserId
+                || x.Contributors.Any(contributor => contributor.UserId == UserId)),
+            "submit" => suggestionsQuery.Where(x => false),
+            "committee" => suggestionsQuery.Where(x => x.Status == SuggestionStatus.Submitted
+                || x.Status == SuggestionStatus.UnderReview),
+            "pilots" => suggestionsQuery.Where(x => x.Status == SuggestionStatus.Approved
+                || x.Status == SuggestionStatus.Pilot),
+            "finance" => suggestionsQuery.Where(x => x.Status == SuggestionStatus.BenefitVerification
+                || x.Status == SuggestionStatus.BenefitVerified || x.Status == SuggestionStatus.RewardPending),
+            "implementation" => suggestionsQuery.Where(x => x.Status == SuggestionStatus.Implemented
+                || x.Status == SuggestionStatus.Closed),
+            _ => suggestionsQuery
+        };
+
         FilteredCount = await suggestionsQuery.CountAsync(ct);
         TotalPages = Math.Max(1, (int)Math.Ceiling(FilteredCount / (double)PageSize));
         PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
