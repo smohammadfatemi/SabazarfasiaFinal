@@ -386,7 +386,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         {
             item.LastUpdatedByUserId = UserId;
             item.UpdatedAtUtc = DateTime.UtcNow;
-            item.Events.Add(new SuggestionEvent { ActorUserId = UserId, EventType = "PilotPlanUpdated", Details = "برنامه پایلوت به‌روزرسانی شد.", OccurredAtUtc = DateTime.UtcNow });
+            item.Events.Add(new SuggestionEvent { CompanyId = item.CompanyId, ActorUserId = UserId, EventType = "PilotPlanUpdated", Details = "برنامه پایلوت به‌روزرسانی شد.", OccurredAtUtc = DateTime.UtcNow });
         }
         await db.SaveChangesAsync(ct);
         TempData["Success"] = "برنامه اجرای آزمایشی ثبت شد.";
