@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
@@ -44,14 +44,38 @@ public class LoginModel(
             return Page();
         }
 
-        if (ad.Enabled)
+        var localAccount = await users.FindByNameAsync(Username);
+        if (localAccount is null && Username.Contains('@'))
+            localAccount = await users.FindByNameAsync(Username[..Username.IndexOf('@')]);
+
+        var companyIds = localAccount is null
+            ? new List<int>()
+            : await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                .Where(m => m.UserId == localAccount.Id && m.IsActive && m.Company != null && m.Company.IsActive)
+                .Select(m => m.CompanyId).Distinct().ToListAsync(HttpContext.RequestAborted);
+
+        var companyDirectories = companyIds.Count == 0
+            ? new List<CompanyIntegrationConnection>()
+            : await db.CompanyIntegrationConnections.IgnoreQueryFilters().AsNoTracking()
+                .Where(c => companyIds.Contains(c.CompanyId)
+                    && c.Kind == CompanyIntegrationKind.ActiveDirectory
+                    && c.IsEnabled && c.UseTls)
+                .ToListAsync(HttpContext.RequestAborted);
+
+        var selectedDirectory = CompanyDirectorySelector.SelectForUser(companyDirectories, Username);
+
+        if (ad.Enabled || companyDirectories.Count > 0)
         {
-            var profile = await ad.AuthenticateAsync(Username, Password, HttpContext.RequestAborted);
+            var profile = selectedDirectory is not null
+                ? await ad.AuthenticateAsync(selectedDirectory, Username, Password, HttpContext.RequestAborted)
+                : companyDirectories.Count == 0
+                    ? await ad.AuthenticateAsync(Username, Password, HttpContext.RequestAborted)
+                    : null;
             if (profile is not null)
             {
                 // AD authentication proves the network identity, not portal authorization.
                 // Accounts and company memberships must be provisioned by a portal administrator.
-                var local = await users.FindByNameAsync(profile.Username);
+                var local = localAccount ?? await users.FindByNameAsync(profile.Username);
                 if (local is null)
                 {
                     ModelState.AddModelError(string.Empty,

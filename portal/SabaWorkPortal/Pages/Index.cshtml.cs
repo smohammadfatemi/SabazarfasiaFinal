@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
@@ -26,6 +26,13 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
     public int MyPendingTasks { get; private set; }
     public int UnreadNotifications { get; private set; }
     public int UnreadMessages { get; private set; }
+    public int ProductionOpenOrders { get; private set; }
+    public int ProductionInProgressOrders { get; private set; }
+    public int ProductionQualityHoldOrders { get; private set; }
+    public int ProductionApprovedBoms { get; private set; }
+    public string ProductionGoodQuantitySummary { get; private set; } = "—";
+    public string ProductionScrapQuantitySummary { get; private set; } = "—";
+    public string ProductionYieldSummary { get; private set; } = "—";
     public IReadOnlyList<RequestItem> RecentRequests { get; private set; } = [];
     public IReadOnlyList<ProjectItem> Projects { get; private set; } = [];
     public IReadOnlyList<TaskItem> DueTasks { get; private set; } = [];
@@ -97,5 +104,48 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
             UnreadNotifications = await db.Notifications.AsNoTracking().CountAsync(n => n.UserId == userId && n.ReadAt == null);
         if (VisibleMenuKeys.Contains("Messages"))
             UnreadMessages = await db.DirectMessages.AsNoTracking().CountAsync(m => m.RecipientId == userId && m.ReadAt == null);
+
+        if (VisibleMenuKeys.Contains("Manufacturing"))
+        {
+            var productionOrders = db.ProductionOrders.AsNoTracking()
+                .Where(x => x.CompanyId == companyId.Value);
+            ProductionOpenOrders = await productionOrders.CountAsync(x =>
+                x.Status == ProductionOrderStatus.Planned
+                || x.Status == ProductionOrderStatus.Released
+                || x.Status == ProductionOrderStatus.InProgress);
+            ProductionInProgressOrders = await productionOrders.CountAsync(
+                x => x.Status == ProductionOrderStatus.InProgress);
+            ProductionQualityHoldOrders = await productionOrders.CountAsync(
+                x => x.Status == ProductionOrderStatus.QualityHold);
+            var productionUnitSummary = await productionOrders
+                .Where(x => x.Status != ProductionOrderStatus.Cancelled)
+                .Join(db.InventoryItems.AsNoTracking(),
+                    order => new { order.CompanyId, Id = order.ProductItemId },
+                    item => new { item.CompanyId, Id = item.Id },
+                    (order, item) => new { item.Unit, order.GoodQuantity, order.ScrapQuantity })
+                .GroupBy(x => x.Unit)
+                .Select(group => new
+                {
+                    Unit = group.Key,
+                    Good = group.Sum(x => x.GoodQuantity),
+                    Scrap = group.Sum(x => x.ScrapQuantity)
+                })
+                .OrderBy(x => x.Unit)
+                .ToListAsync();
+            ProductionGoodQuantitySummary = productionUnitSummary.Count == 0
+                ? "—"
+                : string.Join(" · ", productionUnitSummary.Select(x => $"{x.Good:N2} {x.Unit}"));
+            ProductionScrapQuantitySummary = productionUnitSummary.Count == 0
+                ? "—"
+                : string.Join(" · ", productionUnitSummary.Select(x => $"{x.Scrap:N2} {x.Unit}"));
+            var yieldByUnit = productionUnitSummary
+                .Where(x => x.Good + x.Scrap > 0m)
+                .Select(x => $"{x.Unit}: {Math.Round(x.Good * 100m / (x.Good + x.Scrap), 1):N1}%")
+                .ToList();
+            ProductionYieldSummary = yieldByUnit.Count == 0 ? "—" : string.Join(" · ", yieldByUnit);
+            ProductionApprovedBoms = await db.ManufacturingBoms.AsNoTracking()
+                .CountAsync(x => x.CompanyId == companyId.Value
+                    && x.Status == ManufacturingBomStatus.Approved);
+        }
     }
 }

@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,11 +6,12 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Messages;
 
 [Authorize]
-public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
+public class IndexModel(PortalDbContext db) : PageModel
 {
     private const long MaxFileBytes = 8 * 1024 * 1024;
     private const long MaxMessageFilesBytes = 16 * 1024 * 1024;
@@ -130,7 +131,7 @@ public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
                 return RedirectToPage(new { contact = contactId, error = "badfile" });
             }
         }
-        var root = Path.Combine(env.ContentRootPath, "App_Data", "MessageFiles");
+        var root = PortalPersistentStorage.MessageFiles;
         var createdFiles = new List<string>();
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
@@ -194,7 +195,7 @@ public class IndexModel(PortalDbContext db, IWebHostEnvironment env) : PageModel
         var allowedExt = AllowedExtensions.Contains(Path.GetExtension(attachment.StoredName));
         var storedBase = Path.GetFileName(attachment.StoredName);
         if (!allowedExt || !string.Equals(storedBase, attachment.StoredName, StringComparison.Ordinal)) return NotFound();
-        var root = Path.GetFullPath(Path.Combine(env.ContentRootPath, "App_Data", "MessageFiles"));
+        var root = Path.GetFullPath(PortalPersistentStorage.MessageFiles);
         var path = Path.GetFullPath(Path.Combine(root, storedBase));
         if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !System.IO.File.Exists(path)) return NotFound();
         Response.Headers["Cache-Control"] = "private, no-store";

@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model SabaWorkPortal.Pages.IndexModel
 @using System.Globalization
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
@@ -62,7 +62,18 @@
                 <div><span>@T("WORK AREAS", "WORK AREAS")</span><h2>@T("حوزه‌های کاری", "Work Areas")</h2><p>@T("هر بخش، فضای اختصاصی و امکانات مرتبط با خود را دارد.", "Each area provides dedicated tools and workflows.")</p></div>
                 <div class="portal-home-actions"><span class="portal-company-label">@companyName</span><button type="button" class="btn secondary" data-dashboard-layout-open>@T("تنظیم چیدمان صفحه", "Customize dashboard")</button></div>
             </header>
-            <div class="portal-module-grid">
+            @if (canSeeManufacturing)
+            {
+                <div class="portal-home-kpis" aria-label="شاخص‌های عملیاتی تولید">
+                    <article class="portal-home-kpi"><span>سفارش‌های باز تولید</span><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>برنامه‌ریزی‌شده، آزادشده و در حال اجرا</small><a href="/Manufacturing">مشاهده گردش تولید ←</a></article>
+                    <article class="portal-home-kpi"><span>سفارش‌های در حال اجرا</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong><small>وضعیت ثبت‌شده در دستورهای تولید</small><a href="/Manufacturing/Execution">مشاهده اجرا ←</a></article>
+                    <article class="portal-home-kpi"><span>توقف / کنترل کیفی</span><strong>@Model.ProductionQualityHoldOrders.ToString("N0")</strong><small>سفارش‌های نیازمند تعیین تکلیف</small></article>
+                    <article class="portal-home-kpi kpi-summary"><span>محصول سالم ثبت‌شده</span><strong>@Model.ProductionGoodQuantitySummary</strong><small>مقدار سالم به تفکیک واحد؛ واحدها با هم جمع نمی‌شوند</small></article>
+                    <article class="portal-home-kpi kpi-summary"><span>ضایعات ثبت‌شده</span><strong>@Model.ProductionScrapQuantitySummary</strong><small>مقدار ضایعات به تفکیک واحد</small></article>
+                    <article class="portal-home-kpi kpi-summary"><span>بازده ثبت‌شده</span><strong>@Model.ProductionYieldSummary</strong><small>نسبت محصول سالم به مجموع سالم و ضایعات، به تفکیک واحد</small></article>
+                    <article class="portal-home-kpi"><span>فرمول‌های ساخت تأییدشده</span><strong>@Model.ProductionApprovedBoms.ToString("N0")</strong><small>نسخه‌های BOM دارای وضعیت تأیید</small><a href="/Manufacturing/Engineering">مشاهده BOM ←</a></article>
+                </div>
+            }            <div class="portal-module-grid">
                 @if (canSeePersonnel)
                 {
                     <a class="portal-module-card" href="/Personnel"><span class="portal-module-icon people">♙</span><span class="portal-module-meta">@T("سرمایه انسانی", "PEOPLE")</span><strong>@T("منابع انسانی و پرسنلی", "Human Resources")</strong><p>@T("پرونده کارکنان، احکام، مرخصی و سوابق همکاری.", "Employee records, employment orders, leave and service history.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>

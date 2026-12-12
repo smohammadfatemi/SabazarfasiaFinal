@@ -1,0 +1,59 @@
+﻿@page
+@model SabaWorkPortal.Pages.Reports.UpdatesModel
+@using SabaWorkPortal.Services
+@{
+    ViewData["Title"] = "گزارش تغییرات سامانه";
+}
+<section class="page-head management-head">
+    <div>
+        <span class="management-eyebrow">CHANGELOG & RELEASE HISTORY</span>
+        <h1>گزارش تغییرات و نسخه‌های سامانه</h1>
+        <p>در این بخش، امکانات افزوده‌شده، اصلاح خطاها و تغییرات هر انتشار به تفکیک نسخه ثبت می‌شود.</p>
+    </div>
+    <div class="management-actions">
+        <a class="btn secondary" href="/Reports/Overview">بازگشت به داشبورد مدیریت</a>
+    </div>
+</section>
+@if (Model.Releases.Count == 0)
+{
+    <section class="panel"><p class="management-muted">هنوز گزارشی برای نسخه‌های منتشرشده ثبت نشده است.</p></section>
+}
+else
+{
+    <div class="release-timeline">
+        @foreach (var release in Model.Releases)
+        {
+            <article class="panel release-card">
+                <header class="release-card-head">
+                    <div>
+                        <span class="release-version">نسخه @release.Version</span>
+                        <h2>@release.Title</h2>
+                        <p>@release.Summary</p>
+                    </div>
+                    <time datetime="@release.ReleasedAtUtc.ToString("O")">@PersianDateFormatter.FormatLocal(release.ReleasedAtUtc)</time>
+                </header>
+                @if (release.Added.Count > 0)
+                {
+                    <section class="release-change-group">
+                        <h3><span class="release-dot added"></span> امکانات جدید</h3>
+                        <ul>@foreach (var item in release.Added) { <li>@item</li> }</ul>
+                    </section>
+                }
+                @if (release.Fixed.Count > 0)
+                {
+                    <section class="release-change-group">
+                        <h3><span class="release-dot fixed"></span> خطاهای برطرف‌شده</h3>
+                        <ul>@foreach (var item in release.Fixed) { <li>@item</li> }</ul>
+                    </section>
+                }
+                @if (release.Changed.Count > 0)
+                {
+                    <section class="release-change-group">
+                        <h3><span class="release-dot changed"></span> بهبودها و تغییرات</h3>
+                        <ul>@foreach (var item in release.Changed) { <li>@item</li> }</ul>
+                    </section>
+                }
+            </article>
+        }
+    </div>
+}

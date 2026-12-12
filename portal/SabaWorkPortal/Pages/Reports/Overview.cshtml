@@ -1,11 +1,11 @@
-@page
+﻿@page
 @model SabaWorkPortal.Pages.Reports.OverviewModel
 @{
     ViewData["Title"] = "داشبورد مدیریتی";
 }
 <section class="page-head management-head">
     <div><span class="management-eyebrow">مدیریت هوشمند سازمان</span><h1>داشبورد مدیریتی</h1><p>نمای یکپارچه عملیات، منابع انسانی، فناوری اطلاعات و فروش در شرکت فعال</p></div>
-    <div class="management-actions"><span class="management-live"><i></i> داده‌های زنده سامانه</span><a class="btn primary" href="/Reports/Overview?handler=Export" data-local-day-report>خروجی اکسل گزارش</a></div>
+    <div class="management-actions"><span class="management-live"><i></i> داده‌های زنده سامانه</span><a class="btn secondary" href="/Reports/Builder">ساخت گزارش</a><a class="btn primary" href="/Reports/Overview?handler=Export" data-local-day-report>خروجی اکسل گزارش</a></div>
 </section>
 <section class="management-section">
     <div class="management-section-heading"><div><span>01 · سرمایه انسانی</span><h2>وضعیت نیروی انسانی</h2></div><a href="/Personnel">مشاهده پرونده کارکنان ←</a></div>
@@ -59,7 +59,42 @@
     </article>
 </section>
 <section class="management-section">
-    <div class="management-section-heading"><div><span>05 · گزارش‌های مالی</span><h2>اتصال اطلاعات مالی تدبیر</h2></div></div>
+    <div class="management-section-heading"><div><span>05 · تولید و کنترل عملیات</span><h2>عملکرد تولید و وضعیت سفارش‌ها</h2></div><a href="/Manufacturing">ورود به کنترل تولید ←</a></div>
+    <div class="management-kpis">
+        <article class="management-kpi"><span>سفارش‌های باز تولید</span><strong>@Model.ProductionOpenOrders</strong><small>برنامه‌ریزی‌شده، آزادشده و در حال اجرا</small></article>
+        <article class="management-kpi"><span>در حال اجرا</span><strong>@Model.ProductionInProgressOrders</strong><small>سفارش‌های فعال در خط</small></article>
+        <article class="management-kpi kpi-review"><span>توقف / کنترل کیفی</span><strong>@Model.ProductionQualityHoldOrders</strong><small>نیازمند تعیین تکلیف</small></article>
+        <article class="management-kpi kpi-summary"><span>محصول سالم ثبت‌شده</span><strong>@Model.ProductionGoodQuantitySummary</strong><small>مقدار به تفکیک واحد</small></article>
+        <article class="management-kpi kpi-review kpi-summary"><span>ضایعات ثبت‌شده</span><strong>@Model.ProductionScrapQuantitySummary</strong><small>مقدار به تفکیک واحد</small></article>
+        <article class="management-kpi kpi-summary"><span>بازده ثبت‌شده</span><strong>@Model.ProductionYieldSummary</strong><small>بازده سالم به تفکیک واحد</small></article>
+        <article class="management-kpi"><span>BOM تأییدشده</span><strong>@Model.ProductionApprovedBoms</strong><small>نسخه‌های مصوب ساخت</small></article>
+    </div>
+    <article class="management-panel production-status-panel">
+        <div class="management-panel-head">
+            <div><span>PRODUCTION FLOW</span><h3>توزیع واقعی سفارش‌ها بر اساس مرحله</h3></div>
+            <a href="/Manufacturing/Planning/Actuals">مشاهده عملکرد واقعی ←</a>
+        </div>
+        @if (Model.ProductionStatusBreakdown.Count == 0)
+        {
+            <div class="management-empty">هنوز سفارش تولیدی برای شرکت فعال ثبت نشده است؛ پس از ثبت سفارش‌ها، توزیع وضعیت در این نمودار نمایش داده می‌شود.</div>
+        }
+        else
+        {
+            <div class="management-bars production-status-bars">
+                @foreach (var row in Model.ProductionStatusBreakdown)
+                {
+                    <div class="management-bar-row">
+                        <span>@row.Label</span>
+                        <div class="management-bar"><i style="width:@row.Percent%"></i></div>
+                        <strong>@row.Count (@row.Percent٪)</strong>
+                    </div>
+                }
+            </div>
+        }
+    </article>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>06 · گزارش‌های مالی</span><h2>اتصال اطلاعات مالی تدبیر</h2></div><a href="/Admin/Integrations">مدیریت اتصال‌های شرکت ←</a></div>
     <article class="management-panel finance-integration-panel">
         <div><span>منبع داده موردنظر: وب‌سرویس رسمی تدبیر</span><h3>داشبورد مالی پس از تأیید سرویس فعال می‌شود</h3><p>برای جلوگیری از گزارش نادرست، تا زمان دریافت مستندات و مجوز وب‌سرویس، هیچ عدد مالی حدسی یا خواندن مستقیم از جداول داخلی تدبیر در این داشبورد نمایش داده نمی‌شود. اطلاعات منابع انسانی مستقل و داخل پورتال باقی می‌ماند.</p></div>
         <span class="integration-status"><i></i> در انتظار مشخصات وب‌سرویس</span>

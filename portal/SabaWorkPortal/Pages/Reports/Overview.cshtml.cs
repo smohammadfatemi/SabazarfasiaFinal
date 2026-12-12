@@ -14,6 +14,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
 {
     public sealed record RequestStatusRow(string Status, int Count);
     public sealed record PriorityRow(string Priority, int Count);
+    public sealed record ProductionStatusSlice(string Label, int Count, int Percent);
     public sealed record DepartmentRow(string Department, int Count, int Percent);
     public IReadOnlyList<DepartmentRow> DepartmentBreakdown { get; private set; } = [];
     public int TotalPersonnel { get; private set; }
@@ -28,6 +29,14 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
     public int CriticalRequests { get; private set; }
     public int UnassignedRequests { get; private set; }
     public int ActiveProjects { get; private set; }
+    public int ProductionOpenOrders { get; private set; }
+    public int ProductionInProgressOrders { get; private set; }
+    public int ProductionQualityHoldOrders { get; private set; }
+    public int ProductionApprovedBoms { get; private set; }
+    public string ProductionGoodQuantitySummary { get; private set; } = "—";
+    public string ProductionScrapQuantitySummary { get; private set; } = "—";
+    public string ProductionYieldSummary { get; private set; } = "—";
+    public IReadOnlyList<ProductionStatusSlice> ProductionStatusBreakdown { get; private set; } = [];
     public int OverdueTasks { get; private set; }
     public int OpenTasks { get; private set; }
     public int OverdueFollowUps { get; private set; }
@@ -77,6 +86,57 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now, cancellationToken);
         ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
+        var productionOrders = db.ProductionOrders.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
+        ProductionOpenOrders = await productionOrders.CountAsync(x =>
+            x.Status == ProductionOrderStatus.Planned
+            || x.Status == ProductionOrderStatus.Released
+            || x.Status == ProductionOrderStatus.InProgress, cancellationToken);
+        ProductionInProgressOrders = await productionOrders.CountAsync(
+            x => x.Status == ProductionOrderStatus.InProgress, cancellationToken);
+        var productionStatusCounts = await productionOrders
+            .GroupBy(x => x.Status)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .OrderByDescending(x => x.Count)
+            .ToListAsync(cancellationToken);
+        var totalProductionOrders = productionStatusCounts.Sum(x => x.Count);
+        ProductionStatusBreakdown = productionStatusCounts
+            .Select(x => new ProductionStatusSlice(
+                ProductionStatusLabel(x.Status),
+                x.Count,
+                totalProductionOrders == 0 ? 0 : (int)Math.Round(x.Count * 100d / totalProductionOrders)))
+            .ToList();
+        ProductionQualityHoldOrders = await productionOrders.CountAsync(
+            x => x.Status == ProductionOrderStatus.QualityHold, cancellationToken);
+        var productionUnitSummary = await productionOrders
+            .Where(x => x.Status != ProductionOrderStatus.Cancelled)
+            .Join(db.InventoryItems.AsNoTracking(),
+                order => new { order.CompanyId, Id = order.ProductItemId },
+                item => new { item.CompanyId, Id = item.Id },
+                (order, item) => new { item.Unit, order.GoodQuantity, order.ScrapQuantity })
+            .GroupBy(x => x.Unit)
+            .Select(group => new
+            {
+                Unit = group.Key,
+                Good = group.Sum(x => x.GoodQuantity),
+                Scrap = group.Sum(x => x.ScrapQuantity)
+            })
+            .OrderBy(x => x.Unit)
+            .ToListAsync(cancellationToken);
+        ProductionGoodQuantitySummary = productionUnitSummary.Count == 0
+            ? "—"
+            : string.Join(" · ", productionUnitSummary.Select(x => $"{x.Good:N2} {x.Unit}"));
+        ProductionScrapQuantitySummary = productionUnitSummary.Count == 0
+            ? "—"
+            : string.Join(" · ", productionUnitSummary.Select(x => $"{x.Scrap:N2} {x.Unit}"));
+        var yieldByUnit = productionUnitSummary
+            .Where(x => x.Good + x.Scrap > 0m)
+            .Select(x => $"{x.Unit}: {Math.Round(x.Good * 100m / (x.Good + x.Scrap), 1):N1}%")
+            .ToList();
+        ProductionYieldSummary = yieldByUnit.Count == 0 ? "—" : string.Join(" · ", yieldByUnit);
+        ProductionApprovedBoms = await db.ManufacturingBoms.AsNoTracking()
+            .CountAsync(x => x.CompanyId == companyId.Value
+                && x.Status == ManufacturingBomStatus.Approved, cancellationToken);
         // HR indicators are read from the portal's own tenant-scoped personnel records.
         // Tadbir remains an external finance source and is not a dependency for HR reporting.
         var personnel = db.Personnel.AsNoTracking();
@@ -139,53 +199,48 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         var summary = workbook.Worksheets.Add("شاخص‌های مدیریتی");
         summary.Cell(1, 1).Value = "شاخص";
         summary.Cell(1, 2).Value = "مقدار";
-        var metrics = new (string Name, string Value)[]
+        var metrics = new (string Name, string Value, decimal? Numeric)[]
         {
-            ("کل درخواست‌ها", TotalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("درخواست‌های باز", OpenRequests.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("درخواست‌های فوری", CriticalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("درخواست‌های بدون مسئول", UnassignedRequests.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("پروژه‌های فعال", ActiveProjects.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("وظایف باز", OpenTasks.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("وظایف عقب‌افتاده", OverdueTasks.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("پیگیری‌های معوق", OverdueFollowUps.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("پیگیری‌های امروز", FollowUpsToday.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("فرصت‌های فروش باز", OpenOpportunities.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("ارزش وزنی قیف فروش", WeightedPipeline.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)),
-            ("واحد پول قیف", CurrencyCode),
-            ("\u06a9\u0644 \u06a9\u0627\u0631\u06a9\u0646\u0627\u0646", TotalPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("\u06a9\u0627\u0631\u06a9\u0646\u0627\u0646 \u0641\u0639\u0627\u0644", ActivePersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("\u062e\u0627\u062a\u0645\u0647 \u0647\u0645\u06a9\u0627\u0631\u06cc", FormerPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("\u0646\u06cc\u0627\u0632\u0645\u0646\u062f \u062a\u0623\u06cc\u06cc\u062f \u0648\u0636\u0639\u06cc\u062a \u0647\u0645\u06a9\u0627\u0631\u06cc", PersonnelStatusReview.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            ("\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u062f\u0631 \u06f3\u06f0 \u0631\u0648\u0632 \u0627\u062e\u06cc\u0631", NewHiresLast30Days.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            ("کل درخواست‌ها", TotalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), TotalRequests),
+            ("درخواست‌های باز", OpenRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), OpenRequests),
+            ("درخواست‌های فوری", CriticalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), CriticalRequests),
+            ("درخواست‌های بدون مسئول", UnassignedRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), UnassignedRequests),
+            ("سفارش‌های باز تولید", ProductionOpenOrders.ToString(System.Globalization.CultureInfo.InvariantCulture), ProductionOpenOrders),
+            ("سفارش‌های در حال اجرا", ProductionInProgressOrders.ToString(System.Globalization.CultureInfo.InvariantCulture), ProductionInProgressOrders),
+            ("سفارش‌های توقف کیفی", ProductionQualityHoldOrders.ToString(System.Globalization.CultureInfo.InvariantCulture), ProductionQualityHoldOrders),
+            ("محصول سالم به تفکیک واحد", ProductionGoodQuantitySummary, null),
+            ("ضایعات به تفکیک واحد", ProductionScrapQuantitySummary, null),
+            ("بازده تولید به تفکیک واحد", ProductionYieldSummary, null),
+            ("BOM تأییدشده", ProductionApprovedBoms.ToString(System.Globalization.CultureInfo.InvariantCulture), ProductionApprovedBoms),
+            ("پروژه‌های فعال", ActiveProjects.ToString(System.Globalization.CultureInfo.InvariantCulture), ActiveProjects),
+            ("وظایف باز", OpenTasks.ToString(System.Globalization.CultureInfo.InvariantCulture), OpenTasks),
+            ("وظایف عقب‌افتاده", OverdueTasks.ToString(System.Globalization.CultureInfo.InvariantCulture), OverdueTasks),
+            ("پیگیری‌های معوق", OverdueFollowUps.ToString(System.Globalization.CultureInfo.InvariantCulture), OverdueFollowUps),
+            ("پیگیری‌های امروز", FollowUpsToday.ToString(System.Globalization.CultureInfo.InvariantCulture), FollowUpsToday),
+            ("فرصت‌های فروش باز", OpenOpportunities.ToString(System.Globalization.CultureInfo.InvariantCulture), OpenOpportunities),
+            ("ارزش وزنی قیف فروش", WeightedPipeline.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), WeightedPipeline),
+            ("واحد پول قیف", CurrencyCode, null),
+            ("کل کارکنان", TotalPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), TotalPersonnel),
+            ("کارکنان فعال", ActivePersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), ActivePersonnel),
+            ("خاتمه همکاری", FormerPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), FormerPersonnel),
+            ("نیازمند تأیید وضعیت همکاری", PersonnelStatusReview.ToString(System.Globalization.CultureInfo.InvariantCulture), PersonnelStatusReview),
+            ("استخدام در ۳۰ روز اخیر", NewHiresLast30Days.ToString(System.Globalization.CultureInfo.InvariantCulture), NewHiresLast30Days)
         };
         for (var i = 0; i < metrics.Length; i++)
         {
             summary.Cell(i + 2, 1).Value = metrics[i].Name;
-            summary.Cell(i + 2, 2).Value = metrics[i].Value;
+            if (metrics[i].Numeric is decimal numeric)
+            {
+                summary.Cell(i + 2, 2).Value = numeric;
+                summary.Cell(i + 2, 2).Style.NumberFormat.Format = "#,##0.##";
+            }
+            else
+            {
+                summary.Cell(i + 2, 2).Value = metrics[i].Value;
+            }
         }
         summary.Cell(metrics.Length + 3, 1).Value = "زمان تهیه گزارش (UTC)";
         summary.Cell(metrics.Length + 3, 2).Value = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
-        // Keep numeric metrics as real Excel numbers so users can sort, sum and chart them.
-        summary.Cell(2, 2).Value = TotalRequests;
-        summary.Cell(3, 2).Value = OpenRequests;
-        summary.Cell(4, 2).Value = CriticalRequests;
-        summary.Cell(5, 2).Value = UnassignedRequests;
-        summary.Cell(6, 2).Value = ActiveProjects;
-        summary.Cell(7, 2).Value = OpenTasks;
-        summary.Cell(8, 2).Value = OverdueTasks;
-        summary.Cell(9, 2).Value = OverdueFollowUps;
-        summary.Cell(10, 2).Value = FollowUpsToday;
-        summary.Cell(11, 2).Value = OpenOpportunities;
-        summary.Cell(12, 2).Value = WeightedPipeline;
-        summary.Cell(14, 2).Value = TotalPersonnel;
-        summary.Cell(15, 2).Value = ActivePersonnel;
-        summary.Cell(16, 2).Value = FormerPersonnel;
-        summary.Cell(17, 2).Value = PersonnelStatusReview;
-        summary.Cell(18, 2).Value = NewHiresLast30Days;
-        summary.Range(14, 2, 18, 2).Style.NumberFormat.Format = "#,##0";
-        summary.Range(2, 2, 11, 2).Style.NumberFormat.Format = "#,##0";
-        summary.Cell(12, 2).Style.NumberFormat.Format = "#,##0.00";
         summary.Range(1, 1, 1, 2).Style.Font.Bold = true;
         summary.Range(1, 1, 1, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
         summary.SheetView.FreezeRows(1);
@@ -193,6 +248,7 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
 
         AddBreakdownSheet(workbook, "وضعیت درخواست‌ها", "وضعیت", RequestStatuses.Select(x => (x.Status, x.Count)));
         AddBreakdownSheet(workbook, "اولویت درخواست‌ها", "اولویت", RequestPriorities.Select(x => (x.Priority, x.Count)));
+        AddBreakdownSheet(workbook, "وضعیت سفارش تولید", "وضعیت", ProductionStatusBreakdown.Select(x => (x.Label, x.Count)));
         AddBreakdownSheet(workbook, "\u0648\u0627\u062d\u062f\u0647\u0627\u06cc \u0633\u0627\u0632\u0645\u0627\u0646\u06cc", "\u0648\u0627\u062d\u062f", DepartmentBreakdown.Select(x => (x.Department, x.Count)));
 
         using var output = new MemoryStream();
@@ -202,6 +258,16 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
             $"Saba-Company-Operations-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
     }
 
+    private static string ProductionStatusLabel(ProductionOrderStatus status) => status switch
+    {
+        ProductionOrderStatus.Planned => "برنامه‌ریزی‌شده",
+        ProductionOrderStatus.Released => "آزادشده",
+        ProductionOrderStatus.InProgress => "در حال تولید",
+        ProductionOrderStatus.QualityHold => "توقف کیفی",
+        ProductionOrderStatus.Completed => "تکمیل‌شده",
+        ProductionOrderStatus.Cancelled => "لغوشده",
+        _ => status.ToString()
+    };
     private static void AddBreakdownSheet(XLWorkbook workbook, string sheetName, string firstColumn,
         IEnumerable<(string Label, int Count)> rows)
     {

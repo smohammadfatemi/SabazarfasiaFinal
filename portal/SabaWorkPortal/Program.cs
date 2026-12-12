@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Localization;
+﻿using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using System.Globalization;
@@ -75,6 +75,8 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal.Services.CompanyScope>();
 builder.Services.AddScoped<MenuPermissionService>();
+builder.Services.AddScoped<CompanyIntegrationSecretProtector>();
+builder.Services.AddScoped<CompanyIntegrationConnectionTester>();
 builder.Services.AddScoped<TadbirPersonnelReadService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();
 builder.Services.AddScoped<TadbirPayrollArchiveService>();
@@ -172,6 +174,13 @@ if (!app.Environment.IsDevelopment()) { app.UseExceptionHandler("/Error"); app.U
 app.UseHttpsRedirection();
 app.UseMiddleware<SabaWorkPortal.Services.SecurityHeadersMiddleware>();
 app.UseStaticFiles();
+Directory.CreateDirectory(PortalPersistentStorage.ProfilePhotos);
+Directory.CreateDirectory(PortalPersistentStorage.MessageFiles);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(PortalPersistentStorage.ProfilePhotos),
+    RequestPath = "/uploads/profiles"
+});
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();

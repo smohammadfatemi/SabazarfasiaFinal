@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
@@ -23,6 +23,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<UserCompanyMembership> CompanyMemberships => Set<UserCompanyMembership>();
     public DbSet<CompanyModuleSetting> CompanyModuleSettings => Set<CompanyModuleSetting>();
+    public DbSet<CompanyIntegrationConnection> CompanyIntegrationConnections => Set<CompanyIntegrationConnection>();
     public DbSet<PortalNotification> Notifications => Set<PortalNotification>();
     public DbSet<PortalNote> Notes => Set<PortalNote>();
     public DbSet<PortalDirectMessage> DirectMessages => Set<PortalDirectMessage>();
@@ -485,6 +486,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<ProductionRoutingOperation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProductionCapacityLoad>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProductionPlanningCalendarDay>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+         builder.Entity<CompanyIntegrationConnection>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ManufacturingCorrectiveAction>().Property(x => x.Title).HasMaxLength(200).IsRequired();
         builder.Entity<ManufacturingCorrectiveAction>().Property(x => x.RootCause).HasMaxLength(2000).IsRequired();
         builder.Entity<ManufacturingCorrectiveAction>().Property(x => x.CorrectiveAction).HasMaxLength(2000).IsRequired();
@@ -605,7 +607,20 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.UserId, x.CompanyId }).IsUnique();
         builder.Entity<UserCompanyMembership>().HasIndex(x => new { x.CompanyId, x.VoipExtension })
             .IsUnique().HasFilter("[VoipExtension] IS NOT NULL");
-        builder.Entity<CompanyModuleSetting>().HasIndex(x => new { x.CompanyId, x.ModuleKey }).IsUnique();
+                 builder.Entity<CompanyIntegrationConnection>().Property(x => x.Name).HasMaxLength(120).IsRequired();
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.Host).HasMaxLength(255).IsRequired();
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.BaseDistinguishedName).HasMaxLength(512);
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.UserPrincipalSuffix).HasMaxLength(255);
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.EndpointUrl).HasMaxLength(1200);
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.ProtectedSecret).HasMaxLength(4000);
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.LastTestSummary).HasMaxLength(600);
+         builder.Entity<CompanyIntegrationConnection>().HasIndex(x => new { x.CompanyId, x.Name }).IsUnique();
+         builder.Entity<CompanyIntegrationConnection>().HasIndex(x => new { x.CompanyId, x.Kind, x.IsEnabled });
+         builder.Entity<CompanyIntegrationConnection>().HasOne<Company>().WithMany()
+             .HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Cascade);
+         builder.Entity<CompanyIntegrationConnection>().ToTable(t => t.HasCheckConstraint(
+             "CK_CompanyIntegrationConnections_Port", "[Port] >= (1) AND [Port] <= (65535)"));builder.Entity<CompanyModuleSetting>().HasIndex(x => new { x.CompanyId, x.ModuleKey }).IsUnique();
         // Composite alternate key makes task-to-project links tenant-bound at the database level.
         builder.Entity<WorkProject>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ProjectMember>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.UserId }).IsUnique();

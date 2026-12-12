@@ -1,9 +1,9 @@
-name: Portal EF Core migration model validation
+﻿name: Portal EF Core migration model validation
 # Keep the latest generated SQL Server migration and model snapshot synchronized.
 
 on:
   push:
-    branches: [feature/lightweight-crm]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module]
     paths:
       - 'portal/SabaWorkPortal/Data/**'
       - 'portal/SabaWorkPortal/Models/**'

@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SabaWorkPortal.Pages.Profile;
 
 [Authorize]
-public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvironment environment, PortalDbContext db, ISmsSender sms) : PageModel
+public sealed class IndexModel(UserManager<PortalUser> userManager, PortalDbContext db, ISmsSender sms) : PageModel
 {
     [BindProperty] public string DisplayName { get; set; } = "";
     [BindProperty] public string Department { get; set; } = "";
@@ -66,7 +66,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
         string? newPhotoPath = null;
         if (Photo is { Length: > 0 })
         {
-            var folder = Path.Combine(environment.WebRootPath, "uploads", "profiles");
+            var folder = PortalPersistentStorage.ProfilePhotos;
             Directory.CreateDirectory(folder);
             var ext = Path.GetExtension(Photo.FileName).ToLowerInvariant();
             var fileName = $"{Guid.NewGuid():N}{ext}";
@@ -232,7 +232,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, IWebHostEnvi
             return;
         var fileName = Path.GetFileName(relativePath);
         if (string.IsNullOrWhiteSpace(fileName)) return;
-        var target = Path.Combine(environment.WebRootPath, "uploads", "profiles", fileName);
+        var target = Path.Combine(PortalPersistentStorage.ProfilePhotos, fileName);
         if (System.IO.File.Exists(target)) System.IO.File.Delete(target);
     }
 }

@@ -1,4 +1,4 @@
-[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+﻿[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
 param(
     [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$PackagePath,
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_$#@]*$')][string]$Database,
@@ -8,7 +8,8 @@ param(
     [string]$BackupDirectory = 'E:\SabaWorkPortal_Backups',
     [string]$HealthUrl = 'https://Portal.saba.local/health/ready',
     [string]$LoginUrl = 'https://Portal.saba.local/Account/Login',
-    [string]$SqlCmdPath = 'sqlcmd.exe'
+    [string]$SqlCmdPath = 'sqlcmd.exe',
+    [switch]$AllowDestructiveMigrations
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -58,9 +59,24 @@ foreach ($required in @((Join-Path $PackagePath 'SabaWorkPortal.dll'), (Join-Pat
 }
 
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+$releaseNotesPath = Join-Path $PackagePath 'wwwroot\release-notes.json'
+if (-not (Test-Path -LiteralPath $releaseNotesPath -PathType Leaf)) { throw 'Release package is missing wwwroot\release-notes.json.' }
+$releaseNotes = Get-Content -LiteralPath $releaseNotesPath -Raw | ConvertFrom-Json
+if (-not $releaseNotes -or $releaseNotes.Count -lt 1) { throw 'Release history is empty or invalid.' }
+$latestRelease = @($releaseNotes | Sort-Object { [DateTime]$_.releasedAtUtc } -Descending | Select-Object -First 1)[0]
+if ([string]::IsNullOrWhiteSpace([string]$latestRelease.version)) { throw 'Latest release entry has no version.' }
+if ($manifest.releaseVersion -and $manifest.releaseVersion -ne $latestRelease.version) {
+    throw 'Deployment manifest releaseVersion does not match wwwroot/release-notes.json.'
+}
 $commit = [string]$manifest.commit
 if ($commit -notmatch '^[0-9a-f]{40}$') { throw "Invalid commit SHA in deployment manifest: '$commit'" }
 $migrationSql = Get-Content -LiteralPath $migrationPath -Raw
+$destructiveMigrationPattern = '(?im)^\s*(?:DROP\s+TABLE\b|TRUNCATE\s+TABLE\b|DELETE\s+FROM\b|ALTER\s+TABLE[^\r\n]*\bDROP\s+COLUMN\b)'
+$destructiveStatements = @([regex]::Matches($migrationSql, $destructiveMigrationPattern))
+if ($destructiveStatements.Count -gt 0 -and -not $AllowDestructiveMigrations) {
+    $examples = @($destructiveStatements | Select-Object -First 5 | ForEach-Object { $_.Value.Trim() })
+    throw "Potentially destructive database migration detected. No data-changing release will run without explicit -AllowDestructiveMigrations approval. Matches: $($examples -join '; ')"
+}
 if ($migrationSql -match '(?im)^\s*USE\s+\[') {
     throw 'Migration SQL must not contain a hard-coded USE database statement. The target database is selected by sqlcmd -d.'
 }
@@ -115,6 +131,26 @@ $siteBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Subs
 $dpRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
 $dpBackupFile = $null
 $dpBackupHash = $null
+$privateDataBackupFile = $null
+$privateDataBackupHash = $null
+$oldSettingsPath = Join-Path $oldPath 'appsettings.json'
+$privateStorageRoot = $null
+if (Test-Path -LiteralPath $oldSettingsPath -PathType Leaf) {
+    $oldSettings = Get-Content -LiteralPath $oldSettingsPath -Raw | ConvertFrom-Json
+    $privateStorageRoot = [string]$oldSettings.Portal.PrivateStoragePath
+}
+if ([string]::IsNullOrWhiteSpace($privateStorageRoot)) {
+    $privateStorageRoot = Join-Path ([IO.Path]::GetPathRoot($oldPath)) 'SabaWorkPortal_Data'
+}
+$privateStorageRoot = [IO.Path]::GetFullPath($privateStorageRoot)
+$privateStoragePrefix = $oldPath.TrimEnd([char]92) + [char]92
+$releaseRootPrefix = $releaseRootFull.TrimEnd([char]92) + [char]92
+if ($privateStorageRoot.Equals($oldPath, [StringComparison]::OrdinalIgnoreCase) -or $privateStorageRoot.StartsWith($privateStoragePrefix, [StringComparison]::OrdinalIgnoreCase) -or $privateStorageRoot.Equals($releaseRootFull, [StringComparison]::OrdinalIgnoreCase) -or $privateStorageRoot.StartsWith($releaseRootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Portal:PrivateStoragePath must be outside all versioned IIS release directories.'
+}
+if (-not (Test-Path -LiteralPath $privateStorageRoot -PathType Container)) {
+    New-Item -ItemType Directory -Path $privateStorageRoot -Force | Out-Null
+}
 $backupPoolWasStarted = (Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started'
 try {
     # IIS keeps published assemblies open while the worker process is running.
@@ -136,13 +172,44 @@ try {
     }
     $siteBackupHash = (Get-FileHash -LiteralPath $siteBackupFile -Algorithm SHA256).Hash
 
-    if (Test-Path -LiteralPath $dpRoot -PathType Container) {
+        # Move legacy release-local user files into the stable ProgramData store before backing it up.
+    $profilePhotosRoot = Join-Path $dpRoot 'ProfilePhotos'
+    $messageFilesRoot = Join-Path $dpRoot 'MessageFiles'
+    New-Item -ItemType Directory -Path $profilePhotosRoot,$messageFilesRoot -Force | Out-Null
+
+    $legacyProfilePhotos = Join-Path $oldPath 'wwwroot\uploads\profiles'
+    if (Test-Path -LiteralPath $legacyProfilePhotos -PathType Container) {
+        & robocopy.exe $legacyProfilePhotos $profilePhotosRoot /E /COPY:DAT /DCOPY:DAT /R:2 /W:1 /XJ /NFL /NDL /NP
+        if ($LASTEXITCODE -ge 8) { throw 'Could not migrate legacy profile photos to persistent storage.' }
+        $sourceCount = @(Get-ChildItem -LiteralPath $legacyProfilePhotos -File -Recurse -Force).Count
+        $targetCount = @(Get-ChildItem -LiteralPath $profilePhotosRoot -File -Recurse -Force).Count
+        if ($targetCount -lt $sourceCount) { throw 'Profile photo migration verification failed.' }
+    }
+
+    $legacyMessageFiles = Join-Path $oldPath 'App_Data\MessageFiles'
+    if (Test-Path -LiteralPath $legacyMessageFiles -PathType Container) {
+        & robocopy.exe $legacyMessageFiles $messageFilesRoot /E /COPY:DAT /DCOPY:DAT /R:2 /W:1 /XJ /NFL /NDL /NP
+        if ($LASTEXITCODE -ge 8) { throw 'Could not migrate legacy message attachments to persistent storage.' }
+        $sourceCount = @(Get-ChildItem -LiteralPath $legacyMessageFiles -File -Recurse -Force).Count
+        $targetCount = @(Get-ChildItem -LiteralPath $messageFilesRoot -File -Recurse -Force).Count
+        if ($targetCount -lt $sourceCount) { throw 'Message attachment migration verification failed.' }
+    }
+if (Test-Path -LiteralPath $dpRoot -PathType Container) {
         $dpBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-persistent.zip"
         Compress-Archive -Path (Join-Path $dpRoot '*') -DestinationPath $dpBackupFile -CompressionLevel Optimal -Force
         if (-not (Test-Path -LiteralPath $dpBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $dpBackupFile).Length -lt 256) {
             throw 'Pre-release persistent data backup is missing or unexpectedly small.'
         }
         $dpBackupHash = (Get-FileHash -LiteralPath $dpBackupFile -Algorithm SHA256).Hash
+    }
+
+    if (Test-Path -LiteralPath $privateStorageRoot -PathType Container) {
+        $privateDataBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-private-data.zip"
+        Compress-Archive -Path (Join-Path $privateStorageRoot '*') -DestinationPath $privateDataBackupFile -CompressionLevel Optimal -Force
+        if (-not (Test-Path -LiteralPath $privateDataBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $privateDataBackupFile).Length -lt 256) {
+            throw 'Pre-release private storage backup is missing or unexpectedly small.'
+        }
+        $privateDataBackupHash = (Get-FileHash -LiteralPath $privateDataBackupFile -Algorithm SHA256).Hash
     }
 }
 finally {
@@ -155,16 +222,6 @@ $backupFile = Join-Path ([IO.Path]::GetFullPath($BackupDirectory)) "$Database-$s
 $backupSqlPath = $backupFile.Replace('\','/')
 $dbId = ConvertTo-SqlIdentifier $Database
 $backupLiteral = ConvertTo-SqlLiteral $backupSqlPath
-
-if ($PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Create and verify pre-release SQL backup '$backupFile'")) {
-    Invoke-SqlChecked -TargetDatabase 'master' -Query "BACKUP DATABASE $dbId TO DISK = $backupLiteral WITH COPY_ONLY, COMPRESSION, CHECKSUM, INIT;" | Out-Null
-    Invoke-SqlChecked -TargetDatabase 'master' -Query "RESTORE VERIFYONLY FROM DISK = $backupLiteral WITH CHECKSUM;" | Out-Null
-    if (-not (Test-Path -LiteralPath $backupFile -PathType Leaf)) { throw 'SQL Server reported backup success but the backup file is not visible on this host.' }
-    $backupHash = (Get-FileHash -LiteralPath $backupFile -Algorithm SHA256).Hash
-}
-else {
-    return
-}
 
 $runnerSql = Join-Path ([IO.Path]::GetTempPath()) ("portal-migrate-" + [guid]::NewGuid().ToString('N') + '.sql')
 $lockResource = "Portal:${Database}:EFMigrations"
@@ -186,6 +243,43 @@ $siteSwitched = $false
 $appPoolWasStarted = (Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started'
 $siteWasStarted = (Get-WebsiteState -Name $SiteName).Value -eq 'Started'
 try {
+    if ($appPoolWasStarted) {
+        Stop-WebAppPool -Name $appPoolName
+        $stopDeadline = (Get-Date).AddSeconds(30)
+        while ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped' -and (Get-Date) -lt $stopDeadline) {
+            Start-Sleep -Seconds 1
+        }
+        if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') {
+            throw "Application Pool '$appPoolName' did not stop before the final backup and migration."
+        }
+    }
+
+    # Refresh file backups after the final stop so DB rows and file assets share one quiescent window.
+    if (Test-Path -LiteralPath $dpRoot -PathType Container) {
+        Compress-Archive -Path (Join-Path $dpRoot '*') -DestinationPath $dpBackupFile -CompressionLevel Optimal -Force
+        if (-not (Test-Path -LiteralPath $dpBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $dpBackupFile).Length -lt 256) {
+            throw 'Final persistent data backup is missing or unexpectedly small.'
+        }
+        $dpBackupHash = (Get-FileHash -LiteralPath $dpBackupFile -Algorithm SHA256).Hash
+    }
+    if (Test-Path -LiteralPath $privateStorageRoot -PathType Container) {
+        Compress-Archive -Path (Join-Path $privateStorageRoot '*') -DestinationPath $privateDataBackupFile -CompressionLevel Optimal -Force
+        if (-not (Test-Path -LiteralPath $privateDataBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $privateDataBackupFile).Length -lt 256) {
+            throw 'Final private storage backup is missing or unexpectedly small.'
+        }
+        $privateDataBackupHash = (Get-FileHash -LiteralPath $privateDataBackupFile -Algorithm SHA256).Hash
+    }
+
+    if ($PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Create and verify pre-release SQL backup '$backupFile'")) {
+        Invoke-SqlChecked -TargetDatabase 'master' -Query "BACKUP DATABASE $dbId TO DISK = $backupLiteral WITH COPY_ONLY, COMPRESSION, CHECKSUM, INIT;" | Out-Null
+        Invoke-SqlChecked -TargetDatabase 'master' -Query "RESTORE VERIFYONLY FROM DISK = $backupLiteral WITH CHECKSUM;" | Out-Null
+        if (-not (Test-Path -LiteralPath $backupFile -PathType Leaf)) { throw 'SQL Server reported backup success but the backup file is not visible on this host.' }
+        $backupHash = (Get-FileHash -LiteralPath $backupFile -Algorithm SHA256).Hash
+    }
+    else {
+        throw 'SQL backup step was not approved; deployment cancelled.'
+    }
+
     if (-not $PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Apply idempotent EF migrations under SQL application lock")) {
         throw 'Database migration step was not approved; deployment cancelled.'
     }
@@ -196,7 +290,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "EF migration script failed for '$Database' (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
 
     $afterOutput = Invoke-SqlChecked -TargetDatabase $Database -Query $historyQuery
-    $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d{14}_' })
+$afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d{14}_' })
     $missing = @($expectedMigrations | Where-Object { $_ -notin $afterMigrations })
     $unknownAfter = @($afterMigrations | Where-Object { $_ -notin $acceptedMigrations })
     if ($missing.Count -gt 0 -or $unknownAfter.Count -gt 0) {
@@ -229,12 +323,14 @@ try {
 
     $poolIdentity = "IIS AppPool\$appPoolName"
     $persistentRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
-    foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys')) {
+    foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys', 'MessageFiles', 'ProfilePhotos')) {
         New-Item -ItemType Directory -Path (Join-Path $persistentRoot $folderName) -Force | Out-Null
     }
     $persistentGrant = '{0}:(OI)(CI)M' -f $poolIdentity
     & icacls.exe $persistentRoot /grant $persistentGrant /T /C | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to persistent company files.' }
+& icacls.exe $privateStorageRoot /grant $persistentGrant /T /C | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to private personnel storage.' }
     $readGrant = '{0}:(OI)(CI)RX' -f $poolIdentity
     & icacls.exe $releasePath /grant $readGrant /T /C | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Could not grant the IIS application pool read access to the new release.' }
@@ -256,7 +352,7 @@ try {
     if (-not $PSCmdlet.ShouldProcess($SiteName, "Switch IIS physical path to release $commit")) {
         throw 'IIS release switch was not approved; deployment cancelled.'
     }
-    if ($appPoolWasStarted) { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
+    if ($appPoolWasStarted -and (Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
     $appCmdPath = Join-Path $env:windir 'System32\inetsrv\appcmd.exe'
     if (-not (Test-Path -LiteralPath $appCmdPath)) { throw "IIS appcmd.exe was not found at '$appCmdPath'." }
     & $appCmdPath set vdir "$SiteName/" "/physicalPath:$releasePath" | Out-Null
@@ -299,6 +395,9 @@ try {
         SiteBackupSha256 = $siteBackupHash
         PersistentBackupFile = $dpBackupFile
         PersistentBackupSha256 = $dpBackupHash
+        PrivateStorageRoot = $privateStorageRoot
+        PrivateDataBackupFile = $privateDataBackupFile
+        PrivateDataBackupSha256 = $privateDataBackupHash
         LegacyMigrationCount = $legacyMigrations.Count
         DeployedAtUtc = [DateTime]::UtcNow.ToString('o')
         ReadinessChecked = ($siteWasStarted -and $appPoolWasStarted)
@@ -314,6 +413,9 @@ try {
 }
 catch {
     $failure = $_
+    if (-not $siteSwitched -and $appPoolWasStarted -and (Get-WebAppPoolState -Name $appPoolName).Value -ne 'Started') {
+        Start-WebAppPool -Name $appPoolName
+    }
     if (-not $siteSwitched -and (Test-Path -LiteralPath $releasePath)) {
         Remove-Item -LiteralPath $releasePath -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -321,6 +423,25 @@ catch {
         Write-Warning 'Release health failed. Restoring the previous IIS physical path; database migrations remain applied and are not automatically rolled back.'
         try {
             if ((Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started') { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
+            # Keep the previous application compatible with files created during the new release.
+            try {
+                $legacyMessageTarget = Join-Path $oldPath 'App_Data\MessageFiles'
+                $legacyProfileTarget = Join-Path $oldPath 'wwwroot\uploads\profiles'
+                New-Item -ItemType Directory -Path $legacyMessageTarget,$legacyProfileTarget -Force | Out-Null
+                $persistentMessages = Join-Path $dpRoot 'MessageFiles'
+                $persistentProfiles = Join-Path $dpRoot 'ProfilePhotos'
+                if (Test-Path -LiteralPath $persistentMessages -PathType Container) {
+                    & robocopy.exe $persistentMessages $legacyMessageTarget /E /COPY:DAT /DCOPY:DAT /R:2 /W:1 /XJ /NFL /NDL /NP
+                    if ($LASTEXITCODE -ge 8) { Write-Warning 'Could not fully mirror message files into the previous release before rollback.' }
+                }
+                if (Test-Path -LiteralPath $persistentProfiles -PathType Container) {
+                    & robocopy.exe $persistentProfiles $legacyProfileTarget /E /COPY:DAT /DCOPY:DAT /R:2 /W:1 /XJ /NFL /NDL /NP
+                    if ($LASTEXITCODE -ge 8) { Write-Warning 'Could not fully mirror profile photos into the previous release before rollback.' }
+                }
+            }
+            catch {
+                Write-Warning "Legacy file mirroring before rollback failed: $_"
+            }
             $appCmdPath = Join-Path $env:windir 'System32\inetsrv\appcmd.exe'
             & $appCmdPath set vdir "$SiteName/" "/physicalPath:$oldPath" | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "IIS appcmd could not restore the previous path '$oldPath' (exit $LASTEXITCODE)." }

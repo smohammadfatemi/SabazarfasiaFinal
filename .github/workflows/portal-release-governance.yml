@@ -1,0 +1,129 @@
+﻿name: Portal release governance and change history
+
+on:
+  push:
+    branches:
+      - feature/tadbir-personnel-module
+      - feature/lightweight-crm
+      - main
+    paths:
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/deploy/**'
+      - 'docs/engineering/RELEASE-GOVERNANCE-FA.md'
+      - 'docs/engineering/MODULE-INTEGRATION-AUDIT-FA.md'
+      - '.github/workflows/portal-release-governance.yml'
+  pull_request:
+    branches:
+      - feature/tadbir-personnel-module
+      - feature/lightweight-crm
+      - main
+    paths:
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/deploy/**'
+      - 'docs/engineering/RELEASE-GOVERNANCE-FA.md'
+      - 'docs/engineering/MODULE-INTEGRATION-AUDIT-FA.md'
+      - '.github/workflows/portal-release-governance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portal-release-governance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-history:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require a new release note for application changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            BASE_SHA="$PR_BASE_SHA"
+          else
+            BASE_SHA="$BEFORE_SHA"
+          fi
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            BASE_SHA="$(git rev-parse HEAD^ 2>/dev/null || git rev-parse HEAD)"
+          fi
+          export BASE_SHA
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          from datetime import datetime
+
+          path = "portal/SabaWorkPortal/wwwroot/release-notes.json"
+          base = os.environ["BASE_SHA"]
+          changed = subprocess.check_output(
+              ["git", "diff", "--name-only", base, "HEAD"], text=True
+          ).splitlines()
+          app_changed = any(
+              name.startswith("portal/SabaWorkPortal/")
+              and name != path
+              for name in changed
+          )
+          notes_changed = path in changed
+
+          def load_json(raw):
+              data = json.loads(raw)
+              if not isinstance(data, list) or not data:
+                  raise ValueError("release-notes.json must contain a non-empty JSON array")
+              versions = set()
+              parsed = []
+              for item in data:
+                  required = ("version", "releasedAtUtc", "title", "summary", "added", "fixed", "changed")
+                  missing = [key for key in required if key not in item]
+                  if missing:
+                      raise ValueError(f"release entry is missing fields: {missing}")
+                  version = str(item["version"]).strip()
+                  if not version or version in versions:
+                      raise ValueError(f"release version is blank or duplicated: {version!r}")
+                  versions.add(version)
+                  if not all(isinstance(item[key], list) for key in ("added", "fixed", "changed")):
+                      raise ValueError(f"release change lists must be arrays for {version}")
+                  stamp = datetime.fromisoformat(str(item["releasedAtUtc"]).replace("Z", "+00:00"))
+                  parsed.append((stamp, version))
+              parsed.sort()
+              return versions, parsed[-1][1]
+
+          with open(path, encoding="utf-8-sig") as file:
+              current_versions, current_latest = load_json(file.read())
+
+          try:
+              previous_raw = subprocess.check_output(
+                  ["git", "show", f"{base}:{path}"], text=True, stderr=subprocess.DEVNULL
+              )
+              previous_versions, previous_latest = load_json(previous_raw)
+          except (subprocess.CalledProcessError, ValueError):
+              previous_versions, previous_latest = set(), None
+
+          if not previous_versions.issubset(current_versions):
+              removed = sorted(previous_versions - current_versions)
+              raise SystemExit(f"Release history is immutable; existing versions were removed: {removed}")
+
+          if app_changed and not notes_changed:
+              raise SystemExit("Application code changed without updating portal/SabaWorkPortal/wwwroot/release-notes.json")
+
+          if app_changed and current_latest == previous_latest:
+              raise SystemExit("Application code changed but no new release version was appended.")
+
+          print(f"Release history valid. Latest version: {current_latest}")
+          PY
+
+      - name: Validate release package version manifest
+        run: |
+          python3 - <<'PY'
+          import json
+          with open("portal/SabaWorkPortal/wwwroot/release-notes.json", encoding="utf-8-sig") as f:
+              entries = json.load(f)
+          print("Validated", len(entries), "release entries.")
+          PY

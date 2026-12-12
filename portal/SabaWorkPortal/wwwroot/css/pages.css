@@ -619,3 +619,55 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 .messages-welcome p{margin:0;color:#728196;font-size:13px;line-height:2;max-width:410px}
 .messages-welcome small{margin-top:5px;color:#b07132;font-size:11px}
 @media(max-width:850px){.messages-shell{grid-template-columns:1fr;margin-inline:0}.messages-contacts{max-height:420px}.messages-no-contacts{padding:18px 12px}.messages-welcome{padding:28px 18px}}
+
+/* Company production snapshot on the main workspace */
+.portal-home-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.portal-home-kpi{display:flex;flex-direction:column;gap:7px;min-width:0;padding:16px 18px;border:1px solid #f0e5e2;border-radius:15px;background:#fff;box-shadow:0 6px 20px #573a3008}
+.portal-home-kpi span{color:#827780;font-size:12px;font-weight:700}
+.portal-home-kpi strong{color:#3f3435;font-size:25px;font-weight:900;font-variant-numeric:tabular-nums}
+.portal-home-kpi small{color:#a2979c;font-size:10px}
+.portal-home-kpi a{color:#c66a32;font-size:11px;font-weight:800;text-decoration:none}
+.release-timeline{display:grid;gap:16px;max-width:1050px}
+.release-card{padding:22px;border:1px solid #eee5e1;border-radius:16px;background:#fff}
+.release-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding-bottom:15px;border-bottom:1px solid #f0e8e4}
+.release-card-head h2{margin:8px 0 5px;font-size:19px;color:#403638}
+.release-card-head p{margin:0;color:#7e7378;line-height:1.9;font-size:13px}
+.release-card-head time{white-space:nowrap;color:#8e7e80;font-size:12px}
+.release-version{display:inline-flex;padding:5px 9px;border-radius:8px;background:#fff1e7;color:#b85f2b;font-size:11px;font-weight:900;direction:ltr}
+.release-change-group{padding-top:14px}
+.release-change-group h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:#514448}
+.release-change-group ul{margin:0;padding-right:22px;color:#6f6468;font-size:12px;line-height:2.1}
+.release-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.release-dot.added{background:#31966b}.release-dot.fixed{background:#d77a35}.release-dot.changed{background:#6b83b5}
+@media(max-width:850px){.portal-home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.release-card-head{flex-direction:column}}
+@media(max-width:520px){.portal-home-kpis{grid-template-columns:1fr}}
+
+/* Report studio and tenant integration hub */
+.report-builder-panel,.integration-panel{padding:20px;border:1px solid #eee5e1;border-radius:16px;background:#fff;margin-bottom:20px}
+.report-builder-form{display:grid;grid-template-columns:1.35fr 1fr 1fr auto;gap:14px;align-items:end}
+.report-builder-form label,.form-grid>label{display:flex;flex-direction:column;gap:7px;color:#675a5f;font-size:12px;font-weight:800}
+.report-builder-form input,.report-builder-form select,.form-grid input,.form-grid select{width:100%;min-height:42px;border:1px solid #e8ddda;border-radius:10px;background:#fff;padding:9px 11px;color:#45393d;font:inherit}
+.report-builder-form input:focus,.report-builder-form select:focus,.form-grid input:focus,.form-grid select:focus{outline:2px solid #f4c9a9;border-color:#d77a35}
+.report-builder-form button{min-height:42px;white-space:nowrap}
+.integration-panel h2{margin:0 0 16px;font-size:17px;color:#43373b}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form-grid .form-wide{grid-column:1/-1}
+.form-grid small{font-size:10px;color:#9a8b8e;line-height:1.8}
+.form-grid .check-line{display:flex;flex-direction:row;align-items:center;gap:9px}
+.form-grid .check-line input{width:17px;min-height:17px;accent-color:#d77a35}
+.form-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.integration-list{display:grid;gap:12px}
+.integration-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px;border:1px solid #eee5e1;border-radius:14px;background:#fff}
+.integration-card-main{display:grid;gap:6px;min-width:0}
+.integration-card-main>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.integration-card-main strong{color:#403638;font-size:14px}
+.integration-card-main span{color:#b86a38;background:#fff3ea;border-radius:7px;padding:4px 8px;font-size:10px;font-weight:800}
+.integration-card-main p{margin:0;color:#6d6065;font-size:12px;direction:ltr;text-align:right}
+.integration-card-main small{color:#8e8185;font-size:11px;line-height:1.8}
+.integration-card-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.integration-card-actions form{margin:0}
+@media(max-width:900px){.report-builder-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.report-builder-form,.form-grid{grid-template-columns:1fr}.form-grid .form-wide{grid-column:auto}.integration-card{align-items:flex-start;flex-direction:column}.integration-card-actions{width:100%}}
+
+.portal-home-kpi.kpi-summary strong{font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+.management-kpi.kpi-summary strong{font-size:15px;line-height:1.7;overflow-wrap:anywhere}

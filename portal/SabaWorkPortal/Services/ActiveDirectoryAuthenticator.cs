@@ -1,6 +1,7 @@
 using System.DirectoryServices.Protocols;
 using System.Net;
 using Microsoft.Extensions.Options;
+using SabaWorkPortal.Models;
 
 namespace SabaWorkPortal.Services;
 
@@ -20,41 +21,130 @@ public interface IActiveDirectoryAuthenticator
 {
     bool Enabled { get; }
     Task<ActiveDirectoryProfile?> AuthenticateAsync(string username, string password, CancellationToken cancellationToken = default);
+    Task<ActiveDirectoryProfile?> AuthenticateAsync(
+        CompanyIntegrationConnection connection,
+        string username,
+        string password,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed class ActiveDirectoryAuthenticator(IOptions<ActiveDirectoryOptions> options) : IActiveDirectoryAuthenticator
 {
     private readonly ActiveDirectoryOptions settings = options.Value;
-    public bool Enabled => settings.Enabled && settings.UseSsl && settings.Port is > 0 and <= 65535 && !string.IsNullOrWhiteSpace(settings.Server) && !string.IsNullOrWhiteSpace(settings.BaseDn);
 
-    public Task<ActiveDirectoryProfile?> AuthenticateAsync(string username, string password, CancellationToken cancellationToken = default)
+    public bool Enabled => settings.Enabled
+        && settings.UseSsl
+        && settings.Port is > 0 and <= 65535
+        && !string.IsNullOrWhiteSpace(settings.Server)
+        && !string.IsNullOrWhiteSpace(settings.BaseDn);
+
+    public Task<ActiveDirectoryProfile?> AuthenticateAsync(
+        string username,
+        string password,
+        CancellationToken cancellationToken = default)
     {
-        if (!Enabled || !settings.UseSsl || string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        if (!Enabled)
             return Task.FromResult<ActiveDirectoryProfile?>(null);
-        return Task.Run(() => Authenticate(username.Trim(), password, cancellationToken), cancellationToken);
+
+        return AuthenticateCoreAsync(
+            settings.Server,
+            settings.Port,
+            settings.UseSsl,
+            settings.BaseDn,
+            settings.UserPrincipalSuffix,
+            username,
+            password,
+            cancellationToken);
     }
 
-    private ActiveDirectoryProfile? Authenticate(string username, string password, CancellationToken cancellationToken)
+    public Task<ActiveDirectoryProfile?> AuthenticateAsync(
+        CompanyIntegrationConnection connection,
+        string username,
+        string password,
+        CancellationToken cancellationToken = default)
     {
-        var principal = username.Contains('@') || string.IsNullOrWhiteSpace(settings.UserPrincipalSuffix)
+        if (connection.Kind != CompanyIntegrationKind.ActiveDirectory
+            || !connection.IsEnabled
+            || !connection.UseTls
+            || connection.Port is not (389 or 636)
+            || string.IsNullOrWhiteSpace(connection.Host)
+            || string.IsNullOrWhiteSpace(connection.BaseDistinguishedName))
+            return Task.FromResult<ActiveDirectoryProfile?>(null);
+
+        return AuthenticateCoreAsync(
+            connection.Host,
+            connection.Port,
+            connection.UseTls,
+            connection.BaseDistinguishedName,
+            connection.UserPrincipalSuffix ?? "",
+            username,
+            password,
+            cancellationToken);
+    }
+
+    private static Task<ActiveDirectoryProfile?> AuthenticateCoreAsync(
+        string server,
+        int port,
+        bool useTls,
+        string baseDn,
+        string userPrincipalSuffix,
+        string username,
+        string password,
+        CancellationToken cancellationToken)
+    {
+        if (!useTls || string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+            return Task.FromResult<ActiveDirectoryProfile?>(null);
+
+        return Task.Run(() => Authenticate(
+            server, port, useTls, baseDn, userPrincipalSuffix, username.Trim(), password, cancellationToken),
+            cancellationToken);
+    }
+
+    private static ActiveDirectoryProfile? Authenticate(
+        string server,
+        int port,
+        bool useTls,
+        string baseDn,
+        string userPrincipalSuffix,
+        string username,
+        string password,
+        CancellationToken cancellationToken)
+    {
+        var principal = username.Contains('@') || string.IsNullOrWhiteSpace(userPrincipalSuffix)
             ? username
-            : username + "@" + settings.UserPrincipalSuffix.TrimStart('@');
+            : username + "@" + userPrincipalSuffix.TrimStart('@');
         var safeUser = username.Contains('@') ? username[..username.IndexOf('@')] : username;
-        var identifier = new LdapDirectoryIdentifier(settings.Server, settings.Port);
-        using var connection = new LdapConnection(identifier) { AuthType = AuthType.Basic, Timeout = TimeSpan.FromSeconds(8) };
+        var identifier = new LdapDirectoryIdentifier(server, port);
+        using var connection = new LdapConnection(identifier)
+        {
+            AuthType = AuthType.Basic,
+            Timeout = TimeSpan.FromSeconds(8)
+        };
         connection.SessionOptions.ProtocolVersion = 3;
-        if (settings.UseSsl) connection.SessionOptions.SecureSocketLayer = true;
+
+        if (useTls && port == 636)
+            connection.SessionOptions.SecureSocketLayer = true;
+        else if (useTls && port == 389)
+            connection.SessionOptions.StartTransportLayerSecurity(null);
+        else
+            return null;
+
         connection.Credential = new NetworkCredential(principal, password);
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
             connection.Bind();
             var filter = $"(&(objectCategory=person)(objectClass=user)(sAMAccountName={EscapeFilter(safeUser)}))";
-            var request = new SearchRequest(settings.BaseDn, filter, SearchScope.Subtree, "sAMAccountName", "mail", "displayName", "department");
+            var request = new SearchRequest(baseDn, filter, SearchScope.Subtree,
+                "sAMAccountName", "mail", "displayName", "department");
             var response = (SearchResponse)connection.SendRequest(request);
-            if (response.Entries.Count != 1) return null;
+            if (response.Entries.Count != 1)
+                return null;
+
             var entry = response.Entries[0];
-            string? Get(string attribute) => entry.Attributes[attribute]?.Count > 0 ? entry.Attributes[attribute][0]?.ToString() : null;
+            string? Get(string attribute) =>
+                entry.Attributes[attribute]?.Count > 0 ? entry.Attributes[attribute][0]?.ToString() : null;
+
             var sam = Get("sAMAccountName") ?? safeUser;
             return new ActiveDirectoryProfile(sam, Get("mail"), Get("displayName") ?? sam, Get("department"));
         }
@@ -64,5 +154,7 @@ public sealed class ActiveDirectoryAuthenticator(IOptions<ActiveDirectoryOptions
         }
     }
 
-    private static string EscapeFilter(string value) => value.Replace("\\", "\\5c").Replace("*", "\\2a").Replace("(", "\\28").Replace(")", "\\29").Replace("\0", "\\00");
+    private static string EscapeFilter(string value) =>
+        value.Replace("\\", "\\5c").Replace("*", "\\2a").Replace("(", "\\28")
+            .Replace(")", "\\29").Replace("\0", "\\00");
 }

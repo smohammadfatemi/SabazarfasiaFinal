@@ -1,0 +1,78 @@
+﻿@page
+@model SabaWorkPortal.Pages.Admin.IntegrationsModel
+@{
+    ViewData["Title"] = "مرکز اتصال و یکپارچه‌سازی";
+}
+<section class="page-head management-head">
+    <div>
+        <span class="management-eyebrow">COMPANY INTEGRATION HUB</span>
+        <h1>مرکز اتصال و یکپارچه‌سازی</h1>
+        <p>برای هر شرکت، اتصال مستقل به Active Directory و وب‌سرویس‌های سازمانی تعریف و آزمون می‌شود. اعتبارنامه‌ها به‌صورت رمزنگاری‌شده نگهداری می‌شوند.</p>
+    </div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert success">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert warning">@Model.ErrorMessage</div> }
+<section class="panel integration-panel">
+    <h2>@(Model.Input.Id > 0 ? "ویرایش اتصال" : "تعریف اتصال جدید")</h2>
+    <form method="post" asp-page-handler="Save" class="form-grid">
+        <input type="hidden" asp-for="Input.Id" />
+        <label>نام اتصال <input asp-for="Input.Name" maxlength="120" required placeholder="مثلاً Active Directory شرکت صبا" /></label>
+        <label>نوع اتصال
+            <select asp-for="Input.Kind" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.CompanyIntegrationKind>()"></select>
+        </label>
+        <label>میزبان / IP <input asp-for="Input.Host" maxlength="255" required placeholder="DC.saba.local (192.168.10.20)" /></label>
+        <label>پورت <input asp-for="Input.Port" type="number" min="1" max="65535" required /></label>
+        <label>Base DN <input asp-for="Input.BaseDistinguishedName" maxlength="512" placeholder="DC=example,DC=local" /></label>
+        <label>پسوند UPN کاربران <input asp-for="Input.UserPrincipalSuffix" maxlength="255" placeholder="@@example.local" /></label>
+        <label class="form-wide">نشانی HTTPS وب‌سرویس <input asp-for="Input.EndpointUrl" maxlength="1200" placeholder="https://api.example.com/health" /></label>
+        <label>روش احراز هویت
+            <select asp-for="Input.AuthMode" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.CompanyIntegrationAuthMode>()"></select>
+        </label>
+        <label>اعتبارنامه وب‌سرویس (برای AD خالی بماند)
+            <input asp-for="Input.Secret" type="password" autocomplete="new-password" placeholder="خالی بگذارید تا مقدار قبلی حفظ شود" />
+            <small>برای Basic قالب username:password و برای Bearer فقط توکن وارد شود. در اتصال Active Directory این فیلد را خالی بگذارید؛ رمز عبور شبکه هرگز ذخیره نمی‌شود.</small>
+        </label>
+        <label class="check-line"><input asp-for="Input.UseTls" type="checkbox" /> الزام TLS / LDAPS</label>
+        <label class="check-line"><input asp-for="Input.IsEnabled" type="checkbox" /> فعال بودن این اتصال برای شرکت</label>
+        <small class="form-wide">برای جلوگیری از ورود با تنظیمات ناقص، فعال‌سازی فقط پس از آزمون موفق اتصال امکان‌پذیر است.</small>
+        <div class="form-actions form-wide">
+            <button type="submit" class="btn primary">ذخیره تنظیمات اتصال</button>
+            <a class="btn secondary" href="/Admin/Integrations">اتصال جدید</a>
+        </div>
+    </form>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>TENANT CONNECTORS</span><h2>اتصال‌های تعریف‌شده برای شرکت فعال</h2></div></div>
+    @if (Model.Connections.Count == 0)
+    {
+        <article class="management-panel"><div class="management-empty">هنوز اتصالی برای این شرکت تعریف نشده است.</div></article>
+    }
+    else
+    {
+        <div class="integration-list">
+        @foreach (var connection in Model.Connections)
+        {
+            <article class="panel integration-card">
+                <div class="integration-card-main">
+                    <div><strong>@connection.Name</strong><span>@connection.KindLabel</span></div>
+                    <p>@connection.Host:@connection.Port · @(connection.UseTls ? "TLS" : "بدون TLS")</p>
+                    <small>@(connection.IsEnabled ? "فعال" : "غیرفعال") · @(connection.SecretConfigured ? "اعتبارنامه رمزنگاری‌شده ثبت شده" : "بدون اعتبارنامه ذخیره‌شده")</small>
+                    @if (connection.LastTestedAtUtc is not null)
+                    {
+                        <small>آخرین آزمون: @SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(connection.LastTestedAtUtc.Value) · @(connection.LastTestSucceeded == true ? "موفق" : "ناموفق")</small>
+                        <small>@connection.LastTestSummary</small>
+                    }
+                    else { <small>هنوز آزمون اتصال اجرا نشده است.</small> }
+                </div>
+                <div class="integration-card-actions">
+                    <a class="btn secondary" href="/Admin/Integrations?editId=@connection.Id">ویرایش</a>
+                    <form method="post" asp-page-handler="Test">
+                        <input type="hidden" name="id" value="@connection.Id" />
+                        <button class="btn primary" type="submit">آزمون اتصال</button>
+                    </form>
+                </div>
+            </article>
+        }
+        </div>
+    }
+</section>

@@ -1,0 +1,71 @@
+﻿@page
+@model SabaWorkPortal.Pages.Reports.BuilderModel
+@using SabaWorkPortal.Services
+@{
+    ViewData["Title"] = "ساخت گزارش";
+    var exportUrl = Url.Page("/Reports/Builder", "Export", new { ReportType = Model.ReportType, FromDate = Model.FromDate, ToDate = Model.ToDate });
+}
+<section class="page-head management-head">
+    <div>
+        <span class="management-eyebrow">REPORT STUDIO</span>
+        <h1>سازنده گزارش‌های کارشناسی و مدیریتی</h1>
+        <p>قالب گزارش، بازه زمانی شمسی و خروجی را انتخاب کنید. تمام داده‌ها با محدوده شرکت فعال فیلتر می‌شوند.</p>
+    </div>
+    <div class="management-actions"><a class="btn secondary" href="/Reports/Overview">داشبورد مدیریت</a></div>
+</section>
+<section class="panel report-builder-panel">
+    <form method="get" class="report-builder-form">
+        <label>قالب گزارش
+            <select name="ReportType">
+                <option value="orders" selected="@(Model.ReportType == "orders")">سفارش‌های تولید و خروجی سالم/ضایعات</option>
+                <option value="issues" selected="@(Model.ReportType == "issues")">حواله و مصرف مواد به تفکیک لات</option>
+                <option value="costs" selected="@(Model.ReportType == "costs")">هزینه‌های واقعی تولید به تفکیک ارز</option>
+            </select>
+        </label>
+        <label>از تاریخ شمسی
+            <input type="text" name="FromDate" value="@Model.FromDate" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۰" pattern="[0-9۰-۹٠-٩]{4}[/.-][0-9۰-۹٠-٩]{1,2}[/.-][0-9۰-۹٠-٩]{1,2}" />
+        </label>
+        <label>تا تاریخ شمسی
+            <input type="text" name="ToDate" value="@Model.ToDate" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۲۰" pattern="[0-9۰-۹٠-٩]{4}[/.-][0-9۰-۹٠-٩]{1,2}[/.-][0-9۰-۹٠-٩]{1,2}" />
+        </label>
+        <button class="btn primary" type="submit">ساخت پیش‌نمایش گزارش</button>
+    </form>
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <p class="warning">@Model.ErrorMessage</p>
+    }
+</section>
+<section class="management-section">
+    <div class="management-section-heading">
+        <div><span>PREVIEW · @Model.Rows.Count.ToString("N0") ROWS</span><h2>@Model.ReportTitle</h2></div>
+        <a class="btn secondary" href="@exportUrl">خروجی Excel</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>تاریخ</th><th>مرجع</th><th>وضعیت / نوع</th><th>کالا / شرح</th><th>مقدار</th><th>مبلغ</th><th>ارز</th><th>جزئیات</th></tr></thead>
+            <tbody>
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td colspan="8">برای فیلترهای انتخاب‌شده داده‌ای ثبت نشده است.</td></tr>
+            }
+            else
+            {
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@PersianDateFormatter.FormatLocal(row.DateUtc)</td>
+                        <td>@row.Reference</td>
+                        <td>@row.Status</td>
+                        <td>@row.Item</td>
+                        <td>@row.Quantity.ToString("N3")</td>
+                        <td>@(row.Amount?.ToString("N0") ?? "—")</td>
+                        <td>@(row.Currency ?? "—")</td>
+                        <td>@row.Details</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+    <p class="management-muted">حداکثر ۵۰۰۰ ردیف در هر اجرا؛ برای گزارش‌های بزرگ‌تر باید از خروجی‌های دسته‌ای و زمان‌بندی‌شده استفاده شود. مقادیر مالی با ارزهای متفاوت با یکدیگر جمع نمی‌شوند.</p>
+</section>
