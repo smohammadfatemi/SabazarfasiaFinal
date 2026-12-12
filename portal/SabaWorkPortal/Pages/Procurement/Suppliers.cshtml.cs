@@ -12,6 +12,7 @@ namespace SabaWorkPortal.Pages.Procurement;
 public sealed class SuppliersModel(PortalDbContext db) : PageModel
 {
     public IReadOnlyList<ProcurementSupplier> Suppliers { get; private set; } = [];
+    public bool CanManage { get; private set; }
     public string? Notice { get; private set; }
     [BindProperty] public string SupplierCode { get; set; } = "";
     [BindProperty] public string LegalName { get; set; } = "";
@@ -37,8 +38,9 @@ public sealed class SuppliersModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnGetAsync()
     {
         var role = await RoleAsync();
-        if (!(User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "WarehouseManager" or "FinanceManager" or "ProcurementManager" or "ProductionManager"))
+        if (!(User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "WarehouseManager" or "FinanceManager" or "ProcurementManager" or "ProductionManager" or "WarehouseStaff"))
             return Forbid();
+        CanManage = User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "WarehouseManager" or "FinanceManager" or "ProcurementManager";
         Notice = TempData["ProcurementNotice"] as string;
         await LoadAsync();
         return Page();
@@ -52,6 +54,8 @@ public sealed class SuppliersModel(PortalDbContext db) : PageModel
         if (CompanyId <= 0 || SupplierCode.Length is < 2 or > 40 || LegalName.Length is < 2 or > 200 ||
             (NationalId?.Trim().Length ?? 0) > 32 || (EconomicCode?.Trim().Length ?? 0) > 32)
             return await InvalidAsync("Enter a valid supplier code and legal name.");
+        if (Email is not null && !System.Net.Mail.MailAddress.TryCreate(Email, out _)) return await InvalidAsync("Enter a valid email address.");
+        if (!string.IsNullOrWhiteSpace(NationalId) && await db.ProcurementSuppliers.AnyAsync(x => x.NationalId == NationalId.Trim())) return await InvalidAsync("National identifier already exists in this company.");
         if (await db.ProcurementSuppliers.AnyAsync(x => x.SupplierCode == SupplierCode))
             return await InvalidAsync("Supplier code already exists in this company.");
         var supplier = new ProcurementSupplier {

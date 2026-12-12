@@ -1,30 +1,188 @@
 @page
 @model SabaWorkPortal.Pages.Procurement.RequestsModel
 @{
-    ViewData["Title"] = "Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§ÛŒ Ø®Ø±ÛŒØ¯";
+    ViewData["Title"] = "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u062E\u0631\u06CC\u062F";
 }
-<section class="page-header"><div><h1>Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§ÛŒ Ø®Ø±ÛŒØ¯</h1><p>Ø«Ø¨Øª Ù†ÛŒØ§Ø²ØŒ Ø§Ø±Ø³Ø§Ù„ Ø¨Ø±Ø§ÛŒ ØªØ£ÛŒÛŒØ¯ Ùˆ Ú©Ù†ØªØ±Ù„ ØªÙÚ©ÛŒÚ© ÙˆØ¸Ø§ÛŒÙ</p></div></section>
-@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+<section class="page-header">
+    <div>
+        <h1>&#1583;&#1585;&#1582;&#1575;&#1587;&#1578;&#8204;&#1607;&#1575;&#1740; &#1582;&#1585;&#1740;&#1583;</h1>
+        <p>&#1579;&#1576;&#1578; &#1606;&#1740;&#1575;&#1586; &#1582;&#1585;&#1740;&#1583;&#1548; &#1575;&#1585;&#1587;&#1575;&#1604; &#1576;&#1585;&#1575;&#1740; &#1576;&#1585;&#1585;&#1587;&#1740; &#1608; &#1605;&#1583;&#1740;&#1585;&#1740;&#1578; &#1587;&#1606;&#1583; &#1578;&#1575; &#1605;&#1585;&#1581;&#1604;&#1607; &#1578;&#1575;&#1740;&#1740;&#1583;</p>
+    </div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-info" role="status">@Model.Notice</div> }
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-<section class="card mb-4"><div class="card-header"><h2>Ø§ÛŒØ¬Ø§Ø¯ Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø®Ø±ÛŒØ¯</h2></div><div class="card-body">
-<form method="post" asp-page-handler="Create"><div class="row g-3">
-<div class="col-md-6"><label asp-for="Purpose">Ù…ÙˆØ¶ÙˆØ¹ Ùˆ Ù‡Ø¯Ù Ø¯Ø±Ø®ÙˆØ§Ø³Øª</label><input asp-for="Purpose" class="form-control" maxlength="300" required /></div>
-<div class="col-md-3"><label asp-for="RequiredByDate">ØªØ§Ø±ÛŒØ® Ù…ÙˆØ±Ø¯Ù†ÛŒØ§Ø²</label><input asp-for="RequiredByDate" type="date" class="form-control" required /></div>
-<div class="col-md-3"><label asp-for="CostCenterCode">Ù…Ø±Ú©Ø² Ù‡Ø²ÛŒÙ†Ù‡</label><input asp-for="CostCenterCode" class="form-control" maxlength="40" /></div>
-<div class="col-md-4"><label asp-for="InventoryItemId">Ú©Ø§Ù„Ø§ÛŒ Ø§Ù†Ø¨Ø§Ø± (Ø§Ø®ØªÛŒØ§Ø±ÛŒ)</label><select asp-for="InventoryItemId" class="form-select"><option value="">Ú©Ø§Ù„Ø§ÛŒ ØºÛŒØ±Ø§Ù†Ø¨Ø§Ø± / Ø´Ø±Ø­ Ø¢Ø²Ø§Ø¯</option>@foreach(var i in Model.Items){<option value="@i.Id">@i.Sku - @i.Name (@i.Unit)</option>}</select></div>
-<div class="col-md-4"><label asp-for="ItemDescription">Ø´Ø±Ø­ Ù‚Ù„Ù…</label><input asp-for="ItemDescription" class="form-control" maxlength="240" required /></div>
-<div class="col-md-2"><label asp-for="Unit">ÙˆØ§Ø­Ø¯</label><input asp-for="Unit" class="form-control" maxlength="30" required /></div>
-<div class="col-md-2"><label asp-for="RequestedQuantity">Ù…Ù‚Ø¯Ø§Ø±</label><input asp-for="RequestedQuantity" type="number" step="0.000001" min="0.000001" class="form-control" required /></div>
-<div class="col-md-3"><label asp-for="EstimatedUnitPrice">Ù‚ÛŒÙ…Øª Ø¨Ø±Ø¢ÙˆØ±Ø¯ÛŒ ÙˆØ§Ø­Ø¯</label><input asp-for="EstimatedUnitPrice" type="number" step="0.000001" min="0" class="form-control" /></div>
-<div class="col-md-2"><label asp-for="CurrencyCode">Ø§Ø±Ø²</label><input asp-for="CurrencyCode" class="form-control" maxlength="3" required /></div>
-<div class="col-md-7"><label asp-for="TechnicalSpecification">Ù…Ø´Ø®ØµØ§Øª ÙÙ†ÛŒ / Ù†Ø³Ø®Ù‡ Ù…Ø´Ø®ØµØ§Øª</label><input asp-for="TechnicalSpecification" class="form-control" maxlength="1000" /></div>
-<div class="col-12"><label asp-for="Justification">ØªÙˆØ¬ÛŒÙ‡ Ùˆ ØªÙˆØ¶ÛŒØ­Ø§Øª</label><textarea asp-for="Justification" class="form-control" rows="2" maxlength="2000"></textarea></div>
-</div><div class="mt-3"><button class="btn btn-primary" type="submit">Ø°Ø®ÛŒØ±Ù‡ Ù¾ÛŒØ´â€ŒÙ†ÙˆÛŒØ³</button></div></form>
-</div></section>
-<section class="card"><div class="card-header"><h2>Ø³ÙˆØ§Ø¨Ù‚ Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§</h2></div><div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Ø´Ù…Ø§Ø±Ù‡</th><th>Ù…ÙˆØ¶ÙˆØ¹</th><th>Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÚ©Ù†Ù†Ø¯Ù‡</th><th>ØªØ§Ø±ÛŒØ® Ù†ÛŒØ§Ø²</th><th>Ø§Ù‚Ù„Ø§Ù…</th><th>ÙˆØ¶Ø¹ÛŒØª</th><th>Ú¯Ø±Ø¯Ø´</th></tr></thead><tbody>
-@foreach(var r in Model.Requests){<tr><td>@r.Number</td><td>@r.Purpose</td><td>@r.Requester</td><td>@r.RequiredBy.ToString("yyyy/MM/dd")</td><td>@r.Lines</td><td>@r.Status</td><td>
-@if(r.Status==SabaWorkPortal.Models.PurchaseRequestStatus.Draft){<form method="post" asp-page-handler="Submit"><input type="hidden" name="id" value="@r.Id"/><button class="btn btn-sm btn-outline-primary" type="submit">Ø§Ø±Ø³Ø§Ù„ Ø¨Ø±Ø§ÛŒ ØªØ£ÛŒÛŒØ¯</button></form>}
-@if(r.Status==SabaWorkPortal.Models.PurchaseRequestStatus.Submitted){<form method="post" asp-page-handler="Review" class="d-flex gap-1"><input type="hidden" name="id" value="@r.Id"/><input type="hidden" name="approve" value="true"/><input name="comment" class="form-control form-control-sm" placeholder="Ù†Ø¸Ø± ØªØ£ÛŒÛŒØ¯"/><button class="btn btn-sm btn-success" type="submit">ØªØ£ÛŒÛŒØ¯</button></form><form method="post" asp-page-handler="Review" class="mt-1 d-flex gap-1"><input type="hidden" name="id" value="@r.Id"/><input type="hidden" name="approve" value="false"/><input name="comment" class="form-control form-control-sm" placeholder="Ø¹Ù„Øª Ø±Ø¯"/><button class="btn btn-sm btn-outline-danger" type="submit">Ø±Ø¯</button></form>}
-</td></tr>}
-@if(Model.Requests.Count==0){<tr><td colspan="7" class="text-center text-muted">Ø¯Ø±Ø®ÙˆØ§Ø³ØªÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</td></tr>}
-</tbody></table></div></section>
+
+<section class="card mb-4">
+    <div class="card-header"><h2>&#1579;&#1576;&#1578; &#1740;&#1575; &#1608;&#1740;&#1585;&#1575;&#1740;&#1588; &#1662;&#1740;&#1588;&#8204;&#1606;&#1608;&#1740;&#1587;</h2></div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="Create" id="purchase-request-form">
+            <input type="hidden" asp-for="RequestId" />
+            <div class="row g-3">
+                <div class="col-md-6"><label asp-for="Purpose" class="form-label">&#1605;&#1608;&#1590;&#1608;&#1593; &#1608; &#1607;&#1583;&#1601; &#1582;&#1585;&#1740;&#1583; *</label><input asp-for="Purpose" class="form-control" maxlength="300" required /></div>
+                <div class="col-md-3"><label asp-for="RequiredByDate" class="form-label">&#1578;&#1575;&#1585;&#1740;&#1582; &#1605;&#1608;&#1585;&#1583;&#1606;&#1740;&#1575;&#1586; *</label><input asp-for="RequiredByDate" type="date" class="form-control" required /></div>
+                <div class="col-md-3"><label asp-for="CostCenterCode" class="form-label">&#1705;&#1583; &#1605;&#1585;&#1705;&#1586; &#1607;&#1586;&#1740;&#1606;&#1607;</label><input asp-for="CostCenterCode" class="form-control" maxlength="40" /></div>
+                <div class="col-12"><label asp-for="Justification" class="form-label">&#1578;&#1608;&#1580;&#1740;&#1607; &#1608; &#1588;&#1585;&#1581; &#1606;&#1740;&#1575;&#1586;</label><textarea asp-for="Justification" class="form-control" rows="2" maxlength="2000"></textarea></div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+                <h3 class="mb-0">&#1585;&#1583;&#1740;&#1601;&#8204;&#1607;&#1575;&#1740; &#1705;&#1575;&#1604;&#1575; &#1608; &#1582;&#1583;&#1605;&#1578;</h3>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="add-request-line">&#1575;&#1601;&#1586;&#1608;&#1583;&#1606; &#1585;&#1583;&#1740;&#1601;</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>&#1705;&#1575;&#1604;&#1575;&#1740; &#1575;&#1606;&#1576;&#1575;&#1585;</th><th>&#1588;&#1585;&#1581; &#1705;&#1575;&#1604;&#1575; / &#1582;&#1583;&#1605;&#1578;</th><th>&#1608;&#1575;&#1581;&#1583;</th><th>&#1605;&#1602;&#1583;&#1575;&#1585;</th><th>&#1602;&#1740;&#1605;&#1578; &#1578;&#1582;&#1605;&#1740;&#1606;&#1740;</th><th>&#1575;&#1585;&#1586;</th><th>&#1605;&#1588;&#1582;&#1589;&#1575;&#1578; &#1601;&#1606;&#1740;</th><th>&#1606;&#1587;&#1582;&#1607;</th><th>&#1581;&#1584;&#1601;</th></tr></thead>
+                    <tbody id="request-lines">
+                    @for (var i = 0; i < Model.Lines.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <select name="Lines[@i].InventoryItemId" class="form-select form-select-sm request-item">
+                                    <option value="">&#1582;&#1583;&#1605;&#1578; / &#1705;&#1575;&#1604;&#1575;&#1740; &#1580;&#1583;&#1740;&#1583;</option>
+                                    @foreach (var item in Model.Items)
+                                    {
+                                        <option value="@item.Id" data-name="@item.Name" data-unit="@item.Unit" selected="@(Model.Lines[i].InventoryItemId == item.Id ? "selected" : null)">@item.Sku — @item.Name (@item.Unit)</option>
+                                    }
+                                </select>
+                            </td>
+                            <td><input name="Lines[@i].ItemDescription" value="@Model.Lines[i].ItemDescription" class="form-control form-control-sm request-description" maxlength="240" /></td>
+                            <td><input name="Lines[@i].Unit" value="@Model.Lines[i].Unit" class="form-control form-control-sm request-unit" maxlength="30" /></td>
+                            <td><input name="Lines[@i].RequestedQuantity" value="@Model.Lines[i].RequestedQuantity" type="number" step="0.000001" min="0" class="form-control form-control-sm" required /></td>
+                            <td><input name="Lines[@i].EstimatedUnitPrice" value="@Model.Lines[i].EstimatedUnitPrice" type="number" step="0.000001" min="0" class="form-control form-control-sm" /></td>
+                            <td><input name="Lines[@i].CurrencyCode" value="@Model.Lines[i].CurrencyCode" maxlength="3" class="form-control form-control-sm" required /></td>
+                            <td><input name="Lines[@i].TechnicalSpecification" value="@Model.Lines[i].TechnicalSpecification" maxlength="1000" class="form-control form-control-sm" /></td>
+                            <td><input name="Lines[@i].SpecificationRevision" value="@Model.Lines[i].SpecificationRevision" maxlength="80" class="form-control form-control-sm" /></td>
+                            <td><button type="button" class="btn btn-sm btn-outline-danger remove-request-line" aria-label="&#1581;&#1584;&#1601; &#1585;&#1583;&#1740;&#1601;">&#215;</button></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted small">&#1578;&#1575; ۱۰۰; &#1585;&#1583;&#1740;&#1601; &#1602;&#1575;&#1576;&#1604; &#1579;&#1576;&#1578; &#1575;&#1587;&#1578;. &#1583;&#1585; &#1589;&#1608;&#1585;&#1578; &#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1705;&#1575;&#1604;&#1575;&#1740; &#1575;&#1606;&#1576;&#1575;&#1585;&#1740;&#1548; &#1608;&#1575;&#1581;&#1583; &#1575;&#1589;&#1604;&#1740; &#1570;&#1606; &#1705;&#1606;&#1578;&#1585;&#1604; &#1605;&#1740;&#8204;&#1588;&#1608;&#1583;.</p>
+            <button type="submit" class="btn btn-primary">&#1584;&#1582;&#1740;&#1585;&#1607; &#1662;&#1740;&#1588;&#8204;&#1606;&#1608;&#1740;&#1587;</button>
+        </form>
+    </div>
+</section>
+
+<template id="request-line-template">
+    <tr>
+        <td>
+            <select name="Lines[__index__].InventoryItemId" class="form-select form-select-sm request-item">
+                <option value="">&#1582;&#1583;&#1605;&#1578; / &#1705;&#1575;&#1604;&#1575;&#1740; &#1580;&#1583;&#1740;&#1583;</option>
+                @foreach (var item in Model.Items)
+                {
+                    <option value="@item.Id" data-name="@item.Name" data-unit="@item.Unit">@item.Sku — @item.Name (@item.Unit)</option>
+                }
+            </select>
+        </td>
+        <td><input name="Lines[__index__].ItemDescription" class="form-control form-control-sm request-description" maxlength="240" /></td>
+        <td><input name="Lines[__index__].Unit" class="form-control form-control-sm request-unit" maxlength="30" /></td>
+        <td><input name="Lines[__index__].RequestedQuantity" type="number" step="0.000001" min="0" class="form-control form-control-sm" /></td>
+        <td><input name="Lines[__index__].EstimatedUnitPrice" type="number" step="0.000001" min="0" class="form-control form-control-sm" /></td>
+        <td><input name="Lines[__index__].CurrencyCode" value="IRR" maxlength="3" class="form-control form-control-sm" required /></td>
+        <td><input name="Lines[__index__].TechnicalSpecification" maxlength="1000" class="form-control form-control-sm" /></td>
+        <td><input name="Lines[__index__].SpecificationRevision" maxlength="80" class="form-control form-control-sm" /></td>
+        <td><button type="button" class="btn btn-sm btn-outline-danger remove-request-line" aria-label="&#1581;&#1584;&#1601; &#1585;&#1583;&#1740;&#1601;">&#215;</button></td>
+    </tr>
+</template>
+
+<section class="card">
+    <div class="card-header"><h2>&#1662;&#1740;&#1711;&#1740;&#1585;&#1740; &#1608; &#1711;&#1585;&#1583;&#1588; &#1583;&#1585;&#1582;&#1575;&#1587;&#1578;&#8204;&#1607;&#1575;</h2></div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle" data-sortable>
+            <thead><tr><th>&#1588;&#1605;&#1575;&#1585;&#1607;</th><th>&#1605;&#1608;&#1590;&#1608;&#1593;</th><th>&#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</th><th>&#1578;&#1575;&#1585;&#1740;&#1582; &#1606;&#1740;&#1575;&#1586;</th><th>&#1578;&#1593;&#1583;&#1575;&#1583; &#1602;&#1604;&#1605;</th><th>&#1608;&#1590;&#1593;&#1740;&#1578;</th><th>&#1593;&#1605;&#1604;&#1740;&#1575;&#1578;</th></tr></thead>
+            <tbody>
+            @foreach (var request in Model.Requests)
+            {
+                <tr>
+                    <td>@request.Number</td>
+                    <td>@request.Purpose</td>
+                    <td>@request.Requester</td>
+                    <td data-sort-type="date">@request.RequiredBy.ToString("yyyy/MM/dd")</td>
+                    <td>@request.Lines</td>
+                    <td><span class="badge @(request.Status switch { SabaWorkPortal.Models.PurchaseRequestStatus.Approved => "bg-success", SabaWorkPortal.Models.PurchaseRequestStatus.Rejected => "bg-danger", SabaWorkPortal.Models.PurchaseRequestStatus.Submitted => "bg-warning text-dark", _ => "bg-secondary" })">@(request.Status switch { SabaWorkPortal.Models.PurchaseRequestStatus.Draft => "\u067E\u06CC\u0634\u200C\u0646\u0648\u06CC\u0633", SabaWorkPortal.Models.PurchaseRequestStatus.Submitted => "\u062F\u0631 \u0627\u0646\u062A\u0638\u0627\u0631 \u0628\u0631\u0631\u0633\u06CC", SabaWorkPortal.Models.PurchaseRequestStatus.Approved => "\u062A\u0623\u06CC\u06CC\u062F\u0634\u062F\u0647", SabaWorkPortal.Models.PurchaseRequestStatus.Rejected => "\u0631\u062F\u0634\u062F\u0647", SabaWorkPortal.Models.PurchaseRequestStatus.ConvertedToOrder => "\u062A\u0628\u062F\u06CC\u0644 \u0628\u0647 \u0633\u0641\u0627\u0631\u0634", SabaWorkPortal.Models.PurchaseRequestStatus.Cancelled => "\u0644\u063A\u0648\u0634\u062F\u0647", _ => "\u0646\u0627\u0645\u0634\u062E\u0635" })</span></td>
+                    <td>
+                        @if (request.Status == SabaWorkPortal.Models.PurchaseRequestStatus.Draft)
+                        {
+                            <a class="btn btn-sm btn-outline-secondary" asp-page="/Procurement/Requests" asp-route-id="@request.Id">&#1608;&#1740;&#1585;&#1575;&#1740;&#1588;</a>
+                            <form method="post" asp-page-handler="Submit" class="d-inline"><input type="hidden" name="id" value="@request.Id" /><button class="btn btn-sm btn-outline-primary" type="submit">&#1575;&#1585;&#1587;&#1575;&#1604; &#1576;&#1585;&#1575;&#1740; &#1576;&#1585;&#1585;&#1587;&#1740;</button></form>
+                        }
+                        @if (request.Status == SabaWorkPortal.Models.PurchaseRequestStatus.Submitted && Model.CanReview)
+                        {
+                            <form method="post" asp-page-handler="Review" class="d-flex gap-1">
+                                <input type="hidden" name="id" value="@request.Id" />
+                                <input type="hidden" name="approve" value="true" />
+                                <input name="comment" class="form-control form-control-sm" maxlength="1000" placeholder="&#1606;&#1592;&#1585; &#1605;&#1585;&#1575;&#1580;&#1593;" />
+                                <button class="btn btn-sm btn-success" type="submit">&#1578;&#1575;&#1740;&#1740;&#1583;</button>
+                            </form>
+                            <form method="post" asp-page-handler="Review" class="d-flex gap-1 mt-1">
+                                <input type="hidden" name="id" value="@request.Id" />
+                                <input type="hidden" name="approve" value="false" />
+                                <input name="comment" class="form-control form-control-sm" maxlength="1000" placeholder="&#1583;&#1604;&#1740;&#1604; &#1585;&#1583;" required />
+                                <button class="btn btn-sm btn-outline-danger" type="submit">&#1585;&#1583;</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Requests.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">&#1607;&#1606;&#1608;&#1586; &#1583;&#1585;&#1582;&#1575;&#1587;&#1578;&#1740; &#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607; &#1575;&#1587;&#1578;.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+(() => {
+    const body = document.getElementById("request-lines");
+    const template = document.getElementById("request-line-template");
+    const addButton = document.getElementById("add-request-line");
+    if (!body || !template || !addButton) return;
+
+    const bindRow = row => {
+        const select = row.querySelector(".request-item");
+        select?.addEventListener("change", () => {
+            const option = select.selectedOptions[0];
+            const description = row.querySelector(".request-description");
+            const unit = row.querySelector(".request-unit");
+            if (select.value) {
+                description.value = option.dataset.name || "";
+                unit.value = option.dataset.unit || "";
+                description.readOnly = true;
+                unit.readOnly = true;
+            } else {
+                description.readOnly = false;
+                unit.readOnly = false;
+            }
+        });
+        row.querySelector(".remove-request-line")?.addEventListener("click", () => {
+            if (body.children.length === 1) {
+                row.querySelectorAll("input").forEach(input => input.value = input.name.endsWith(".CurrencyCode") ? "IRR" : "");
+                if (select) select.value = "";
+                row.querySelector(".request-description").readOnly = false;
+                row.querySelector(".request-unit").readOnly = false;
+                return;
+            }
+            row.remove();
+            reindex();
+        });
+        if (select?.value) select.dispatchEvent(new Event("change"));
+    };
+
+    const reindex = () => {
+        [...body.querySelectorAll("tr")].forEach((row, index) => {
+            row.querySelectorAll("[name]").forEach(input => {
+                input.name = input.name.replace(/Lines\[\d+\]/, "Lines[" + index + "]");
+            });
+        });
+    };
+
+    [...body.querySelectorAll("tr")].forEach(bindRow);
+    addButton.addEventListener("click", () => {
+        if (body.children.length >= 100) return;
+        const html = template.innerHTML.replaceAll("__index__", String(body.children.length));
+        body.insertAdjacentHTML("beforeend", html);
+        bindRow(body.lastElementChild);
+    });
+})();
+</script>
+}

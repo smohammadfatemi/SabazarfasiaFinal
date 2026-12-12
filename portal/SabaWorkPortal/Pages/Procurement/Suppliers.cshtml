@@ -1,26 +1,55 @@
 @page
 @model SabaWorkPortal.Pages.Procurement.SuppliersModel
 @{
-    ViewData["Title"] = "ØªØ£Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ú¯Ø§Ù†";
+    ViewData["Title"] = "\u0628\u0627\u0646\u06A9 \u062A\u0623\u0645\u06CC\u0646\u200C\u06A9\u0646\u0646\u062F\u06AF\u0627\u0646";
 }
-<section class="page-header"><div><h1>Ø¨Ø§Ù†Ú© ØªØ£Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ú¯Ø§Ù†</h1><p>Ø«Ø¨Øª Ùˆ Ù†Ú¯Ù‡Ø¯Ø§Ø±ÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ø·Ø±Ùâ€ŒÙ‡Ø§ÛŒ ØªØ£Ù…ÛŒÙ† Ø¯Ø± Ø´Ø±Ú©Øª ÙØ¹Ø§Ù„</p></div></section>
+<section class="page-header">
+    <div>
+        <h1>&#1662;&#1585;&#1608;&#1606;&#1583;&#1607; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1711;&#1575;&#1606;</h1>
+        <p>&#1605;&#1583;&#1740;&#1585;&#1740;&#1578; &#1575;&#1591;&#1604;&#1575;&#1593;&#1575;&#1578; &#1607;&#1608;&#1740;&#1578;&#1740;&#1548; &#1578;&#1605;&#1575;&#1587; &#1608; &#1588;&#1585;&#1575;&#1740;&#1591; &#1605;&#1575;&#1604;&#1740; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</p>
+    </div>
+</section>
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-<section class="card mb-4"><div class="card-header"><h2>Ø«Ø¨Øª ØªØ£Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ù‡ Ø¬Ø¯ÛŒØ¯</h2></div><div class="card-body">
-<form method="post" asp-page-handler="Create">
-<div class="row g-3">
-<div class="col-md-3"><label asp-for="SupplierCode">Ú©Ø¯ ØªØ£Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ù‡</label><input asp-for="SupplierCode" class="form-control" maxlength="40" required /></div>
-<div class="col-md-5"><label asp-for="LegalName">Ù†Ø§Ù… Ø­Ù‚ÙˆÙ‚ÛŒ / Ù†Ø§Ù… ØªØ£Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ù‡</label><input asp-for="LegalName" class="form-control" maxlength="200" required /></div>
-<div class="col-md-2"><label asp-for="NationalId">Ø´Ù†Ø§Ø³Ù‡ Ù…Ù„ÛŒ</label><input asp-for="NationalId" class="form-control" maxlength="32" /></div>
-<div class="col-md-2"><label asp-for="EconomicCode">Ú©Ø¯ Ø§Ù‚ØªØµØ§Ø¯ÛŒ</label><input asp-for="EconomicCode" class="form-control" maxlength="32" /></div>
-<div class="col-md-3"><label asp-for="ContactName">Ù…Ø³Ø¦ÙˆÙ„ ØªÙ…Ø§Ø³</label><input asp-for="ContactName" class="form-control" maxlength="160" /></div>
-<div class="col-md-3"><label asp-for="Phone">ØªÙ„ÙÙ†</label><input asp-for="Phone" class="form-control" maxlength="40" /></div>
-<div class="col-md-3"><label asp-for="Email">Ø§ÛŒÙ…ÛŒÙ„</label><input asp-for="Email" type="email" class="form-control" maxlength="160" /></div>
-<div class="col-md-3"><label asp-for="PaymentTerms">Ø´Ø±Ø§ÛŒØ· Ù¾Ø±Ø¯Ø§Ø®Øª</label><input asp-for="PaymentTerms" class="form-control" maxlength="1000" /></div>
-<div class="col-12"><label asp-for="Address">Ù†Ø´Ø§Ù†ÛŒ</label><textarea asp-for="Address" class="form-control" rows="2" maxlength="1000"></textarea></div>
-</div><div class="mt-3"><button class="btn btn-primary" type="submit">Ø«Ø¨Øª ØªØ£Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ù‡</button></div>
-</form></div></section>
-<section class="card"><div class="card-header"><h2>ÙÙ‡Ø±Ø³Øª ØªØ£Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ú¯Ø§Ù†</h2></div><div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Ú©Ø¯</th><th>Ù†Ø§Ù…</th><th>Ø´Ù†Ø§Ø³Ù‡ Ù…Ù„ÛŒ</th><th>Ù…Ø³Ø¦ÙˆÙ„ ØªÙ…Ø§Ø³</th><th>ØªÙ„ÙÙ†</th><th>ÙˆØ¶Ø¹ÛŒØª</th><th>Ø¹Ù…Ù„ÛŒØ§Øª</th></tr></thead><tbody>
-@foreach (var s in Model.Suppliers) { <tr><td>@s.SupplierCode</td><td>@s.LegalName</td><td>@s.NationalId</td><td>@s.ContactName</td><td>@s.Phone</td><td>@(s.IsActive ? "ÙØ¹Ø§Ù„" : "ØºÛŒØ±ÙØ¹Ø§Ù„")</td><td><form method="post" asp-page-handler="Toggle"><input type="hidden" name="id" value="@s.Id" /><button class="btn btn-sm btn-outline-secondary" type="submit">@(s.IsActive ? "ØºÛŒØ±ÙØ¹Ø§Ù„â€ŒØ³Ø§Ø²ÛŒ" : "ÙØ¹Ø§Ù„â€ŒØ³Ø§Ø²ÛŒ")</button></form></td></tr> }
-@if (Model.Suppliers.Count == 0) { <tr><td colspan="7" class="text-center text-muted">Ù‡Ù†ÙˆØ² ØªØ£Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ù‡â€ŒØ§ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</td></tr> }
-</tbody></table></div></section>
+@if (Model.CanManage)
+{
+<section class="card mb-4">
+    <div class="card-header"><h2>&#1579;&#1576;&#1578; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607; &#1580;&#1583;&#1740;&#1583;</h2></div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="Create">
+            <div class="row g-3">
+                <div class="col-md-3"><label asp-for="SupplierCode">&#1705;&#1583; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</label><input asp-for="SupplierCode" class="form-control" maxlength="40" required /></div>
+                <div class="col-md-5"><label asp-for="LegalName">&#1606;&#1575;&#1605; &#1602;&#1575;&#1606;&#1608;&#1606;&#1740; / &#1606;&#1575;&#1605; &#1578;&#1580;&#1575;&#1585;&#1740;</label><input asp-for="LegalName" class="form-control" maxlength="200" required /></div>
+                <div class="col-md-2"><label asp-for="NationalId">&#1588;&#1606;&#1575;&#1587;&#1607; &#1605;&#1604;&#1740;</label><input asp-for="NationalId" class="form-control" maxlength="32" /></div>
+                <div class="col-md-2"><label asp-for="EconomicCode">&#1705;&#1583; &#1575;&#1602;&#1578;&#1589;&#1575;&#1583;&#1740;</label><input asp-for="EconomicCode" class="form-control" maxlength="32" /></div>
+                <div class="col-md-3"><label asp-for="ContactName">&#1606;&#1575;&#1605; &#1606;&#1605;&#1575;&#1740;&#1606;&#1583;&#1607;</label><input asp-for="ContactName" class="form-control" maxlength="160" /></div>
+                <div class="col-md-3"><label asp-for="Phone">&#1588;&#1605;&#1575;&#1585;&#1607; &#1578;&#1605;&#1575;&#1587;</label><input asp-for="Phone" class="form-control" maxlength="40" /></div>
+                <div class="col-md-3"><label asp-for="Email">&#1662;&#1587;&#1578; &#1575;&#1604;&#1705;&#1578;&#1585;&#1608;&#1606;&#1740;&#1705;</label><input asp-for="Email" type="email" class="form-control" maxlength="160" /></div>
+                <div class="col-md-3"><label asp-for="PaymentTerms">&#1588;&#1585;&#1575;&#1740;&#1591; &#1662;&#1585;&#1583;&#1575;&#1582;&#1578;</label><input asp-for="PaymentTerms" class="form-control" maxlength="1000" /></div>
+                <div class="col-12"><label asp-for="Address">&#1570;&#1583;&#1585;&#1587;</label><textarea asp-for="Address" class="form-control" rows="2" maxlength="1000"></textarea></div>
+            </div>
+            <div class="mt-3"><button class="btn btn-primary" type="submit">&#1579;&#1576;&#1578; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</button></div>
+        </form>
+    </div>
+</section>
+}
+
+<section class="card">
+    <div class="card-header"><h2>&#1601;&#1607;&#1585;&#1587;&#1578; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1711;&#1575;&#1606;</h2></div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle" data-sortable>
+            <thead><tr><th>&#1705;&#1583;</th><th>&#1606;&#1575;&#1605; &#1602;&#1575;&#1606;&#1608;&#1606;&#1740;</th><th>&#1588;&#1606;&#1575;&#1587;&#1607; &#1605;&#1604;&#1740;</th><th>&#1606;&#1605;&#1575;&#1740;&#1606;&#1583;&#1607;</th><th>&#1578;&#1605;&#1575;&#1587;</th><th>&#1575;&#1740;&#1605;&#1740;&#1604;</th><th>&#1608;&#1590;&#1593;&#1740;&#1578;</th>@if (Model.CanManage) { <th>&#1593;&#1605;&#1604;&#1740;&#1575;&#1578;</th> }</tr></thead>
+            <tbody>
+            @foreach (var s in Model.Suppliers)
+            {
+                <tr>
+                    <td>@s.SupplierCode</td><td>@s.LegalName</td><td>@s.NationalId</td><td>@s.ContactName</td><td>@s.Phone</td><td>@s.Email</td>
+                    <td>@(s.IsActive ? "\u0641\u0639\u0627\u0644" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644")</td>
+                    @if (Model.CanManage) { <td><form method="post" asp-page-handler="Toggle"><input type="hidden" name="id" value="@s.Id" /><button class="btn btn-sm btn-outline-secondary" type="submit">@(s.IsActive ? "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC" : "\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC")</button></form></td> }
+                </tr>
+            }
+            @if (Model.Suppliers.Count == 0) { <tr><td colspan="@(Model.CanManage ? 8 : 7)" class="text-center text-muted">&#1607;&#1606;&#1608;&#1586; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;&#8204;&#1575;&#1740; &#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607; &#1575;&#1587;&#1578;.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>

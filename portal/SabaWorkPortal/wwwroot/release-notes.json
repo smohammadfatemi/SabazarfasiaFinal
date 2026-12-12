@@ -1,5 +1,24 @@
 [
     {
+      "version": "2026.12.12.6",
+      "releasedAtUtc": "2026-12-12T15:45:06Z",
+      "title": "Multi-line purchase requests and procurement access controls",
+      "summary": "Expanded the purchase request form to support up to 100 editable lines, aligned review visibility with company roles, and strengthened supplier validation and Persian interface labels.",
+      "added": [
+        "Purchase requests now support up to 100 item or service lines with dynamic add/remove controls and draft editing.",
+        "Inventory-linked lines validate active company item references and preserve the inventory unit of measure.",
+        "Supplier write controls and purchase request review actions are shown only to authorized company roles."
+      ],
+      "fixed": [
+        "Rejection now requires a reason, and the requester cannot approve their own request.",
+        "Added decimal precision and range validation for requested quantities and estimated unit prices.",
+        "Corrected Persian request status labels, supplier status labels, and sorting behavior in procurement tables."
+      ],
+      "changed": [
+        "Updated the procurement implementation record to document the 100-line workflow and draft editing."
+      ]
+    },
+    {
       "version": "2026.12.12.5",
       "releasedAtUtc": "2026-12-12T15:30:00Z",
       "title": "Maintenance workflows and procurement foundation",
