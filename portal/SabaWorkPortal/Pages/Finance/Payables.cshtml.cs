@@ -17,6 +17,7 @@ public sealed class PayablesModel(PortalDbContext db) : PageModel
     public sealed record PaymentRow(int Id, string Number, string Supplier, DateTime PaymentDate, decimal Amount, string Currency, string Method, SupplierPaymentStatus Status, string Creator, string? Approver, string? Poster, string? BankReference);
     public IReadOnlyList<InvoiceRow> Invoices { get; private set; } = [];
     public IReadOnlyList<PaymentRow> Payments { get; private set; } = [];
+    public IReadOnlyList<SupplierPayableAgingRow> AgingRows { get; private set; } = [];
     public string? Notice { get; private set; }
     public IReadOnlyDictionary<string, decimal> OutstandingByCurrency => Invoices.GroupBy(x => x.Currency).ToDictionary(g => g.Key, g => g.Sum(x => x.Balance), StringComparer.OrdinalIgnoreCase);
     [BindProperty] public int InvoiceId { get; set; }
@@ -51,6 +52,7 @@ public sealed class PayablesModel(PortalDbContext db) : PageModel
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var invoice = await db.SupplierInvoices.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == InvoiceId && x.Status == SupplierInvoiceStatus.Approved);
         if (invoice is null) return await InvalidAsync("فقط فاکتور تأییدشده می‌تواند وارد گردش پرداخت شود.");
+        if (PaymentDate.Date < invoice.InvoiceDateUtc.Date) return await InvalidAsync("Payment date cannot be earlier than the approved supplier invoice date.");
         var reserved = await ReservedAmountAsync(invoice.Id, null);
         var balance = invoice.TotalAmount - reserved;
         if (!SupplierPaymentRules.CanAllocate(Amount, invoice.TotalAmount, reserved)) return await InvalidAsync($"مبلغ از مانده قابل تخصیص بیشتر است. مانده قابل تخصیص: {balance:N2} {invoice.CurrencyCode}.");
@@ -122,10 +124,12 @@ public sealed class PayablesModel(PortalDbContext db) : PageModel
             return await InvalidAsync("ثبت اجرای پرداخت فقط پس از تأیید و توسط کاربری غیر از ثبت‌کننده و تأییدکننده مجاز است.");
         if (!await HasSufficientReservedBalanceAsync(payment))
             return await InvalidAsync("مانده قابل پرداخت تغییر کرده است؛ اجرای این پرداخت مجاز نیست.");
+        var externalReference = (ExternalTransactionReference ?? "").Trim();
+        if (externalReference.Length is < 3 or > 120) return await InvalidAsync("A valid payment document, receipt or transaction reference is required.");
         var now = DateTime.UtcNow;
+        if (payment.PaymentDateUtc.Date > now.Date) return await InvalidAsync("A scheduled payment cannot be posted before its payment date.");
         payment.Status = SupplierPaymentStatus.Posted; payment.PostedByUserId = UserId; payment.PostedAtUtc = now;
-        payment.ExternalTransactionReference = string.IsNullOrWhiteSpace(ExternalTransactionReference) ? null :
-            ExternalTransactionReference.Trim()[..Math.Min(ExternalTransactionReference.Trim().Length, 120)];
+        payment.ExternalTransactionReference = externalReference;
         db.ActivityLogs.Add(new PortalActivityLog
         {
             UserId = UserId,
@@ -219,6 +223,8 @@ public sealed class PayablesModel(PortalDbContext db) : PageModel
                 x.Invoice.TotalAmount, paidAmount, Math.Max(0m, x.Invoice.TotalAmount - paidAmount), reservedAmount,
                 Math.Max(0m, x.Invoice.TotalAmount - reservedAmount), x.Invoice.CurrencyCode);
         }).ToArray();
+        AgingRows = SupplierPayablesAgingCalculator.Calculate(
+            Invoices.Select(x => new SupplierPayableAgingInput(x.Currency, x.DueDate, x.Balance)), DateTime.UtcNow.Date);
         Payments = await (from p in db.SupplierPayments.AsNoTracking()
                           join s in db.ProcurementSuppliers.AsNoTracking() on new { p.CompanyId, p.SupplierId } equals new { s.CompanyId, SupplierId = s.Id }
                           where p.CompanyId == CompanyId

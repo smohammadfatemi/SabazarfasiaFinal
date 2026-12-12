@@ -68,14 +68,32 @@
                 }
                 @foreach (var row in Model.Invoices)
                 {
-                    <tr><td class="fw-semibold">@row.Number</td><td>@row.Supplier</td><td>@row.InvoiceDate.ToString("yyyy/MM/dd")</td><td>@(row.DueDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@row.Total.ToString("N2")</td><td>@row.Paid.ToString("N2")</td><td class="fw-bold">@row.Balance.ToString("N2")</td><td>@row.Currency</td></tr>
+                    <tr><td class="fw-semibold">@row.Number</td><td>@row.Supplier</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(row.InvoiceDate)</td><td>@(row.DueDate.HasValue ? SabaWorkPortal.Services.PersianDateFormatter.Format(row.DueDate.Value) : "—")</td><td>@row.Total.ToString("N2")</td><td>@row.Paid.ToString("N2")</td><td class="fw-bold">@row.Balance.ToString("N2")</td><td>@row.Currency</td></tr>
                 }
                 </tbody>
             </table>
         </div>
     </div>
 
-    <div class="card shadow-sm border-0">
+    <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white"><h5 class="mb-0">&#1711;&#1586;&#1575;&#1585;&#1588; &#1587;&#1606;&#1740; &#1605;&#1591;&#1575;&#1604;&#1576;&#1575;&#1578; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1711;&#1575;&#1606;</h5></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>&#1575;&#1585;&#1586;</th><th>&#1587;&#1585;&#1585;&#1587;&#1740;&#1583;&#1606;&#1588;&#1583;&#1607;</th><th>1-30 days</th><th>31-60 days</th><th>61-90 days</th><th>Over 90 days</th><th>No due date</th><th>Total</th></tr></thead>
+            <tbody>
+            @if (Model.AgingRows.Count == 0)
+            {
+                <tr><td colspan="8" class="text-center text-muted py-3">&#1605;&#1575;&#1606;&#1583;&#1607; &#1576;&#1575;&#1586; &#1576;&#1585;&#1575;&#1740; &#1711;&#1586;&#1575;&#1585;&#1588; &#1587;&#1606;&#1740; &#1608;&#1580;&#1608;&#1583; &#1606;&#1583;&#1575;&#1585;&#1583;.</td></tr>
+            }
+            @foreach (var aging in Model.AgingRows)
+            {
+                <tr><td class="fw-semibold">@aging.CurrencyCode</td><td>@aging.NotDue.ToString("N2")</td><td>@aging.Days1To30.ToString("N2")</td><td>@aging.Days31To60.ToString("N2")</td><td>@aging.Days61To90.ToString("N2")</td><td class="@(aging.Over90Days > 0 ? "text-danger fw-bold" : "")">@aging.Over90Days.ToString("N2")</td><td>@aging.NoDueDate.ToString("N2")</td><td class="fw-bold">@aging.Total.ToString("N2")</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card shadow-sm border-0">
         <div class="card-header bg-white"><h5 class="mb-0">گردش درخواست‌ها و اجرای پرداخت</h5></div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -88,7 +106,7 @@
                 @foreach (var row in Model.Payments)
                 {
                     <tr>
-                        <td class="fw-semibold">@row.Number</td><td>@row.Supplier</td><td>@row.PaymentDate.ToString("yyyy/MM/dd")</td>
+                        <td class="fw-semibold">@row.Number</td><td>@row.Supplier</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(row.PaymentDate)</td>
                         <td>@row.Amount.ToString("N2") @row.Currency</td>
                         <td>@(row.Method switch { "BankTransfer" => "حواله بانکی", "Cheque" => "چک", "Cash" => "نقدی", _ => "سایر" })</td>
                         <td>
@@ -105,7 +123,7 @@
                             }
                             else if (row.Status == SupplierPaymentStatus.Approved)
                             {
-                                <form method="post" asp-page-handler="Post"><input type="hidden" name="PaymentRecordId" value="@row.Id" /><input name="ExternalTransactionReference" class="form-control form-control-sm mb-1" maxlength="120" placeholder="شناسه تراکنش بانکی (اختیاری)" /><button class="btn btn-sm btn-primary" type="submit">ثبت اجرای واقعی پرداخت</button></form>
+                                <form method="post" asp-page-handler="Post"><input type="hidden" name="PaymentRecordId" value="@row.Id" /><input name="ExternalTransactionReference" class="form-control form-control-sm mb-1" maxlength="120" placeholder="Document / receipt / transaction reference (required)" /><button class="btn btn-sm btn-primary" type="submit">ثبت اجرای واقعی پرداخت</button></form>
                             }
                             else if (row.Status == SupplierPaymentStatus.Posted)
                             {
