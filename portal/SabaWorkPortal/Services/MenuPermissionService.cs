@@ -12,6 +12,7 @@ public static class PortalMenuCatalog
 {
     private static readonly (string Prefix, string Key)[] RestrictedPortalRoutes =
     [
+        ("/Finance", "Finance"),
         ("/Procurement", "Procurement"),
         ("/Maintenance", "Equipment"),
         ("/Personnel/Integration", "PersonnelIntegration"),
@@ -49,6 +50,7 @@ public static class PortalMenuCatalog
         new("Payroll", "فیش حقوقی و آرشیو پرداخت", "منابع انسانی", "/Personnel/Payroll"),
         new("Quotations", "پیش‌فاکتورها", "فروش و ارتباط با مشتری", "/CRM/Quotations"),
         new("QuotationTemplates", "قالب پیش‌فاکتور", "فروش و ارتباط با مشتری", "/CRM/QuotationTemplate"),
+        new("Finance", "\u062D\u0633\u0627\u0628\u200C\u0647\u0627\u06CC \u067E\u0631\u062F\u0627\u062E\u062A\u0646\u06CC", "\u0645\u0627\u0644\u06CC \u0648 \u062E\u0632\u0627\u0646\u0647\u200C\u062F\u0627\u0631\u06CC", "/Finance/Payables"),
         new("Procurement", "\u062A\u062F\u0627\u0631\u06A9\u0627\u062A \u0648 \u062E\u0631\u06CC\u062F", "\u0645\u062F\u06CC\u0631\u06CC\u062A \u0632\u0646\u062C\u06CC\u0631\u0647 \u062A\u0623\u0645\u06CC\u0646", "/Procurement/Suppliers"),
         new("Warehouse", "انبار و موجودی", "عملیات اداری", "/Warehouse"),
         new("Manufacturing", "تولید و بهای تمام‌شده", "عملیات تولید", "/Manufacturing"),
@@ -164,6 +166,7 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
             return role == "CompanyAdmin";
         if (menuKey == "CrmAdmin" && role != "CompanyAdmin")
             return false;
+        if (menuKey == "Finance") return role is "CompanyAdmin" or "FinanceManager";
         if (menuKey == "Procurement")
             return role is "CompanyAdmin" or "WarehouseManager" or "ProductionManager" or "FinanceManager" or "ProcurementManager" or "WarehouseStaff";
 

@@ -1,0 +1,125 @@
+@page
+@model SabaWorkPortal.Pages.Finance.PayablesModel
+@{
+    ViewData["Title"] = "حساب‌های پرداختنی";
+}
+<div class="container-fluid py-3" dir="rtl">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="mb-1">حساب‌های پرداختنی و گردش پرداخت</h2>
+            <div class="text-muted">مانده فاکتورهای تأییدشده تأمین‌کنندگان و گردش درخواست تا اجرای پرداخت</div>
+        </div>
+        <span class="badge bg-warning text-dark fs-6">مبالغ به تفکیک ارز</span>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="alert alert-success">@Model.Notice</div>
+    }
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted">تعداد فاکتورهای تأییدشده</div><div class="fs-3 fw-bold">@Model.Invoices.Count</div></div></div></div>
+        <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted">جمع مانده‌ها (ارزهای مختلف)</div><div class="fs-4 fw-bold">@string.Join(" | ", Model.OutstandingByCurrency.Select(x => x.Value.ToString("N2") + " " + x.Key))</div><small class="text-muted">برای ارزهای متفاوت، جمع عددی قابل تبدیل نیست.</small></div></div></div>
+        <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted">تعداد گردش‌های پرداخت</div><div class="fs-3 fw-bold">@Model.Payments.Count</div></div></div></div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white"><h5 class="mb-0">ثبت درخواست پرداخت</h5></div>
+        <div class="card-body">
+            <form method="post" asp-page-handler="Create" class="row g-3">
+                <div class="col-lg-5">
+                    <label asp-for="InvoiceId" class="form-label">فاکتور تأمین‌کننده</label>
+                    <select asp-for="InvoiceId" class="form-select" required>
+                        <option value="">انتخاب فاکتور تأییدشده</option>
+                        @foreach (var invoice in Model.Invoices.Where(x => x.Available > 0))
+                        {
+                            <option value="@invoice.Id">@invoice.Number | @invoice.Supplier | مانده ثبت‌شده: @invoice.Available.ToString("N2") @invoice.Currency</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2"><label asp-for="Amount" class="form-label">مبلغ پرداخت</label><input asp-for="Amount" type="number" min="0.01" step="0.01" class="form-control" required /></div>
+                <div class="col-lg-2"><label asp-for="PaymentDate" class="form-label">تاریخ پرداخت</label><input asp-for="PaymentDate" type="date" class="form-control" required /></div>
+                <div class="col-lg-3">
+                    <label asp-for="PaymentMethod" class="form-label">روش پرداخت</label>
+                    <select asp-for="PaymentMethod" class="form-select">
+                        <option value="BankTransfer">حواله بانکی</option>
+                        <option value="Cheque">چک</option>
+                        <option value="Cash">نقدی</option>
+                        <option value="Other">سایر</option>
+                    </select>
+                </div>
+                <div class="col-lg-6"><label asp-for="BankReference" class="form-label">شماره پیگیری / شماره چک (اختیاری)</label><input asp-for="BankReference" maxlength="120" class="form-control" /></div>
+                <div class="col-12"><button class="btn btn-primary" type="submit">ثبت و ارسال برای تأیید</button></div>
+            </form>
+            <div class="small text-muted mt-2">ثبت درخواست به معنی پرداخت وجه نیست. تا زمان تأیید مستقل و ثبت اجرای پرداخت، مانده بدهی تسویه‌شده محسوب نمی‌شود.</div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white"><h5 class="mb-0">دفتر مانده فاکتورهای تأمین‌کنندگان</h5></div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>شماره فاکتور</th><th>تأمین‌کننده</th><th>تاریخ</th><th>سررسید</th><th>مبلغ تأییدشده</th><th>پرداخت قطعی</th><th>مانده</th><th>ارز</th></tr></thead>
+                <tbody>
+                @if (Model.Invoices.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">فاکتور تأییدشده‌ای برای ایجاد حساب پرداختنی وجود ندارد.</td></tr>
+                }
+                @foreach (var row in Model.Invoices)
+                {
+                    <tr><td class="fw-semibold">@row.Number</td><td>@row.Supplier</td><td>@row.InvoiceDate.ToString("yyyy/MM/dd")</td><td>@(row.DueDate?.ToString("yyyy/MM/dd") ?? "—")</td><td>@row.Total.ToString("N2")</td><td>@row.Paid.ToString("N2")</td><td class="fw-bold">@row.Balance.ToString("N2")</td><td>@row.Currency</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white"><h5 class="mb-0">گردش درخواست‌ها و اجرای پرداخت</h5></div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>شماره پرداخت</th><th>تأمین‌کننده</th><th>تاریخ</th><th>مبلغ</th><th>روش</th><th>وضعیت</th><th>ثبت‌کننده / تأییدکننده / اجراکننده</th><th>عملیات</th></tr></thead>
+                <tbody>
+                @if (Model.Payments.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">هنوز گردش پرداختی ثبت نشده است.</td></tr>
+                }
+                @foreach (var row in Model.Payments)
+                {
+                    <tr>
+                        <td class="fw-semibold">@row.Number</td><td>@row.Supplier</td><td>@row.PaymentDate.ToString("yyyy/MM/dd")</td>
+                        <td>@row.Amount.ToString("N2") @row.Currency</td>
+                        <td>@(row.Method switch { "BankTransfer" => "حواله بانکی", "Cheque" => "چک", "Cash" => "نقدی", _ => "سایر" })</td>
+                        <td>
+                            <span class="badge @(row.Status == SupplierPaymentStatus.Posted ? "bg-success" : row.Status == SupplierPaymentStatus.Rejected ? "bg-danger" : row.Status == SupplierPaymentStatus.Approved ? "bg-info text-dark" : "bg-secondary")">
+                                @(row.Status switch { SupplierPaymentStatus.Submitted => "در انتظار تأیید", SupplierPaymentStatus.Approved => "تأییدشده؛ آماده اجرا", SupplierPaymentStatus.Posted => "پرداخت اجرا و ثبت شد", SupplierPaymentStatus.Rejected => "ردشده", _ => "لغوشده" })
+                            </span>
+                        </td>
+                        <td><small>ثبت: @row.Creator<br />تأیید: @(row.Approver ?? "—")<br />اجرا: @(row.Poster ?? "—")</small></td>
+                        <td>
+                            @if (row.Status == SupplierPaymentStatus.Submitted)
+                            {
+                                <form method="post" asp-page-handler="Approve" class="mb-1"><input type="hidden" name="PaymentRecordId" value="@row.Id" /><input name="ReviewComment" class="form-control form-control-sm mb-1" maxlength="1000" placeholder="نظر تأیید (اختیاری)" /><button class="btn btn-sm btn-success" type="submit">تأیید مستقل</button></form>
+                                <form method="post" asp-page-handler="Reject"><input type="hidden" name="PaymentRecordId" value="@row.Id" /><input name="RejectionReason" class="form-control form-control-sm mb-1" minlength="10" maxlength="1000" placeholder="علت رد (حداقل ۱۰ نویسه)" required /><button class="btn btn-sm btn-outline-danger" type="submit">رد درخواست</button></form>
+                            }
+                            else if (row.Status == SupplierPaymentStatus.Approved)
+                            {
+                                <form method="post" asp-page-handler="Post"><input type="hidden" name="PaymentRecordId" value="@row.Id" /><input name="ExternalTransactionReference" class="form-control form-control-sm mb-1" maxlength="120" placeholder="شناسه تراکنش بانکی (اختیاری)" /><button class="btn btn-sm btn-primary" type="submit">ثبت اجرای واقعی پرداخت</button></form>
+                            }
+                            else if (row.Status == SupplierPaymentStatus.Posted)
+                            {
+                                <small class="text-success">@(row.BankReference ?? "بدون شماره پیگیری")</small>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

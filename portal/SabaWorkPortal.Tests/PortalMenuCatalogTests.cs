@@ -23,6 +23,7 @@ public sealed class PortalMenuCatalogTests
     [InlineData("/Admin/Branding", "Branding")]
     [InlineData("/Admin/Integrations", "Integrations")]
     [InlineData("/Admin/Integrations/42", "Integrations")]
+    [InlineData("/Finance/Payables", "Finance")]
     [InlineData("/Procurement/Suppliers", "Procurement")]
     [InlineData("/Procurement/Requests/42", "Procurement")]
     [InlineData("/Maintenance/Assets", "Equipment")]
