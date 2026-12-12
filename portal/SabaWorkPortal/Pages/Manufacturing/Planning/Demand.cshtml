@@ -1,45 +1,45 @@
 @page
 @model SabaWorkPortal.Pages.ProductionPlanning.PlanningModel
 @{
-    ViewData["Title"] = "ØªÙ‚Ø§Ø¶Ø§ Ùˆ Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ";
+    ViewData["Title"] = "تقاضا و سفارش‌های برنامه‌ریزی";
 }
 <section dir="rtl" class="planning-page">
-    <h1>Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ ØªÙˆÙ„ÛŒØ¯ | Ø«Ø¨Øª ØªÙ‚Ø§Ø¶Ø§</h1>
-    <p>ØªÙ‚Ø§Ø¶Ø§ÛŒ ØªÙˆÙ„ÛŒØ¯ Ø±Ø§ Ø§Ø² Ø³ÙØ§Ø±Ø´ ÙØ±ÙˆØ´ØŒ Ù¾ÛŒØ´â€ŒØ¨ÛŒÙ†ÛŒ ÛŒØ§ ÙˆØ±ÙˆØ¯ÛŒ Ø¯Ø³ØªÛŒ Ø«Ø¨Øª Ú©Ù†ÛŒØ¯ ØªØ§ Ø¯Ø± Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø§ØµÙ„ÛŒ ØªÙˆÙ„ÛŒØ¯ Ø¨Ø±Ø±Ø³ÛŒ Ø´ÙˆØ¯.</p>
+    <h1>برنامه‌ریزی تولید | ثبت تقاضا</h1>
+    <p>تقاضای تولید را از سفارش فروش، پیش‌بینی یا ورودی دستی ثبت کنید تا در برنامه اصلی تولید بررسی شود.</p>
     @await Html.PartialAsync("_PlanningNav")
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
     <div class="planning-panel">
-        <h3>Ø«Ø¨Øª ØªÙ‚Ø§Ø¶Ø§ÛŒ Ø¬Ø¯ÛŒØ¯</h3>
+        <h3>ثبت تقاضای جدید</h3>
         <form method="post" asp-page-handler="CreateDemand" class="planning-form">
-            <label>Ù…Ø­ØµÙˆÙ„
+            <label>محصول
                 <select asp-for="ProductItemId" required>
-                    <option value="">Ø§Ù†ØªØ®Ø§Ø¨ Ù…Ø­ØµÙˆÙ„</option>
+                    <option value="">انتخاب محصول</option>
                     @foreach (var p in Model.Products) { <option value="@p.Id">@p.Sku - @p.Name</option> }
                 </select>
             </label>
-            <label>Ù…Ù‚Ø¯Ø§Ø± Ù…ÙˆØ±Ø¯Ù†ÛŒØ§Ø²
+            <label>مقدار موردنیاز
                 <input asp-for="DemandQuantity" type="number" min="0.000001" step="0.000001" required />
             </label>
-            <label>ØªØ§Ø±ÛŒØ® ØªØ­ÙˆÛŒÙ„ (Ø´Ù…Ø³ÛŒ)
-                <input asp-for="DemandDueDate" inputmode="numeric" placeholder="Û±Û´Û°Ûµ/Û°Û±/Û°Û±" required />
+            <label>تاریخ تحویل (شمسی)
+                <input asp-for="DemandDueDate" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required />
             </label>
-            <label>Ø§ÙˆÙ„ÙˆÛŒØª (Û± Ø¨Ø§Ù„Ø§ØªØ±ÛŒÙ†)
+            <label>اولویت (۱ بالاترین)
                 <select asp-for="DemandPriority">
-                    <option value="1">Û± - Ø¨Ø­Ø±Ø§Ù†ÛŒ</option><option value="2">Û² - Ø¨Ø§Ù„Ø§</option>
-                    <option value="3" selected>Û³ - Ø¹Ø§Ø¯ÛŒ</option><option value="4">Û´ - Ù¾Ø§ÛŒÛŒÙ†</option><option value="5">Ûµ - Ù‚Ø§Ø¨Ù„â€ŒØªØ¹ÙˆÛŒÙ‚</option>
+                    <option value="1">۱ - بحرانی</option><option value="2">۲ - بالا</option>
+                    <option value="3" selected>۳ - عادی</option><option value="4">۴ - پایین</option><option value="5">۵ - قابل‌تعویق</option>
                 </select>
             </label>
-            <label>Ù…Ù†Ø¨Ø¹ ØªÙ‚Ø§Ø¶Ø§
-                <select asp-for="DemandSource"><option value="1">Ø³ÙØ§Ø±Ø´ ÙØ±ÙˆØ´</option><option value="2">Ù¾ÛŒØ´â€ŒØ¨ÛŒÙ†ÛŒ</option><option value="3">ØªÙ‚Ø§Ø¶Ø§ÛŒ Ø¯Ø³ØªÛŒ</option></select>
+            <label>منبع تقاضا
+                <select asp-for="DemandSource"><option value="1">سفارش فروش</option><option value="2">پیش‌بینی</option><option value="3">تقاضای دستی</option></select>
             </label>
-            <label>Ø´Ù†Ø§Ø³Ù‡ Ù…Ø±Ø¬Ø¹ Ù…Ù†Ø¨Ø¹ <input asp-for="SourceReference" maxlength="100" /></label>
-            <div style="align-self:end"><button type="submit">Ø«Ø¨Øª ØªÙ‚Ø§Ø¶Ø§</button></div>
+            <label>شناسه مرجع منبع <input asp-for="SourceReference" maxlength="100" /></label>
+            <div style="align-self:end"><button type="submit">ثبت تقاضا</button></div>
         </form>
     </div>
     <div class="planning-panel">
-        <h3>ÙÙ‡Ø±Ø³Øª ØªÙ‚Ø§Ø¶Ø§Ù‡Ø§</h3>
+        <h3>فهرست تقاضاها</h3>
         <div class="planning-table-wrap"><table class="planning-table">
-            <thead><tr><th>Ø´Ù†Ø§Ø³Ù‡</th><th>Ø´Ù…Ø§Ø±Ù‡ ØªÙ‚Ø§Ø¶Ø§</th><th>Ù…Ø­ØµÙˆÙ„</th><th>Ù…Ù‚Ø¯Ø§Ø±</th><th>Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒâ€ŒØ´Ø¯Ù‡</th><th>ØªØ§Ø±ÛŒØ® ØªØ­ÙˆÛŒÙ„</th><th>Ø§ÙˆÙ„ÙˆÛŒØª</th><th>ÙˆØ¶Ø¹ÛŒØª</th></tr></thead>
+            <thead><tr><th>شناسه</th><th>شماره تقاضا</th><th>محصول</th><th>مقدار</th><th>برنامه‌ریزی‌شده</th><th>تاریخ تحویل</th><th>اولویت</th><th>وضعیت</th></tr></thead>
             <tbody>
             @foreach (var d in Model.Demands) {
                 var product = Model.Products.FirstOrDefault(x => x.Id == d.ProductItemId);

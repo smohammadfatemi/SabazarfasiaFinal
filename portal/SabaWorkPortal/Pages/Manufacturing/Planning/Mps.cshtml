@@ -1,27 +1,27 @@
 @page
 @model SabaWorkPortal.Pages.ProductionPlanning.PlanningModel
 @{
-    ViewData["Title"] = "Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø§ØµÙ„ÛŒ ØªÙˆÙ„ÛŒØ¯ MPS";
+    ViewData["Title"] = "برنامه اصلی تولید MPS";
 }
 <section dir="rtl" class="planning-page">
-    <h1>Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ ØªÙˆÙ„ÛŒØ¯ | Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø§ØµÙ„ÛŒ ØªÙˆÙ„ÛŒØ¯ (MPS)</h1>
-    <p>ØªÙ‚Ø§Ø¶Ø§Ù‡Ø§ÛŒ Ù…Ø¹ØªØ¨Ø± Ø±Ø§ Ø¨Ø§ Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ù…Ø­ØµÙˆÙ„ Ù†Ù‡Ø§ÛŒÛŒØŒ Ù…ÙˆØ¹Ø¯ ØªØ­ÙˆÛŒÙ„ Ùˆ Ø§ÙˆÙ„ÙˆÛŒØª Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ ØªØ·Ø¨ÛŒÙ‚ Ø¯Ù‡ÛŒØ¯ Ùˆ Ø¨Ø±Ù†Ø§Ù…Ù‡ ØªÙˆÙ„ÛŒØ¯ Ù‚Ø§Ø¨Ù„â€ŒÚ©Ù†ØªØ±Ù„ Ø¨Ø³Ø§Ø²ÛŒØ¯.</p>
+    <h1>برنامه‌ریزی تولید | برنامه اصلی تولید (MPS)</h1>
+    <p>تقاضاهای معتبر را با موجودی محصول نهایی، موعد تحویل و اولویت سفارش‌ها تطبیق دهید و برنامه تولید قابل‌کنترل بسازید.</p>
     @await Html.PartialAsync("_PlanningNav")
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
     <div class="planning-panel">
-        <h3>Ù…Ø­Ø§Ø³Ø¨Ù‡ Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø§ØµÙ„ÛŒ ØªÙˆÙ„ÛŒØ¯</h3>
+        <h3>محاسبه برنامه اصلی تولید</h3>
         @if (Model.CanManage) {
         <form method="post" asp-page-handler="CalculateMps" class="planning-form">
-            <label>Ø´Ø±ÙˆØ¹ Ø§ÙÙ‚ Ø¨Ø±Ù†Ø§Ù…Ù‡ (Ø´Ù…Ø³ÛŒ) <input asp-for="HorizonStart" inputmode="numeric" placeholder="Û±Û´Û°Ûµ/Û°Û±/Û°Û±" required /></label>
-            <label>Ù¾Ø§ÛŒØ§Ù† Ø§ÙÙ‚ Ø¨Ø±Ù†Ø§Ù…Ù‡ (Ø´Ù…Ø³ÛŒ) <input asp-for="HorizonEnd" inputmode="numeric" placeholder="Û±Û´Û°Ûµ/Û°Û²/Û°Û±" required /></label>
-            <div style="align-self:end"><button type="submit">Ù…Ø­Ø§Ø³Ø¨Ù‡ Ø¨Ø±Ù†Ø§Ù…Ù‡ ØªÙˆÙ„ÛŒØ¯</button></div>
+            <label>شروع افق برنامه (شمسی) <input asp-for="HorizonStart" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required /></label>
+            <label>پایان افق برنامه (شمسی) <input asp-for="HorizonEnd" inputmode="numeric" placeholder="۱۴۰۵/۰۲/۰۱" required /></label>
+            <div style="align-self:end"><button type="submit">محاسبه برنامه تولید</button></div>
         </form>
-        } else { <p>Ø¨Ø±Ø§ÛŒ Ù…Ø­Ø§Ø³Ø¨Ù‡ Ùˆ ØªØ£ÛŒÛŒØ¯ Ø¨Ø±Ù†Ø§Ù…Ù‡ØŒ Ø¯Ø³ØªØ±Ø³ÛŒ Ù…Ø¯ÛŒØ± Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ Ù„Ø§Ø²Ù… Ø§Ø³Øª.</p> }
+        } else { <p>برای محاسبه و تأیید برنامه، دسترسی مدیر برنامه‌ریزی لازم است.</p> }
     </div>
     <div class="planning-panel">
-        <h3>Ù†Ø³Ø®Ù‡â€ŒÙ‡Ø§ÛŒ Ø¨Ø±Ù†Ø§Ù…Ù‡ ØªÙˆÙ„ÛŒØ¯</h3>
+        <h3>نسخه‌های برنامه تولید</h3>
         <div class="planning-table-wrap"><table class="planning-table">
-            <thead><tr><th>Ø´Ù…Ø§Ø±Ù‡ Ù†Ø³Ø®Ù‡</th><th>Ø´Ø±ÙˆØ¹ Ø§ÙÙ‚</th><th>Ù¾Ø§ÛŒØ§Ù† Ø§ÙÙ‚</th><th>ØªØ¹Ø¯Ø§Ø¯ ØªÙ‚Ø§Ø¶Ø§</th><th>Ú©Ù„ ØªÙ‚Ø§Ø¶Ø§</th><th>Ù…Ù‚Ø¯Ø§Ø± Ø¨Ø±Ù†Ø§Ù…Ù‡</th><th>Ú©Ù…Ø¨ÙˆØ¯ Ù…ÙˆØ§Ø¯</th><th>ÙˆØ¶Ø¹ÛŒØª</th></tr></thead>
+            <thead><tr><th>شماره نسخه</th><th>شروع افق</th><th>پایان افق</th><th>تعداد تقاضا</th><th>کل تقاضا</th><th>مقدار برنامه</th><th>کمبود مواد</th><th>وضعیت</th></tr></thead>
             <tbody>
             @foreach (var r in Model.Runs) {
                 <tr><td>@r.RunNumber</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(r.HorizonStartUtc)</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(r.HorizonEndUtc)</td><td>@r.DemandCount</td><td>@r.TotalDemandQuantity.ToString("N3")</td><td>@r.PlannedQuantity.ToString("N3")</td><td>@r.MaterialShortageQuantity.ToString("N3")</td><td>@r.Status</td></tr>
@@ -29,8 +29,8 @@
                     <tr><td colspan="8">
                         <form method="post" asp-page-handler="Approve">
                             <input type="hidden" name="PlanningRunId" value="@r.Id" />
-                            <button type="submit">ØªØ£ÛŒÛŒØ¯ Ù†Ø³Ø®Ù‡ Ùˆ Ø§ÛŒØ¬Ø§Ø¯ Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ÛŒ ØªÙˆÙ„ÛŒØ¯</button>
-                            <span>ØªØ£ÛŒÛŒØ¯ ÙÙ‚Ø· Ù¾Ø³ Ø§Ø² Ø§Ø¹ØªØ¨Ø§Ø±Ø³Ù†Ø¬ÛŒ BOMØŒ Ú©Ù…Ø¨ÙˆØ¯ Ù…ÙˆØ§Ø¯ Ùˆ Ø¸Ø±ÙÛŒØª Ø§Ù†Ø¬Ø§Ù… Ù…ÛŒâ€ŒØ´ÙˆØ¯.</span>
+                            <button type="submit">تأیید نسخه و ایجاد سفارش‌های تولید</button>
+                            <span>تأیید فقط پس از اعتبارسنجی BOM، کمبود مواد و ظرفیت انجام می‌شود.</span>
                         </form>
                     </td></tr>
                 }

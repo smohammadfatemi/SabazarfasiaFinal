@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -103,7 +103,7 @@ public sealed class RolePermissionsModel(
             CompanyId = companyId.Value,
             UserId = actorId,
             ActionKey = "security.role_menu_permissions_updated",
-            Description = "Ø¯Ø³ØªØ±Ø³ÛŒ Ù…Ù†ÙˆÙ‡Ø§ÛŒ Ù†Ù‚Ø´ " + SelectedRole + " Ø¨Ù‡â€ŒØ±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ Ø´Ø¯.",
+            Description = "دسترسی منوهای نقش " + SelectedRole + " به‌روزرسانی شد.",
             EntityType = "CompanyMenuPermission",
             EntityId = SelectedRole,
             OccurredAt = DateTime.UtcNow
@@ -111,7 +111,7 @@ public sealed class RolePermissionsModel(
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        TempData["RolePermissionsNotice"] = "Ø¯Ø³ØªØ±Ø³ÛŒâ€ŒÙ‡Ø§ÛŒ Ù†Ù‚Ø´ Ø¨Ø§ Ù…ÙˆÙÙ‚ÛŒØª Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯.";
+        TempData["RolePermissionsNotice"] = "دسترسی‌های نقش با موفقیت ذخیره شد.";
         return RedirectToPage(new { selectedRole = SelectedRole });
     }
 
