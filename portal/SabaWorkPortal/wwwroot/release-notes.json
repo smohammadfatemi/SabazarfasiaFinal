@@ -1,202 +1,224 @@
-[
+﻿[
     {
-      "version": "2026.12.12.7",
-      "releasedAtUtc": "2026-12-12T15:49:34Z",
-      "title": "Inventory-linked purchase request line integrity",
-      "summary": "Made inventory master data authoritative for selected request lines and added explicit active-company filtering to the item selector.",
-      "added": [
-        "Purchase request item selectors explicitly scope results to the active company."
-      ],
-      "fixed": [
-        "When an inventory item is selected, its canonical description and unit are always copied from the inventory master instead of trusting edited client values.",
-        "Clarified the 100-line request limit and the source of item descriptions and units."
-      ],
-      "changed": []
-    },
-    {
-      "version": "2026.12.12.6",
-      "releasedAtUtc": "2026-12-12T15:45:06Z",
-      "title": "Multi-line purchase requests and procurement access controls",
-      "summary": "Expanded the purchase request form to support up to 100 editable lines, aligned review visibility with company roles, and strengthened supplier validation and Persian interface labels.",
-      "added": [
-        "Purchase requests now support up to 100 item or service lines with dynamic add/remove controls and draft editing.",
-        "Inventory-linked lines validate active company item references and preserve the inventory unit of measure.",
-        "Supplier write controls and purchase request review actions are shown only to authorized company roles."
-      ],
-      "fixed": [
-        "Rejection now requires a reason, and the requester cannot approve their own request.",
-        "Added decimal precision and range validation for requested quantities and estimated unit prices.",
-        "Corrected Persian request status labels, supplier status labels, and sorting behavior in procurement tables."
-      ],
-      "changed": [
-        "Updated the procurement implementation record to document the 100-line workflow and draft editing."
-      ]
-    },
-    {
-      "version": "2026.12.12.5",
-      "releasedAtUtc": "2026-12-12T15:30:00Z",
-      "title": "Maintenance workflows and procurement foundation",
-      "summary": "Added independent maintenance RCA, CAPA and return-to-service workflows, labor and downtime records, and the first operational procurement pages for supplier registration and purchase request approval.",
-      "added": [
-        "Added a company-scoped supplier directory with duplicate validation and non-destructive activation controls.",
-        "Added purchase request creation with item-level quantities, units, estimates, technical specifications, cost center and required date.",
-        "Added draft, submit, approve and reject workflow with independent approval and mandatory rejection rationale.",
-        "Added company-scoped composite relationships and regression tests for supplier, request and request-line isolation."
-      ],
-      "fixed": [
-        "Removed the accidental single-column inventory item foreign key and convention index from purchase request lines."
-      ],
-      "changed": [
-        "Added procurement routes and role-aware navigation under Inventory and Assets."
-      ]
-    },
-    {
-      "version": "2026.12.12.4",
-      "releasedAtUtc": "2026-12-12T12:00:00Z",
-      "title": "Persian calendar across portal dates",
-      "summary": "Persian Jalali date entry and display are applied consistently to date fields and rendered date values while preserving ISO Gregorian values for server binding and storage.",
-      "added": [
-        "Added a shared Jalali calendar picker for all HTML date inputs, including personnel hire and birth dates, leave, HR orders, projects, correspondence, equipment, maintenance, warehouse and CRM.",
-        "Added Persian date display conversion for rendered Gregorian date strings in the Persian interface."
-      ],
-      "fixed": [
-        "Corrected the mismatch where fa-IR localization still left native browser date inputs on the Gregorian calendar.",
-        "Preserved ISO date values for model binding and existing database records."
-      ],
-      "changed": [
-        "Centralized date input and display behavior in the shared portal layout."
-      ]
-    },
-    {
-        "version":  "2026.12.12.3",
-        "releasedAtUtc":  "2026-12-12T10:17:00Z",
-        "title":  "Enforce production material traceability",
-        "summary":  "Production material withdrawals from the lot-traceability page now route through the production-order workflow so reservations, valuation snapshots, material issues, inventory movements, and order references remain linked.",
+        "version":  "2026.12.12.8",
+        "releasedAtUtc":  "2026-12-12T16:00:54.9065281Z",
+        "title":  "Supplier master edit workflow",
+        "summary":  "Added a company-scoped supplier edit flow with duplicate checks and normalized contact data.",
         "added":  [
+                      "Authorized procurement managers can open and update existing supplier records from the supplier directory."
+                  ],
+        "fixed":  [
+                      "Supplier edits preserve the original creator and active state while preventing duplicate supplier codes and national identifiers within the active company."
+                  ],
+        "changed":  [
+                        "Supplier registration and supplier editing now share the same validated save handler."
+                    ]
+    },
+    {
+        "value":  [
+                      {
+                          "version":  "2026.12.12.7",
+                          "releasedAtUtc":  "2026-12-12T15:49:34Z",
+                          "title":  "Inventory-linked purchase request line integrity",
+                          "summary":  "Made inventory master data authoritative for selected request lines and added explicit active-company filtering to the item selector.",
+                          "added":  [
+                                        "Purchase request item selectors explicitly scope results to the active company."
+                                    ],
+                          "fixed":  [
+                                        "When an inventory item is selected, its canonical description and unit are always copied from the inventory master instead of trusting edited client values.",
+                                        "Clarified the 100-line request limit and the source of item descriptions and units."
+                                    ],
+                          "changed":  [
 
-                  ],
-        "fixed":  [
-                      "Prevented warehouse lot issue flow from recording a production withdrawal without a linked production order and ProductionMaterialIssue record."
-                  ],
-        "changed":  [
-                        "Directed production material issue entry to the manufacturing order workflow, which records inventory and costing relationships atomically."
-                    ]
-    },
-    {
-        "version":  "2026.12.12.2",
-        "releasedAtUtc":  "2026-12-12T06:18:00Z",
-        "title":  "اصلاح نمایش فارسی برنامه‌ریزی تولید",
-        "summary":  "کدگذاری متون فارسی در صفحات برنامه‌ریزی تولید و مدیریت نقش‌ها اصلاح شد؛ محاسبات و داده‌های عملیاتی تغییر نکرده‌اند.",
-        "added":  [
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.12.6",
+                          "releasedAtUtc":  "2026-12-12T15:45:06Z",
+                          "title":  "Multi-line purchase requests and procurement access controls",
+                          "summary":  "Expanded the purchase request form to support up to 100 editable lines, aligned review visibility with company roles, and strengthened supplier validation and Persian interface labels.",
+                          "added":  [
+                                        "Purchase requests now support up to 100 item or service lines with dynamic add/remove controls and draft editing.",
+                                        "Inventory-linked lines validate active company item references and preserve the inventory unit of measure.",
+                                        "Supplier write controls and purchase request review actions are shown only to authorized company roles."
+                                    ],
+                          "fixed":  [
+                                        "Rejection now requires a reason, and the requester cannot approve their own request.",
+                                        "Added decimal precision and range validation for requested quantities and estimated unit prices.",
+                                        "Corrected Persian request status labels, supplier status labels, and sorting behavior in procurement tables."
+                                    ],
+                          "changed":  [
+                                          "Updated the procurement implementation record to document the 100-line workflow and draft editing."
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.12.5",
+                          "releasedAtUtc":  "2026-12-12T15:30:00Z",
+                          "title":  "Maintenance workflows and procurement foundation",
+                          "summary":  "Added independent maintenance RCA, CAPA and return-to-service workflows, labor and downtime records, and the first operational procurement pages for supplier registration and purchase request approval.",
+                          "added":  [
+                                        "Added a company-scoped supplier directory with duplicate validation and non-destructive activation controls.",
+                                        "Added purchase request creation with item-level quantities, units, estimates, technical specifications, cost center and required date.",
+                                        "Added draft, submit, approve and reject workflow with independent approval and mandatory rejection rationale.",
+                                        "Added company-scoped composite relationships and regression tests for supplier, request and request-line isolation."
+                                    ],
+                          "fixed":  [
+                                        "Removed the accidental single-column inventory item foreign key and convention index from purchase request lines."
+                                    ],
+                          "changed":  [
+                                          "Added procurement routes and role-aware navigation under Inventory and Assets."
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.12.4",
+                          "releasedAtUtc":  "2026-12-12T12:00:00Z",
+                          "title":  "Persian calendar across portal dates",
+                          "summary":  "Persian Jalali date entry and display are applied consistently to date fields and rendered date values while preserving ISO Gregorian values for server binding and storage.",
+                          "added":  [
+                                        "Added a shared Jalali calendar picker for all HTML date inputs, including personnel hire and birth dates, leave, HR orders, projects, correspondence, equipment, maintenance, warehouse and CRM.",
+                                        "Added Persian date display conversion for rendered Gregorian date strings in the Persian interface."
+                                    ],
+                          "fixed":  [
+                                        "Corrected the mismatch where fa-IR localization still left native browser date inputs on the Gregorian calendar.",
+                                        "Preserved ISO date values for model binding and existing database records."
+                                    ],
+                          "changed":  [
+                                          "Centralized date input and display behavior in the shared portal layout."
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.12.3",
+                          "releasedAtUtc":  "2026-12-12T10:17:00Z",
+                          "title":  "Enforce production material traceability",
+                          "summary":  "Production material withdrawals from the lot-traceability page now route through the production-order workflow so reservations, valuation snapshots, material issues, inventory movements, and order references remain linked.",
+                          "added":  [
 
+                                    ],
+                          "fixed":  [
+                                        "Prevented warehouse lot issue flow from recording a production withdrawal without a linked production order and ProductionMaterialIssue record."
+                                    ],
+                          "changed":  [
+                                          "Directed production material issue entry to the manufacturing order workflow, which records inventory and costing relationships atomically."
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.12.2",
+                          "releasedAtUtc":  "2026-12-12T06:18:00Z",
+                          "title":  "Ø§ØµÙ„Ø§Ø­ Ù†Ù…Ø§ÛŒØ´ ÙØ§Ø±Ø³ÛŒ Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ ØªÙˆÙ„ÛŒØ¯",
+                          "summary":  "Ú©Ø¯Ú¯Ø°Ø§Ø±ÛŒ Ù…ØªÙˆÙ† ÙØ§Ø±Ø³ÛŒ Ø¯Ø± ØµÙØ­Ø§Øª Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ ØªÙˆÙ„ÛŒØ¯ Ùˆ Ù…Ø¯ÛŒØ±ÛŒØª Ù†Ù‚Ø´â€ŒÙ‡Ø§ Ø§ØµÙ„Ø§Ø­ Ø´Ø¯Ø› Ù…Ø­Ø§Ø³Ø¨Ø§Øª Ùˆ Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§ÛŒ Ø¹Ù…Ù„ÛŒØ§ØªÛŒ ØªØºÛŒÛŒØ± Ù†Ú©Ø±Ø¯Ù‡â€ŒØ§Ù†Ø¯.",
+                          "added":  [
+
+                                    ],
+                          "fixed":  [
+                                        "Ù†Ù…Ø§ÛŒØ´ ØµØ­ÛŒØ­ ÙØ§Ø±Ø³ÛŒ Ø¯Ø± ØµÙØ­Ø§Øª Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø§ØµÙ„ÛŒ ØªÙˆÙ„ÛŒØ¯ (MPS)ØŒ Ø¨Ø±Ù†Ø§Ù…Ù‡ Ù…ÙˆØ§Ø¯ (MRP)ØŒ Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø¸Ø±ÙÛŒØª (CRP)ØŒ ØªÙ‚Ø§Ø¶Ø§ Ùˆ Ø«Ø¨Øª Ø¹Ù…Ù„Ú©Ø±Ø¯ ÙˆØ§Ù‚Ø¹ÛŒ ØªÙˆÙ„ÛŒØ¯.",
+                                        "Ø±ÙØ¹ Ø¨Ù‡â€ŒÙ‡Ù…â€ŒØ±ÛŒØ®ØªÚ¯ÛŒ Ù…ØªÙ† ÙØ§Ø±Ø³ÛŒ Ø¯Ø± ØµÙØ­Ù‡ Ù…Ø¯ÛŒØ±ÛŒØª Ù†Ù‚Ø´â€ŒÙ‡Ø§ Ùˆ Ù…Ø¬ÙˆØ²Ù‡Ø§.",
+                                        "ÛŒÚ©Ø³Ø§Ù†â€ŒØ³Ø§Ø²ÛŒ ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ Ø¨Ø§ UTF-8 Ù…Ø¹ØªØ¨Ø± Ùˆ Ø­Ø°Ù Ù†ÙˆÛŒØ³Ù‡â€ŒÙ‡Ø§ÛŒ Ø®Ø±Ø§Ø¨ Ù†Ø§Ø´ÛŒ Ø§Ø² Ú©Ø¯Ú¯Ø°Ø§Ø±ÛŒ Ø§Ø´ØªØ¨Ø§Ù‡."
+                                    ],
+                          "changed":  [
+                                          "Ù‡ÛŒÚ† Ø±Ú©ÙˆØ±Ø¯ ÛŒØ§ Ø¯Ø§Ø¯Ù‡ Ø¹Ù…Ù„ÛŒØ§ØªÛŒ Ù¾Ø§ÛŒÚ¯Ø§Ù‡ Ø¯Ø§Ø¯Ù‡ ØªØºÛŒÛŒØ± Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª."
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.11.1",
+                          "releasedAtUtc":  "2026-12-11T19:30:00Z",
+                          "title":  "Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ Ùˆ Ú©Ù†ØªØ±Ù„ ØªÙˆÙ„ÛŒØ¯ G7",
+                          "summary":  "Ø§Ù†ØªØ´Ø§Ø± Ù‚Ø§Ø¨Ù„ÛŒØªâ€ŒÙ‡Ø§ÛŒ Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ²ÛŒ ØªÙ‚Ø§Ø¶Ø§ØŒ Ù…ÙˆØ§Ø¯ Ùˆ Ø¸Ø±ÙÛŒØª Ù‡Ù…Ø±Ø§Ù‡ Ø¨Ø§ Ú©Ù†ØªØ±Ù„ Ø±Ø²Ø±Ùˆ Ù…ÙˆØ§Ø¯.",
+                          "added":  [
+                                        "Ø«Ø¨Øª ØªÙ‚Ø§Ø¶Ø§ÛŒ ØªÙˆÙ„ÛŒØ¯ Ùˆ Ù…Ø­Ø§Ø³Ø¨Ù‡ Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø§ØµÙ„ÛŒ ØªÙˆÙ„ÛŒØ¯ (MPS).",
+                                        "Ù…Ø­Ø§Ø³Ø¨Ù‡ Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ÛŒ Ù…ÙˆØ§Ø¯ Ú†Ù†Ø¯Ø³Ø·Ø­ÛŒ (MRP) Ø¨Ø± Ù…Ø¨Ù†Ø§ÛŒ BOM Ùˆ Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ù‚Ø§Ø¨Ù„ Ø§Ø³ØªÙØ§Ø¯Ù‡.",
+                                        "Ø¸Ø±ÙÛŒØªâ€ŒØ³Ù†Ø¬ÛŒ Ù…Ø±Ø§Ú©Ø² Ú©Ø§Ø±ÛŒ Ùˆ Ø¹Ù…Ù„ÛŒØ§Øª (CRP) Ùˆ Ú©Ù†ØªØ±Ù„ Ø§Ø¶Ø§ÙÙ‡â€ŒØ¨Ø§Ø±.",
+                                        "Ú©Ù†ØªØ±Ù„ Ø¯Ø±ÙˆØ§Ø²Ù‡ ØªØ£ÛŒÛŒØ¯ Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø¨Ø± Ø§Ø³Ø§Ø³ Ú©Ù…Ø¨ÙˆØ¯ Ù…ÙˆØ§Ø¯ØŒ Ø¸Ø±ÙÛŒØª Ùˆ Ù…Ø³ÛŒØ± Ø³Ø§Ø®Øª.",
+                                        "Ø±Ø²Ø±Ùˆ Ø¯Ø³ØªÛŒ ÛŒØ§ Ø®ÙˆØ¯Ú©Ø§Ø± Ù…ÙˆØ§Ø¯ Ø¨Ø§ Ø³ÛŒØ§Ø³Øªâ€ŒÙ‡Ø§ÛŒ FIFO Ùˆ FEFO.",
+                                        "Ù†Ù…Ø§ÛŒØ´ Ù…Ù‚Ø§ÛŒØ³Ù‡ Ø¹Ù…Ù„Ú©Ø±Ø¯ ÙˆØ§Ù‚Ø¹ÛŒ ØªÙˆÙ„ÛŒØ¯ Ùˆ Ù…ØµØ±Ù Ù…ÙˆØ§Ø¯ Ø¨Ø§ Ø¨Ø±Ù†Ø§Ù…Ù‡."
+                                    ],
+                          "fixed":  [
+                                        "Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ù…Ø³ÛŒØ±Ù‡Ø§ÛŒ Ø­Ø°Ù Ø¢Ø¨Ø´Ø§Ø±ÛŒ Ú†Ù†Ø¯Ú¯Ø§Ù†Ù‡ Ø¯Ø± Ø±ÙˆØ§Ø¨Ø· Ø¬Ø¯ÛŒØ¯ Ù¾Ø§ÛŒÚ¯Ø§Ù‡ Ø¯Ø§Ø¯Ù‡.",
+                                        "Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ø¯ÙˆØ¨Ø§Ø±Ù‡â€ŒØ´Ù…Ø§Ø±ÛŒ Ù…ÙˆØ¬ÙˆØ¯ÛŒ ÛŒÚ© Ù„Ø§Øª/Ù…Ø­Ù„ Ø¯Ø± Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ² Ø±Ø²Ø±Ùˆ.",
+                                        "Ø§ÙØ²ÙˆØ¯Ù† Ú©Ù†ØªØ±Ù„ Ø´Ù†Ø§Ø³Ù‡â€ŒÙ‡Ø§ Ùˆ Ù…Ù‚Ø§Ø¯ÛŒØ± Ù†Ø§Ù…Ø¹ØªØ¨Ø± Ø¯Ø± Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒØ±ÛŒØ² Ø±Ø²Ø±Ùˆ Ù…ÙˆØ§Ø¯."
+                                    ],
+                          "changed":  [
+                                          "Ø§Ø¹Ù…Ø§Ù„ Ø¬Ø¯Ø§Ø³Ø§Ø²ÛŒ Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§ÛŒ ØªÙˆÙ„ÛŒØ¯ Ùˆ Ø§Ù†Ø¨Ø§Ø± Ø¨Ø± Ø§Ø³Ø§Ø³ Ø´Ø±Ú©Øª ÙØ¹Ø§Ù„.",
+                                          "Ø­ÙØ¸ ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒ ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ùˆ Ù…Ø³ÛŒØ±Ù‡Ø§ÛŒ Ø¹Ù…Ù„ÛŒØ§ØªÛŒ Ù‡Ù†Ú¯Ø§Ù… Ø§Ù†ØªØ´Ø§Ø± Ù†Ø³Ø®Ù‡."
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.11.2",
+                          "releasedAtUtc":  "2026-12-11T20:00:00Z",
+                          "title":  "Ù…ÛŒØ²Ú©Ø§Ø± Ø¹Ù…Ù„ÛŒØ§ØªÛŒ Ùˆ ØªØ§Ø±ÛŒØ®Ú†Ù‡ Ø§Ù†ØªØ´Ø§Ø±",
+                          "summary":  "Ø§ÙØ²ÙˆØ¯Ù† Ø¯ÛŒØ¯ Ø¹Ù…Ù„ÛŒØ§ØªÛŒ ØªÙˆÙ„ÛŒØ¯ Ø¨Ù‡ Ù…ÛŒØ²Ú©Ø§Ø± Ùˆ Ø§ÛŒØ¬Ø§Ø¯ Ø³Ø§Ø¨Ù‚Ù‡ Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø§Ù†ØªØ´Ø§Ø±.",
+                          "added":  [
+                                        "Ù†Ù…Ø§ÛŒØ´ Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ø² Ùˆ Ø¯Ø± Ø¬Ø±ÛŒØ§Ù† ØªÙˆÙ„ÛŒØ¯ Ø±ÙˆÛŒ Ù…ÛŒØ²Ú©Ø§Ø± Ø´Ø±Ú©Øª.",
+                                        "Ù†Ù…Ø§ÛŒØ´ Ù…Ù‚Ø¯Ø§Ø± Ù…Ø­ØµÙˆÙ„ Ø³Ø§Ù„Ù…ØŒ Ø¶Ø§ÛŒØ¹Ø§Øª Ùˆ Ø¨Ø§Ø²Ø¯Ù‡ ØªÙˆÙ„ÛŒØ¯ Ø¨Ù‡ ØªÙÚ©ÛŒÚ© ÙˆØ§Ø­Ø¯ Ø§Ù†Ø¯Ø§Ø²Ù‡â€ŒÚ¯ÛŒØ±ÛŒ Ùˆ ØªØ¹Ø¯Ø§Ø¯ BOMÙ‡Ø§ÛŒ ØªØ£ÛŒÛŒØ¯Ø´Ø¯Ù‡.",
+                                        "ØµÙØ­Ù‡ ØªØ§Ø±ÛŒØ®Ú†Ù‡ Ø§Ù†ØªØ´Ø§Ø± Ø¨Ø±Ø§ÛŒ Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ø§Ù…Ú©Ø§Ù†Ø§Øª Ø¬Ø¯ÛŒØ¯ØŒ Ø§ØµÙ„Ø§Ø­ Ø®Ø·Ø§Ù‡Ø§ Ùˆ ØªØºÛŒÛŒØ±Ø§Øª Ù‡Ø± Ù†Ø³Ø®Ù‡."
+                                    ],
+                          "fixed":  [
+                                        "Ø±ÙØ¹ Ù†Ø¨ÙˆØ¯ Ù†Ù…Ø§ÛŒ Ø®Ù„Ø§ØµÙ‡ ØªÙˆÙ„ÛŒØ¯ Ø¯Ø± Ù…ÛŒØ²Ú©Ø§Ø± Ø§ØµÙ„ÛŒ Ø¨Ø±Ø§ÛŒ Ú©Ø§Ø±Ø¨Ø±Ø§Ù† Ø¯Ø§Ø±Ø§ÛŒ Ø¯Ø³ØªØ±Ø³ÛŒ ØªÙˆÙ„ÛŒØ¯."
+                                    ],
+                          "changed":  [
+                                          "Ø«Ø¨Øª ØªØºÛŒÛŒØ±Ø§Øª Ù‡Ø± Ù†Ø³Ø®Ù‡ Ø¯Ø± ÙØ§ÛŒÙ„ Ù†Ø³Ø®Ù‡â€ŒØ¨Ù†Ø¯ÛŒâ€ŒØ´Ø¯Ù‡ Ù…Ø³ØªÙ‚Ù„ Ø§Ø² Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§ÛŒ Ø¹Ù…Ù„ÛŒØ§ØªÛŒØ› Ø¨Ù‡â€ŒØ±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø¨Ø§Ø¹Ø« Ø¨Ø§Ø²Ù†ÙˆÛŒØ³ÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú©Ø§Ø±Ø¨Ø±Ø§Ù† Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯."
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.11.3",
+                          "releasedAtUtc":  "2026-12-11T20:45:00Z",
+                          "title":  "Ø³Ø§Ø²Ù†Ø¯Ù‡ Ú¯Ø²Ø§Ø±Ø´ Ùˆ Ù…Ø±Ú©Ø² Ø§ØªØµØ§Ù„ Ø´Ø±Ú©Øªâ€ŒÙ…Ø­ÙˆØ±",
+                          "summary":  "ØªÙˆØ³Ø¹Ù‡ Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¹Ù…Ù„ÛŒØ§ØªÛŒØŒ Ø§ÙØ²ÙˆØ¯Ù† Ø§ØªØµØ§Ù„â€ŒÙ‡Ø§ÛŒ Ù…Ø³ØªÙ‚Ù„ Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø´Ø±Ú©Øª Ùˆ ØªÙ‚ÙˆÛŒØª Ø­ÙØ§Ø¸Øª Ø¯Ø§Ø¯Ù‡ Ùˆ Ø§Ù†ØªØ´Ø§Ø±.",
+                          "added":  [
+                                        "Ø³Ø§Ø²Ù†Ø¯Ù‡ Ú¯Ø²Ø§Ø±Ø´ Ø¨Ø§ Ù¾ÛŒØ´â€ŒÙ†Ù…Ø§ÛŒØ´ Ùˆ Ø®Ø±ÙˆØ¬ÛŒ Excel Ø¨Ø±Ø§ÛŒ Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ÛŒ ØªÙˆÙ„ÛŒØ¯ØŒ Ø­ÙˆØ§Ù„Ù‡ Ùˆ Ù…ØµØ±Ù Ù…ÙˆØ§Ø¯ Ø¨Ù‡ ØªÙÚ©ÛŒÚ© Ù„Ø§ØªØŒ Ùˆ Ù‡Ø²ÛŒÙ†Ù‡â€ŒÙ‡Ø§ÛŒ ÙˆØ§Ù‚Ø¹ÛŒ ØªÙˆÙ„ÛŒØ¯.",
+                                        "Ø´Ø§Ø®Øµâ€ŒÙ‡Ø§ÛŒ ØªÙˆÙ„ÛŒØ¯ Ùˆ Ù†Ù…ÙˆØ¯Ø§Ø± ØªÙˆØ²ÛŒØ¹ Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ Ø¨Ø± Ø§Ø³Ø§Ø³ Ù…Ø±Ø­Ù„Ù‡ Ø¯Ø± Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ Ù…Ø¯ÛŒØ±ÛŒØªÛŒ.",
+                                        "Ù…Ø±Ú©Ø² Ø§ØªØµØ§Ù„ Ù…Ø³ØªÙ‚Ù„ Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø´Ø±Ú©Øª Ø¬Ù‡Øª ØªØ¹Ø±ÛŒÙ Active Directory Ùˆ ÙˆØ¨â€ŒØ³Ø±ÙˆÛŒØ³â€ŒÙ‡Ø§ÛŒ HTTPS Ø§Ø² Ù†ÙˆØ¹ REST Ùˆ SOAP.",
+                                        "Ø°Ø®ÛŒØ±Ù‡ ØªØµØ§ÙˆÛŒØ± Ù¾Ø±ÙˆÙØ§ÛŒÙ„ Ùˆ Ù¾ÛŒÙˆØ³Øªâ€ŒÙ‡Ø§ÛŒ Ù¾ÛŒØ§Ù…â€ŒØ±Ø³Ø§Ù† Ø¯Ø± ÙØ¶Ø§ÛŒ Ù¾Ø§ÛŒØ¯Ø§Ø± Ø®Ø§Ø±Ø¬ Ø§Ø² Ù¾ÙˆØ´Ù‡ Ù†Ø³Ø®Ù‡ Ø¨Ø±Ù†Ø§Ù…Ù‡.",
+                                        "Ù†Ú¯Ù‡Ø¯Ø§Ø±ÛŒ Ø§Ø¹ØªØ¨Ø§Ø±Ù†Ø§Ù…Ù‡â€ŒÙ‡Ø§ÛŒ ÙˆØ¨â€ŒØ³Ø±ÙˆÛŒØ³ Ø¨Ù‡â€ŒØµÙˆØ±Øª Ø±Ù…Ø²Ù†Ú¯Ø§Ø±ÛŒâ€ŒØ´Ø¯Ù‡ Ø¨Ø§ Data ProtectionØ› Ø±Ù…Ø² Ø¹Ø¨ÙˆØ± Ú©Ø§Ø±Ø¨Ø±Ø§Ù† Active Directory Ø°Ø®ÛŒØ±Ù‡ Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯.",
+                                        "Ù…Ø³ÛŒØ±ÛŒØ§Ø¨ÛŒ Ø§Ø­Ø±Ø§Ø² Ù‡ÙˆÛŒØª Active Directory Ø¨Ø± Ø§Ø³Ø§Ø³ Ù¾Ø³ÙˆÙ†Ø¯ UPN Ø´Ø±Ú©Øª Ùˆ Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ø§Ù†ØªØ®Ø§Ø¨ Ù…Ø¨Ù‡Ù… Ø¯Ø§Ù…ÛŒÙ† Ø¨ÛŒÙ† Ø´Ø±Ú©Øªâ€ŒÙ‡Ø§."
+                                    ],
+                          "fixed":  [
+                                        "Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ø¢Ø²Ù…ÙˆÙ† ÙˆØ¨â€ŒØ³Ø±ÙˆÛŒØ³ Ø±ÙˆÛŒ HTTP Ù†Ø§Ø§Ù…Ù†ØŒ URL Ø¯Ø§Ø±Ø§ÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª ÙˆØ±ÙˆØ¯ØŒ LoopbackØŒ Multicast Ùˆ Ù…Ø­Ø¯ÙˆØ¯Ù‡ Ù„ÛŒÙ†Ú©â€ŒÙ…Ø­Ù„ÛŒ.",
+                                        "Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ø®Ø§Ø±Ø¬ Ø´Ø¯Ù† ØªØµØ§ÙˆÛŒØ± Ù¾Ø±ÙˆÙØ§ÛŒÙ„ Ùˆ ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒ Ù¾ÛŒØ§Ù… Ø§Ø² Ø¯Ø³ØªØ±Ø³ Ù‡Ù†Ú¯Ø§Ù… ØªØ¹ÙˆÛŒØ¶ Ù†Ø³Ø®Ù‡.",
+                                        "Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ø§Ø³ØªÙØ§Ø¯Ù‡ Ø§Ø² LDAP Ø¨Ø¯ÙˆÙ† TLS Ùˆ Ù¾ÙˆØ±Øªâ€ŒÙ‡Ø§ÛŒ Ù†Ø§Ù…Ø¹ØªØ¨Ø±.",
+                                        "Ø§Ø¨Ø·Ø§Ù„ Ù†ØªÛŒØ¬Ù‡ Ø¢Ø²Ù…ÙˆÙ† Ø§ØªØµØ§Ù„ Ù‚Ø¨Ù„ÛŒ Ù‡Ù†Ú¯Ø§Ù… ØªØºÛŒÛŒØ± ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ø§ØªØµØ§Ù„.",
+                                        "Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ø¬Ù…Ø¹â€ŒØ²Ø¯Ù† Ù…Ù‚Ø§Ø¯ÛŒØ± ØªÙˆÙ„ÛŒØ¯ Ø¨Ø§ ÙˆØ§Ø­Ø¯Ù‡Ø§ÛŒ Ø§Ù†Ø¯Ø§Ø²Ù‡â€ŒÚ¯ÛŒØ±ÛŒ Ù…ØªÙØ§ÙˆØª Ø¯Ø± Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯."
+                                    ],
+                          "changed":  [
+                                          "Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ Ùˆ Ø§ØªØµØ§Ù„Ø§Øª Ø¨Ø§ ÙÛŒÙ„ØªØ± Ø´Ø±Ú©Øª ÙØ¹Ø§Ù„ Ùˆ Ú©Ù†ØªØ±Ù„ Ø¹Ø¶ÙˆÛŒØª Ú©Ø§Ø±Ø¨Ø± Ø§Ø¬Ø±Ø§ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯.",
+                                          "Ù¾Ø´ØªÛŒØ¨Ø§Ù†â€ŒÚ¯ÛŒØ±ÛŒ Ù…Ø³ØªÙ‚Ù„ Ø§Ø² Ù…Ø³ÛŒØ± Ø®ØµÙˆØµÛŒ Ù¾Ø±Ø³Ù†Ù„ØŒ Ú©Ù„ÛŒØ¯Ù‡Ø§ÛŒ Ù¾Ø§ÛŒØ¯Ø§Ø± Ùˆ ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒ Ú©Ø§Ø±Ø¨Ø±ÛŒ Ù¾ÛŒØ´ Ø§Ø² Ù‡Ø± Ø§Ù†ØªØ´Ø§Ø±.",
+                                          "Ù‡Ø± ØªØºÛŒÛŒØ± ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ø§ØªØµØ§Ù„ Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ Ø¢Ø²Ù…ÙˆÙ† Ù…Ø¬Ø¯Ø¯ Ø§Ø³Øª Ùˆ Ù†ØªÛŒØ¬Ù‡ Ø¢Ø²Ù…ÙˆÙ† Ø¨Ø§ Ø²Ù…Ø§Ù† Ùˆ ÙˆØ¶Ø¹ÛŒØª Ø«Ø¨Øª Ù…ÛŒâ€ŒØ´ÙˆØ¯.",
+                                          "ÙÛŒÙ„ØªØ±Ù‡Ø§ÛŒ ØªØ§Ø±ÛŒØ® Ú¯Ø²Ø§Ø±Ø´â€ŒØ³Ø§Ø² Ø¨Ø§ ØªÙ‚ÙˆÛŒÙ… Ø´Ù…Ø³ÛŒ Ú©Ø§Ø± Ù…ÛŒâ€ŒÚ©Ù†Ù†Ø¯ Ùˆ Ø®Ø±ÙˆØ¬ÛŒ Excel ÙˆØ§Ø­Ø¯ Ùˆ Ø§Ø±Ø² Ø±Ø§ Ø­ÙØ¸ Ù…ÛŒâ€ŒÚ©Ù†Ø¯."
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.11.4",
+                          "releasedAtUtc":  "2026-12-12T05:25:44.7218372Z",
+                          "title":  "Ø¯Ø³ØªØ±Ø³ÛŒ Ù†Ù‚Ø´â€ŒÙ…Ø­ÙˆØ± Ø¨Ù‡ Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ Ù…Ø¯ÛŒØ±ÛŒØª",
+                          "summary":  "Ø¯Ø³ØªØ±Ø³ÛŒ Ù…Ø¯ÛŒØ±Ø§Ù† Ùˆ Ù…Ø¯ÛŒØ±Ø¹Ø§Ù…Ù„ Ø¨Ù‡ Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ Ø¨Ø± Ø§Ø³Ø§Ø³ Ù…Ø¬ÙˆØ² Ú¯Ø²Ø§Ø±Ø´ Ø´Ø±Ú©ØªØŒ Ø¨Ø¯ÙˆÙ† Ù…Ø­Ø¯ÙˆØ¯ÛŒØª Ø¨Ù‡ Ù†Ù‚Ø´ Ø«Ø§Ø¨Øª Ù…Ø¯ÛŒØ± Ø´Ø±Ú©Øª.",
+                          "added":  [
+                                        "Ø§Ù…Ú©Ø§Ù† Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ Ø¨Ø±Ø§ÛŒ Ù†Ù‚Ø´â€ŒÙ‡Ø§ÛŒ Ù…Ø¯ÛŒØ±ÛŒØªÛŒ Ø¯Ø§Ø±Ø§ÛŒ Ù…Ø¬ÙˆØ² Ú¯Ø²Ø§Ø±Ø´ØŒ Ø¨Ø§ Ø­ÙØ¸ Ø¬Ø¯Ø§Ø³Ø§Ø²ÛŒ Ø´Ø±Ú©Øª."
+                                    ],
+                          "fixed":  [
+                                        "Ø±ÙØ¹ Ù…Ø­Ø¯ÙˆØ¯ÛŒØª Ø¯Ø³ØªØ±Ø³ÛŒ Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ Ú©Ù‡ Ú©Ø§Ø±Ø¨Ø±Ø§Ù† Ù…Ø¯ÛŒØ±ÛŒØªÛŒ ØºÛŒØ± Ø§Ø² Ù…Ø¯ÛŒØ± Ø´Ø±Ú©Øª Ø±Ø§ Ø¨Ø§ ÙˆØ¬ÙˆØ¯ Ù…Ø¬ÙˆØ² Ú¯Ø²Ø§Ø±Ø´ Ù…Ø³Ø¯ÙˆØ¯ Ù…ÛŒâ€ŒÚ©Ø±Ø¯."
+                                    ],
+                          "changed":  [
+                                          "Ú©Ù†ØªØ±Ù„ Ø¯Ø³ØªØ±Ø³ÛŒ Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ Ø¨Ø§ Ù…Ø§ØªØ±ÛŒØ³ Ù…Ø¬ÙˆØ²Ù‡Ø§ÛŒ Ù…Ù†Ùˆ Ù‡Ù…Ø³Ùˆ Ø´Ø¯."
+                                      ]
+                      },
+                      {
+                          "version":  "2026.12.12.1",
+                          "releasedAtUtc":  "2026-12-12T05:55:13.1603540Z",
+                          "title":  "Secure Active Directory authentication",
+                          "summary":  "Added secure SASL Negotiate authentication for domain controllers that do not yet provide LDAPS certificates.",
+                          "added":  [
+                                        "Company AD authentication can use SASL signing and sealing over LDAP/389.",
+                                        "Integration connection test verifies a secure SASL bind and RootDSE response.",
+                                        "AD connector defaults to protected LDAP/389 for this domain configuration."
+                                    ],
+                          "fixed":  [
+                                        "Removed the incorrect StartTLS-only assumption for protected LDAP/389."
+                                    ],
+                          "changed":  [
+                                          "The AD connector now distinguishes protected SASL LDAP from LDAPS/636.",
+                                          "Existing local Identity lockout, two-factor and company-membership authorization checks remain enforced."
+                                      ]
+                      }
                   ],
-        "fixed":  [
-                      "نمایش صحیح فارسی در صفحات برنامه اصلی تولید (MPS)، برنامه مواد (MRP)، برنامه ظرفیت (CRP)، تقاضا و ثبت عملکرد واقعی تولید.",
-                      "رفع به‌هم‌ریختگی متن فارسی در صفحه مدیریت نقش‌ها و مجوزها.",
-                      "یکسان‌سازی فایل‌ها با UTF-8 معتبر و حذف نویسه‌های خراب ناشی از کدگذاری اشتباه."
-                  ],
-        "changed":  [
-                        "هیچ رکورد یا داده عملیاتی پایگاه داده تغییر نکرده است."
-                    ]
-    },
-    {
-        "version":  "2026.12.11.1",
-        "releasedAtUtc":  "2026-12-11T19:30:00Z",
-        "title":  "برنامه‌ریزی و کنترل تولید G7",
-        "summary":  "انتشار قابلیت‌های برنامه‌ریزی تقاضا، مواد و ظرفیت همراه با کنترل رزرو مواد.",
-        "added":  [
-                      "ثبت تقاضای تولید و محاسبه برنامه اصلی تولید (MPS).",
-                      "محاسبه نیازمندی مواد چندسطحی (MRP) بر مبنای BOM و موجودی قابل استفاده.",
-                      "ظرفیت‌سنجی مراکز کاری و عملیات (CRP) و کنترل اضافه‌بار.",
-                      "کنترل دروازه تأیید برنامه بر اساس کمبود مواد، ظرفیت و مسیر ساخت.",
-                      "رزرو دستی یا خودکار مواد با سیاست‌های FIFO و FEFO.",
-                      "نمایش مقایسه عملکرد واقعی تولید و مصرف مواد با برنامه."
-                  ],
-        "fixed":  [
-                      "جلوگیری از مسیرهای حذف آبشاری چندگانه در روابط جدید پایگاه داده.",
-                      "جلوگیری از دوباره‌شماری موجودی یک لات/محل در برنامه‌ریز رزرو.",
-                      "افزودن کنترل شناسه‌ها و مقادیر نامعتبر در برنامه‌ریز رزرو مواد."
-                  ],
-        "changed":  [
-                        "اعمال جداسازی داده‌های تولید و انبار بر اساس شرکت فعال.",
-                        "حفظ فایل‌های تنظیمات و مسیرهای عملیاتی هنگام انتشار نسخه."
-                    ]
-    },
-    {
-        "version":  "2026.12.11.2",
-        "releasedAtUtc":  "2026-12-11T20:00:00Z",
-        "title":  "میزکار عملیاتی و تاریخچه انتشار",
-        "summary":  "افزودن دید عملیاتی تولید به میزکار و ایجاد سابقه قابل مشاهده برای هر انتشار.",
-        "added":  [
-                      "نمایش سفارش‌های باز و در جریان تولید روی میزکار شرکت.",
-                      "نمایش مقدار محصول سالم، ضایعات و بازده تولید به تفکیک واحد اندازه‌گیری و تعداد BOMهای تأییدشده.",
-                      "صفحه تاریخچه انتشار برای مشاهده امکانات جدید، اصلاح خطاها و تغییرات هر نسخه."
-                  ],
-        "fixed":  [
-                      "رفع نبود نمای خلاصه تولید در میزکار اصلی برای کاربران دارای دسترسی تولید."
-                  ],
-        "changed":  [
-                        "ثبت تغییرات هر نسخه در فایل نسخه‌بندی‌شده مستقل از داده‌های عملیاتی؛ به‌روزرسانی برنامه باعث بازنویسی اطلاعات کاربران نمی‌شود."
-                    ]
-    },
-    {
-        "version":  "2026.12.11.3",
-        "releasedAtUtc":  "2026-12-11T20:45:00Z",
-        "title":  "سازنده گزارش و مرکز اتصال شرکت‌محور",
-        "summary":  "توسعه گزارش‌های عملیاتی، افزودن اتصال‌های مستقل برای هر شرکت و تقویت حفاظت داده و انتشار.",
-        "added":  [
-                      "سازنده گزارش با پیش‌نمایش و خروجی Excel برای سفارش‌های تولید، حواله و مصرف مواد به تفکیک لات، و هزینه‌های واقعی تولید.",
-                      "شاخص‌های تولید و نمودار توزیع سفارش‌ها بر اساس مرحله در داشبورد مدیریتی.",
-                      "مرکز اتصال مستقل برای هر شرکت جهت تعریف Active Directory و وب‌سرویس‌های HTTPS از نوع REST و SOAP.",
-                      "ذخیره تصاویر پروفایل و پیوست‌های پیام‌رسان در فضای پایدار خارج از پوشه نسخه برنامه.",
-                      "نگهداری اعتبارنامه‌های وب‌سرویس به‌صورت رمزنگاری‌شده با Data Protection؛ رمز عبور کاربران Active Directory ذخیره نمی‌شود.",
-                      "مسیریابی احراز هویت Active Directory بر اساس پسوند UPN شرکت و جلوگیری از انتخاب مبهم دامین بین شرکت‌ها."
-                  ],
-        "fixed":  [
-                      "جلوگیری از آزمون وب‌سرویس روی HTTP ناامن، URL دارای اطلاعات ورود، Loopback، Multicast و محدوده لینک‌محلی.",
-                      "جلوگیری از خارج شدن تصاویر پروفایل و فایل‌های پیام از دسترس هنگام تعویض نسخه.",
-                      "جلوگیری از استفاده از LDAP بدون TLS و پورت‌های نامعتبر.",
-                      "ابطال نتیجه آزمون اتصال قبلی هنگام تغییر تنظیمات اتصال.",
-                      "جلوگیری از جمع‌زدن مقادیر تولید با واحدهای اندازه‌گیری متفاوت در داشبورد."
-                  ],
-        "changed":  [
-                        "گزارش‌ها و اتصالات با فیلتر شرکت فعال و کنترل عضویت کاربر اجرا می‌شوند.",
-                        "پشتیبان‌گیری مستقل از مسیر خصوصی پرسنل، کلیدهای پایدار و فایل‌های کاربری پیش از هر انتشار.",
-                        "هر تغییر تنظیمات اتصال نیازمند آزمون مجدد است و نتیجه آزمون با زمان و وضعیت ثبت می‌شود.",
-                        "فیلترهای تاریخ گزارش‌ساز با تقویم شمسی کار می‌کنند و خروجی Excel واحد و ارز را حفظ می‌کند."
-                    ]
-    },
-    {
-        "version":  "2026.12.11.4",
-        "releasedAtUtc":  "2026-12-12T05:25:44.7218372Z",
-        "title":  "دسترسی نقش‌محور به داشبورد مدیریت",
-        "summary":  "دسترسی مدیران و مدیرعامل به داشبورد بر اساس مجوز گزارش شرکت، بدون محدودیت به نقش ثابت مدیر شرکت.",
-        "added":  [
-                      "امکان مشاهده داشبورد برای نقش‌های مدیریتی دارای مجوز گزارش، با حفظ جداسازی شرکت."
-                  ],
-        "fixed":  [
-                      "رفع محدودیت دسترسی داشبورد که کاربران مدیریتی غیر از مدیر شرکت را با وجود مجوز گزارش مسدود می‌کرد."
-                  ],
-        "changed":  [
-                        "کنترل دسترسی داشبورد با ماتریس مجوزهای منو همسو شد."
-                    ]
-    },
-    {
-        "version":  "2026.12.12.1",
-        "releasedAtUtc":  "2026-12-12T05:55:13.1603540Z",
-        "title":  "Secure Active Directory authentication",
-        "summary":  "Added secure SASL Negotiate authentication for domain controllers that do not yet provide LDAPS certificates.",
-        "added":  [
-                      "Company AD authentication can use SASL signing and sealing over LDAP/389.",
-                      "Integration connection test verifies a secure SASL bind and RootDSE response.",
-                      "AD connector defaults to protected LDAP/389 for this domain configuration."
-                  ],
-        "fixed":  [
-                      "Removed the incorrect StartTLS-only assumption for protected LDAP/389."
-                  ],
-        "changed":  [
-                        "The AD connector now distinguishes protected SASL LDAP from LDAPS/636.",
-                        "Existing local Identity lockout, two-factor and company-membership authorization checks remain enforced."
-                    ]
+        "Count":  11
     }
 ]

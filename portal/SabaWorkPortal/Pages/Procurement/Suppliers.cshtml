@@ -14,9 +14,9 @@
 @if (Model.CanManage)
 {
 <section class="card mb-4">
-    <div class="card-header"><h2>&#1579;&#1576;&#1578; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607; &#1580;&#1583;&#1740;&#1583;</h2></div>
+    <div class="card-header"><h2>@if (Model.SupplierId.HasValue) { <text>&#1608;&#1740;&#1585;&#1575;&#1740;&#1588; &#1662;&#1585;&#1608;&#1606;&#1583;&#1607; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</text> } else { <text>&#1579;&#1576;&#1578; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607; &#1580;&#1583;&#1740;&#1583;</text> }</h2></div>
     <div class="card-body">
-        <form method="post" asp-page-handler="Create">
+        <form method="post" asp-page-handler="Create"><input type="hidden" asp-for="SupplierId" />
             <div class="row g-3">
                 <div class="col-md-3"><label asp-for="SupplierCode">&#1705;&#1583; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</label><input asp-for="SupplierCode" class="form-control" maxlength="40" required /></div>
                 <div class="col-md-5"><label asp-for="LegalName">&#1606;&#1575;&#1605; &#1602;&#1575;&#1606;&#1608;&#1606;&#1740; / &#1606;&#1575;&#1605; &#1578;&#1580;&#1575;&#1585;&#1740;</label><input asp-for="LegalName" class="form-control" maxlength="200" required /></div>
@@ -28,7 +28,7 @@
                 <div class="col-md-3"><label asp-for="PaymentTerms">&#1588;&#1585;&#1575;&#1740;&#1591; &#1662;&#1585;&#1583;&#1575;&#1582;&#1578;</label><input asp-for="PaymentTerms" class="form-control" maxlength="1000" /></div>
                 <div class="col-12"><label asp-for="Address">&#1570;&#1583;&#1585;&#1587;</label><textarea asp-for="Address" class="form-control" rows="2" maxlength="1000"></textarea></div>
             </div>
-            <div class="mt-3"><button class="btn btn-primary" type="submit">&#1579;&#1576;&#1578; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</button></div>
+            <div class="mt-3"><button class="btn btn-primary" type="submit">@if (Model.SupplierId.HasValue) { <text>&#1584;&#1582;&#1740;&#1585;&#1607; &#1578;&#1594;&#1740;&#1740;&#1585;&#1575;&#1578;</text> } else { <text>&#1579;&#1576;&#1578; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</text> }</button> @if (Model.SupplierId.HasValue) { <a asp-page="/Procurement/Suppliers" class="btn btn-outline-secondary">Ø§Ù†ØµØ±Ø§Ù</a> }</div>
         </form>
     </div>
 </section>
@@ -45,7 +45,7 @@
                 <tr>
                     <td>@s.SupplierCode</td><td>@s.LegalName</td><td>@s.NationalId</td><td>@s.ContactName</td><td>@s.Phone</td><td>@s.Email</td>
                     <td>@(s.IsActive ? "\u0641\u0639\u0627\u0644" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644")</td>
-                    @if (Model.CanManage) { <td><form method="post" asp-page-handler="Toggle"><input type="hidden" name="id" value="@s.Id" /><button class="btn btn-sm btn-outline-secondary" type="submit">@(s.IsActive ? "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC" : "\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC")</button></form></td> }
+                    @if (Model.CanManage) { <td><a class="btn btn-sm btn-outline-primary me-1" asp-page="/Procurement/Suppliers" asp-route-id="@s.Id">&#1608;&#1740;&#1585;&#1575;&#1740;&#1588;</a><form method="post" asp-page-handler="Toggle" class="d-inline"><input type="hidden" name="id" value="@s.Id" /><button class="btn btn-sm btn-outline-secondary" type="submit">@(s.IsActive ? "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC" : "\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC")</button></form></td> }
                 </tr>
             }
             @if (Model.Suppliers.Count == 0) { <tr><td colspan="@(Model.CanManage ? 8 : 7)" class="text-center text-muted">&#1607;&#1606;&#1608;&#1586; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;&#8204;&#1575;&#1740; &#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607; &#1575;&#1587;&#1578;.</td></tr> }
