@@ -42,6 +42,19 @@ public sealed class ProcurementTenantTests
     }
 
     [Fact]
+    public void PurchaseRequestLines_EnforceUniqueLineNumbersWithinCompanyRequest()
+    {
+        using var db = Context(Guid.NewGuid().ToString("N"), 101);
+        var index = db.Model.FindEntityType(typeof(PurchaseRequestLine))!
+            .GetIndexes()
+            .Single(x => x.IsUnique && x.Properties.Any(p => p.Name == nameof(PurchaseRequestLine.LineNumber)));
+
+        Assert.Equal(
+            new[] { nameof(PurchaseRequestLine.CompanyId), nameof(PurchaseRequestLine.PurchaseRequestId), nameof(PurchaseRequestLine.LineNumber) },
+            index.Properties.Select(x => x.Name));
+    }
+
+    [Fact]
     public void PurchaseRequestLine_UsesOnlyTheCompositeCompanyScopedInventoryForeignKey()
     {
         using var db = Context(Guid.NewGuid().ToString("N"), 101);
@@ -99,6 +112,16 @@ public sealed class ProcurementTenantTests
                         Unit = "kg",
                         RequestedQuantity = 250m,
                         CurrencyCode = "IRR"
+                    },
+                    new PurchaseRequestLine
+                    {
+                        LineNumber = 2,
+                        ItemDescription = "Steel fasteners",
+                        Unit = "pcs",
+                        RequestedQuantity = 1200m,
+                        CurrencyCode = "IRR",
+                        TechnicalSpecification = "M8, zinc plated",
+                        SpecificationRevision = "REV-A"
                     }
                 ]
             };
@@ -106,7 +129,9 @@ public sealed class ProcurementTenantTests
             await companyA.SaveChangesAsync();
 
             Assert.Equal(101, request.CompanyId);
-            Assert.Equal(101, Assert.Single(request.Lines).CompanyId);
+            Assert.Equal(2, request.Lines.Count);
+            Assert.All(request.Lines, line => Assert.Equal(101, line.CompanyId));
+            Assert.Equal(new[] { 1, 2 }, request.Lines.OrderBy(x => x.LineNumber).Select(x => x.LineNumber).ToArray());
         }
 
         await using var companyB = Context(database, 202);
