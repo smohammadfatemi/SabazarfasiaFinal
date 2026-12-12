@@ -183,4 +183,22 @@ public sealed class TenantWriteBoundaryTests
             Assert.True(property!.IsConcurrencyToken, $"{type.Name}.CompanyId must be a concurrency token.");
         }
     }
+    [Fact]
+    public void SaveChanges_PreventsTenantReassignmentDuringUpdate()
+    {
+        using var db = CreateContext(42);
+        var project = new WorkProject { Id = 77, CompanyId = 42, Name = "پروژه اولیه" };
+
+        db.Attach(project);
+        db.Entry(project).Property(x => x.Name).CurrentValue = "پروژه ویرایش‌شده";
+        db.Entry(project).Property(x => x.Name).IsModified = true;
+        db.Entry(project).Property(x => x.CompanyId).CurrentValue = 99;
+        db.Entry(project).Property(x => x.CompanyId).IsModified = true;
+
+        db.SaveChanges();
+
+        Assert.Equal(42, project.CompanyId);
+        Assert.Equal("پروژه ویرایش‌شده", project.Name);
+    }
+
 }
