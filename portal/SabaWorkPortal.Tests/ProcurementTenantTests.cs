@@ -91,6 +91,22 @@ public sealed class ProcurementTenantTests
     }
 
     [Fact]
+    public void PurchaseOrders_EnforceCompanyScopedSourceLinksAndUniqueOrderNumbers()
+    {
+        using var db = Context(Guid.NewGuid().ToString("N"), 101);
+        var order = db.Model.FindEntityType(typeof(PurchaseOrder))!;
+        var unique = order.GetIndexes().Single(x => x.IsUnique && x.Properties.Any(p => p.Name == nameof(PurchaseOrder.OrderNumber)));
+        Assert.Equal(new[] { nameof(PurchaseOrder.CompanyId), nameof(PurchaseOrder.OrderNumber) }, unique.Properties.Select(x => x.Name));
+        var rfqFk = order.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(ProcurementRfq));
+        Assert.Equal(new[] { nameof(PurchaseOrder.CompanyId), nameof(PurchaseOrder.RfqId) }, rfqFk.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Restrict, rfqFk.DeleteBehavior);
+        var quoteLineFk = db.Model.FindEntityType(typeof(PurchaseOrderLine))!.GetForeignKeys()
+            .Single(x => x.PrincipalEntityType.ClrType == typeof(ProcurementQuotationLine));
+        Assert.Equal(new[] { nameof(PurchaseOrderLine.CompanyId), nameof(PurchaseOrderLine.QuotationLineId) },
+            quoteLineFk.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Restrict, quoteLineFk.DeleteBehavior);
+    }
+    [Fact]
     public void RfqAndQuotationRelationships_AreCompanyScopedAndUnique()
     {
         using var db = Context(Guid.NewGuid().ToString("N"), 101);

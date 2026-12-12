@@ -117,3 +117,44 @@ public sealed class ProcurementQuotationLine
     public ProcurementQuotation? Quotation { get; set; }
     public PurchaseRequestLine? PurchaseRequestLine { get; set; }
 }
+public enum PurchaseOrderStatus { Draft = 1, Issued = 2, PartiallyReceived = 3, Received = 4, Cancelled = 5 }
+
+public sealed class PurchaseOrder
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    [Required, MaxLength(48)] public string OrderNumber { get; set; } = "";
+    public int RfqId { get; set; }
+    public int QuotationId { get; set; }
+    public int SupplierId { get; set; }
+    public int PurchaseRequestId { get; set; }
+    public PurchaseOrderStatus Status { get; set; } = PurchaseOrderStatus.Draft;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    [Required, MaxLength(450)] public string CreatedByUserId { get; set; } = "";
+    public DateTime? IssuedAtUtc { get; set; }
+    [MaxLength(450)] public string? IssuedByUserId { get; set; }
+    public DateTime? ExpectedDeliveryAtUtc { get; set; }
+    [MaxLength(2000)] public string? TermsAndConditions { get; set; }
+    public ICollection<PurchaseOrderLine> Lines { get; set; } = new List<PurchaseOrderLine>();
+}
+
+public sealed class PurchaseOrderLine
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int PurchaseOrderId { get; set; }
+    public int PurchaseRequestLineId { get; set; }
+    public int QuotationLineId { get; set; }
+    public int? InventoryItemId { get; set; }
+    [Required, MaxLength(240)] public string ItemDescription { get; set; } = "";
+    [Required, MaxLength(30)] public string Unit { get; set; } = "";
+    public decimal OrderedQuantity { get; set; }
+    public decimal ReceivedQuantity { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal DiscountAmount { get; set; }
+    public decimal TaxAmount { get; set; }
+    [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
+    [MaxLength(1000)] public string? TechnicalSpecification { get; set; }
+    [MaxLength(80)] public string? SpecificationRevision { get; set; }
+    public PurchaseOrder? PurchaseOrder { get; set; }
+}
