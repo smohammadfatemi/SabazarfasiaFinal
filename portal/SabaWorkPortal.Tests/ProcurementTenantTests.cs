@@ -42,6 +42,70 @@ public sealed class ProcurementTenantTests
     }
 
     [Fact]
+    public void SupplierInvoice_UsesUniqueSupplierDocumentNumberWithinCompany()
+    {
+        using var db = Context(Guid.NewGuid().ToString("N"), 101);
+        var entity = db.Model.FindEntityType(typeof(SupplierInvoice))!;
+        var index = entity.GetIndexes().Single(x => x.IsUnique &&
+            x.Properties.Any(p => p.Name == nameof(SupplierInvoice.SupplierInvoiceNumber)));
+        Assert.Equal(new[] { nameof(SupplierInvoice.CompanyId), nameof(SupplierInvoice.SupplierId), nameof(SupplierInvoice.SupplierInvoiceNumber) },
+            index.Properties.Select(x => x.Name));
+    }
+
+    [Fact]
+    public void SupplierInvoice_UsesCompanyScopedSupplierAndPurchaseOrderForeignKeys()
+    {
+        using var db = Context(Guid.NewGuid().ToString("N"), 101);
+        var entity = db.Model.FindEntityType(typeof(SupplierInvoice))!;
+        var supplierFk = entity.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(ProcurementSupplier));
+        var orderFk = entity.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(PurchaseOrder));
+        Assert.Equal(new[] { nameof(SupplierInvoice.CompanyId), nameof(SupplierInvoice.SupplierId) },
+            supplierFk.Properties.Select(x => x.Name));
+        Assert.Equal(new[] { nameof(SupplierInvoice.CompanyId), nameof(ProcurementSupplier.Id) },
+            supplierFk.PrincipalKey.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Restrict, supplierFk.DeleteBehavior);
+        Assert.Equal(new[] { nameof(SupplierInvoice.CompanyId), nameof(SupplierInvoice.PurchaseOrderId) },
+            orderFk.Properties.Select(x => x.Name));
+        Assert.Equal(new[] { nameof(PurchaseOrder.CompanyId), nameof(PurchaseOrder.Id) },
+            orderFk.PrincipalKey.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Restrict, orderFk.DeleteBehavior);
+    }
+
+    [Fact]
+    public void SupplierInvoiceLine_IsCompanyScopedAndBoundToItsInvoiceAndOrderLine()
+    {
+        using var db = Context(Guid.NewGuid().ToString("N"), 101);
+        var entity = db.Model.FindEntityType(typeof(SupplierInvoiceLine))!;
+        var invoiceFk = entity.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(SupplierInvoice));
+        var orderLineFk = entity.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(PurchaseOrderLine));
+        Assert.Equal(new[] { nameof(SupplierInvoiceLine.CompanyId), nameof(SupplierInvoiceLine.SupplierInvoiceId) },
+            invoiceFk.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Cascade, invoiceFk.DeleteBehavior);
+        Assert.Equal(new[] { nameof(SupplierInvoiceLine.CompanyId), nameof(SupplierInvoiceLine.PurchaseOrderLineId) },
+            orderLineFk.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Restrict, orderLineFk.DeleteBehavior);
+        Assert.NotEmpty(entity.GetDeclaredQueryFilters());
+    }
+
+    [Fact]
+    public async Task SupplierInvoices_AreCompanyScoped_AndWriteBoundaryStampsCompany()
+    {
+        var database = Guid.NewGuid().ToString("N");
+        await using (var companyA = Context(database, 101))
+        {
+            companyA.SupplierInvoices.Add(new SupplierInvoice {
+                SupplierId = 1, PurchaseOrderId = 1, SupplierInvoiceNumber = "INV-101",
+                CurrencyCode = "IRR", RecordedByUserId = "user-a"
+            });
+            await companyA.SaveChangesAsync();
+            Assert.Equal(101, (await companyA.SupplierInvoices.SingleAsync()).CompanyId);
+        }
+        await using (var companyB = Context(database, 202))
+            Assert.Empty(await companyB.SupplierInvoices.ToListAsync());
+        await using (var noCompany = Context(database, null))
+            Assert.Empty(await noCompany.SupplierInvoices.ToListAsync());
+    }
+    [Fact]
     public void PurchaseRequestLines_EnforceUniqueLineNumbersWithinCompanyRequest()
     {
         using var db = Context(Guid.NewGuid().ToString("N"), 101);

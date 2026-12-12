@@ -196,3 +196,45 @@ public sealed class ProcurementServiceAcceptance
     public DateTime AcceptedAtUtc { get; set; } = DateTime.UtcNow;
     [Required, MaxLength(2000)] public string AcceptanceEvidence { get; set; } = "";
 }
+public enum SupplierInvoiceStatus { Matched = 1, Disputed = 2, Approved = 3, Rejected = 4 }
+
+public sealed class SupplierInvoice
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int SupplierId { get; set; }
+    public int PurchaseOrderId { get; set; }
+    [Required, MaxLength(80)] public string SupplierInvoiceNumber { get; set; } = "";
+    public DateTime InvoiceDateUtc { get; set; }
+    public DateTime? DueDateUtc { get; set; }
+    [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
+    public SupplierInvoiceStatus Status { get; set; } = SupplierInvoiceStatus.Disputed;
+    public decimal Subtotal { get; set; }
+    public decimal DiscountTotal { get; set; }
+    public decimal TaxTotal { get; set; }
+    public decimal TotalAmount { get; set; }
+    [Required, MaxLength(450)] public string RecordedByUserId { get; set; } = "";
+    public DateTime RecordedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? MatchedAtUtc { get; set; }
+    [MaxLength(2000)] public string? MatchSummary { get; set; }
+    [MaxLength(450)] public string? ApprovedByUserId { get; set; }
+    public DateTime? ApprovedAtUtc { get; set; }
+    [MaxLength(1000)] public string? ApprovalComment { get; set; }
+    [MaxLength(450)] public string? RejectedByUserId { get; set; }
+    public DateTime? RejectedAtUtc { get; set; }
+    [MaxLength(1000)] public string? RejectionReason { get; set; }
+    public ICollection<SupplierInvoiceLine> Lines { get; set; } = new List<SupplierInvoiceLine>();
+}
+
+public sealed class SupplierInvoiceLine
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int SupplierInvoiceId { get; set; }
+    public int PurchaseOrderLineId { get; set; }
+    public decimal InvoicedQuantity { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal DiscountAmount { get; set; }
+    public decimal TaxAmount { get; set; }
+    public decimal LineTotal { get; set; }
+}
