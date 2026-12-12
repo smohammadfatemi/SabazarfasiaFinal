@@ -46,7 +46,7 @@ public sealed class RequestsModel(PortalDbContext db) : PageModel
     private async Task<IActionResult> LoadPageAsync()
     {
         CanReview = IsManager(await RoleAsync());
-        Items = await db.InventoryItems.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Sku)
+        Items = await db.InventoryItems.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive).OrderBy(x => x.Sku)
             .Select(x => new ItemOption(x.Id, x.Sku, x.Name, x.Unit)).ToListAsync();
         Requests = await db.PurchaseRequests.AsNoTracking().OrderByDescending(x => x.CreatedAtUtc)
             .Select(x => new RequestRow(x.Id, x.RequestNumber, x.Purpose, x.RequesterUserId, x.RequiredByDate, x.Status, x.Lines.Count)).Take(200).ToListAsync();
@@ -95,7 +95,7 @@ public sealed class RequestsModel(PortalDbContext db) : PageModel
             line.ItemDescription = (line.ItemDescription ?? "").Trim();
             line.Unit = (line.Unit ?? "").Trim().ToUpperInvariant();
             line.CurrencyCode = (line.CurrencyCode ?? "IRR").Trim().ToUpperInvariant();
-            if ((line.InventoryItemId is null && (line.ItemDescription.Length is < 2 or > 240 || line.Unit.Length is < 1 or > 30)) ||
+            if ((line.InventoryItemId is null && (line.ItemDescription.Length < 2 || line.ItemDescription.Length > 240 || line.Unit.Length < 1 || line.Unit.Length > 30)) ||
                 line.ItemDescription.Length > 240 || line.Unit.Length > 30 || line.RequestedQuantity <= 0 || line.RequestedQuantity > 1000000000m || line.RequestedQuantity != decimal.Round(line.RequestedQuantity, 6) ||
                 (line.EstimatedUnitPrice.HasValue && (line.EstimatedUnitPrice.Value < 0 || line.EstimatedUnitPrice.Value > 1000000000000m || line.EstimatedUnitPrice.Value != decimal.Round(line.EstimatedUnitPrice.Value, 6))) ||
                 line.CurrencyCode.Length != 3 || !line.CurrencyCode.All(char.IsAsciiLetter))
@@ -105,10 +105,8 @@ public sealed class RequestsModel(PortalDbContext db) : PageModel
             {
                 var item = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == line.InventoryItemId.Value && x.CompanyId == CompanyId && x.IsActive);
                 if (item is null) return await InvalidAsync("One selected inventory item is unavailable in the active company.");
-                if (string.IsNullOrWhiteSpace(line.Unit)) line.Unit = item.Unit.Trim().ToUpperInvariant();
-                if (!string.Equals(item.Unit, line.Unit, StringComparison.OrdinalIgnoreCase))
-                    return await InvalidAsync("The unit of a selected inventory item does not match its inventory unit.");
-                if (string.IsNullOrWhiteSpace(line.ItemDescription)) line.ItemDescription = item.Name;
+                line.Unit = item.Unit.Trim().ToUpperInvariant();
+                line.ItemDescription = item.Name.Trim();
             }
             line.TechnicalSpecification = Clean(line.TechnicalSpecification, 1000);
             line.SpecificationRevision = Clean(line.SpecificationRevision, 80);
@@ -200,7 +198,7 @@ public sealed class RequestsModel(PortalDbContext db) : PageModel
         var request = await db.PurchaseRequests.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == CompanyId);
         if (request is null) return NotFound();
         if (!approve && string.IsNullOrWhiteSpace(comment)) return await InvalidAsync("A rejection reason is required.");
-        if (request.Status != PurchaseRequestStatus.Submitted || request.RequesterUserId == UserId)
+        if (request.Status != PurchaseRequestStatus.Submitted || request.RequesterUserId == UserId || request.OwnerUserId == UserId)
             return await InvalidAsync("Approval requires a submitted request and an independent reviewer.");
         request.Status = approve ? PurchaseRequestStatus.Approved : PurchaseRequestStatus.Rejected;
         request.ReviewedByUserId = UserId;

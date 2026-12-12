@@ -1,5 +1,19 @@
 [
     {
+      "version": "2026.12.12.7",
+      "releasedAtUtc": "2026-12-12T15:49:34Z",
+      "title": "Inventory-linked purchase request line integrity",
+      "summary": "Made inventory master data authoritative for selected request lines and added explicit active-company filtering to the item selector.",
+      "added": [
+        "Purchase request item selectors explicitly scope results to the active company."
+      ],
+      "fixed": [
+        "When an inventory item is selected, its canonical description and unit are always copied from the inventory master instead of trusting edited client values.",
+        "Clarified the 100-line request limit and the source of item descriptions and units."
+      ],
+      "changed": []
+    },
+    {
       "version": "2026.12.12.6",
       "releasedAtUtc": "2026-12-12T15:45:06Z",
       "title": "Multi-line purchase requests and procurement access controls",
