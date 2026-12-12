@@ -1,0 +1,60 @@
+@page
+@model SabaWorkPortal.Pages.Maintenance.AssetsModel
+@{
+    ViewData["Title"] = "\u0628\u0627\u0646\u06a9 \u062f\u0627\u0631\u0627\u06cc\u06cc\u200c\u0647\u0627";
+}
+<section class="page-head">
+    <p class="eyebrow">CMMS / ASSET REGISTER</p>
+    <h1>&#1576;&#1575;&#1606;&#1705; &#1575;&#1591;&#1604;&#1575;&#1593;&#1575;&#1578; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;&#8204;&#1607;&#1575;</h1>
+    <p>&#1587;&#1576;&#1578; &#1608; &#1606;&#1711;&#1607;&#1583;&#1575;&#1585;&#1740; &#1587;&#1575;&#1582;&#1578;&#1575;&#1585; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;&#8204;&#1607;&#1575; &#1576;&#1575; &#1575;&#1585;&#1578;&#1576;&#1575;&#1591; &#1576;&#1607; &#1588;&#1585;&#1705;&#1578; &#1601;&#1593;&#1575;&#1604;&#1548; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740; &#1608;&#1575;&#1604;&#1583; &#1608; &#1605;&#1588;&#1582;&#1589;&#1575;&#1578; &#1601;&#1606;&#1740;.</p>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="notice success" role="status">@Model.Notice</div> }
+<div asp-validation-summary="ModelOnly" class="notice warning"></div>
+<section class="form-panel manufacturing-panel">
+    <h2>&#1579;&#1576;&#1578; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740; &#1580;&#1583;&#1740;&#1583;</h2>
+    <form method="post" asp-page-handler="Create" class="crm-register-grid">
+        <label>&#1705;&#1583; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;<input asp-for="AssetCode" maxlength="40" required dir="ltr" /></label>
+        <label>&#1606;&#1575;&#1605; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;<input asp-for="AssetName" maxlength="160" required /></label>
+        <label>&#1583;&#1575;&#1585;&#1575;&#1740;&#1740; &#1608;&#1575;&#1604;&#1583;
+            <select asp-for="ParentAssetId"><option value="">&#1576;&#1583;&#1608;&#1606; &#1608;&#1575;&#1604;&#1583;</option>
+                @foreach (var a in Model.ParentAssets) { <option value="@a.Id">@a.Code — @a.Name</option> }
+            </select>
+        </label>
+        <label>&#1587;&#1575;&#1582;&#1578; <input asp-for="Manufacturer" maxlength="100" /></label>
+        <label>&#1605;&#1583;&#1604; <input asp-for="Model" maxlength="100" /></label>
+        <label>&#1588;&#1605;&#1575;&#1585;&#1607; &#1587;&#1585;&#1740;&#1575;&#1604; <input asp-for="SerialNumber" maxlength="120" dir="ltr" /></label>
+        <label>&#1605;&#1705;&#1575;&#1606; &#1606;&#1589;&#1576; <input asp-for="Location" maxlength="160" /></label>
+        <label>&#1592;&#1585;&#1601;&#1740;&#1578; &#1606;&#1575;&#1605;&#1740; <input asp-for="RatedCapacity" type="number" min="0.0001" step="0.0001" /></label>
+        <label>&#1608;&#1575;&#1581;&#1583; &#1592;&#1585;&#1601;&#1740;&#1578; <input asp-for="CapacityUnit" maxlength="30" /></label>
+        <label>&#1578;&#1575;&#1585;&#1740;&#1582; &#1606;&#1589;&#1576; <input asp-for="InstalledDate" type="date" /></label>
+        <label>&#1605;&#1585;&#1580;&#1593; &#1583;&#1601;&#1578;&#1585;&#1670;&#1607; <input asp-for="ManualReference" maxlength="500" /></label>
+        <label>&#1605;&#1585;&#1580;&#1593; &#1711;&#1575;&#1585;&#1575;&#1606;&#1578;&#1740; <input asp-for="WarrantyReference" maxlength="500" /></label>
+        <label>&#1662;&#1575;&#1740;&#1575;&#1606; &#1711;&#1575;&#1585;&#1575;&#1606;&#1578;&#1740; <input asp-for="WarrantyEndsDate" type="date" /></label>
+        <label>&#1581;&#1587;&#1575;&#1587;&#1740;&#1578;
+            <select asp-for="Criticality">
+                <option value="1">&#1705;&#1605;</option><option value="2">&#1605;&#1578;&#1608;&#1587;&#1591;</option><option value="3">&#1586;&#1740;&#1575;&#1583;</option><option value="4">&#1581;&#1740;&#1575;&#1578;&#1740;</option>
+            </select>
+        </label>
+        <label>&#1585;&#1608;&#1740;&#1705;&#1585;&#1583; &#1606;&#1711;&#1607;&#1583;&#1575;&#1585;&#1740;
+            <select asp-for="Strategy">
+                <option value="1">&#1575;&#1589;&#1604;&#1575;&#1581;&#1740;</option><option value="2">&#1662;&#1740;&#1588;&#1711;&#1740;&#1585;&#1575;&#1606;&#1607;</option><option value="3">&#1662;&#1740;&#1588;&#8204;&#1576;&#1740;&#1606;&#1575;&#1606;&#1607;</option><option value="4">&#1605;&#1576;&#1578;&#1606;&#1740; &#1576;&#1585; &#1602;&#1575;&#1576;&#1604;&#1740;&#1578; &#1575;&#1593;&#1578;&#1605;&#1575;&#1583;</option>
+            </select>
+        </label>
+        <button class="btn primary" type="submit">&#1579;&#1576;&#1578; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;</button>
+    </form>
+</section>
+<section class="form-panel manufacturing-panel">
+    <h2>&#1601;&#1607;&#1585;&#1587;&#1578; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;&#8204;&#1607;&#1575;</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>&#1705;&#1583;</th><th>&#1606;&#1575;&#1605;</th><th>&#1608;&#1590;&#1593;&#1740;&#1578;</th></tr></thead>
+            <tbody>
+            @foreach (var a in Model.Assets)
+            {
+                <tr><td dir="ltr">@a.Code</td><td>@a.Name</td><td>@(a.Active ? "\u0641\u0639\u0627\u0644" : "\u063a\u06cc\u0631\u0641\u0639\u0627\u0644")</td></tr>
+            }
+            @if (Model.Assets.Count == 0) { <tr><td colspan="3">&#1607;&#1740;&#1670; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740; &#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607; &#1575;&#1587;&#1578;.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>

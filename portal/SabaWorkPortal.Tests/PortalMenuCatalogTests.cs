@@ -21,6 +21,18 @@ public sealed class PortalMenuCatalogTests
     [InlineData("/Personnel/Payroll/Details", "Payroll")]
     [InlineData("/Personnel/PayrollManage", "Payroll")]
     [InlineData("/Admin/Branding", "Branding")]
+    [InlineData("/Admin/Integrations", "Integrations")]
+    [InlineData("/Admin/Integrations/42", "Integrations")]
+    [InlineData("/Procurement/Suppliers", "Procurement")]
+    [InlineData("/Procurement/Requests/42", "Procurement")]
+    [InlineData("/Maintenance/Assets", "Equipment")]
+    [InlineData("/Maintenance/WorkOrders", "Equipment")]
+    [InlineData("/Maintenance/SpareParts", "Equipment")]
+    [InlineData("/Maintenance/ReturnToService", "Equipment")]
+    [InlineData("/Personnel", "Personnel")]
+    [InlineData("/Personnel/Leave", "Personnel")]
+    [InlineData("/Personnel/Orders", "Personnel")]
+    [InlineData("/Personnel/Integration", "PersonnelIntegration")]
     public void Resolve_maps_operational_routes_to_their_permission_key(string route, string expectedKey)
     {
         var resolved = PortalMenuCatalog.TryResolve(new PathString(route), out var actualKey);

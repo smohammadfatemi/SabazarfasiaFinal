@@ -10,6 +10,15 @@ public sealed record PortalMenuDefinition(string Key, string Title, string Group
 
 public static class PortalMenuCatalog
 {
+    private static readonly (string Prefix, string Key)[] RestrictedPortalRoutes =
+    [
+        ("/Procurement", "Procurement"),
+        ("/Maintenance", "Equipment"),
+        ("/Personnel/Integration", "PersonnelIntegration"),
+        ("/Personnel/Payroll", "Payroll"),
+        ("/Personnel", "Personnel"),
+        ("/Admin/Integrations", "Integrations")
+    ];
     private static readonly (string Prefix, string Key)[] RestrictedCrmRoutes =
     [
         ("/CRM/Customers", "CRM"),
@@ -40,6 +49,7 @@ public static class PortalMenuCatalog
         new("Payroll", "فیش حقوقی و آرشیو پرداخت", "منابع انسانی", "/Personnel/Payroll"),
         new("Quotations", "پیش‌فاکتورها", "فروش و ارتباط با مشتری", "/CRM/Quotations"),
         new("QuotationTemplates", "قالب پیش‌فاکتور", "فروش و ارتباط با مشتری", "/CRM/QuotationTemplate"),
+        new("Procurement", "ØªØ¯Ø§Ø±Ú©Ø§Øª Ùˆ Ø®Ø±ÛŒØ¯", "Ø¹Ù…Ù„ÛŒØ§Øª Ùˆ Ø²Ù†Ø¬ÛŒØ±Ù‡ ØªØ£Ù…ÛŒÙ†", "/Procurement/Suppliers"),
         new("Warehouse", "انبار و موجودی", "عملیات اداری", "/Warehouse"),
         new("Manufacturing", "تولید و بهای تمام‌شده", "عملیات تولید", "/Manufacturing"),
         new("Reports", "گزارش مدیریتی", "مدیریت سامانه", "/Reports"),
@@ -49,6 +59,9 @@ public static class PortalMenuCatalog
         new("Activity", "تاریخچه فعالیت", "مدیریت سامانه", "/Activity"),
         new("Memberships", "مدیریت کاربران", "مدیریت سامانه", "/Admin/Memberships"),
         new("UserGroups", "گروه‌ها و تیم‌های سازمانی", "مدیریت سامانه", "/Admin/UserGroups"),
+        new("Integrations", "Integration Hub", "Organization Administration", "/Admin/Integrations"),
+        new("Personnel", "Employee Directory", "Human Resources", "/Personnel"),
+        new("PersonnelIntegration", "Personnel Integration", "Human Resources", "/Personnel/Integration"),
         new("Branding", "تنظیمات ظاهر و لوگو", "مدیریت سامانه", "/Admin/Branding"),
         new("Profile", "پروفایل من", "حساب کاربری", "/Profile"),
         new("Roadmap", "نقشه راه توسعه", "مدیریت سامانه", "/Projects/Roadmap"),
@@ -70,6 +83,15 @@ public static class PortalMenuCatalog
         {
             menuKey = "Payroll";
             return true;
+        }
+
+        foreach (var route in RestrictedPortalRoutes)
+        {
+            if (path.StartsWithSegments(new PathString(route.Prefix), StringComparison.OrdinalIgnoreCase))
+            {
+                menuKey = route.Key;
+                return true;
+            }
         }
 
         foreach (var route in RestrictedCrmRoutes)
@@ -131,13 +153,20 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
         var role = await GetCurrentRoleAsync(user, cancellationToken);
         if (role is null) return false;
 
+        if (menuKey == "Personnel")
+            return role is "CompanyAdmin" or "HRManager";
+        if (menuKey == "PersonnelIntegration")
+            return role == "CompanyAdmin";
         if (menuKey == "Payroll") return role is "CompanyAdmin" or "HRManager";
 
         // Company administrators must retain access to their own administration surfaces.
-        if (menuKey is "RolePermissions" or "Memberships" or "UserGroups" or "Branding" or "QuotationTemplates")
+        if (menuKey is "RolePermissions" or "Memberships" or "UserGroups" or "Branding" or "QuotationTemplates" or "Integrations" or "PersonnelIntegration")
             return role == "CompanyAdmin";
         if (menuKey == "CrmAdmin" && role != "CompanyAdmin")
             return false;
+        if (menuKey == "Procurement")
+            return role is "CompanyAdmin" or "WarehouseManager" or "ProductionManager" or "FinanceManager" or "ProcurementManager" or "WarehouseStaff";
+
         if (menuKey == "Manufacturing")
             return role is "CompanyAdmin" or "ProductionManager" or "ProductionPlanner" or "WarehouseManager" or "WarehouseStaff" or "QualityManager" or "ProductionOperator" or "FinanceManager" or "CostAccountant";
 

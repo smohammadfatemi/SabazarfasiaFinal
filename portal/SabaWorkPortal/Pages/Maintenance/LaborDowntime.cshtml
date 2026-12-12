@@ -1,0 +1,54 @@
+@page
+@model SabaWorkPortal.Pages.Maintenance.LaborDowntimeModel
+@{
+    ViewData["Title"] = "نفرساعت و توقف تجهیزات";
+}
+<section class="page-head">
+    <p class="eyebrow">CMMS / LABOR & DOWNTIME</p>
+    <h1>ثبت نفرساعت، توقف و هزینه نگهداری</h1>
+    <p>ثبت رخدادهای واقعی، اتصال به دستورکار و نگهداری نرخ و مبلغ در زمان وقوع.</p>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="notice success" role="status">@Model.Notice</div> }
+
+<section class="form-panel manufacturing-panel">
+    <h2>ثبت نفرساعت نیروی انسانی</h2>
+    <form method="post" asp-page-handler="Labor" class="crm-register-grid">
+        <label>دستورکار <select asp-for="WorkOrderId" required><option value="">انتخاب دستورکار در حال اجرا</option>@foreach(var w in Model.WorkOrders){<option value="@w.Id">@w.Number — @w.Asset</option>}</select></label>
+        <label>شناسه نیروی فعال شرکت <input asp-for="EmployeeUserId" required maxlength="450" /></label>
+        <label>شرح فعالیت <input asp-for="Activity" required maxlength="120" /></label>
+        <label>شروع <input asp-for="LaborStart" type="datetime-local" required /></label>
+        <label>پایان <input asp-for="LaborEnd" type="datetime-local" required /></label>
+        <label>ارز <input asp-for="LaborCurrency" maxlength="3" required /></label>
+        <button class="btn primary" type="submit">ثبت نفرساعت</button>
+    </form>
+    <p class="muted">نرخ از جدول نرخ‌های مصوب تولید/هزینه خوانده می‌شود؛ اگر نرخ فعالی تعریف نشده باشد، مبلغ صفر ثبت می‌شود و باید نرخ تکمیل شود.</p>
+</section>
+
+<section class="form-panel manufacturing-panel">
+    <h2>ثبت رخداد توقف تجهیز</h2>
+    <form method="post" asp-page-handler="Downtime" class="crm-register-grid">
+        <label>دستورکار <select asp-for="DowntimeWorkOrderId" required><option value="">انتخاب دستورکار در حال اجرا</option>@foreach(var w in Model.WorkOrders){<option value="@w.Id">@w.Number — @w.Asset</option>}</select></label>
+        <label>علت توقف <input asp-for="Reason" required maxlength="160" /></label>
+        <label>نوع توقف <select asp-for="DowntimeCategory"><option value="Breakdown">خرابی</option><option value="Planned">برنامه‌ریزی‌شده</option><option value="External">عامل بیرونی</option></select></label>
+        <label>شروع <input asp-for="DowntimeStart" type="datetime-local" required /></label>
+        <label>پایان <input asp-for="DowntimeEnd" type="datetime-local" required /></label>
+        <label>اثر بر تولید (دقیقه) <input asp-for="ProductionImpactMinutes" type="number" min="0" step="0.01" required /></label>
+        <label>ارز <input asp-for="DowntimeCurrency" maxlength="3" required /></label>
+        <button class="btn primary" type="submit">ثبت توقف</button>
+    </form>
+</section>
+
+<section class="form-panel manufacturing-panel">
+    <h2>سوابق نفرساعت</h2>
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>دستورکار</th><th>نیرو</th><th>فعالیت</th><th>دقیقه</th><th>هزینه</th><th>شروع</th></tr></thead>
+        <tbody>@foreach(var x in Model.LaborEntries){<tr><td>@x.WorkOrder</td><td>@x.Employee</td><td>@x.Activity</td><td>@x.Minutes.ToString("N2")</td><td>@x.Cost.ToString("N2") @x.Currency</td><td>@x.Started.ToString("yyyy-MM-dd HH:mm")</td></tr>}@if(Model.LaborEntries.Count==0){<tr><td colspan="6">رکوردی ثبت نشده است.</td></tr>}</tbody>
+    </table></div>
+</section>
+<section class="form-panel manufacturing-panel">
+    <h2>سوابق توقف و اثر تولید</h2>
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>دستورکار</th><th>علت</th><th>نوع</th><th>توقف (دقیقه)</th><th>اثر تولید</th><th>هزینه</th><th>شروع</th></tr></thead>
+        <tbody>@foreach(var x in Model.DowntimeEntries){<tr><td>@x.WorkOrder</td><td>@x.Reason</td><td>@x.Category</td><td>@x.Minutes.ToString("N2")</td><td>@x.Impact.ToString("N2")</td><td>@x.Cost.ToString("N2") @x.Currency</td><td>@x.Started.ToString("yyyy-MM-dd HH:mm")</td></tr>}@if(Model.DowntimeEntries.Count==0){<tr><td colspan="7">رخدادی ثبت نشده است.</td></tr>}</tbody>
+    </table></div>
+</section>

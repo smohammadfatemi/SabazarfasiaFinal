@@ -1,0 +1,43 @@
+@page
+@model SabaWorkPortal.Pages.Maintenance.PlansModel
+@{
+    ViewData["Title"] = "\u0628\u0631\u0646\u0627\u0645\u0647 \u0646\u06af\u0647\u062f\u0627\u0631\u06cc \u067e\u06cc\u0634\u06af\u06cc\u0631\u0627\u0646\u0647";
+}
+<section class="page-head">
+    <p class="eyebrow">CMMS / PREVENTIVE MAINTENANCE</p>
+    <h1>&#1576;&#1585;&#1606;&#1575;&#1605;&#1607;&#8204;&#1585;&#1740;&#1586;&#1740; &#1606;&#1711;&#1607;&#1583;&#1575;&#1585;&#1740; &#1662;&#1740;&#1588;&#1711;&#1740;&#1585;&#1575;&#1606;&#1607;</h1>
+    <p>&#1578;&#1593;&#1585;&#1740;&#1601; &#1578;&#1583;&#1608;&#1585;&#1548; &#1670;&#1705;&#8204;&#1604;&#1740;&#1587;&#1578;&#1548; &#1605;&#1607;&#1575;&#1585;&#1578;&#1548; &#1575;&#1576;&#1586;&#1575;&#1585; &#1608; &#1605;&#1604;&#1575;&#1581;&#1592;&#1575;&#1578; &#1575;&#1740;&#1605;&#1606;&#1740; &#1576;&#1585;&#1575;&#1740; &#1607;&#1585; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;.</p>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="notice success" role="status">@Model.Notice</div> }
+<div asp-validation-summary="ModelOnly" class="notice warning"></div>
+<section class="form-panel manufacturing-panel">
+    <h2>&#1578;&#1593;&#1585;&#1740;&#1601; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607; PM</h2>
+    <form method="post" asp-page-handler="Create" class="crm-register-grid">
+        <label>&#1583;&#1575;&#1585;&#1575;&#1740;&#1740;
+            <select asp-for="AssetId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;</option>
+                @foreach (var a in Model.Assets) { <option value="@a.Id">@a.Code — @a.Name</option> }
+            </select>
+        </label>
+        <label>&#1593;&#1606;&#1608;&#1575;&#1606; &#1601;&#1585;&#1575;&#1740;&#1606;&#1583; <input asp-for="Title" maxlength="160" required /></label>
+        <label>&#1601;&#1575;&#1589;&#1604;&#1607; &#1578;&#1705;&#1585;&#1575;&#1585; (&#1585;&#1608;&#1586;) <input asp-for="IntervalDays" type="number" min="1" max="3650" required /></label>
+        <label>&#1570;&#1582;&#1585;&#1740;&#1606; &#1575;&#1606;&#1580;&#1575;&#1605; <input asp-for="LastPerformedDate" type="date" required /></label>
+        <label class="full-width">&#1670;&#1705;&#8204;&#1604;&#1740;&#1587;&#1578; &#1575;&#1580;&#1585;&#1575; <textarea asp-for="Checklist" maxlength="3000" rows="4" required></textarea></label>
+        <label>&#1605;&#1607;&#1575;&#1585;&#1578; &#1605;&#1608;&#1585;&#1583;&#1606;&#1740;&#1575;&#1586; <input asp-for="RequiredSkill" maxlength="500" /></label>
+        <label>&#1575;&#1576;&#1586;&#1575;&#1585; &#1605;&#1608;&#1585;&#1583;&#1606;&#1740;&#1575;&#1586; <input asp-for="RequiredTools" maxlength="1000" /></label>
+        <label class="full-width">&#1605;&#1604;&#1575;&#1581;&#1592;&#1575;&#1578; &#1575;&#1740;&#1605;&#1606;&#1740; <textarea asp-for="SafetyRequirements" maxlength="2000" rows="2"></textarea></label>
+        <button class="btn primary" type="submit">&#1579;&#1576;&#1578; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607; PM</button>
+    </form>
+</section>
+<section class="form-panel manufacturing-panel">
+    <h2>&#1601;&#1607;&#1585;&#1587;&#1578; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607;&#8204;&#1607;&#1575;</h2>
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>&#1705;&#1583; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;</th><th>&#1583;&#1575;&#1585;&#1575;&#1740;&#1740;</th><th>&#1593;&#1606;&#1608;&#1575;&#1606;</th><th>&#1578;&#1705;&#1585;&#1575;&#1585; (&#1585;&#1608;&#1586;)</th><th data-sort-type="date">&#1570;&#1582;&#1585;&#1740;&#1606; &#1575;&#1606;&#1580;&#1575;&#1605;</th><th data-sort-type="date">&#1605;&#1608;&#1593;&#1583; &#1576;&#1593;&#1583;&#1740;</th><th>&#1608;&#1590;&#1593;&#1740;&#1578;</th></tr></thead>
+        <tbody>
+        @foreach (var p in Model.Plans)
+        {
+            <tr><td dir="ltr">@p.AssetCode</td><td>@p.AssetName</td><td>@p.Title</td><td>@p.IntervalDays</td><td >@p.LastPerformedUtc.ToString("yyyy-MM-dd")</td><td >@p.NextDueUtc.ToString("yyyy-MM-dd")</td><td>@(p.Active ? "\u0641\u0639\u0627\u0644" : "\u063a\u06cc\u0631\u0641\u0639\u0627\u0644")</td></tr>
+        }
+        @if (Model.Plans.Count == 0) { <tr><td colspan="7">&#1607;&#1740;&#1670; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607;&#8204;&#1575;&#1740; &#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607; &#1575;&#1587;&#1578;.</td></tr> }
+        </tbody>
+    </table></div>
+</section>

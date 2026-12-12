@@ -68,7 +68,7 @@
   <label>برنامه PM مرتبط (اختیاری)<select asp-for="WorkPlanId"><option value="">بدون برنامه</option>@foreach(var p in Model.Plans.Where(x=>x.Active)){<option value="@p.Id">@p.AssetCode — @p.Title</option>}</select></label>
   <label>نوع دستورکار<select asp-for="WorkType"><option value="1">اصلاحی</option><option value="2">پیشگیرانه</option><option value="3">پیش‌بینانه</option><option value="4">مبتنی بر قابلیت اطمینان</option></select></label>
   <label>تاریخ برنامه<input asp-for="ScheduledDate" type="date" required/></label>
-  <label>شناسه کاربری مسئول<input asp-for="ResponsibleUserId" maxlength="450" required dir="ltr"/></label>
+  <label>&#1588;&#1606;&#1575;&#1587;&#1607;&#32;&#1705;&#1575;&#1585;&#1576;&#1585;&#1740;&#32;&#1605;&#1587;&#1574;&#1608;&#1604;<select asp-for="ResponsibleUserId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576;&#32;&#1593;&#1590;&#1608;&#32;&#1601;&#1593;&#1575;&#1604;&#32;&#1588;&#1585;&#1705;&#1578;</option>@foreach(var person in Model.ResponsibleUsers){<option value="@person.Id">@(string.IsNullOrWhiteSpace(person.DisplayName)?person.UserName:person.DisplayName) (@person.UserName)</option>}</select></label>
   <button class="btn primary" type="submit">ایجاد دستورکار</button>
  </form>
  <div class="table-responsive"><table class="data-table"><thead><tr><th>شماره</th><th>دارایی</th><th>نوع</th><th>وضعیت</th><th>برنامه</th><th>توقف (دقیقه)</th><th>نفرساعت (دقیقه)</th><th>اقدام</th></tr></thead><tbody>

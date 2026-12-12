@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SabaWorkPortal.Models;
 
 public enum MaintenanceAssetCriticality { Low = 1, Medium = 2, High = 3, Critical = 4 }
+public enum MaintenanceAssetOperationalStatus { InService = 1, UnderMaintenance = 2, AwaitingRelease = 3, OutOfService = 4 }
 public enum MaintenanceStrategy { Corrective = 1, Preventive = 2, Predictive = 3, ReliabilityBased = 4 }
 public enum MaintenanceWorkOrderStatus { Open = 1, InProgress = 2, Completed = 3, Cancelled = 4 }
 
@@ -25,6 +26,7 @@ public sealed class MaintenanceAsset
     [MaxLength(500)] public string? WarrantyReference { get; set; }
     public DateTime? WarrantyEndsAtUtc { get; set; }
     public MaintenanceAssetCriticality Criticality { get; set; } = MaintenanceAssetCriticality.Medium;
+    public MaintenanceAssetOperationalStatus OperationalStatus { get; set; } = MaintenanceAssetOperationalStatus.InService;
     public MaintenanceStrategy Strategy { get; set; } = MaintenanceStrategy.Preventive;
     public bool IsActive { get; set; } = true;
     [MaxLength(2000)] public string? TechnicalNotes { get; set; }
@@ -125,6 +127,77 @@ public sealed class MaintenanceKpiDefinition
 }
 
 
+
+public enum MaintenanceRcaStatus { Draft = 1, Submitted = 2, Approved = 3, Rejected = 4 }
+public enum MaintenanceCapaStatus { Open = 1, InProgress = 2, PendingEffectiveness = 3, Effective = 4, Ineffective = 5, Closed = 6 }
+
+/// <summary>Versionable evidence-backed root-cause analysis linked to a maintenance work order.</summary>
+public sealed class MaintenanceRootCauseAnalysis
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+    public long WorkOrderId { get; set; }
+    [Required, MaxLength(40)] public string AnalysisNumber { get; set; } = "";
+    [Required, MaxLength(160)] public string Methodology { get; set; } = "";
+    [Required, MaxLength(2000)] public string ProblemStatement { get; set; } = "";
+    [Required, MaxLength(3000)] public string EvidenceSummary { get; set; } = "";
+    [Required, MaxLength(3000)] public string RootCause { get; set; } = "";
+    [MaxLength(2000)] public string? ContributingFactors { get; set; }
+    [MaxLength(2000)] public string? ContainmentAction { get; set; }
+    public MaintenanceRcaStatus Status { get; set; } = MaintenanceRcaStatus.Draft;
+    [Required, MaxLength(450)] public string AnalystUserId { get; set; } = "";
+    [MaxLength(450)] public string? ReviewedByUserId { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? SubmittedAtUtc { get; set; }
+    public DateTime? ReviewedAtUtc { get; set; }
+}
+
+/// <summary>Corrective/preventive action with ownership, due date and effectiveness evidence.</summary>
+public sealed class MaintenanceCapaAction
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+    public long WorkOrderId { get; set; }
+    public long RcaId { get; set; }
+    [Required, MaxLength(40)] public string ActionNumber { get; set; } = "";
+    [Required, MaxLength(20)] public string ActionType { get; set; } = "";
+    [Required, MaxLength(2000)] public string ActionDescription { get; set; } = "";
+    [Required, MaxLength(450)] public string OwnerUserId { get; set; } = "";
+    public DateTime DueAtUtc { get; set; }
+    public MaintenanceCapaStatus Status { get; set; } = MaintenanceCapaStatus.Open;
+    [MaxLength(2000)] public string? CompletionEvidence { get; set; }
+    [MaxLength(2000)] public string? EffectivenessCriteria { get; set; }
+    [MaxLength(2000)] public string? EffectivenessEvidence { get; set; }
+    [MaxLength(450)] public string? EffectivenessReviewedByUserId { get; set; }
+    public DateTime? CompletedAtUtc { get; set; }
+    public DateTime? EffectivenessReviewedAtUtc { get; set; }
+    [Required, MaxLength(450)] public string CreatedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+
+public enum MaintenanceReturnToServiceStatus { Draft = 1, Submitted = 2, Approved = 3, Rejected = 4 }
+
+/// <summary>Independent safety and functional release gate after maintenance work is completed.</summary>
+public sealed class MaintenanceReturnToService
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+    public long WorkOrderId { get; set; }
+    [Required, MaxLength(40)] public string ReleaseNumber { get; set; } = "";
+    [Required, MaxLength(2000)] public string InspectionResult { get; set; } = "";
+    [Required, MaxLength(2000)] public string SafetyVerification { get; set; } = "";
+    [Required, MaxLength(2000)] public string FunctionalTestResult { get; set; } = "";
+    [MaxLength(2000)] public string? ProductionAcceptance { get; set; }
+    [MaxLength(2000)] public string? RestrictionsOrConditions { get; set; }
+    public MaintenanceReturnToServiceStatus Status { get; set; } = MaintenanceReturnToServiceStatus.Draft;
+    [Required, MaxLength(450)] public string RequestedByUserId { get; set; } = "";
+    [MaxLength(450)] public string ApprovedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? SubmittedAtUtc { get; set; }
+    public DateTime? ApprovedAtUtc { get; set; }
+}
+
 public static class MaintenanceKpiApprovalRules
 {
     public static bool CanApprove(string? creatorUserId, string? ownerUserId, string? approverUserId, bool hasApprovalRole)
@@ -134,4 +207,42 @@ public static class MaintenanceKpiApprovalRules
            && !string.IsNullOrWhiteSpace(approverUserId)
            && !string.Equals(creatorUserId, approverUserId, StringComparison.OrdinalIgnoreCase)
            && !string.Equals(ownerUserId, approverUserId, StringComparison.OrdinalIgnoreCase);
+}
+
+
+/// <summary>Actual maintenance labor posting with immutable rate and cost snapshots.</summary>
+public sealed class MaintenanceWorkOrderLaborEntry
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+    public long WorkOrderId { get; set; }
+    [Required, MaxLength(450)] public string EmployeeUserId { get; set; } = "";
+    [Required, MaxLength(120)] public string Activity { get; set; } = "";
+    [Precision(12, 2)] public decimal Minutes { get; set; }
+    [Precision(18, 6)] public decimal RatePerMinuteSnapshot { get; set; }
+    [Precision(18, 2)] public decimal CostAmount { get; set; }
+    [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
+    public DateTime StartedAtUtc { get; set; }
+    public DateTime EndedAtUtc { get; set; }
+    [Required, MaxLength(450)] public string RecordedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Equipment downtime incident with production impact and immutable cost-rate snapshot.</summary>
+public sealed class MaintenanceDowntimeEvent
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+    public long WorkOrderId { get; set; }
+    [Required, MaxLength(160)] public string Reason { get; set; } = "";
+    [Required, MaxLength(30)] public string DowntimeCategory { get; set; } = "Breakdown";
+    public DateTime StartedAtUtc { get; set; }
+    public DateTime EndedAtUtc { get; set; }
+    [Precision(12, 2)] public decimal DowntimeMinutes { get; set; }
+    [Precision(12, 2)] public decimal ProductionImpactMinutes { get; set; }
+    [Precision(18, 6)] public decimal RatePerMinuteSnapshot { get; set; }
+    [Precision(18, 2)] public decimal CostAmount { get; set; }
+    [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
+    [Required, MaxLength(450)] public string RecordedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

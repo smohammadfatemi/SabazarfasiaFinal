@@ -24,6 +24,7 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
     public IReadOnlyList<ProductionPlanningRun> Runs { get; private set; } = [];
     public IReadOnlyList<ProductionMaterialRequirement> Materials { get; private set; } = [];
     public IReadOnlyList<ProductionWorkCenter> WorkCenters { get; private set; } = [];
+    public IReadOnlyList<MaintenanceAsset> AvailableMaintenanceAssets { get; private set; } = [];
     public IReadOnlyList<ProductionRoutingOperation> Routings { get; private set; } = [];
     public IReadOnlyList<ProductionCapacityLoad> CapacityLoads { get; private set; } = [];
     public IReadOnlyList<ProductionPlanningCalendarDay> CalendarDays { get; private set; } = [];
@@ -40,6 +41,7 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
     [BindProperty] public string HorizonEnd { get; set; } = PersianDateFormatter.Format(DateTime.Today.AddDays(30));
     [BindProperty] public string WorkCenterCode { get; set; } = "";
     [BindProperty] public string WorkCenterName { get; set; } = "";
+    [BindProperty] public int? WorkCenterMaintenanceAssetId { get; set; }
     [BindProperty] public decimal MinutesPerShift { get; set; } = 480m;
     [BindProperty] public int ShiftsPerDay { get; set; } = 1;
     [BindProperty] public int WorkingDaysPerWeek { get; set; } = 6;
@@ -188,6 +190,9 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
             CapacityLoads = await db.ProductionCapacityLoads.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.PlanningRunId == latestRun.Id).OrderByDescending(x => x.OverloadMinutes).Take(250).ToListAsync();
         }
         WorkCenters = await db.ProductionWorkCenters.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive).OrderBy(x => x.Code).ToListAsync();
+        AvailableMaintenanceAssets = await db.MaintenanceAssets.AsNoTracking()
+            .Where(x => x.IsActive && x.OperationalStatus == MaintenanceAssetOperationalStatus.InService)
+            .OrderBy(x => x.AssetCode).ToListAsync();
         CalendarDays = await db.ProductionPlanningCalendarDays.AsNoTracking().Where(x => x.CompanyId == CompanyId).OrderBy(x => x.WorkDate).Take(120).ToListAsync();
         Routings = await db.ProductionRoutingOperations.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive).OrderBy(x => x.ProductItemId).ThenBy(x => x.Sequence).Take(500).ToListAsync();
         await LoadActualVarianceAsync();
@@ -236,7 +241,12 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
             TempData["PlanningNotice"] = "\u0639\u0645\u0644\u06cc\u0627\u062a \u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc \u0627\u0646\u062c\u0627\u0645 \u0646\u0634\u062f\u061b \u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627 \u0648 \u0648\u0636\u0639\u06cc\u062a \u0641\u0639\u0644\u06cc \u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.";
             return Redirect("/Manufacturing/Planning/Crp");
         }
-        db.ProductionWorkCenters.Add(new ProductionWorkCenter { CompanyId = CompanyId, Code = code, Name = WorkCenterName.Trim(), MinutesPerShift = MinutesPerShift, ShiftsPerDay = ShiftsPerDay, WorkingDaysPerWeek = WorkingDaysPerWeek });
+        if (WorkCenterMaintenanceAssetId.HasValue && !await db.MaintenanceAssets.AnyAsync(x => x.Id == WorkCenterMaintenanceAssetId.Value && x.IsActive && x.OperationalStatus == MaintenanceAssetOperationalStatus.InService))
+        {
+            TempData["PlanningNotice"] = "Maintenance asset must be active and released for service.";
+            return Redirect("/Manufacturing/Planning/Crp");
+        }
+        db.ProductionWorkCenters.Add(new ProductionWorkCenter { CompanyId = CompanyId, MaintenanceAssetId = WorkCenterMaintenanceAssetId, Code = code, Name = WorkCenterName.Trim(), MinutesPerShift = MinutesPerShift, ShiftsPerDay = ShiftsPerDay, WorkingDaysPerWeek = WorkingDaysPerWeek });
         await db.SaveChangesAsync();
         TempData["PlanningNotice"] = "\u0639\u0645\u0644\u06cc\u0627\u062a \u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc \u0627\u0646\u062c\u0627\u0645 \u0646\u0634\u062f\u061b \u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627 \u0648 \u0648\u0636\u0639\u06cc\u062a \u0641\u0639\u0644\u06cc \u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.";
         return Redirect("/Manufacturing/Planning/Crp");
@@ -250,7 +260,7 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
             TempData["PlanningNotice"] = "\u0639\u0645\u0644\u06cc\u0627\u062a \u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc \u0627\u0646\u062c\u0627\u0645 \u0646\u0634\u062f\u061b \u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627 \u0648 \u0648\u0636\u0639\u06cc\u062a \u0641\u0639\u0644\u06cc \u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.";
             return Redirect("/Manufacturing/Planning/Crp");
         }
-        if (!await db.InventoryItems.AnyAsync(x => x.CompanyId == CompanyId && x.Id == RoutingProductItemId && x.IsActive) || !await db.ProductionWorkCenters.AnyAsync(x => x.CompanyId == CompanyId && x.Id == RoutingWorkCenterId && x.IsActive))
+        if (!await db.InventoryItems.AnyAsync(x => x.CompanyId == CompanyId && x.Id == RoutingProductItemId && x.IsActive) || !await db.ProductionWorkCenters.AnyAsync(x => x.CompanyId == CompanyId && x.Id == RoutingWorkCenterId && x.IsActive && (x.MaintenanceAssetId == null || db.MaintenanceAssets.Any(a => a.Id == x.MaintenanceAssetId.Value && a.IsActive && a.OperationalStatus == MaintenanceAssetOperationalStatus.InService))))
         {
             TempData["PlanningNotice"] = "\u0639\u0645\u0644\u06cc\u0627\u062a \u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc \u0627\u0646\u062c\u0627\u0645 \u0646\u0634\u062f\u061b \u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627 \u0648 \u0648\u0636\u0639\u06cc\u062a \u0641\u0639\u0644\u06cc \u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.";
             return Redirect("/Manufacturing/Planning/Crp");
@@ -586,7 +596,8 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
 
             .ToListAsync();
 
-        var centers = await db.ProductionWorkCenters.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive)
+        var centers = await db.ProductionWorkCenters.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive &&
+            (x.MaintenanceAssetId == null || db.MaintenanceAssets.Any(a => a.Id == x.MaintenanceAssetId.Value && a.IsActive && a.OperationalStatus == MaintenanceAssetOperationalStatus.InService)))
 
             .Select(x => new { x.Id, ShiftCapacity = x.MinutesPerShift * x.ShiftsPerDay })
 

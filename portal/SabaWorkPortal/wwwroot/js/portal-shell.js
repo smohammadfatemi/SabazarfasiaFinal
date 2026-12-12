@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const themes = ["orange", "blue", "green"];
   const applyTheme = (theme) => {
     const selected = themes.includes(theme) ? theme : "orange";
@@ -161,4 +161,19 @@
       window.setInterval(updateClock, 1000);
     }
   });
+  // Backward-compatible loader: older deployed Razor layouts may not yet include
+  // the sorter references. New layouts already include them and are not duplicated.
+  if (!document.querySelector('link[href*="/css/table-sort.css"]')) {
+    const sortCss = document.createElement("link");
+    sortCss.rel = "stylesheet";
+    sortCss.href = "/css/table-sort.css?v=20261212.5";
+    sortCss.dataset.sabaTableSort = "true";
+    document.head.appendChild(sortCss);
+  }
+  if (!document.querySelector('script[src*="/js/table-sort.js"]')) {
+    const sortScript = document.createElement("script");
+    sortScript.src = "/js/table-sort.js?v=20261212.5";
+    sortScript.defer = true;
+    document.head.appendChild(sortScript);
+  }
 })();

@@ -1,5 +1,23 @@
 [
     {
+      "version": "2026.12.12.5",
+      "releasedAtUtc": "2026-12-12T15:30:00Z",
+      "title": "Maintenance workflows and procurement foundation",
+      "summary": "Added independent maintenance RCA, CAPA and return-to-service workflows, labor and downtime records, and the first operational procurement pages for supplier registration and purchase request approval.",
+      "added": [
+        "Added a company-scoped supplier directory with duplicate validation and non-destructive activation controls.",
+        "Added purchase request creation with item-level quantities, units, estimates, technical specifications, cost center and required date.",
+        "Added draft, submit, approve and reject workflow with independent approval and mandatory rejection rationale.",
+        "Added company-scoped composite relationships and regression tests for supplier, request and request-line isolation."
+      ],
+      "fixed": [
+        "Removed the accidental single-column inventory item foreign key and convention index from purchase request lines."
+      ],
+      "changed": [
+        "Added procurement routes and role-aware navigation under Inventory and Assets."
+      ]
+    },
+    {
       "version": "2026.12.12.4",
       "releasedAtUtc": "2026-12-12T12:00:00Z",
       "title": "Persian calendar across portal dates",

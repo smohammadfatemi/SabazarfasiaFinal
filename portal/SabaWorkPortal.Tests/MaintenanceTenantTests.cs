@@ -150,4 +150,28 @@ public sealed class MaintenanceTenantTests
         });
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
     }
+    [Fact]
+    public async Task MaintenanceAssigneeOptions_IncludeOnlyActiveMembersOfCurrentCompany()
+    {
+        await using var db = Context(Guid.NewGuid().ToString("N"), 101);
+        db.Users.AddRange(
+            new PortalUser { Id = "active-a", UserName = "active.a", DisplayName = "Active A" },
+            new PortalUser { Id = "inactive-a", UserName = "inactive.a", DisplayName = "Inactive A" },
+            new PortalUser { Id = "active-b", UserName = "active.b", DisplayName = "Active B" });
+        db.CompanyMemberships.AddRange(
+            new UserCompanyMembership { CompanyId = 101, UserId = "active-a", IsActive = true },
+            new UserCompanyMembership { CompanyId = 101, UserId = "inactive-a", IsActive = false },
+            new UserCompanyMembership { CompanyId = 202, UserId = "active-b", IsActive = true });
+        await db.SaveChangesAsync();
+
+        var options = await (from m in db.CompanyMemberships.AsNoTracking()
+                             join u in db.Users.AsNoTracking() on m.UserId equals u.Id
+                             where m.CompanyId == 101 && m.IsActive
+                             orderby u.DisplayName, u.UserName
+                             select new { u.Id, u.DisplayName, u.UserName }).ToListAsync();
+
+        var selected = Assert.Single(options);
+        Assert.Equal("active-a", selected.Id);
+        Assert.Equal("Active A", selected.DisplayName);
+    }
 }

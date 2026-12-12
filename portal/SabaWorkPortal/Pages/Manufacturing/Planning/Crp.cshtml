@@ -65,6 +65,9 @@
         <form method="post" asp-page-handler="CreateWorkCenter" class="planning-form">
             <label>کد مرکز کاری <input asp-for="WorkCenterCode" maxlength="32" required /></label>
             <label>نام مرکز کاری <input asp-for="WorkCenterName" maxlength="120" required /></label>
+            <label>&#1583;&#1575;&#1585;&#1575;&#1740; &#1578;&#1593;&#1605;&#1740;&#1585;&#1575;&#1578;&#1740; &#1605;&#1585;&#1578;&#1576;&#1591;
+                <select asp-for="WorkCenterMaintenanceAssetId"><option value="">&#1605;&#1585;&#1705;&#1586; &#1576;&#1583;&#1608;&#1606; &#1575;&#1585;&#1578;&#1576;&#1575;&#1591;</option>@foreach (var asset in Model.AvailableMaintenanceAssets) { <option value="@asset.Id">@asset.AssetCode - @asset.Name</option> }</select>
+            </label>
             <label>دقیقه در هر شیفت <input asp-for="MinutesPerShift" type="number" min="1" step=".01" required /></label>
             <label>تعداد شیفت روزانه <input asp-for="ShiftsPerDay" type="number" min="1" max="4" required /></label>
             <label>روز کاری در هفته <input asp-for="WorkingDaysPerWeek" type="number" min="1" max="7" required /></label>

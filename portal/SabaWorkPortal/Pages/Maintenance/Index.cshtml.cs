@@ -15,6 +15,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
  public sealed record WorkRow(long Id,string Number,string AssetCode,string AssetName,MaintenanceStrategy Type,MaintenanceWorkOrderStatus Status,DateTime ScheduledUtc,decimal Downtime,decimal Labor,string? Cause);
  public sealed record PartRow(long WorkOrderId,string WorkOrderNumber,string ItemName,string LotCode,string LocationName,decimal Quantity,decimal UnitCost,string Currency,DateTime IssuedAtUtc);
  public sealed record KpiRow(int Id,string Code,string Name,string Formula,string Unit,string Boundary,string Source,string Frequency,string Owner,decimal? Target,decimal? Warning,bool Approved,bool Active);
+ public sealed record ResponsibleUserOption(string Id,string DisplayName,string? UserName);
  public IReadOnlyList<AssetRow> Assets {get;private set;}=[];
  public IReadOnlyList<PlanRow> Plans {get;private set;}=[];
  public IReadOnlyList<WorkRow> Orders {get;private set;}=[];
@@ -23,6 +24,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
  public IReadOnlyList<WarehouseLocation> SpareLocations {get;private set;}=[];
  public IReadOnlyList<PartRow> SpareIssues {get;private set;}=[];
  public IReadOnlyList<KpiRow> Kpis {get;private set;}=[];
+ public IReadOnlyList<ResponsibleUserOption> ResponsibleUsers {get;private set;}=[];
  public string? Notice {get;private set;}
  public int OverduePlans {get;private set;}
  public int OpenOrders {get;private set;}
@@ -106,6 +108,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
  public async Task<IActionResult> OnPostCreateWorkOrderAsync(){
   if(!await CanManageAsync())return Forbid();ResponsibleUserId=(ResponsibleUserId??"").Trim();
   if(!Enum.IsDefined(WorkType)||ResponsibleUserId.Length is <1 or >450||ScheduledDate==default||!await db.MaintenanceAssets.AnyAsync(x=>x.Id==WorkAssetId&&x.IsActive)||(WorkPlanId.HasValue&&!await db.MaintenancePlans.AnyAsync(x=>x.Id==WorkPlanId.Value&&x.AssetId==WorkAssetId&&x.IsActive)))return Invalid("مشخصات دستورکار معتبر نیست.");
+  if(CompanyId<=0||!await db.CompanyMemberships.AsNoTracking().AnyAsync(x=>x.CompanyId==CompanyId&&x.UserId==ResponsibleUserId&&x.IsActive))return Invalid("Invalid responsible user assignment.");
   var no=$"MWO-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}"[..30];db.MaintenanceWorkOrders.Add(new MaintenanceWorkOrder{WorkOrderNumber=no,AssetId=WorkAssetId,PlanId=WorkPlanId,WorkType=WorkType,ScheduledAtUtc=DateTime.SpecifyKind(ScheduledDate.Date,DateTimeKind.Utc),ResponsibleUserId=ResponsibleUserId,CreatedByUserId=UserId});await db.SaveChangesAsync();return RedirectNotice($"دستورکار {no} ایجاد شد.");
  }
  public async Task<IActionResult> OnPostStartAsync(long id){var r=await RoleAsync();if(!(User.IsInRole("SuperAdmin")||r is "CompanyAdmin" or "ProductionManager" or "WarehouseManager"))return Forbid();var w=await db.MaintenanceWorkOrders.SingleOrDefaultAsync(x=>x.Id==id);if(w is null)return NotFound();if(w.Status!=MaintenanceWorkOrderStatus.Open)return Invalid("فقط دستورکار باز قابل شروع است.");w.Status=MaintenanceWorkOrderStatus.InProgress;w.StartedAtUtc=DateTime.UtcNow;await db.SaveChangesAsync();return RedirectNotice("دستورکار شروع شد.");}
@@ -223,6 +226,11 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
  async Task LoadAsync()
  {
   Assets=await db.MaintenanceAssets.AsNoTracking().OrderBy(x=>x.AssetCode).Select(x=>new AssetRow(x.Id,x.AssetCode,x.Name,x.Location,x.Criticality,x.Strategy)).ToListAsync();
+  ResponsibleUsers=await (from m in db.CompanyMemberships.AsNoTracking()
+   join u in db.Users.AsNoTracking() on m.UserId equals u.Id
+   where m.CompanyId==CompanyId&&m.IsActive
+   orderby u.DisplayName,u.UserName
+   select new ResponsibleUserOption(u.Id,u.DisplayName,u.UserName)).ToListAsync();
   Plans=await db.MaintenancePlans.AsNoTracking().Join(db.MaintenanceAssets.AsNoTracking(),p=>new{p.CompanyId,Id=p.AssetId},a=>new{a.CompanyId,Id=a.Id},(p,a)=>new PlanRow(p.Id,p.AssetId,a.AssetCode,p.Title,p.IntervalDays,p.NextDueAtUtc,p.IsActive)).OrderBy(x=>x.NextDueUtc).ToListAsync();
   Orders=await db.MaintenanceWorkOrders.AsNoTracking().Join(db.MaintenanceAssets.AsNoTracking(),w=>new{w.CompanyId,Id=w.AssetId},a=>new{a.CompanyId,Id=a.Id},(w,a)=>new WorkRow(w.Id,w.WorkOrderNumber,a.AssetCode,a.Name,w.WorkType,w.Status,w.ScheduledAtUtc,w.DowntimeMinutes,w.LaborMinutes,w.FailureCause)).OrderByDescending(x=>x.ScheduledUtc).Take(250).ToListAsync();
   SpareItems=await db.InventoryItems.AsNoTracking().Where(x=>x.IsActive).OrderBy(x=>x.Sku).Take(500).ToListAsync();

@@ -86,6 +86,7 @@ public sealed class ProductionWorkCenter
 {
     public int Id { get; set; }
     public int CompanyId { get; set; }
+    public int? MaintenanceAssetId { get; set; }
     [Required, MaxLength(32)] public string Code { get; set; } = "";
     [Required, MaxLength(120)] public string Name { get; set; } = "";
     [MaxLength(300)] public string? Location { get; set; }

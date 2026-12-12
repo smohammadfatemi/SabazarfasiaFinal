@@ -1,0 +1,188 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+
+namespace SabaWorkPortal.Pages.Maintenance;
+
+[Authorize]
+public sealed class WorkOrdersModel(PortalDbContext db) : PageModel
+{
+    public sealed record AssetOption(int Id, string Code, string Name);
+    public sealed record PlanOption(int Id, int AssetId, string Title);
+    public sealed record UserOption(string Id, string Name);
+    public sealed record WorkOrderRow(long Id, string Number, string AssetCode, string AssetName,
+        string ResponsibleName, MaintenanceStrategy Type, MaintenanceWorkOrderStatus Status,
+        DateTime ScheduledUtc, DateTime OpenedUtc, DateTime? StartedUtc);
+
+    public IReadOnlyList<AssetOption> Assets { get; private set; } = [];
+    public IReadOnlyList<PlanOption> Plans { get; private set; } = [];
+    public IReadOnlyList<UserOption> Users { get; private set; } = [];
+    public IReadOnlyList<WorkOrderRow> Orders { get; private set; } = [];
+    public string? Notice { get; private set; }
+
+    [BindProperty] public int AssetId { get; set; }
+    [BindProperty] public int? PlanId { get; set; }
+    [BindProperty] public MaintenanceStrategy WorkType { get; set; } = MaintenanceStrategy.Corrective;
+    [BindProperty] public DateTime ScheduledDate { get; set; } = DateTime.Today;
+    [BindProperty] public string ResponsibleUserId { get; set; } = "";
+    [BindProperty] public string CompletionWorkPerformed { get; set; } = "";
+    [BindProperty] public string? CompletionSafetyNotes { get; set; }
+    [BindProperty] public string? CompletionFailureCause { get; set; }
+
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    private int CompanyId => db.CurrentCompanyId ?? 0;
+
+    private async Task<string?> RoleAsync() =>
+        CompanyId <= 0 || UserId.Length == 0 ? null :
+        await db.CompanyMemberships.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && x.UserId == UserId && x.IsActive)
+            .Select(x => x.Role).FirstOrDefaultAsync();
+
+    private async Task<bool> CanManageAsync()
+    {
+        var role = await RoleAsync();
+        return User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager";
+    }
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        var role = await RoleAsync();
+        if (!(User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "WarehouseManager" or "QualityManager"))
+            return Forbid();
+        Notice = TempData["MaintenanceOrdersNotice"] as string;
+        await LoadAsync();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostCreateAsync()
+    {
+        if (!await CanManageAsync()) return Forbid();
+        ResponsibleUserId = (ResponsibleUserId ?? "").Trim();
+
+        if (CompanyId <= 0 || !Enum.IsDefined(WorkType) || ScheduledDate == default ||
+            ResponsibleUserId.Length is < 1 or > 450)
+            return await InvalidAsync("اطلاعات دستورکار کامل یا معتبر نیست.");
+
+        if (!await db.MaintenanceAssets.AnyAsync(x => x.Id == AssetId && x.IsActive))
+            return await InvalidAsync("دارایی انتخاب‌شده فعال نیست یا به شرکت جاری تعلق ندارد.");
+
+        if (PlanId.HasValue && !await db.MaintenancePlans.AnyAsync(x =>
+                x.Id == PlanId.Value && x.AssetId == AssetId && x.IsActive))
+            return await InvalidAsync("برنامه PM انتخاب‌شده متعلق به این دارایی فعال نیست.");
+
+        if (!await db.CompanyMemberships.AsNoTracking().AnyAsync(x =>
+                x.CompanyId == CompanyId && x.UserId == ResponsibleUserId && x.IsActive))
+            return await InvalidAsync("مسئول انتخاب‌شده عضو فعال شرکت جاری نیست.");
+
+        var now = DateTime.UtcNow;
+        var number = $"MWO-{now:yyyyMMddHHmmss}-{Guid.NewGuid():N}"[..30];
+        db.MaintenanceWorkOrders.Add(new MaintenanceWorkOrder
+        {
+            WorkOrderNumber = number,
+            AssetId = AssetId,
+            PlanId = PlanId,
+            WorkType = WorkType,
+            Status = MaintenanceWorkOrderStatus.Open,
+            ScheduledAtUtc = DateTime.SpecifyKind(ScheduledDate.Date, DateTimeKind.Utc),
+            OpenedAtUtc = now,
+            ResponsibleUserId = ResponsibleUserId,
+            CreatedByUserId = UserId
+        });
+
+        await db.SaveChangesAsync();
+        TempData["MaintenanceOrdersNotice"] = $"دستورکار {number} ثبت شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostStartAsync(long id)
+    {
+        var role = await RoleAsync();
+        if (!(User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "WarehouseManager"))
+            return Forbid();
+
+        var order = await db.MaintenanceWorkOrders.SingleOrDefaultAsync(x => x.Id == id);
+        if (order is null) return NotFound();
+        if (order.Status != MaintenanceWorkOrderStatus.Open)
+            return await InvalidAsync("فقط دستورکار باز قابل شروع است.");
+
+        var asset = await db.MaintenanceAssets.SingleOrDefaultAsync(x => x.Id == order.AssetId && x.IsActive);
+        if (asset is null) return NotFound();
+        if (asset.OperationalStatus is not MaintenanceAssetOperationalStatus.InService and not MaintenanceAssetOperationalStatus.OutOfService)
+            return await InvalidAsync("The asset is not currently released for service and cannot start another work order.");
+        if (await db.MaintenanceWorkOrders.AnyAsync(x => x.AssetId == asset.Id && x.Id != order.Id &&
+            (x.Status == MaintenanceWorkOrderStatus.Open || x.Status == MaintenanceWorkOrderStatus.InProgress)))
+            return await InvalidAsync("Another open or in-progress work order already exists for this asset.");
+        asset.OperationalStatus = MaintenanceAssetOperationalStatus.UnderMaintenance;
+        order.Status = MaintenanceWorkOrderStatus.InProgress;
+        order.StartedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        TempData["MaintenanceOrdersNotice"] = "دستورکار وارد وضعیت در حال اجرا شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostCompleteAsync(long id)
+    {
+        var order = await db.MaintenanceWorkOrders.SingleOrDefaultAsync(x => x.Id == id);
+        if (order is null) return NotFound();
+        var role = await RoleAsync();
+        var isManager = User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager";
+        if (!isManager && order.ResponsibleUserId != UserId) return Forbid();
+        if (order.Status != MaintenanceWorkOrderStatus.InProgress)
+            return await InvalidAsync("Only an in-progress work order can be completed.");
+        CompletionWorkPerformed = (CompletionWorkPerformed ?? "").Trim();
+        if (CompletionWorkPerformed.Length is < 5 or > 2000 ||
+            (CompletionSafetyNotes?.Length ?? 0) > 2000 ||
+            (CompletionFailureCause?.Length ?? 0) > 2000)
+            return await InvalidAsync("Completion report is required and must be within the permitted length.");
+        order.WorkPerformed = CompletionWorkPerformed;
+        order.SafetyNotes = string.IsNullOrWhiteSpace(CompletionSafetyNotes) ? null : CompletionSafetyNotes.Trim();
+        order.FailureCause = string.IsNullOrWhiteSpace(CompletionFailureCause) ? order.FailureCause : CompletionFailureCause.Trim();
+        order.Status = MaintenanceWorkOrderStatus.Completed;
+        order.CompletedAtUtc = DateTime.UtcNow;
+        order.ClosedByUserId = UserId;
+        await db.SaveChangesAsync();
+        TempData["MaintenanceOrdersNotice"] = "Work order completed; it is now eligible for the independent return-to-service review.";
+        return RedirectToPage();
+    }
+    private async Task<IActionResult> InvalidAsync(string message)
+    {
+        ModelState.AddModelError(string.Empty, message);
+        await LoadAsync();
+        return Page();
+    }
+
+    private async Task LoadAsync()
+    {
+        Assets = await db.MaintenanceAssets.AsNoTracking().Where(x => x.IsActive)
+            .OrderBy(x => x.AssetCode)
+            .Select(x => new AssetOption(x.Id, x.AssetCode, x.Name)).ToListAsync();
+
+        Plans = await db.MaintenancePlans.AsNoTracking().Where(x => x.IsActive)
+            .OrderBy(x => x.Title)
+            .Select(x => new PlanOption(x.Id, x.AssetId, x.Title)).ToListAsync();
+
+        Users = await (from membership in db.CompanyMemberships.AsNoTracking()
+            join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+            where membership.CompanyId == CompanyId && membership.IsActive
+            orderby user.DisplayName, user.UserName
+            select new UserOption(user.Id, user.DisplayName ?? user.UserName ?? user.Id))
+            .ToListAsync();
+
+        Orders = await (from order in db.MaintenanceWorkOrders.AsNoTracking()
+            join asset in db.MaintenanceAssets.AsNoTracking()
+                on new { order.CompanyId, Id = order.AssetId } equals new { asset.CompanyId, Id = asset.Id }
+            join membership in db.CompanyMemberships.AsNoTracking()
+                on new { order.CompanyId, UserId = order.ResponsibleUserId } equals new { membership.CompanyId, membership.UserId }
+            join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+            where membership.IsActive
+            orderby order.OpenedAtUtc descending
+            select new WorkOrderRow(order.Id, order.WorkOrderNumber, asset.AssetCode, asset.Name,
+                user.DisplayName ?? user.UserName ?? user.Id, order.WorkType, order.Status,
+                order.ScheduledAtUtc, order.OpenedAtUtc, order.StartedAtUtc))
+            .Take(300).ToListAsync();
+    }
+}
