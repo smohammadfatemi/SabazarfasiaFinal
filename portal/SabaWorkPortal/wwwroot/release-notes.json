@@ -1,5 +1,22 @@
 [
     {
+      "version": "2026.12.12.4",
+      "releasedAtUtc": "2026-12-12T12:00:00Z",
+      "title": "Persian calendar across portal dates",
+      "summary": "Persian Jalali date entry and display are applied consistently to date fields and rendered date values while preserving ISO Gregorian values for server binding and storage.",
+      "added": [
+        "Added a shared Jalali calendar picker for all HTML date inputs, including personnel hire and birth dates, leave, HR orders, projects, correspondence, equipment, maintenance, warehouse and CRM.",
+        "Added Persian date display conversion for rendered Gregorian date strings in the Persian interface."
+      ],
+      "fixed": [
+        "Corrected the mismatch where fa-IR localization still left native browser date inputs on the Gregorian calendar.",
+        "Preserved ISO date values for model binding and existing database records."
+      ],
+      "changed": [
+        "Centralized date input and display behavior in the shared portal layout."
+      ]
+    },
+    {
         "version":  "2026.12.12.3",
         "releasedAtUtc":  "2026-12-12T10:17:00Z",
         "title":  "Enforce production material traceability",

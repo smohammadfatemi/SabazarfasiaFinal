@@ -1,4 +1,4 @@
-﻿@using System.Security.Claims
+@using System.Security.Claims
 @using System.Globalization
 @using Microsoft.EntityFrameworkCore
 @inject SabaWorkPortal.Data.PortalDbContext PortalDb
@@ -65,6 +65,7 @@
     <link rel="stylesheet" href="~/css/portal-shell-premium.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dashboard-layout.css" asp-append-version="true" />
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
+    <script src="~/js/persian-dates.js" asp-append-version="true" defer></script>
 </head>
 <body data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
 <a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
