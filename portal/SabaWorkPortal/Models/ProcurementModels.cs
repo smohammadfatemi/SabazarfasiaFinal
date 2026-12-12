@@ -158,3 +158,41 @@ public sealed class PurchaseOrderLine
     [MaxLength(80)] public string? SpecificationRevision { get; set; }
     public PurchaseOrder? PurchaseOrder { get; set; }
 }
+public enum ProcurementGoodsReceiptStatus { Received = 1, QualityPending = 2, Completed = 3, Cancelled = 4 }
+
+public sealed class ProcurementGoodsReceipt
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    [Required, MaxLength(48)] public string ReceiptNumber { get; set; } = "";
+    public int PurchaseOrderId { get; set; }
+    [MaxLength(80)] public string? SupplierDeliveryNote { get; set; }
+    public DateTime ReceivedAtUtc { get; set; } = DateTime.UtcNow;
+    [Required, MaxLength(450)] public string ReceivedByUserId { get; set; } = "";
+    public ProcurementGoodsReceiptStatus Status { get; set; } = ProcurementGoodsReceiptStatus.QualityPending;
+    [MaxLength(1000)] public string? Notes { get; set; }
+    public ICollection<ProcurementGoodsReceiptLine> Lines { get; set; } = new List<ProcurementGoodsReceiptLine>();
+}
+
+public sealed class ProcurementGoodsReceiptLine
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int ReceiptId { get; set; }
+    public int PurchaseOrderLineId { get; set; }
+    public int InventoryItemId { get; set; }
+    public long InventoryLotId { get; set; }
+    public long InventoryMovementId { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal UnitCost { get; set; }
+    [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
+}
+public sealed class ProcurementServiceAcceptance
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int PurchaseOrderLineId { get; set; }
+    [Required, MaxLength(450)] public string AcceptedByUserId { get; set; } = "";
+    public DateTime AcceptedAtUtc { get; set; } = DateTime.UtcNow;
+    [Required, MaxLength(2000)] public string AcceptanceEvidence { get; set; } = "";
+}

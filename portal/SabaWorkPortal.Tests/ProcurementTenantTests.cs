@@ -91,6 +91,36 @@ public sealed class ProcurementTenantTests
     }
 
     [Fact]
+    public void ServiceAcceptance_IsUniquePerCompanyPurchaseOrderLine()
+    {
+        using var db = Context(Guid.NewGuid().ToString("N"), 101);
+        var entity = db.Model.FindEntityType(typeof(ProcurementServiceAcceptance))!;
+        var index = entity.GetIndexes().Single(x => x.IsUnique && x.Properties.Any(p => p.Name == nameof(ProcurementServiceAcceptance.PurchaseOrderLineId)));
+        Assert.Equal(new[] { nameof(ProcurementServiceAcceptance.CompanyId), nameof(ProcurementServiceAcceptance.PurchaseOrderLineId) },
+            index.Properties.Select(x => x.Name));
+        var fk = entity.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(PurchaseOrderLine));
+        Assert.Equal(new[] { nameof(ProcurementServiceAcceptance.CompanyId), nameof(ProcurementServiceAcceptance.PurchaseOrderLineId) },
+            fk.Properties.Select(x => x.Name));
+    }
+    [Fact]
+    public void GoodsReceiptLines_AreBoundToPurchaseOrderInventoryLotAndMovementWithinCompany()
+    {
+        using var db = Context(Guid.NewGuid().ToString("N"), 101);
+        var entity = db.Model.FindEntityType(typeof(ProcurementGoodsReceiptLine))!;
+        var lotFk = entity.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(InventoryLot));
+        Assert.Equal(new[] { nameof(ProcurementGoodsReceiptLine.CompanyId), nameof(ProcurementGoodsReceiptLine.InventoryItemId), nameof(ProcurementGoodsReceiptLine.InventoryLotId) },
+            lotFk.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Restrict, lotFk.DeleteBehavior);
+        var movementFk = entity.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(InventoryMovement));
+        Assert.Equal(new[] { nameof(ProcurementGoodsReceiptLine.CompanyId), nameof(ProcurementGoodsReceiptLine.InventoryMovementId) },
+            movementFk.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Restrict, movementFk.DeleteBehavior);
+        var receiptIndex = db.Model.FindEntityType(typeof(ProcurementGoodsReceipt))!.GetIndexes()
+            .Single(x => x.IsUnique && x.Properties.Any(p => p.Name == nameof(ProcurementGoodsReceipt.ReceiptNumber)));
+        Assert.Equal(new[] { nameof(ProcurementGoodsReceipt.CompanyId), nameof(ProcurementGoodsReceipt.ReceiptNumber) },
+            receiptIndex.Properties.Select(x => x.Name));
+    }
+    [Fact]
     public void PurchaseOrders_EnforceCompanyScopedSourceLinksAndUniqueOrderNumbers()
     {
         using var db = Context(Guid.NewGuid().ToString("N"), 101);

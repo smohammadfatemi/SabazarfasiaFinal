@@ -155,6 +155,8 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
 
         var lot = await db.InventoryLots.SingleOrDefaultAsync(x => x.Id == lotId);
         if (lot is null) return NotFound();
+        if (lot.CreatedByUserId == UserId)
+            return await InvalidQualityAsync("The receiver cannot approve the quality release of the same lot.");
         if (lot.QualityStatus != InventoryLotQualityStatus.Quarantined)
         {
             ModelState.AddModelError(string.Empty, "وضعیت این بچ قبلاً تعیین شده و قابل تغییر مستقیم نیست.");
@@ -184,6 +186,12 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
         return RedirectToPage("/Manufacturing/Index");
     }
 
+    private async Task<IActionResult> InvalidQualityAsync(string message)
+    {
+        ModelState.AddModelError(string.Empty, message);
+        await LoadAsync();
+        return Page();
+    }
     private async Task LoadAsync()
     {
         Items = await db.InventoryItems.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
