@@ -105,6 +105,34 @@ public sealed class WorkOrdersModel(PortalDbContext db) : PageModel
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostLinkProductionOrderAsync(long id, long productionOrderId)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        var workOrder = await db.MaintenanceWorkOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == id);
+        if (workOrder is null) return NotFound();
+        if (workOrder.ProductionOrderId.HasValue || workOrder.Status is not MaintenanceWorkOrderStatus.Open and not MaintenanceWorkOrderStatus.InProgress)
+            return await InvalidAsync("Only an unlinked open or in-progress maintenance work order can be linked.");
+        if (await db.MaintenanceWorkOrderLaborEntries.AnyAsync(x => x.CompanyId == CompanyId && x.WorkOrderId == id) ||
+            await db.MaintenanceDowntimeEvents.AnyAsync(x => x.CompanyId == CompanyId && x.WorkOrderId == id))
+            return await InvalidAsync("Link the production order before recording labor or downtime; existing records are not backfilled automatically.");
+        var productionOrder = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == productionOrderId &&
+            (x.Status == ProductionOrderStatus.Planned || x.Status == ProductionOrderStatus.InProgress));
+        if (productionOrder is null) return await InvalidAsync("The selected production order is not active in this company.");
+
+        workOrder.ProductionOrderId = productionOrder.Id;
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = UserId,
+            ActionKey = "maintenance.workorder.production-linked",
+            Description = $"Maintenance work order {workOrder.WorkOrderNumber} linked to production order {productionOrder.OrderNumber}.",
+            EntityType = nameof(MaintenanceWorkOrder),
+            EntityId = workOrder.WorkOrderNumber,
+            OccurredAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        TempData["MaintenanceOrdersNotice"] = "Production order linked. New maintenance labor and downtime costs will be posted to its cost ledger.";
+        return RedirectToPage();
+    }
     public async Task<IActionResult> OnPostStartAsync(long id)
     {
         var role = await RoleAsync();
