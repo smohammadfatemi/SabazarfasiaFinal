@@ -1,5 +1,20 @@
 [
     {
+        "version":  "2026.12.12.3",
+        "releasedAtUtc":  "2026-12-12T10:17:00Z",
+        "title":  "Enforce production material traceability",
+        "summary":  "Production material withdrawals from the lot-traceability page now route through the production-order workflow so reservations, valuation snapshots, material issues, inventory movements, and order references remain linked.",
+        "added":  [
+
+                  ],
+        "fixed":  [
+                      "Prevented warehouse lot issue flow from recording a production withdrawal without a linked production order and ProductionMaterialIssue record."
+                  ],
+        "changed":  [
+                        "Directed production material issue entry to the manufacturing order workflow, which records inventory and costing relationships atomically."
+                    ]
+    },
+    {
         "version":  "2026.12.12.2",
         "releasedAtUtc":  "2026-12-12T06:18:00Z",
         "title":  "اصلاح نمایش فارسی برنامه‌ریزی تولید",

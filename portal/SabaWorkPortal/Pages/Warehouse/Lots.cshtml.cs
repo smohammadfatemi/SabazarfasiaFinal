@@ -178,75 +178,10 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
     }
 
 
-    public async Task<IActionResult> OnPostIssueLotAsync()
+    public IActionResult OnPostIssueLotAsync()
     {
-        var role = await ActiveRoleAsync();
-        if (role is null) return Forbid();
-        SetPermissions(role);
-        if (!CanReceive) return Forbid();
-
-        var key = (IssueLotLocationKey ?? "").Split(':');
-        if (key.Length != 2 || !long.TryParse(key[0], out var lotId) || !int.TryParse(key[1], out var locationId) ||
-            IssueQuantity <= 0m || IssueQuantity > 999999999999m || IssueQuantity != decimal.Round(IssueQuantity, 6) ||
-            string.IsNullOrWhiteSpace(IssueReference) || IssueReference.Trim().Length > 80 ||
-            IssueNotes is { Length: > 1000 })
-        {
-            ModelState.AddModelError(string.Empty, "بچ، محل، مقدار یا شماره دستور تولید معتبر نیست؛ شماره دستور تولید الزامی است.");
-            await LoadAsync();
-            return Page();
-        }
-
-        var lot = await db.InventoryLots.SingleOrDefaultAsync(x => x.Id == lotId);
-        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == locationId && x.IsActive);
-        if (lot is null || location is null || lot.QualityStatus != InventoryLotQualityStatus.Released)
-        {
-            ModelState.AddModelError(string.Empty, "فقط بچ آزادشده و محل معتبر امکان تحویل به تولید دارد.");
-            await LoadAsync();
-            return Page();
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var inbound = await db.InventoryMovements.Where(x => x.InventoryLotId == lotId && x.WarehouseLocationId == locationId &&
-            (x.Type == InventoryMovementType.Receipt || x.Type == InventoryMovementType.AdjustmentIncrease)).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
-        var outbound = await db.InventoryMovements.Where(x => x.InventoryLotId == lotId && x.WarehouseLocationId == locationId &&
-            (x.Type == InventoryMovementType.Issue || x.Type == InventoryMovementType.AdjustmentDecrease)).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
-        var reserved = await db.ProductionMaterialReservations.Where(x => x.InventoryLotId == lotId && x.WarehouseLocationId == locationId && x.Status == ProductionMaterialReservationStatus.Active).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
-        var available = inbound - outbound - reserved;
-        if (available < IssueQuantity)
-        {
-            await transaction.RollbackAsync();
-            ModelState.AddModelError(string.Empty, $"موجودی این بچ در محل انتخاب‌شده کافی نیست. مانده: {available:N6}");
-            await LoadAsync();
-            return Page();
-        }
-
-        var now = DateTime.UtcNow;
-        var reference = IssueReference.Trim();
-        db.InventoryMovements.Add(new InventoryMovement
-        {
-            InventoryItemId = lot.InventoryItemId,
-            WarehouseLocationId = locationId,
-            InventoryLotId = lot.Id,
-            Type = InventoryMovementType.Issue,
-            Quantity = IssueQuantity,
-            ReferenceNumber = reference,
-            Notes = string.IsNullOrWhiteSpace(IssueNotes) ? "تحویل بچ تأییدشده به تولید" : IssueNotes.Trim(),
-            CreatedByUserId = UserId,
-            OccurredAtUtc = now
-        });
-        db.ActivityLogs.Add(new PortalActivityLog
-        {
-            UserId = UserId,
-            ActionKey = "inventory.lot.issued.to-production",
-            Description = "مصرف بچ مواد اولیه برای دستور تولید ثبت شد.",
-            EntityType = nameof(InventoryLot),
-            EntityId = lot.LotCode,
-            OccurredAt = now
-        });
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-        TempData["Notice"] = $"مقدار {IssueQuantity:N6} از بچ {lot.LotCode} برای دستور {reference} تحویل تولید شد.";
-        return RedirectToPage();
+        TempData["Notice"] = "برای حفظ ردیابی بچ، رزرو مواد، محاسبه بهای مصرف و اتصال حواله به دستور تولید، خروج مواد تولیدی فقط از داخل دستور تولید ثبت می‌شود.";
+        return RedirectToPage("/Manufacturing/Index");
     }
 
     private async Task LoadAsync()
