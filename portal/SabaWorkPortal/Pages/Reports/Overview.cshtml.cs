@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,11 +6,12 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Reports;
 
 [Authorize]
-public sealed class OverviewModel(PortalDbContext db) : PageModel
+public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menuPermissions) : PageModel
 {
     public sealed record RequestStatusRow(string Status, int Count);
     public sealed record PriorityRow(string Priority, int Count);
@@ -55,7 +56,14 @@ public sealed class OverviewModel(PortalDbContext db) : PageModel
         var role = await db.CompanyMemberships.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.UserId == userId && x.IsActive)
             .Select(x => x.Role).FirstOrDefaultAsync(cancellationToken);
-        if (role is null || (!User.IsInRole("SuperAdmin") && role != "CompanyAdmin"))
+        var isSuperAdmin = User.IsInRole("SuperAdmin");
+        if (role is null && !isSuperAdmin)
+            return Forbid();
+
+        // Company admins retain access; delegated executives/managers may view the dashboard
+        // when the Reports menu is explicitly available to their role.
+        var allowedMenus = await menuPermissions.GetAllowedMenuKeysAsync(User, cancellationToken);
+        if (!isSuperAdmin && role != "CompanyAdmin" && !allowedMenus.Contains("Reports"))
             return Forbid();
 
         var now = DateTime.UtcNow;
