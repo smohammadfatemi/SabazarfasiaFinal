@@ -75,6 +75,7 @@ public sealed class MaintenanceWorkOrder
     [Required, MaxLength(48)] public string WorkOrderNumber { get; set; } = "";
     public int AssetId { get; set; }
     public int? PlanId { get; set; }
+    public long? ProductionOrderId { get; set; }
     public MaintenanceStrategy WorkType { get; set; }
     public MaintenanceWorkOrderStatus Status { get; set; } = MaintenanceWorkOrderStatus.Open;
     public DateTime ScheduledAtUtc { get; set; }

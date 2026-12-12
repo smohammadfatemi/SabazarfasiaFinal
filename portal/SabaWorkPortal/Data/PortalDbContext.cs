@@ -200,6 +200,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<MaintenanceWorkOrder>().HasIndex(x => new { x.CompanyId, x.AssetId, x.Status, x.ScheduledAtUtc });
         builder.Entity<MaintenanceWorkOrder>().HasOne<MaintenanceAsset>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<MaintenanceWorkOrder>().HasOne<MaintenancePlan>().WithMany().HasForeignKey(x => new { x.CompanyId, x.PlanId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<MaintenanceWorkOrder>().HasIndex(x => new { x.CompanyId, x.ProductionOrderId, x.Status });
+        builder.Entity<MaintenanceWorkOrder>().HasOne<ProductionOrder>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ProductionOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<MaintenanceWorkOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<MaintenanceKpiDefinition>().Property(x => x.Code).HasMaxLength(40).IsRequired();
         builder.Entity<MaintenanceKpiDefinition>().Property(x => x.Name).HasMaxLength(160).IsRequired();
@@ -250,10 +252,12 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<MaintenanceWorkOrderPart>().HasOne<InventoryMovement>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.InventoryMovementId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<MaintenanceWorkOrderPart>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<MaintenanceWorkOrderLaborEntry>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<MaintenanceWorkOrderLaborEntry>().HasIndex(x => new { x.CompanyId, x.WorkOrderId, x.StartedAtUtc });
         builder.Entity<MaintenanceWorkOrderLaborEntry>().HasOne<MaintenanceWorkOrder>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.WorkOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<MaintenanceWorkOrderLaborEntry>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<MaintenanceDowntimeEvent>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<MaintenanceDowntimeEvent>().HasIndex(x => new { x.CompanyId, x.WorkOrderId, x.StartedAtUtc });
         builder.Entity<MaintenanceDowntimeEvent>().HasOne<MaintenanceWorkOrder>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.WorkOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
@@ -458,6 +462,12 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             .HasForeignKey(x => new { x.CompanyId, x.CostRateId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ProductionCostEntry>().HasOne<ProductionOperationEntry>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.SourceOperationEntryId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionCostEntry>().HasOne<MaintenanceWorkOrderLaborEntry>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.SourceMaintenanceLaborEntryId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionCostEntry>().HasOne<MaintenanceDowntimeEvent>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.SourceMaintenanceDowntimeEventId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionCostEntry>().HasIndex(x => new { x.CompanyId, x.SourceMaintenanceLaborEntryId }).IsUnique().HasFilter("[SourceMaintenanceLaborEntryId] IS NOT NULL");
+        builder.Entity<ProductionCostEntry>().HasIndex(x => new { x.CompanyId, x.SourceMaintenanceDowntimeEventId }).IsUnique().HasFilter("[SourceMaintenanceDowntimeEventId] IS NOT NULL");
         builder.Entity<ProductionCostEntry>().HasIndex(x => new { x.CompanyId, x.SourceOperationEntryId, x.CostRateId }).IsUnique()
             .HasFilter("[SourceOperationEntryId] IS NOT NULL AND [CostRateId] IS NOT NULL");
         builder.Entity<ProductionCostEntry>().Property(x => x.Description).HasMaxLength(300).IsRequired();

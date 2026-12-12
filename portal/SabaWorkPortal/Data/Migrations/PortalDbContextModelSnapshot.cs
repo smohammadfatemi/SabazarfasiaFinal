@@ -2502,6 +2502,9 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<long?>("ProductionOrderId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("ResponsibleUserId")
                         .IsRequired()
                         .HasMaxLength(450)
@@ -2546,6 +2549,8 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasIndex("CompanyId", "WorkOrderNumber")
                         .IsUnique();
+
+                    b.HasIndex("CompanyId", "ProductionOrderId", "Status");
 
                     b.HasIndex("CompanyId", "AssetId", "Status", "ScheduledAtUtc");
 
@@ -4117,6 +4122,12 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<long?>("SourceMaintenanceDowntimeEventId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("SourceMaintenanceLaborEntryId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("SourceOperationEntryId")
                         .HasColumnType("bigint");
 
@@ -4127,6 +4138,14 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId", "CostRateId");
+
+                    b.HasIndex("CompanyId", "SourceMaintenanceDowntimeEventId")
+                        .IsUnique()
+                        .HasFilter("[SourceMaintenanceDowntimeEventId] IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "SourceMaintenanceLaborEntryId")
+                        .IsUnique()
+                        .HasFilter("[SourceMaintenanceLaborEntryId] IS NOT NULL");
 
                     b.HasIndex("CompanyId", "SourceOperationEntryId", "CostRateId")
                         .IsUnique()
@@ -6860,6 +6879,12 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasForeignKey("CompanyId", "PlanId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProductionOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.MaintenanceWorkOrderLaborEntry", b =>
@@ -7163,6 +7188,18 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.MaintenanceDowntimeEvent", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "SourceMaintenanceDowntimeEventId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.MaintenanceWorkOrderLaborEntry", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "SourceMaintenanceLaborEntryId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SabaWorkPortal.Models.ProductionOperationEntry", null)
                         .WithMany()

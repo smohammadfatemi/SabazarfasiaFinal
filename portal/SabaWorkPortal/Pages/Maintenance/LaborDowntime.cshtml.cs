@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -70,6 +71,8 @@ public sealed class LaborDowntimeModel(PortalDbContext db) : PageModel
         var work = await db.MaintenanceWorkOrders.SingleOrDefaultAsync(x =>
             x.Id == WorkOrderId && x.Status == MaintenanceWorkOrderStatus.InProgress);
         if (work is null) return await InvalidAsync("فقط برای دستورکار در حال اجرا می‌توان نفرساعت ثبت کرد.");
+        if (work.ProductionOrderId.HasValue && !await db.ProductionOrders.AnyAsync(x => x.CompanyId == CompanyId && x.Id == work.ProductionOrderId.Value && (x.Status == ProductionOrderStatus.Planned || x.Status == ProductionOrderStatus.InProgress)))
+            return await InvalidAsync("The linked production order is no longer active; maintenance costs cannot be posted to a closed order.");
 
         var member = await db.CompanyMemberships.AsNoTracking().AnyAsync(x =>
             x.CompanyId == CompanyId && x.UserId == EmployeeUserId && x.IsActive);
@@ -83,6 +86,7 @@ public sealed class LaborDowntimeModel(PortalDbContext db) : PageModel
         }
         catch (ArgumentException) { return await InvalidAsync("Invalid local time or daylight-saving transition."); }
         if (laborEndUtc > DateTime.UtcNow.AddMinutes(5)) return await InvalidAsync("Labor end time cannot be in the future.");
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var overlaps = await db.MaintenanceWorkOrderLaborEntries.AnyAsync(x =>
             x.EmployeeUserId == EmployeeUserId && x.StartedAtUtc < laborEndUtc && x.EndedAtUtc > laborStartUtc);
         if (overlaps) return await InvalidAsync("This employee already has a labor entry in the selected time window.");
@@ -95,20 +99,45 @@ public sealed class LaborDowntimeModel(PortalDbContext db) : PageModel
             .OrderByDescending(x => x.EffectiveFromUtc).FirstOrDefaultAsync();
         var currency = NormalizeCurrency(LaborCurrency);
         var rateValue = rate?.UnitRate ?? 0m;
+        if (work.ProductionOrderId.HasValue && (rate is null || rateValue <= 0m))
+            return await InvalidAsync("A linked production order requires an effective positive direct-labor cost rate.");
         if (rate is not null && rate.CurrencyCode != currency)
-            return await InvalidAsync($"ارز نرخ مصوب ({rate.CurrencyCode}) با ارز ثبت ({currency}) یکسان نیست.");
-
-        db.MaintenanceWorkOrderLaborEntries.Add(new MaintenanceWorkOrderLaborEntry
+            return await InvalidAsync($"The effective cost rate currency ({rate.CurrencyCode}) does not match the entry currency ({currency}).");
+        var laborEntry = new MaintenanceWorkOrderLaborEntry
         {
-            WorkOrderId = work.Id, EmployeeUserId = EmployeeUserId, Activity = Activity,
-            Minutes = decimal.Round(minutes, 2), RatePerMinuteSnapshot = rateValue,
-            CostAmount = decimal.Round(minutes * rateValue, 2), CurrencyCode = currency,
+            WorkOrderId = work.Id,
+            EmployeeUserId = EmployeeUserId,
+            Activity = Activity,
+            Minutes = decimal.Round(minutes, 2),
+            RatePerMinuteSnapshot = rateValue,
+            CostAmount = decimal.Round(minutes * rateValue, 2),
+            CurrencyCode = currency,
             StartedAtUtc = laborStartUtc,
             EndedAtUtc = laborEndUtc,
             RecordedByUserId = UserId
-        });
+        };
+        db.MaintenanceWorkOrderLaborEntries.Add(laborEntry);
         work.LaborMinutes += decimal.Round(minutes, 2);
         await db.SaveChangesAsync();
+        if (work.ProductionOrderId.HasValue)
+        {
+            db.ProductionCostEntries.Add(new ProductionCostEntry
+            {
+                ProductionOrderId = work.ProductionOrderId.Value,
+                Category = ProductionCostCategory.Labor,
+                Amount = laborEntry.CostAmount,
+                QuantitySnapshot = laborEntry.Minutes,
+                UnitRateSnapshot = laborEntry.RatePerMinuteSnapshot,
+                CostRateId = rate!.Id,
+                SourceMaintenanceLaborEntryId = laborEntry.Id,
+                CurrencyCode = laborEntry.CurrencyCode,
+                Description = $"Maintenance {work.WorkOrderNumber}: labor - {Activity}",
+                RecordedByUserId = UserId,
+                OccurredAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+        await tx.CommitAsync();
         TempData["MaintenanceLaborNotice"] = "نفرساعت ثبت شد؛ نرخ و مبلغ در زمان ثبت به‌صورت snapshot نگهداری شد.";
         return RedirectToPage();
     }
@@ -125,6 +154,8 @@ public sealed class LaborDowntimeModel(PortalDbContext db) : PageModel
         var work = await db.MaintenanceWorkOrders.SingleOrDefaultAsync(x =>
             x.Id == DowntimeWorkOrderId && x.Status == MaintenanceWorkOrderStatus.InProgress);
         if (work is null) return await InvalidAsync("توقف فقط به دستورکار در حال اجرا متصل می‌شود.");
+        if (work.ProductionOrderId.HasValue && !await db.ProductionOrders.AnyAsync(x => x.CompanyId == CompanyId && x.Id == work.ProductionOrderId.Value && (x.Status == ProductionOrderStatus.Planned || x.Status == ProductionOrderStatus.InProgress)))
+            return await InvalidAsync("The linked production order is no longer active; maintenance costs cannot be posted to a closed order.");
 
         DateTime downtimeStartUtc, downtimeEndUtc;
         try
@@ -134,6 +165,7 @@ public sealed class LaborDowntimeModel(PortalDbContext db) : PageModel
         }
         catch (ArgumentException) { return await InvalidAsync("Invalid downtime time or daylight-saving transition."); }
         if (downtimeEndUtc > DateTime.UtcNow.AddMinutes(5)) return await InvalidAsync("Downtime end time cannot be in the future.");
+        await using var downtimeTx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var overlaps = await db.MaintenanceDowntimeEvents.AnyAsync(x =>
             x.WorkOrderId == work.Id && x.StartedAtUtc < downtimeEndUtc && x.EndedAtUtc > downtimeStartUtc);
         if (overlaps) return await InvalidAsync("An overlapping downtime event already exists for this work order.");
@@ -147,22 +179,47 @@ public sealed class LaborDowntimeModel(PortalDbContext db) : PageModel
             .OrderByDescending(x => x.EffectiveFromUtc).FirstOrDefaultAsync();
         var currency = NormalizeCurrency(DowntimeCurrency);
         var rateValue = rate?.UnitRate ?? 0m;
+        if (work.ProductionOrderId.HasValue && (rate is null || rateValue <= 0m))
+            return await InvalidAsync("A linked production order requires an effective positive downtime cost rate.");
         if (rate is not null && rate.CurrencyCode != currency)
-            return await InvalidAsync($"ارز نرخ مصوب ({rate.CurrencyCode}) با ارز ثبت ({currency}) یکسان نیست.");
-
-        db.MaintenanceDowntimeEvents.Add(new MaintenanceDowntimeEvent
+            return await InvalidAsync($"The effective cost rate currency ({rate.CurrencyCode}) does not match the entry currency ({currency}).");
+        var downtimeEvent = new MaintenanceDowntimeEvent
         {
-            WorkOrderId = work.Id, Reason = Reason,
+            WorkOrderId = work.Id,
+            Reason = Reason,
             DowntimeCategory = DowntimeCategory is "Planned" or "Breakdown" or "External" ? DowntimeCategory : "Breakdown",
             StartedAtUtc = downtimeStartUtc,
             EndedAtUtc = downtimeEndUtc,
-            DowntimeMinutes = minutes, ProductionImpactMinutes = ProductionImpactMinutes,
-            RatePerMinuteSnapshot = rateValue, CostAmount = decimal.Round(minutes * rateValue, 2),
-            CurrencyCode = currency, RecordedByUserId = UserId
-        });
+            DowntimeMinutes = minutes,
+            ProductionImpactMinutes = ProductionImpactMinutes,
+            RatePerMinuteSnapshot = rateValue,
+            CostAmount = decimal.Round(minutes * rateValue, 2),
+            CurrencyCode = currency,
+            RecordedByUserId = UserId
+        };
+        db.MaintenanceDowntimeEvents.Add(downtimeEvent);
         work.DowntimeMinutes += minutes;
         work.ProductionImpactMinutes += ProductionImpactMinutes;
         await db.SaveChangesAsync();
+        if (work.ProductionOrderId.HasValue)
+        {
+            db.ProductionCostEntries.Add(new ProductionCostEntry
+            {
+                ProductionOrderId = work.ProductionOrderId.Value,
+                Category = ProductionCostCategory.Machine,
+                Amount = downtimeEvent.CostAmount,
+                QuantitySnapshot = downtimeEvent.DowntimeMinutes,
+                UnitRateSnapshot = downtimeEvent.RatePerMinuteSnapshot,
+                CostRateId = rate!.Id,
+                SourceMaintenanceDowntimeEventId = downtimeEvent.Id,
+                CurrencyCode = downtimeEvent.CurrencyCode,
+                Description = $"Maintenance {work.WorkOrderNumber}: downtime - {Reason}",
+                RecordedByUserId = UserId,
+                OccurredAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+        await downtimeTx.CommitAsync();
         TempData["MaintenanceLaborNotice"] = "رخداد توقف و اثر تولید ثبت شد؛ نرخ و مبلغ به‌صورت snapshot نگهداری شد.";
         return RedirectToPage();
     }

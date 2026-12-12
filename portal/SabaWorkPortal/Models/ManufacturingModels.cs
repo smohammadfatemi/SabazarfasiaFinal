@@ -121,6 +121,8 @@ public sealed class ProductionCostEntry
     [Precision(18, 6)] public decimal? UnitRateSnapshot { get; set; }
     public int? CostRateId { get; set; }
     public long? SourceOperationEntryId { get; set; }
+    public long? SourceMaintenanceLaborEntryId { get; set; }
+    public long? SourceMaintenanceDowntimeEventId { get; set; }
     [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
     [Required, MaxLength(300)] public string Description { get; set; } = "";
     [Required, MaxLength(450)] public string RecordedByUserId { get; set; } = "";

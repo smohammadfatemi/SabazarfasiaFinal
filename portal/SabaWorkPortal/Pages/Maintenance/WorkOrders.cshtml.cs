@@ -13,19 +13,22 @@ public sealed class WorkOrdersModel(PortalDbContext db) : PageModel
 {
     public sealed record AssetOption(int Id, string Code, string Name);
     public sealed record PlanOption(int Id, int AssetId, string Title);
+    public sealed record ProductionOrderOption(long Id, string Number, string Product, decimal PlannedQuantity, ProductionOrderStatus Status);
     public sealed record UserOption(string Id, string Name);
     public sealed record WorkOrderRow(long Id, string Number, string AssetCode, string AssetName,
-        string ResponsibleName, MaintenanceStrategy Type, MaintenanceWorkOrderStatus Status,
+        string ResponsibleName, string? ProductionOrderNumber, MaintenanceStrategy Type, MaintenanceWorkOrderStatus Status,
         DateTime ScheduledUtc, DateTime OpenedUtc, DateTime? StartedUtc);
 
     public IReadOnlyList<AssetOption> Assets { get; private set; } = [];
     public IReadOnlyList<PlanOption> Plans { get; private set; } = [];
+    public IReadOnlyList<ProductionOrderOption> ProductionOrders { get; private set; } = [];
     public IReadOnlyList<UserOption> Users { get; private set; } = [];
     public IReadOnlyList<WorkOrderRow> Orders { get; private set; } = [];
     public string? Notice { get; private set; }
 
     [BindProperty] public int AssetId { get; set; }
     [BindProperty] public int? PlanId { get; set; }
+    [BindProperty] public long? ProductionOrderId { get; set; }
     [BindProperty] public MaintenanceStrategy WorkType { get; set; } = MaintenanceStrategy.Corrective;
     [BindProperty] public DateTime ScheduledDate { get; set; } = DateTime.Today;
     [BindProperty] public string ResponsibleUserId { get; set; } = "";
@@ -70,6 +73,9 @@ public sealed class WorkOrdersModel(PortalDbContext db) : PageModel
         if (!await db.MaintenanceAssets.AnyAsync(x => x.Id == AssetId && x.IsActive))
             return await InvalidAsync("دارایی انتخاب‌شده فعال نیست یا به شرکت جاری تعلق ندارد.");
 
+        if (ProductionOrderId.HasValue && !await db.ProductionOrders.AnyAsync(x => x.CompanyId == CompanyId && x.Id == ProductionOrderId.Value && (x.Status == ProductionOrderStatus.Planned || x.Status == ProductionOrderStatus.InProgress)))
+            return await InvalidAsync("The linked production order must belong to this company and be planned or in progress.");
+
         if (PlanId.HasValue && !await db.MaintenancePlans.AnyAsync(x =>
                 x.Id == PlanId.Value && x.AssetId == AssetId && x.IsActive))
             return await InvalidAsync("برنامه PM انتخاب‌شده متعلق به این دارایی فعال نیست.");
@@ -85,6 +91,7 @@ public sealed class WorkOrdersModel(PortalDbContext db) : PageModel
             WorkOrderNumber = number,
             AssetId = AssetId,
             PlanId = PlanId,
+            ProductionOrderId = ProductionOrderId,
             WorkType = WorkType,
             Status = MaintenanceWorkOrderStatus.Open,
             ScheduledAtUtc = DateTime.SpecifyKind(ScheduledDate.Date, DateTimeKind.Utc),
@@ -161,28 +168,36 @@ public sealed class WorkOrdersModel(PortalDbContext db) : PageModel
             .OrderBy(x => x.AssetCode)
             .Select(x => new AssetOption(x.Id, x.AssetCode, x.Name)).ToListAsync();
 
+        ProductionOrders = await (from order in db.ProductionOrders.AsNoTracking()
+                                  join item in db.InventoryItems.AsNoTracking() on new { order.CompanyId, Id = order.ProductItemId } equals new { item.CompanyId, item.Id }
+                                  where order.CompanyId == CompanyId && (order.Status == ProductionOrderStatus.Planned || order.Status == ProductionOrderStatus.InProgress)
+                                  orderby order.PlannedStartUtc
+                                  select new ProductionOrderOption(order.Id, order.OrderNumber, item.Name, order.PlannedQuantity, order.Status)).ToListAsync();
+
         Plans = await db.MaintenancePlans.AsNoTracking().Where(x => x.IsActive)
             .OrderBy(x => x.Title)
             .Select(x => new PlanOption(x.Id, x.AssetId, x.Title)).ToListAsync();
 
         Users = await (from membership in db.CompanyMemberships.AsNoTracking()
-            join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
-            where membership.CompanyId == CompanyId && membership.IsActive
-            orderby user.DisplayName, user.UserName
-            select new UserOption(user.Id, user.DisplayName ?? user.UserName ?? user.Id))
+                       join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+                       where membership.CompanyId == CompanyId && membership.IsActive
+                       orderby user.DisplayName, user.UserName
+                       select new UserOption(user.Id, user.DisplayName ?? user.UserName ?? user.Id))
             .ToListAsync();
 
         Orders = await (from order in db.MaintenanceWorkOrders.AsNoTracking()
-            join asset in db.MaintenanceAssets.AsNoTracking()
-                on new { order.CompanyId, Id = order.AssetId } equals new { asset.CompanyId, Id = asset.Id }
-            join membership in db.CompanyMemberships.AsNoTracking()
-                on new { order.CompanyId, UserId = order.ResponsibleUserId } equals new { membership.CompanyId, membership.UserId }
-            join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
-            where membership.IsActive
-            orderby order.OpenedAtUtc descending
-            select new WorkOrderRow(order.Id, order.WorkOrderNumber, asset.AssetCode, asset.Name,
-                user.DisplayName ?? user.UserName ?? user.Id, order.WorkType, order.Status,
-                order.ScheduledAtUtc, order.OpenedAtUtc, order.StartedAtUtc))
+                        join asset in db.MaintenanceAssets.AsNoTracking()
+                            on new { order.CompanyId, Id = order.AssetId } equals new { asset.CompanyId, Id = asset.Id }
+                        join production in db.ProductionOrders.AsNoTracking() on new { order.CompanyId, Id = order.ProductionOrderId } equals new { production.CompanyId, Id = (long?)production.Id } into productionGroup
+                        from production in productionGroup.DefaultIfEmpty()
+                        join membership in db.CompanyMemberships.AsNoTracking()
+                            on new { order.CompanyId, UserId = order.ResponsibleUserId } equals new { membership.CompanyId, membership.UserId }
+                        join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+                        where membership.IsActive
+                        orderby order.OpenedAtUtc descending
+                        select new WorkOrderRow(order.Id, order.WorkOrderNumber, asset.AssetCode, asset.Name,
+                            user.DisplayName ?? user.UserName ?? user.Id, production == null ? null : production.OrderNumber, order.WorkType, order.Status,
+                            order.ScheduledAtUtc, order.OpenedAtUtc, order.StartedAtUtc))
             .Take(300).ToListAsync();
     }
 }
