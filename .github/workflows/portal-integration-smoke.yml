@@ -62,8 +62,8 @@ jobs:
         run: |
           dotnet ef database update \
             --project portal/SabaWorkPortal/SabaWorkPortal.csproj \
-            --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj
-            --connection $ConnectionStrings__Portal
+            --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj \
+            --connection "$ConnectionStrings__Portal"
       - name: Run SQL Server-backed tenant isolation tests
         run: dotnet test portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj --configuration Release
       - name: Start portal and verify readiness
