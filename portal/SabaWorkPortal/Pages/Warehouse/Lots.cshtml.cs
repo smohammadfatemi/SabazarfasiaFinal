@@ -165,6 +165,23 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
         }
 
         lot.QualityStatus = status;
+        if (!string.IsNullOrWhiteSpace(lot.ReceivingDocumentNumber))
+        {
+            var receipt = await db.ProcurementGoodsReceipts.Include(x => x.Lines)
+                .SingleOrDefaultAsync(x => x.CompanyId == lot.CompanyId && x.ReceiptNumber == lot.ReceivingDocumentNumber);
+            if (receipt is not null)
+            {
+                var receiptLotIds = receipt.Lines.Select(x => x.InventoryLotId).ToArray();
+                var receiptLots = await db.InventoryLots.AsNoTracking()
+                    .Where(x => x.CompanyId == lot.CompanyId && receiptLotIds.Contains(x.Id))
+                    .Select(x => x.QualityStatus).ToListAsync();
+                receipt.Status = receiptLots.Any(x => x == InventoryLotQualityStatus.Rejected)
+                    ? ProcurementGoodsReceiptStatus.Rejected
+                    : receiptLots.Count > 0 && receiptLots.All(x => x == InventoryLotQualityStatus.Released)
+                        ? ProcurementGoodsReceiptStatus.Completed
+                        : ProcurementGoodsReceiptStatus.QualityPending;
+            }
+        }
         db.ActivityLogs.Add(new PortalActivityLog
         {
             UserId = UserId,

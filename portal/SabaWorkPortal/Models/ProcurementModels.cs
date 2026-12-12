@@ -158,7 +158,7 @@ public sealed class PurchaseOrderLine
     [MaxLength(80)] public string? SpecificationRevision { get; set; }
     public PurchaseOrder? PurchaseOrder { get; set; }
 }
-public enum ProcurementGoodsReceiptStatus { Received = 1, QualityPending = 2, Completed = 3, Cancelled = 4 }
+public enum ProcurementGoodsReceiptStatus { Received = 1, QualityPending = 2, Completed = 3, Rejected = 4, Cancelled = 5 }
 
 public sealed class ProcurementGoodsReceipt
 {
