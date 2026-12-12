@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model SabaWorkPortal.Pages.Admin.IntegrationsModel
 @{
     ViewData["Title"] = "مرکز اتصال و یکپارچه‌سازی";
@@ -32,7 +32,7 @@
             <input asp-for="Input.Secret" type="password" autocomplete="new-password" placeholder="خالی بگذارید تا مقدار قبلی حفظ شود" />
             <small>برای Basic قالب username:password و برای Bearer فقط توکن وارد شود. در اتصال Active Directory این فیلد را خالی بگذارید؛ رمز عبور شبکه هرگز ذخیره نمی‌شود.</small>
         </label>
-        <label class="check-line"><input asp-for="Input.UseTls" type="checkbox" /> الزام TLS / LDAPS</label>
+        <label class="check-line"><input asp-for="Input.UseTls" type="checkbox" /> الزام Secure LDAP (LDAPS / SASL)</label>
         <label class="check-line"><input asp-for="Input.IsEnabled" type="checkbox" /> فعال بودن این اتصال برای شرکت</label>
         <small class="form-wide">برای جلوگیری از ورود با تنظیمات ناقص، فعال‌سازی فقط پس از آزمون موفق اتصال امکان‌پذیر است.</small>
         <div class="form-actions form-wide">

@@ -25,6 +25,38 @@ public sealed class ActiveDirectoryAuthenticatorTests
     }
 
     [Fact]
+    public void Enabled_IsTrueForProtectedSaslNegotiateOnLdap389()
+    {
+        var authenticator = Create(new ActiveDirectoryOptions
+        {
+            Enabled = true,
+            Server = "dc.example.test",
+            Port = 389,
+            UseSsl = false,
+            UseNegotiateOnLdap = true,
+            BaseDn = "DC=example,DC=test"
+        });
+
+        Assert.True(authenticator.Enabled);
+    }
+
+    [Fact]
+    public void Enabled_IsFalseForSaslNegotiateOnUnsupportedPort()
+    {
+        var authenticator = Create(new ActiveDirectoryOptions
+        {
+            Enabled = true,
+            Server = "dc.example.test",
+            Port = 636,
+            UseSsl = false,
+            UseNegotiateOnLdap = true,
+            BaseDn = "DC=example,DC=test"
+        });
+
+        Assert.False(authenticator.Enabled);
+    }
+
+    [Fact]
     public void Enabled_IsFalseWhenServerOrBaseDnIsMissing()
     {
         var missingServer = Create(new ActiveDirectoryOptions

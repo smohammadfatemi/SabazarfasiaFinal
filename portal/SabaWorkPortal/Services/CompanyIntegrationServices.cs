@@ -1,4 +1,4 @@
-﻿using System.DirectoryServices.Protocols;
+using System.DirectoryServices.Protocols;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Security;
@@ -55,9 +55,7 @@ public sealed class CompanyIntegrationConnectionTester
         CancellationToken cancellationToken)
     {
         if (!connection.UseTls || connection.Port is not (389 or 636))
-            return new IntegrationTestResult(false,
-                "برای Active Directory فقط LDAP با StartTLS روی 389 یا LDAPS روی 636 مجاز است.");
-
+            return new IntegrationTestResult(false, "AD requires protected LDAP on 389 or LDAPS on 636.");
         try
         {
             if (connection.Port == 636)
@@ -66,27 +64,29 @@ public sealed class CompanyIntegrationConnectionTester
                 await tcp.ConnectAsync(connection.Host.Trim(), connection.Port, cancellationToken);
                 using var tls = new SslStream(tcp.GetStream(), leaveInnerStreamOpen: false);
                 await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = connection.Host.Trim() }, cancellationToken);
-            }
-            else
-            {
-                var identifier = new LdapDirectoryIdentifier(
-                    connection.Host.Trim(), connection.Port, fullyQualifiedDnsHostName: false, connectionless: false);
-                using var ldap = new LdapConnection(identifier)
-                {
-                    AuthType = AuthType.Anonymous,
-                    Timeout = TimeSpan.FromSeconds(8)
-                };
-                ldap.SessionOptions.ProtocolVersion = 3;
-                ldap.SessionOptions.StartTransportLayerSecurity(null);
+                return new IntegrationTestResult(true, "LDAPS TLS handshake and certificate validation succeeded.");
             }
 
-            return new IntegrationTestResult(true,
-                "مذاکره TLS و اعتبارسنجی گواهی موفق بود. اعتبارسنجی نام کاربری و گذرواژه هنگام ورود واقعی انجام می‌شود.");
+            var identifier = new LdapDirectoryIdentifier(connection.Host.Trim(), 389, fullyQualifiedDnsHostName: false, connectionless: false);
+            using var ldap = new LdapConnection(identifier)
+            {
+                AuthType = AuthType.Negotiate,
+                Credential = CredentialCache.DefaultNetworkCredentials,
+                Timeout = TimeSpan.FromSeconds(8)
+            };
+            ldap.SessionOptions.ProtocolVersion = 3;
+            ldap.SessionOptions.Signing = true;
+            ldap.SessionOptions.Sealing = true;
+            ldap.Bind();
+            var request = new SearchRequest(string.Empty, "(objectClass=*)", SearchScope.Base, "defaultNamingContext", "dnsHostName");
+            var response = (SearchResponse)ldap.SendRequest(request);
+            if (response.Entries.Count != 1)
+                return new IntegrationTestResult(false, "Secure SASL bind succeeded but RootDSE verification returned no entry.");
+            return new IntegrationTestResult(true, "Secure SASL Negotiate bind with signing and sealing succeeded on LDAP/389.");
         }
         catch (Exception ex)
         {
-            return new IntegrationTestResult(false,
-                "مذاکره TLS با Active Directory ناموفق بود: " + ex.GetBaseException().Message);
+            return new IntegrationTestResult(false, "Secure Active Directory bind failed: " + ex.GetBaseException().Message);
         }
     }
 

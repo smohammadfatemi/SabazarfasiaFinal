@@ -1,4 +1,4 @@
-﻿using SabaWorkPortal.Models;
+using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 using Xunit;
 
@@ -22,7 +22,7 @@ public sealed class CompanyIntegrationConnectionTesterTests
         var result = await tester.TestAsync(connection, null, CancellationToken.None);
 
         Assert.False(result.Succeeded);
-        Assert.Contains("StartTLS", result.Summary);
+        Assert.Contains("protected LDAP", result.Summary);
     }
 
     [Theory]

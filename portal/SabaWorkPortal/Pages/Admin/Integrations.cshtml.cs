@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,7 +29,7 @@ public sealed class IntegrationsModel(
         public string Host { get; set; } = "DC.saba.local";
 
         [Range(1, 65535)]
-        public int Port { get; set; } = 636;
+        public int Port { get; set; } = 389;
 
         public bool UseTls { get; set; } = true;
 
