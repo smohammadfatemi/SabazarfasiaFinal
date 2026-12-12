@@ -1,4 +1,4 @@
-﻿name: Build Windows IIS deployment package
+name: Build Windows IIS deployment package
 
 on:
   workflow_dispatch:
@@ -188,4 +188,3 @@ jobs:
             ./artifacts/WorkPortal-win-x64.zip.sha256
           if-no-files-found: error
           retention-days: 14
-
