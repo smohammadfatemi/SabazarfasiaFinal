@@ -53,3 +53,67 @@ public sealed class PurchaseRequestLine
  public PurchaseRequest? PurchaseRequest { get; set; }
  public InventoryItem? InventoryItem { get; set; }
 }
+public enum ProcurementRfqStatus { Open = 1, Closed = 2, Awarded = 3, Cancelled = 4 }
+public enum ProcurementQuotationStatus { Submitted = 1, Selected = 2, Rejected = 3, Withdrawn = 4 }
+
+public sealed class ProcurementRfq
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    [Required, MaxLength(48)] public string RfqNumber { get; set; } = "";
+    public int PurchaseRequestId { get; set; }
+    public DateTime IssuedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime ClosingAtUtc { get; set; }
+    public ProcurementRfqStatus Status { get; set; } = ProcurementRfqStatus.Open;
+    [Required, MaxLength(450)] public string CreatedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    [MaxLength(450)] public string? EvaluatedByUserId { get; set; }
+    public DateTime? EvaluatedAtUtc { get; set; }
+    [MaxLength(1000)] public string? EvaluationComment { get; set; }
+    public ICollection<ProcurementRfqInvitation> Invitations { get; set; } = new List<ProcurementRfqInvitation>();
+    public ICollection<ProcurementQuotation> Quotations { get; set; } = new List<ProcurementQuotation>();
+}
+
+public sealed class ProcurementRfqInvitation
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int RfqId { get; set; }
+    public int SupplierId { get; set; }
+    public DateTime InvitedAtUtc { get; set; } = DateTime.UtcNow;
+    [MaxLength(450)] public string InvitedByUserId { get; set; } = "";
+    public ProcurementRfq? Rfq { get; set; }
+    public ProcurementSupplier? Supplier { get; set; }
+}
+
+public sealed class ProcurementQuotation
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int RfqId { get; set; }
+    public int SupplierId { get; set; }
+    [Required, MaxLength(80)] public string QuotationNumber { get; set; } = "";
+    public DateTime ReceivedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? ValidUntilUtc { get; set; }
+    [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
+    public ProcurementQuotationStatus Status { get; set; } = ProcurementQuotationStatus.Submitted;
+    [MaxLength(2000)] public string? Notes { get; set; }
+    [Required, MaxLength(450)] public string RecordedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public ICollection<ProcurementQuotationLine> Lines { get; set; } = new List<ProcurementQuotationLine>();
+}
+
+public sealed class ProcurementQuotationLine
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int QuotationId { get; set; }
+    public int PurchaseRequestLineId { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal? DiscountAmount { get; set; }
+    public decimal? TaxAmount { get; set; }
+    public decimal LeadTimeDays { get; set; }
+    [MaxLength(1000)] public string? TechnicalDeviation { get; set; }
+    public ProcurementQuotation? Quotation { get; set; }
+    public PurchaseRequestLine? PurchaseRequestLine { get; set; }
+}

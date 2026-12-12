@@ -1,0 +1,63 @@
+@page
+@model SabaWorkPortal.Pages.Procurement.QuotationsModel
+@{
+    ViewData["Title"] = "RFQ";
+}
+<div class="container-fluid py-3" dir="rtl">
+    <h1 class="h4 mb-3">&#1575;&#1587;&#1578;&#1593;&#1604;&#1575;&#1605; &#1576;&#1607;&#1575; &#1608; &#1605;&#1602;&#1575;&#1740;&#1587;&#1607; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583;&#1607;&#1575;</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+    @if (Model.CanManage)
+    {
+        <section class="card mb-4"><div class="card-body">
+            <h2 class="h6">&#1575;&#1740;&#1580;&#1575;&#1583; &#1575;&#1587;&#1578;&#1593;&#1604;&#1575;&#1605; &#1575;&#1586; &#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578; &#1578;&#1571;&#1740;&#1740;&#1583;&#1588;&#1583;&#1607;</h2>
+            <form method="post" asp-page-handler="Create" class="row g-3">
+                <div class="col-md-5"><label class="form-label">&#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578; &#1582;&#1585;&#1740;&#1583;</label><select class="form-select" asp-for="PurchaseRequestId"><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578;</option>@foreach(var x in Model.ApprovedRequests){<option value="@x.Id">@x.Number - @x.Purpose</option>}</select></div>
+                <div class="col-md-3"><label class="form-label">&#1605;&#1607;&#1604;&#1578; &#1583;&#1585;&#1740;&#1575;&#1601;&#1578; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583;</label><input class="form-control" type="date" asp-for="ClosingAt" /></div>
+                <div class="col-md-4"><label class="form-label">&#1578;&#1571;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1711;&#1575;&#1606; (&#1581;&#1583;&#1575;&#1602;&#1604; &#1583;&#1608; &#1605;&#1608;&#1585;&#1583;)</label><select class="form-select" name="SupplierIds" multiple size="4">@foreach(var s in Model.Suppliers){<option value="@s.Id">@s.Code - @s.Name</option>}</select></div>
+                <div class="col-12"><button class="btn btn-primary" type="submit">&#1575;&#1740;&#1580;&#1575;&#1583; &#1575;&#1587;&#1578;&#1593;&#1604;&#1575;&#1605; &#1608; &#1583;&#1593;&#1608;&#1578; &#1578;&#1571;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1711;&#1575;&#1606;</button></div>
+            </form>
+        </div></section>
+    }
+    <section class="card mb-4"><div class="card-body">
+        <h2 class="h6">&#1601;&#1607;&#1585;&#1587;&#1578; &#1575;&#1587;&#1578;&#1593;&#1604;&#1575;&#1605;&#8204;&#1607;&#1575;</h2>
+        <div class="table-responsive"><table class="table table-sm table-striped align-middle"><thead><tr><th>&#1588;&#1605;&#1575;&#1585;&#1607; &#1575;&#1587;&#1578;&#1593;&#1604;&#1575;&#1605;</th><th>&#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578; &#1605;&#1576;&#1606;&#1575;</th><th>&#1605;&#1607;&#1604;&#1578;</th><th>&#1583;&#1593;&#1608;&#1578;&#8204;&#1588;&#1583;&#1607;</th><th>&#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583;&#1607;&#1575;</th><th>&#1608;&#1590;&#1593;&#1740;&#1578;</th><th></th></tr></thead><tbody>
+        @foreach(var x in Model.Rfqs){<tr><td>@x.Number</td><td>@x.RequestNumber</td><td>@x.ClosingAt.ToString("yyyy/MM/dd")</td><td>@x.Invitations</td><td>@x.Quotations</td><td>@x.Status</td><td><a class="btn btn-sm btn-outline-primary" asp-page="/Procurement/Quotations" asp-route-id="@x.Id">&#1580;&#1586;&#1574;&#1740;&#1575;&#1578; &#1608; &#1605;&#1602;&#1575;&#1740;&#1587;&#1607;</a></td></tr>}
+        </tbody></table></div>
+    </div></section>
+    @if (Model.RfqId > 0)
+    {
+        <section class="card mb-4"><div class="card-body">
+            <h2 class="h6">&#1579;&#1576;&#1578; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583; &#1583;&#1585;&#1740;&#1575;&#1601;&#1578;&#1740;</h2>
+            <form method="post" asp-page-handler="SubmitQuotation">
+                <input type="hidden" asp-for="RfqId" />
+                <div class="row g-2 mb-3">
+                    <div class="col-md-3"><label class="form-label">&#1578;&#1571;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607; &#1583;&#1593;&#1608;&#1578;&#8204;&#1588;&#1583;&#1607;</label><select class="form-select" name="SupplierIds" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576;</option>@foreach(var s in Model.InvitedSuppliers){<option value="@s.Id">@s.Name</option>}</select></div>
+                    <div class="col-md-3"><label class="form-label">&#1588;&#1605;&#1575;&#1585;&#1607; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583;</label><input class="form-control" asp-for="QuotationNumber" required maxlength="80" /></div>
+                    <div class="col-md-2"><label class="form-label">&#1575;&#1585;&#1586;</label><input class="form-control" asp-for="CurrencyCode" maxlength="3" /></div>
+                    <div class="col-md-3"><label class="form-label">&#1575;&#1593;&#1578;&#1576;&#1575;&#1585; &#1578;&#1575;</label><input class="form-control" type="date" asp-for="ValidUntil" /></div>
+                </div>
+                <div class="table-responsive"><table class="table table-bordered table-sm"><thead><tr><th>&#1585;&#1583;&#1740;&#1601;</th><th>&#1588;&#1585;&#1581;</th><th>&#1605;&#1602;&#1583;&#1575;&#1585;</th><th>&#1602;&#1740;&#1605;&#1578; &#1608;&#1575;&#1581;&#1583;</th><th>&#1578;&#1582;&#1601;&#1740;&#1601;</th><th>&#1605;&#1575;&#1604;&#1740;&#1575;&#1578;</th><th>&#1586;&#1605;&#1575;&#1606; &#1578;&#1581;&#1608;&#1740;&#1604; (&#1585;&#1608;&#1586;)</th><th>&#1605;&#1594;&#1575;&#1740;&#1585;&#1578; &#1601;&#1606;&#1740;</th></tr></thead><tbody>
+                @for(var i=0;i<Model.QuoteLines.Count;i++){<tr>
+                    <td>@Model.QuoteLines[i].Number<input type="hidden" name="Lines[@i].PurchaseRequestLineId" value="@Model.QuoteLines[i].Id" /></td>
+                    <td>@Model.QuoteLines[i].Description (@Model.QuoteLines[i].Unit)</td><td>@Model.QuoteLines[i].Quantity</td>
+                    <td><input class="form-control form-control-sm" type="number" min="0" step="0.000001" name="Lines[@i].UnitPrice" required /></td>
+                    <td><input class="form-control form-control-sm" type="number" min="0" step="0.000001" name="Lines[@i].DiscountAmount" /></td>
+                    <td><input class="form-control form-control-sm" type="number" min="0" step="0.000001" name="Lines[@i].TaxAmount" /></td>
+                    <td><input class="form-control form-control-sm" type="number" min="0" step="0.01" name="Lines[@i].LeadTimeDays" value="0" required /></td>
+                    <td><input class="form-control form-control-sm" name="Lines[@i].TechnicalDeviation" maxlength="1000" /></td>
+                </tr>}
+                </tbody></table></div>
+                <div class="mb-2"><label class="form-label">&#1578;&#1608;&#1590;&#1740;&#1581;&#1575;&#1578; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583;</label><textarea class="form-control" asp-for="Notes" maxlength="2000"></textarea></div>
+                <button class="btn btn-primary" type="submit">&#1579;&#1576;&#1578; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583;</button>
+            </form>
+        </div></section>
+        <section class="card"><div class="card-body">
+            <h2 class="h6">&#1605;&#1602;&#1575;&#1740;&#1587;&#1607; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583;&#1607;&#1575;&#1740; &#1579;&#1576;&#1578;&#8204;&#1588;&#1583;&#1607;</h2>
+            <div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th>&#1578;&#1571;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</th><th>&#1588;&#1605;&#1575;&#1585;&#1607; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583;</th><th>&#1575;&#1585;&#1586;</th><th>&#1580;&#1605;&#1593; &#1576;&#1585;&#1570;&#1608;&#1585;&#1583;&#1740;</th><th>&#1583;&#1585;&#1740;&#1575;&#1601;&#1578;</th><th>&#1608;&#1590;&#1593;&#1740;&#1578;</th><th>&#1575;&#1606;&#1578;&#1582;&#1575;&#1576;</th></tr></thead><tbody>
+            @foreach(var q in Model.Quotes){<tr><td>@q.Supplier</td><td>@q.Number</td><td>@q.Currency</td><td>@q.Total.ToString("N2")</td><td>@q.ReceivedAt.ToString("yyyy/MM/dd")</td><td>@q.Status</td><td>@if(q.Status==ProcurementQuotationStatus.Submitted){<form method="post" asp-page-handler="Award" asp-route-id="@Model.RfqId"><input type="hidden" name="quotationId" value="@q.Id" /><input class="form-control form-control-sm mb-1" name="comment" placeholder="&#1583;&#1604;&#1740;&#1604; &#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1608; &#1575;&#1585;&#1586;&#1740;&#1575;&#1576;" required maxlength="1000" /><button class="btn btn-sm btn-success" type="submit">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583;</button></form>}</td></tr>}
+            </tbody></table></div>
+            <small class="text-muted">&#1575;&#1576;&#1578;&#1583;&#1575; &#1575;&#1587;&#1578;&#1593;&#1604;&#1575;&#1605; &#1585;&#1575; &#1576;&#1576;&#1606;&#1583;&#1740;&#1583; &#1740;&#1575; &#1578;&#1575; &#1662;&#1575;&#1740;&#1575;&#1606; &#1605;&#1607;&#1604;&#1578; &#1589;&#1576;&#1585; &#1705;&#1606;&#1740;&#1583;. &#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1606;&#1607;&#1575;&#1740;&#1740; &#1601;&#1602;&#1591; &#1578;&#1608;&#1587;&#1591; &#1575;&#1585;&#1586;&#1740;&#1575;&#1576; &#1605;&#1587;&#1578;&#1602;&#1604; &#1605;&#1580;&#1575;&#1586; &#1575;&#1587;&#1578;&#1563; &#1579;&#1576;&#1578;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607; &#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578;&#1548; &#1587;&#1575;&#1586;&#1606;&#1583;&#1607; &#1575;&#1587;&#1578;&#1593;&#1604;&#1575;&#1605; &#1740;&#1575; &#1579;&#1576;&#1578;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583; &#1606;&#1605;&#1740;&#8204;&#1578;&#1608;&#1575;&#1606;&#1583; &#1607;&#1605;&#1575;&#1606; &#1662;&#1740;&#1588;&#1606;&#1607;&#1575;&#1583; &#1585;&#1575; &#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1705;&#1606;&#1583;.</small>
+        </div></section>
+    }
+</div>

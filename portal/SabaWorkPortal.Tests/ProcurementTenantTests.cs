@@ -91,6 +91,64 @@ public sealed class ProcurementTenantTests
     }
 
     [Fact]
+    public void RfqAndQuotationRelationships_AreCompanyScopedAndUnique()
+    {
+        using var db = Context(Guid.NewGuid().ToString("N"), 101);
+        var rfqIndex = db.Model.FindEntityType(typeof(ProcurementRfq))!.GetIndexes()
+            .Single(x => x.IsUnique && x.Properties.Any(p => p.Name == nameof(ProcurementRfq.PurchaseRequestId)));
+        Assert.Equal(new[] { nameof(ProcurementRfq.CompanyId), nameof(ProcurementRfq.PurchaseRequestId) },
+            rfqIndex.Properties.Select(x => x.Name));
+
+        var invitationIndex = db.Model.FindEntityType(typeof(ProcurementRfqInvitation))!.GetIndexes()
+            .Single(x => x.IsUnique && x.Properties.Any(p => p.Name == nameof(ProcurementRfqInvitation.SupplierId)));
+        Assert.Equal(new[] { nameof(ProcurementRfqInvitation.CompanyId), nameof(ProcurementRfqInvitation.RfqId), nameof(ProcurementRfqInvitation.SupplierId) },
+            invitationIndex.Properties.Select(x => x.Name));
+
+        var quotationLineFk = db.Model.FindEntityType(typeof(ProcurementQuotationLine))!.GetForeignKeys()
+            .Single(x => x.PrincipalEntityType.ClrType == typeof(PurchaseRequestLine));
+        Assert.Equal(new[] { nameof(ProcurementQuotationLine.CompanyId), nameof(ProcurementQuotationLine.PurchaseRequestLineId) },
+            quotationLineFk.Properties.Select(x => x.Name));
+        Assert.Equal(DeleteBehavior.Restrict, quotationLineFk.DeleteBehavior);
+    }
+
+    [Fact]
+    public async Task RfqAndQuotationData_IsolatedByCompany()
+    {
+        var database = Guid.NewGuid().ToString("N");
+        await using (var companyA = Context(database, 101))
+        {
+            var request = new PurchaseRequest { RequestNumber = "PR-RFQ-101", RequesterUserId = "requester", OwnerUserId = "requester",
+                Purpose = "RFQ isolation test", RequiredByDate = DateTime.UtcNow.Date.AddDays(3) };
+            companyA.PurchaseRequests.Add(request);
+            var supplier = new ProcurementSupplier { SupplierCode = "SUP-RFQ", LegalName = "Supplier", CreatedByUserId = "creator" };
+            companyA.ProcurementSuppliers.Add(supplier);
+            await companyA.SaveChangesAsync();
+            var line = new PurchaseRequestLine { CompanyId = 101, PurchaseRequestId = request.Id, LineNumber = 1,
+                ItemDescription = "Test material", Unit = "kg", RequestedQuantity = 10, CurrencyCode = "IRR" };
+            companyA.PurchaseRequestLines.Add(line);
+            await companyA.SaveChangesAsync();
+            var rfq = new ProcurementRfq { PurchaseRequestId = request.Id, RfqNumber = "RFQ-TEST-101",
+                ClosingAtUtc = DateTime.UtcNow.AddDays(3), CreatedByUserId = "creator" };
+            rfq.Invitations.Add(new ProcurementRfqInvitation { CompanyId = 101, SupplierId = supplier.Id, InvitedByUserId = "creator" });
+            companyA.ProcurementRfqs.Add(rfq);
+            await companyA.SaveChangesAsync();
+            var quotation = new ProcurementQuotation { CompanyId = 101, RfqId = rfq.Id, SupplierId = supplier.Id,
+                QuotationNumber = "Q-101", RecordedByUserId = "buyer", CurrencyCode = "IRR" };
+            quotation.Lines.Add(new ProcurementQuotationLine { CompanyId = 101, PurchaseRequestLineId = line.Id,
+                UnitPrice = 120m, LeadTimeDays = 4 });
+            companyA.ProcurementQuotations.Add(quotation);
+            await companyA.SaveChangesAsync();
+            Assert.Equal(101, rfq.CompanyId);
+            Assert.Equal(101, quotation.CompanyId);
+            Assert.All(quotation.Lines, x => Assert.Equal(101, x.CompanyId));
+        }
+        await using var companyB = Context(database, 202);
+        Assert.Empty(await companyB.ProcurementRfqs.ToListAsync());
+        Assert.Empty(await companyB.ProcurementRfqInvitations.ToListAsync());
+        Assert.Empty(await companyB.ProcurementQuotations.ToListAsync());
+        Assert.Empty(await companyB.ProcurementQuotationLines.ToListAsync());
+    }
+    [Fact]
     public async Task PurchaseRequests_AndTheirLines_AreIsolatedByCompany()
     {
         var database = Guid.NewGuid().ToString("N");
