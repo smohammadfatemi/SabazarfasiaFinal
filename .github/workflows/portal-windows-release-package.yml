@@ -33,7 +33,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Restore
-         run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
+        run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
       - name: Build Release
         run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --no-restore
       - name: Run regression tests
@@ -188,3 +188,4 @@ jobs:
             ./artifacts/WorkPortal-win-x64.zip.sha256
           if-no-files-found: error
           retention-days: 14
+
