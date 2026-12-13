@@ -126,6 +126,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<FinanceBudgetLine> FinanceBudgetLines => Set<FinanceBudgetLine>();
     public DbSet<FinanceTaxCode> FinanceTaxCodes => Set<FinanceTaxCode>();
     public DbSet<FinanceFixedAsset> FinanceFixedAssets => Set<FinanceFixedAsset>();
+    public DbSet<FinanceTadbirImportBatch> FinanceTadbirImportBatches => Set<FinanceTadbirImportBatch>();
+    public DbSet<FinanceTadbirImportRow> FinanceTadbirImportRows => Set<FinanceTadbirImportRow>();
 
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -1150,6 +1152,14 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<FinanceFixedAsset>().HasIndex(x => new { x.CompanyId, x.AssetCode }).IsUnique();
         builder.Entity<FinanceFixedAsset>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceFixedAsset>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceTadbirImportBatch>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceTadbirImportBatch>().HasIndex(x => new { x.CompanyId, x.SourceSystem, x.SourceDatabase, x.ImportedAtUtc });
+        builder.Entity<FinanceTadbirImportBatch>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceTadbirImportRow>().HasIndex(x => new { x.CompanyId, x.BatchId, x.SourceTable, x.SourceKey }).IsUnique();
+        builder.Entity<FinanceTadbirImportRow>().HasIndex(x => new { x.CompanyId, x.BatchId, x.SourceTable, x.SourceFiscalPeriodId });
+        builder.Entity<FinanceTadbirImportRow>().HasIndex(x => new { x.CompanyId, x.BatchId, x.SourceTable, x.ParentSourceKey });
+        builder.Entity<FinanceTadbirImportRow>().HasOne<FinanceTadbirImportBatch>().WithMany().HasForeignKey(x => new { x.CompanyId, x.BatchId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<FinanceTadbirImportRow>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalMessageAttachment>().HasOne(x => x.Message).WithMany(x => x.Attachments)
             .HasForeignKey(x => new { x.CompanyId, x.MessageId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);

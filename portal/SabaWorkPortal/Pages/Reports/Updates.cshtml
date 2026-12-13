@@ -6,15 +6,15 @@
 }
 <section class="page-head management-head">
     <div>
-        <span class="management-eyebrow">CHANGELOG & RELEASE HISTORY</span>
+        <span class="management-eyebrow">گزارش انتشار و تاریخچه تغییرات</span>
         <h1>گزارش تغییر نسخه‌ها</h1>
-        <p>تاریخچه به‌روزرسانی‌ها، قابلیت‌های افزوده‌شده، اصلاحات و تغییرات سامانه به ترتیب زمان انتشار.</p>
+        <p>سوابق انتشار پورتال، تغییرات انجام‌شده، اصلاحات و زمان ثبت هر نسخه به وقت تهران.</p>
     </div>
     <div class="management-actions"><a class="btn secondary" href="/Reports/Overview">بازگشت به گزارش‌های مدیریتی</a></div>
 </section>
 @if (Model.Releases.Count == 0)
 {
-    <section class="panel"><p class="management-muted">هنوز گزارشی برای نسخه‌های سامانه ثبت نشده است.</p></section>
+    <section class="panel"><p class="management-muted">هنوز گزارشی برای نسخه‌های منتشرشده ثبت نشده است.</p></section>
 }
 else
 {
@@ -32,7 +32,7 @@ else
                 </header>
                 @if (release.Added.Count > 0)
                 {
-                    <section class="release-change-group"><h3><span class="release-dot added"></span> قابلیت‌های افزوده‌شده</h3><ul>@foreach (var item in release.Added) { <li>@item</li> }</ul></section>
+                    <section class="release-change-group"><h3><span class="release-dot added"></span> امکانات و قابلیت‌های افزوده‌شده</h3><ul>@foreach (var item in release.Added) { <li>@item</li> }</ul></section>
                 }
                 @if (release.Fixed.Count > 0)
                 {

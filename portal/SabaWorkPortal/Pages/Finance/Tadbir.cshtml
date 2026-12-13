@@ -1,64 +1,65 @@
 @page
 @model SabaWorkPortal.Pages.Finance.TadbirModel
+@using System.Globalization
+@using SabaWorkPortal.Services
 @{
-    ViewData["Title"] = "یکپارچه‌سازی مالی تدبیر";
+    ViewData["Title"] = "آرشیو مستقل اطلاعات تدبیر";
 }
 <section class="page-header">
     <div>
-        <span class="eyebrow">FINANCE · ERP INTEGRATION</span>
-        <h1>یکپارچه‌سازی مالی تدبیر</h1>
-        <p>دریافت کنترل‌شده اطلاعات حسابداری از پایگاه مالی تدبیر؛ منبع اصلی بدون هیچ عملیات نوشتن باقی می‌ماند.</p>
+        <span class="eyebrow">مالی / انتقال داده</span>
+        <h1>آرشیو مستقل اطلاعات تدبیر</h1>
+        <p>نسخه کپی‌شده در پایگاه پورتال؛ بدون اتصال زنده و بدون وابستگی اجرایی به سرور تدبیر.</p>
     </div>
-    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به مالی</a>
+    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به داشبورد مالی</a>
 </section>
-<section class="content-card">
-    <div class="section-heading">
-        <div><h2>@Model.StatusTitle</h2><p>@Model.StatusMessage</p></div>
-        @if (Model.Overview is not null)
-        {
-            <span class="status-pill status-success">فقط‌خواندنی</span>
-        }
-        else
-        {
-            <span class="status-pill status-warning">نیازمند پیکربندی</span>
-        }
-    </div>
-    @if (Model.Overview is not null)
-    {
-        <div class="stats-grid">
-            <article class="stat-card"><span>دوره‌های مالی</span><strong>@Model.Overview.FiscalPeriods.ToString("N0")</strong><small>داده مبدأ</small></article>
-            <article class="stat-card"><span>سرفصل‌های حساب</span><strong>@Model.Overview.Accounts.ToString("N0")</strong><small>درخت حسابداری</small></article>
-            <article class="stat-card"><span>حساب‌های تفصیلی</span><strong>@Model.Overview.DetailAccounts.ToString("N0")</strong><small>اشخاص و تفصیلی‌ها</small></article>
-            <article class="stat-card"><span>مراکز هزینه</span><strong>@Model.Overview.CostCenters.ToString("N0")</strong><small>ابعاد هزینه</small></article>
-            <article class="stat-card"><span>پروژه‌ها</span><strong>@Model.Overview.Projects.ToString("N0")</strong><small>ابعاد پروژه‌ای</small></article>
-            <article class="stat-card"><span>اسناد حسابداری</span><strong>@Model.Overview.Transactions.ToString("N0")</strong><small>سندهای مبدأ</small></article>
-            <article class="stat-card"><span>ردیف‌های سند</span><strong>@Model.Overview.JournalLines.ToString("N0")</strong><small>آرتیکل‌ها</small></article>
-            <article class="stat-card"><span>ارزهای تعریف‌شده</span><strong>@Model.Overview.Currencies.ToString("N0")</strong><small>ارز مبدأ</small></article>
+@if (Model.LatestBatch is null)
+{
+    <section class="content-card empty-state">
+        <h2>آماده‌سازی انتقال اطلاعات</h2>
+        <p>@Model.StatusMessage</p>
+        <p>پس از انتقال کنترل‌شده، اسناد، ردیف‌ها، سرفصل‌ها، تفصیلی‌ها، دوره‌ها و اطلاعات خزانه‌داری در همین آرشیو قابل جست‌وجو و راستی‌آزمایی خواهند بود.</p>
+    </section>
+}
+else
+{
+    <section class="stats-grid">
+        <article class="stat-card"><span>اسناد حسابداری</span><strong>@Model.JournalCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong><small>نسخه تاریخی فقط‌خواندنی</small></article>
+        <article class="stat-card"><span>ردیف اسناد</span><strong>@Model.JournalLineCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong><small>با حفظ شناسه‌های مبدأ</small></article>
+        <article class="stat-card"><span>جدول‌های منتقل‌شده</span><strong>@Model.LatestBatch.ImportedTableCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong><small>از پایگاه مبدأ</small></article>
+        <article class="stat-card"><span>کل ردیف‌های منتقل‌شده</span><strong>@Model.LatestBatch.ImportedRowCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong><small>با کنترل تعداد</small></article>
+    </section>
+    <section class="content-card">
+        <div class="section-heading">
+            <div><h2>مشخصات انتقال</h2><p>این نسخه مستقل است و برای مشاهده سوابق به تدبیر مراجعه نمی‌کند.</p></div>
+            <span class="status-pill status-success">انتقال ثبت‌شده</span>
         </div>
         <div class="table-wrap">
             <table class="data-table">
                 <tbody>
-                    <tr><th>پایگاه داده</th><td>@Model.Overview.DatabaseName</td></tr>
-                    <tr><th>قدیمی‌ترین سند قطعی</th><td>@(Model.Overview.FirstTransactionDate is DateTime first ? SabaWorkPortal.Services.PersianDateFormatter.Format(first) : "—")</td></tr>
-                    <tr><th>آخرین سند قطعی</th><td>@(Model.Overview.LastTransactionDate is DateTime last ? SabaWorkPortal.Services.PersianDateFormatter.Format(last) : "—")</td></tr>
+                    <tr><th>سامانه مبدأ</th><td>@Model.LatestBatch.SourceSystem</td></tr>
+                    <tr><th>پایگاه مبدأ</th><td>@Model.LatestBatch.SourceDatabase</td></tr>
+                    <tr><th>زمان برداشت</th><td>@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(Model.LatestBatch.SourceSnapshotAtUtc), includeTime: true)</td></tr>
+                    <tr><th>زمان ورود به پورتال</th><td>@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(Model.LatestBatch.ImportedAtUtc), includeTime: true)</td></tr>
+                    <tr><th>شناسه کنترل انتقال</th><td><code>@Model.LatestBatch.Sha256</code></td></tr>
+                    <tr><th>وضعیت</th><td>@Model.LatestBatch.Status</td></tr>
                 </tbody>
             </table>
         </div>
-    }
-    else
-    {
-        <div class="empty-state">
-            <strong>درگاه مالی تدبیر آماده اتصال است، اما تا تأیید سطح دسترسی فعال نمی‌شود.</strong>
-            <p>پایگاه شناسایی‌شده برای داده‌های مالی: ASABACOLL. اتصال برنامه باید با حساب مستقل فاقد نقش مدیریتی و فاقد مجوز درج، ویرایش یا حذف انجام شود.</p>
+        <p><a class="button button-primary" asp-page="/Finance/ImportedDocuments">مشاهده و جست‌وجوی اسناد حسابداری منتقل‌شده</a></p>
+    </section>
+    <section class="content-card">
+        <div class="section-heading"><div><h2>موجودی داده‌های منتقل‌شده</h2><p>تعداد رکوردهای هر جدول در همین نسخه انتقالی.</p></div></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>جدول مبدأ</th><th>تعداد رکورد</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.TableCounts)
+                {
+                    <tr><td><code>@item.TableName</code></td><td>@item.Count.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</td></tr>
+                }
+                </tbody>
+            </table>
         </div>
-    }
-</section>
-<section class="content-card">
-    <div class="section-heading"><div><h2>دامنه اطلاعات مالی قابل تطبیق</h2><p>نگاشت بر اساس ساختار واقعی پایگاه داده مبدأ انجام می‌شود.</p></div></div>
-    <div class="module-grid">
-        <div class="module-tile"><strong>دفتر کل و اسناد</strong><span>Transaction و Article؛ شماره، تاریخ، وضعیت قطعی و ردیف‌های بدهکار/بستانکار</span></div>
-        <div class="module-tile"><strong>ساختار حساب‌ها</strong><span>Account و DetailAcc؛ کدینگ کل، معین و تفصیلی</span></div>
-        <div class="module-tile"><strong>ابعاد تحلیلی</strong><span>CostCenter و Project؛ مراکز هزینه و پروژه‌ها</span></div>
-        <div class="module-tile"><strong>دوره و ارز</strong><span>FiscalPeriod و Currency؛ دوره‌های مالی و اطلاعات ارزی</span></div>
-    </div>
-</section>
+    </section>
+}

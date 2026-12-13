@@ -1,47 +1,51 @@
+using System.Globalization;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Finance;
 
 [Authorize]
 public sealed class TadbirModel(
-    TadbirFinanceReadService tadbirFinance,
-    MenuPermissionService menuPermissions,
-    ILogger<TadbirModel> logger) : PageModel
+    PortalDbContext db,
+    MenuPermissionService menuPermissions) : PageModel
 {
-    public bool IsConfigured { get; private set; }
-    public TadbirFinanceOverview? Overview { get; private set; }
-    public string StatusTitle { get; private set; } = "";
-    public string StatusMessage { get; private set; } = "";
+    public FinanceTadbirImportBatch? LatestBatch { get; private set; }
+    public IReadOnlyList<TableCount> TableCounts { get; private set; } = [];
+    public int JournalCount { get; private set; }
+    public int JournalLineCount { get; private set; }
+    public string? StatusMessage { get; private set; }
+    public sealed record TableCount(string TableName, int Count);
 
-    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
-        if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
-            return Forbid();
-
-        IsConfigured = tadbirFinance.IsConfigured;
-        if (!IsConfigured)
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        LatestBatch = await db.FinanceTadbirImportBatches.AsNoTracking()
+            .Where(x => x.Status == "Completed" && x.IsReadOnlyArchive).OrderByDescending(x => x.ImportedAtUtc).FirstOrDefaultAsync(ct);
+        if (LatestBatch is null)
         {
-            StatusTitle = "اتصال مالی تدبیر هنوز پیکربندی نشده است";
-            StatusMessage = "برای فعال‌سازی، حساب اختصاصی فقط‌خواندنی با دسترسی محدود به جداول مالی ASABACOLL لازم است. از حساب مدیر پایگاه داده یا حساب دارای مجوز نوشتن استفاده نمی‌شود.";
+            StatusMessage = "هنوز نسخه مستقلی از اطلاعات مالی تدبیر به پورتال منتقل نشده است.";
             return Page();
         }
 
-        try
-        {
-            Overview = await tadbirFinance.GetOverviewAsync(cancellationToken);
-            StatusTitle = "اتصال امن فقط‌خواندنی برقرار است";
-            StatusMessage = "ساختار مالی تدبیر دریافت شد. هیچ داده‌ای در سامانه مبدأ تغییر نمی‌کند.";
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Tadbir finance read-only integration check failed.");
-            StatusTitle = "اتصال مالی تأیید نشد";
-            StatusMessage = ex.Message;
-        }
-
+        var counts = await db.FinanceTadbirImportRows.AsNoTracking()
+            .Where(x => x.BatchId == LatestBatch.Id)
+            .GroupBy(x => x.SourceTable)
+            .Select(g => new TableCount(g.Key, g.Count()))
+            .OrderBy(x => x.TableName)
+            .ToListAsync(ct);
+        // Tadbir stores one empty sentinel row in each of these tables; exclude it from user-facing totals.
+        TableCounts = counts.Select(x => x.TableName is "__Transaction__" or "__Article__"
+                ? x with { Count = Math.Max(0, x.Count - 1) }
+                : x)
+            .ToList();
+        JournalCount = TableCounts.Where(x => x.TableName == "__Transaction__").Sum(x => x.Count);
+        JournalLineCount = TableCounts.Where(x => x.TableName == "__Article__").Sum(x => x.Count);
         return Page();
     }
 }

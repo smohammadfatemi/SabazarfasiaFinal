@@ -23,6 +23,9 @@ public sealed class JournalsModel(
     public IReadOnlyList<SelectListItem> PeriodOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AccountOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> CostCenterOptions { get; private set; } = [];
+    public int ImportedDocumentCount { get; private set; }
+    public int ImportedLineCount { get; private set; }
+    public DateTime? ImportedAtUtc { get; private set; }
 
     public sealed class JournalInput
     {
@@ -84,7 +87,22 @@ public sealed class JournalsModel(
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         if (!await CanAccessAsync(cancellationToken)) return Forbid();
-        await LoadListsAsync(RequireCompanyId(), cancellationToken);
+        var companyId = RequireCompanyId();
+        await LoadListsAsync(companyId, cancellationToken);
+        var importedBatch = await db.FinanceTadbirImportBatches.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.Status == "Completed" && x.IsReadOnlyArchive)
+            .OrderByDescending(x => x.ImportedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (importedBatch is not null)
+        {
+            ImportedAtUtc = importedBatch.ImportedAtUtc;
+            ImportedDocumentCount = await db.FinanceTadbirImportRows.AsNoTracking()
+                .CountAsync(x => x.CompanyId == companyId && x.BatchId == importedBatch.Id
+                    && x.SourceTable == "__Transaction__" && x.SourceKey != "0", cancellationToken);
+            ImportedLineCount = await db.FinanceTadbirImportRows.AsNoTracking()
+                .CountAsync(x => x.CompanyId == companyId && x.BatchId == importedBatch.Id
+                    && x.SourceTable == "__Article__" && x.ParentSourceKey != "0", cancellationToken);
+        }
         return Page();
     }
 
