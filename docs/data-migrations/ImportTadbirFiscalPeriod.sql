@@ -169,7 +169,7 @@ BEGIN TRY
             WHEN COALESCE(mapping.RequiresReview, 0) = 1 OR COALESCE(account.IsPosting, 0) = 0
             THEN 1 ELSE 0 END) AS AccountNeedsReview,
         CONVERT(bit, CASE WHEN COALESCE(a.SourceCostCenterCode, 0) > 0 AND costCenter.Id IS NULL THEN 1 ELSE 0 END) AS CostCenterNeedsReview,
-        CONVERT(bit, CASE WHEN a.SourceCurrencyId NOT IN (0,1) OR a.SourceCurrencyId IS NULL OR (a.SourceCurrencyId = 1 AND COALESCE(currency.SourceRate,0) <= 0) THEN 1 ELSE 0 END) AS CurrencyNeedsReview,
+        CONVERT(bit, CASE WHEN a.SourceCurrencyId NOT IN (0,1) OR a.SourceCurrencyId IS NULL OR (a.SourceCurrencyId = 1 AND (COALESCE(currency.SourceRate,0) <= 0 OR COALESCE(a.SourceCurrencyValue,0) = 0)) THEN 1 ELSE 0 END) AS CurrencyNeedsReview,
         ROW_NUMBER() OVER (PARTITION BY a.SourceTransactionId ORDER BY a.SourceLineNumber, a.SourceArticleId) AS PortalLineNumber
     INTO #MappedLines
     FROM #RawArticles a
@@ -453,6 +453,7 @@ BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
     THROW;
 END CATCH;
+
 
 
 
