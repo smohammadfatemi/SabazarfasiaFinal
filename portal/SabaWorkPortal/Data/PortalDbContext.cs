@@ -1178,6 +1178,29 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
+            if (entry.Entity is FinanceAuditEvent && entry.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("Financial audit events are append-only and cannot be changed or deleted.");
+
+            if (entry.Entity is FinanceJournal journalEntry && entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                var originalStatus = (FinanceJournalStatus?)entry.Property(nameof(FinanceJournal.Status)).OriginalValue;
+                if (originalStatus == FinanceJournalStatus.Posted)
+                    throw new InvalidOperationException("Posted financial journals are immutable; record a reversal instead.");
+            }
+
+            if (entry.Entity is FinanceJournalLine journalLine && entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                var trackedParent = ChangeTracker.Entries<FinanceJournal>()
+                    .FirstOrDefault(x => x.Entity.CompanyId == journalLine.CompanyId && x.Entity.Id == journalLine.JournalId);
+                var parentWasPosted = trackedParent is not null
+                    ? trackedParent.Entity.Status == FinanceJournalStatus.Posted
+                        || (FinanceJournalStatus?)trackedParent.Property(nameof(FinanceJournal.Status)).OriginalValue == FinanceJournalStatus.Posted
+                    : FinanceJournals.IgnoreQueryFilters().Any(x => x.CompanyId == journalLine.CompanyId
+                        && x.Id == journalLine.JournalId && x.Status == FinanceJournalStatus.Posted);
+                if (parentWasPosted)
+                    throw new InvalidOperationException("Lines of a posted financial journal are immutable.");
+            }
+
             if (entry.Entity is PersonnelRecord)
             {
                 if (entry.State == EntityState.Deleted)
