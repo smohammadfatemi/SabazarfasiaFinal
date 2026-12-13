@@ -204,12 +204,18 @@ if (Test-Path -LiteralPath $dpRoot -PathType Container) {
     }
 
     if (Test-Path -LiteralPath $privateStorageRoot -PathType Container) {
-        $privateDataBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-private-data.zip"
-        Compress-Archive -Path (Join-Path $privateStorageRoot '*') -DestinationPath $privateDataBackupFile -CompressionLevel Optimal -Force
-        if (-not (Test-Path -LiteralPath $privateDataBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $privateDataBackupFile).Length -lt 256) {
-            throw 'Pre-release private storage backup is missing or unexpectedly small.'
+        $privateStorageItems = @(Get-ChildItem -LiteralPath $privateStorageRoot -Force)
+        if ($privateStorageItems.Count -gt 0) {
+            $privateDataBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-private-data.zip"
+            Compress-Archive -Path (Join-Path $privateStorageRoot '*') -DestinationPath $privateDataBackupFile -CompressionLevel Optimal -Force
+            if (-not (Test-Path -LiteralPath $privateDataBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $privateDataBackupFile).Length -lt 256) {
+                throw 'Pre-release private storage backup is missing or unexpectedly small.'
+            }
+            $privateDataBackupHash = (Get-FileHash -LiteralPath $privateDataBackupFile -Algorithm SHA256).Hash
         }
-        $privateDataBackupHash = (Get-FileHash -LiteralPath $privateDataBackupFile -Algorithm SHA256).Hash
+        else {
+            Write-Host 'Private storage is empty; no private-data archive is required.'
+        }
     }
 }
 finally {
@@ -262,7 +268,7 @@ try {
         }
         $dpBackupHash = (Get-FileHash -LiteralPath $dpBackupFile -Algorithm SHA256).Hash
     }
-    if (Test-Path -LiteralPath $privateStorageRoot -PathType Container) {
+    if (-not [string]::IsNullOrWhiteSpace([string]$privateDataBackupFile)) {
         Compress-Archive -Path (Join-Path $privateStorageRoot '*') -DestinationPath $privateDataBackupFile -CompressionLevel Optimal -Force
         if (-not (Test-Path -LiteralPath $privateDataBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $privateDataBackupFile).Length -lt 256) {
             throw 'Final private storage backup is missing or unexpectedly small.'
