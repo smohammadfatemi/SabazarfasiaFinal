@@ -42,6 +42,7 @@
 </section>
 <section class="form-panel manufacturing-panel" id="plans">
  <h2>۲. برنامه نگهداری پیشگیرانه (PM)</h2>
+ @if(Model.Assets.Count==0){<div class="notice warning" role="status">&#1576;&#1585;&#1575;&#1740; &#1578;&#1593;&#1585;&#1740;&#1601; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607; PM;&#1548; &#1575;&#1576;&#1578;&#1583;&#1575; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740; &#1585;&#1575; &#1579;&#1576;&#1578; &#1705;&#1606;&#1740;&#1583;. <a href="/Maintenance/Assets">&#1579;&#1576;&#1578; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;</a></div>} <a class="btn secondary" href="/Maintenance/Plans">&#1605;&#1583;&#1740;&#1585;&#1740;&#1578; &#1705;&#1575;&#1605;&#1604; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607;&#8204;&#1607;&#1575;</a>
  <p>برای هر برنامه، دوره اجرا، تاریخ آخرین انجام، موعد بعدی و چک‌لیست استاندارد کار ثبت می‌شود.</p>
  <form method="post" asp-page-handler="CreatePlan" class="crm-register-grid">
   <label>دارایی<select asp-for="PlanAssetId" required><option value="">انتخاب تجهیز</option>@foreach(var a in Model.Assets){<option value="@a.Id">@a.Code — @a.Name</option>}</select></label>
@@ -52,7 +53,7 @@
   <label>مهارت موردنیاز<input asp-for="RequiredSkill" maxlength="500"/></label>
   <label>ابزار موردنیاز<input asp-for="RequiredTools" maxlength="1000"/></label>
   <label class="full-width">الزامات ایمنی<textarea asp-for="SafetyRequirements" maxlength="2000" rows="2"></textarea></label>
-  <button class="btn primary" type="submit">ثبت برنامه PM</button>
+  <button class="btn primary" type="submit" @(Model.Assets.Count == 0 ? "disabled" : null)>ثبت برنامه PM</button>
  </form>
  <div class="table-responsive"><table class="data-table"><thead><tr><th>دارایی</th><th>برنامه</th><th>دوره</th><th>موعد بعدی</th><th>وضعیت موعد</th></tr></thead><tbody>
  @foreach(var p in Model.Plans){<tr><td dir="ltr">@p.AssetCode</td><td>@p.Title</td><td>@p.IntervalDays روز</td><td>@p.NextDueUtc.ToLocalTime().ToString("yyyy/MM/dd")</td><td>@(p.Active&&p.NextDueUtc.Date<DateTime.UtcNow.Date?"سررسید گذشته":p.Active?"فعال":"غیرفعال")</td></tr>}
