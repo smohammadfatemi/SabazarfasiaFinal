@@ -2398,8 +2398,6 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("CompanyId", "Id");
-
                     b.HasIndex("CompanyId", "AccountId");
 
                     b.HasIndex("CompanyId", "CostCenterId");
@@ -2508,6 +2506,85 @@ namespace SabaWorkPortal.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_FinancePaymentDocuments_Amount_Positive", "[Amount] > 0");
                         });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceTadbirAccountMapping", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("FiscalPeriodId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PortalAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequiresReview")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("SourceAccountCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("SourceAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceAccountName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<short>("SourceCategory")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("SourceFiscalPeriodId")
+                        .HasColumnType("int");
+
+                    b.Property<short>("SourceLevel")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("SourceParentAccountCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "FiscalPeriodId");
+
+                    b.HasIndex("CompanyId", "PortalAccountId");
+
+                    b.HasIndex("CompanyId", "SourceFiscalPeriodId", "SourceAccountCode")
+                        .IsUnique();
+
+                    b.ToTable("FinanceTadbirAccountMappings");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceTadbirImportBatch", b =>
@@ -2626,6 +2703,150 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("FinanceTadbirImportRows");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceTadbirJournalImport", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Difference")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.Property<DateTime>("ImportedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImportedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ImportedLineCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("JournalId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OmittedLineCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReviewReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal>("SourceCredit")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.Property<DateOnly?>("SourceDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("SourceDebit")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.Property<int>("SourceFiscalPeriodId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceLineCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourcePayloadSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("SourceSanadNo")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceTransactionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "JournalId");
+
+                    b.HasIndex("CompanyId", "SourceFiscalPeriodId", "SourceTransactionId")
+                        .IsUnique();
+
+                    b.ToTable("FinanceTadbirJournalImports");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceTadbirJournalLineImport", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("JournalLineId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("NormalizationNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("OriginalCredit")
+                        .HasPrecision(28, 6)
+                        .HasColumnType("decimal(28,6)");
+
+                    b.Property<decimal>("OriginalDebit")
+                        .HasPrecision(28, 6)
+                        .HasColumnType("decimal(28,6)");
+
+                    b.Property<int>("SourceArticleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceCostCenterCode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceCurrencyId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("SourceCurrencyValue")
+                        .HasPrecision(28, 6)
+                        .HasColumnType("decimal(28,6)");
+
+                    b.Property<int>("SourceDetailAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceFiscalPeriodId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourcePayloadSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("SourceProjectCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "JournalLineId");
+
+                    b.HasIndex("CompanyId", "SourceFiscalPeriodId", "SourceArticleId")
+                        .IsUnique();
+
+                    b.ToTable("FinanceTadbirJournalLineImports");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceTaxCode", b =>
@@ -7890,6 +8111,23 @@ namespace SabaWorkPortal.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceTadbirAccountMapping", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceFiscalPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "FiscalPeriodId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PortalAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceTadbirImportRow", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.FinanceTadbirImportBatch", null)
@@ -7898,6 +8136,24 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceTadbirJournalImport", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournal", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "JournalId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceTadbirJournalLineImport", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournalLine", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "JournalLineId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.InventoryLot", b =>

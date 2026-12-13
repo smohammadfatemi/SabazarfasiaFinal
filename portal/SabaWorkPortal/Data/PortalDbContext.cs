@@ -129,6 +129,9 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<FinanceFixedAsset> FinanceFixedAssets => Set<FinanceFixedAsset>();
     public DbSet<FinanceTadbirImportBatch> FinanceTadbirImportBatches => Set<FinanceTadbirImportBatch>();
     public DbSet<FinanceTadbirImportRow> FinanceTadbirImportRows => Set<FinanceTadbirImportRow>();
+    public DbSet<FinanceTadbirAccountMapping> FinanceTadbirAccountMappings => Set<FinanceTadbirAccountMapping>();
+    public DbSet<FinanceTadbirJournalImport> FinanceTadbirJournalImports => Set<FinanceTadbirJournalImport>();
+    public DbSet<FinanceTadbirJournalLineImport> FinanceTadbirJournalLineImports => Set<FinanceTadbirJournalLineImport>();
 
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -1096,6 +1099,19 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<FinanceFiscalPeriod>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
         builder.Entity<FinanceFiscalPeriod>().HasCheckConstraint("CK_FinanceFiscalPeriods_DateRange", "[EndDate] >= [StartDate]");
         builder.Entity<FinanceFiscalPeriod>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceTadbirAccountMapping>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceTadbirAccountMapping>().HasIndex(x => new { x.CompanyId, x.SourceFiscalPeriodId, x.SourceAccountCode }).IsUnique();
+        builder.Entity<FinanceTadbirAccountMapping>().HasOne<FinanceFiscalPeriod>().WithMany().HasForeignKey(x => new { x.CompanyId, x.FiscalPeriodId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceTadbirAccountMapping>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.PortalAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceTadbirAccountMapping>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceTadbirJournalLineImport>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceTadbirJournalLineImport>().HasIndex(x => new { x.CompanyId, x.SourceFiscalPeriodId, x.SourceArticleId }).IsUnique();
+        builder.Entity<FinanceTadbirJournalLineImport>().HasIndex(x => new { x.CompanyId, x.JournalLineId });
+        builder.Entity<FinanceTadbirJournalLineImport>().HasOne<FinanceJournalLine>().WithMany().HasForeignKey(x => new { x.CompanyId, x.JournalLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceTadbirJournalLineImport>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);        builder.Entity<FinanceTadbirJournalImport>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceTadbirJournalImport>().HasIndex(x => new { x.CompanyId, x.SourceFiscalPeriodId, x.SourceTransactionId }).IsUnique();
+        builder.Entity<FinanceTadbirJournalImport>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.JournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceTadbirJournalImport>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceAccount>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinanceAccountAnalysisMapping>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinanceAccountAnalysisMapping>().HasIndex(x => new { x.CompanyId, x.AccountId, x.EffectiveFrom }).IsUnique();
