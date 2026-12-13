@@ -1,0 +1,83 @@
+@page
+@model SabaWorkPortal.Pages.Finance.StatementsModel
+@{
+    ViewData["Title"] = "صورت‌های مالی";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">FINANCE · FINANCIAL STATEMENTS</span>
+        <h1>صورت‌های مالی</h1>
+        <p>صورت وضعیت مالی در پایان بازه و صورت سود و زیان در طول دوره؛ مبتنی بر اسناد قطعی دفتر کل.</p>
+    </div>
+    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به داشبورد مالی</a>
+</section>
+<section class="content-card">
+    <form method="get" class="form-grid finance-report-filter">
+        <label>از تاریخ<input asp-for="FromDate" type="date" required /></label>
+        <label>تا تاریخ<input asp-for="ToDate" type="date" required /></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">تهیه صورت‌های مالی</button></div>
+    </form>
+    <div asp-validation-summary="All" class="validation-message"></div>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>صورت وضعیت مالی</h2><p>مانده تجمعی حساب‌های دارایی، بدهی و حقوق مالکانه تا پایان تاریخ انتخاب‌شده.</p></div><span class="status-pill status-info">تا پایان دوره</span></div>
+    <div class="stats-grid">
+        <article class="stat-card"><span>جمع دارایی‌ها</span><strong>@Model.TotalAssets.ToString("N0")</strong><small>ریال</small></article>
+        <article class="stat-card"><span>جمع بدهی‌ها</span><strong>@Model.TotalLiabilities.ToString("N0")</strong><small>ریال</small></article>
+        <article class="stat-card"><span>حقوق مالکانه</span><strong>@Model.TotalEquity.ToString("N0")</strong><small>ریال</small></article>
+        <article class="stat-card"><span>سود انباشته محاسباتی</span><strong>@Model.CumulativeNetIncome.ToString("N0")</strong><small>تا تاریخ گزارش</small></article>
+    </div>
+    @if (Model.BalanceSheetRows.Count == 0)
+    {
+        <div class="empty-state"><strong>مانده قطعی برای صورت وضعیت مالی وجود ندارد.</strong><p>پس از قطعی‌سازی اسناد، اطلاعات در این بخش نمایش داده می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>کد حساب</th><th>عنوان حساب</th><th>طبقه</th><th>مانده بدهکار</th><th>مانده بستانکار</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.BalanceSheetRows)
+                {
+                    <tr><td>@row.Code</td><td>@row.Name</td><td>@(row.AccountType switch { FinanceAccountType.Asset => "دارایی", FinanceAccountType.Liability => "بدهی", FinanceAccountType.Equity => "حقوق مالکانه", _ => "سایر" })</td><td>@row.DebitBalance.ToString("N0")</td><td>@row.CreditBalance.ToString("N0")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.BalanceSheetDifference != 0m)
+    {
+        <p class="validation-message">اختلاف تراز صورت وضعیت مالی: @Model.BalanceSheetDifference.ToString("N0") ریال. حساب‌های موقت، مانده افتتاحیه و ثبت‌های قطعی را بررسی کنید.</p>
+    }
+    else if (Model.BalanceSheetRows.Count > 0)
+    {
+        <p class="success-message">معادله حسابداری در صورت وضعیت مالی برقرار است.</p>
+    }
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>صورت سود و زیان</h2><p>گردش حساب‌های درآمد، هزینه و بهای تمام‌شده در بازه انتخاب‌شده.</p></div><span class="status-pill status-info">طی دوره</span></div>
+    <div class="stats-grid">
+        <article class="stat-card"><span>درآمد</span><strong>@Model.TotalRevenue.ToString("N0")</strong><small>ریال</small></article>
+        <article class="stat-card"><span>هزینه‌های عملیاتی</span><strong>@Model.TotalExpenses.ToString("N0")</strong><small>ریال</small></article>
+        <article class="stat-card"><span>بهای تمام‌شده فروش</span><strong>@Model.TotalCostOfSales.ToString("N0")</strong><small>ریال</small></article>
+        <article class="stat-card"><span>سود / زیان خالص دوره</span><strong>@Model.NetProfit.ToString("N0")</strong><small>ریال</small></article>
+    </div>
+    @if (Model.IncomeRows.Count == 0)
+    {
+        <div class="empty-state"><strong>در بازه انتخاب‌شده گردش درآمد یا هزینه قطعی وجود ندارد.</strong><p>پس از ثبت اسناد قطعی در حساب‌های درآمد، هزینه و بهای تمام‌شده، صورت سود و زیان تکمیل می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>کد حساب</th><th>عنوان حساب</th><th>طبقه</th><th>گردش بدهکار</th><th>گردش بستانکار</th><th>مبلغ اثرگذار</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.IncomeRows)
+                {
+                    <tr><td>@row.Code</td><td>@row.Name</td><td>@(row.AccountType switch { FinanceAccountType.Revenue => "درآمد", FinanceAccountType.Expense => "هزینه", FinanceAccountType.CostOfSales => "بهای تمام‌شده", _ => "سایر" })</td><td>@row.DebitBalance.ToString("N0")</td><td>@row.CreditBalance.ToString("N0")</td><td>@row.Amount.ToString("N0")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

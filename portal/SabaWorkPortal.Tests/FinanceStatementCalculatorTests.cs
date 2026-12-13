@@ -1,0 +1,71 @@
+using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
+using Xunit;
+
+namespace SabaWorkPortal.Tests;
+
+public sealed class FinanceStatementCalculatorTests
+{
+    [Fact]
+    public void CalculatesBalanceSheetAndPeriodProfitUsingPostedMovements()
+    {
+        var accounts = new[]
+        {
+            new FinanceAccount { Id = 1, Code = "100", Name = "Cash", AccountType = FinanceAccountType.Asset, IsActive = true, IsPosting = true },
+            new FinanceAccount { Id = 2, Code = "200", Name = "Payables", AccountType = FinanceAccountType.Liability, IsActive = true, IsPosting = true },
+            new FinanceAccount { Id = 3, Code = "300", Name = "Equity", AccountType = FinanceAccountType.Equity, IsActive = true, IsPosting = true },
+            new FinanceAccount { Id = 4, Code = "400", Name = "Revenue", AccountType = FinanceAccountType.Revenue, IsActive = true, IsPosting = true },
+            new FinanceAccount { Id = 5, Code = "500", Name = "Expense", AccountType = FinanceAccountType.Expense, IsActive = true, IsPosting = true },
+            new FinanceAccount { Id = 6, Code = "600", Name = "Cost of sales", AccountType = FinanceAccountType.CostOfSales, IsActive = true, IsPosting = true },
+            new FinanceAccount { Id = 7, Code = "700", Name = "Header", AccountType = FinanceAccountType.Asset, IsActive = true, IsPosting = false }
+        };
+
+        var cumulative = new[]
+        {
+            new FinanceTrialBalanceMovement(1, 150m, 0m),
+            new FinanceTrialBalanceMovement(2, 0m, 50m),
+            new FinanceTrialBalanceMovement(3, 0m, 50m),
+            new FinanceTrialBalanceMovement(4, 0m, 100m),
+            new FinanceTrialBalanceMovement(5, 30m, 0m),
+            new FinanceTrialBalanceMovement(6, 20m, 0m)
+        };
+        var period = new[]
+        {
+            new FinanceTrialBalanceMovement(4, 0m, 40m),
+            new FinanceTrialBalanceMovement(5, 10m, 0m),
+            new FinanceTrialBalanceMovement(6, 5m, 0m)
+        };
+
+        var result = FinanceStatementCalculator.Calculate(accounts, cumulative, period);
+
+        Assert.Equal(150m, result.TotalAssets);
+        Assert.Equal(50m, result.TotalLiabilities);
+        Assert.Equal(50m, result.TotalEquity);
+        Assert.Equal(40m, result.TotalRevenue);
+        Assert.Equal(10m, result.TotalExpenses);
+        Assert.Equal(5m, result.TotalCostOfSales);
+        Assert.Equal(25m, result.NetProfit);
+        Assert.Equal(50m, result.CumulativeNetIncome);
+        Assert.Equal(0m, result.BalanceSheetDifference);
+        Assert.DoesNotContain(result.BalanceSheetRows, x => x.Code == "700");
+    }
+
+    [Fact]
+    public void KeepsRevenueAndExpenseBalancesOnTheirCorrectSides()
+    {
+        var accounts = new[]
+        {
+            new FinanceAccount { Id = 1, Code = "400", Name = "Revenue", AccountType = FinanceAccountType.Revenue, IsActive = true, IsPosting = true },
+            new FinanceAccount { Id = 2, Code = "500", Name = "Expense", AccountType = FinanceAccountType.Expense, IsActive = true, IsPosting = true }
+        };
+
+        var result = FinanceStatementCalculator.Calculate(
+            accounts,
+            [new FinanceTrialBalanceMovement(1, 0m, 100m), new FinanceTrialBalanceMovement(2, 30m, 0m)],
+            [new FinanceTrialBalanceMovement(1, 0m, 25m), new FinanceTrialBalanceMovement(2, 8m, 0m)]);
+
+        Assert.Equal(25m, result.IncomeRows.Single(x => x.AccountType == FinanceAccountType.Revenue).Amount);
+        Assert.Equal(8m, result.IncomeRows.Single(x => x.AccountType == FinanceAccountType.Expense).Amount);
+        Assert.Equal(17m, result.NetProfit);
+    }
+}
