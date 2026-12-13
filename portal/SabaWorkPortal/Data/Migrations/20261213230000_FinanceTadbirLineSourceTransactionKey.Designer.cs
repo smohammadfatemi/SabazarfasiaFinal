@@ -2561,9 +2561,6 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("SourceFiscalPeriodId")
                         .HasColumnType("int");
 
-                    b.Property<int>("SourceTransactionId")
-                        .HasColumnType("int");
-
                     b.Property<short>("SourceLevel")
                         .HasColumnType("smallint");
 
@@ -2832,6 +2829,9 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("SourceFiscalPeriodId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceTransactionId")
                         .HasColumnType("int");
 
                     b.Property<string>("SourcePayloadSha256")
