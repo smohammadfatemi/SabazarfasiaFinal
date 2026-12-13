@@ -104,6 +104,13 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
+    const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
+    domainGroups.forEach(group => group.addEventListener("toggle", () => {
+      if (!group.open) return;
+      domainGroups.forEach(other => { if (other !== group && other.open) other.open = false; });
+    }));
+    const currentGroup = domainGroups.find(group => group.querySelector(".side-link.active"));
+    if (currentGroup) domainGroups.forEach(group => { group.open = group === currentGroup; });
     const sidebarToggles = [...document.querySelectorAll("[data-sidebar-toggle]")];
     const setSidebarOpen = (isOpen) => {
       document.body.classList.toggle("sidebar-open", isOpen);
