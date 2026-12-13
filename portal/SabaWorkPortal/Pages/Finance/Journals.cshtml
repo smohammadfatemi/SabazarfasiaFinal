@@ -1,0 +1,59 @@
+@page
+@model SabaWorkPortal.Pages.Finance.JournalsModel
+@{
+    ViewData["Title"] = "دفتر اسناد حسابداری";
+}
+<section class="page-header">
+    <div><span class="eyebrow">FINANCE · JOURNAL CONTROL</span><h1>دفتر اسناد حسابداری</h1><p>ثبت دوطرفه، کنترل دوره مالی، تفکیک وظایف، تأیید مستقل و قطعی‌سازی غیرقابل‌ویرایش.</p></div>
+    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به داشبورد مالی</a>
+</section>
+@if (TempData["FinanceMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>ثبت سند دوطرفه</h2><p>در این نسخه هر سند اولیه با یک ردیف بدهکار و یک ردیف بستانکار برابر ساخته می‌شود.</p></div></div>
+    <form method="post" asp-page-handler="CreateBalanced" class="form-grid">
+        <div asp-validation-summary="ModelOnly" class="validation-message"></div>
+        <label>شماره سند<input asp-for="Input.Number" maxlength="40" required /></label>
+        <label>تاریخ سند<input asp-for="Input.JournalDate" type="date" required /></label>
+        <label>دوره مالی<select asp-for="Input.FiscalPeriodId" asp-items="Model.PeriodOptions"><option value="">انتخاب دوره باز</option></select></label>
+        <label>حساب بدهکار<select asp-for="Input.DebitAccountId" asp-items="Model.AccountOptions"><option value="">انتخاب حساب</option></select></label>
+        <label>حساب بستانکار<select asp-for="Input.CreditAccountId" asp-items="Model.AccountOptions"><option value="">انتخاب حساب</option></select></label>
+        <label>مبلغ (ریال)<input asp-for="Input.Amount" type="number" min="0.0001" step="0.0001" required /></label>
+        <label class="form-span-2">شرح سند<input asp-for="Input.Description" maxlength="500" required /></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ثبت پیش‌نویس سند</button></div>
+    </form>
+</section>
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>اسناد اخیر</h2><p>چرخه وضعیت: پیش‌نویس ← ارسال ← تأیید مستقل ← قطعی‌سازی</p></div></div>
+    @if (Model.Journals.Count == 0) { <div class="empty-state">هنوز سندی ثبت نشده است.</div> }
+    else
+    {
+        <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>شماره</th><th>تاریخ</th><th>شرح</th><th>وضعیت</th><th>بدهکار</th><th>بستانکار</th><th>عملیات</th></tr></thead>
+            <tbody>
+            @foreach (var j in Model.Journals)
+            {
+                <tr>
+                    <td>@j.Number</td><td>@j.JournalDate.ToString("yyyy/MM/dd")</td><td>@j.Description</td><td>@j.Status</td>
+                    <td>@j.TotalDebit.ToString("N0")</td><td>@j.TotalCredit.ToString("N0")</td>
+                    <td class="action-cell">
+                        @if (j.Status == FinanceJournalStatus.Draft && j.CreatedByUserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                        {
+                            <form method="post" asp-page-handler="Submit"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">ارسال برای تأیید</button></form>
+                        }
+                        @if (j.Status == FinanceJournalStatus.Submitted)
+                        {
+                            <form method="post" asp-page-handler="Approve"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">تأیید مستقل</button></form>
+                        }
+                        @if (j.Status == FinanceJournalStatus.Approved)
+                        {
+                            <form method="post" asp-page-handler="Post"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small button-primary" type="submit">قطعی‌سازی</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>
