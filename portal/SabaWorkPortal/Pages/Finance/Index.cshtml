@@ -1,0 +1,82 @@
+@page
+@model SabaWorkPortal.Pages.Finance.IndexModel
+@{
+    ViewData["Title"] = "مدیریت مالی و حسابداری";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">FINANCE · GENERAL LEDGER</span>
+        <h1>مدیریت مالی و حسابداری</h1>
+        <p>مرکز کنترل مالی شرکت؛ مبتنی بر حسابداری دوطرفه، کنترل‌های داخلی و گردش‌کار تأیید و ثبت.</p>
+    </div>
+    <div class="page-actions">
+        <a class="button button-primary" asp-page="/Finance/Journals">دفتر اسناد حسابداری</a>
+    </div>
+</section>
+
+<section class="stats-grid" aria-label="شاخص‌های مالی">
+    <article class="stat-card"><span>دوره‌های مالی باز</span><strong>@Model.OpenFiscalPeriods.ToString("N0")</strong><small>قابل ثبت سند</small></article>
+    <article class="stat-card"><span>اسناد پیش‌نویس</span><strong>@Model.DraftJournals.ToString("N0")</strong><small>نیازمند تکمیل</small></article>
+    <article class="stat-card"><span>در انتظار تأیید</span><strong>@Model.AwaitingApproval.ToString("N0")</strong><small>در صف کنترل</small></article>
+    <article class="stat-card"><span>اسناد قطعی دوره جاری</span><strong>@Model.PostedJournalsThisPeriod.ToString("N0")</strong><small>ثبت‌شده در دفتر کل</small></article>
+</section>
+
+<section class="content-card">
+    <div class="section-heading">
+        <div><h2>کنترل توازن دفتر کل</h2><p>جمع بدهکار و بستانکار اسناد قطعی دوره مالی جاری</p></div>
+        <span class="status-pill status-success">کنترل دوطرفه</span>
+    </div>
+    <div class="stats-grid">
+        <article class="stat-card"><span>جمع بدهکار</span><strong>@Model.PostedDebitsThisPeriod.ToString("N0")</strong><small>ریال پایه</small></article>
+        <article class="stat-card"><span>جمع بستانکار</span><strong>@Model.PostedCreditsThisPeriod.ToString("N0")</strong><small>ریال پایه</small></article>
+    </div>
+    @if (Model.PostedDebitsThisPeriod != Model.PostedCreditsThisPeriod)
+    {
+        <p class="validation-message">هشدار کنترلی: توازن دفتر کل برقرار نیست؛ ثبت سند جدید تا بررسی مغایرت‌ها باید متوقف شود.</p>
+    }
+    else
+    {
+        <p class="success-message">توازن جمع بدهکار و بستانکار برقرار است.</p>
+    }
+</section>
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>آخرین اسناد حسابداری</h2><p>آخرین فعالیت‌های مالی شرکت</p></div></div>
+    @if (Model.RecentJournals.Count == 0)
+    {
+        <div class="empty-state"><strong>هنوز سند حسابداری ثبت نشده است.</strong><p>پس از تعریف دوره مالی و کدینگ حساب‌ها، نخستین سند را ثبت کنید.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>شماره سند</th><th>تاریخ</th><th>شرح</th><th>وضعیت</th><th>بدهکار</th><th>بستانکار</th></tr></thead>
+                <tbody>
+                @foreach (var journal in Model.RecentJournals)
+                {
+                    <tr>
+                        <td>@journal.Number</td>
+                        <td>@journal.JournalDate.ToString("yyyy/MM/dd")</td>
+                        <td>@journal.Description</td>
+                        <td>@journal.Status</td>
+                        <td>@journal.TotalDebit.ToString("N0")</td>
+                        <td>@journal.TotalCredit.ToString("N0")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>زیرسامانه‌های مالی</h2><p>ماژول‌ها به‌صورت تدریجی و با گردش‌کار واقعی فعال می‌شوند.</p></div></div>
+    <div class="module-grid">
+        <a class="module-tile" asp-page="/Finance/Journals"><strong>دفتر اسناد</strong><span>ثبت، بررسی، تأیید، قطعی‌سازی و برگشت سند</span></a>
+        <div class="module-tile"><strong>کدینگ حساب‌ها</strong><span>کل، معین، تفصیلی و حساب‌های کنترلی</span></div>
+        <div class="module-tile"><strong>خزانه‌داری</strong><span>بانک، صندوق، چک، دریافت و پرداخت</span></div>
+        <div class="module-tile"><strong>بودجه و پیش‌بینی</strong><span>بودجه مصوب، پیش‌بینی غلتان و تحلیل انحراف</span></div>
+        <div class="module-tile"><strong>دارایی ثابت</strong><span>دفتر دارایی و محاسبه استهلاک</span></div>
+        <div class="module-tile"><strong>مالیات و ارز</strong><span>نرخ‌های مؤثر، مالیات و تسعیر ارز</span></div>
+    </div>
+</section>
