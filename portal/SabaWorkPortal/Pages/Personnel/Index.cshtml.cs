@@ -84,7 +84,8 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
     {
         CanManage = IsSuperAdmin || IsManager(await GetCompanyRoleAsync());
         SearchTerm = search?.Trim() ?? "";
-        var query = db.Personnel.AsNoTracking();
+        var query = db.Personnel.AsNoTracking()
+            .Where(x => x.EmploymentStatus != PersonnelEmploymentStatus.Terminated);
         if (SearchTerm.Length > 0)
             query = query.Where(x => x.EmployeeNumber.Contains(SearchTerm)
                 || x.FirstName.Contains(SearchTerm) || x.LastName.Contains(SearchTerm)
