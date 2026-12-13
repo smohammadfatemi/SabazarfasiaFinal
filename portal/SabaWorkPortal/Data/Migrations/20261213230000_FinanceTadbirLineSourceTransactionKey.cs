@@ -17,7 +17,10 @@ namespace SabaWorkPortal.Data.Migrations
                 type: "int",
                 nullable: true);
 
+            // Execute the backfill dynamically so SQL Server compiles it only after
+            // the preceding ALTER TABLE ADD has actually created the new column.
             migrationBuilder.Sql(@"
+EXEC sys.sp_executesql N'
 UPDATE lineImport
 SET SourceTransactionId =
     CASE
@@ -27,8 +30,8 @@ SET SourceTransactionId =
     NormalizationNote =
     CASE
         WHEN parsed.SourceTransactionId > 0 THEN lineImport.NormalizationNote
-        WHEN NULLIF(lineImport.NormalizationNote, '') IS NULL THEN 'LEGACY_SOURCE_TRANSACTION_UNKNOWN'
-        ELSE LEFT(lineImport.NormalizationNote + ';LEGACY_SOURCE_TRANSACTION_UNKNOWN', 200)
+        WHEN NULLIF(lineImport.NormalizationNote, '''') IS NULL THEN ''LEGACY_SOURCE_TRANSACTION_UNKNOWN''
+        ELSE LEFT(lineImport.NormalizationNote + '';LEGACY_SOURCE_TRANSACTION_UNKNOWN'', 200)
     END
 FROM dbo.FinanceTadbirJournalLineImports AS lineImport
 LEFT JOIN dbo.FinanceJournalLines AS journalLine
@@ -41,35 +44,25 @@ CROSS APPLY
 (
     SELECT TRY_CONVERT(int,
         CASE
-            WHEN CHARINDEX(':', COALESCE(journal.SourceDocumentId, '')) > 0
-            THEN SUBSTRING(journal.SourceDocumentId, CHARINDEX(':', journal.SourceDocumentId) + 1, 80)
+            WHEN CHARINDEX('':'', COALESCE(journal.SourceDocumentId, '''')) > 0
+            THEN SUBSTRING(journal.SourceDocumentId, CHARINDEX('':'', journal.SourceDocumentId) + 1, 80)
             ELSE NULL
         END) AS SourceTransactionId
 ) AS parsed
 WHERE lineImport.SourceTransactionId IS NULL;
+
+ALTER TABLE dbo.FinanceTadbirJournalLineImports
+    ALTER COLUMN SourceTransactionId int NOT NULL;
+
+DROP INDEX IX_FinanceTadbirJournalLineImports_CompanyId_SourceFiscalPeriodId_SourceArticleId
+    ON dbo.FinanceTadbirJournalLineImports;
+
+CREATE UNIQUE INDEX IX_FinanceTadbirJournalLineImports_CompanyId_SourceFiscalPeriodId_SourceTransactionId_SourceArticleId
+    ON dbo.FinanceTadbirJournalLineImports(CompanyId, SourceFiscalPeriodId, SourceTransactionId, SourceArticleId);
+';
 ");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "SourceTransactionId",
-                table: "FinanceTadbirJournalLineImports",
-                type: "int",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "int",
-                oldNullable: true);
-
-            migrationBuilder.DropIndex(
-                name: "IX_FinanceTadbirJournalLineImports_CompanyId_SourceFiscalPeriodId_SourceArticleId",
-                table: "FinanceTadbirJournalLineImports");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_FinanceTadbirJournalLineImports_CompanyId_SourceFiscalPeriodId_SourceTransactionId_SourceArticleId",
-                table: "FinanceTadbirJournalLineImports",
-                columns: new[] { "CompanyId", "SourceFiscalPeriodId", "SourceTransactionId", "SourceArticleId" },
-                unique: true);
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(@"
