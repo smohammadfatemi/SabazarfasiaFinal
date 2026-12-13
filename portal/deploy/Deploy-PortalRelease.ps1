@@ -1,4 +1,4 @@
-﻿[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
 param(
     [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$PackagePath,
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_$#@]*$')][string]$Database,
@@ -314,6 +314,29 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
 
     Get-ChildItem -LiteralPath $oldPath -File -Filter 'appsettings*.json' -ErrorAction SilentlyContinue |
         Copy-Item -Destination $releasePath -Force
+
+    # Preserve production secrets and connection strings, but apply approved branding
+    # values from the new source release so the portal's visible identity can be updated.
+    $packageSettingsPath = Join-Path $PackagePath 'appsettings.json'
+    $releaseSettingsPath = Join-Path $releasePath 'appsettings.json'
+    if ((Test-Path -LiteralPath $packageSettingsPath -PathType Leaf) -and
+        (Test-Path -LiteralPath $releaseSettingsPath -PathType Leaf)) {
+        $packageSettings = Get-Content -LiteralPath $packageSettingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $releaseSettings = Get-Content -LiteralPath $releaseSettingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($null -ne $packageSettings.Portal) {
+            if ($null -eq $releaseSettings.Portal) {
+                $releaseSettings | Add-Member -NotePropertyName Portal -NotePropertyValue ([pscustomobject]@{})
+            }
+            foreach ($brandingKey in @('CompanyName', 'DisplayName', 'Tagline', 'DeveloperCredit', 'DeveloperWebsite')) {
+                $newValue = $packageSettings.Portal.PSObject.Properties[$brandingKey]
+                if ($null -ne $newValue -and -not [string]::IsNullOrWhiteSpace([string]$newValue.Value)) {
+                    $releaseSettings.Portal | Add-Member -NotePropertyName $brandingKey -NotePropertyValue $newValue.Value -Force
+                }
+            }
+            $mergedSettingsJson = ConvertTo-Json -InputObject $releaseSettings -Depth 50
+            [IO.File]::WriteAllText($releaseSettingsPath, $mergedSettingsJson, [System.Text.UTF8Encoding]::new($false))
+        }
+    }
     foreach ($persistentName in @('web.config', 'logs', 'App_Data')) {
         $source = Join-Path $oldPath $persistentName
         if (Test-Path -LiteralPath $source) {
