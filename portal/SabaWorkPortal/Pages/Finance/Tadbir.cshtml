@@ -1,0 +1,64 @@
+@page
+@model SabaWorkPortal.Pages.Finance.TadbirModel
+@{
+    ViewData["Title"] = "یکپارچه‌سازی مالی تدبیر";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">FINANCE · ERP INTEGRATION</span>
+        <h1>یکپارچه‌سازی مالی تدبیر</h1>
+        <p>دریافت کنترل‌شده اطلاعات حسابداری از پایگاه مالی تدبیر؛ منبع اصلی بدون هیچ عملیات نوشتن باقی می‌ماند.</p>
+    </div>
+    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به مالی</a>
+</section>
+<section class="content-card">
+    <div class="section-heading">
+        <div><h2>@Model.StatusTitle</h2><p>@Model.StatusMessage</p></div>
+        @if (Model.Overview is not null)
+        {
+            <span class="status-pill status-success">فقط‌خواندنی</span>
+        }
+        else
+        {
+            <span class="status-pill status-warning">نیازمند پیکربندی</span>
+        }
+    </div>
+    @if (Model.Overview is not null)
+    {
+        <div class="stats-grid">
+            <article class="stat-card"><span>دوره‌های مالی</span><strong>@Model.Overview.FiscalPeriods.ToString("N0")</strong><small>داده مبدأ</small></article>
+            <article class="stat-card"><span>سرفصل‌های حساب</span><strong>@Model.Overview.Accounts.ToString("N0")</strong><small>درخت حسابداری</small></article>
+            <article class="stat-card"><span>حساب‌های تفصیلی</span><strong>@Model.Overview.DetailAccounts.ToString("N0")</strong><small>اشخاص و تفصیلی‌ها</small></article>
+            <article class="stat-card"><span>مراکز هزینه</span><strong>@Model.Overview.CostCenters.ToString("N0")</strong><small>ابعاد هزینه</small></article>
+            <article class="stat-card"><span>پروژه‌ها</span><strong>@Model.Overview.Projects.ToString("N0")</strong><small>ابعاد پروژه‌ای</small></article>
+            <article class="stat-card"><span>اسناد حسابداری</span><strong>@Model.Overview.Transactions.ToString("N0")</strong><small>سندهای مبدأ</small></article>
+            <article class="stat-card"><span>ردیف‌های سند</span><strong>@Model.Overview.JournalLines.ToString("N0")</strong><small>آرتیکل‌ها</small></article>
+            <article class="stat-card"><span>ارزهای تعریف‌شده</span><strong>@Model.Overview.Currencies.ToString("N0")</strong><small>ارز مبدأ</small></article>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <tbody>
+                    <tr><th>پایگاه داده</th><td>@Model.Overview.DatabaseName</td></tr>
+                    <tr><th>قدیمی‌ترین سند قطعی</th><td>@(Model.Overview.FirstTransactionDate is DateTime first ? SabaWorkPortal.Services.PersianDateFormatter.Format(first) : "—")</td></tr>
+                    <tr><th>آخرین سند قطعی</th><td>@(Model.Overview.LastTransactionDate is DateTime last ? SabaWorkPortal.Services.PersianDateFormatter.Format(last) : "—")</td></tr>
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <strong>درگاه مالی تدبیر آماده اتصال است، اما تا تأیید سطح دسترسی فعال نمی‌شود.</strong>
+            <p>پایگاه شناسایی‌شده برای داده‌های مالی: ASABACOLL. اتصال برنامه باید با حساب مستقل فاقد نقش مدیریتی و فاقد مجوز درج، ویرایش یا حذف انجام شود.</p>
+        </div>
+    }
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>دامنه اطلاعات مالی قابل تطبیق</h2><p>نگاشت بر اساس ساختار واقعی پایگاه داده مبدأ انجام می‌شود.</p></div></div>
+    <div class="module-grid">
+        <div class="module-tile"><strong>دفتر کل و اسناد</strong><span>Transaction و Article؛ شماره، تاریخ، وضعیت قطعی و ردیف‌های بدهکار/بستانکار</span></div>
+        <div class="module-tile"><strong>ساختار حساب‌ها</strong><span>Account و DetailAcc؛ کدینگ کل، معین و تفصیلی</span></div>
+        <div class="module-tile"><strong>ابعاد تحلیلی</strong><span>CostCenter و Project؛ مراکز هزینه و پروژه‌ها</span></div>
+        <div class="module-tile"><strong>دوره و ارز</strong><span>FiscalPeriod و Currency؛ دوره‌های مالی و اطلاعات ارزی</span></div>
+    </div>
+</section>

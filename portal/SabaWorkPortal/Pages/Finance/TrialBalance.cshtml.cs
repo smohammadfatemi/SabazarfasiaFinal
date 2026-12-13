@@ -21,6 +21,8 @@ public sealed class TrialBalanceModel(
     public DateOnly ToDate { get; set; } = PersianFiscalCalendar.Today(DateTime.UtcNow);
 
     public IReadOnlyList<FinanceTrialBalanceRow> Rows { get; private set; } = [];
+    public decimal TotalOpeningDebit { get; private set; }
+    public decimal TotalOpeningCredit { get; private set; }
     public decimal TotalPeriodDebit { get; private set; }
     public decimal TotalPeriodCredit { get; private set; }
     public decimal TotalDebitBalance { get; private set; }
@@ -30,11 +32,13 @@ public sealed class TrialBalanceModel(
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
             return Forbid();
+
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
+
         if (FromDate > ToDate)
         {
-            ModelState.AddModelError(nameof(FromDate), "تاریخ شروع گزارش نباید بعد از تاریخ پایان باشد.");
+            ModelState.AddModelError(nameof(FromDate), "تاریخ شروع گزارش نباید پس از تاریخ پایان باشد.");
             return Page();
         }
 
@@ -43,23 +47,35 @@ public sealed class TrialBalanceModel(
             .OrderBy(x => x.Code)
             .ToListAsync(cancellationToken);
 
-        var movements = await (
+        var postedLines =
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
-                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+                on new { line.CompanyId, line.JournalId }
+                equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId
                 && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
-                && journal.JournalDate >= FromDate
                 && journal.JournalDate <= ToDate
-            select new FinanceTrialBalanceMovement(line.AccountId, line.Debit, line.Credit))
+            select new { journal.JournalDate, Movement = new FinanceTrialBalanceMovement(line.AccountId, line.Debit, line.Credit) };
+
+        var openingMovements = await postedLines
+            .Where(x => x.JournalDate < FromDate)
+            .Select(x => x.Movement)
             .ToListAsync(cancellationToken);
 
-        Rows = FinanceTrialBalanceCalculator.Calculate(accounts, movements);
+        var periodMovements = await postedLines
+            .Where(x => x.JournalDate >= FromDate && x.JournalDate <= ToDate)
+            .Select(x => x.Movement)
+            .ToListAsync(cancellationToken);
+
+        Rows = FinanceTrialBalanceCalculator.Calculate(accounts, openingMovements, periodMovements);
+        TotalOpeningDebit = Rows.Sum(x => x.OpeningDebitBalance);
+        TotalOpeningCredit = Rows.Sum(x => x.OpeningCreditBalance);
         TotalPeriodDebit = Rows.Sum(x => x.PeriodDebit);
         TotalPeriodCredit = Rows.Sum(x => x.PeriodCredit);
         TotalDebitBalance = Rows.Sum(x => x.DebitBalance);
         TotalCreditBalance = Rows.Sum(x => x.CreditBalance);
+
         return Page();
     }
 }

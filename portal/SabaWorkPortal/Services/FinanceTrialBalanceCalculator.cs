@@ -3,32 +3,64 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Services;
 
 public sealed record FinanceTrialBalanceMovement(int AccountId, decimal Debit, decimal Credit);
+
 public sealed record FinanceTrialBalanceRow(
-    int AccountId, string Code, string Name, FinanceAccountType AccountType,
-    decimal PeriodDebit, decimal PeriodCredit, decimal DebitBalance, decimal CreditBalance);
+    int AccountId,
+    string Code,
+    string Name,
+    FinanceAccountType AccountType,
+    decimal OpeningDebitBalance,
+    decimal OpeningCreditBalance,
+    decimal PeriodDebit,
+    decimal PeriodCredit,
+    decimal DebitBalance,
+    decimal CreditBalance);
 
 public static class FinanceTrialBalanceCalculator
 {
     public static IReadOnlyList<FinanceTrialBalanceRow> Calculate(
         IEnumerable<FinanceAccount> accounts,
-        IEnumerable<FinanceTrialBalanceMovement> movements)
+        IEnumerable<FinanceTrialBalanceMovement> periodMovements)
+        => Calculate(accounts, [], periodMovements);
+
+    public static IReadOnlyList<FinanceTrialBalanceRow> Calculate(
+        IEnumerable<FinanceAccount> accounts,
+        IEnumerable<FinanceTrialBalanceMovement> openingMovements,
+        IEnumerable<FinanceTrialBalanceMovement> periodMovements)
     {
-        var totals = movements.GroupBy(x => x.AccountId).ToDictionary(
-            x => x.Key,
-            x => (Debit: x.Sum(v => v.Debit), Credit: x.Sum(v => v.Credit)));
+        static Dictionary<int, (decimal Debit, decimal Credit)> Totals(
+            IEnumerable<FinanceTrialBalanceMovement> source)
+            => source.GroupBy(x => x.AccountId).ToDictionary(
+                group => group.Key,
+                group => (
+                    Debit: group.Sum(x => x.Debit),
+                    Credit: group.Sum(x => x.Credit)));
+
+        var opening = Totals(openingMovements);
+        var period = Totals(periodMovements);
 
         return accounts
             .Where(x => x.IsActive && x.IsPosting)
             .OrderBy(x => x.Code, StringComparer.Ordinal)
             .Select(account =>
             {
-                var total = totals.GetValueOrDefault(account.Id);
-                var net = total.Debit - total.Credit;
+                var openingTotal = opening.GetValueOrDefault(account.Id);
+                var periodTotal = period.GetValueOrDefault(account.Id);
+
+                var openingNet = openingTotal.Debit - openingTotal.Credit;
+                var closingNet = openingNet + periodTotal.Debit - periodTotal.Credit;
+
                 return new FinanceTrialBalanceRow(
-                    account.Id, account.Code, account.Name, account.AccountType,
-                    total.Debit, total.Credit,
-                    net > 0m ? net : 0m,
-                    net < 0m ? -net : 0m);
+                    account.Id,
+                    account.Code,
+                    account.Name,
+                    account.AccountType,
+                    Math.Max(0m, openingNet),
+                    Math.Max(0m, -openingNet),
+                    periodTotal.Debit,
+                    periodTotal.Credit,
+                    Math.Max(0m, closingNet),
+                    Math.Max(0m, -closingNet));
             })
             .ToArray();
     }

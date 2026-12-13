@@ -1,73 +1,157 @@
 @page
 @model SabaWorkPortal.Pages.Finance.SetupModel
 @{
-    ViewData["Title"] = "راه‌اندازی مالی";
+    ViewData["Title"] = "سرفصل‌ها و اطلاعات پایه مالی";
 }
-<section class="page-header"><div><span class="eyebrow">FINANCE · MASTER DATA</span><h1>راه‌اندازی و کدینگ مالی</h1><p>تعریف دوره مالی، ساختار حساب‌ها و مراکز هزینه برای شروع عملیات حسابداری.</p></div><a class="button button-secondary" asp-page="/Finance/Index">داشبورد مالی</a></section>
+<section class="page-header">
+    <div>
+        <span class="eyebrow">FINANCE · MASTER DATA</span>
+        <h1>سرفصل‌ها و اطلاعات پایه مالی</h1>
+        <p>تعریف دوره‌های مالی، درخت حساب‌ها و مراکز هزینه برای شرکت فعال؛ اطلاعات پایه هر شرکت مستقل نگهداری می‌شود.</p>
+    </div>
+    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به داشبورد مالی</a>
+</section>
 @if (TempData["FinanceMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
 @if (TempData["FinanceError"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+
 <div class="module-grid">
-<section class="content-card">
-<h2>تعریف دوره مالی</h2>
-<form method="post" asp-page-handler="CreatePeriod" class="form-grid">
-<div asp-validation-summary="All" class="validation-message"></div>
-<label>کد دوره<input asp-for="Period.Code" required maxlength="20" /></label>
-<label>نام دوره<input asp-for="Period.Name" required maxlength="100" /></label>
-<label>شروع<input asp-for="Period.StartDate" type="date" required /></label>
-<label>پایان<input asp-for="Period.EndDate" type="date" required /></label>
-<button class="button button-primary" type="submit">ایجاد دوره</button>
-</form>
-<p><strong>دوره‌های تعریف‌شده: @Model.Periods.Count</strong></p>
-<ul>@foreach (var p in Model.Periods.Take(8)) { <li>@p.Code — @p.Name — @p.Status</li> }</ul>
-</section>
-<section class="content-card">
-<h2>کدینگ حساب‌ها</h2>
-<form method="post" asp-page-handler="CreateAccount" class="form-grid">
-<label>کد حساب<input asp-for="Account.Code" required maxlength="40" /></label>
-<label>عنوان حساب<input asp-for="Account.Name" required maxlength="200" /></label>
-<label>نوع حساب<select asp-for="Account.AccountType" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.FinanceAccountType>()"></select></label>
-<label>ماهیت<select asp-for="Account.Nature" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.FinanceAccountNature>()"></select></label>
-<label>حساب بالادست<select asp-for="Account.ParentAccountId"><option value="">حساب اصلی</option>@foreach (var a in Model.Accounts.Where(x => !x.IsPosting)) { <option value="@a.Id">@a.Code — @a.Name</option> }</select></label>
-<label class="checkbox-label"><input asp-for="Account.IsPosting" type="checkbox" /> حساب قابل ثبت سند باشد</label>
-<button class="button button-primary" type="submit">افزودن حساب</button>
-</form>
-<p><strong>تعداد حساب‌ها: @Model.Accounts.Count</strong></p>
-<div class="table-wrap"><table class="data-table"><thead><tr><th>کد</th><th>عنوان</th><th>سطح</th><th>ماهیت</th><th>نوع</th><th>ویرایش و وضعیت</th></tr></thead><tbody>
-@foreach (var a in Model.Accounts)
-{
-<tr><td>@a.Code</td><td>@a.Name</td><td>@a.Level</td><td>@a.Nature</td><td>@a.AccountType</td><td>
-<form method="post" asp-page-handler="UpdateAccount" class="inline-master-edit">
-<input type="hidden" name="id" value="@a.Id" />
-<input name="name" value="@a.Name" maxlength="200" required aria-label="عنوان حساب" />
-<input name="description" value="@a.Description" maxlength="1000" placeholder="شرح حساب" aria-label="شرح حساب" />
-<label class="checkbox-label"><input type="checkbox" name="isActive" value="true" checked="@a.IsActive" /> فعال</label>
-<button class="button button-small" type="submit">ذخیره</button>
-</form>
-</td></tr>
-}
-</tbody></table></div>
-</section>
-<section class="content-card">
-<h2>مراکز هزینه</h2>
-<form method="post" asp-page-handler="CreateCostCenter" class="form-grid">
-<label>کد مرکز<input asp-for="CostCenter.Code" required maxlength="32" /></label>
-<label>نام مرکز<input asp-for="CostCenter.Name" required maxlength="160" /></label>
-<label>مرکز بالادست<select asp-for="CostCenter.ParentCostCenterId"><option value="">بدون والد</option>@foreach (var c in Model.CostCenters) { <option value="@c.Id">@c.Code — @c.Name</option> }</select></label>
-<button class="button button-primary" type="submit">ثبت مرکز هزینه</button>
-</form>
-<p><strong>تعداد مراکز هزینه: @Model.CostCenters.Count</strong></p>
-<div class="table-wrap"><table class="data-table"><thead><tr><th>کد</th><th>عنوان</th><th>ویرایش و وضعیت</th></tr></thead><tbody>
-@foreach (var c in Model.CostCenters)
-{
-<tr><td>@c.Code</td><td>@c.Name</td><td>
-<form method="post" asp-page-handler="UpdateCostCenter" class="inline-master-edit">
-<input type="hidden" name="id" value="@c.Id" />
-<input name="name" value="@c.Name" maxlength="160" required aria-label="عنوان مرکز هزینه" />
-<label class="checkbox-label"><input type="checkbox" name="isActive" value="true" checked="@c.IsActive" /> فعال</label>
-<button class="button button-small" type="submit">ذخیره</button>
-</form>
-</td></tr>
-}
-</tbody></table></div>
-</section>
+    <section class="content-card">
+        <div class="section-heading"><div><h2>تعریف دوره مالی</h2><p>بازه‌های مالی نباید با یکدیگر هم‌پوشانی داشته باشند.</p></div></div>
+        <form method="post" asp-page-handler="CreatePeriod" class="form-grid">
+            <div asp-validation-summary="All" class="validation-message"></div>
+            <label>کد دوره<input asp-for="Period.Code" required maxlength="20" /></label>
+            <label>نام دوره<input asp-for="Period.Name" required maxlength="100" /></label>
+            <label>تاریخ شروع<input asp-for="Period.StartDate" type="date" required /></label>
+            <label>تاریخ پایان<input asp-for="Period.EndDate" type="date" required /></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">ایجاد دوره مالی</button></div>
+        </form>
+        <div class="section-heading"><div><h3>دوره‌های تعریف‌شده</h3><p>تعداد: @Model.Periods.Count</p></div></div>
+        @if (Model.Periods.Count == 0)
+        {
+            <div class="empty-state">هنوز دوره مالی تعریف نشده است.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>کد</th><th>نام دوره</th><th>شروع</th><th>پایان</th><th>وضعیت</th></tr></thead>
+                    <tbody>
+                    @foreach (var p in Model.Periods)
+                    {
+                        <tr>
+                            <td>@p.Code</td><td>@p.Name</td>
+                            <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(p.StartDate.ToDateTime(TimeOnly.MinValue))</td>
+                            <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(p.EndDate.ToDateTime(TimeOnly.MinValue))</td>
+                            <td>@(p.Status switch { FinancePeriodStatus.Open => "باز", FinancePeriodStatus.SoftClosed => "بسته موقت", FinancePeriodStatus.Closed => "بسته قطعی", _ => "نامشخص" })</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="content-card">
+        <div class="section-heading"><div><h2>ساختار درختی حساب‌ها</h2><p>حساب‌های گروهی برای طبقه‌بندی و حساب‌های ثبت‌پذیر برای ثبت سند استفاده می‌شوند.</p></div></div>
+        <form method="post" asp-page-handler="CreateAccount" class="form-grid">
+            <label>کد حساب<input asp-for="Account.Code" required maxlength="40" /></label>
+            <label>عنوان حساب<input asp-for="Account.Name" required maxlength="200" /></label>
+            <label>ماهیت حساب
+                <select asp-for="Account.AccountType">
+                    <option value="1">دارایی</option><option value="2">بدهی</option><option value="3">حقوق مالکانه</option>
+                    <option value="4">درآمد</option><option value="5">هزینه</option><option value="6">بهای تمام‌شده</option><option value="7">انتظامی</option>
+                </select>
+            </label>
+            <label>ماهیت مانده
+                <select asp-for="Account.Nature"><option value="1">بدهکار</option><option value="2">بستانکار</option></select>
+            </label>
+            <label class="form-span-2">حساب بالادست
+                <select asp-for="Account.ParentAccountId">
+                    <option value="">بدون حساب بالادست</option>
+                    @foreach (var a in Model.Accounts.Where(x => !x.IsPosting && x.IsActive))
+                    {
+                        <option value="@a.Id">@a.Code - @a.Name</option>
+                    }
+                </select>
+            </label>
+            <label class="checkbox-label"><input asp-for="Account.IsPosting" type="checkbox" /> این حساب قابلیت ثبت سند داشته باشد</label>
+            <div class="form-actions"><button class="button button-primary" type="submit">افزودن حساب</button></div>
+        </form>
+        <div class="section-heading"><div><h3>فهرست حساب‌ها</h3><p>تعداد: @Model.Accounts.Count</p></div></div>
+        @if (Model.Accounts.Count == 0)
+        {
+            <div class="empty-state">سرفصل حسابداری هنوز تعریف نشده است.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>کد</th><th>عنوان</th><th>سطح</th><th>نوع</th><th>قابلیت ثبت</th><th>ویرایش</th></tr></thead>
+                    <tbody>
+                    @foreach (var a in Model.Accounts)
+                    {
+                        <tr>
+                            <td>@a.Code</td><td>@a.Name</td><td>@a.Level</td>
+                            <td>@(a.AccountType switch { FinanceAccountType.Asset => "دارایی", FinanceAccountType.Liability => "بدهی", FinanceAccountType.Equity => "حقوق مالکانه", FinanceAccountType.Revenue => "درآمد", FinanceAccountType.Expense => "هزینه", FinanceAccountType.CostOfSales => "بهای تمام‌شده", _ => "انتظامی" })</td>
+                            <td>@(a.IsPosting ? "ثبت‌پذیر" : "گروهی")</td>
+                            <td>
+                                <form method="post" asp-page-handler="UpdateAccount" class="inline-master-edit">
+                                    <input type="hidden" name="id" value="@a.Id" />
+                                    <input name="name" value="@a.Name" maxlength="200" required aria-label="عنوان حساب" />
+                                    <input name="description" value="@a.Description" maxlength="1000" placeholder="شرح حساب" aria-label="شرح حساب" />
+                                    <label class="checkbox-label"><input type="checkbox" name="isActive" value="true" checked="@a.IsActive" /> فعال</label>
+                                    <button class="button button-small" type="submit">ذخیره</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="content-card">
+        <div class="section-heading"><div><h2>مراکز هزینه</h2><p>برای تحلیل هزینه‌ها به تفکیک واحد، خط تولید، مرکز فعالیت و پروژه.</p></div></div>
+        <form method="post" asp-page-handler="CreateCostCenter" class="form-grid">
+            <label>کد مرکز هزینه<input asp-for="CostCenter.Code" required maxlength="32" /></label>
+            <label>نام مرکز هزینه<input asp-for="CostCenter.Name" required maxlength="160" /></label>
+            <label class="form-span-2">مرکز بالادست
+                <select asp-for="CostCenter.ParentCostCenterId">
+                    <option value="">بدون مرکز بالادست</option>
+                    @foreach (var c in Model.CostCenters.Where(x => x.IsActive))
+                    {
+                        <option value="@c.Id">@c.Code - @c.Name</option>
+                    }
+                </select>
+            </label>
+            <div class="form-actions"><button class="button button-primary" type="submit">ایجاد مرکز هزینه</button></div>
+        </form>
+        <div class="section-heading"><div><h3>فهرست مراکز هزینه</h3><p>تعداد: @Model.CostCenters.Count</p></div></div>
+        @if (Model.CostCenters.Count == 0)
+        {
+            <div class="empty-state">هنوز مرکز هزینه‌ای تعریف نشده است.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>کد</th><th>نام مرکز</th><th>وضعیت و ویرایش</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in Model.CostCenters)
+                    {
+                        <tr><td>@c.Code</td><td>@c.Name</td><td>
+                            <form method="post" asp-page-handler="UpdateCostCenter" class="inline-master-edit">
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <input name="name" value="@c.Name" maxlength="160" required aria-label="نام مرکز هزینه" />
+                                <label class="checkbox-label"><input type="checkbox" name="isActive" value="true" checked="@c.IsActive" /> فعال</label>
+                                <button class="button button-small" type="submit">ذخیره</button>
+                            </form>
+                        </td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 </div>

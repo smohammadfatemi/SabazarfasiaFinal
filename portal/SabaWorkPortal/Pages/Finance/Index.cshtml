@@ -1,35 +1,35 @@
 @page
 @model SabaWorkPortal.Pages.Finance.IndexModel
 @{
-    ViewData["Title"] = "مدیریت مالی و حسابداری";
+    ViewData["Title"] = "داشبورد مالی و حسابداری";
 }
 <section class="page-header">
     <div>
-        <span class="eyebrow">FINANCE · GENERAL LEDGER</span>
-        <h1>مدیریت مالی و حسابداری</h1>
-        <p>مرکز کنترل مالی شرکت؛ مبتنی بر حسابداری دوطرفه، کنترل‌های داخلی و گردش‌کار تأیید و ثبت.</p>
+        <span class="eyebrow">FINANCE · FINANCIAL INTELLIGENCE</span>
+        <h1>داشبورد مالی و حسابداری</h1>
+        <p>نمای یکپارچه وضعیت اسناد، دوره مالی، گردش حساب‌ها و کنترل‌های مالی شرکت فعال.</p>
     </div>
     <div class="page-actions">
-        <a class="button button-primary" asp-page="/Finance/Journals">دفتر اسناد حسابداری</a>
-        <a class="button button-secondary" asp-page="/Finance/Setup">راه‌اندازی مالی</a>
+        <a class="button button-primary" asp-page="/Finance/Journals">ثبت سند حسابداری</a>
+        <a class="button button-secondary" asp-page="/Finance/Setup">اطلاعات پایه مالی</a>
     </div>
 </section>
 
 <section class="stats-grid" aria-label="شاخص‌های مالی">
-    <article class="stat-card"><span>دوره‌های مالی باز</span><strong>@Model.OpenFiscalPeriods.ToString("N0")</strong><small>قابل ثبت سند</small></article>
+    <article class="stat-card"><span>دوره‌های مالی باز</span><strong>@Model.OpenFiscalPeriods.ToString("N0")</strong><small>دوره فعال</small></article>
     <article class="stat-card"><span>اسناد پیش‌نویس</span><strong>@Model.DraftJournals.ToString("N0")</strong><small>نیازمند تکمیل</small></article>
-    <article class="stat-card"><span>در انتظار تأیید</span><strong>@Model.AwaitingApproval.ToString("N0")</strong><small>در صف کنترل</small></article>
+    <article class="stat-card"><span>در انتظار تأیید</span><strong>@Model.AwaitingApproval.ToString("N0")</strong><small>در گردش تأیید</small></article>
     <article class="stat-card"><span>اسناد قطعی دوره جاری</span><strong>@Model.PostedJournalsThisPeriod.ToString("N0")</strong><small>ثبت‌شده در دفتر کل</small></article>
 </section>
 
 <section class="content-card finance-analytics-card">
     <div class="section-heading">
-        <div><h2>روند اسناد ثبت‌شده در سال مالی</h2><p>تعداد اسناد قطعی‌شده به تفکیک ماه شمسی؛ فقط اسناد ثبت نهایی‌شده در دفتر کل محاسبه می‌شوند.</p></div>
-        <span class="status-pill status-info">تحلیل ماهانه</span>
+        <div><h2>روند ثبت اسناد در سال مالی جاری</h2><p>تعداد اسناد قطعی‌شده به تفکیک ماه تقویم هجری شمسی.</p></div>
+        <span class="status-pill status-info">تحلیل فعالیت مالی</span>
     </div>
     @if (Model.PostedJournalsThisPeriod == 0)
     {
-        <div class="empty-state"><strong>هنوز سند قطعی برای ترسیم روند وجود ندارد.</strong><p>پس از ثبت و قطعی‌سازی اسناد، نمودار ماهانه به‌صورت خودکار تکمیل می‌شود.</p></div>
+        <div class="empty-state"><strong>هنوز سند قطعی در دوره مالی جاری ثبت نشده است.</strong><p>پس از ثبت، تأیید و قطعی‌سازی اسناد، نمودار روند ماهانه در این بخش تکمیل می‌شود.</p></div>
     }
     else
     {
@@ -46,30 +46,31 @@
         </div>
     }
 </section>
+
 <section class="content-card">
     <div class="section-heading">
-        <div><h2>کنترل توازن دفتر کل</h2><p>جمع بدهکار و بستانکار اسناد قطعی دوره مالی جاری</p></div>
+        <div><h2>کنترل توازن اسناد قطعی</h2><p>مقایسه جمع بدهکار و بستانکار اسناد قطعی دوره مالی جاری.</p></div>
         <span class="status-pill status-success">کنترل دوطرفه</span>
     </div>
     <div class="stats-grid">
-        <article class="stat-card"><span>جمع بدهکار</span><strong>@Model.PostedDebitsThisPeriod.ToString("N0")</strong><small>ریال پایه</small></article>
-        <article class="stat-card"><span>جمع بستانکار</span><strong>@Model.PostedCreditsThisPeriod.ToString("N0")</strong><small>ریال پایه</small></article>
+        <article class="stat-card"><span>جمع بدهکار</span><strong>@Model.PostedDebitsThisPeriod.ToString("N0")</strong><small>ریال</small></article>
+        <article class="stat-card"><span>جمع بستانکار</span><strong>@Model.PostedCreditsThisPeriod.ToString("N0")</strong><small>ریال</small></article>
     </div>
     @if (Model.PostedDebitsThisPeriod != Model.PostedCreditsThisPeriod)
     {
-        <p class="validation-message">هشدار کنترلی: توازن دفتر کل برقرار نیست؛ ثبت سند جدید تا بررسی مغایرت‌ها باید متوقف شود.</p>
+        <p class="validation-message">هشدار کنترلی: جمع بدهکار و بستانکار برابر نیست؛ اسناد و مانده‌ها باید بررسی شوند.</p>
     }
     else
     {
-        <p class="success-message">توازن جمع بدهکار و بستانکار برقرار است.</p>
+        <p class="success-message">جمع بدهکار و بستانکار اسناد قطعی برابر است.</p>
     }
 </section>
 
 <section class="content-card">
-    <div class="section-heading"><div><h2>آخرین اسناد حسابداری</h2><p>آخرین فعالیت‌های مالی شرکت</p></div></div>
+    <div class="section-heading"><div><h2>آخرین اسناد حسابداری</h2><p>آخرین فعالیت‌های ثبت‌شده در شرکت فعال.</p></div></div>
     @if (Model.RecentJournals.Count == 0)
     {
-        <div class="empty-state"><strong>هنوز سند حسابداری ثبت نشده است.</strong><p>پس از تعریف دوره مالی و کدینگ حساب‌ها، نخستین سند را ثبت کنید.</p></div>
+        <div class="empty-state"><strong>هنوز سند حسابداری ثبت نشده است.</strong><p>برای شروع، سند جدید ایجاد کنید یا ابتدا سرفصل‌ها و دوره مالی را در اطلاعات پایه تعریف کنید.</p></div>
     }
     else
     {
@@ -95,15 +96,14 @@
 </section>
 
 <section class="content-card">
-
-    <div class="section-heading"><div><h2>زیرسامانه‌های مالی</h2><p>ماژول‌ها به‌صورت تدریجی و با گردش‌کار واقعی فعال می‌شوند.</p></div></div>
+    <div class="section-heading"><div><h2>دسترسی سریع به زیرسیستم‌های مالی</h2><p>هر ابزار در جایگاه تخصصی خودش؛ بدون نمایش منوهای ناقص یا صفحات غیرعملیاتی.</p></div></div>
     <div class="module-grid">
-        <a class="module-tile finance-feature-tile" href="/Finance/TrialBalance"><strong>تراز آزمایشی</strong><span>گردش و مانده حساب‌ها با کنترل برابری بدهکار و بستانکار</span></a>
-        <a class="module-tile" asp-page="/Finance/Journals"><strong>دفتر اسناد</strong><span>ثبت، بررسی، تأیید، قطعی‌سازی و برگشت سند</span></a>
-        <div class="module-tile"><strong>کدینگ حساب‌ها</strong><span>کل، معین، تفصیلی و حساب‌های کنترلی</span></div>
-        <div class="module-tile"><strong>خزانه‌داری</strong><span>بانک، صندوق، چک، دریافت و پرداخت</span></div>
-        <div class="module-tile"><strong>بودجه و پیش‌بینی</strong><span>بودجه مصوب، پیش‌بینی غلتان و تحلیل انحراف</span></div>
-        <div class="module-tile"><strong>دارایی ثابت</strong><span>دفتر دارایی و محاسبه استهلاک</span></div>
-        <div class="module-tile"><strong>مالیات و ارز</strong><span>نرخ‌های مؤثر، مالیات و تسعیر ارز</span></div>
+        <a class="module-tile finance-feature-tile" asp-page="/Finance/Journals"><strong>اسناد حسابداری</strong><span>ثبت، ارسال، تأیید، قطعی‌سازی و برگشت سند</span></a>
+        <a class="module-tile" asp-page="/Finance/TrialBalance"><strong>تراز آزمایشی</strong><span>مانده افتتاحیه، گردش دوره و مانده پایان دوره</span></a>
+        <a class="module-tile" asp-page="/Finance/Ledger"><strong>دفتر کل</strong><span>گردش و مانده تجمعی هر حساب</span></a>
+        <a class="module-tile" asp-page="/Finance/Payables"><strong>پرداخت‌ها و بدهی‌ها</strong><span>صورتحساب تأمین‌کننده، پرداخت و سررسیدها</span></a>
+        <a class="module-tile" asp-page="/Finance/Costing"><strong>حسابداری صنعتی و بهای تمام‌شده</strong><span>هزینه مواد، دستمزد، سربار و بهای محصول</span></a>
+        <a class="module-tile" asp-page="/Finance/Setup"><strong>سرفصل‌ها و اطلاعات پایه</strong><span>دوره مالی، درخت حساب‌ها و مراکز هزینه</span></a>
+        <a class="module-tile" asp-page="/Finance/Tadbir"><strong>یکپارچه‌سازی مالی تدبیر</strong><span>تطبیق امن سرفصل‌ها، اسناد، دوره‌ها و ابعاد تحلیلی</span></a>
     </div>
 </section>

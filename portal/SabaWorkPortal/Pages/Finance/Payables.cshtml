@@ -114,7 +114,7 @@
                                 @(row.Status switch { SupplierPaymentStatus.Submitted => "در انتظار تأیید", SupplierPaymentStatus.Approved => "تأییدشده؛ آماده اجرا", SupplierPaymentStatus.Posted => "پرداخت اجرا و ثبت شد", SupplierPaymentStatus.Rejected => "ردشده", _ => "لغوشده" })
                             </span>
                         </td>
-                        <td><small>ثبت: @row.Creator<br />تأیید: @(row.Approver ?? "—")<br />اجرا: @(row.Poster ?? "—")</small></td>
+                        <td><small>ثبت‌کننده: @row.Creator<br />تأییدکننده: @(row.Approver ?? "-")<br />ثبت نهایی: @(row.Poster ?? "-")</small></td>
                         <td>
                             @if (row.Status == SupplierPaymentStatus.Submitted)
                             {
@@ -127,7 +127,7 @@
                             }
                             else if (row.Status == SupplierPaymentStatus.Posted)
                             {
-                                <small class="text-success">@(row.BankReference ?? "بدون شماره پیگیری")</small>
+                                <small class="text-success">@(row.BankReference ?? "شماره مرجع بانکی ثبت نشده")</small>
                             }
                             else
                             {

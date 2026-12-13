@@ -62,8 +62,7 @@ public sealed class IndexModel(
             var counts = journalDates.GroupBy(date => persianCalendar.GetMonth(
                     date.ToDateTime(TimeOnly.MinValue)))
                 .ToDictionary(group => group.Key, group => group.Count());
-            var monthNames = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
-                "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+            var monthNames = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
             MonthlyJournalCounts = Enumerable.Range(1, 12)
                 .Select(month => new MonthlyJournalPoint(month, monthNames[month - 1],
                     counts.GetValueOrDefault(month)))

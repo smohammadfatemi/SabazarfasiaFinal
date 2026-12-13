@@ -45,7 +45,7 @@ public sealed class SetupModel(PortalDbContext db, ICompanyScope companyScope, M
     }
 
     private int CompanyId => companyScope.CompanyId is int id && id > 0
-        ? id : throw new InvalidOperationException("شرکت فعال انتخاب نشده است.");
+        ? id : throw new InvalidOperationException("ابتدا شرکت فعال را انتخاب کنید.");
 
     private async Task<bool> CanAccessAsync(CancellationToken ct)
         => await menuPermissions.CanAccessAsync(User, "Finance", ct);

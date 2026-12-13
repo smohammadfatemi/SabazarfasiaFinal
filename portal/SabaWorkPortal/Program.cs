@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using System.Globalization;
@@ -78,6 +78,7 @@ builder.Services.AddScoped<MenuPermissionService>();
 builder.Services.AddScoped<CompanyIntegrationSecretProtector>();
 builder.Services.AddScoped<CompanyIntegrationConnectionTester>();
 builder.Services.AddScoped<TadbirPersonnelReadService>();
+builder.Services.AddScoped<TadbirFinanceReadService>();
 builder.Services.AddScoped<FinanceJournalPostingService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();
 builder.Services.AddScoped<TadbirPayrollArchiveService>();
