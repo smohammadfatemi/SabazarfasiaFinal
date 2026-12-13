@@ -70,7 +70,7 @@ BEGIN TRY
             ELSE NULL
         END AS SourceDate,
         LEFT(COALESCE(NULLIF(JSON_VALUE(r.PayloadJson, '$.TDesc'), ''),
-            CONCAT(N'O3U+O_ U^OO±O_O'O_U╪ OO² OªO_O"UOO± O'U.OO±U╪ ', JSON_VALUE(r.PayloadJson, '$.SanadNo'))), 500) AS Description,
+            CONCAT(N'Tadbir imported journal ', JSON_VALUE(r.PayloadJson, '$.SanadNo'))), 500) AS Description,
         TRY_CONVERT(int, JSON_VALUE(r.PayloadJson, '$.Committed')) AS SourceCommitted,
         TRY_CONVERT(int, JSON_VALUE(r.PayloadJson, '$.Balanced')) AS SourceBalanced,
         r.RowSha256 AS SourcePayloadSha256
@@ -252,108 +252,78 @@ BEGIN TRY
         JournalId int NOT NULL
     );
 
-    MERGE dbo.FinanceJournals AS target
-    USING
+    INSERT INTO dbo.FinanceJournals
     (
-        SELECT
-            q.SourceTransactionId,
-            q.SourceSanadNo,
-            COALESCE(q.SourceDate, @PeriodStart) AS JournalDate,
-            q.Description,
-            q.HasReview,
-            q.ImportedDebit,
-            q.ImportedCredit
-        FROM #Quality q
-        WHERE q.ImportedLineCount >= 2
-    ) AS source
-    ON 1 = 0
-    WHEN NOT MATCHED THEN
-        INSERT
-        (
-            CompanyId, Number, JournalDate, FiscalPeriodId, Status, Description,
-            SourceModule, SourceDocumentType, SourceDocumentId,
-            CreatedByUserId, CreatedAtUtc,
-            SubmittedByUserId, SubmittedAtUtc,
-            PostedByUserId, PostedAtUtc,
-            TotalDebit, TotalCredit
-        )
-        VALUES
-        (
-            @CompanyId,
-            CONCAT('TAD-', @SourceFiscalPeriodId, '-', source.SourceSanadNo),
-            source.JournalDate,
-            @PortalPeriodId,
-            CASE WHEN source.HasReview = 0 THEN 4 ELSE 1 END,
-            LEFT(COALESCE(NULLIF(source.Description, ''),
-                CONCAT(N'O3U+O_ U^OO±O_O'O_U╪ OO² OªO_O"UOO± O'U.OO±U╪ ', source.SourceSanadNo)), 500),
-            'Tadbir',
-            'TadbirTransaction',
-            CONCAT(@SourceFiscalPeriodId, ':', source.SourceTransactionId),
-            @UserId,
-            @Now,
-            CASE WHEN source.HasReview = 0 THEN @UserId ELSE NULL END,
-            CASE WHEN source.HasReview = 0 THEN @Now ELSE NULL END,
-            CASE WHEN source.HasReview = 0 THEN 'system:tadbir-historical-import' ELSE NULL END,
-            CASE WHEN source.HasReview = 0 THEN @Now ELSE NULL END,
-            ROUND(source.ImportedDebit, 4),
-            ROUND(source.ImportedCredit, 4)
-        )
-    OUTPUT source.SourceTransactionId, inserted.Id
-    INTO #JournalMap(SourceTransactionId, JournalId);
+        CompanyId, Number, JournalDate, FiscalPeriodId, Status, Description,
+        SourceModule, SourceDocumentType, SourceDocumentId,
+        CreatedByUserId, CreatedAtUtc,
+        SubmittedByUserId, SubmittedAtUtc,
+        PostedByUserId, PostedAtUtc,
+        TotalDebit, TotalCredit
+    )
+    OUTPUT
+        TRY_CONVERT(int, SUBSTRING(inserted.SourceDocumentId, CHARINDEX(':', inserted.SourceDocumentId) + 1, 80)),
+        inserted.Id
+    INTO #JournalMap(SourceTransactionId, JournalId)
+    SELECT
+        @CompanyId,
+        CONCAT('TAD-', @SourceFiscalPeriodId, '-', q.SourceSanadNo),
+        COALESCE(q.SourceDate, @PeriodStart),
+        @PortalPeriodId,
+        CASE WHEN q.HasReview = 0 THEN 4 ELSE 1 END,
+        LEFT(COALESCE(NULLIF(q.Description, ''),
+            CONCAT(N'Tadbir imported journal ', q.SourceSanadNo)), 500),
+        'Tadbir',
+        'TadbirTransaction',
+        CONCAT(@SourceFiscalPeriodId, ':', q.SourceTransactionId),
+        @UserId,
+        @Now,
+        CASE WHEN q.HasReview = 0 THEN @UserId ELSE NULL END,
+        CASE WHEN q.HasReview = 0 THEN @Now ELSE NULL END,
+        CASE WHEN q.HasReview = 0 THEN 'system:tadbir-historical-import' ELSE NULL END,
+        CASE WHEN q.HasReview = 0 THEN @Now ELSE NULL END,
+        ROUND(q.ImportedDebit, 4),
+        ROUND(q.ImportedCredit, 4)
+    FROM #Quality q
+    WHERE q.ImportedLineCount >= 2;
 
     CREATE TABLE #LineMap
     (
-        SourceTransactionId int NOT NULL,
-        SourceArticleId int NOT NULL,
+        JournalId int NOT NULL,
+        LineNumber int NOT NULL,
         JournalLineId bigint NOT NULL,
-        CONSTRAINT PK_LineMap PRIMARY KEY (SourceTransactionId, SourceArticleId)
+        CONSTRAINT PK_LineMap PRIMARY KEY (JournalId, LineNumber)
     );
 
-    MERGE dbo.FinanceJournalLines AS target
-    USING
+    INSERT INTO dbo.FinanceJournalLines
     (
-        SELECT
-            m.SourceTransactionId,
-            m.SourceArticleId,
-            jm.JournalId,
-            m.PortalLineNumber,
-            m.AccountId,
-            m.Description,
-            ROUND(m.OriginalDebit, 4) AS Debit,
-            ROUND(m.OriginalCredit, 4) AS Credit,
-            m.CurrencyCode,
-            m.ExchangeRate,
-            m.ForeignDebit,
-            m.ForeignCredit,
-            m.CostCenterId,
-            m.SourceDetailAccountId,
-            m.CounterpartyName
-        FROM #MappedLines m
-        INNER JOIN #JournalMap jm ON jm.SourceTransactionId = m.SourceTransactionId
-        WHERE m.IsImportable = 1
-    ) AS source
-    ON 1 = 0
-    WHEN NOT MATCHED THEN
-        INSERT
-        (
-            CompanyId, JournalId, LineNumber, AccountId, Description,
-            Debit, Credit, CurrencyCode, ExchangeRate, ForeignDebit, ForeignCredit,
-            CostCenterId, ProjectId, CounterpartyCode, CounterpartyName, DueDate
-        )
-        VALUES
-        (
-            @CompanyId, source.JournalId, source.PortalLineNumber, source.AccountId,
-            LEFT(source.Description, 500), source.Debit, source.Credit,
-            source.CurrencyCode, COALESCE(NULLIF(source.ExchangeRate, 0), 1),
-            source.ForeignDebit, source.ForeignCredit, source.CostCenterId,
-            NULL,
-            CASE WHEN COALESCE(source.SourceDetailAccountId, 0) > 0
-                THEN CONVERT(varchar(80), source.SourceDetailAccountId) ELSE NULL END,
-            source.CounterpartyName,
-            NULL
-        )
-    OUTPUT source.SourceTransactionId, source.SourceArticleId, inserted.Id
-    INTO #LineMap(SourceTransactionId, SourceArticleId, JournalLineId);
+        CompanyId, JournalId, LineNumber, AccountId, Description,
+        Debit, Credit, CurrencyCode, ExchangeRate, ForeignDebit, ForeignCredit,
+        CostCenterId, ProjectId, CounterpartyCode, CounterpartyName, DueDate
+    )
+    OUTPUT inserted.JournalId, inserted.LineNumber, inserted.Id
+    INTO #LineMap(JournalId, LineNumber, JournalLineId)
+    SELECT
+        @CompanyId,
+        jm.JournalId,
+        m.PortalLineNumber,
+        m.AccountId,
+        LEFT(m.Description, 500),
+        ROUND(m.OriginalDebit, 4),
+        ROUND(m.OriginalCredit, 4),
+        m.CurrencyCode,
+        COALESCE(NULLIF(m.ExchangeRate, 0), 1),
+        m.ForeignDebit,
+        m.ForeignCredit,
+        m.CostCenterId,
+        NULL,
+        CASE WHEN COALESCE(m.SourceDetailAccountId, 0) > 0
+            THEN CONVERT(varchar(80), m.SourceDetailAccountId) ELSE NULL END,
+        m.CounterpartyName,
+        NULL
+    FROM #MappedLines m
+    INNER JOIN #JournalMap jm ON jm.SourceTransactionId = m.SourceTransactionId
+    WHERE m.IsImportable = 1;
 
     INSERT INTO dbo.FinanceTadbirJournalImports
     (
@@ -420,7 +390,8 @@ BEGIN TRY
         END,
         m.SourcePayloadSha256
     FROM #MappedLines m
-    LEFT JOIN #LineMap lm ON lm.SourceTransactionId = m.SourceTransactionId AND lm.SourceArticleId = m.SourceArticleId;
+    LEFT JOIN #JournalMap jm ON jm.SourceTransactionId = m.SourceTransactionId
+    LEFT JOIN #LineMap lm ON lm.JournalId = jm.JournalId AND lm.LineNumber = m.PortalLineNumber;
 
     INSERT INTO dbo.FinanceAuditEvents
     (
@@ -482,6 +453,8 @@ BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
     THROW;
 END CATCH;
+
+
 
 
 
