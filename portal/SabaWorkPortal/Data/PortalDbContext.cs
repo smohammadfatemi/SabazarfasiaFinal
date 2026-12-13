@@ -1105,7 +1105,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<FinanceTadbirAccountMapping>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.PortalAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceTadbirAccountMapping>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceTadbirJournalLineImport>().HasAlternateKey(x => new { x.CompanyId, x.Id });
-        builder.Entity<FinanceTadbirJournalLineImport>().HasIndex(x => new { x.CompanyId, x.SourceFiscalPeriodId, x.SourceArticleId }).IsUnique();
+        builder.Entity<FinanceTadbirJournalLineImport>().HasIndex(x => new { x.CompanyId, x.SourceFiscalPeriodId, x.SourceTransactionId, x.SourceArticleId }).IsUnique();
         builder.Entity<FinanceTadbirJournalLineImport>().HasIndex(x => new { x.CompanyId, x.JournalLineId });
         builder.Entity<FinanceTadbirJournalLineImport>().HasOne<FinanceJournalLine>().WithMany().HasForeignKey(x => new { x.CompanyId, x.JournalLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceTadbirJournalLineImport>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);        builder.Entity<FinanceTadbirJournalImport>().HasAlternateKey(x => new { x.CompanyId, x.Id });

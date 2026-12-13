@@ -2829,6 +2829,9 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("SourceFiscalPeriodId")
                         .HasColumnType("int");
 
+                    b.Property<int>("SourceTransactionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("SourcePayloadSha256")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -2843,7 +2846,7 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasIndex("CompanyId", "JournalLineId");
 
-                    b.HasIndex("CompanyId", "SourceFiscalPeriodId", "SourceArticleId")
+                    b.HasIndex("CompanyId", "SourceFiscalPeriodId", "SourceTransactionId", "SourceArticleId")
                         .IsUnique();
 
                     b.ToTable("FinanceTadbirJournalLineImports");
