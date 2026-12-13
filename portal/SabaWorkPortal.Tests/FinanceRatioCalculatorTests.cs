@@ -23,6 +23,11 @@ public sealed class FinanceRatioCalculatorTests
         Assert.Equal(4m / 3m, ratios["QUICK"].Value);
         Assert.Equal(60m, ratios["DSO"].Value);
         Assert.Equal(60m, ratios["DPO"].Value);
+        Assert.Equal(6m, ratios["RECEIVABLE_TURNOVER"].Value);
+        Assert.Equal(6m, ratios["PAYABLE_TURNOVER"].Value);
+        Assert.Equal(90m, ratios["INVENTORY_DAYS"].Value);
+        Assert.Equal(150m, ratios["OPERATING_CYCLE"].Value);
+        Assert.Equal(90m, ratios["CASH_CONVERSION_CYCLE"].Value);
         Assert.Equal(60m, ratios["DEBT_ASSETS"].Value);
         Assert.Equal(10m, ratios["NET_MARGIN"].Value);
         Assert.InRange(ratios["ROE"].Value!.Value, 21.81818181m, 21.81818182m);
@@ -46,6 +51,8 @@ public sealed class FinanceRatioCalculatorTests
         Assert.Null(ratios["CURRENT"].Value);
         Assert.Null(ratios["NET_MARGIN"].Value);
         Assert.Null(ratios["ROE"].Value);
+        Assert.Null(ratios["INVENTORY_DAYS"].Value);
+        Assert.Null(ratios["CASH_CONVERSION_CYCLE"].Value);
     }
 
     [Fact]
