@@ -52,6 +52,13 @@ public static class FinanceRatioCalculator
             => new(code, name, category, value, unit, formula, interpretation, value.HasValue, unavailable);
 
         var quickAssets = x.CurrentAssets - x.Inventory;
+        var inventoryDays = Divide(x.AverageInventory * x.PeriodDays, x.CostOfGoodsSold);
+        var collectionDays = Divide(x.AverageReceivables * x.PeriodDays, x.NetCreditSales);
+        var paymentDays = Divide(x.AveragePayables * x.PeriodDays, x.NetCreditPurchases);
+        var operatingCycle = inventoryDays.HasValue && collectionDays.HasValue
+            ? inventoryDays.Value + collectionDays.Value : (decimal?)null;
+        var cashConversionCycle = operatingCycle.HasValue && paymentDays.HasValue
+            ? operatingCycle.Value - paymentDays.Value : (decimal?)null;
         var ratios = new List<FinanceRatioResult>
         {
             R("CURRENT", "نسبت جاری", "نقدینگی", Divide(x.CurrentAssets, x.CurrentLiabilities), "برابر",
@@ -70,8 +77,18 @@ public static class FinanceRatioCalculator
                 "فروش خالص ÷ متوسط دارایی ثابت", "بهره‌وری دارایی ثابت در ایجاد فروش"),
             R("ASSET_TURNOVER", "گردش کل دارایی", "فعالیت", Divide(x.NetSales, x.AverageTotalAssets), "بار در دوره",
                 "فروش خالص ÷ متوسط کل دارایی", "کارایی استفاده از کل دارایی‌ها"),
-            R("DPO", "دوره پرداخت بدهی تجاری", "فعالیت", Divide(x.AveragePayables * x.PeriodDays, x.NetCreditPurchases), "روز",
+            R("DPO", "دوره پرداخت بدهی تجاری", "فعالیت", paymentDays, "روز",
                 "متوسط پرداختنی‌ها × روزهای دوره ÷ خرید اعتباری خالص", "میانگین زمان پرداخت به تأمین‌کنندگان"),
+            R("RECEIVABLE_TURNOVER", "گردش مطالبات تجاری", "فعالیت", Divide(x.NetCreditSales, x.AverageReceivables), "بار در دوره",
+                "فروش اعتباری خالص ÷ متوسط مطالبات", "سرعت تبدیل مطالبات تجاری به وجه نقد"),
+            R("PAYABLE_TURNOVER", "گردش پرداختنی تجاری", "فعالیت", Divide(x.NetCreditPurchases, x.AveragePayables), "بار در دوره",
+                "خرید اعتباری خالص ÷ متوسط پرداختنی‌ها", "سرعت تسویه تعهدات تجاری با تأمین‌کنندگان"),
+            R("INVENTORY_DAYS", "دوره نگهداری موجودی کالا", "فعالیت", inventoryDays, "روز",
+                "متوسط موجودی × روزهای دوره ÷ بهای تمام‌شده فروش", "میانگین مدت ماندگاری موجودی تا فروش"),
+            R("OPERATING_CYCLE", "چرخه عملیاتی", "فعالیت", operatingCycle, "روز",
+                "دوره نگهداری موجودی + دوره وصول مطالبات", "مدت تبدیل خرید موجودی به وصول وجه فروش"),
+            R("CASH_CONVERSION_CYCLE", "چرخه تبدیل وجه نقد", "فعالیت", cashConversionCycle, "روز",
+                "چرخه عملیاتی − دوره پرداخت بدهی تجاری", "مدت خالص تأمین وجه نقد موردنیاز عملیات"),
             R("DEBT_ASSETS", "نسبت بدهی به دارایی", "اهرم مالی", Divide(x.TotalLiabilities * 100m, x.TotalAssets), "%",
                 "کل بدهی‌ها ÷ کل دارایی‌ها × ۱۰۰", "سهم تأمین مالی دارایی‌ها از محل بدهی"),
             R("DEBT_EQUITY", "نسبت بدهی به حقوق مالکانه", "اهرم مالی", Divide(x.TotalLiabilities, x.TotalEquity), "برابر",
