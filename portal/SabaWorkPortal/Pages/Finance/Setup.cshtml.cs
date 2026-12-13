@@ -50,6 +50,13 @@ public sealed class SetupModel(PortalDbContext db, ICompanyScope companyScope, M
     private async Task<bool> CanAccessAsync(CancellationToken ct)
         => await menuPermissions.CanAccessAsync(User, "Finance", ct);
 
+    private async Task<bool> CanManageAsync(CancellationToken ct)
+    {
+        if (User.IsInRole("SuperAdmin")) return true;
+        var role = await menuPermissions.GetCurrentRoleAsync(User, ct);
+        return role is "CompanyAdmin" or "FinanceManager";
+    }
+
     private async Task LoadAsync(CancellationToken ct)
     {
         var companyId = CompanyId;
@@ -71,6 +78,7 @@ public sealed class SetupModel(PortalDbContext db, ICompanyScope companyScope, M
     public async Task<IActionResult> OnPostCreatePeriodAsync(CancellationToken ct)
     {
         if (!await CanAccessAsync(ct)) return Forbid();
+        if (!await CanManageAsync(ct)) return Forbid();
         var companyId = CompanyId;
         if (Period.EndDate < Period.StartDate)
             ModelState.AddModelError("Period.EndDate", "تاریخ پایان باید بعد از تاریخ شروع باشد.");
@@ -101,6 +109,7 @@ public sealed class SetupModel(PortalDbContext db, ICompanyScope companyScope, M
     public async Task<IActionResult> OnPostCreateAccountAsync(CancellationToken ct)
     {
         if (!await CanAccessAsync(ct)) return Forbid();
+        if (!await CanManageAsync(ct)) return Forbid();
         var companyId = CompanyId;
         if (await db.FinanceAccounts.AnyAsync(x => x.CompanyId == companyId && x.Code == Account.Code.Trim(), ct))
             ModelState.AddModelError("Account.Code", "کد حساب تکراری است.");
@@ -136,6 +145,7 @@ public sealed class SetupModel(PortalDbContext db, ICompanyScope companyScope, M
     public async Task<IActionResult> OnPostCreateCostCenterAsync(CancellationToken ct)
     {
         if (!await CanAccessAsync(ct)) return Forbid();
+        if (!await CanManageAsync(ct)) return Forbid();
         var companyId = CompanyId;
         if (await db.FinanceCostCenters.AnyAsync(x => x.CompanyId == companyId && x.Code == CostCenter.Code.Trim(), ct))
             ModelState.AddModelError("CostCenter.Code", "کد مرکز هزینه تکراری است.");
@@ -157,6 +167,71 @@ public sealed class SetupModel(PortalDbContext db, ICompanyScope companyScope, M
         });
         await db.SaveChangesAsync(ct);
         TempData["FinanceMessage"] = "مرکز هزینه ایجاد شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostUpdateAccountAsync(
+        int id, string name, string? description, bool isActive, CancellationToken ct)
+    {
+        if (!await CanAccessAsync(ct) || !await CanManageAsync(ct)) return Forbid();
+        var companyId = CompanyId;
+        var account = await db.FinanceAccounts.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == id, ct);
+        if (account is null) return NotFound();
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 200)
+        {
+            TempData["FinanceError"] = "عنوان حساب الزامی و حداکثر ۲۰۰ نویسه است.";
+            return RedirectToPage();
+        }
+        if (!isActive && await db.FinanceAccounts.AnyAsync(x => x.CompanyId == companyId && x.ParentAccountId == id && x.IsActive, ct))
+        {
+            TempData["FinanceError"] = "ابتدا حساب‌های فرزند فعال را تعیین تکلیف کنید.";
+            return RedirectToPage();
+        }
+        var previous = $"{account.Name}|{account.IsActive}|{account.Description}";
+        account.Name = name.Trim();
+        account.Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        account.IsActive = isActive;
+        db.FinanceAuditEvents.Add(new FinanceAuditEvent
+        {
+            CompanyId = companyId, EntityType = nameof(FinanceAccount), EntityId = account.Id.ToString(),
+            ActionKey = "Updated", PreviousValue = previous,
+            NewValue = $"{account.Name}|{account.IsActive}|{account.Description}",
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!, OccurredAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(ct);
+        TempData["FinanceMessage"] = "اطلاعات حساب به‌روزرسانی شد؛ کد و سوابق ثبت‌شده حفظ شدند.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostUpdateCostCenterAsync(
+        int id, string name, bool isActive, CancellationToken ct)
+    {
+        if (!await CanAccessAsync(ct) || !await CanManageAsync(ct)) return Forbid();
+        var companyId = CompanyId;
+        var center = await db.FinanceCostCenters.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == id, ct);
+        if (center is null) return NotFound();
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 160)
+        {
+            TempData["FinanceError"] = "عنوان مرکز هزینه الزامی و حداکثر ۱۶۰ نویسه است.";
+            return RedirectToPage();
+        }
+        if (!isActive && await db.FinanceCostCenters.AnyAsync(x => x.CompanyId == companyId && x.ParentCostCenterId == id && x.IsActive, ct))
+        {
+            TempData["FinanceError"] = "ابتدا مراکز هزینه فرزند فعال را تعیین تکلیف کنید.";
+            return RedirectToPage();
+        }
+        var previous = $"{center.Name}|{center.IsActive}";
+        center.Name = name.Trim();
+        center.IsActive = isActive;
+        db.FinanceAuditEvents.Add(new FinanceAuditEvent
+        {
+            CompanyId = companyId, EntityType = nameof(FinanceCostCenter), EntityId = center.Id.ToString(),
+            ActionKey = "Updated", PreviousValue = previous,
+            NewValue = $"{center.Name}|{center.IsActive}",
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!, OccurredAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(ct);
+        TempData["FinanceMessage"] = "مرکز هزینه به‌روزرسانی شد؛ سوابق قبلی حفظ شدند.";
         return RedirectToPage();
     }
 }

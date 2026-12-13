@@ -325,3 +325,6 @@ html,body,button,input,select,textarea,table{font-family:"Vazirmatn","B Nazanin"
 .finance-month-bar { display:block; height:100%; min-width:0; border-radius:999px; background:linear-gradient(90deg,#f59e0b 0%,#fb7185 52%,#6366f1 100%); transition:width .45s ease; }
 .finance-month-value { text-align:left; font-variant-numeric:tabular-nums; color:var(--text,#1e293b); }
 @media(max-width:640px){.finance-month-row{grid-template-columns:5.2rem minmax(3rem,1fr) 2rem;gap:.45rem}.finance-month-label{font-size:.78rem}}
+.inline-master-edit { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; min-width:28rem; }
+.inline-master-edit input:not([type=checkbox]) { min-width:9rem; max-width:15rem; }
+.inline-master-edit .checkbox-label { white-space:nowrap; margin:0; }
