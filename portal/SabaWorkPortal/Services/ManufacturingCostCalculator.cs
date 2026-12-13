@@ -28,30 +28,25 @@ public static class ManufacturingCostCalculator
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(effectiveRates);
         if (string.IsNullOrWhiteSpace(operationCode))
-            throw new ArgumentException("کد عملیات الزامی است.", nameof(operationCode));
+            throw new ArgumentException("\u06a9\u062f\u0020\u0639\u0645\u0644\u06cc\u0627\u062a\u0020\u0627\u0644\u0632\u0627\u0645\u06cc\u0020\u0627\u0633\u062a.", nameof(operationCode));
         if (string.IsNullOrWhiteSpace(operationName))
-            throw new ArgumentException("عنوان عملیات الزامی است.", nameof(operationName));
+            throw new ArgumentException("\u0646\u0627\u0645\u0020\u0639\u0645\u0644\u06cc\u0627\u062a\u0020\u0627\u0644\u0632\u0627\u0645\u06cc\u0020\u0627\u0633\u062a.", nameof(operationName));
 
-        if (input.LaborMinutes < 0 || input.MachineMinutes < 0 ||
-            input.DowntimeMinutes < 0 || input.EnergyKwh < 0)
-            throw new ArgumentOutOfRangeException(nameof(input), "مقادیر زمان و مصرف عملیات نمی‌توانند منفی باشند.");
+        if (input.LaborMinutes < 0 || input.MachineMinutes < 0 || input.DowntimeMinutes < 0 || input.EnergyKwh < 0)
+            throw new ArgumentOutOfRangeException(nameof(input), "\u0645\u0642\u0627\u062f\u06cc\u0631\u0020\u0632\u0645\u0627\u0646\u0020\u0648\u0020\u0627\u0646\u0631\u0698\u06cc\u0020\u0646\u0645\u06cc\u200c\u062a\u0648\u0627\u0646\u0646\u062f\u0020\u0645\u0646\u0641\u06cc\u0020\u0628\u0627\u0634\u0646\u062f.");
 
         var lines = new List<ManufacturingOperationCostLine>();
         var directBase = 0m;
         var currencies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        Add(ManufacturingCostRateType.DirectLaborPerMinute, input.LaborMinutes,
-            ProductionCostCategory.Labor, "دستمزد مستقیم", "دقیقه");
-        Add(ManufacturingCostRateType.MachinePerMinute, input.MachineMinutes,
-            ProductionCostCategory.Machine, "کارکرد ماشین", "دقیقه");
-        Add(ManufacturingCostRateType.DowntimePerMinute, input.DowntimeMinutes,
-            ProductionCostCategory.Machine, "هزینه توقف ماشین", "دقیقه");
-        Add(ManufacturingCostRateType.EnergyPerKwh, input.EnergyKwh,
-            ProductionCostCategory.Energy, "مصرف انرژی", "کیلووات‌ساعت");
+        Add(ManufacturingCostRateType.DirectLaborPerMinute, input.LaborMinutes, ProductionCostCategory.Labor, "\u062f\u0633\u062a\u0645\u0632\u062f\u0020\u0645\u0633\u062a\u0642\u06cc\u0645", "\u062f\u0642\u06cc\u0642\u0647");
+        Add(ManufacturingCostRateType.MachinePerMinute, input.MachineMinutes, ProductionCostCategory.Machine, "\u0647\u0632\u06cc\u0646\u0647\u0020\u0645\u0627\u0634\u06cc\u0646\u200c\u0622\u0644\u0627\u062a", "\u062f\u0642\u06cc\u0642\u0647");
+        Add(ManufacturingCostRateType.DowntimePerMinute, input.DowntimeMinutes, ProductionCostCategory.Machine, "\u0647\u0632\u06cc\u0646\u0647\u0020\u062a\u0648\u0642\u0641\u0020\u062a\u0648\u0644\u06cc\u062f", "\u062f\u0642\u06cc\u0642\u0647");
+        Add(ManufacturingCostRateType.EnergyPerKwh, input.EnergyKwh, ProductionCostCategory.Energy, "\u0647\u0632\u06cc\u0646\u0647\u0020\u0627\u0646\u0631\u0698\u06cc", "\u06a9\u06cc\u0644\u0648\u0648\u0627\u062a\u200c\u0633\u0627\u0639\u062a");
 
         var overhead = GetOptionalRate(ManufacturingCostRateType.OverheadPercent);
         if (directBase > 0 && overhead is null)
-            throw new InvalidOperationException("برای محاسبه بهای تمام‌شده، نرخ سربار معتبر برای تاریخ عملیات تعریف نشده است.");
+            throw new InvalidOperationException("\u0628\u0631\u0627\u06cc\u0020\u0645\u062d\u0627\u0633\u0628\u0647\u0020\u0633\u0631\u0628\u0627\u0631\u060c\u0020\u0646\u0631\u062e\u0020\u0633\u0631\u0628\u0627\u0631\u0020\u0645\u0635\u0648\u0628\u0020\u0628\u0631\u0627\u06cc\u0020\u062a\u0627\u0631\u06cc\u062e\u0020\u0639\u0645\u0644\u06cc\u0627\u062a\u0020\u062b\u0628\u062a\u0020\u0646\u0634\u062f\u0647\u0020\u0627\u0633\u062a.");
 
         if (overhead is not null && directBase > 0)
         {
@@ -61,11 +56,11 @@ public static class ManufacturingCostCalculator
             lines.Add(new ManufacturingOperationCostLine(
                 ProductionCostCategory.Overhead, directBase, overhead.UnitRate, amount,
                 overhead.CurrencyCode.Trim().ToUpperInvariant(), overhead.Id,
-                $"سربار {overhead.UnitRate:N4}% بر مبنای هزینه مستقیم عملیات {operationCode}"));
+                $"\u0633\u0631\u0628\u0627\u0631 {overhead.UnitRate:N4}% \u0628\u0631\u0627\u06cc\u0020\u0639\u0645\u0644\u06cc\u0627\u062a {operationCode}"));
         }
 
         if (currencies.Count > 1)
-            throw new InvalidOperationException("نرخ‌های دستمزد، ماشین، انرژی و سربار باید ارز یکسان داشته باشند.");
+            throw new InvalidOperationException("\u0627\u0631\u0632\u0020\u0646\u0631\u062e\u200c\u0647\u0627\u06cc\u0020\u0647\u0632\u06cc\u0646\u0647\u0020\u0628\u0627\u06cc\u062f\u0020\u06cc\u06a9\u0633\u0627\u0646\u0020\u0628\u0627\u0634\u0646\u062f.");
 
         return lines;
 
@@ -73,37 +68,30 @@ public static class ManufacturingCostCalculator
         {
             var matches = effectiveRates.Where(x => x.RateType == type).ToArray();
             if (matches.Length > 1)
-                throw new InvalidOperationException($"برای نرخ {type} بیش از یک نرخ مؤثر انتخاب شده است؛ بازه اعتبار نرخ‌ها را اصلاح کنید.");
+                throw new InvalidOperationException($"\u0628\u0631\u0627\u06cc\u0020\u0646\u0631\u062e\u0020{type}\u0020\u0628\u06cc\u0634\u0020\u0627\u0632\u0020\u06cc\u06a9\u0020\u0646\u0631\u062e\u0020\u0645\u0624\u062b\u0631\u0020\u062b\u0628\u062a\u0020\u0634\u062f\u0647\u0020\u0627\u0633\u062a.");
             return matches.SingleOrDefault();
         }
 
-        void Add(ManufacturingCostRateType type, decimal quantity, ProductionCostCategory category,
-            string label, string unit)
+        void Add(ManufacturingCostRateType type, decimal quantity, ProductionCostCategory category, string label, string unit)
         {
             if (quantity == 0) return;
-            var rate = GetOptionalRate(type)
-                ?? throw new InvalidOperationException($"نرخ «{label}» برای تاریخ این عملیات ثبت نشده است؛ ابتدا نرخ هزینه را در تنظیمات تولید تعریف کنید.");
+            var rate = GetOptionalRate(type) ?? throw new InvalidOperationException($"\u0646\u0631\u062e\u0020\u00ab{label}\u00bb\u0020\u0628\u0631\u0627\u06cc\u0020\u0627\u06cc\u0646\u0020\u0639\u0645\u0644\u06cc\u0627\u062a\u0020\u062b\u0628\u062a\u0020\u0646\u0634\u062f\u0647\u0020\u0627\u0633\u062a\u061b\u0020\u0646\u0631\u062e\u0020\u0645\u0635\u0648\u0628\u0020\u0631\u0627\u0020\u0628\u0631\u0631\u0633\u06cc\u0020\u06a9\u0646\u06cc\u062f.");
             ValidateRate(rate);
             var currency = rate.CurrencyCode.Trim().ToUpperInvariant();
             currencies.Add(currency);
             var amount = decimal.Round(quantity * rate.UnitRate, 2, MidpointRounding.AwayFromZero);
             directBase += amount;
-            lines.Add(new ManufacturingOperationCostLine(
-                category, quantity, rate.UnitRate, amount, currency, rate.Id,
-                $"{label} عملیات {operationCode} - {operationName} ({quantity:N3} {unit} × {rate.UnitRate:N6})"));
+            lines.Add(new ManufacturingOperationCostLine(category, quantity, rate.UnitRate, amount, currency, rate.Id,
+                $"{label} {operationCode} - {operationName} ({quantity:N3} {unit} x {rate.UnitRate:N6})"));
         }
     }
 
     private static void ValidateRate(ManufacturingCostRate rate)
     {
-        if (
-            (rate.RateType == ManufacturingCostRateType.OverheadPercent ? rate.UnitRate < 0 : rate.UnitRate <= 0) ||
-            string.IsNullOrWhiteSpace(rate.CurrencyCode) ||
-            rate.CurrencyCode.Trim().Length != 3 ||
-            !rate.CurrencyCode.Trim().All(char.IsAsciiLetter))
-            throw new InvalidOperationException($"نرخ {rate.RateType} باید مبلغ معتبر و کد ارز سه‌حرفی داشته باشد.");
-
+        if ((rate.RateType == ManufacturingCostRateType.OverheadPercent ? rate.UnitRate < 0 : rate.UnitRate <= 0) ||
+            string.IsNullOrWhiteSpace(rate.CurrencyCode) || rate.CurrencyCode.Trim().Length != 3 || !rate.CurrencyCode.Trim().All(char.IsAsciiLetter))
+            throw new InvalidOperationException($"\u0646\u0631\u062e\u0020{rate.RateType}\u0020\u0628\u0627\u06cc\u062f\u0020\u0645\u062b\u0628\u062a\u0020\u0648\u0020\u062f\u0631\u0020\u0628\u0627\u0632\u0647\u0020\u0645\u062c\u0627\u0632\u0020\u0628\u0627\u0634\u062f.");
         if (rate.RateType == ManufacturingCostRateType.OverheadPercent && rate.UnitRate > 1000m)
-            throw new InvalidOperationException("درصد سربار نمی‌تواند بیشتر از ۱۰۰۰ درصد باشد.");
+            throw new InvalidOperationException("\u0645\u0628\u0644\u063a\u0020\u0633\u0631\u0628\u0627\u0631\u0020\u0645\u062d\u0627\u0633\u0628\u0647\u200c\u0634\u062f\u0647\u0020\u0627\u0632\u0020\u0633\u0642\u0641\u0020\u0645\u062c\u0627\u0632\u0020\u0628\u06cc\u0634\u062a\u0631\u0020\u0627\u0633\u062a.");
     }
 }

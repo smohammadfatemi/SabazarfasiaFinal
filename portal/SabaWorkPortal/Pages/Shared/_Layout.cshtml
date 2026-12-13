@@ -220,23 +220,23 @@
                     </div>
                 </details>
                 }
-                @if (visibleMenuKeys.Contains("Finance"))
+                                @if (visibleMenuKeys.Contains("Finance"))
                 {
                     <details class="nav-group" data-exclusive-menu open="@(path.StartsWith("/Finance", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
-    <summary><span class="group-icon">GL</span><span>حسابداری و امور مالی</span><span class="group-chevron">⌄</span></summary>
-    <div class="nav-group-links">
-        <a class="side-link @(path.Equals("/Finance", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance"><span class="side-icon">GL</span><span>داشبورد مالی</span></a>
-        <a class="side-link @(path.StartsWith("/Finance/Journals", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Journals"><span class="side-icon">JV</span><span>اسناد حسابداری</span></a>
-        <a class="side-link @(path.StartsWith("/Finance/Ledger", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Ledger"><span class="side-icon">GL</span><span>دفتر کل</span></a>
-        <a class="side-link @(path.StartsWith("/Finance/TrialBalance", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/TrialBalance"><span class="side-icon">TB</span><span>تراز آزمایشی</span></a>
-        <a class="side-link @(path.StartsWith("/Finance/Statements", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Statements"><span class="side-icon">FS</span><span>صورت‌های مالی</span></a>
-        <a class="side-link @(path.StartsWith("/Finance/Budgets", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Budgets"><span class="side-icon">BG</span><span>بودجه و انحراف عملکرد</span></a>
-        <a class="side-link @(path.StartsWith("/Finance/Payables", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Payables"><span class="side-icon">AP</span><span>پرداخت‌ها و بدهی‌ها</span></a>
-        <a class="side-link @(path.StartsWith("/Finance/Costing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Costing"><span class="side-icon">Σ</span><span>حسابداری صنعتی و بهای تمام‌شده</span></a>
-        <a class="side-link @(path.StartsWith("/Finance/Setup", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Setup"><span class="side-icon">CFG</span><span>سرفصل‌ها و اطلاعات پایه</span></a>
-        <a class="side-link @(path.StartsWith("/Finance/Tadbir", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Tadbir"><span class="side-icon">TD</span><span>یکپارچه‌سازی مالی تدبیر</span></a>
-    </div>
-</details>
+                        <summary><span class="group-icon">GL</span><span>حسابداری و امور مالی</span><span class="group-chevron">⌄</span></summary>
+                        <div class="nav-group-links">
+                            <a class="side-link @(path.Equals("/Finance", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance"><span class="side-icon">GL</span><span>داشبورد مالی</span></a>
+                            <a class="side-link @(path.StartsWith("/Finance/Journals", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Journals"><span class="side-icon">JV</span><span>اسناد حسابداری</span></a>
+                            <a class="side-link @(path.StartsWith("/Finance/Ledger", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Ledger"><span class="side-icon">GL</span><span>دفتر کل</span></a>
+                            <a class="side-link @(path.StartsWith("/Finance/TrialBalance", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/TrialBalance"><span class="side-icon">TB</span><span>تراز آزمایشی</span></a>
+                            <a class="side-link @(path.StartsWith("/Finance/Statements", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Statements"><span class="side-icon">FS</span><span>صورت‌های مالی</span></a>
+                            <a class="side-link @(path.StartsWith("/Finance/Budgets", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Budgets"><span class="side-icon">BG</span><span>بودجه و انحراف عملکرد</span></a>
+                            <a class="side-link @(path.StartsWith("/Finance/Payables", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Payables"><span class="side-icon">AP</span><span>پرداخت‌ها و بدهی‌ها</span></a>
+                            <a class="side-link @(path.StartsWith("/Finance/Costing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Costing"><span class="side-icon">Σ</span><span>بهای تمام‌شده و حسابداری صنعتی</span></a>
+                            <a class="side-link @(path.StartsWith("/Finance/Setup", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Setup"><span class="side-icon">CFG</span><span>سرفصل‌ها و اطلاعات پایه</span></a>
+                            <a class="side-link @(path.StartsWith("/Finance/Tadbir", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Tadbir"><span class="side-icon">TD</span><span>یکپارچه‌سازی مالی تدبیر</span></a>
+                        </div>
+                    </details>
                 }                @if (visibleMenuKeys.Contains("Warehouse") || visibleMenuKeys.Contains("Equipment") || visibleMenuKeys.Contains("Procurement"))
                 {
                 <details class="nav-group" open="@(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Procurement", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Maintenance", StringComparison.OrdinalIgnoreCase) ? "open" : null)">

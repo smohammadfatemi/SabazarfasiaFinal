@@ -62,26 +62,26 @@ public sealed class CostingModel(
     }
 
     public string RateName(ManufacturingCostRateType type) => type switch
-    {
-        ManufacturingCostRateType.DirectLaborPerMinute => "دستمزد مستقیم به‌ازای دقیقه",
-        ManufacturingCostRateType.MachinePerMinute => "هزینه ماشین‌آلات به‌ازای دقیقه",
-        ManufacturingCostRateType.EnergyPerKwh => "هزینه انرژی به‌ازای کیلووات‌ساعت",
-        ManufacturingCostRateType.DowntimePerMinute => "هزینه توقف به‌ازای دقیقه",
-        ManufacturingCostRateType.OverheadPercent => "درصد سربار",
-        _ => "سایر نرخ‌ها"
-    };
+{
+    ManufacturingCostRateType.DirectLaborPerMinute => "\u062f\u0633\u062a\u0645\u0632\u062f\u0020\u0645\u0633\u062a\u0642\u06cc\u0645\u0020\u0628\u0647\u200c\u0627\u0632\u0627\u06cc\u0020\u062f\u0642\u06cc\u0642\u0647",
+    ManufacturingCostRateType.MachinePerMinute => "\u0647\u0632\u06cc\u0646\u0647\u0020\u0645\u0627\u0634\u06cc\u0646\u200c\u0622\u0644\u0627\u062a\u0020\u0628\u0647\u200c\u0627\u0632\u0627\u06cc\u0020\u062f\u0642\u06cc\u0642\u0647",
+    ManufacturingCostRateType.EnergyPerKwh => "\u0647\u0632\u06cc\u0646\u0647\u0020\u0627\u0646\u0631\u0698\u06cc\u0020\u0628\u0647\u200c\u0627\u0632\u0627\u06cc\u0020\u06a9\u06cc\u0644\u0648\u0648\u0627\u062a\u200c\u0633\u0627\u0639\u062a",
+    ManufacturingCostRateType.DowntimePerMinute => "\u0647\u0632\u06cc\u0646\u0647\u0020\u062a\u0648\u0642\u0641\u0020\u0628\u0647\u200c\u0627\u0632\u0627\u06cc\u0020\u062f\u0642\u06cc\u0642\u0647",
+    ManufacturingCostRateType.OverheadPercent => "\u062f\u0631\u0635\u062f\u0020\u0633\u0631\u0628\u0627\u0631",
+    _ => "\u0633\u0627\u06cc\u0631\u0020\u0646\u0631\u062e\u200c\u0647\u0627"
+};
 
-    public string CategoryName(ProductionCostCategory category) => category switch
-    {
-        ProductionCostCategory.Material => "مواد مستقیم",
-        ProductionCostCategory.Labor => "دستمزد مستقیم",
-        ProductionCostCategory.Machine => "ماشین‌آلات و توقف",
-        ProductionCostCategory.Energy => "انرژی",
-        ProductionCostCategory.Quality => "کنترل کیفیت",
-        ProductionCostCategory.Overhead => "سربار",
-        ProductionCostCategory.Freight => "حمل",
-        _ => "سایر هزینه‌ها"
-    };
+public string CategoryName(ProductionCostCategory category) => category switch
+{
+    ProductionCostCategory.Material => "\u0645\u0648\u0627\u062f\u0020\u0645\u0633\u062a\u0642\u06cc\u0645",
+    ProductionCostCategory.Labor => "\u062f\u0633\u062a\u0645\u0632\u062f\u0020\u0645\u0633\u062a\u0642\u06cc\u0645",
+    ProductionCostCategory.Machine => "\u0645\u0627\u0634\u06cc\u0646\u200c\u0622\u0644\u0627\u062a\u0020\u0648\u0020\u062a\u0648\u0642\u0641",
+    ProductionCostCategory.Energy => "\u0627\u0646\u0631\u0698\u06cc",
+    ProductionCostCategory.Quality => "\u06a9\u0646\u062a\u0631\u0644\u0020\u06a9\u06cc\u0641\u06cc\u062a",
+    ProductionCostCategory.Overhead => "\u0633\u0631\u0628\u0627\u0631",
+    ProductionCostCategory.Freight => "\u062d\u0645\u0644",
+    _ => "\u0633\u0627\u06cc\u0631\u0020\u0647\u0632\u06cc\u0646\u0647\u200c\u0647\u0627"
+};
 
     private async Task LoadAsync(CancellationToken ct)
     {
