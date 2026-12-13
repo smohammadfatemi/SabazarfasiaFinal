@@ -104,13 +104,22 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
+    // Exclusive accordion: exactly one sidebar group can be expanded.
+    // Intercept the summary click and control the native details state ourselves;
+    // this avoids delayed/coalesced toggle events reopening another group.
     const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
-    domainGroups.forEach(group => group.addEventListener("toggle", () => {
-      if (!group.open) return;
-      domainGroups.forEach(other => { if (other !== group && other.open) other.open = false; });
-    }));
     const currentGroup = domainGroups.find(group => group.querySelector(".side-link.active"));
-    if (currentGroup) domainGroups.forEach(group => { group.open = group === currentGroup; });
+    domainGroups.forEach(group => {
+      group.open = group === currentGroup;
+      const summary = group.querySelector(":scope > summary");
+      if (!summary) return;
+      summary.addEventListener("click", event => {
+        event.preventDefault();
+        const shouldOpen = !group.open;
+        domainGroups.forEach(other => { other.open = false; });
+        if (shouldOpen) group.open = true;
+      });
+    });
     const sidebarToggles = [...document.querySelectorAll("[data-sidebar-toggle]")];
     const setSidebarOpen = (isOpen) => {
       document.body.classList.toggle("sidebar-open", isOpen);

@@ -272,7 +272,7 @@
                 }
                 @if (isSuperAdmin || isCompanyAdmin)
                 {
-                    <details class="nav-group" open="@(path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                    <details class="nav-group" open="@(path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                         <summary><span class="group-icon">♙</span><span>@L("مدیریت سازمان", "Organization Administration")</span><span class="group-chevron">⌄</span></summary>
                         <div class="nav-group-links">
 

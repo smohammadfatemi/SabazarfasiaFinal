@@ -25,6 +25,9 @@ public sealed class UpdatesModel(PortalDbContext db, IWebHostEnvironment environ
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
+        Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+        Response.Headers.Pragma = "no-cache";
+        Response.Headers.Expires = "0";
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var companyId = db.CurrentCompanyId;
         if (string.IsNullOrWhiteSpace(userId) || companyId is null)

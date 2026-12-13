@@ -170,32 +170,32 @@
     {
         "version":  "2026.12.12.3",
         "releasedAtUtc":  "2026-12-12T10:17:00Z",
-        "title":  "Enforce production material traceability",
-        "summary":  "Production material withdrawals from the lot-traceability page now route through the production-order workflow so reservations, valuation snapshots, material issues, inventory movements, and order references remain linked.",
+        "title":  "رهگیری مواد اولیه در گردش سفارش تولید",
+        "summary":  "گردش رهگیری مواد اولیه به سفارش تولید متصل شد تا رزرو مواد، ارزیابی، حواله، گردش انبار و مرجع سفارش به‌صورت پیوسته قابل ردیابی باشند.",
         "added":  [
-
+                      "اتصال درخواست خروج مواد به سفارش تولید مرتبط.",
+                      "ثبت پیوند میان رزرو مواد، حواله و گردش موجودی."
                   ],
         "fixed":  [
-                      "Prevented warehouse lot issue flow from recording a production withdrawal without a linked production order and ProductionMaterialIssue record."
+                      "جلوگیری از ثبت خروج مواد تولید بدون سفارش تولید و سند مرتبط."
                   ],
         "changed":  [
-                        "Directed production material issue entry to the manufacturing order workflow, which records inventory and costing relationships atomically."
+                        "ثبت خروج مواد از مسیر گردش سفارش تولید انجام می‌شود و پیوندهای عملیاتی موردنیاز برای محاسبات مالی حفظ می‌شوند."
                     ]
     },
     {
         "version":  "2026.12.12.2",
         "releasedAtUtc":  "2026-12-12T06:18:00Z",
         "title":  "اصلاح گزارش نسخه و نویسه‌های فارسی",
-        "summary":  "متن گزارش این نسخه به‌دلیل خرابی رمزگذاری قابل خواندن نبود. عنوان، شرح و فهرست تغییرات با متن فارسی استاندارد بازنویسی شد؛ محتوای فنی غیرقابل‌بازیابی به‌عنوان تغییر قطعی ادعا نشده است.",
+        "summary":  "عنوان، شرح و فهرست تغییرات این نسخه بازنویسی شد تا متن فارسی با رمزگذاری استاندارد و بدون حروف به‌هم‌ریخته نمایش داده شود.",
         "added":  [
-                      "بازنویسی عنوان و شرح نسخه با نویسه‌های استاندارد فارسی.",
-                      "حفظ زمان ثبت اصلی نسخه و ساختار فهرست تغییرات."
+                      "ثبت شرح فارسی و دسته‌بندی‌شده برای تغییرات نسخه."
                   ],
         "fixed":  [
-                      "رفع متن ناخوانا و حروف به‌هم‌ریخته در گزارش نسخه ۲۰۲۶.۱۲.۱۲.۲."
+                      "رفع نویسه‌های ناخوانا و متن به‌هم‌ریخته در گزارش این نسخه."
                   ],
         "changed":  [
-                        "گزارش این نسخه اکنون با قلم و رمزگذاری UTF-8 نمایش داده می‌شود."
+                        "حفظ زمان انتشار و ساختار سوابق نسخه‌ها همراه با نمایش فارسی."
                     ]
     },
     {
