@@ -109,9 +109,29 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
   if(!await CanManageAsync())return Forbid();ResponsibleUserId=(ResponsibleUserId??"").Trim();
   if(!Enum.IsDefined(WorkType)||ResponsibleUserId.Length is <1 or >450||ScheduledDate==default||!await db.MaintenanceAssets.AnyAsync(x=>x.Id==WorkAssetId&&x.IsActive)||(WorkPlanId.HasValue&&!await db.MaintenancePlans.AnyAsync(x=>x.Id==WorkPlanId.Value&&x.AssetId==WorkAssetId&&x.IsActive)))return Invalid("مشخصات دستورکار معتبر نیست.");
   if(CompanyId<=0||!await db.CompanyMemberships.AsNoTracking().AnyAsync(x=>x.CompanyId==CompanyId&&x.UserId==ResponsibleUserId&&x.IsActive))return Invalid("Invalid responsible user assignment.");
+  if(WorkPlanId.HasValue&&await db.MaintenanceWorkOrders.AnyAsync(x=>x.CompanyId==CompanyId&&x.PlanId==WorkPlanId.Value&&(x.Status==MaintenanceWorkOrderStatus.Open||x.Status==MaintenanceWorkOrderStatus.InProgress)))return Invalid("An open or in-progress work order already exists for this preventive plan.");
   var no=$"MWO-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}"[..30];db.MaintenanceWorkOrders.Add(new MaintenanceWorkOrder{WorkOrderNumber=no,AssetId=WorkAssetId,PlanId=WorkPlanId,WorkType=WorkType,ScheduledAtUtc=DateTime.SpecifyKind(ScheduledDate.Date,DateTimeKind.Utc),ResponsibleUserId=ResponsibleUserId,CreatedByUserId=UserId});await db.SaveChangesAsync();return RedirectNotice($"دستورکار {no} ایجاد شد.");
  }
- public async Task<IActionResult> OnPostStartAsync(long id){var r=await RoleAsync();if(!(User.IsInRole("SuperAdmin")||r is "CompanyAdmin" or "ProductionManager" or "WarehouseManager"))return Forbid();var w=await db.MaintenanceWorkOrders.SingleOrDefaultAsync(x=>x.Id==id);if(w is null)return NotFound();if(w.Status!=MaintenanceWorkOrderStatus.Open)return Invalid("فقط دستورکار باز قابل شروع است.");w.Status=MaintenanceWorkOrderStatus.InProgress;w.StartedAtUtc=DateTime.UtcNow;await db.SaveChangesAsync();return RedirectNotice("دستورکار شروع شد.");}
+ public async Task<IActionResult> OnPostStartAsync(long id)
+{
+  var r=await RoleAsync();
+  if(!(User.IsInRole("SuperAdmin")||r is "CompanyAdmin" or "ProductionManager" or "WarehouseManager"))return Forbid();
+  var w=await db.MaintenanceWorkOrders.SingleOrDefaultAsync(x=>x.CompanyId==CompanyId&&x.Id==id);
+  if(w is null)return NotFound();
+  if(w.Status!=MaintenanceWorkOrderStatus.Open)return Invalid("Work order is not open.");
+  var asset=await db.MaintenanceAssets.SingleOrDefaultAsync(x=>x.CompanyId==CompanyId&&x.Id==w.AssetId&&x.IsActive);
+  if(asset is null)return NotFound();
+  if(asset.OperationalStatus is not MaintenanceAssetOperationalStatus.InService and not MaintenanceAssetOperationalStatus.OutOfService)
+    return Invalid("Asset is not released for maintenance work.");
+  if(await db.MaintenanceWorkOrders.AnyAsync(x=>x.CompanyId==CompanyId&&x.AssetId==asset.Id&&x.Id!=w.Id&&
+    (x.Status==MaintenanceWorkOrderStatus.Open||x.Status==MaintenanceWorkOrderStatus.InProgress)))
+    return Invalid("Another open or in-progress work order already exists for this asset.");
+  asset.OperationalStatus=MaintenanceAssetOperationalStatus.UnderMaintenance;
+  w.Status=MaintenanceWorkOrderStatus.InProgress;
+  w.StartedAtUtc=DateTime.UtcNow;
+  await db.SaveChangesAsync();
+  return RedirectNotice("Work order started.");
+}
  public async Task<IActionResult> OnPostCompleteAsync()
  {
   var r=await RoleAsync();

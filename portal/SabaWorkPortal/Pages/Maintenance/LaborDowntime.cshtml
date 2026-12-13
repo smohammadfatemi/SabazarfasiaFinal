@@ -15,7 +15,7 @@
     <h2>ثبت نفرساعت نیروی انسانی</h2>
     <form method="post" asp-page-handler="Labor" class="crm-register-grid">
         <label>دستورکار <select asp-for="WorkOrderId" required><option value="">انتخاب دستورکار در حال اجرا</option>@foreach(var w in Model.WorkOrders){<option value="@w.Id">@w.Number — @w.Asset</option>}</select></label>
-        <label>شناسه نیروی فعال شرکت <input asp-for="EmployeeUserId" required maxlength="450" /></label>
+        <label>&#1606;&#1740;&#1585;&#1608;&#1740; &#1575;&#1606;&#1587;&#1575;&#1606;&#1740; <select asp-for="EmployeeUserId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1705;&#1575;&#1585;&#1605;&#1606;&#1583;</option>@foreach (var e in Model.Employees) { <option value="@e.Id">@e.Name</option> }</select></label>
         <label>شرح فعالیت <input asp-for="Activity" required maxlength="120" /></label>
         <label>شروع <input asp-for="LaborStart" type="datetime-local" required /></label>
         <label>پایان <input asp-for="LaborEnd" type="datetime-local" required /></label>

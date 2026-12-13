@@ -88,7 +88,7 @@ public sealed class LaborDowntimeModel(PortalDbContext db) : PageModel
         if (laborEndUtc > DateTime.UtcNow.AddMinutes(5)) return await InvalidAsync("Labor end time cannot be in the future.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var overlaps = await db.MaintenanceWorkOrderLaborEntries.AnyAsync(x =>
-            x.EmployeeUserId == EmployeeUserId && x.StartedAtUtc < laborEndUtc && x.EndedAtUtc > laborStartUtc);
+            x.CompanyId == CompanyId && x.EmployeeUserId == EmployeeUserId && x.StartedAtUtc < laborEndUtc && x.EndedAtUtc > laborStartUtc);
         if (overlaps) return await InvalidAsync("This employee already has a labor entry in the selected time window.");
         var minutes = (decimal)(laborEndUtc - laborStartUtc).TotalMinutes;
         if (minutes <= 0 || minutes > 1440m) return await InvalidAsync("مدت کار باید بین صفر تا ۲۴ ساعت باشد.");
@@ -239,6 +239,12 @@ public sealed class LaborDowntimeModel(PortalDbContext db) : PageModel
 
     private async Task LoadAsync()
     {
+        Employees = await (from membership in db.CompanyMemberships.AsNoTracking()
+                       join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+                       where membership.CompanyId == CompanyId && membership.IsActive
+                       orderby user.DisplayName, user.UserName
+                       select new EmployeeOption(user.Id, user.DisplayName ?? user.UserName ?? user.Id)).ToListAsync();
+
         WorkOrders = await (from w in db.MaintenanceWorkOrders.AsNoTracking()
                             join a in db.MaintenanceAssets.AsNoTracking()
                               on new { w.CompanyId, Id = w.AssetId } equals new { a.CompanyId, Id = a.Id }

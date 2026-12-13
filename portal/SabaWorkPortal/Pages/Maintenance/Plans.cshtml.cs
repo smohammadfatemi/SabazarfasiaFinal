@@ -22,6 +22,7 @@ public sealed class PlansModel(PortalDbContext db) : PageModel
     public IReadOnlyList<UserOption> Users { get; private set; } = [];
     public string? Notice { get; private set; }
 
+    [BindProperty] public int? PlanId { get; set; }
     [BindProperty] public int AssetId { get; set; }
     [BindProperty] public string Title { get; set; } = "";
     [BindProperty] public int IntervalDays { get; set; } = 30;
@@ -46,7 +47,7 @@ public sealed class PlansModel(PortalDbContext db) : PageModel
         return User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager";
     }
 
-    public async Task<IActionResult> OnGetAsync()
+    public async Task<IActionResult> OnGetAsync(int? editId)
     {
         var role = await RoleAsync();
         if (!(User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "ProductionManager" or "WarehouseManager"))
@@ -54,6 +55,14 @@ public sealed class PlansModel(PortalDbContext db) : PageModel
 
         Notice = TempData["MaintenancePlansNotice"] as string;
         await LoadAsync();
+        if (editId.HasValue)
+        {
+            var existing = await db.MaintenancePlans.AsNoTracking().SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == editId.Value && x.IsActive);
+            if (existing is null) return NotFound();
+            PlanId = existing.Id; AssetId = existing.AssetId; Title = existing.Title; IntervalDays = existing.IntervalDays;
+            LastPerformedDate = existing.LastPerformedAtUtc; Checklist = existing.Checklist; RequiredSkill = existing.RequiredSkill;
+            RequiredTools = existing.RequiredTools; SafetyRequirements = existing.SafetyRequirements;
+        }
         return Page();
     }
 
@@ -114,26 +123,55 @@ public sealed class PlansModel(PortalDbContext db) : PageModel
         if (!await db.MaintenanceAssets.AnyAsync(x => x.Id == AssetId && x.IsActive))
             return await InvalidAsync("Selected asset is not active in the current company.");
 
-        var last = DateTime.SpecifyKind(LastPerformedDate.Date, DateTimeKind.Utc);
-        db.MaintenancePlans.Add(new MaintenancePlan
+        DateTime last = DateTime.SpecifyKind(LastPerformedDate.Date, DateTimeKind.Utc);
+        MaintenancePlan plan;
+        if (PlanId.HasValue)
         {
-            AssetId = AssetId,
-            Title = Title,
-            IntervalDays = IntervalDays,
-            LastPerformedAtUtc = last,
-            NextDueAtUtc = last.AddDays(IntervalDays),
-            Checklist = Checklist,
-            RequiredSkill = Clean(RequiredSkill, 500),
-            RequiredTools = Clean(RequiredTools, 1000),
-            SafetyRequirements = Clean(SafetyRequirements, 2000),
-            CreatedByUserId = UserId
-        });
+            var existing = await db.MaintenancePlans.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == PlanId.Value && x.IsActive);
+            if (existing is null) return NotFound();
+            plan = existing;
+            var hasHistory = await db.MaintenanceWorkOrders.AnyAsync(x => x.CompanyId == CompanyId && x.PlanId == plan.Id);
+            if (hasHistory && AssetId != plan.AssetId)
+                return await InvalidAsync("The asset link cannot be changed after work-order history exists.");
+            if (hasHistory) last = plan.LastPerformedAtUtc;
+            if (await db.MaintenanceWorkOrders.AnyAsync(x => x.CompanyId == CompanyId && x.PlanId == plan.Id &&
+                (x.Status == MaintenanceWorkOrderStatus.Open || x.Status == MaintenanceWorkOrderStatus.InProgress)))
+                return await InvalidAsync("A plan with an open or in-progress work order cannot be edited.");
+        }
+        else
+        {
+            plan = new MaintenancePlan { CreatedByUserId = UserId };
+            db.MaintenancePlans.Add(plan);
+        }
+
+        plan.AssetId = AssetId;
+        plan.Title = Title;
+        plan.IntervalDays = IntervalDays;
+        plan.LastPerformedAtUtc = last;
+        plan.NextDueAtUtc = last.AddDays(IntervalDays);
+        plan.Checklist = Checklist;
+        plan.RequiredSkill = Clean(RequiredSkill, 500);
+        plan.RequiredTools = Clean(RequiredTools, 1000);
+        plan.SafetyRequirements = Clean(SafetyRequirements, 2000);
 
         await db.SaveChangesAsync();
-        TempData["MaintenancePlansNotice"] = "Preventive maintenance plan created.";
+        TempData["MaintenancePlansNotice"] = PlanId.HasValue ? "Preventive maintenance plan updated." : "Preventive maintenance plan created.";
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostDeactivateAsync(int id)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        var plan = await db.MaintenancePlans.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == id && x.IsActive);
+        if (plan is null) return NotFound();
+        if (await db.MaintenanceWorkOrders.AnyAsync(x => x.CompanyId == CompanyId && x.PlanId == id &&
+            (x.Status == MaintenanceWorkOrderStatus.Open || x.Status == MaintenanceWorkOrderStatus.InProgress)))
+            return await InvalidAsync("A plan with an open or in-progress work order cannot be deactivated.");
+        plan.IsActive = false;
+        await db.SaveChangesAsync();
+        TempData["MaintenancePlansNotice"] = "Preventive maintenance plan deactivated; its history has been retained.";
+        return RedirectToPage();
+    }
     private async Task<IActionResult> InvalidAsync(string message)
     {
         ModelState.AddModelError(string.Empty, message);
