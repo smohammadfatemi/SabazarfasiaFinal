@@ -30,6 +30,15 @@
     </form>
 </section>
 <section class="form-panel manufacturing-panel">
+    <h2>&#1578;&#1608;&#1604;&#1740;&#1583; &#1583;&#1587;&#1578;&#1608;&#1585;&#1705;&#1575;&#1585; &#1575;&#1586; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607; PM</h2>
+    <form method="post" asp-page-handler="GenerateWorkOrder" class="crm-register-grid">
+        <label>&#1576;&#1585;&#1606;&#1575;&#1605;&#1607; <select name="planId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607;</option>@foreach (var p in Model.Plans.Where(x => x.Active)) { <option value="@p.Id">@p.AssetCode - @p.AssetName - @p.Title</option> }</select></label>
+        <label>&#1605;&#1587;&#1574;&#1608;&#1604; &#1575;&#1580;&#1585;&#1575; <select name="responsibleUserId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1606;&#1740;&#1585;&#1608;</option>@foreach (var u in Model.Users) { <option value="@u.Id">@u.Name</option> }</select></label>
+        <label>&#1578;&#1575;&#1585;&#1740;&#1582; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607; <input name="scheduledDate" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
+        <button class="btn primary" type="submit" @(Model.Plans.Count == 0 || Model.Users.Count == 0 ? "disabled" : null)>&#1575;&#1740;&#1580;&#1575;&#1583; &#1583;&#1587;&#1578;&#1608;&#1585;&#1705;&#1575;&#1585;</button>
+    </form>
+</section>
+<section class="form-panel manufacturing-panel">
     <h2>&#1601;&#1607;&#1585;&#1587;&#1578; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607;&#8204;&#1607;&#1575;</h2>
     <div class="table-responsive"><table class="data-table">
         <thead><tr><th>&#1705;&#1583; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;</th><th>&#1583;&#1575;&#1585;&#1575;&#1740;&#1740;</th><th>&#1593;&#1606;&#1608;&#1575;&#1606;</th><th>&#1578;&#1705;&#1585;&#1575;&#1585; (&#1585;&#1608;&#1586;)</th><th data-sort-type="date">&#1570;&#1582;&#1585;&#1740;&#1606; &#1575;&#1606;&#1580;&#1575;&#1605;</th><th data-sort-type="date">&#1605;&#1608;&#1593;&#1583; &#1576;&#1593;&#1583;&#1740;</th><th>&#1608;&#1590;&#1593;&#1740;&#1578;</th></tr></thead>

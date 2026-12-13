@@ -179,6 +179,15 @@ public sealed class WorkOrdersModel(PortalDbContext db) : PageModel
         order.Status = MaintenanceWorkOrderStatus.Completed;
         order.CompletedAtUtc = DateTime.UtcNow;
         order.ClosedByUserId = UserId;
+        if (order.PlanId.HasValue)
+        {
+            var plan = await db.MaintenancePlans.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == order.PlanId.Value);
+            if (plan is not null)
+            {
+                plan.LastPerformedAtUtc = DateTime.UtcNow.Date;
+                plan.NextDueAtUtc = DateTime.UtcNow.Date.AddDays(plan.IntervalDays);
+            }
+        }
         await db.SaveChangesAsync();
         TempData["MaintenanceOrdersNotice"] = "Work order completed; it is now eligible for the independent return-to-service review.";
         return RedirectToPage();

@@ -12,12 +12,14 @@ namespace SabaWorkPortal.Pages.Maintenance;
 public sealed class PlansModel(PortalDbContext db) : PageModel
 {
     public sealed record AssetOption(int Id, string Code, string Name);
+    public sealed record UserOption(string Id, string Name);
     public sealed record PlanRow(int Id, int AssetId, string AssetCode, string AssetName, string Title,
         int IntervalDays, DateTime LastPerformedUtc, DateTime NextDueUtc, bool Active,
         string? RequiredSkill, string? RequiredTools, string? SafetyRequirements);
 
     public IReadOnlyList<AssetOption> Assets { get; private set; } = [];
     public IReadOnlyList<PlanRow> Plans { get; private set; } = [];
+    public IReadOnlyList<UserOption> Users { get; private set; } = [];
     public string? Notice { get; private set; }
 
     [BindProperty] public int AssetId { get; set; }
@@ -55,6 +57,50 @@ public sealed class PlansModel(PortalDbContext db) : PageModel
         return Page();
     }
 
+    public async Task<IActionResult> OnPostGenerateWorkOrderAsync(int planId, string responsibleUserId, DateTime scheduledDate)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        responsibleUserId = (responsibleUserId ?? "").Trim();
+        if (CompanyId <= 0 || planId <= 0 || scheduledDate == default || responsibleUserId.Length is < 1 or > 450)
+            return await InvalidAsync("Invalid PM work order request.");
+
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var plan = await db.MaintenancePlans.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == planId && x.IsActive);
+        if (plan is null) return await InvalidAsync("The selected preventive plan is not active in this company.");
+        if (!await db.CompanyMemberships.AsNoTracking().AnyAsync(x => x.CompanyId == CompanyId && x.UserId == responsibleUserId && x.IsActive))
+            return await InvalidAsync("The responsible employee is not an active member of this company.");
+        if (await db.MaintenanceWorkOrders.AnyAsync(x => x.CompanyId == CompanyId && x.PlanId == plan.Id &&
+            (x.Status == MaintenanceWorkOrderStatus.Open || x.Status == MaintenanceWorkOrderStatus.InProgress)))
+            return await InvalidAsync("An open or in-progress work order already exists for this preventive plan.");
+
+        var now = DateTime.UtcNow;
+        var number = $"MWO-{now:yyyyMMddHHmmss}-{Guid.NewGuid():N}"[..30];
+        db.MaintenanceWorkOrders.Add(new MaintenanceWorkOrder
+        {
+            WorkOrderNumber = number,
+            AssetId = plan.AssetId,
+            PlanId = plan.Id,
+            WorkType = MaintenanceStrategy.Preventive,
+            Status = MaintenanceWorkOrderStatus.Open,
+            ScheduledAtUtc = DateTime.SpecifyKind(scheduledDate.Date, DateTimeKind.Utc),
+            OpenedAtUtc = now,
+            ResponsibleUserId = responsibleUserId,
+            CreatedByUserId = UserId
+        });
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            UserId = UserId,
+            ActionKey = "maintenance.pm.workorder-generated",
+            Description = $"Preventive plan {plan.Title} generated work order {number}.",
+            EntityType = nameof(MaintenancePlan),
+            EntityId = plan.Id.ToString(),
+            OccurredAt = now
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        TempData["MaintenancePlansNotice"] = $"Preventive maintenance work order {number} created.";
+        return RedirectToPage();
+    }
     public async Task<IActionResult> OnPostCreateAsync()
     {
         if (!await CanManageAsync()) return Forbid();
@@ -100,6 +146,12 @@ public sealed class PlansModel(PortalDbContext db) : PageModel
         Assets = await db.MaintenanceAssets.AsNoTracking().Where(x => x.IsActive)
             .OrderBy(x => x.AssetCode)
             .Select(x => new AssetOption(x.Id, x.AssetCode, x.Name)).ToListAsync();
+
+        Users = await (from membership in db.CompanyMemberships.AsNoTracking()
+                       join user in db.Users.AsNoTracking() on membership.UserId equals user.Id
+                       where membership.CompanyId == CompanyId && membership.IsActive
+                       orderby user.DisplayName, user.UserName
+                       select new UserOption(user.Id, user.DisplayName ?? user.UserName ?? user.Id)).ToListAsync();
 
         Plans = await db.MaintenancePlans.AsNoTracking()
             .Join(db.MaintenanceAssets.AsNoTracking(),
