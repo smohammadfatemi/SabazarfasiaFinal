@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 function Invoke-SqlCmdChecked {
     param([Parameter(Mandatory)][string]$Query)
-    $output = & $SqlCmdPath -S $ServerInstance -E -b -r 1 -W -h -1 -Q $Query 2>&1
+    $output = & $SqlCmdPath -S $ServerInstance -E -C -b -r 0 -W -h -1 -Q $Query 2>&1
     if ($LASTEXITCODE -ne 0) { throw "sqlcmd failed (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
     return $output
 }
@@ -34,7 +34,11 @@ $backupLiteral = ConvertTo-SqlLiteral $backupSqlPath
 $state = (Invoke-SqlCmdChecked -Query "SET NOCOUNT ON; SELECT state_desc FROM sys.databases WHERE name = $(ConvertTo-SqlLiteral $Database);") -join ''
 if ($state.Trim() -ne 'ONLINE') { throw "Database '$Database' was not found or is not ONLINE (state: '$state')." }
 
-$query = "BACKUP DATABASE $dbIdentifier TO DISK = $backupLiteral WITH COPY_ONLY, COMPRESSION, CHECKSUM, INIT, STATS = 10;"
+$engineEditionOutput = Invoke-SqlCmdChecked -Query "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('EngineEdition') AS int);"
+$engineEdition = [int](($engineEditionOutput -join '').Trim())
+$backupOptions = if ($engineEdition -eq 4) { 'COPY_ONLY, CHECKSUM, INIT' } else { 'COPY_ONLY, COMPRESSION, CHECKSUM, INIT' }
+Write-Host "SQL Server EngineEdition=$engineEdition; backup options: $backupOptions"
+$query = "BACKUP DATABASE $dbIdentifier TO DISK = $backupLiteral WITH $backupOptions, STATS = 10;"
 if ($PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Create verified SQL Server backup at $backupFile")) {
     Write-Host "SQL Server must be able to write to: $backupFile"
     Invoke-SqlCmdChecked -Query $query | ForEach-Object { if ($_){ Write-Host $_ } }
