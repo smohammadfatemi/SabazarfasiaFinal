@@ -271,7 +271,11 @@ try {
     }
 
     if ($PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Create and verify pre-release SQL backup '$backupFile'")) {
-        Invoke-SqlChecked -TargetDatabase 'master' -Query "BACKUP DATABASE $dbId TO DISK = $backupLiteral WITH COPY_ONLY, COMPRESSION, CHECKSUM, INIT;" | Out-Null
+        $engineEditionOutput = Invoke-SqlChecked -TargetDatabase 'master' -Query "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('EngineEdition') AS int);"
+        $engineEdition = [int](($engineEditionOutput -join '').Trim())
+        $backupOptions = if ($engineEdition -eq 4) { 'COPY_ONLY, CHECKSUM, INIT' } else { 'COPY_ONLY, COMPRESSION, CHECKSUM, INIT' }
+        Write-Host "SQL Server EngineEdition=$engineEdition; backup options: $backupOptions"
+        Invoke-SqlChecked -TargetDatabase 'master' -Query "BACKUP DATABASE $dbId TO DISK = $backupLiteral WITH $backupOptions;" | Out-Null
         Invoke-SqlChecked -TargetDatabase 'master' -Query "RESTORE VERIFYONLY FROM DISK = $backupLiteral WITH CHECKSUM;" | Out-Null
         if (-not (Test-Path -LiteralPath $backupFile -PathType Leaf)) { throw 'SQL Server reported backup success but the backup file is not visible on this host.' }
         $backupHash = (Get-FileHash -LiteralPath $backupFile -Algorithm SHA256).Hash
