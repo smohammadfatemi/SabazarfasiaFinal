@@ -1747,6 +1747,58 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("FinanceAccounts");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceAccountAnalysisMapping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "AccountId", "EffectiveFrom")
+                        .IsUnique();
+
+                    b.ToTable("FinanceAccountAnalysisMappings");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceAuditEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -7704,6 +7756,16 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasForeignKey("CompanyId", "ParentAccountId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceAccountAnalysisMapping", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "AccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceBankAccount", b =>

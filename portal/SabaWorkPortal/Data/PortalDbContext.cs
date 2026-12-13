@@ -115,6 +115,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<MaintenanceReturnToService> MaintenanceReturnToServices => Set<MaintenanceReturnToService>();
     public DbSet<FinanceFiscalPeriod> FinanceFiscalPeriods => Set<FinanceFiscalPeriod>();
     public DbSet<FinanceAccount> FinanceAccounts => Set<FinanceAccount>();
+    public DbSet<FinanceAccountAnalysisMapping> FinanceAccountAnalysisMappings => Set<FinanceAccountAnalysisMapping>();
     public DbSet<FinanceCostCenter> FinanceCostCenters => Set<FinanceCostCenter>();
     public DbSet<FinanceJournal> FinanceJournals => Set<FinanceJournal>();
     public DbSet<FinanceJournalLine> FinanceJournalLines => Set<FinanceJournalLine>();
@@ -1096,6 +1097,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<FinanceFiscalPeriod>().HasCheckConstraint("CK_FinanceFiscalPeriods_DateRange", "[EndDate] >= [StartDate]");
         builder.Entity<FinanceFiscalPeriod>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceAccount>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAccountAnalysisMapping>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAccountAnalysisMapping>().HasIndex(x => new { x.CompanyId, x.AccountId, x.EffectiveFrom }).IsUnique();
+        builder.Entity<FinanceAccountAnalysisMapping>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<FinanceAccountAnalysisMapping>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceAccount>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
         builder.Entity<FinanceAccount>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ParentAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceAccount>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);

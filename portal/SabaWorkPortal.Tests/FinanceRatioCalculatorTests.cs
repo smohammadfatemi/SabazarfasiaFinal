@@ -1,0 +1,57 @@
+using SabaWorkPortal.Services;
+using Xunit;
+
+namespace SabaWorkPortal.Tests;
+
+public sealed class FinanceRatioCalculatorTests
+{
+    private static FinanceRatioInputs Sample() => new(
+        CurrentAssets: 600m, Inventory: 200m, CashAndCashEquivalents: 100m,
+        CurrentLiabilities: 300m, TotalAssets: 1500m, TotalLiabilities: 900m,
+        TotalEquity: 600m, NetSales: 1200m, CostOfGoodsSold: 720m,
+        GrossProfit: 480m, OperatingProfit: 180m, NetProfit: 120m,
+        InterestExpense: 30m, AverageInventory: 180m, AverageReceivables: 150m,
+        NetCreditSales: 900m, AverageFixedAssets: 600m, AverageTotalAssets: 1400m,
+        AverageEquity: 550m, AveragePayables: 90m, NetCreditPurchases: 540m,
+        PeriodDays: 360);
+
+    [Fact]
+    public void CalculatesCoreRatiosFromPeriodAwareInputs()
+    {
+        var ratios = FinanceRatioCalculator.Calculate(Sample()).ToDictionary(x => x.Code);
+        Assert.Equal(2m, ratios["CURRENT"].Value);
+        Assert.Equal(4m / 3m, ratios["QUICK"].Value);
+        Assert.Equal(60m, ratios["DSO"].Value);
+        Assert.Equal(60m, ratios["DPO"].Value);
+        Assert.Equal(60m, ratios["DEBT_ASSETS"].Value);
+        Assert.Equal(10m, ratios["NET_MARGIN"].Value);
+        Assert.InRange(ratios["ROE"].Value!.Value, 21.81818181m, 21.81818182m);
+    }
+
+    [Fact]
+    public void DoesNotInventMarketRatiosWithoutMarketData()
+    {
+        var ratios = FinanceRatioCalculator.Calculate(Sample()).ToDictionary(x => x.Code);
+        Assert.False(ratios["PE"].IsAvailable);
+        Assert.False(ratios["PS"].IsAvailable);
+        Assert.False(ratios["PAYOUT"].IsAvailable);
+        Assert.NotNull(ratios["PE"].UnavailableReason);
+    }
+
+    [Fact]
+    public void ReturnsUnavailableWhenDenominatorIsZero()
+    {
+        var input = Sample() with { CurrentLiabilities = 0m, NetSales = 0m, AverageEquity = 0m };
+        var ratios = FinanceRatioCalculator.Calculate(input).ToDictionary(x => x.Code);
+        Assert.Null(ratios["CURRENT"].Value);
+        Assert.Null(ratios["NET_MARGIN"].Value);
+        Assert.Null(ratios["ROE"].Value);
+    }
+
+    [Fact]
+    public void RejectsInvalidPeriodLength()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            FinanceRatioCalculator.Calculate(Sample() with { PeriodDays = 0 }));
+    }
+}

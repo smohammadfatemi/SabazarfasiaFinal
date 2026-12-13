@@ -1,0 +1,94 @@
+@page
+@model SabaWorkPortal.Pages.Finance.RatiosModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "تحلیل نسبت‌های مالی";
+    var fa = CultureInfo.GetCultureInfo("fa-IR");
+}
+<section class="page-header finance-hero">
+    <div>
+        <span class="eyebrow">FINANCE / MANAGEMENT ANALYSIS</span>
+        <h1>تحلیل نسبت‌های مالی</h1>
+        <p>محاسبه شاخص‌های تصمیم‌گیری مدیریتی بر اساس اسناد ثبت‌شده دفتر کل و طبقه‌بندی تحلیلی حساب‌ها.</p>
+    </div>
+    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به امور مالی</a>
+</section>
+<section class="content-card">
+    <form method="get" class="form-grid finance-report-filter">
+        <label>از تاریخ<input asp-for="FromDate" type="date" required /></label>
+        <label>تا تاریخ<input asp-for="ToDate" type="date" required /></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">محاسبه مجدد</button></div>
+    </form>
+    <div asp-validation-summary="All" class="validation-message"></div>
+    @if (!Model.HasPostedData)
+    {
+        <div class="empty-state"><strong>در بازه انتخاب‌شده سند ثبت نهایی‌شده‌ای برای محاسبه وجود ندارد.</strong><p>اسناد پیش‌نویس، در انتظار تأیید و آرشیو خام در محاسبه نسبت‌ها لحاظ نمی‌شوند.</p></div>
+    }
+    @if (Model.UnmappedPostingAccounts > 0)
+    {
+        <p class="validation-message">تعداد @Model.UnmappedPostingAccounts حساب ثبت‌پذیر هنوز طبقه‌بندی تحلیلی نشده‌اند. تا تکمیل طبقه‌بندی، نسبت‌ها ممکن است ناقص باشند.</p>
+    }
+    <div class="stats-grid">
+        <article class="stat-card"><span>اختلاف معادله تراز</span><strong>@Model.BalanceDifference.ToString("N0", fa)</strong><small>ریال؛ دارایی منهای بدهی و حقوق مالکانه</small></article>
+        <article class="stat-card"><span>تعداد شاخص‌ها</span><strong>@Model.Ratios.Count.ToString("N0", fa)</strong><small>شامل موارد قابل محاسبه و موارد نیازمند داده</small></article>
+    </div>
+</section>
+@foreach (var category in Model.Ratios.GroupBy(x => x.Category))
+{
+    <section class="content-card">
+        <div class="section-heading"><div><h2>@category.Key</h2><p>مبنای محاسبه: گردش و مانده حساب‌های طبقه‌بندی‌شده در دوره انتخابی.</p></div></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>شاخص</th><th>مقدار</th><th>واحد</th><th>فرمول</th><th>کاربرد مدیریتی / وضعیت</th></tr></thead>
+                <tbody>
+                @foreach (var ratio in category)
+                {
+                    <tr>
+                        <td><strong>@ratio.Name</strong></td>
+                        <td>@(ratio.Value.HasValue ? ratio.Value.Value.ToString("N2", fa) : "—")</td>
+                        <td>@ratio.Unit</td>
+                        <td>@ratio.Formula</td>
+                        <td>@(ratio.UnavailableReason ?? ratio.Interpretation)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+<section class="content-card">
+    <div class="section-heading"><div><h2>طبقه‌بندی حساب‌ها برای تحلیل</h2><p>هر حساب ثبت‌پذیر را به نقش تحلیلی مناسب وصل کنید. تغییرات همراه با کاربر و زمان در سابقه مالی ثبت می‌شود.</p></div></div>
+    <form method="post" asp-page-handler="SaveMapping" class="form-grid">
+        <label>حساب مالی
+            <select asp-for="AccountId" required>
+                <option value="">انتخاب حساب</option>
+                @foreach (var account in Model.Accounts)
+                {
+                    <option value="@account.Id">@account.Code — @account.Name</option>
+                }
+            </select>
+        </label>
+        <label>نقش تحلیلی
+            <select asp-for="Role" required>
+                @foreach (var role in Model.Roles)
+                {
+                    <option value="@role.Id">@role.Name</option>
+                }
+            </select>
+        </label>
+        <label>تاریخ شروع اثرگذاری<input asp-for="EffectiveFrom" type="date" required /></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ذخیره طبقه‌بندی</button></div>
+    </form>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>کد حساب</th><th>نام حساب</th><th>نقش تحلیلی</th><th>شروع اثر</th><th>ثبت‌کننده</th></tr></thead>
+            <tbody>
+            @foreach (var mapping in Model.Mappings)
+            {
+                var account = Model.Accounts.FirstOrDefault(x => x.Id == mapping.AccountId);
+                <tr><td>@account?.Code</td><td>@account?.Name</td><td>@RatiosModel.RoleName(mapping.Role)</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(mapping.EffectiveFrom.ToDateTime(TimeOnly.MinValue))</td><td>@mapping.CreatedByUserId</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
