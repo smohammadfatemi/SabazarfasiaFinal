@@ -40,17 +40,20 @@
   const buildPicker = (source) => {
     if(source.dataset.jalaliReady==="1") return;
     source.dataset.jalaliReady="1";
+    const hasTime=source.type==="datetime-local";
     const display=document.createElement("input");
     display.type="text"; display.className="jalali-date-display"; display.placeholder="۱۴۰۵/۰۱/۰۱";
     display.autocomplete="off"; display.inputMode="numeric"; display.dir="ltr"; display.required=source.required; source.required=false;
     display.setAttribute("aria-label",source.getAttribute("aria-label")||source.name||"تاریخ شمسی");
+    const time=document.createElement("input"); if(hasTime){time.type="time";time.className="jalali-time-display";time.required=display.required;}
     const shell=document.createElement("span"); shell.className="jalali-date-shell";
     const button=document.createElement("button"); button.type="button"; button.className="jalali-date-toggle"; button.textContent="▦"; button.title="انتخاب تاریخ شمسی"; button.setAttribute("aria-label","انتخاب تاریخ شمسی");
     const panel=document.createElement("div"); panel.className="jalali-calendar"; panel.hidden=true; panel.dir="rtl";
-    shell.append(display,button,panel);
+    shell.append(display); if(hasTime){shell.append(time);if(source.value.length>=16)time.value=source.value.substring(11,16);} shell.append(button,panel);
     source.insertAdjacentElement("afterend",shell);
     source.classList.add("jalali-date-source");
-    const selected=isoToDate(source.value);
+    const datePart=()=>source.value?source.value.substring(0,10):"";
+    const selected=isoToDate(datePart());
     let shown=selected?partsOf(selected):partsOf(new Date());
     const render=()=>{
       const first=jalaliToDate(shown.y,shown.m,1); if(!first)return;
@@ -71,8 +74,8 @@
       for(let d=1;d<=days;d++){
         const cell=document.createElement("button");cell.type="button";cell.textContent=digitsFa.format(d);
         const date=jalaliToDate(shown.y,shown.m,d);
-        if(source.value===isoValue(date))cell.classList.add("selected");
-        cell.addEventListener("click",()=>{source.value=isoValue(date);source.dispatchEvent(new Event("change",{bubbles:true}));display.value=jalaliString(date);panel.hidden=true;});
+        if(datePart()===isoValue(date))cell.classList.add("selected");
+        cell.addEventListener("click",()=>{source.value=isoValue(date)+(hasTime?"T"+(time.value||"00:00"):"");source.dispatchEvent(new Event("change",{bubbles:true}));display.value=jalaliString(date);panel.hidden=true;});
         grid.append(cell);
       }
       panel.append(grid);
@@ -80,20 +83,20 @@
     display.value=selected?jalaliString(selected):"";
     const commit=()=>{
       const m=/^(\d{3,4})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})$/.exec(toAscii(display.value).trim());
-      if(!display.value.trim()){source.value="";display.setCustomValidity("");return true;}
+      if(!display.value.trim()){source.value="";display.setCustomValidity("");return !display.required;}
       const date=m?jalaliToDate(+m[1],+m[2],+m[3]):null;
       if(!date){display.setCustomValidity("تاریخ شمسی معتبر وارد کنید؛ نمونه: ۱۴۰۵/۰۱/۰۱");display.reportValidity();return false;}
-      source.value=isoValue(date);display.value=jalaliString(date);display.setCustomValidity("");return true;
+      if(hasTime&&!time.value){time.setCustomValidity("Enter a valid time.");time.reportValidity();return false;} time.setCustomValidity("");source.value=isoValue(date)+(hasTime?"T"+time.value:"");display.value=jalaliString(date);display.setCustomValidity("");return true;
     };
     display.addEventListener("change",commit);
     display.addEventListener("blur",()=>{if(display.value)commit();});
-    button.addEventListener("click",()=>{shown=source.value?partsOf(isoToDate(source.value)):partsOf(new Date());panel.hidden=!panel.hidden;if(!panel.hidden)render();});
+    if(hasTime)time.addEventListener("change",commit);
+    button.addEventListener("click",()=>{shown=datePart()?partsOf(isoToDate(datePart())):partsOf(new Date());panel.hidden=!panel.hidden;if(!panel.hidden)render();});
     source.form?.addEventListener("submit",event=>{if(!commit()){event.preventDefault();display.focus();}});
-    source.addEventListener("change",()=>{const date=isoToDate(source.value);display.value=date?jalaliString(date):"";});
-    source.addEventListener("reset",()=>setTimeout(()=>{const date=isoToDate(source.value);display.value=date?jalaliString(date):"";},0));
+    source.addEventListener("change",()=>{const date=isoToDate(datePart());display.value=date?jalaliString(date):"";if(hasTime&&source.value.length>=16)time.value=source.value.substring(11,16);});
+    source.addEventListener("reset",()=>setTimeout(()=>{const date=isoToDate(datePart());display.value=date?jalaliString(date):"";if(hasTime&&source.value.length>=16)time.value=source.value.substring(11,16);},0));
   };
   const localizeTextDates = () => {
-    if(document.body.dataset.uiLanguage==="en") return;
     const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{
       acceptNode(node){
         const p=node.parentElement;
@@ -109,10 +112,19 @@
       });
     });
   };
+  const observeDynamicDates=()=>{
+    if(typeof MutationObserver==="undefined"||!document.body)return;
+    let queued=false;
+    const observer=new MutationObserver(records=>{
+      if(!records.some(r=>r.type==="childList"||r.type==="characterData"))return;
+      if(queued)return;queued=true;
+      queueMicrotask(()=>{queued=false;document.querySelectorAll('input[type="date"],input[type="datetime-local"]').forEach(buildPicker);localizeTextDates();});
+    });
+    observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+  };
   document.addEventListener("DOMContentLoaded",()=>{
-    if(document.body.dataset.uiLanguage!=="en"){
-      document.querySelectorAll('input[type="date"]').forEach(buildPicker);
-      localizeTextDates();
-    }
+    document.querySelectorAll('input[type="date"],input[type="datetime-local"]').forEach(buildPicker);
+    localizeTextDates();
+    observeDynamicDates();
   });
 })();

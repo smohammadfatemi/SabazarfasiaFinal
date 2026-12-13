@@ -309,3 +309,4 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .jalali-calendar-grid button{height:31px;border:0;border-radius:7px;background:#f8fafc;color:#35465a;font:inherit;font-size:11px;cursor:pointer}
 .jalali-calendar-grid button:hover,.jalali-calendar-grid button.selected{background:#e98b32;color:#fff}
 .jalali-day-empty{height:31px}
+.jalali-time-display{width:112px;min-width:96px;min-height:40px;padding:8px;border:1px solid #dce2e9;border-radius:9px;background:#fff;color:#263548;font:inherit;direction:ltr;text-align:center}
