@@ -46,7 +46,13 @@ public sealed class FinanceRatioCalculatorTests
     [Fact]
     public void ReturnsUnavailableWhenDenominatorIsZero()
     {
-        var input = Sample() with { CurrentLiabilities = 0m, NetSales = 0m, AverageEquity = 0m };
+        var input = Sample() with
+        {
+            CurrentLiabilities = 0m,
+            NetSales = 0m,
+            CostOfGoodsSold = 0m,
+            AverageEquity = 0m
+        };
         var ratios = FinanceRatioCalculator.Calculate(input).ToDictionary(x => x.Code);
         Assert.Null(ratios["CURRENT"].Value);
         Assert.Null(ratios["NET_MARGIN"].Value);
