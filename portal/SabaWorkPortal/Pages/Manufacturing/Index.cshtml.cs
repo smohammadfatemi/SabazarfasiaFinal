@@ -135,6 +135,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         "/manufacturing/traceability" => "traceability",
 
         "/manufacturing/costing" => "costing",
+        "/finance/costing" => "costing",
 
         "/manufacturing/improvement" => "improvement",
 
@@ -168,7 +169,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         AllowedStages = ManufacturingStageAccess.GetAllowedStages(role, User.IsInRole("SuperAdmin"));
         if (role is null || !await CanOperateAsync(role) || !AllowedStages.Contains(CurrentStage)) return Forbid();
         CanManage = await CanApproveAsync(role);
-        CanConfigureCosting = User.IsInRole("SuperAdmin") || role == "CompanyAdmin";
+        CanConfigureCosting = User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "FinanceManager";
         Notice = TempData["ManufacturingNotice"] as string;
         await LoadAsync();
         await LoadTraceabilityAsync(lotCode);
@@ -179,7 +180,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostSaveCostingPolicyAsync()
     {
         var role = await RoleAsync();
-        if (role != "CompanyAdmin" && !User.IsInRole("SuperAdmin")) return Forbid();
+        if (role is not ("CompanyAdmin" or "FinanceManager") && !User.IsInRole("SuperAdmin")) return Forbid();
         if (!Enum.IsDefined(SelectedValuationMethod) || !Enum.IsDefined(SelectedReportingFramework) || !Enum.IsDefined(SelectedPickingMethod))
             return await InvalidAsync(role, "روش ارزش‌گذاری یا روش برداشت معتبر نیست.");
         var managementOnlyPolicy = ManagementOnly ||
@@ -208,7 +209,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostSaveCostRateAsync()
     {
         var role = await RoleAsync();
-        if (role != "CompanyAdmin" && !User.IsInRole("SuperAdmin")) return Forbid();
+        if (role is not ("CompanyAdmin" or "FinanceManager") && !User.IsInRole("SuperAdmin")) return Forbid();
         CostRateCurrency = (CostRateCurrency ?? "").Trim().ToUpperInvariant();
         if (!Enum.IsDefined(CostRateType) || CostRateValue < 0 || (CostRateType != ManufacturingCostRateType.OverheadPercent && CostRateValue == 0) || CostRateValue > 999999999999m ||
             CostRateCurrency.Length != 3 || !CostRateCurrency.All(char.IsAsciiLetter) || !PersianDateParser.TryParseDate(CostRateEffectiveFrom, out var costRateDate) ||
@@ -836,7 +837,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         AllowedStages = ManufacturingStageAccess.GetAllowedStages(role, User.IsInRole("SuperAdmin"));
         ModelState.AddModelError(string.Empty, message);
         CanManage = await CanApproveAsync(role);
-        CanConfigureCosting = User.IsInRole("SuperAdmin") || role == "CompanyAdmin";
+        CanConfigureCosting = User.IsInRole("SuperAdmin") || role is "CompanyAdmin" or "FinanceManager";
         await LoadAsync();
         return Page();
     }

@@ -1,48 +1,5 @@
 @page
 @model SabaWorkPortal.Pages.Personnel.IntegrationModel
 @{
-    ViewData["Title"] = "اتصال تدبیر";
-}
-<section class="page-head">
-    <div><h1>یکپارچه‌سازی پرسنلی تدبیر</h1><p>منبع اطلاعات: بانک حقوق و دستمزد SABACOLL</p></div>
-    <a class="btn secondary" href="/Personnel">بازگشت به پرونده‌های محلی</a>
-</section>
-<section class="panel" style="padding:1.25rem">
-    <h2>وضعیت اتصال</h2>
-    <p>@Model.Status</p>
-    <div class="dashboard-grid">
-        <article class="dashboard-metric metric-blue"><span>پرونده‌های محلی پورتال</span><strong>@Model.LocalPersonnelCount</strong></article>
-        <article class="dashboard-metric metric-green"><span>پرسنل فعال تدبیر</span><strong>@(Model.ConnectionTested ? Model.TadbirActiveCount : "—")</strong></article>
-        <article class="dashboard-metric metric-orange"><span>پرسنل غیرفعال تدبیر</span><strong>@(Model.ConnectionTested ? Model.TadbirInactiveCount : "—")</strong></article>
-    </div>
-    @if (!Model.ConnectionTested)
-    {
-        <p class="warning">برای جلوگیری از اتصال برنامه با حساب مدیر SQL، این صفحه فقط پس از تأیید حساب اختصاصی محدود و فقط‌خواندنی، داده‌های تدبیر را بارگذاری می‌کند.</p>
-    }
-</section>
-@if (Model.ConnectionTested)
-{
-<section class="panel" style="padding:1rem;margin-top:1rem">
-    <h2>فهرست پرسنل زنده تدبیر</h2>
-    <p class="hint">این فهرست فقط شامل شماره پرسنلی، نام، واحد، سمت، نوع استخدام و وضعیت فعالیت است. کد ملی، شناسنامه، اطلاعات بانکی، بیمه، حقوق و گذرواژه‌ها خوانده نمی‌شوند.</p>
-    <div class="table-wrap">
-        <table>
-            <thead><tr><th>شماره پرسنلی</th><th>نام و نام خانوادگی</th><th>واحد</th><th>سمت</th><th>نوع استخدام</th><th>تاریخ اجرای آخرین حکم</th><th>وضعیت</th></tr></thead>
-            <tbody>
-            @foreach (var person in Model.TadbirPeople)
-            {
-                <tr>
-                    <td>@person.EmployeeNumber</td>
-                    <td>@person.FirstName @person.LastName</td>
-                    <td>@(person.Department ?? "—")</td>
-                    <td>@(person.PositionTitle ?? "—")</td>
-                    <td>@(person.EmploymentType ?? "—")</td>
-                    <td>@(person.EmploymentEffectiveDate?.ToString("yyyy/MM/dd") ?? "—")</td>
-                    <td>@(person.IsActive ? "فعال" : "غیرفعال")</td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    </div>
-</section>
+    ViewData["Title"] = "Ù…Ø±Ú©Ø² Ø§ØªØµØ§Ù„ Ø³Ø§Ø²Ù…Ø§Ù†";
 }

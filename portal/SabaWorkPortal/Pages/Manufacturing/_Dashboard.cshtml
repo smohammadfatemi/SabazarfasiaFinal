@@ -26,6 +26,5 @@
     @if (Model.AllowedStages.Contains("orders")) { <a href="/Manufacturing/Orders"><strong>برنامه و دستور تولید</strong><span>ایجاد، آزادسازی و پیگیری دستور ساخت</span></a> }
     @if (Model.AllowedStages.Contains("execution")) { <a href="/Manufacturing/Execution"><strong>اجرای عملیات تولید</strong><span>حواله مواد، زمان، توقف، ضایعات و محصول</span></a> }
     @if (Model.AllowedStages.Contains("traceability")) { <a href="/Manufacturing/Traceability"><strong>ردیابی مواد و محصول</strong><span>پیوند بچ ورودی، دستور ساخت و بچ خروجی</span></a> }
-    @if (Model.AllowedStages.Contains("costing")) { <a href="/Manufacturing/Costing"><strong>بهای تمام‌شده</strong><span>نرخ‌های مبنا، سیاست بهایابی و دفتر هزینه</span></a> }
     @if (Model.AllowedStages.Contains("improvement")) { <a href="/Manufacturing/Improvement"><strong>اقدامات اصلاحی</strong><span>علت ریشه‌ای، مسئول، موعد و اثربخشی</span></a> }
 </section>

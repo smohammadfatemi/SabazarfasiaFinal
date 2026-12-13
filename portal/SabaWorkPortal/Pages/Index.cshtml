@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model SabaWorkPortal.Pages.IndexModel
 @using System.Globalization
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
@@ -55,73 +55,23 @@
         </section>
     }
 
-    @if (authenticated)
-    {
-        <section class="portal-module-section">
-            <header class="portal-module-heading">
-                <div><span>@T("WORK AREAS", "WORK AREAS")</span><h2>@T("حوزه‌های کاری", "Work Areas")</h2><p>@T("هر بخش، فضای اختصاصی و امکانات مرتبط با خود را دارد.", "Each area provides dedicated tools and workflows.")</p></div>
-                <div class="portal-home-actions"><span class="portal-company-label">@companyName</span><button type="button" class="btn secondary" data-dashboard-layout-open>@T("تنظیم چیدمان صفحه", "Customize dashboard")</button></div>
-            </header>
-            @if (canSeeManufacturing)
-            {
-                <div class="portal-home-kpis" aria-label="شاخص‌های عملیاتی تولید">
-                    <article class="portal-home-kpi"><span>سفارش‌های باز تولید</span><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>برنامه‌ریزی‌شده، آزادشده و در حال اجرا</small><a href="/Manufacturing">مشاهده گردش تولید ←</a></article>
-                    <article class="portal-home-kpi"><span>سفارش‌های در حال اجرا</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong><small>وضعیت ثبت‌شده در دستورهای تولید</small><a href="/Manufacturing/Execution">مشاهده اجرا ←</a></article>
-                    <article class="portal-home-kpi"><span>توقف / کنترل کیفی</span><strong>@Model.ProductionQualityHoldOrders.ToString("N0")</strong><small>سفارش‌های نیازمند تعیین تکلیف</small></article>
-                    <article class="portal-home-kpi kpi-summary"><span>محصول سالم ثبت‌شده</span><strong>@Model.ProductionGoodQuantitySummary</strong><small>مقدار سالم به تفکیک واحد؛ واحدها با هم جمع نمی‌شوند</small></article>
-                    <article class="portal-home-kpi kpi-summary"><span>ضایعات ثبت‌شده</span><strong>@Model.ProductionScrapQuantitySummary</strong><small>مقدار ضایعات به تفکیک واحد</small></article>
-                    <article class="portal-home-kpi kpi-summary"><span>بازده ثبت‌شده</span><strong>@Model.ProductionYieldSummary</strong><small>نسبت محصول سالم به مجموع سالم و ضایعات، به تفکیک واحد</small></article>
-                    <article class="portal-home-kpi"><span>فرمول‌های ساخت تأییدشده</span><strong>@Model.ProductionApprovedBoms.ToString("N0")</strong><small>نسخه‌های BOM دارای وضعیت تأیید</small><a href="/Manufacturing/Engineering">مشاهده BOM ←</a></article>
-                </div>
-            }            <div class="portal-module-grid">
-                @if (canSeePersonnel)
-                {
-                    <a class="portal-module-card" href="/Personnel"><span class="portal-module-icon people">♙</span><span class="portal-module-meta">@T("سرمایه انسانی", "PEOPLE")</span><strong>@T("منابع انسانی و پرسنلی", "Human Resources")</strong><p>@T("پرونده کارکنان، احکام، مرخصی و سوابق همکاری.", "Employee records, employment orders, leave and service history.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (canSeeRequests)
-                {
-                    <a class="portal-module-card" href="/Requests"><span class="portal-module-icon support">⌘</span><span class="portal-module-meta">@T("فناوری و پشتیبانی", "IT & SUPPORT")</span><strong>@T("خدمات فناوری اطلاعات", "IT Services")</strong><p>@T("ثبت درخواست، پیگیری خدمات و میز کارشناسان.", "Service requests, tracking and technician workspace.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (canSeeProjects)
-                {
-                    <a class="portal-module-card" href="/Projects"><span class="portal-module-icon projects">▦</span><span class="portal-module-meta">@T("برنامه‌ریزی و اجرا", "PLANNING & DELIVERY")</span><strong>@T("پروژه‌ها و وظایف", "Projects & Tasks")</strong><p>@T("برنامه‌ها، مسئولیت‌ها، زمان‌بندی و پیشرفت.", "Plans, ownership, schedules and progress.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (canSeeManufacturing)
-                {
-                    <a class="portal-module-card" href="/Manufacturing"><span class="portal-module-icon assets">▧</span><span class="portal-module-meta">@T("تولید و کیفیت", "PRODUCTION & QUALITY")</span><strong>@T("چرخه تولید و بهای تمام‌شده", "Production & Product Costing")</strong><p>@T("فرمول ساخت، دستور تولید، ردیابی بچ، ضایعات، هزینه و اثربخشی.", "BOMs, work orders, lot genealogy, scrap, cost and corrective-action effectiveness.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (canSeeAssets)
-                {
-                    <a class="portal-module-card" href="@(Model.VisibleMenuKeys.Contains("Warehouse") ? "/Warehouse" : "/Equipment")"><span class="portal-module-icon assets">▣</span><span class="portal-module-meta">@T("اموال و عملیات", "ASSETS & OPERATIONS")</span><strong>@T("انبار و دارایی‌ها", "Inventory & Assets")</strong><p>@T("موجودی، گردش کالا و تجهیزات سازمانی.", "Stock, inventory movements and company equipment.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (canSeeCorrespondence)
-                {
-                    <a class="portal-module-card" href="/Correspondence"><span class="portal-module-icon letters">▤</span><span class="portal-module-meta">@T("دبیرخانه", "CORRESPONDENCE")</span><strong>@T("مکاتبات سازمانی", "Official Correspondence")</strong><p>@T("نامه‌های وارده و صادره، ارجاع و کارتابل.", "Incoming and outgoing letters, routing and work queues.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (canSeeMessages)
-                {
-                    <a class="portal-module-card" href="/Messages"><span class="portal-module-icon messages">✉</span><span class="portal-module-meta">@T("ارتباطات داخلی", "COMMUNICATIONS")</span><strong>@T("پیام‌رسان و اعلان‌ها", "Messaging & Notifications")</strong><p>@T("گفت‌وگوهای داخلی، پیام‌های تیمی و اعلان‌ها.", "Internal conversations, team messages and alerts.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (canSeeCrm)
-                {
-                    <a class="portal-module-card" href="/CRM"><span class="portal-module-icon sales">↗</span><span class="portal-module-meta">@T("بازرگانی", "COMMERCIAL")</span><strong>@T("فروش و مشتریان", "Sales & Customers")</strong><p>@T("مشتریان، فرصت‌های فروش و پیگیری‌های تجاری.", "Customers, sales opportunities and commercial follow-ups.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (canSeeReports || isAdmin)
-                {
-                    <a class="portal-module-card" href="/Reports/Overview"><span class="portal-module-icon reports">▥</span><span class="portal-module-meta">@T("تحلیل عملکرد", "PERFORMANCE")</span><strong>@T("گزارش‌ها و داشبورد مدیریت", "Reports & Management Dashboard")</strong><p>@T("نمای مدیریتی و گزارش‌های عملکرد سازمان.", "Management insights and organizational performance reports.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (isAdmin)
-                {
-                    <a class="portal-module-card" href="/Admin/Memberships"><span class="portal-module-icon admin">⚙</span><span class="portal-module-meta">@T("راهبر سامانه", "ADMINISTRATION")</span><strong>@T("مدیریت کاربران و دسترسی‌ها", "Users & Permissions")</strong><p>@T("اعضا، نقش‌ها، گروه‌ها و تنظیمات سازمان.", "Members, roles, groups and organization settings.")</p><span class="portal-module-open">@T("ورود به بخش", "Open area") <b>←</b></span></a>
-                }
-                @if (Model.VisibleMenuKeys.Count == 0)
-                {
-                    <div class="portal-module-empty">@T("برای نقش شما هنوز بخشی فعال نشده است. با مدیر شرکت تماس بگیرید.", "No workspace areas are enabled for your role yet. Please contact your company administrator.")</div>
-                }
-            </div>
-        </section>
-    }
-    else
+    <section class="home-weather-widget" aria-label="آب‌وهوای استان انتخاب‌شده">
+    <div class="home-weather-heading"><span class="home-weather-icon" aria-hidden="true">☀</span><div><strong>آب‌وهوای امروز</strong><small>پیش‌بینی زنده · به‌روزرسانی خودکار</small></div></div>
+    <label class="home-weather-location">استان
+        <select id="homeWeatherProvince" aria-label="انتخاب استان">
+            <option value="tehran" selected>تهران</option><option value="alborz">البرز</option><option value="isfahan">اصفهان</option><option value="fars">فارس</option><option value="razavi-khorasan">خراسان رضوی</option><option value="east-azerbaijan">آذربایجان شرقی</option><option value="west-azerbaijan">آذربایجان غربی</option><option value="ardabil">اردبیل</option><option value="bushehr">بوشهر</option><option value="chaharmahal">چهارمحال و بختیاری</option><option value="south-khorasan">خراسان جنوبی</option><option value="north-khorasan">خراسان شمالی</option><option value="khuzestan">خوزستان</option><option value="zanjan">زنجان</option><option value="semnan">سمنان</option><option value="sistan">سیستان و بلوچستان</option><option value="qazvin">قزوین</option><option value="qom">قم</option><option value="kurdistan">کردستان</option><option value="kerman">کرمان</option><option value="kermanshah">کرمانشاه</option><option value="kohgiluyeh">کهگیلویه و بویراحمد</option><option value="golestan">گلستان</option><option value="gilan">گیلان</option><option value="lorestan">لرستان</option><option value="mazandaran">مازندران</option><option value="markazi">مرکزی</option><option value="hormozgan">هرمزگان</option><option value="hamadan">همدان</option><option value="yazd">یزد</option><option value="ilam">ایلام</option>
+        </select>
+    </label>
+    <div class="home-weather-current" id="homeWeatherCurrent" aria-live="polite"><strong>در حال دریافت اطلاعات هواشناسی…</strong></div>
+    <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="home-weather-credit">داده‌های هواشناسی: Open-Meteo</a>
+</section>
+@if (authenticated)
+{
+    <section class="portal-home-public">
+        <div><span>@T("سامانه سازمانی صبا ظرف آسیا", "Saba Zarf Asia Portal")</span><h2>@T("محیط کاری شما", "Your workspace")</h2><p>@T("از منوی اختصاصی سمت راست، فقط بخش‌های مجاز متناسب با نقش خود را باز کنید.", "Use the dedicated navigation menu to access the areas enabled for your role.")</p></div>
+    </section>
+}
+else
     {
         <section class="portal-home-public">
             <div><span>@T("سامانه سازمانی صبا ظرف آسیا", "Saba Zarf Asia Portal")</span><h2>@T("یک نقطه شروع برای کارهای روزانه", "One place to start your workday")</h2><p>@T("پس از ورود، ماژول‌های مجاز متناسب با مسئولیت شما نمایش داده می‌شود.", "After signing in, you will see the modules enabled for your role.")</p></div>

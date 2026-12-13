@@ -1,0 +1,11 @@
+@page "/Finance/Costing"
+@model SabaWorkPortal.Pages.Manufacturing.IndexModel
+@{
+    ViewData["Title"] = "بهای تمام‌شده و حسابداری صنعتی";
+    ViewData["Description"] = "دفتر بهای تمام‌شده، نرخ‌های تاریخ‌دار و سیاست بهایابی در حوزه مالی.";
+}
+<section class="page-header">
+    <div><span class="eyebrow">FINANCE · COST ACCOUNTING</span><h1>بهای تمام‌شده و حسابداری صنعتی</h1><p>مالکیت سیاست‌های بهایابی، نرخ‌های هزینه و گزارش بهای محصول در حوزه مالی است؛ داده‌های عملیاتی تولید و انبار به‌عنوان منبع مستند محاسبات استفاده می‌شوند.</p></div>
+    <div class="page-actions"><a class="button button-secondary" href="/Finance">بازگشت به داشبورد مالی</a></div>
+</section>
+<partial name="/Pages/Manufacturing/_Costing.cshtml" model="Model" />

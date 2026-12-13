@@ -57,7 +57,7 @@
                 {
                     <tr>
                         <td>@journal.Number</td>
-                        <td>@journal.JournalDate.ToString("yyyy/MM/dd")</td>
+                        <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(journal.JournalDate.ToDateTime(TimeOnly.MinValue))</td>
                         <td>@journal.Description</td>
                         <td>@journal.Status</td>
                         <td>@journal.TotalDebit.ToString("N0")</td>
