@@ -73,13 +73,13 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         if (!string.IsNullOrWhiteSpace(Profile.SellerEmail) &&
             !System.Net.Mail.MailAddress.TryCreate(Profile.SellerEmail, out _))
         {
-            ModelState.AddModelError("Profile.SellerEmail", "نشانی ایمیل معتبر نیست.");
+            ModelState.AddModelError("Profile.SellerEmail", "نشانی ایمیل واردشده معتبر نیست.");
             HasLogo = FindLogo(companyId) is not null;
             return Page();
         }
 
         await CompanyDocumentProfileStore.SaveAsync(companyId, Profile, cancellationToken);
-        TempData["BrandingNotice"] = "مشخصات فروشنده و اطلاعات بانکی برای اسناد شرکت ذخیره شد.";
+        TempData["BrandingNotice"] = "اطلاعات شرکت با موفقیت ذخیره شد.";
         return RedirectToPage();
     }
 
@@ -134,7 +134,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         if (!await CanManageAsync()) return Forbid();
         if (LogoFile is null || LogoFile.Length is <= 0 or > 3 * 1024 * 1024)
         {
-            ModelState.AddModelError(nameof(LogoFile), "یک فایل لوگوی معتبر با حجم حداکثر ۳ مگابایت انتخاب کنید.");
+            ModelState.AddModelError(nameof(LogoFile), "انتخاب فایل لوگو الزامی است و حجم آن نباید بیشتر از ۳ مگابایت باشد.");
             HasLogo = FindLogo(CompanyId!.Value) is not null;
             return Page();
         }
@@ -145,7 +145,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         var extension = DetectExtension(bytes);
         if (extension is null)
         {
-            ModelState.AddModelError(nameof(LogoFile), "فرمت مجاز فقط PNG، JPG یا WebP است.");
+            ModelState.AddModelError(nameof(LogoFile), "فقط فایل PNG، JPG یا WebP قابل بارگذاری است.");
             HasLogo = FindLogo(CompanyId!.Value) is not null;
             return Page();
         }
@@ -178,7 +178,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         if (!await CanManageAsync()) return Forbid();
         var path = FindLogo(CompanyId!.Value);
         if (path is not null) System.IO.File.Delete(path);
-        TempData["BrandingNotice"] = "لوگوی بارگذاری‌شده حذف شد.";
+        TempData["BrandingNotice"] = "لوگوی شرکت حذف شد.";
         return RedirectToPage();
     }
 
