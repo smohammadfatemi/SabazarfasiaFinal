@@ -96,25 +96,24 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         existing.PromotionLinkText = Clean(Profile.PromotionLinkText, 80);
         if (!string.IsNullOrWhiteSpace(existing.PromotionLink) &&
             !existing.PromotionLink.StartsWith("/", StringComparison.Ordinal) &&
-            (!Uri.TryCreate(existing.PromotionLink, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")))
+            (!Uri.TryCreate(existing.PromotionLink, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http")))
         {
-            ModelState.AddModelError("Profile.PromotionLink", "پیوند باید مسیر داخلی یا نشانی HTTP/HTTPS معتبر باشد.");
+            ModelState.AddModelError("Profile.PromotionLink", "پیوند باید نشانی داخلی یا نشانی معتبر با پروتکل HTTP/HTTPS باشد.");
             HasLogo = FindLogo(companyId) is not null;
             Profile = existing;
             return Page();
         }
         if (existing.PromotionLink.StartsWith("//", StringComparison.Ordinal))
         {
-            ModelState.AddModelError("Profile.PromotionLink", "پیوند داخلی نامعتبر است.");
+            ModelState.AddModelError("Profile.PromotionLink", "پیوندهای نسبی دوخطی مجاز نیستند.");
             HasLogo = FindLogo(companyId) is not null;
             Profile = existing;
             return Page();
         }
         await CompanyDocumentProfileStore.SaveAsync(companyId, existing, cancellationToken);
-        TempData["BrandingNotice"] = "جایگاه اطلاع‌رسانی صفحه اصلی ذخیره شد.";
+        TempData["BrandingNotice"] = "تنظیمات تبلیغات با موفقیت ذخیره شد.";
         return RedirectToPage();
     }
-
     private static string Clean(string? value, int max)
     {
         var cleaned = (value ?? "").Trim();

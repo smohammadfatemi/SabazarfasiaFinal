@@ -44,27 +44,78 @@
         </div>
     </section>
 
-    @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage)))
-    {
-        var promoLink = Model.Promotion.PromotionLink;
-        var safePromoLink = !string.IsNullOrWhiteSpace(promoLink) && (promoLink.StartsWith("/", StringComparison.Ordinal) && !promoLink.StartsWith("//", StringComparison.Ordinal) || Uri.TryCreate(promoLink, UriKind.Absolute, out var promoUri) && promoUri.Scheme is "http" or "https");
-        <section class="portal-promo-slot" aria-label="@(T("جایگاه اطلاع‌رسانی و تبلیغات", "Announcements & Promotions"))">
-            <span class="portal-promo-symbol">✦</span>
-            <div class="portal-promo-copy"><strong>@Model.Promotion.PromotionTitle</strong><span>@Model.Promotion.PromotionMessage</span></div>
-            @if (safePromoLink) { <a class="portal-promo-tag" href="@promoLink" rel="noopener">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? T("مشاهده", "View") : Model.Promotion.PromotionLinkText)</a> }
+    <section class="home-utility-grid" aria-label="ابزارهای کاربردی سازمان">
+        <section class="home-weather-widget" aria-labelledby="homeWeatherTitle">
+            <div class="home-widget-heading">
+                <span class="home-widget-icon weather-icon" aria-hidden="true">🌤️</span>
+                <div><span class="home-widget-kicker">اطلاعات زنده</span><h2 id="homeWeatherTitle">آب‌وهوای استان</h2><p>وضعیت فعلی و پیش‌بینی چهار روز آینده</p></div>
+            </div>
+            <div class="home-weather-controls">
+                <label for="homeWeatherProvince">انتخاب استان</label>
+                <select id="homeWeatherProvince" aria-label="انتخاب استان برای نمایش آب‌وهوا">
+                    <option value="tehran" selected>تهران</option>
+                    <option value="alborz">البرز</option>
+                    <option value="isfahan">اصفهان</option>
+                    <option value="fars">فارس</option>
+                    <option value="razavi-khorasan">خراسان رضوی</option>
+                    <option value="east-azerbaijan">آذربایجان شرقی</option>
+                    <option value="west-azerbaijan">آذربایجان غربی</option>
+                    <option value="ardabil">اردبیل</option>
+                    <option value="bushehr">بوشهر</option>
+                    <option value="chaharmahal">چهارمحال و بختیاری</option>
+                    <option value="south-khorasan">خراسان جنوبی</option>
+                    <option value="north-khorasan">خراسان شمالی</option>
+                    <option value="khuzestan">خوزستان</option>
+                    <option value="zanjan">زنجان</option>
+                    <option value="semnan">سمنان</option>
+                    <option value="sistan">سیستان و بلوچستان</option>
+                    <option value="qazvin">قزوین</option>
+                    <option value="qom">قم</option>
+                    <option value="kurdistan">کردستان</option>
+                    <option value="kerman">کرمان</option>
+                    <option value="kermanshah">کرمانشاه</option>
+                    <option value="kohgiluyeh">کهگیلویه و بویراحمد</option>
+                    <option value="golestan">گلستان</option>
+                    <option value="gilan">گیلان</option>
+                    <option value="lorestan">لرستان</option>
+                    <option value="mazandaran">مازندران</option>
+                    <option value="markazi">مرکزی</option>
+                    <option value="hormozgan">هرمزگان</option>
+                    <option value="hamadan">همدان</option>
+                    <option value="yazd">یزد</option>
+                    <option value="ilam">ایلام</option>
+                </select>
+                <button type="button" class="home-weather-refresh" id="homeWeatherRefresh" aria-label="به‌روزرسانی آب‌وهوا">↻</button>
+            </div>
+            <div class="home-weather-current" id="homeWeatherCurrent" aria-live="polite">
+                <span class="home-weather-loading">در حال دریافت اطلاعات آب‌وهوا…</span>
+            </div>
+            <div class="home-weather-forecast" id="homeWeatherForecast" aria-label="پیش‌بینی روزهای آینده"></div>
+            <div class="home-widget-foot"><span id="homeWeatherUpdated">به‌روزرسانی خودکار هر ۳۰ دقیقه</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">منبع داده: Open-Meteo</a></div>
         </section>
-    }
 
-    <section class="home-weather-widget" aria-label="آب‌وهوای استان انتخاب‌شده">
-    <div class="home-weather-heading"><span class="home-weather-icon" aria-hidden="true">☀</span><div><strong>آب‌وهوای امروز</strong><small>پیش‌بینی زنده · به‌روزرسانی خودکار</small></div></div>
-    <label class="home-weather-location">استان
-        <select id="homeWeatherProvince" aria-label="انتخاب استان">
-            <option value="tehran" selected>تهران</option><option value="alborz">البرز</option><option value="isfahan">اصفهان</option><option value="fars">فارس</option><option value="razavi-khorasan">خراسان رضوی</option><option value="east-azerbaijan">آذربایجان شرقی</option><option value="west-azerbaijan">آذربایجان غربی</option><option value="ardabil">اردبیل</option><option value="bushehr">بوشهر</option><option value="chaharmahal">چهارمحال و بختیاری</option><option value="south-khorasan">خراسان جنوبی</option><option value="north-khorasan">خراسان شمالی</option><option value="khuzestan">خوزستان</option><option value="zanjan">زنجان</option><option value="semnan">سمنان</option><option value="sistan">سیستان و بلوچستان</option><option value="qazvin">قزوین</option><option value="qom">قم</option><option value="kurdistan">کردستان</option><option value="kerman">کرمان</option><option value="kermanshah">کرمانشاه</option><option value="kohgiluyeh">کهگیلویه و بویراحمد</option><option value="golestan">گلستان</option><option value="gilan">گیلان</option><option value="lorestan">لرستان</option><option value="mazandaran">مازندران</option><option value="markazi">مرکزی</option><option value="hormozgan">هرمزگان</option><option value="hamadan">همدان</option><option value="yazd">یزد</option><option value="ilam">ایلام</option>
-        </select>
-    </label>
-    <div class="home-weather-current" id="homeWeatherCurrent" aria-live="polite"><strong>در حال دریافت اطلاعات هواشناسی…</strong></div>
-    <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="home-weather-credit">داده‌های هواشناسی: Open-Meteo</a>
-</section>
+        <section class="portal-promo-slot" aria-labelledby="portalPromoTitle">
+            @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage)))
+            {
+                var promoLink = Model.Promotion.PromotionLink;
+                var safePromoLink = !string.IsNullOrWhiteSpace(promoLink) && ((promoLink.StartsWith("/", StringComparison.Ordinal) && !promoLink.StartsWith("//", StringComparison.Ordinal)) || (Uri.TryCreate(promoLink, UriKind.Absolute, out var promoUri) && promoUri.Scheme is "http" or "https"));
+                <span class="home-widget-kicker">معرفی و اطلاع‌رسانی</span>
+                <div class="promo-feature-art" aria-hidden="true"><span>✦</span><i></i><b></b></div>
+                <h2 id="portalPromoTitle">@Model.Promotion.PromotionTitle</h2>
+                <p>@Model.Promotion.PromotionMessage</p>
+                @if (safePromoLink) { <a class="portal-promo-tag" href="@promoLink" target="_blank" rel="noopener noreferrer">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? "مشاهده جزئیات" : Model.Promotion.PromotionLinkText) <span aria-hidden="true">←</span></a> }
+            }
+            else
+            {
+                <span class="home-widget-kicker">جایگاه اختصاصی سازمان</span>
+                <div class="promo-feature-art" aria-hidden="true"><span>✦</span><i></i><b></b></div>
+                <h2 id="portalPromoTitle">فضای تبلیغات و معرفی صبا ظرف آسیا</h2>
+                <p>این فضا برای معرفی محصولات، کمپین‌های فروش، اطلاعیه‌ها و پیام‌های سازمانی در نظر گرفته شده است.</p>
+                @if (isAdmin) { <a class="portal-promo-tag" href="/Admin/Branding#promotion">مدیریت تبلیغات <span aria-hidden="true">←</span></a> }
+                else { <span class="promo-placeholder-note">اطلاعیه‌ها و محتوای تبلیغاتی تأییدشده سازمان در این بخش نمایش داده می‌شود.</span> }
+            }
+        </section>
+    </section>
 @if (authenticated)
 {
     <section class="portal-home-public">

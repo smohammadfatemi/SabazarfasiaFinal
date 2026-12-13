@@ -104,23 +104,90 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
-    // Exclusive accordion: exactly one sidebar group can be expanded.
-    // Intercept the summary click and control the native details state ourselves;
-    // this avoids delayed/coalesced toggle events reopening another group.
+    // Exclusive sidebar accordion: one open category at a time, including
+    // native toggle changes and clicks initiated by keyboard or assistive tech.
     const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
     const currentGroup = domainGroups.find(group => group.querySelector(".side-link.active"));
+    const closeOtherGroups = (selected) => domainGroups.forEach(other => {
+      if (other !== selected && other.open) other.open = false;
+    });
     domainGroups.forEach(group => {
       group.open = group === currentGroup;
+      group.addEventListener("toggle", () => {
+        if (group.open) closeOtherGroups(group);
+      });
       const summary = group.querySelector(":scope > summary");
       if (!summary) return;
       summary.addEventListener("click", event => {
         event.preventDefault();
         const shouldOpen = !group.open;
-        domainGroups.forEach(other => { other.open = false; });
-        if (shouldOpen) group.open = true;
+        closeOtherGroups(null);
+        group.open = shouldOpen;
+      });
+      summary.addEventListener("keydown", event => {
+        if (event.key === "Escape" && group.open) {
+          group.open = false;
+          summary.focus();
+        }
       });
     });
-    const sidebarToggles = [...document.querySelectorAll("[data-sidebar-toggle]")];
+    // Desktop context shortcuts on navigation links and workspace tiles.
+    const contextTargets = [...document.querySelectorAll(
+      ".sidebar-nav a[href],.portal-module-card[href],.portal-promo-tag[href]"
+    )];
+    if (contextTargets.length) {
+      const menu = document.createElement("div");
+      menu.className = "portal-context-menu";
+      menu.setAttribute("role", "menu");
+      menu.hidden = true;
+      const actions = [
+        ["open", "\u0628\u0627\u0632\u06a9\u0631\u062f\u0646 \u0635\u0641\u062d\u0647"],
+        ["new", "\u0628\u0627\u0632\u06a9\u0631\u062f\u0646 \u062f\u0631 \u0632\u0628\u0627\u0646\u0647 \u062c\u062f\u06cc\u062f"],
+        ["copy", "\u06a9\u067e\u06cc \u0646\u0634\u0627\u0646\u06cc \u067e\u06cc\u0648\u0646\u062f"]
+      ];
+      actions.forEach(([action, label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.contextAction = action;
+        button.setAttribute("role", "menuitem");
+        button.textContent = label;
+        menu.append(button);
+      });
+      document.body.append(menu);
+      let targetUrl = "";
+      const closeContextMenu = () => { menu.hidden = true; targetUrl = ""; };
+      contextTargets.forEach(target => target.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        targetUrl = new URL(target.getAttribute("href"), window.location.href).href;
+        menu.hidden = false;
+        menu.style.left = Math.min(event.clientX, window.innerWidth - 230) + "px";
+        menu.style.top = Math.min(event.clientY, window.innerHeight - 150) + "px";
+        menu.querySelector("button")?.focus();
+      }));
+      menu.addEventListener("click", async event => {
+        const action = event.target.closest("[data-context-action]")?.dataset.contextAction;
+        if (!action || !targetUrl) return;
+        const url = targetUrl;
+        closeContextMenu();
+        if (action === "open") window.location.assign(url);
+        if (action === "new") window.open(url, "_blank", "noopener,noreferrer");
+        if (action === "copy") {
+          try { await navigator.clipboard.writeText(url); }
+          catch {
+            const field = document.createElement("textarea");
+            field.value = url; field.style.position = "fixed"; field.style.opacity = "0";
+            document.body.append(field); field.select(); document.execCommand("copy"); field.remove();
+          }
+        }
+      });
+      document.addEventListener("pointerdown", event => {
+        if (!menu.hidden && !menu.contains(event.target)) closeContextMenu();
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeContextMenu();
+      });
+      window.addEventListener("scroll", closeContextMenu, true);
+    }    const sidebarToggles = [...document.querySelectorAll("[data-sidebar-toggle]")];
     const setSidebarOpen = (isOpen) => {
       document.body.classList.toggle("sidebar-open", isOpen);
       sidebarToggles.forEach((button) => button.setAttribute("aria-expanded", String(isOpen)));
