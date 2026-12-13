@@ -61,6 +61,7 @@ public sealed class FinanceTadbirJournalLineImport
     public int CompanyId { get; set; }
     public long? JournalLineId { get; set; }
     public int SourceFiscalPeriodId { get; set; }
+    public int SourceTransactionId { get; set; }
     public int SourceArticleId { get; set; }
     public int SourceDetailAccountId { get; set; }
     public int SourceCostCenterCode { get; set; }
