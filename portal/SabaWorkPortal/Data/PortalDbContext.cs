@@ -113,6 +113,20 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<MaintenanceRootCauseAnalysis> MaintenanceRootCauseAnalyses => Set<MaintenanceRootCauseAnalysis>();
     public DbSet<MaintenanceCapaAction> MaintenanceCapaActions => Set<MaintenanceCapaAction>();
     public DbSet<MaintenanceReturnToService> MaintenanceReturnToServices => Set<MaintenanceReturnToService>();
+    public DbSet<FinanceFiscalPeriod> FinanceFiscalPeriods => Set<FinanceFiscalPeriod>();
+    public DbSet<FinanceAccount> FinanceAccounts => Set<FinanceAccount>();
+    public DbSet<FinanceCostCenter> FinanceCostCenters => Set<FinanceCostCenter>();
+    public DbSet<FinanceJournal> FinanceJournals => Set<FinanceJournal>();
+    public DbSet<FinanceJournalLine> FinanceJournalLines => Set<FinanceJournalLine>();
+    public DbSet<FinanceAuditEvent> FinanceAuditEvents => Set<FinanceAuditEvent>();
+    public DbSet<FinanceBankAccount> FinanceBankAccounts => Set<FinanceBankAccount>();
+    public DbSet<FinancePaymentDocument> FinancePaymentDocuments => Set<FinancePaymentDocument>();
+    public DbSet<FinanceExchangeRate> FinanceExchangeRates => Set<FinanceExchangeRate>();
+    public DbSet<FinanceBudget> FinanceBudgets => Set<FinanceBudget>();
+    public DbSet<FinanceBudgetLine> FinanceBudgetLines => Set<FinanceBudgetLine>();
+    public DbSet<FinanceTaxCode> FinanceTaxCodes => Set<FinanceTaxCode>();
+    public DbSet<FinanceFixedAsset> FinanceFixedAssets => Set<FinanceFixedAsset>();
+
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -1074,6 +1088,66 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmActivity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<PortalDirectMessage>().HasIndex(x => new { x.CompanyId, x.SenderId, x.RecipientId, x.SentAt });
+
+        builder.Entity<FinanceFiscalPeriod>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceFiscalPeriod>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<FinanceFiscalPeriod>().HasCheckConstraint("CK_FinanceFiscalPeriods_DateRange", "[EndDate] >= [StartDate]");
+        builder.Entity<FinanceFiscalPeriod>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceAccount>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAccount>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<FinanceAccount>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ParentAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAccount>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceCostCenter>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceCostCenter>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<FinanceCostCenter>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ParentCostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceCostCenter>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceJournal>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceJournal>().HasIndex(x => new { x.CompanyId, x.Number }).IsUnique();
+        builder.Entity<FinanceJournal>().HasIndex(x => new { x.CompanyId, x.FiscalPeriodId, x.JournalDate, x.Status });
+        builder.Entity<FinanceJournal>().HasOne<FinanceFiscalPeriod>().WithMany().HasForeignKey(x => new { x.CompanyId, x.FiscalPeriodId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceJournal>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceJournalLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceJournalLine>().HasIndex(x => new { x.CompanyId, x.JournalId, x.LineNumber }).IsUnique();
+        builder.Entity<FinanceJournalLine>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.JournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<FinanceJournalLine>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceJournalLine>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceJournalLine>().HasCheckConstraint("CK_FinanceJournalLines_OneSided", "([Debit] >= 0 AND [Credit] >= 0 AND NOT ([Debit] > 0 AND [Credit] > 0) AND ([Debit] > 0 OR [Credit] > 0))");
+        builder.Entity<FinanceJournalLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceAuditEvent>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAuditEvent>().HasIndex(x => new { x.CompanyId, x.EntityType, x.EntityId, x.OccurredAtUtc });
+        builder.Entity<FinanceAuditEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceBankAccount>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceBankAccount>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<FinanceBankAccount>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.GeneralLedgerAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceBankAccount>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinancePaymentDocument>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinancePaymentDocument>().HasIndex(x => new { x.CompanyId, x.DocumentNumber }).IsUnique();
+        builder.Entity<FinancePaymentDocument>().HasOne<FinanceBankAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.BankAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancePaymentDocument>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.JournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancePaymentDocument>().HasCheckConstraint("CK_FinancePaymentDocuments_Amount_Positive", "[Amount] > 0");
+        builder.Entity<FinancePaymentDocument>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceExchangeRate>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceExchangeRate>().HasIndex(x => new { x.CompanyId, x.CurrencyCode, x.EffectiveDate }).IsUnique();
+        builder.Entity<FinanceExchangeRate>().HasCheckConstraint("CK_FinanceExchangeRates_Rate_Positive", "[RateToBase] > 0");
+        builder.Entity<FinanceExchangeRate>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceBudget>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceBudget>().HasIndex(x => new { x.CompanyId, x.Code, x.Version }).IsUnique();
+        builder.Entity<FinanceBudget>().HasOne<FinanceFiscalPeriod>().WithMany().HasForeignKey(x => new { x.CompanyId, x.FiscalPeriodId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceBudget>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceBudgetLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceBudgetLine>().HasIndex(x => new { x.CompanyId, x.BudgetId, x.AccountId, x.CostCenterId, x.PeriodNumber }).IsUnique();
+        builder.Entity<FinanceBudgetLine>().HasOne<FinanceBudget>().WithMany().HasForeignKey(x => new { x.CompanyId, x.BudgetId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<FinanceBudgetLine>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceBudgetLine>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceBudgetLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceTaxCode>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceTaxCode>().HasIndex(x => new { x.CompanyId, x.Code, x.EffectiveFrom }).IsUnique();
+        builder.Entity<FinanceTaxCode>().HasCheckConstraint("CK_FinanceTaxCodes_Rate_Range", "[RatePercent] >= 0 AND [RatePercent] <= 100");
+        builder.Entity<FinanceTaxCode>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceFixedAsset>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceFixedAsset>().HasIndex(x => new { x.CompanyId, x.AssetCode }).IsUnique();
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalMessageAttachment>().HasOne(x => x.Message).WithMany(x => x.Attachments)
             .HasForeignKey(x => new { x.CompanyId, x.MessageId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
@@ -1119,7 +1193,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceFixedAsset)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
