@@ -31,6 +31,8 @@ public sealed class AssetsModel(PortalDbContext db) : PageModel
     [BindProperty] public string? WarrantyReference { get; set; }
     [BindProperty] public DateTime? WarrantyEndsDate { get; set; }
     [BindProperty] public MaintenanceAssetCriticality Criticality { get; set; } = MaintenanceAssetCriticality.Medium;
+    [BindProperty] public MaintenanceAssetOperationalStatus OperationalStatus { get; set; } = MaintenanceAssetOperationalStatus.InService;
+    [BindProperty] public string? TechnicalNotes { get; set; }
     [BindProperty] public MaintenanceStrategy Strategy { get; set; } = MaintenanceStrategy.Preventive;
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
@@ -64,7 +66,7 @@ public sealed class AssetsModel(PortalDbContext db) : PageModel
             Manufacturer = existing.Manufacturer; Model = existing.Model; SerialNumber = existing.SerialNumber; Location = existing.Location;
             RatedCapacity = existing.RatedCapacity; CapacityUnit = existing.CapacityUnit; InstalledDate = existing.InstalledAtUtc;
             ManualReference = existing.ManualReference; WarrantyReference = existing.WarrantyReference; WarrantyEndsDate = existing.WarrantyEndsAtUtc;
-            Criticality = existing.Criticality; Strategy = existing.Strategy;
+            Criticality = existing.Criticality; Strategy = existing.Strategy; OperationalStatus = existing.OperationalStatus; TechnicalNotes = existing.TechnicalNotes;
         }
         return Page();
     }
@@ -77,7 +79,7 @@ public sealed class AssetsModel(PortalDbContext db) : PageModel
         AssetName = (AssetName ?? "").Trim();
         if (CompanyId <= 0 || AssetCode.Length is < 2 or > 40 || AssetName.Length is < 2 or > 160 ||
             (RatedCapacity.HasValue && RatedCapacity.Value <= 0) ||
-            !Enum.IsDefined(Criticality) || !Enum.IsDefined(Strategy))
+            !Enum.IsDefined(Criticality) || !Enum.IsDefined(Strategy) || !Enum.IsDefined(OperationalStatus))
             return await InvalidAsync("Invalid asset data.");
 
         if (ParentAssetId.HasValue && (ParentAssetId.Value == AssetId ||
@@ -127,7 +129,9 @@ public sealed class AssetsModel(PortalDbContext db) : PageModel
         asset.WarrantyReference = Clean(WarrantyReference, 500);
         asset.WarrantyEndsAtUtc = WarrantyEndsDate.HasValue ? DateTime.SpecifyKind(WarrantyEndsDate.Value.Date, DateTimeKind.Utc) : null;
         asset.Criticality = Criticality;
+        asset.OperationalStatus = OperationalStatus;
         asset.Strategy = Strategy;
+        asset.TechnicalNotes = Clean(TechnicalNotes, 2000);
 
         await db.SaveChangesAsync();
         TempData["MaintenanceAssetsNotice"] = AssetId.HasValue ? "Asset updated." : "Asset registered.";
