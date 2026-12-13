@@ -1,0 +1,49 @@
+@page
+@model SabaWorkPortal.Pages.Finance.TrialBalanceModel
+@{
+    ViewData["Title"] = "تراز آزمایشی";
+}
+<section class="page-header">
+    <div><span class="eyebrow">FINANCE · CONTROL REPORT</span><h1>تراز آزمایشی</h1><p>گردش و مانده حساب‌های ثبت‌پذیر بر مبنای اسناد قطعی‌شده دفتر کل در بازه انتخابی.</p></div>
+    <div class="page-actions"><a class="button button-secondary" href="/Finance">بازگشت به مالی</a></div>
+</section>
+<section class="content-card">
+    <form method="get" class="form-grid finance-report-filter">
+        <label>از تاریخ<input asp-for="FromDate" type="date" required /></label>
+        <label>تا تاریخ<input asp-for="ToDate" type="date" required /></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">تهیه گزارش</button></div>
+    </form>
+    <div asp-validation-summary="All" class="validation-message"></div>
+</section>
+<section class="stats-grid">
+    <article class="stat-card"><span>جمع گردش بدهکار</span><strong>@Model.TotalPeriodDebit.ToString("N0")</strong><small>ریال</small></article>
+    <article class="stat-card"><span>جمع گردش بستانکار</span><strong>@Model.TotalPeriodCredit.ToString("N0")</strong><small>ریال</small></article>
+    <article class="stat-card"><span>مانده بدهکار</span><strong>@Model.TotalDebitBalance.ToString("N0")</strong><small>ریال</small></article>
+    <article class="stat-card"><span>مانده بستانکار</span><strong>@Model.TotalCreditBalance.ToString("N0")</strong><small>ریال</small></article>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>جزئیات حساب‌ها</h2><p>فقط حساب‌های ثبت‌پذیر فعال و اسناد قطعی‌شده شرکت جاری لحاظ شده‌اند.</p></div></div>
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty-state"><strong>برای این بازه سند قطعی ثبت نشده است.</strong><p>پس از قطعی‌سازی اسناد، مانده و گردش حساب‌ها در این گزارش نمایش داده می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>کد حساب</th><th>عنوان حساب</th><th>نوع</th><th>گردش بدهکار</th><th>گردش بستانکار</th><th>مانده بدهکار</th><th>مانده بستانکار</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr><td>@row.Code</td><td>@row.Name</td><td>@row.AccountType</td><td>@row.PeriodDebit.ToString("N0")</td><td>@row.PeriodCredit.ToString("N0")</td><td>@row.DebitBalance.ToString("N0")</td><td>@row.CreditBalance.ToString("N0")</td></tr>
+                }
+                </tbody>
+                <tfoot><tr><th colspan="3">جمع</th><th>@Model.TotalPeriodDebit.ToString("N0")</th><th>@Model.TotalPeriodCredit.ToString("N0")</th><th>@Model.TotalDebitBalance.ToString("N0")</th><th>@Model.TotalCreditBalance.ToString("N0")</th></tr></tfoot>
+            </table>
+        </div>
+    }
+    @if (Model.TotalPeriodDebit != Model.TotalPeriodCredit)
+    {
+        <p class="validation-message">هشدار کنترلی: گردش بدهکار و بستانکار برابر نیست؛ پیش از بستن دوره، اسناد و ثبت‌های دفتر کل بررسی شوند.</p>
+    }
+</section>
