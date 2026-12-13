@@ -35,8 +35,15 @@
 {
 <details class="panel personnel-editor" open="@(Model.EditId > 0 ? "open" : null)">
     <summary class="personnel-editor-summary"><div><span class="eyebrow">مدیریت پرونده</span><h2>@(Model.EditId > 0 ? "ویرایش پرونده پرسنلی" : "ثبت پرسنل جدید")</h2><span class="subtle-note">شماره پرسنلی به‌صورت خودکار تولید و دائمی است.</span></div></summary>
-    <form method="post" asp-page-handler="Save" class="form-grid">
+    <form method="post" asp-page-handler="Save" class="form-grid" enctype="multipart/form-data">
         <input type="hidden" asp-for="EditId" />
+        @if (Model.EditId == 0)
+        {
+            <label class="wide personnel-new-photo-field">عکس پرسنلی (اختیاری)
+                <input asp-for="Photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                <span class="field-hint">تصویر JPEG، PNG یا WebP؛ حداکثر ۲ مگابایت.</span>
+            </label>
+        }
         <label>شماره پرسنلی
             @if (Model.EditId > 0) { <input value="@Model.GeneratedEmployeeNumber" readonly aria-readonly="true" /> }
             else { <input value="پس از ذخیره خودکار تولید می‌شود" readonly aria-readonly="true" /> }

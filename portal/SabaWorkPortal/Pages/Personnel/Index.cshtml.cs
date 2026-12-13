@@ -242,6 +242,8 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         created.EmployeeNumber = FormatEmployeeNumber(companyId, created.Id);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        if (Photo is not null)
+            return await OnPostUploadPhotoAsync(created.Id);
         return RedirectToPage(new { edit = created.Id });
     }
 
