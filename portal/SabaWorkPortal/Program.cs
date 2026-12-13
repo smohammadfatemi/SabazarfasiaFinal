@@ -78,6 +78,7 @@ builder.Services.AddScoped<MenuPermissionService>();
 builder.Services.AddScoped<CompanyIntegrationSecretProtector>();
 builder.Services.AddScoped<CompanyIntegrationConnectionTester>();
 builder.Services.AddScoped<TadbirPersonnelReadService>();
+builder.Services.AddScoped<FinanceJournalPostingService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();
 builder.Services.AddScoped<TadbirPayrollArchiveService>();
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IPPanelSmsOptions>, IPPanelSmsOptionsValidator>();
