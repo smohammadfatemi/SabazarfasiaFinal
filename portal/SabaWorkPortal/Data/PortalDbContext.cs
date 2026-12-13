@@ -1104,6 +1104,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<FinanceJournal>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinanceJournal>().HasIndex(x => new { x.CompanyId, x.Number }).IsUnique();
         builder.Entity<FinanceJournal>().HasIndex(x => new { x.CompanyId, x.FiscalPeriodId, x.JournalDate, x.Status });
+        builder.Entity<FinanceJournal>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ReversalOfJournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceJournal>().HasOne<FinanceFiscalPeriod>().WithMany().HasForeignKey(x => new { x.CompanyId, x.FiscalPeriodId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceJournal>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceJournalLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -1111,6 +1112,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<FinanceJournalLine>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.JournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<FinanceJournalLine>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceJournalLine>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceJournalLine>().HasOne<WorkProject>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ProjectId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceJournalLine>().HasCheckConstraint("CK_FinanceJournalLines_OneSided", "([Debit] >= 0 AND [Credit] >= 0 AND NOT ([Debit] > 0 AND [Credit] > 0) AND ([Debit] > 0 OR [Credit] > 0))");
         builder.Entity<FinanceJournalLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceAuditEvent>().HasAlternateKey(x => new { x.CompanyId, x.Id });

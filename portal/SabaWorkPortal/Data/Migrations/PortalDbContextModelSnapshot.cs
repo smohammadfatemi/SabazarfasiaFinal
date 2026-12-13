@@ -2271,6 +2271,8 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasIndex("CompanyId", "Number")
                         .IsUnique();
 
+                    b.HasIndex("CompanyId", "ReversalOfJournalId");
+
                     b.HasIndex("CompanyId", "FiscalPeriodId", "JournalDate", "Status");
 
                     b.ToTable("FinanceJournals");
@@ -2349,6 +2351,8 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasIndex("CompanyId", "AccountId");
 
                     b.HasIndex("CompanyId", "CostCenterId");
+
+                    b.HasIndex("CompanyId", "ProjectId");
 
                     b.HasIndex("CompanyId", "JournalId", "LineNumber")
                         .IsUnique();
@@ -7654,6 +7658,12 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournal", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ReversalOfJournalId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceJournalLine", b =>
@@ -7677,6 +7687,12 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.WorkProject", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProjectId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.FinancePaymentDocument", b =>
