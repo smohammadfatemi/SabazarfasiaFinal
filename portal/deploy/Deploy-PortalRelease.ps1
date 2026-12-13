@@ -137,7 +137,13 @@ $oldSettingsPath = Join-Path $oldPath 'appsettings.json'
 $privateStorageRoot = $null
 if (Test-Path -LiteralPath $oldSettingsPath -PathType Leaf) {
     $oldSettings = Get-Content -LiteralPath $oldSettingsPath -Raw | ConvertFrom-Json
-    $privateStorageRoot = [string]$oldSettings.Portal.PrivateStoragePath
+    $portalSettingsProperty = $oldSettings.PSObject.Properties['Portal']
+    if ($null -ne $portalSettingsProperty -and $null -ne $portalSettingsProperty.Value) {
+        $privateStorageProperty = $portalSettingsProperty.Value.PSObject.Properties['PrivateStoragePath']
+        if ($null -ne $privateStorageProperty) {
+            $privateStorageRoot = [string]$privateStorageProperty.Value
+        }
+    }
 }
 if ([string]::IsNullOrWhiteSpace($privateStorageRoot)) {
     $privateStorageRoot = Join-Path ([IO.Path]::GetPathRoot($oldPath)) 'SabaWorkPortal_Data'
