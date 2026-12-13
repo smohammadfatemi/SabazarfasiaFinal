@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 function Invoke-SqlCmdChecked {
     param([Parameter(Mandatory)][string]$Query)
-    $output = & $SqlCmdPath -S $ServerInstance -E -b -r 1 -W -h -1 -Q $Query 2>&1
+    $output = & $SqlCmdPath -S $ServerInstance -E -C -b -r 1 -W -h -1 -Q $Query 2>&1
     if ($LASTEXITCODE -ne 0) { throw "sqlcmd failed (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
     return $output
 }
