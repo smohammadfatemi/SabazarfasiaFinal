@@ -25,8 +25,8 @@ public sealed class SetupModel(PortalDbContext db, ICompanyScope companyScope, M
     {
         [Required, StringLength(20)] public string Code { get; set; } = "";
         [Required, StringLength(100)] public string Name { get; set; } = "";
-        [Required] public DateOnly StartDate { get; set; } = new(DateTime.Today.Year, 1, 1);
-        [Required] public DateOnly EndDate { get; set; } = new(DateTime.Today.Year, 12, 31);
+        [Required] public DateOnly StartDate { get; set; } = PersianFiscalCalendar.CurrentYear(DateTime.UtcNow).Start;
+        [Required] public DateOnly EndDate { get; set; } = PersianFiscalCalendar.CurrentYear(DateTime.UtcNow).End;
     }
     public sealed class AccountInput
     {

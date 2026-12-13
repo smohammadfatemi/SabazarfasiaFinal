@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model SabaWorkPortal.Pages.Reports.UpdatesModel
 @using SabaWorkPortal.Services
 @{
@@ -30,7 +30,7 @@ else
                         <h2>@release.Title</h2>
                         <p>@release.Summary</p>
                     </div>
-                    <time datetime="@release.ReleasedAtUtc.ToString("O")">@PersianDateFormatter.FormatLocal(release.ReleasedAtUtc)</time>
+                    <time datetime="@release.ReleasedAtUtc.ToString("O")">@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(release.ReleasedAtUtc), includeTime: true)</time>
                 </header>
                 @if (release.Added.Count > 0)
                 {

@@ -21,6 +21,9 @@ public sealed class IndexModel(
     public decimal PostedDebitsThisPeriod { get; private set; }
     public decimal PostedCreditsThisPeriod { get; private set; }
     public IReadOnlyList<FinanceJournal> RecentJournals { get; private set; } = [];
+    public sealed record MonthlyJournalPoint(int Month, string Name, int Count);
+    public IReadOnlyList<MonthlyJournalPoint> MonthlyJournalCounts { get; private set; } = [];
+    public int MonthlyJournalMaximum { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
@@ -30,7 +33,7 @@ public sealed class IndexModel(
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = PersianFiscalCalendar.Today(DateTime.UtcNow);
         var activePeriod = await db.FinanceFiscalPeriods.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.Status == FinancePeriodStatus.Open
                 && x.StartDate <= today && x.EndDate >= today)
@@ -54,6 +57,18 @@ public sealed class IndexModel(
             PostedJournalsThisPeriod = await posted.CountAsync(cancellationToken);
             PostedDebitsThisPeriod = await posted.SumAsync(x => (decimal?)x.TotalDebit, cancellationToken) ?? 0m;
             PostedCreditsThisPeriod = await posted.SumAsync(x => (decimal?)x.TotalCredit, cancellationToken) ?? 0m;
+            var journalDates = await posted.Select(x => x.JournalDate).ToListAsync(cancellationToken);
+            var persianCalendar = new System.Globalization.PersianCalendar();
+            var counts = journalDates.GroupBy(date => persianCalendar.GetMonth(
+                    date.ToDateTime(TimeOnly.MinValue)))
+                .ToDictionary(group => group.Key, group => group.Count());
+            var monthNames = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+                "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+            MonthlyJournalCounts = Enumerable.Range(1, 12)
+                .Select(month => new MonthlyJournalPoint(month, monthNames[month - 1],
+                    counts.GetValueOrDefault(month)))
+                .ToArray();
+            MonthlyJournalMaximum = MonthlyJournalCounts.Max(x => x.Count);
         }
 
         RecentJournals = await db.FinanceJournals.AsNoTracking()

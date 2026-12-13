@@ -22,6 +22,30 @@
     <article class="stat-card"><span>اسناد قطعی دوره جاری</span><strong>@Model.PostedJournalsThisPeriod.ToString("N0")</strong><small>ثبت‌شده در دفتر کل</small></article>
 </section>
 
+<section class="content-card finance-analytics-card">
+    <div class="section-heading">
+        <div><h2>روند اسناد ثبت‌شده در سال مالی</h2><p>تعداد اسناد قطعی‌شده به تفکیک ماه شمسی؛ فقط اسناد ثبت نهایی‌شده در دفتر کل محاسبه می‌شوند.</p></div>
+        <span class="status-pill status-info">تحلیل ماهانه</span>
+    </div>
+    @if (Model.PostedJournalsThisPeriod == 0)
+    {
+        <div class="empty-state"><strong>هنوز سند قطعی برای ترسیم روند وجود ندارد.</strong><p>پس از ثبت و قطعی‌سازی اسناد، نمودار ماهانه به‌صورت خودکار تکمیل می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="finance-month-chart" role="img" aria-label="نمودار تعداد اسناد قطعی‌شده در ماه‌های سال شمسی">
+            @foreach (var point in Model.MonthlyJournalCounts)
+            {
+                var width = Model.MonthlyJournalMaximum == 0 ? 0 : Math.Max(2, (int)Math.Round(point.Count * 100d / Model.MonthlyJournalMaximum));
+                <div class="finance-month-row">
+                    <span class="finance-month-label">@point.Name</span>
+                    <div class="finance-month-track"><span class="finance-month-bar" style="width:@(width)%"></span></div>
+                    <strong class="finance-month-value">@point.Count.ToString("N0")</strong>
+                </div>
+            }
+        </div>
+    }
+</section>
 <section class="content-card">
     <div class="section-heading">
         <div><h2>کنترل توازن دفتر کل</h2><p>جمع بدهکار و بستانکار اسناد قطعی دوره مالی جاری</p></div>

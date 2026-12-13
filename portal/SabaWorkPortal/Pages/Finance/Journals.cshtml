@@ -35,7 +35,7 @@
             @foreach (var j in Model.Journals)
             {
                 <tr>
-                    <td>@j.Number</td><td>@j.JournalDate.ToString("yyyy/MM/dd")</td><td>@j.Description</td><td>@j.Status</td>
+                    <td>@j.Number</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(j.JournalDate.ToDateTime(TimeOnly.MinValue))</td><td>@j.Description</td><td>@j.Status</td>
                     <td>@j.TotalDebit.ToString("N0")</td><td>@j.TotalCredit.ToString("N0")</td>
                     <td class="action-cell">
                         @if (j.Status == FinanceJournalStatus.Draft && j.CreatedByUserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)

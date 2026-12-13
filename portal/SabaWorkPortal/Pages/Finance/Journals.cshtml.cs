@@ -26,7 +26,7 @@ public sealed class JournalsModel(
     public sealed class JournalInput
     {
         [Required, StringLength(40)] public string Number { get; set; } = "";
-        [Required] public DateOnly JournalDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+        [Required] public DateOnly JournalDate { get; set; } = PersianFiscalCalendar.Today(DateTime.UtcNow);
         [Range(1, int.MaxValue)] public int FiscalPeriodId { get; set; }
         [Required, StringLength(500)] public string Description { get; set; } = "";
         [Range(1, int.MaxValue)] public int DebitAccountId { get; set; }
