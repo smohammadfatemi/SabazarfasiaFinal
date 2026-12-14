@@ -1,4 +1,9 @@
 @page
+<style>
+.promo-banner-image{display:block;width:100%;max-height:260px;object-fit:contain;border-radius:18px;margin:12px 0 18px;filter:drop-shadow(0 12px 22px rgba(124,45,18,.12));animation:promoBannerReveal .7s ease-out both}
+@keyframes promoBannerReveal{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.promo-banner-image{animation:none}}
+</style>
 @model SabaWorkPortal.Pages.IndexModel
 @using System.Globalization
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
@@ -100,7 +105,14 @@
                 var promoLink = Model.Promotion.PromotionLink;
                 var safePromoLink = !string.IsNullOrWhiteSpace(promoLink) && ((promoLink.StartsWith("/", StringComparison.Ordinal) && !promoLink.StartsWith("//", StringComparison.Ordinal)) || (Uri.TryCreate(promoLink, UriKind.Absolute, out var promoUri) && promoUri.Scheme is "http" or "https"));
                 <span class="home-widget-kicker">معرفی و اطلاع‌رسانی</span>
-                <div class="promo-feature-art" aria-hidden="true"><span>✦</span><i></i><b></b></div>
+                @if (!string.IsNullOrWhiteSpace(Model.PromotionImageUrl))
+                {
+                    <img class="promo-banner-image" src="@Model.PromotionImageUrl" alt="تصویر تبلیغاتی سازمان" loading="lazy" />
+                }
+                else
+                {
+                    <div class="promo-feature-art" aria-hidden="true"><span>✦</span><i></i><b></b></div>
+                }
                 <h2 id="portalPromoTitle">@Model.Promotion.PromotionTitle</h2>
                 <p>@Model.Promotion.PromotionMessage</p>
                 @if (safePromoLink) { <a class="portal-promo-tag" href="@promoLink" target="_blank" rel="noopener noreferrer">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? "مشاهده جزئیات" : Model.Promotion.PromotionLinkText) <span aria-hidden="true">←</span></a> }
