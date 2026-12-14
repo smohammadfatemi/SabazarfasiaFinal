@@ -1,0 +1,55 @@
+@page
+@model SabaWorkPortal.Pages.Activity.ArchiveModel
+@{
+    ViewData["Title"] = "آرشیو لاگ‌ها";
+}
+<section class="page-header finance-hero">
+    <div>
+        <span class="eyebrow">IT / AUDIT ARCHIVE</span>
+        <h1>آرشیو جداگانه لاگ‌ها</h1>
+        <p>سوابق قدیمی به‌صورت تراکنشی از جدول عملیاتی منتقل می‌شوند؛ مشاهده فقط در محدوده شرکت جاری و برای مدیران مجاز است.</p>
+    </div>
+    <a class="button button-secondary" asp-page="/Activity/Index">بازگشت به فعالیت‌های جاری</a>
+</section>
+<section class="content-card">
+    <form method="get" class="form-grid finance-report-filter">
+        <label>جست‌وجو
+            <input asp-for="Search" placeholder="نام کاربر، رویداد یا شناسه" />
+        </label>
+        <label>نوع رویداد
+            <select asp-for="Category">
+                <option value="">همه رویدادها</option>
+                <option value="security">ورود و امنیت</option>
+            </select>
+        </label>
+        <div class="form-actions"><button class="button button-primary" type="submit">اعمال فیلتر</button></div>
+    </form>
+    <div class="stats-grid">
+        <article class="stat-card"><span>سوابق منطبق</span><strong>@Model.TotalMatching.ToString("N0")</strong><small>حداکثر ۱۰۰ ردیف اخیر در این نما</small></article>
+        <article class="stat-card"><span>سیاست نگهداری</span><strong>۱۸۰ روز</strong><small>انتقال خودکار روزانه به آرشیو</small></article>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>زمان وقوع</th><th>رویداد</th><th>کاربر</th><th>شرح</th><th>زمان آرشیو</th><th>شناسه منبع</th></tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="6">برای فیلتر انتخاب‌شده سابقه‌ای در آرشیو وجود ندارد.</td></tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(item.OccurredAt)</td>
+                    <td dir="ltr">@item.ActionKey</td>
+                    <td>@item.ActorName</td>
+                    <td>@item.Description</td>
+                    <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(item.ArchivedAtUtc)</td>
+                    <td dir="ltr">@item.OriginalActivityLogId</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
