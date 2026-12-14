@@ -288,7 +288,7 @@ public sealed class RatiosModel(
             SalesForMarketMultiple: netSales, DividendsDeclared: dividendsDeclared, NetIncomeForDividend: netProfit,
             AverageWorkingCapital: averageWorkingCapital, OperatingExpenses: HasRoleMapping(FinanceAnalysisRole.OperatingExpenses) ? operatingExpenses : null,
             RetainedEarnings: retainedEarnings, DepreciationAndAmortization: depreciation, TaxExpense: taxExpense,
-            InterestBearingDebt: interestBearingDebt, OperatingCashFlow: CashFlowStatement.OperatingCashFlow, CapitalExpenditures: CashFlowStatement.CapitalExpenditures,
+            InterestBearingDebt: interestBearingDebt, OperatingCashFlow: CashFlowStatement?.OperatingCashFlow, CapitalExpenditures: CashFlowStatement?.CapitalExpenditures,
             ProfitBeforeTax: profitBeforeTax, PreviousPeriodSales: previousPeriodSales,
             PreviousPeriodNetProfit: previousPeriodNetProfit, PreviousPeriodTotalAssets: previousPeriodTotalAssets,
             Wacc: null, Nopat: nopat, InvestedCapital: investedCapital));
