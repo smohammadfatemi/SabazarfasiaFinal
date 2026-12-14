@@ -69,7 +69,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         Title = (Title ?? "").Trim();
         Description = (Description ?? "").Trim();
         Recommendation = Clean(Recommendation, 2000);
-        DueDatePersian = Clean(DueDatePersian, 10);
+        DueDatePersian = NormalizeDigits(Clean(DueDatePersian, 10));
         if (Title.Length is < 5 or > 180) ModelState.AddModelError(nameof(Title), "عنوان باید بین ۵ تا ۱۸۰ نویسه باشد.");
         if (Description.Length is < 10 or > 5000) ModelState.AddModelError(nameof(Description), "شرح باید بین ۱۰ تا ۵۰۰۰ نویسه باشد.");
         if (!new[] { "Finance", "ERP", "Suggestions", "UX", "Advertising", "Infrastructure", "Other" }.Contains(Category))
@@ -186,5 +186,20 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     {
         var cleaned = (value ?? "").Trim();
         return cleaned.Length == 0 ? null : cleaned[..Math.Min(cleaned.Length, max)];
+    }
+
+    private static string? NormalizeDigits(string? value)
+    {
+        if (value is null) return null;
+        const string fa = "۰۱۲۳۴۵۶۷۸۹";
+        const string ar = "٠١٢٣٤٥٦٧٨٩";
+        var chars = value.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            var index = fa.IndexOf(chars[i]);
+            if (index < 0) index = ar.IndexOf(chars[i]);
+            if (index >= 0) chars[i] = (char)('0' + index);
+        }
+        return new string(chars);
     }
 }
