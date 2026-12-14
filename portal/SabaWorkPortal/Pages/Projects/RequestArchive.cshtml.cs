@@ -11,7 +11,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Projects;
 
 [Authorize]
-public sealed class RequestArchiveModel(ICompanyScope companyScope) : PageModel
+public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbContext db) : PageModel
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -45,12 +45,19 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope) : PageModel
     [BindProperty] public string? DueDatePersian { get; set; }
     [BindProperty] public string? Recommendation { get; set; }
 
-    private bool CanManage => CompanyId > 0 &&
-        (User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin"));
+    private async Task<bool> CanManageAsync(CancellationToken ct)
+    {
+        if (CompanyId <= 0) return false;
+        if (User.IsInRole("SuperAdmin")) return true;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return false;
+        return await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .AnyAsync(x => x.CompanyId == CompanyId && x.UserId == userId && x.IsActive && x.Role == "CompanyAdmin", ct);
+    }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
-        if (!CanManage) return Forbid();
+        if (!await CanManageAsync(ct)) return Forbid();
         Items = await LoadAsync(ct);
         return Page();
     }
