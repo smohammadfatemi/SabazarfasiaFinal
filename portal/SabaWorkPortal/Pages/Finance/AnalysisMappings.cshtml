@@ -1,0 +1,144 @@
+@page
+@model SabaWorkPortal.Pages.Finance.AnalysisMappingsModel
+@{
+    ViewData["Title"] = "مدیریت نگاشت تحلیلی حساب‌ها";
+}
+<link rel="stylesheet" href="~/css/finance-ratios.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/finance-analysis-mappings.css" asp-append-version="true" />
+
+<main class="ratio-shell mapping-shell">
+    <header class="ratio-hero">
+        <div class="ratio-hero__copy">
+            <span class="ratio-eyebrow">FINANCE / ACCOUNT CLASSIFICATION</span>
+            <h1>مدیریت نگاشت تحلیلی حساب‌ها</h1>
+            <p>طبقه‌بندی حساب‌ها برای صورت‌های مالی و نسبت‌های پیشرفته؛ هر نگاشت از ابتدای دوره مالی انتخاب‌شده معتبر می‌شود.</p>
+        </div>
+        <div class="ratio-hero__meta">
+            <span class="ratio-period-chip">@Model.SelectedPeriodLabel</span>
+            <a class="ratio-button ratio-button--secondary" asp-page="/Finance/Ratios" asp-route-FiscalPeriodId="@Model.FiscalPeriodId">بازگشت به تحلیل مالی</a>
+        </div>
+    </header>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="mapping-success" role="status">@success</div>
+    }
+
+    <form method="get" class="ratio-filter mapping-filter">
+        <label class="ratio-filter__period">
+            <span>دوره مالی</span>
+            <select name="FiscalPeriodId">
+                @foreach (var period in Model.FiscalPeriods)
+                {
+                    <option value="@period.Id" selected="@(Model.FiscalPeriodId == period.Id)">@period.Label</option>
+                }
+            </select>
+        </label>
+        <label class="mapping-search">
+            <span>جست‌وجوی کد یا نام حساب</span>
+            <input type="search" name="Search" value="@Model.Search" placeholder="مثلاً کد حساب یا بخشی از نام" />
+        </label>
+        <label class="ratio-toggle">
+            <input type="checkbox" name="UnmappedOnly" value="true" checked="@Model.UnmappedOnly" />
+            <span>فقط حساب‌های بدون نگاشت</span>
+        </label>
+        <button type="submit" class="ratio-button ratio-button--primary">جست‌وجو</button>
+    </form>
+
+    @if (Model.FiscalPeriods.Count == 0)
+    {
+        <section class="ratio-empty">
+            <h2>دوره دارای سند قطعی یافت نشد</h2>
+            <p>پس از ثبت یا انتقال اسناد قطعی، حساب‌های استفاده‌شده برای نگاشت نمایش داده می‌شوند.</p>
+        </section>
+    }
+    else
+    {
+        <section class="mapping-summary">
+            <div><strong>@Model.TotalCount.ToString("N0")</strong><span>حساب در این فیلتر</span></div>
+            <div><strong>@Model.Items.Count.ToString("N0")</strong><span>حساب در این صفحه</span></div>
+            <div><strong>@Model.PageNumber.ToString("N0") / @Model.TotalPages.ToString("N0")</strong><span>صفحه</span></div>
+        </section>
+
+        <div class="mapping-table-wrap">
+            <table class="mapping-table">
+                <thead>
+                    <tr>
+                        <th>کد حساب</th>
+                        <th>عنوان حساب</th>
+                        <th>نگاشت‌های فعلی</th>
+                        <th>افزودن / اصلاح نگاشت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var account in Model.Items)
+                {
+                    <tr>
+                        <td class="mapping-code">@account.Code</td>
+                        <td>
+                            <strong>@account.Name</strong>
+                            @if (!account.IsActive)
+                            {
+                                <small class="mapping-inactive">غیرفعال؛ دارای سابقه سند</small>
+                            }
+                        </td>
+                        <td>
+                            @if (account.Roles.Count == 0)
+                            {
+                                <span class="mapping-unmapped">بدون نگاشت</span>
+                            }
+                            else
+                            {
+                                <div class="mapping-role-list">
+                                    @foreach (var role in account.Roles)
+                                    {
+                                        <span>@role</span>
+                                    }
+                                </div>
+                            }
+                        </td>
+                        <td>
+                            <form method="post" asp-page-handler="SaveMapping" class="mapping-row-form">
+                                <input type="hidden" name="AccountId" value="@account.Id" />
+                                <input type="hidden" name="FiscalPeriodId" value="@Model.FiscalPeriodId" />
+                                <input type="hidden" name="Search" value="@Model.Search" />
+                                <input type="hidden" name="UnmappedOnly" value="@Model.UnmappedOnly" />
+                                <input type="hidden" name="PageNumber" value="@Model.PageNumber" />
+                                <select name="Role" required>
+                                    <option value="">انتخاب نقش تحلیلی</option>
+                                    @foreach (var role in Model.Roles)
+                                    {
+                                        <option value="@role.Id">@role.Name</option>
+                                    }
+                                </select>
+                                <input type="text" name="Note" maxlength="1000" placeholder="یادداشت اختیاری درباره مبنای نگاشت" />
+                                <button type="submit" class="ratio-button ratio-button--primary">ذخیره</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mapping-pagination" aria-label="صفحه‌بندی حساب‌ها">
+                @if (Model.PageNumber > 1)
+                {
+                    <a asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.FiscalPeriodId" asp-route-Search="@Model.Search" asp-route-UnmappedOnly="@Model.UnmappedOnly" asp-route-PageNumber="@(Model.PageNumber - 1)">قبلی</a>
+                }
+                <span>صفحه @Model.PageNumber از @Model.TotalPages</span>
+                @if (Model.PageNumber < Model.TotalPages)
+                {
+                    <a asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.FiscalPeriodId" asp-route-Search="@Model.Search" asp-route-UnmappedOnly="@Model.UnmappedOnly" asp-route-PageNumber="@(Model.PageNumber + 1)">بعدی</a>
+                }
+            </nav>
+        }
+    }
+
+    <footer class="ratio-footer">
+        <span>نگاشت‌ها به‌صورت تاریخ‌دار و چندنقشی ذخیره می‌شوند؛ ثبت سندهای قبلی یا ردیف‌های دفتر کل تغییر نمی‌کند.</span>
+        <a asp-page="/Finance/Ratios" asp-route-FiscalPeriodId="@Model.FiscalPeriodId">مشاهده نسبت‌های مالی</a>
+    </footer>
+</main>
