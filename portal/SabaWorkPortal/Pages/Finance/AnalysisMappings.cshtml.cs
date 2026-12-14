@@ -74,15 +74,11 @@ public sealed class AnalysisMappingsModel(
             .Where(p => p.CompanyId == companyId && p.Id == selectedPeriod.Id)
             .Select(p => new { p.StartDate, p.EndDate }).SingleAsync(ct);
 
-        var usedAccountIds = await (
-            from line in db.FinanceJournalLines.AsNoTracking()
-            join journal in db.FinanceJournals.AsNoTracking()
-                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
-            where line.CompanyId == companyId
-                && journal.Status == FinanceJournalStatus.Posted
-                && journal.JournalDate <= periodBounds.EndDate
-            select line.AccountId)
-            .Distinct().ToListAsync(ct);
+        var usedAccountIds = db.FinanceJournalLines.AsNoTracking()
+            .Where(line => line.CompanyId == companyId && db.FinanceJournals.Any(j =>
+                j.CompanyId == line.CompanyId && j.Id == line.JournalId
+                && j.Status == FinanceJournalStatus.Posted && j.JournalDate <= periodBounds.EndDate))
+            .Select(line => line.AccountId);
 
         var query = db.FinanceAccounts.AsNoTracking()
             .Where(a => a.CompanyId == companyId && a.IsPosting && (a.IsActive || usedAccountIds.Contains(a.Id)));
@@ -109,7 +105,7 @@ public sealed class AnalysisMappingsModel(
             .ToListAsync(ct);
 
         var pageIds = pageAccounts.Select(a => a.Id).ToArray();
-        var mappings = pageIds.Length == 0 ? [] : await db.FinanceAccountAnalysisMappings.AsNoTracking()
+        List<FinanceAccountAnalysisMapping> mappings = pageIds.Length == 0 ? new() : await db.FinanceAccountAnalysisMappings.AsNoTracking()
             .Where(m => m.CompanyId == companyId && pageIds.Contains(m.AccountId)
                 && m.EffectiveFrom <= periodBounds.EndDate
                 && (m.EffectiveTo == null || m.EffectiveTo >= periodBounds.StartDate))
