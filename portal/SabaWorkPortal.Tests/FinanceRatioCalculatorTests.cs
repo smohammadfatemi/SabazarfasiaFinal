@@ -62,6 +62,66 @@ public sealed class FinanceRatioCalculatorTests
     }
 
     [Fact]
+    public void DoesNotCalculateRatiosWithNonPositiveDenominatorsOrTurnoverInputs()
+    {
+        var input = Sample() with
+        {
+            TotalAssets = -1500m,
+            TotalEquity = -600m,
+            NetSales = -1200m,
+            CostOfGoodsSold = -720m,
+            InterestExpense = -30m,
+            AverageInventory = -180m,
+            AverageReceivables = 150m,
+            NetCreditSales = -900m,
+            AverageFixedAssets = -600m,
+            AverageTotalAssets = -1400m,
+            AverageEquity = -550m,
+            AveragePayables = 90m,
+            NetCreditPurchases = -540m,
+            MarketCapitalization = 1000m,
+            EarningsAttributableToOwners = -20m,
+            SalesForMarketMultiple = -1200m,
+            DividendsDeclared = 10m,
+            NetIncomeForDividend = -120m
+        };
+
+        var ratios = FinanceRatioCalculator.Calculate(input).ToDictionary(x => x.Code);
+
+        Assert.False(ratios["INVENTORY_TURNOVER"].IsAvailable);
+        Assert.False(ratios["DSO"].IsAvailable);
+        Assert.Contains("فروش اعتباری", ratios["DSO"].UnavailableReason);
+        Assert.False(ratios["DPO"].IsAvailable);
+        Assert.Contains("خرید اعتباری", ratios["DPO"].UnavailableReason);
+        Assert.False(ratios["FIXED_ASSET_TURNOVER"].IsAvailable);
+        Assert.False(ratios["ASSET_TURNOVER"].IsAvailable);
+        Assert.False(ratios["RECEIVABLE_TURNOVER"].IsAvailable);
+        Assert.False(ratios["PAYABLE_TURNOVER"].IsAvailable);
+        Assert.False(ratios["DEBT_ASSETS"].IsAvailable);
+        Assert.False(ratios["DEBT_EQUITY"].IsAvailable);
+        Assert.False(ratios["INTEREST_COVERAGE"].IsAvailable);
+        Assert.False(ratios["GROSS_MARGIN"].IsAvailable);
+        Assert.False(ratios["OPERATING_MARGIN"].IsAvailable);
+        Assert.False(ratios["NET_MARGIN"].IsAvailable);
+        Assert.False(ratios["ROA"].IsAvailable);
+        Assert.False(ratios["ROE"].IsAvailable);
+        Assert.False(ratios["PE"].IsAvailable);
+        Assert.False(ratios["PS"].IsAvailable);
+        Assert.False(ratios["PAYOUT"].IsAvailable);
+        Assert.NotNull(ratios["ROE"].UnavailableReason);
+    }
+
+    [Fact]
+    public void PreservesNegativeInterestCoverageWhenOperatingProfitIsNegative()
+    {
+        var input = Sample() with { OperatingProfit = -60m, InterestExpense = 30m };
+        var ratio = FinanceRatioCalculator.Calculate(input).Single(x => x.Code == "INTEREST_COVERAGE");
+
+        Assert.True(ratio.IsAvailable);
+        Assert.Equal(-2m, ratio.Value);
+    }
+
+    [Fact]
     public void RejectsInvalidPeriodLength()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
