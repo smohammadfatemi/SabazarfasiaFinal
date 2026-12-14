@@ -81,8 +81,8 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
             ModelState.AddModelError(nameof(Category), "گروه درخواست معتبر نیست.");
         if (!new[] { "Critical", "High", "Normal", "Low" }.Contains(Priority))
             ModelState.AddModelError(nameof(Priority), "اولویت معتبر نیست.");
-        if (!string.IsNullOrWhiteSpace(DueDatePersian) && !Regex.IsMatch(DueDatePersian, @"^1[34][0-9]{2}/(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])$"))
-            ModelState.AddModelError(nameof(DueDatePersian), "مهلت را با قالب شمسی ۱۴۰۵/۰۹/۲۴ وارد کنید.");
+        if (!string.IsNullOrWhiteSpace(DueDatePersian) && !IsValidPersianDate(DueDatePersian))
+            ModelState.AddModelError(nameof(DueDatePersian), "تاریخ شمسی معتبر نیست؛ سال، ماه، روز و کبیسه بودن اسفند را بررسی کنید.");
         if (!ModelState.IsValid)
         {
             Error = string.Join(" ", ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
@@ -163,6 +163,26 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
             System.IO.File.Move(temp, StorePath, true);
         }
         finally { if (System.IO.File.Exists(temp)) System.IO.File.Delete(temp); }
+    }
+
+    private static bool IsValidPersianDate(string value)
+    {
+        if (!Regex.IsMatch(value, @"^1[34][0-9]{2}/(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])$"))
+            return false;
+        var parts = value.Split('/');
+        if (!int.TryParse(parts[0], out var year) ||
+            !int.TryParse(parts[1], out var month) ||
+            !int.TryParse(parts[2], out var day))
+            return false;
+        try
+        {
+            _ = new PersianCalendar().ToDateTime(year, month, day, 0, 0, 0, 0);
+            return true;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return false;
+        }
     }
 
     private static bool IsOverdue(WorkRequest item)
