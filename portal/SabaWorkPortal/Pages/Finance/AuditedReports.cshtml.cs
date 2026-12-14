@@ -12,8 +12,7 @@ namespace SabaWorkPortal.Pages.Finance;
 [RequestSizeLimit(52_428_800)]
 public sealed class AuditedReportsModel(
     ICompanyScope companyScope,
-    MenuPermissionService menuPermissions,
-    IWebHostEnvironment environment) : PageModel
+    MenuPermissionService menuPermissions) : PageModel
 {
     private const long MaxPdfBytes = 50 * 1024 * 1024;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -77,7 +76,8 @@ public sealed class AuditedReportsModel(
             await using (var output = new FileStream(pdfPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
                 await file.CopyToAsync(output, ct);
 
-            var sha = Convert.ToHexString(await SHA256.HashDataAsync(System.IO.File.OpenRead(pdfPath), ct));
+            await using var hashStream = System.IO.File.OpenRead(pdfPath);
+            var sha = Convert.ToHexString(await SHA256.HashDataAsync(hashStream, ct));
             var extracted = "";
             var pages = 0;
             var status = "TextExtracted";
@@ -124,6 +124,7 @@ public sealed class AuditedReportsModel(
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
         if (!Guid.TryParseExact(id, "N", out _)) return NotFound();
         var root = Path.GetFullPath(CompanyRoot(companyId));
+        if (!Directory.Exists(root)) return NotFound();
         var file = Directory.GetFiles(root, id + ".pdf", SearchOption.AllDirectories).FirstOrDefault();
         if (file is null || !file.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return NotFound();
         var metaPath = Path.ChangeExtension(file, ".json");
