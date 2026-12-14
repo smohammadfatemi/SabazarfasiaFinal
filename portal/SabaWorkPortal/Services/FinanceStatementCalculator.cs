@@ -38,12 +38,12 @@ public static class FinanceStatementCalculator
 
         var cumulative = Aggregate(cumulativeMovements);
         var period = Aggregate(periodMovements);
-        var activeAccounts = accounts.Where(x => x.IsActive && x.IsPosting).OrderBy(x => x.Code).ToArray();
+        var postingAccounts = accounts.Where(x => x.IsPosting).OrderBy(x => x.Code).ToArray();
 
         var balanceRows = new List<FinanceStatementAccountRow>();
         var incomeRows = new List<FinanceStatementAccountRow>();
 
-        foreach (var account in activeAccounts)
+        foreach (var account in postingAccounts)
         {
             var cumulativeTotal = cumulative.GetValueOrDefault(account.Id);
             var cumulativeNet = cumulativeTotal.Debit - cumulativeTotal.Credit;
@@ -77,7 +77,7 @@ public static class FinanceStatementCalculator
         var totalCostOfSales = incomeRows.Where(x => x.AccountType == FinanceAccountType.CostOfSales).Sum(x => x.Amount);
         var netProfit = totalRevenue - totalExpenses - totalCostOfSales;
 
-        var cumulativeNetIncome = activeAccounts
+        var cumulativeNetIncome = postingAccounts
             .Where(x => x.AccountType is FinanceAccountType.Revenue or FinanceAccountType.Expense or FinanceAccountType.CostOfSales)
             .Sum(account =>
             {
