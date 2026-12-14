@@ -42,6 +42,42 @@
             @Html.AntiForgeryToken()
         </form>
     </section>
+
+    @if (Model.Reconciliation is not null)
+    {
+        <section class="audited-card audited-variance">
+            <h2>۳. تطبیق با گزارش حسابرسی سال @Model.ReferenceFiscalYear</h2>
+            <p>نظر حسابرس: <strong>@(Model.ReferenceOpinion == "qualified" ? "مشروط" : Model.ReferenceOpinion)</strong></p>
+            <p class="audited-muted">ارقام ستون حسابرسی از مرجع رسمی ذخیره‌شده خوانده شده‌اند؛ ستون دفتر کل از اسناد قطعی پورتال محاسبه شده است. این مقایسه هیچ سند یا مانده‌ای را تغییر نمی‌دهد.</p>
+            <p class="audited-note">کنترل تراز گزارش حسابرسی: @Model.Reconciliation.AuditedBalanceDifference.ToString("N0", fa) ریال — وضعیت: @(Model.Reconciliation.AuditedStatementBalances ? "متوازن" : "دارای اختلاف")</p>
+            <p class="audited-note">کنترل تراز محاسبه دفتر کل: @Model.Reconciliation.LedgerBalanceDifference.ToString("N0", fa) ریال — وضعیت: @(Model.Reconciliation.LedgerStatementBalances ? "متوازن" : "دارای اختلاف")</p>
+            <div style="overflow-x:auto">
+                <table>
+                    <thead><tr><th>سرفصل</th><th>گزارش حسابرسی</th><th>دفتر کل پورتال</th><th>اختلاف دفتر کل با حسابرسی</th><th>نتیجه</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.Reconciliation.Variances)
+                    {
+                        <tr>
+                            <td>@row.Label</td>
+                            <td>@row.AuditedValue.ToString("N0", fa)</td>
+                            <td>@row.LedgerValue.ToString("N0", fa)</td>
+                            <td class="audited-delta @(row.MatchesExactly ? "audited-match" : "audited-diff")">@row.Difference.ToString("N0", fa)</td>
+                            <td class="@(row.MatchesExactly ? "audited-match" : "audited-diff")">@(row.MatchesExactly ? "منطبق" : "نیازمند رسیدگی")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            @if (!Model.Reconciliation.AllFiguresMatch)
+            {
+                <p class="audited-note">مغایرت‌ها باید با گردش حساب‌ها، سند افتتاحیه، اسناد اختتامیه و تعدیلات حسابرسی بررسی شوند. هیچ رقم اصلاحی به‌صورت خودکار به دفتر کل اعمال نمی‌شود.</p>
+            }
+        </section>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ReferenceWarning))
+    {
+        <div class="audited-msg audited-error">@Model.ReferenceWarning</div>
+    }
     <section class="audited-card">
         <h2>گزارش‌های ثبت‌شده</h2>
         @if (Model.Reports.Count == 0)
