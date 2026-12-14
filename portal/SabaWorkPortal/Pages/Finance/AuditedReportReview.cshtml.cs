@@ -182,10 +182,10 @@ public sealed class AuditedReportReviewModel(
         var result = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         var lines = new List<(int Page, string Text)>();
         var currentPage = 0;
-        foreach (var raw in text.Split(['\\r', '\\n'], StringSplitOptions.RemoveEmptyEntries))
+        foreach (var raw in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
             var line = raw.Trim();
-            var pageMatch = Regex.Match(line, @"^--- (?:OCR )?PAGE (\\d+) ---$");
+            var pageMatch = Regex.Match(line, @"^--- (?:OCR )?PAGE (\d+) ---$");
             if (pageMatch.Success && int.TryParse(pageMatch.Groups[1].Value, out var page))
             {
                 currentPage = page;
