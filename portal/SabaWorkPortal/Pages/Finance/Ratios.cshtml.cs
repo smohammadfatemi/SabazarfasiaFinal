@@ -27,7 +27,8 @@ public sealed class RatiosModel(
     public IReadOnlyList<FinanceAccount> Accounts { get; private set; } = [];
     public IReadOnlyList<FinanceAccountAnalysisMapping> Mappings { get; private set; } = [];
     public IReadOnlyList<(int Id, string Name)> Roles { get; } =
-        Enum.GetValues<FinanceAnalysisRole>().Select(x => ((int)x, RoleName(x))).ToArray();
+        Enum.GetValues<FinanceAnalysisRole>().Where(IsAssignableRole)
+            .Select(x => ((int)x, RoleName(x))).ToArray();
     public int UnmappedPostingAccounts { get; private set; }
     public bool HasPostedData { get; private set; }
     public decimal BalanceDifference { get; private set; }
@@ -109,10 +110,10 @@ public sealed class RatiosModel(
         var totalAssets = closingStatements.TotalAssets;
         var totalLiabilities = closingStatements.TotalLiabilities;
         var totalEquity = closingStatements.TotalEquity;
-        var netSales = closingStatements.TotalRevenue;
-        var cogs = closingStatements.TotalCostOfSales;
+        var netSales = Period(FinanceAnalysisRole.NetSales);
+        var cogs = Period(FinanceAnalysisRole.CostOfGoodsSold);
         var grossProfit = netSales - cogs;
-        var operatingProfit = Period(FinanceAnalysisRole.OperatingProfit);
+        var operatingProfit = grossProfit - Period(FinanceAnalysisRole.OperatingExpenses);
         var netProfit = closingStatements.NetProfit;
         var interest = Period(FinanceAnalysisRole.InterestExpense);
 
@@ -145,7 +146,7 @@ public sealed class RatiosModel(
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
-        if (!Enum.IsDefined(Role) || EffectiveFrom == default) return BadRequest();
+        if (!Enum.IsDefined(Role) || !IsAssignableRole(Role) || EffectiveFrom == default) return BadRequest();
         var account = await db.FinanceAccounts.SingleOrDefaultAsync(
             x => x.CompanyId == companyId && x.Id == AccountId && x.IsPosting, ct);
         if (account is null) return NotFound();
@@ -207,6 +208,16 @@ public sealed class RatiosModel(
         FinanceAnalysisRole.MarketCapitalization => "ارزش بازار",
         FinanceAnalysisRole.EarningsAttributableToOwners => "سود منتسب به مالکان",
         FinanceAnalysisRole.DividendsDeclared => "سود تقسیمی",
+        FinanceAnalysisRole.OperatingExpenses => "هزینه‌های عملیاتی",
         _ => role.ToString()
     };
+
+    private static bool IsAssignableRole(FinanceAnalysisRole role) => role is
+        FinanceAnalysisRole.CurrentAsset or FinanceAnalysisRole.Inventory or
+        FinanceAnalysisRole.CashEquivalent or FinanceAnalysisRole.CurrentLiability or
+        FinanceAnalysisRole.NetSales or FinanceAnalysisRole.CostOfGoodsSold or
+        FinanceAnalysisRole.InterestExpense or FinanceAnalysisRole.Receivables or
+        FinanceAnalysisRole.FixedAssets or FinanceAnalysisRole.Payables or
+        FinanceAnalysisRole.CreditSales or FinanceAnalysisRole.CreditPurchases or
+        FinanceAnalysisRole.OperatingExpenses;
 }
