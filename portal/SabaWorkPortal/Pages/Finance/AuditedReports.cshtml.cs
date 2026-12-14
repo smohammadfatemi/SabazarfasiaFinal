@@ -30,6 +30,7 @@ public sealed class AuditedReportsModel(
     public string? ReferenceOpinion { get; private set; }
     public AuditedFinancialReconciliationResult? Reconciliation { get; private set; }
     public string? ReferenceWarning { get; private set; }
+    public IReadOnlyDictionary<string, int> ReferencePages { get; private set; } = new Dictionary<string, int>();
 
     public sealed record ReportRow(string Id, int FiscalYear, string OriginalFileName, long SizeBytes,
         DateTime UploadedAtUtc, string Sha256, int Pages, int ExtractedCharacters, string ReadStatus);
@@ -259,6 +260,15 @@ public sealed class AuditedReportsModel(
                 Amount("grossProfit"),
                 Amount("operatingProfit"),
                 Amount("netProfit"));
+
+            if (root.TryGetProperty("evidence", out var evidence) && evidence.ValueKind == JsonValueKind.Object)
+            {
+                var pages = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var item in evidence.EnumerateObject())
+                    if (item.Value.TryGetProperty("page", out var pageValue) && pageValue.TryGetInt32(out var pageNumber) && pageNumber > 0)
+                        pages[item.Name] = pageNumber;
+                ReferencePages = pages;
+            }
 
             var year = root.GetProperty("fiscalYear").GetInt32();
             var ledger = await AuditedReportLedgerSnapshotService.GetAsync(db, companyId, year, ct);
