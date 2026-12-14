@@ -16,7 +16,7 @@ public sealed class FinanceRatioCalculatorCoverageTests
         PeriodDays: 360);
 
     [Fact]
-    public void CatalogContainsSixtyTwoUniqueRatioDefinitions()
+    public void CatalogContainsEightyTwoUniqueRatioDefinitions()
     {
         var ratios = FinanceRatioCalculator.Calculate(Sample());
 
