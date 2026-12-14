@@ -239,13 +239,33 @@ public sealed class RatiosModel(
         decimal? previousPeriodSales = null;
         decimal? previousPeriodNetProfit = null;
         decimal? previousPeriodTotalAssets = null;
+        DateOnly? previousStart = null;
+        DateOnly? previousEnd = null;
         var previousPeriod = SelectedPeriod is null ? null :
             FiscalPeriods.Where(p => p.StartDate < SelectedPeriod.StartDate).OrderByDescending(p => p.StartDate).FirstOrDefault();
-        if (previousPeriod is not null)
+        if (IsQuarterlyReport && ReportYear.HasValue && ReportQuarter.HasValue)
         {
+            var previousYear = ReportYear.Value;
+            var previousQuarter = ReportQuarter.Value - 1;
+            if (previousQuarter == 0) { previousQuarter = 4; previousYear--; }
+            var calendar = new System.Globalization.PersianCalendar();
+            var firstMonth = (previousQuarter - 1) * 3 + 1;
+            var lastMonth = firstMonth + 2;
+            previousStart = DateOnly.FromDateTime(calendar.ToDateTime(previousYear, firstMonth, 1, 0, 0, 0, 0));
+            previousEnd = DateOnly.FromDateTime(calendar.ToDateTime(previousYear, lastMonth,
+                calendar.GetDaysInMonth(previousYear, lastMonth), 0, 0, 0, 0));
+            PreviousPeriodLabel = $"{previousYear} / فصل {previousQuarter}";
+        }
+        else if (previousPeriod is not null)
+        {
+            previousStart = previousPeriod.StartDate;
+            previousEnd = previousPeriod.EndDate;
             PreviousPeriodLabel = previousPeriod.Label;
-            var previousMovements = await posted.Where(x => x.JournalDate <= previousPeriod.EndDate)
-                .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < previousPeriod.StartDate })
+        }
+        if (previousStart.HasValue && previousEnd.HasValue)
+        {
+            var previousMovements = await posted.Where(x => x.JournalDate <= previousEnd.Value)
+                .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < previousStart.Value })
                 .Select(g => new { g.Key.AccountId, IsOpening = g.Key.IsOpening, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
                 .ToListAsync(ct);
             var previousOpening = previousMovements.Where(x => x.IsOpening)
