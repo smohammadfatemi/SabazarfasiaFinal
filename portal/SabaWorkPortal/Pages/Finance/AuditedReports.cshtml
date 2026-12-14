@@ -16,7 +16,16 @@
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="audited-msg">@Model.Notice</div> }
     @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="audited-msg audited-error">@Model.Error</div> }
     <section class="audited-card">
-        <h2>بارگذاری گزارش سال مالی</h2>
+        <h2>۱. گزارش حسابرسی اتوماتیک پایان فصل</h2>
+        <p>گزارش از اسناد قطعی دفتر کل و نگاشت‌های تحلیلی همین شرکت محاسبه می‌شود؛ بدون نیاز به آپلود PDF. خروجی شامل صورت‌های مالی، نسبت‌ها، کنترل تراز و موارد نیازمند رسیدگی است.</p>
+        <form method="get" action="/Finance/Ratios" class="audited-grid">
+            <div class="audited-field"><label for="autoYear">سال مالی شمسی</label><input id="autoYear" name="ReportYear" type="number" min="1300" max="1500" value="1404" required /></div>
+            <div class="audited-field"><label for="autoQuarter">فصل</label><select id="autoQuarter" name="ReportQuarter"><option value="1">بهار</option><option value="2">تابستان</option><option value="3">پاییز</option><option value="4" selected>زمستان</option></select></div>
+            <button class="audited-btn" type="submit">محاسبه آنی گزارش فصل</button>
+        </form>
+    </section>
+    <section class="audited-card">
+        <h2>۲. بارگذاری گزارش حسابرسی رسمی</h2>
         <form method="post" enctype="multipart/form-data" asp-page-handler="Upload">
             <div class="audited-grid">
                 <div class="audited-field">
