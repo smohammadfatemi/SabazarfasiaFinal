@@ -56,6 +56,10 @@ public sealed class RatiosModel(
     public int ReclassifiedBalanceAccounts { get; private set; }
     public ManufacturingKpiResult? ManufacturingKpis { get; private set; }
     public IReadOnlyList<ManufacturingCostKpiRow> ManufacturingCosts { get; private set; } = [];
+    public CashFlowStatementResult? CashFlowStatement { get; private set; }
+    public decimal? OpeningCashBalance { get; private set; }
+    public decimal? ClosingCashBalance { get; private set; }
+    public decimal? CashFlowReconciliationDifference { get; private set; }
     public sealed record ManufacturingCostKpiRow(string CurrencyCode, decimal MaterialCost, decimal ConversionCost, decimal TotalCost, decimal? CostPerGoodUnit);
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
@@ -225,6 +229,44 @@ public sealed class RatiosModel(
 
         await LoadManufacturingKpisAsync(companyId, FromDate, ToDate, ct);
 
+        var cashAccountIds = MappedAccountIds(FinanceAnalysisRole.CashEquivalent).ToHashSet();
+        var cashFlowRoles = new HashSet<FinanceAnalysisRole>
+        {
+            FinanceAnalysisRole.CashFlowOperating,
+            FinanceAnalysisRole.CashFlowInvesting,
+            FinanceAnalysisRole.CashFlowFinancing,
+            FinanceAnalysisRole.CapitalExpenditure
+        };
+        var cashFlowRoleByAccount = activeMappings.Values
+            .Where(m => cashFlowRoles.Contains(m.Role))
+            .GroupBy(m => m.AccountId)
+            .ToDictionary(g => g.Key, g =>
+            {
+                var roles = g.Select(x => x.Role).Distinct().ToArray();
+                return roles.Length == 1 ? (FinanceAnalysisRole?)roles[0] : null;
+            });
+        var cashMovementRows = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && journal.JournalDate >= FromDate && journal.JournalDate <= ToDate
+            select new { journal.Id, line.AccountId, line.Debit, line.Credit })
+            .ToListAsync(ct);
+        var cashFlowLines = cashMovementRows.Select(x => new CashFlowLedgerLine(
+            x.Id, x.AccountId, x.Debit, x.Credit,
+            accountById[x.AccountId].Nature == FinanceAccountNature.Debit,
+            cashAccountIds.Contains(x.AccountId),
+            cashFlowRoleByAccount.GetValueOrDefault(x.AccountId))).ToArray();
+        CashFlowStatement = CashFlowStatementCalculator.Calculate(cashFlowLines);
+        OpeningCashBalance = cashAccountIds.Count > 0
+            ? cashAccountIds.Sum(id => AccountBalance(id, false)) : null;
+        ClosingCashBalance = cashAccountIds.Count > 0
+            ? cashAccountIds.Sum(id => AccountBalance(id, true)) : null;
+        CashFlowReconciliationDifference = OpeningCashBalance.HasValue && ClosingCashBalance.HasValue
+            ? ClosingCashBalance.Value - OpeningCashBalance.Value - CashFlowStatement.NetChangeInCash : null;
+
         Ratios = FinanceRatioCalculator.Calculate(new FinanceRatioInputs(
             CurrentAssets: currentAssets,
             Inventory: End(FinanceAnalysisRole.Inventory),
@@ -246,7 +288,7 @@ public sealed class RatiosModel(
             SalesForMarketMultiple: netSales, DividendsDeclared: dividendsDeclared, NetIncomeForDividend: netProfit,
             AverageWorkingCapital: averageWorkingCapital, OperatingExpenses: HasRoleMapping(FinanceAnalysisRole.OperatingExpenses) ? operatingExpenses : null,
             RetainedEarnings: retainedEarnings, DepreciationAndAmortization: depreciation, TaxExpense: taxExpense,
-            InterestBearingDebt: interestBearingDebt, OperatingCashFlow: null, CapitalExpenditures: null,
+            InterestBearingDebt: interestBearingDebt, OperatingCashFlow: CashFlowStatement.OperatingCashFlow, CapitalExpenditures: CashFlowStatement.CapitalExpenditures,
             ProfitBeforeTax: profitBeforeTax, PreviousPeriodSales: previousPeriodSales,
             PreviousPeriodNetProfit: previousPeriodNetProfit, PreviousPeriodTotalAssets: previousPeriodTotalAssets,
             Wacc: null, Nopat: nopat, InvestedCapital: investedCapital));
@@ -383,6 +425,10 @@ public sealed class RatiosModel(
         FinanceAnalysisRole.DepreciationAndAmortization => "استهلاک و amortization",
         FinanceAnalysisRole.IncomeTaxExpense => "هزینه مالیات بر درآمد",
         FinanceAnalysisRole.InterestBearingDebt => "بدهی بهره‌دار",
+        FinanceAnalysisRole.CashFlowOperating => "جریان نقد عملیاتی",
+        FinanceAnalysisRole.CashFlowInvesting => "جریان نقد سرمایه‌گذاری (غیر از خرید دارایی ثابت)",
+        FinanceAnalysisRole.CashFlowFinancing => "جریان نقد تأمین مالی",
+        FinanceAnalysisRole.CapitalExpenditure => "خرید دارایی ثابت و مخارج سرمایه‌ای",
         _ => role.ToString()
     };
 
@@ -395,5 +441,7 @@ public sealed class RatiosModel(
         FinanceAnalysisRole.CreditSales or FinanceAnalysisRole.CreditPurchases or
         FinanceAnalysisRole.OperatingExpenses or FinanceAnalysisRole.RetainedEarnings or
         FinanceAnalysisRole.DepreciationAndAmortization or FinanceAnalysisRole.IncomeTaxExpense or
-        FinanceAnalysisRole.InterestBearingDebt;
+        FinanceAnalysisRole.InterestBearingDebt or FinanceAnalysisRole.CashFlowOperating or
+        FinanceAnalysisRole.CashFlowInvesting or FinanceAnalysisRole.CashFlowFinancing or
+        FinanceAnalysisRole.CapitalExpenditure;
 }
