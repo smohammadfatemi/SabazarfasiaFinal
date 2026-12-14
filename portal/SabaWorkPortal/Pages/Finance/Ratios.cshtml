@@ -17,7 +17,7 @@
             <p>تحلیل دوره‌ای نقدینگی، ساختار سرمایه، کارایی عملیات و سودآوری بر پایه اسناد قطعی دفتر کل.</p>
         </div>
         <div class="ratio-hero__meta">
-            <span class="ratio-period-chip">@((Model.SelectedPeriod?.Label) ?? "دوره مالی جاری")</span>
+            <span class="ratio-period-chip">@(Model.IsQuarterlyReport ? $"{Model.ReportYear} / فصل {Model.ReportQuarter}" : (Model.SelectedPeriod?.Label ?? "دوره مالی جاری"))</span>
             <span class="ratio-source-chip">فقط اسناد قطعی</span>
         </div>
     </header>
@@ -28,7 +28,7 @@
             <label class="ratio-filter__period"><span>فصل</span><select name="ReportQuarter"><option value="1" selected="@(Model.ReportQuarter == 1)">بهار</option><option value="2" selected="@(Model.ReportQuarter == 2)">تابستان</option><option value="3" selected="@(Model.ReportQuarter == 3)">پاییز</option><option value="4" selected="@(Model.ReportQuarter == 4)">زمستان</option></select></label>
             <button type="submit" class="ratio-button ratio-button--primary">محاسبه آنی گزارش فصل</button>
         </form>
-        @if (Model.IsQuarterlyReport) { <p>گزارش بر مبنای اسناد قطعی از @Model.FromDate.ToString("yyyy/MM/dd") تا @Model.ToDate.ToString("yyyy/MM/dd") محاسبه شده است. برای نهایی‌سازی، کنترل تراز، طبقه‌بندی حساب‌ها و تطبیق با گزارش حسابرسی لازم است.</p> }
+        @if (Model.IsQuarterlyReport) { <p>گزارش بر مبنای اسناد قطعی از @Model.FromDate.ToString("yyyy/MM/dd", fa) تا @Model.ToDate.ToString("yyyy/MM/dd", fa) محاسبه شده است. برای نهایی‌سازی، کنترل تراز، طبقه‌بندی حساب‌ها و تطبیق با گزارش حسابرسی لازم است.</p> }
     </section>
     <form method="get" class="ratio-filter">
         <label class="ratio-filter__period">
