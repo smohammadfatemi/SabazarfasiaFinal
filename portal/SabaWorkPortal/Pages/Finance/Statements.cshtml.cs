@@ -43,11 +43,6 @@ public sealed class StatementsModel(
             return Page();
         }
 
-        var accounts = await db.FinanceAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsActive && x.IsPosting)
-            .OrderBy(x => x.Code)
-            .ToListAsync(ct);
-
         var postedLines =
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
@@ -58,6 +53,13 @@ public sealed class StatementsModel(
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate <= ToDate
             select new { line.AccountId, journal.JournalDate, line.Debit, line.Credit };
+
+        var usedAccountIds = await postedLines.Select(x => x.AccountId).Distinct().ToArrayAsync(ct);
+        var accounts = await db.FinanceAccounts.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsPosting &&
+                (x.IsActive || usedAccountIds.Contains(x.Id)))
+            .OrderBy(x => x.Code)
+            .ToListAsync(ct);
 
         var cumulativeData = await postedLines
             .GroupBy(x => x.AccountId)
