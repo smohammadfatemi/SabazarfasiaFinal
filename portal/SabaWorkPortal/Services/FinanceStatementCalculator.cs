@@ -50,15 +50,28 @@ public static class FinanceStatementCalculator
             var periodTotal = period.GetValueOrDefault(account.Id);
             var periodNet = periodTotal.Debit - periodTotal.Credit;
 
-            if (account.AccountType is FinanceAccountType.Asset or FinanceAccountType.Liability or FinanceAccountType.Equity)
+            if (account.AccountType is FinanceAccountType.Asset or FinanceAccountType.Liability)
             {
+                var naturalBalance = account.Nature == FinanceAccountNature.Debit ? cumulativeNet : -cumulativeNet;
+                var presentationType = naturalBalance >= 0m
+                    ? account.AccountType
+                    : account.AccountType == FinanceAccountType.Asset
+                        ? FinanceAccountType.Liability
+                        : FinanceAccountType.Asset;
                 balanceRows.Add(new FinanceStatementAccountRow(
                     account.Code,
                     account.Name,
-                    account.AccountType,
+                    presentationType,
                     Math.Max(0m, cumulativeNet),
                     Math.Max(0m, -cumulativeNet),
-                    account.AccountType == FinanceAccountType.Asset ? cumulativeNet : -cumulativeNet));
+                    Math.Abs(naturalBalance)));
+            }
+            else if (account.AccountType == FinanceAccountType.Equity)
+            {
+                var equityBalance = account.Nature == FinanceAccountNature.Debit ? cumulativeNet : -cumulativeNet;
+                balanceRows.Add(new FinanceStatementAccountRow(
+                    account.Code, account.Name, FinanceAccountType.Equity,
+                    Math.Max(0m, cumulativeNet), Math.Max(0m, -cumulativeNet), equityBalance));
             }
             else if (account.AccountType is FinanceAccountType.Revenue or FinanceAccountType.Expense or FinanceAccountType.CostOfSales)
             {
