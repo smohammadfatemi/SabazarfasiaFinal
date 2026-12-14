@@ -19,7 +19,8 @@ public sealed class UpdatesModel(PortalDbContext db, IWebHostEnvironment environ
         string Summary,
         IReadOnlyList<string> Added,
         IReadOnlyList<string> Fixed,
-        IReadOnlyList<string> Changed);
+        IReadOnlyList<string> Changed,
+        string? Status = null);
 
     public IReadOnlyList<ReleaseEntry> Releases { get; private set; } = [];
 
