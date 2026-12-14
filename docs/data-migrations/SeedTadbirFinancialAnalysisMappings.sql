@@ -7,6 +7,13 @@
   CreditSales and CreditPurchases are intentionally not auto-mapped because the source chart
   does not reliably distinguish cash transactions from credit transactions.
 */
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 
