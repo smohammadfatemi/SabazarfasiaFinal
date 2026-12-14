@@ -1,0 +1,232 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Services;
+
+namespace SabaWorkPortal.Pages.Finance;
+
+[Authorize]
+[RequestSizeLimit(256 * 1024)]
+public sealed class AuditedReportReviewModel(
+    ICompanyScope companyScope,
+    MenuPermissionService menuPermissions) : PageModel
+{
+    private static readonly SemaphoreSlim SaveGate = new(1, 1);
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    [BindProperty(SupportsGet = true)] public int FiscalYear { get; set; }
+    [BindProperty(SupportsGet = true)] public string? ReportId { get; set; }
+    [BindProperty] public string? Opinion { get; set; }
+    [BindProperty] public string? ReviewerNote { get; set; }
+    [BindProperty] public string? TotalAssets { get; set; }
+    [BindProperty] public string? TotalAssetsPage { get; set; }
+    [BindProperty] public string? NonCurrentAssets { get; set; }
+    [BindProperty] public string? NonCurrentAssetsPage { get; set; }
+    [BindProperty] public string? CurrentAssets { get; set; }
+    [BindProperty] public string? CurrentAssetsPage { get; set; }
+    [BindProperty] public string? TotalLiabilities { get; set; }
+    [BindProperty] public string? TotalLiabilitiesPage { get; set; }
+    [BindProperty] public string? CurrentLiabilities { get; set; }
+    [BindProperty] public string? CurrentLiabilitiesPage { get; set; }
+    [BindProperty] public string? TotalEquity { get; set; }
+    [BindProperty] public string? TotalEquityPage { get; set; }
+    [BindProperty] public string? NetSales { get; set; }
+    [BindProperty] public string? NetSalesPage { get; set; }
+    [BindProperty] public string? CostOfGoodsSold { get; set; }
+    [BindProperty] public string? CostOfGoodsSoldPage { get; set; }
+    [BindProperty] public string? GrossProfit { get; set; }
+    [BindProperty] public string? GrossProfitPage { get; set; }
+    [BindProperty] public string? OperatingProfit { get; set; }
+    [BindProperty] public string? OperatingProfitPage { get; set; }
+    [BindProperty] public string? NetProfit { get; set; }
+    [BindProperty] public string? NetProfitPage { get; set; }
+
+    public string? OriginalFileName { get; private set; }
+    public int PageCount { get; private set; }
+    public string? DocumentSha256 { get; private set; }
+    public string? Notice { get; private set; }
+    public string? Error { get; private set; }
+    public int LatestVersion { get; private set; }
+
+    private string YearRoot(int companyId) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        "SabaWorkPortal", "AuditedReports", companyId.ToString(), FiscalYear.ToString());
+
+    private sealed record ReportMeta(string Id, int FiscalYear, string OriginalFileName, long SizeBytes,
+        DateTime UploadedAtUtc, string Sha256, int Pages, int ExtractedCharacters, string ReadStatus);
+
+    private sealed record Evidence(int Page, string? Note);
+    private sealed record AuditSource(string Opinion, string Currency, string OriginalFileName,
+        string DocumentSha256, string Reviewer, DateTime ReviewedAtUtc, string? ReviewerNote);
+    private sealed record AuditReference(int FiscalYear, int Version, AuditSource Source,
+        Dictionary<string, string> AuditedFigures, Dictionary<string, Evidence> Evidence);
+
+    private static readonly (string Key, string Label)[] FigureDefinitions =
+    [
+        ("totalAssets", "جمع دارایی‌ها"),
+        ("nonCurrentAssets", "دارایی‌های غیرجاری"),
+        ("currentAssets", "دارایی‌های جاری"),
+        ("totalLiabilities", "جمع بدهی‌ها"),
+        ("currentLiabilities", "بدهی‌های جاری"),
+        ("totalEquity", "حقوق مالکانه"),
+        ("netSales", "فروش خالص"),
+        ("costOfGoodsSold", "بهای تمام‌شده کالای فروش‌رفته"),
+        ("grossProfit", "سود ناخالص"),
+        ("operatingProfit", "سود عملیاتی"),
+        ("netProfit", "سود خالص")
+    ];
+
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return RedirectToPage("/Companies/Select");
+        if (FiscalYear is < 1300 or > 1500 || !Guid.TryParseExact(ReportId, "N", out _)) return NotFound();
+        if (!await LoadReportAsync(companyId, ct)) return NotFound();
+        LatestVersion = GetLatestVersion(YearRoot(companyId));
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
+        if (FiscalYear is < 1300 or > 1500 || !Guid.TryParseExact(ReportId, "N", out _)) return NotFound();
+        if (!await LoadReportAsync(companyId, ct)) return NotFound();
+
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        var evidence = new Dictionary<string, Evidence>(StringComparer.Ordinal);
+        foreach (var (key, label) in FigureDefinitions)
+        {
+            var raw = GetValue(key);
+            if (!TryParseAmount(raw, out var amount))
+                ModelState.AddModelError(key, $"مبلغ «{label}» را با رقم معتبر وارد کنید.");
+            else
+                values[key] = amount.ToString(CultureInfo.InvariantCulture);
+
+            var pageRaw = GetPage(key);
+            if (!int.TryParse(NormalizeDigits(pageRaw), NumberStyles.None, CultureInfo.InvariantCulture, out var page)
+                || page < 1 || page > PageCount)
+                ModelState.AddModelError(key + "Page", $"شماره صفحه «{label}» باید بین ۱ و {PageCount} باشد.");
+            else
+                evidence[key] = new Evidence(page, null);
+        }
+
+        if (Opinion is not ("unqualified" or "qualified" or "adverse" or "disclaimer" or "not_included_in_this_file"))
+            ModelState.AddModelError(nameof(Opinion), "نوع اظهارنظر حسابرس را انتخاب کنید.");
+        if (ReviewerNote?.Length > 2000) ModelState.AddModelError(nameof(ReviewerNote), "یادداشت حداکثر ۲۰۰۰ نویسه است.");
+
+        if (!ModelState.IsValid)
+        {
+            Error = "اطلاعات کامل یا معتبر نیست. مبلغ هر ۱۱ سرفصل و شماره صفحه آن را بررسی کنید.";
+            LatestVersion = GetLatestVersion(YearRoot(companyId));
+            return Page();
+        }
+
+        await SaveGate.WaitAsync(ct);
+        try
+        {
+            var root = YearRoot(companyId);
+            var versions = Path.Combine(root, "reference", "versions");
+            Directory.CreateDirectory(versions);
+            var version = GetLatestVersion(root) + 1;
+            var source = new AuditSource(Opinion!, "IRR", OriginalFileName!, DocumentSha256!,
+                User.Identity?.Name ?? "unknown", DateTime.UtcNow, ReviewerNote?.Trim());
+            var reference = new AuditReference(FiscalYear, version, source, values, evidence);
+            var json = JsonSerializer.Serialize(reference, JsonOptions);
+            var versionPath = Path.Combine(versions, $"audit-reference-v{version:D4}.json");
+            await System.IO.File.WriteAllTextAsync(versionPath, json, new UTF8Encoding(false), ct);
+
+            // Keep the current reader's stable path, while preserving every approved review version.
+            var activePath = Path.Combine(root, "reference", "audit-reference.json");
+            var tempPath = activePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            await System.IO.File.WriteAllTextAsync(tempPath, json, new UTF8Encoding(false), ct);
+            System.IO.File.Move(tempPath, activePath, overwrite: true);
+            LatestVersion = version;
+            Notice = $"نسخه بازبینی {version} ذخیره شد. ارقام با واحد ریال و ارجاع صفحه ثبت شدند؛ برای اعمال در تطبیق، به صفحه گزارش‌های حسابرسی برگردید.";
+        }
+        catch (IOException)
+        {
+            Error = "ذخیره نسخه بازبینی انجام نشد؛ نسخه قبلی مرجع بدون تغییر باقی ماند.";
+        }
+        finally { SaveGate.Release(); }
+
+        return Page();
+    }
+
+    private async Task<bool> LoadReportAsync(int companyId, CancellationToken ct)
+    {
+        var root = YearRoot(companyId);
+        var metaPath = Path.Combine(root, ReportId! + ".json");
+        var pdfPath = Path.Combine(root, ReportId! + ".pdf");
+        if (!System.IO.File.Exists(metaPath) || !System.IO.File.Exists(pdfPath)) return false;
+        try
+        {
+            var meta = JsonSerializer.Deserialize<ReportMeta>(await System.IO.File.ReadAllTextAsync(metaPath, ct), JsonOptions);
+            if (meta is null || meta.Id != ReportId || meta.FiscalYear != FiscalYear) return false;
+            OriginalFileName = meta.OriginalFileName;
+            PageCount = meta.Pages;
+            await using var stream = System.IO.File.OpenRead(pdfPath);
+            DocumentSha256 = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct));
+            return string.Equals(DocumentSha256, meta.Sha256, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    private static int GetLatestVersion(string yearRoot)
+    {
+        var directory = Path.Combine(yearRoot, "reference", "versions");
+        if (!Directory.Exists(directory)) return 0;
+        return Directory.GetFiles(directory, "audit-reference-v*.json")
+            .Select(Path.GetFileNameWithoutExtension)
+            .Select(name => int.TryParse(name?["audit-reference-v".Length..], out var value) ? value : 0)
+            .DefaultIfEmpty(0).Max();
+    }
+
+    private string? GetValue(string key) => key switch
+    {
+        "totalAssets" => TotalAssets, "nonCurrentAssets" => NonCurrentAssets, "currentAssets" => CurrentAssets,
+        "totalLiabilities" => TotalLiabilities, "currentLiabilities" => CurrentLiabilities, "totalEquity" => TotalEquity,
+        "netSales" => NetSales, "costOfGoodsSold" => CostOfGoodsSold, "grossProfit" => GrossProfit,
+        "operatingProfit" => OperatingProfit, "netProfit" => NetProfit, _ => null
+    };
+
+    private string? GetPage(string key) => key switch
+    {
+        "totalAssets" => TotalAssetsPage, "nonCurrentAssets" => NonCurrentAssetsPage, "currentAssets" => CurrentAssetsPage,
+        "totalLiabilities" => TotalLiabilitiesPage, "currentLiabilities" => CurrentLiabilitiesPage, "totalEquity" => TotalEquityPage,
+        "netSales" => NetSalesPage, "costOfGoodsSold" => CostOfGoodsSoldPage, "grossProfit" => GrossProfitPage,
+        "operatingProfit" => OperatingProfitPage, "netProfit" => NetProfitPage, _ => null
+    };
+
+    private static string NormalizeDigits(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+        var builder = new StringBuilder(value.Length);
+        foreach (var c in value.Trim())
+            builder.Append(c switch
+            {
+                >= '۰' and <= '۹' => (char)('0' + c - '۰'),
+                >= '٠' and <= '٩' => (char)('0' + c - '٠'),
+                '٬' or ',' or ' ' or '\u00A0' => '\0',
+                '−' => '-',
+                _ => c
+            });
+        return builder.ToString().Replace("\0", "", StringComparison.Ordinal);
+    }
+
+    private static bool TryParseAmount(string? value, out decimal amount)
+    {
+        var normalized = NormalizeDigits(value);
+        var negative = normalized.StartsWith('(') && normalized.EndsWith(')');
+        if (negative) normalized = normalized[1..^1];
+        if (normalized.Length == 0) { amount = 0; return false; }
+        if (negative) normalized = "-" + normalized;
+        return decimal.TryParse(normalized, NumberStyles.Number | NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out amount);
+    }
+}
