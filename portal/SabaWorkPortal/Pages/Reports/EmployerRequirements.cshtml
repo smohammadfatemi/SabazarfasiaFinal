@@ -63,6 +63,20 @@
                 <div class="req-fulltext">@item.FullText</div>
                 @if (!string.IsNullOrWhiteSpace(item.AcceptanceCriteria)) { <p><strong>معیار پذیرش:</strong> @item.AcceptanceCriteria</p> }
                 <div class="req-history"><strong>تاریخچه</strong>@foreach (var history in item.History) { <p>@history.Action — @history.Details (@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(history.AtUtc), includeTime:true))</p> }</div>
+                @if (Model.CanManageStatus)
+                {
+                    <form method="post" asp-page-handler="ChangeStatus" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                        <input type="hidden" name="RequirementId" value="@item.Id" />
+                        <label for="status-@item.Id">تغییر وضعیت:</label>
+                        <select id="status-@item.Id" name="NewStatus">
+                            @foreach (var status in new[] { "ثبت‌شده", "در حال بررسی", "در حال اجرا", "متوقف", "تکمیل‌شده", "ردشده" })
+                            {
+                                <option value="@status" selected="@(item.Status == status)">@status</option>
+                            }
+                        </select>
+                        <button class="btn secondary" type="submit">ثبت وضعیت و تاریخچه</button>
+                    </form>
+                }
             </article>
         }
     }
