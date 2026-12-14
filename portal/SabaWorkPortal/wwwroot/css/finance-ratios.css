@@ -24,3 +24,67 @@
 .ratio-footer{display:flex;justify-content:space-between;gap:16px;margin-top:25px;padding:16px 4px 0;border-top:1px solid var(--ratio-line);color:var(--ratio-muted);font-size:.81rem;line-height:1.9}
 @media(max-width:1100px){.ratio-health-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ratio-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.ratio-kpi-grid,.ratio-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.ratio-shell{padding:14px 10px 30px}.ratio-hero{align-items:flex-start;flex-direction:column;padding:22px}.ratio-hero__meta{justify-content:flex-start}.ratio-filter{align-items:stretch;flex-direction:column}.ratio-filter__period{min-width:0}.ratio-health-grid,.ratio-kpi-grid,.ratio-card-grid,.ratio-overview-bottom{grid-template-columns:1fr}.ratio-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.ratio-section-heading,.ratio-footer{align-items:flex-start;flex-direction:column}}
+
+
+/* Manufacturing financial and operational KPI block */
+.ratio-manufacturing-panel {
+    margin: 1.5rem 0 2rem;
+    padding: clamp(1rem, 2.2vw, 1.6rem);
+    border: 1px solid #f0d7bd;
+    border-radius: 1.25rem;
+    background: linear-gradient(145deg, #fffaf5 0%, #ffffff 58%, #fff6ed 100%);
+    box-shadow: 0 14px 34px rgba(115, 67, 28, .07);
+}
+.ratio-manufacturing-panel .ratio-section-heading { margin-top: 0; }
+.ratio-manufacturing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+    gap: .85rem;
+}
+.ratio-manufacturing-card {
+    min-width: 0;
+    padding: 1.05rem 1.1rem;
+    border: 1px solid #f1dfcf;
+    border-radius: .95rem;
+    background: rgba(255,255,255,.94);
+    box-shadow: 0 5px 16px rgba(87, 57, 34, .045);
+}
+.ratio-manufacturing-card > span {
+    display: block;
+    min-height: 2.6em;
+    color: #76543a;
+    font-size: .88rem;
+    font-weight: 700;
+}
+.ratio-manufacturing-card > strong {
+    display: block;
+    margin: .4rem 0;
+    color: #a84f12;
+    font-size: clamp(1.45rem, 2.4vw, 2rem);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.ratio-manufacturing-card > strong small {
+    margin-inline-start: .25rem;
+    color: #8a684f;
+    font-size: .75rem;
+}
+.ratio-manufacturing-card > small {
+    display: block;
+    color: #766b62;
+    font-size: .78rem;
+    line-height: 1.7;
+}
+.ratio-manufacturing-costs {
+    margin-top: 1.2rem;
+    padding: 1rem;
+    border-radius: .9rem;
+    background: #fff;
+    border: 1px solid #f1dfcf;
+}
+.ratio-manufacturing-costs h3 { margin: 0 0 .35rem; color: #713c18; }
+.ratio-manufacturing-costs > p { color: #75685e; font-size: .85rem; }
+@media (max-width: 640px) {
+    .ratio-manufacturing-panel { padding: .85rem; }
+    .ratio-manufacturing-card { padding: .9rem; }
+}
