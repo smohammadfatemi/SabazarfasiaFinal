@@ -142,6 +142,22 @@ public class PortalActivityLog
     public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
 }
 
+public class PortalActivityLogArchive
+{
+    public long Id { get; set; }
+    public long OriginalActivityLogId { get; set; }
+    public int CompanyId { get; set; }
+    public string UserId { get; set; } = "";
+    public string ActionKey { get; set; } = "";
+    public string? PreviousValue { get; set; }
+    public string? NewValue { get; set; }
+    public string Description { get; set; } = "";
+    public string? EntityType { get; set; }
+    public string? EntityId { get; set; }
+    public DateTime OccurredAt { get; set; }
+    public DateTime ArchivedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public enum CrmCustomerStatus { Lead, Active, Inactive }
 public class CrmCustomer
 {
