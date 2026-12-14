@@ -135,6 +135,10 @@ public sealed class AuditedReportReviewModel(
             var root = YearRoot(companyId);
             var versions = Path.Combine(root, "reference", "versions");
             Directory.CreateDirectory(versions);
+            var activePath = Path.Combine(root, "reference", "audit-reference.json");
+            var legacyBaseline = Path.Combine(versions, "audit-reference-v0000.json");
+            if (System.IO.File.Exists(activePath) && !System.IO.File.Exists(legacyBaseline))
+                System.IO.File.Copy(activePath, legacyBaseline, overwrite: false);
             var version = GetLatestVersion(root) + 1;
             var source = new AuditSource(Opinion!, "IRR", OriginalFileName!, DocumentSha256!,
                 User.Identity?.Name ?? "unknown", DateTime.UtcNow, ReviewerNote?.Trim());
@@ -146,7 +150,6 @@ public sealed class AuditedReportReviewModel(
                 await writer.WriteAsync(json.AsMemory(), ct);
 
             // Keep the current reader's stable path, while preserving every approved review version.
-            var activePath = Path.Combine(root, "reference", "audit-reference.json");
             var tempPath = activePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             await System.IO.File.WriteAllTextAsync(tempPath, json, new UTF8Encoding(false), ct);
             System.IO.File.Move(tempPath, activePath, overwrite: true);
