@@ -21,10 +21,14 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
         "SabaWorkPortal", "ProjectRequestArchive", CompanyId.ToString(), "requests.json");
 
+    public sealed record StatusChange(
+        DateTime ChangedAtUtc, string FromStatus, string ToStatus, string ChangedBy, string? Note);
+
     public sealed record WorkRequest(
         Guid Id, string Code, string Title, string Description, string Category,
         string Priority, string Status, string RequestedBy, DateTime CreatedAtUtc,
-        string? DueDatePersian, string? Recommendation, string? EvidenceUrl);
+        string? DueDatePersian, string? Recommendation, string? EvidenceUrl,
+        IReadOnlyList<StatusChange>? History = null);
 
     public IReadOnlyList<WorkRequest> Items { get; private set; } = [];
     public string? Notice { get; private set; }
@@ -45,6 +49,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     [BindProperty] public string Priority { get; set; } = "High";
     [BindProperty] public string? DueDatePersian { get; set; }
     [BindProperty] public string? Recommendation { get; set; }
+    [BindProperty] public string? StatusNote { get; set; }
 
     private async Task<bool> CanManageAsync(CancellationToken ct)
     {
@@ -93,7 +98,8 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
             var list = await LoadUnlockedAsync(ct);
             var item = new WorkRequest(Guid.NewGuid(), $"REQ-{DateTime.UtcNow:yyyyMMdd}-{list.Count + 1:0000}",
                 Title, Description, Category, Priority, "Planned", name, DateTime.UtcNow,
-                DueDatePersian, Recommendation, null);
+                DueDatePersian, Recommendation, null,
+                [new StatusChange(DateTime.UtcNow, "", "Planned", name, "ثبت اولیه درخواست")]);
             list.Insert(0, item);
             await SaveUnlockedAsync(list, ct);
             Notice = "درخواست با شناسه " + item.Code + " در بایگانی ثبت شد.";
@@ -107,17 +113,26 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     {
         if (!await CanManageAsync(ct)) return Forbid();
         if (!new[] { "Planned", "InProgress", "Blocked", "Completed" }.Contains(status)) return BadRequest();
+        StatusNote = Clean(StatusNote, 1000);
+        var changedBy = User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
         await Gate.WaitAsync(ct);
         try
         {
             var list = await LoadUnlockedAsync(ct);
             var index = list.FindIndex(x => x.Id == id);
             if (index < 0) return NotFound();
-            list[index] = list[index] with { Status = status };
-            await SaveUnlockedAsync(list, ct);
+            var current = list[index];
+            if (!string.Equals(current.Status, status, StringComparison.Ordinal))
+            {
+                var history = (current.History ?? [])
+                    .Append(new StatusChange(DateTime.UtcNow, current.Status, status, changedBy, StatusNote))
+                    .ToArray();
+                list[index] = current with { Status = status, History = history };
+                await SaveUnlockedAsync(list, ct);
+            }
         }
         finally { Gate.Release(); }
-        Notice = "وضعیت درخواست به‌روزرسانی شد.";
+        Notice = "وضعیت درخواست به‌روزرسانی شد و سابقه تغییر ثبت گردید.";
         Items = await LoadAsync(ct);
         return Page();
     }
