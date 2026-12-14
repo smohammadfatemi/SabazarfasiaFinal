@@ -6,8 +6,8 @@ param(
     [string]$SiteName = 'SabaWorkPortal',
     [string]$ReleaseRoot = 'C:\SabaWorkPortal_Releases',
     [string]$BackupDirectory = 'E:\SabaWorkPortal_Backups',
-    [string]$HealthUrl = 'https://Portal.saba.local/health/ready',
-    [string]$LoginUrl = 'https://Portal.saba.local/Account/Login',
+    [string]$HealthUrl = 'https://192.168.10.10/health/ready',
+    [string]$LoginUrl = 'https://192.168.10.10/Account/Login',
     [string]$SqlCmdPath = 'sqlcmd.exe',
     [switch]$AllowDestructiveMigrations
 )
