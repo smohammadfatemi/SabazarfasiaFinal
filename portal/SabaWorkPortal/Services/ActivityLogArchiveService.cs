@@ -1,4 +1,6 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using SabaWorkPortal.Data;
 
 namespace SabaWorkPortal.Services;
@@ -40,7 +42,9 @@ public sealed class ActivityLogArchiveService(
         while (true)
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            var moved = await db.Database.SqlQuery<int>($"""
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
+            command.CommandText = """
 DECLARE @Batch TABLE
 (
     Id bigint NOT NULL PRIMARY KEY,
@@ -56,9 +60,9 @@ DECLARE @Batch TABLE
 );
 
 INSERT INTO @Batch (Id, CompanyId, UserId, ActionKey, PreviousValue, NewValue, Description, EntityType, EntityId, OccurredAt)
-SELECT TOP ({batchSize}) Id, CompanyId, UserId, ActionKey, PreviousValue, NewValue, Description, EntityType, EntityId, OccurredAt
+SELECT TOP (@BatchSize) Id, CompanyId, UserId, ActionKey, PreviousValue, NewValue, Description, EntityType, EntityId, OccurredAt
 FROM dbo.ActivityLogs WITH (UPDLOCK, READPAST, ROWLOCK)
-WHERE OccurredAt < {cutoff}
+WHERE OccurredAt < @Cutoff
 ORDER BY OccurredAt, Id;
 
 INSERT INTO dbo.ActivityLogArchives
@@ -72,9 +76,21 @@ DELETE activeLog
 FROM dbo.ActivityLogs AS activeLog
 INNER JOIN @Batch AS b ON b.Id = activeLog.Id;
 
-SELECT COUNT(*) AS [Value] FROM @Batch;
-""").SingleAsync(cancellationToken);
+SELECT COUNT(*) FROM @Batch;
+""";
+            var sizeParameter = command.CreateParameter();
+            sizeParameter.ParameterName = "@BatchSize";
+            sizeParameter.DbType = DbType.Int32;
+            sizeParameter.Value = batchSize;
+            command.Parameters.Add(sizeParameter);
+            var cutoffParameter = command.CreateParameter();
+            cutoffParameter.ParameterName = "@Cutoff";
+            cutoffParameter.DbType = DbType.DateTime2;
+            cutoffParameter.Value = cutoff;
+            command.Parameters.Add(cutoffParameter);
 
+            var result = await command.ExecuteScalarAsync(cancellationToken);
+            var moved = Convert.ToInt32(result ?? 0);
             await transaction.CommitAsync(cancellationToken);
             if (moved == 0) break;
             totalArchived += moved;
