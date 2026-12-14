@@ -33,6 +33,8 @@ public sealed class EmployerRequirementsModel(PortalDbContext db, IWebHostEnviro
     [BindProperty] public string Module { get; set; } = "عمومی";
     [BindProperty] public string Priority { get; set; } = "بالا";
     [BindProperty] public string AcceptanceCriteria { get; set; } = "";
+    [BindProperty] public string RequirementId { get; set; } = "";
+    [BindProperty] public string NewStatus { get; set; } = "";
 
     private async Task<bool> IsCompanyMemberAsync(int companyId, string userId, CancellationToken ct) =>
         User.IsInRole("SuperAdmin") || await db.CompanyMemberships.AsNoTracking()
@@ -91,6 +93,43 @@ public sealed class EmployerRequirementsModel(PortalDbContext db, IWebHostEnviro
             !await IsCompanyMemberAsync(companyId.Value, userId, cancellationToken)) return Forbid();
         await LoadAsync(companyId.Value, cancellationToken);
         return Page();
+    }
+
+    public async Task<IActionResult> OnPostChangeStatusAsync(CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var companyId = db.CurrentCompanyId;
+        if (string.IsNullOrWhiteSpace(userId) || companyId is null ||
+            !await IsCompanyMemberAsync(companyId.Value, userId, cancellationToken)) return Forbid();
+
+        var isAdmin = User.IsInRole("SuperAdmin") || await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(x => x.CompanyId == companyId.Value && x.UserId == userId && x.IsActive && x.Role == "CompanyAdmin", cancellationToken);
+        if (!isAdmin) return Forbid();
+
+        var allowed = new[] { "ثبت‌شده", "در حال بررسی", "در حال اجرا", "متوقف", "تکمیل‌شده", "ردشده" };
+        if (!allowed.Contains(NewStatus, StringComparer.Ordinal) || string.IsNullOrWhiteSpace(RequirementId))
+            return BadRequest();
+
+        await FileGate.WaitAsync(cancellationToken);
+        try
+        {
+            var items = await ReadAsync(companyId.Value, cancellationToken);
+            var index = items.FindIndex(x => x.CompanyId == companyId.Value && x.Id == RequirementId);
+            if (index < 0) return NotFound();
+
+            var item = items[index];
+            if (item.Status != NewStatus)
+            {
+                var now = DateTime.UtcNow;
+                var history = item.History.ToList();
+                history.Add(new RequirementHistory("تغییر وضعیت", $"وضعیت از «{item.Status}» به «{NewStatus}» تغییر کرد.", now, userId));
+                items[index] = item with { Status = NewStatus, History = history };
+                await WriteAsync(companyId.Value, items, cancellationToken);
+            }
+        }
+        finally { FileGate.Release(); }
+
+        return RedirectToPage();
     }
 
     public async Task<IActionResult> OnPostCreateAsync(CancellationToken cancellationToken)
