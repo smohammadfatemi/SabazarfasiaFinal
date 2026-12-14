@@ -156,25 +156,13 @@ public class LoginModel(
 
     private async Task LogAuthenticationEventAsync(PortalUser account, string actionKey)
     {
-        var companyIds = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
-            .Where(m => m.UserId == account.Id && m.IsActive && m.Company != null && m.Company.IsActive)
-            .Select(m => m.CompanyId).Distinct().ToListAsync(HttpContext.RequestAborted);
-        if (companyIds.Count == 0) return;
-
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        foreach (var companyId in companyIds)
-        {
-            db.ActivityLogs.Add(new PortalActivityLog
-            {
-                CompanyId = companyId,
-                UserId = account.Id,
-                ActionKey = actionKey,
-                Description = $"{actionKey}; account={account.UserName}; ip={ip}",
-                EntityType = "PortalUser",
-                EntityId = account.Id,
-                OccurredAt = DateTime.UtcNow
-            });
-        }
-        await db.SaveChangesAsync(HttpContext.RequestAborted);
-    }
-}
+        var description = $"{actionKey}; account={account.UserName}; ip={ip}";
+        await db.Database.ExecuteSqlInterpolatedAsync($@"
+INSERT INTO dbo.ActivityLogs
+    (CompanyId, UserId, ActionKey, Description, EntityType, EntityId, OccurredAt)
+SELECT m.CompanyId, {account.Id}, {actionKey}, {description}, N'PortalUser', {account.Id}, SYSUTCDATETIME()
+FROM dbo.CompanyMemberships AS m
+INNER JOIN dbo.Companies AS c ON c.Id = m.CompanyId AND c.IsActive = 1
+WHERE m.UserId = {account.Id} AND m.IsActive = 1;");
+    }}
