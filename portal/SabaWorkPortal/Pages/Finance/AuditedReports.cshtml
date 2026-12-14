@@ -62,15 +62,17 @@
             <p class="audited-note">کنترل تراز محاسبه دفتر کل: @Model.Reconciliation.LedgerBalanceDifference.ToString("N0", fa) ریال — وضعیت: @(Model.Reconciliation.LedgerStatementBalances ? "متوازن" : "دارای اختلاف")</p>
             <div style="overflow-x:auto">
                 <table>
-                    <thead><tr><th>سرفصل</th><th>گزارش حسابرسی</th><th>دفتر کل پورتال</th><th>اختلاف دفتر کل با حسابرسی</th><th>نتیجه</th></tr></thead>
+                    <thead><tr><th>سرفصل</th><th>صفحه مرجع</th><th>گزارش حسابرسی</th><th>دفتر کل پورتال</th><th>اختلاف مبلغی</th><th>اختلاف درصدی</th><th>نتیجه</th></tr></thead>
                     <tbody>
                     @foreach (var row in Model.Reconciliation.Variances)
                     {
                         <tr>
                             <td>@row.Label</td>
+                            <td>@(Model.ReferencePages.TryGetValue(row.Key, out var sourcePage) ? sourcePage.ToString("N0", fa) : "—")</td>
                             <td>@row.AuditedValue.ToString("N0", fa)</td>
                             <td>@row.LedgerValue.ToString("N0", fa)</td>
                             <td class="audited-delta @(row.MatchesExactly ? "audited-match" : "audited-diff")">@row.Difference.ToString("N0", fa)</td>
+                            <td class="@(row.MatchesExactly ? "audited-match" : "audited-diff")">@(row.DifferencePercent.HasValue ? row.DifferencePercent.Value.ToString("N2", fa) + "٪" : "—")</td>
                             <td class="@(row.MatchesExactly ? "audited-match" : "audited-diff")">@(row.MatchesExactly ? "منطبق" : "نیازمند رسیدگی")</td>
                         </tr>
                     }
