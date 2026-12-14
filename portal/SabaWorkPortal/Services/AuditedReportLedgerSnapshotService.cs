@@ -1,0 +1,147 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+
+namespace SabaWorkPortal.Services;
+
+public static class AuditedReportLedgerSnapshotService
+{
+    public static async Task<AuditedFinancialFigureSet?> GetAsync(
+        PortalDbContext db,
+        int companyId,
+        int fiscalYear,
+        CancellationToken ct)
+    {
+        if (companyId <= 0 || fiscalYear is < 1300 or > 1500) return null;
+
+        var calendar = new PersianCalendar();
+        var fromDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear, 1, 1, 0, 0, 0, 0));
+        var toDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear + 1, 1, 1, 0, 0, 0, 0).AddDays(-1));
+
+        var usedAccountIds = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted && journal.JournalDate <= toDate
+            select line.AccountId)
+            .Distinct().ToArrayAsync(ct);
+
+        var accounts = await db.FinanceAccounts.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsPosting &&
+                (x.IsActive || usedAccountIds.Contains(x.Id)))
+            .OrderBy(x => x.Code).ToListAsync(ct);
+        if (accounts.Count == 0) return null;
+
+        var mappings = await db.FinanceAccountAnalysisMappings.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.EffectiveFrom <= toDate &&
+                (x.EffectiveTo == null || x.EffectiveTo >= fromDate))
+            .OrderBy(x => x.AccountId).ThenByDescending(x => x.EffectiveFrom).ToListAsync(ct);
+        var activeMappings = mappings
+            .GroupBy(x => new { x.AccountId, x.Role })
+            .ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
+
+        var accountIds = accounts.Select(x => x.Id).ToArray();
+        var posted =
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && accountIds.Contains(line.AccountId) && journal.JournalDate <= toDate
+            select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
+
+        // Tadbir closing vouchers use memorandum account 713. Their lines remain in
+        // cumulative balance-sheet movements but are excluded from current-year P&L.
+        var closingJournalIds =
+            (from line in db.FinanceJournalLines.AsNoTracking()
+             join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId }
+                equals new { account.CompanyId, AccountId = account.Id }
+             where line.CompanyId == companyId && account.CompanyId == companyId
+                && account.AccountType == FinanceAccountType.Memorandum && account.Code == "713"
+             select line.JournalId).Distinct();
+        var incomePosted = posted.Where(x => !closingJournalIds.Contains(x.JournalId));
+
+        var movements = await posted
+            .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < fromDate })
+            .Select(g => new
+            {
+                g.Key.AccountId,
+                g.Key.IsOpening,
+                Debit = g.Sum(x => x.Debit),
+                Credit = g.Sum(x => x.Credit)
+            }).ToListAsync(ct);
+        var periodMovements = await incomePosted.Where(x => x.JournalDate >= fromDate)
+            .GroupBy(x => x.AccountId)
+            .Select(g => new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
+            .ToListAsync(ct);
+
+        var accountById = accounts.ToDictionary(x => x.Id);
+        decimal Signed(int accountId, decimal debit, decimal credit)
+        {
+            var account = accountById[accountId];
+            return account.Nature == FinanceAccountNature.Debit ? debit - credit : credit - debit;
+        }
+
+        int[] MappedAccountIds(FinanceAnalysisRole role) => activeMappings.Values
+            .Where(m => m.Role == role).Select(m => m.AccountId).Distinct().ToArray();
+        var openingByAccount = movements.Where(x => x.IsOpening)
+            .ToDictionary(x => x.AccountId, x => (x.Debit, x.Credit));
+        var inPeriodByAccount = movements.Where(x => !x.IsOpening)
+            .ToDictionary(x => x.AccountId, x => (x.Debit, x.Credit));
+
+        decimal AccountBalance(int accountId, bool closing)
+        {
+            var opening = openingByAccount.GetValueOrDefault(accountId);
+            var inPeriod = inPeriodByAccount.GetValueOrDefault(accountId);
+            return Signed(accountId,
+                opening.Debit + (closing ? inPeriod.Debit : 0m),
+                opening.Credit + (closing ? inPeriod.Credit : 0m));
+        }
+
+        decimal PositiveBalance(FinanceAnalysisRole role) =>
+            MappedAccountIds(role).Sum(id => Math.Max(0m, AccountBalance(id, true)));
+        decimal NegativeBalance(FinanceAnalysisRole role) =>
+            MappedAccountIds(role).Sum(id => Math.Max(0m, -AccountBalance(id, true)));
+        decimal Period(FinanceAnalysisRole role)
+        {
+            var ids = MappedAccountIds(role).ToHashSet();
+            return periodMovements.Where(m => ids.Contains(m.AccountId))
+                .Sum(m => Signed(m.AccountId, m.Debit, m.Credit));
+        }
+
+        var openingMovements = movements.Where(x => x.IsOpening)
+            .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+        var closingPeriodData = movements.Where(x => !x.IsOpening)
+            .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+        var incomePeriodData = periodMovements
+            .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+        var cumulativeData = openingMovements.Concat(closingPeriodData).ToArray();
+
+        var balanceSheet = FinanceStatementCalculator.Calculate(accounts, cumulativeData, closingPeriodData);
+        var incomeStatement = FinanceStatementCalculator.Calculate(accounts, cumulativeData, incomePeriodData);
+        var currentAssets = PositiveBalance(FinanceAnalysisRole.CurrentAsset) +
+            NegativeBalance(FinanceAnalysisRole.CurrentLiability);
+        var currentLiabilities = PositiveBalance(FinanceAnalysisRole.CurrentLiability) +
+            NegativeBalance(FinanceAnalysisRole.CurrentAsset);
+        var netSales = Period(FinanceAnalysisRole.NetSales);
+        var cogs = Period(FinanceAnalysisRole.CostOfGoodsSold);
+        var grossProfit = netSales - cogs;
+        var operatingProfit = grossProfit - Period(FinanceAnalysisRole.OperatingExpenses);
+
+        return new AuditedFinancialFigureSet(
+            balanceSheet.TotalAssets,
+            balanceSheet.TotalAssets - currentAssets,
+            currentAssets,
+            balanceSheet.TotalLiabilities,
+            currentLiabilities,
+            balanceSheet.TotalEquity,
+            netSales,
+            cogs,
+            grossProfit,
+            operatingProfit,
+            incomeStatement.NetProfit);
+    }
+}
