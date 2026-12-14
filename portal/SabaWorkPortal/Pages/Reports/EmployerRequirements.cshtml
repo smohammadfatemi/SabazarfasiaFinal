@@ -28,6 +28,10 @@
 .req-history{border-right:3px solid #fed7aa;padding:6px 12px;margin-top:12px;color:#475569}
 .req-error{color:#b91c1c}
 </style>
+@if (TempData["RequirementSuccess"] is string successMessage)
+{
+    <div class="req-intro" role="status"><strong>@successMessage</strong></div>
+}
 <section class="req-intro">
     <strong>قاعده ثبت و پیگیری</strong>
     <p>متن اصلی هر درخواست حفظ می‌شود. تغییر وضعیت یا تصمیم‌های بعدی باید به‌صورت رویداد جدید در تاریخچه همان درخواست ثبت شود؛ ثبت درخواست به‌تنهایی به معنی انجام یا استقرار آن نیست.</p>
