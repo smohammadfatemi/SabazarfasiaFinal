@@ -139,7 +139,9 @@ public sealed class AuditedReportReviewModel(
             var reference = new AuditReference(FiscalYear, version, source, values, evidence);
             var json = JsonSerializer.Serialize(reference, JsonOptions);
             var versionPath = Path.Combine(versions, $"audit-reference-v{version:D4}.json");
-            await System.IO.File.WriteAllTextAsync(versionPath, json, new UTF8Encoding(false), ct);
+            await using (var versionStream = new FileStream(versionPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            await using (var writer = new StreamWriter(versionStream, new UTF8Encoding(false)))
+                await writer.WriteAsync(json.AsMemory(), ct);
 
             // Keep the current reader's stable path, while preserving every approved review version.
             var activePath = Path.Combine(root, "reference", "audit-reference.json");
@@ -186,6 +188,9 @@ public sealed class AuditedReportReviewModel(
             .Select(name => int.TryParse(name?["audit-reference-v".Length..], out var value) ? value : 0)
             .DefaultIfEmpty(0).Max();
     }
+
+    public string? DisplayValue(string key) => GetValue(key);
+    public string? DisplayPage(string key) => GetPage(key);
 
     private string? GetValue(string key) => key switch
     {
