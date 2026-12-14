@@ -27,7 +27,22 @@ public sealed record FinanceRatioInputs(
     decimal? EarningsAttributableToOwners = null,
     decimal? SalesForMarketMultiple = null,
     decimal? DividendsDeclared = null,
-    decimal? NetIncomeForDividend = null);
+    decimal? NetIncomeForDividend = null,
+    decimal? AverageWorkingCapital = null,
+    decimal? OperatingExpenses = null,
+    decimal? RetainedEarnings = null,
+    decimal? DepreciationAndAmortization = null,
+    decimal? TaxExpense = null,
+    decimal? InterestBearingDebt = null,
+    decimal? OperatingCashFlow = null,
+    decimal? CapitalExpenditures = null,
+    decimal? ProfitBeforeTax = null,
+    decimal? PreviousPeriodSales = null,
+    decimal? PreviousPeriodNetProfit = null,
+    decimal? PreviousPeriodTotalAssets = null,
+    decimal? Wacc = null,
+    decimal? Nopat = null,
+    decimal? InvestedCapital = null);
 
 public sealed record FinanceRatioResult(
     string Code,
@@ -64,6 +79,47 @@ public static class FinanceRatioCalculator
             ? inventoryDays.Value + collectionDays.Value : (decimal?)null;
         var cashConversionCycle = operatingCycle.HasValue && paymentDays.HasValue
             ? operatingCycle.Value - paymentDays.Value : (decimal?)null;
+        var workingCapital = x.CurrentAssets - x.CurrentLiabilities;
+        var longTermLiabilities = x.TotalLiabilities - x.CurrentLiabilities;
+        var equityMultiplier = DividePositive(x.AverageTotalAssets, x.AverageEquity);
+        var netMargin = Divide(x.NetProfit, x.NetSales);
+        var assetTurnover = DividePositive(x.NetSales, x.AverageTotalAssets);
+        var dupontThree = netMargin.HasValue && assetTurnover.HasValue && equityMultiplier.HasValue
+            ? netMargin.Value * assetTurnover.Value * equityMultiplier.Value * 100m : (decimal?)null;
+        var profitBeforeTax = x.ProfitBeforeTax ?? (x.TaxExpense is decimal tax ? x.NetProfit + tax : (decimal?)null);
+        var taxBurden = profitBeforeTax is decimal pbt && pbt > 0m ? Divide(x.NetProfit, pbt) : null;
+        var interestBurden = profitBeforeTax is decimal pbt2 ? Divide(pbt2, x.OperatingProfit) : null;
+        var dupontFive = taxBurden.HasValue && interestBurden.HasValue && netMargin.HasValue
+            && assetTurnover.HasValue && equityMultiplier.HasValue
+            ? taxBurden.Value * interestBurden.Value * (x.OperatingProfit / x.NetSales)
+                * assetTurnover.Value * equityMultiplier.Value * 100m : (decimal?)null;
+        var ebitda = x.DepreciationAndAmortization is decimal depreciation
+            ? x.OperatingProfit + depreciation : (decimal?)null;
+        var taxRate = x.TaxExpense is decimal taxAmount && profitBeforeTax is decimal pretax && pretax > 0m
+            ? Divide(taxAmount, pretax) : null;
+        var nopat = x.Nopat ?? (taxRate.HasValue ? x.OperatingProfit * (1m - taxRate.Value) : (decimal?)null);
+        var investedCapital = x.InvestedCapital ?? (x.InterestBearingDebt is decimal debt
+            ? debt + x.TotalEquity - x.CashAndCashEquivalents : (decimal?)null);
+        var freeCashFlow = x.OperatingCashFlow is decimal cfo && x.CapitalExpenditures is decimal capex
+            ? cfo - capex : (decimal?)null;
+        var payoutRatio = DivideNullable(x.DividendsDeclared, x.NetIncomeForDividend) is decimal payout
+            ? payout * 100m : (decimal?)null;
+        static decimal? Growth(decimal current, decimal? previous)
+            => previous is decimal prior && prior > 0m ? (current - prior) / prior * 100m : null;
+        decimal? altmanZPrime = null;
+        if (x.RetainedEarnings is decimal retained && x.TotalAssets > 0m && x.TotalLiabilities > 0m)
+        {
+            var wcToAssets = Divide(workingCapital, x.TotalAssets);
+            var retainedToAssets = Divide(retained, x.TotalAssets);
+            var ebitToAssets = Divide(x.OperatingProfit, x.TotalAssets);
+            var equityToLiabilities = Divide(x.TotalEquity, x.TotalLiabilities);
+            var salesToAssets = Divide(x.NetSales, x.TotalAssets);
+            if (wcToAssets.HasValue && retainedToAssets.HasValue && ebitToAssets.HasValue
+                && equityToLiabilities.HasValue && salesToAssets.HasValue)
+                altmanZPrime = 0.717m * wcToAssets.Value + 0.847m * retainedToAssets.Value
+                    + 3.107m * ebitToAssets.Value + 0.420m * equityToLiabilities.Value
+                    + 0.998m * salesToAssets.Value;
+        }
         var creditSalesUnavailable = x.NetCreditSales > 0m
             ? "متوسط مطالبات یا فروش اعتباری خالص مثبت نیست."
             : "فروش اعتباری خالص هنوز از اسناد تفکیک و نگاشت نشده یا مقدار آن مثبت نیست.";
@@ -122,12 +178,124 @@ public static class FinanceRatioCalculator
                 "سود خالص ÷ متوسط حقوق مالکانه × ۱۰۰", "بازده سرمایه صاحبان شرکت"),
         };
 
+        ratios.Add(R("EQUITY_RATIO", "نسبت حقوق مالکانه به دارایی", "ساختار سرمایه", Divide(x.TotalEquity * 100m, x.TotalAssets), "%",
+            "حقوق مالکانه ÷ کل دارایی‌ها × ۱۰۰", "سهم منابع متعلق به مالکان از کل دارایی‌ها", "کل دارایی یا حقوق مالکانه مثبت نیست."));
+        ratios.Add(R("DEBT_TO_CAPITAL", "نسبت بدهی به سرمایه", "ساختار سرمایه", Divide(x.TotalLiabilities * 100m, x.TotalLiabilities + x.TotalEquity), "%",
+            "کل بدهی‌ها ÷ (کل بدهی‌ها + حقوق مالکانه) × ۱۰۰", "سهم بدهی در ساختار سرمایه", "مجموع بدهی و حقوق مالکانه مثبت نیست."));
+        ratios.Add(R("EQUITY_MULTIPLIER", "ضریب فزاینده حقوق مالکانه", "ساختار سرمایه", equityMultiplier, "برابر",
+            "متوسط کل دارایی ÷ متوسط حقوق مالکانه", "شدت استفاده از اهرم مالی در ایجاد دارایی"));
+        ratios.Add(R("WORKING_CAPITAL_TO_ASSETS", "سرمایه در گردش به دارایی", "نقدینگی", Divide(workingCapital * 100m, x.TotalAssets), "%",
+            "سرمایه در گردش خالص ÷ کل دارایی‌ها × ۱۰۰", "سهم سرمایه در گردش در ساختار دارایی"));
+        ratios.Add(R("CURRENT_ASSET_SHARE", "سهم دارایی جاری", "نقدینگی", Divide(x.CurrentAssets * 100m, x.TotalAssets), "%",
+            "دارایی جاری ÷ کل دارایی‌ها × ۱۰۰", "ترکیب دارایی‌ها و میزان نقدشوندگی ساختار دارایی"));
+        ratios.Add(R("CURRENT_LIABILITIES_SHARE", "سهم بدهی جاری از کل بدهی", "ساختار سرمایه", Divide(x.CurrentLiabilities * 100m, x.TotalLiabilities), "%",
+            "بدهی جاری ÷ کل بدهی‌ها × ۱۰۰", "تمرکز سررسید تعهدات در کوتاه‌مدت"));
+        ratios.Add(R("LONG_TERM_LIABILITIES_TO_ASSETS", "بدهی غیرجاری به دارایی", "ساختار سرمایه", Divide(longTermLiabilities * 100m, x.TotalAssets), "%",
+            "(کل بدهی − بدهی جاری) ÷ کل دارایی × ۱۰۰", "وزن تعهدات غیرجاری در ساختار دارایی"));
+        ratios.Add(R("CASH_TO_ASSETS", "وجه نقد به کل دارایی", "نقدینگی", Divide(x.CashAndCashEquivalents * 100m, x.TotalAssets), "%",
+            "وجه نقد و معادل نقد ÷ کل دارایی × ۱۰۰", "سهم نقدشوندگی فوری از کل دارایی"));
+        ratios.Add(R("CASH_TO_CURRENT_ASSETS", "وجه نقد به دارایی جاری", "نقدینگی", Divide(x.CashAndCashEquivalents * 100m, x.CurrentAssets), "%",
+            "وجه نقد و معادل نقد ÷ دارایی جاری × ۱۰۰", "ترکیب نقدی دارایی‌های جاری"));
+        ratios.Add(R("INVENTORY_TO_CURRENT_ASSETS", "موجودی به دارایی جاری", "نقدینگی", Divide(x.Inventory * 100m, x.CurrentAssets), "%",
+            "موجودی کالا ÷ دارایی جاری × ۱۰۰", "میزان تمرکز دارایی جاری در موجودی کالا"));
+        ratios.Add(R("WORKING_CAPITAL_TURNOVER", "گردش سرمایه در گردش", "فعالیت", DividePositive(x.NetSales, x.AverageWorkingCapital ?? 0m), "بار در دوره",
+            "فروش خالص ÷ متوسط سرمایه در گردش", "کارایی سرمایه در گردش در ایجاد فروش",
+            x.AverageWorkingCapital.HasValue ? null : "مانده افتتاحیه و اختتامیه سرمایه در گردش برای دوره انتخابی آماده نیست."));
+        ratios.Add(R("ASSET_INTENSITY", "شدت سرمایه‌گذاری دارایی", "فعالیت", DividePositive(x.AverageTotalAssets, x.NetSales), "برابر",
+            "متوسط کل دارایی ÷ فروش خالص", "میزان دارایی موردنیاز برای ایجاد یک واحد فروش"));
+        ratios.Add(R("COGS_TO_SALES", "نسبت بهای تمام‌شده به فروش", "سودآوری", Divide(x.CostOfGoodsSold * 100m, x.NetSales), "%",
+            "بهای تمام‌شده فروش ÷ فروش خالص × ۱۰۰", "سهم هزینه مستقیم محصول از فروش"));
+        ratios.Add(R("OPERATING_EXPENSE_RATIO", "نسبت هزینه عملیاتی به فروش", "سودآوری", x.OperatingExpenses is decimal opEx ? Divide(opEx * 100m, x.NetSales) : null, "%",
+            "هزینه عملیاتی ÷ فروش خالص × ۱۰۰", "وزن هزینه‌های عملیاتی در فروش",
+            x.OperatingExpenses.HasValue ? null : "نگاشت هزینه‌های عملیاتی برای دوره انتخابی کامل نیست."));
+        ratios.Add(R("ROCE", "بازده سرمایه به‌کارگرفته‌شده", "سودآوری", Divide(x.OperatingProfit * 100m, x.TotalAssets - x.CurrentLiabilities), "%",
+            "سود عملیاتی ÷ (کل دارایی − بدهی جاری) × ۱۰۰", "بازده منابع بلندمدت به‌کارگرفته‌شده در عملیات"));
+        ratios.Add(R("DUPONT_3_FACTOR", "بازده حقوق مالکانه به روش DuPont سه‌جزئی", "تحلیل DuPont", dupontThree, "%",
+            "حاشیه سود خالص × گردش دارایی × ضریب فزاینده حقوق مالکانه", "تفکیک ROE به سودآوری، کارایی دارایی و اهرم"));
+        ratios.Add(R("TAX_BURDEN", "بار مالیاتی", "تحلیل DuPont", taxBurden is decimal tb ? tb * 100m : null, "%",
+            "سود خالص ÷ سود قبل از مالیات × ۱۰۰", "اثر مالیات بر تبدیل سود قبل از مالیات به سود خالص",
+            profitBeforeTax.HasValue ? null : "سود قبل از مالیات یا نگاشت هزینه مالیات در دسترس نیست."));
+        ratios.Add(R("INTEREST_BURDEN", "بار هزینه تأمین مالی", "تحلیل DuPont", interestBurden is decimal ib ? ib * 100m : null, "%",
+            "سود قبل از مالیات ÷ سود عملیاتی × ۱۰۰", "اثر هزینه‌های تأمین مالی و اقلام غیرعملیاتی بر سود",
+            profitBeforeTax.HasValue ? null : "سود قبل از مالیات هنوز از سرفصل‌های مالی تفکیک نشده است."));
+        ratios.Add(R("DUPONT_5_FACTOR", "DuPont پنج‌جزئی", "تحلیل DuPont", dupontFive, "%",
+            "بار مالیاتی × بار بهره × حاشیه EBIT × گردش دارایی × ضریب حقوق مالکانه",
+            "تفکیک بازده حقوق مالکانه به مالیات، تأمین مالی، عملیات، کارایی و اهرم",
+            dupontFive.HasValue ? null : "برای مدل پنج‌جزئی، سود قبل از مالیات و سرفصل مالیات باید قابل اتکا باشد."));
+        ratios.Add(R("EBITDA_MARGIN", "حاشیه EBITDA", "سودآوری", ebitda.HasValue ? Divide(ebitda.Value * 100m, x.NetSales) : null, "%",
+            "(سود عملیاتی + استهلاک) ÷ فروش خالص × ۱۰۰", "سودآوری عملیاتی پیش از بهره، مالیات و استهلاک",
+            ebitda.HasValue ? null : "نگاشت هزینه استهلاک و amortization هنوز انجام نشده است."));
+        ratios.Add(R("ROIC", "بازده سرمایه‌گذاری‌شده", "سودآوری", nopat.HasValue && investedCapital.HasValue ? Divide(nopat.Value * 100m, investedCapital.Value) : null, "%",
+            "NOPAT ÷ سرمایه‌گذاری‌شده × ۱۰۰", "بازده پس از مالیات عملیات نسبت به سرمایه به‌کارگرفته‌شده",
+            nopat.HasValue && investedCapital.HasValue ? null : "برای ROIC، مالیات عملیاتی و بدهی بهره‌دار باید نگاشت شود."));
+        ratios.Add(R("EVA", "ارزش افزوده اقتصادی", "ارزش‌آفرینی", nopat.HasValue && x.Wacc.HasValue && investedCapital.HasValue
+                ? nopat.Value - x.Wacc.Value * investedCapital.Value : null, "ریال",
+            "NOPAT − (WACC × سرمایه‌گذاری‌شده)", "سود اقتصادی پس از کسر هزینه فرصت سرمایه",
+            nopat.HasValue && x.Wacc.HasValue && investedCapital.HasValue ? null : "NOPAT، سرمایه‌گذاری‌شده و نرخ WACC هنوز کامل ثبت نشده‌اند."));
+        ratios.Add(R("SUSTAINABLE_GROWTH", "نرخ رشد پایدار", "رشد", payoutRatio.HasValue ? Divide(x.NetProfit * 100m, x.AverageEquity) * (1m - payoutRatio.Value / 100m) : null, "%",
+            "ROE × (۱ − نسبت تقسیم سود)", "رشد قابل پشتیبانی با سود انباشته و بدون تأمین مالی جدید",
+            payoutRatio.HasValue ? null : "سرفصل سود تقسیمی برای دوره انتخابی نگاشت نشده است."));
+        ratios.Add(R("SALES_GROWTH", "رشد فروش نسبت به دوره قبل", "رشد", Growth(x.NetSales, x.PreviousPeriodSales), "%",
+            "(فروش دوره جاری − فروش دوره قبل) ÷ فروش دوره قبل × ۱۰۰", "روند رشد فروش نسبت به آخرین دوره مالی دارای سند"));
+        ratios.Add(R("NET_PROFIT_GROWTH", "رشد سود خالص نسبت به دوره قبل", "رشد", Growth(x.NetProfit, x.PreviousPeriodNetProfit), "%",
+            "(سود خالص جاری − سود خالص دوره قبل) ÷ سود خالص دوره قبل × ۱۰۰", "روند تغییر سودآوری نسبت به دوره قبل"));
+        ratios.Add(R("ASSET_GROWTH", "رشد کل دارایی نسبت به دوره قبل", "رشد", Growth(x.TotalAssets, x.PreviousPeriodTotalAssets), "%",
+            "(کل دارایی جاری − کل دارایی دوره قبل) ÷ کل دارایی دوره قبل × ۱۰۰", "روند توسعه یا انقباض ترازنامه"));
+        ratios.Add(R("ALTMAN_Z_PRIME", "امتیاز ریسک درماندگی Altman Z′", "مدل‌های پیشرفته", altmanZPrime, "امتیاز",
+            "۰٫۷۱۷×WC/TA + ۰٫۸۴۷×RE/TA + ۳٫۱۰۷×EBIT/TA + ۰٫۴۲۰×Equity/Liabilities + ۰٫۹۹۸×Sales/TA",
+            "در مدل شرکت تولیدی خصوصی: بالاتر از ۲٫۹۰ ناحیه امن، ۱٫۲۳ تا ۲٫۹۰ ناحیه خاکستری و کمتر از ۱٫۲۳ ناحیه پرریسک؛ فقط ابزار غربالگری است.",
+            altmanZPrime.HasValue ? null : "برای این مدل، نگاشت سود انباشته و مانده‌های معتبر ترازنامه لازم است."));
+        ratios.Add(R("DEFENSIVE_INTERVAL", "دوره دفاعی نقدینگی", "نقدینگی", null, "روز",
+            "(وجه نقد + مطالبات قابل وصول + سرمایه‌گذاری کوتاه‌مدت) ÷ هزینه نقدی روزانه",
+            "تعداد روزهای قابل پوشش با دارایی‌های بسیار نقدشونده",
+            "هزینه‌های نقدی روزانه و مطالبات قابل وصول باید جداگانه طبقه‌بندی شوند."));
+        ratios.Add(R("FIXED_CHARGE_COVERAGE", "پوشش هزینه‌های ثابت", "اهرم مالی", null, "برابر",
+            "(EBIT + اجاره ثابت) ÷ (بهره + اجاره ثابت)",
+            "توان پوشش بهره و تعهدات ثابت قراردادی",
+            "اطلاعات اجاره‌های ثابت و تعهدات قراردادی در دفتر مالی تفکیک نشده است."));
+        ratios.Add(R("CFO_CURRENT_LIABILITIES", "جریان نقد عملیاتی به بدهی جاری", "جریان نقدی", x.OperatingCashFlow.HasValue ? Divide(x.OperatingCashFlow.Value, x.CurrentLiabilities) : null, "برابر",
+            "جریان نقد عملیاتی ÷ بدهی جاری", "پوشش بدهی کوتاه‌مدت از جریان نقد واقعی",
+            x.OperatingCashFlow.HasValue ? null : "صورت جریان وجوه نقد هنوز از دفتر کل استخراج نشده است."));
+        ratios.Add(R("CFO_DEBT", "جریان نقد عملیاتی به بدهی بهره‌دار", "جریان نقدی", x.OperatingCashFlow.HasValue && x.InterestBearingDebt.HasValue
+                ? Divide(x.OperatingCashFlow.Value, x.InterestBearingDebt.Value) : null, "برابر",
+            "جریان نقد عملیاتی ÷ بدهی بهره‌دار", "توان بازپرداخت بدهی از جریان نقد عملیات",
+            x.OperatingCashFlow.HasValue && x.InterestBearingDebt.HasValue ? null : "جریان نقد عملیاتی یا بدهی بهره‌دار در دسترس نیست."));
+        ratios.Add(R("CFO_MARGIN", "حاشیه جریان نقد عملیاتی", "جریان نقدی", x.OperatingCashFlow.HasValue ? Divide(x.OperatingCashFlow.Value * 100m, x.NetSales) : null, "%",
+            "جریان نقد عملیاتی ÷ فروش خالص × ۱۰۰", "تبدیل فروش حسابداری به وجه نقد عملیاتی",
+            x.OperatingCashFlow.HasValue ? null : "صورت جریان وجوه نقد هنوز استخراج نشده است."));
+        ratios.Add(R("CFO_INTEREST_COVERAGE", "پوشش بهره بر مبنای جریان نقد", "جریان نقدی", x.OperatingCashFlow.HasValue ? Divide(x.OperatingCashFlow.Value, x.InterestExpense) : null, "برابر",
+            "جریان نقد عملیاتی ÷ هزینه بهره", "توان پرداخت بهره با جریان نقد واقعی",
+            x.OperatingCashFlow.HasValue ? null : "جریان نقد عملیاتی هنوز استخراج نشده است."));
+        ratios.Add(R("CAPEX_COVERAGE", "پوشش مخارج سرمایه‌ای", "جریان نقدی", x.OperatingCashFlow.HasValue && x.CapitalExpenditures.HasValue
+                ? Divide(x.OperatingCashFlow.Value, x.CapitalExpenditures.Value) : null, "برابر",
+            "جریان نقد عملیاتی ÷ مخارج سرمایه‌ای", "توان تأمین سرمایه‌گذاری ثابت از عملیات",
+            x.OperatingCashFlow.HasValue && x.CapitalExpenditures.HasValue ? null : "جریان نقد عملیاتی و مخارج سرمایه‌ای تفکیک نشده‌اند."));
+        ratios.Add(R("FCF_MARGIN", "حاشیه جریان نقد آزاد", "جریان نقدی", freeCashFlow.HasValue ? Divide(freeCashFlow.Value * 100m, x.NetSales) : null, "%",
+            "(جریان نقد عملیاتی − مخارج سرمایه‌ای) ÷ فروش × ۱۰۰", "نقد آزاد ایجادشده پس از نگهداری و توسعه دارایی‌ها",
+            freeCashFlow.HasValue ? null : "جریان نقد عملیاتی و مخارج سرمایه‌ای در دسترس نیست."));
+        ratios.Add(R("PIOTROSKI_F_SCORE", "امتیاز بنیادین Piotroski F", "مدل‌های پیشرفته", null, "امتیاز از ۹",
+            "۹ علامت سودآوری، کیفیت سود، اهرم، نقدینگی و کارایی", "غربالگری قدرت بنیادین با مقایسه دو دوره مالی",
+            "به دو دوره قابل مقایسه، جریان نقد عملیاتی و اطلاعات تغییر سرمایه نیاز دارد."));
+        ratios.Add(R("BENEISH_M_SCORE", "امتیاز غربالگری Beneish M", "مدل‌های پیشرفته", null, "امتیاز",
+            "ترکیب ۸ شاخص تغییر مطالبات، حاشیه، کیفیت دارایی، رشد فروش، استهلاک، هزینه فروش، اهرم و اقلام تعهدی",
+            "شاخص غربالگری ریسک دستکاری سود؛ به‌تنهایی اثبات‌کننده تخلف نیست.",
+            "به داده‌های دو سال و نگاشت تفصیلی مطالبات، دارایی ثابت، استهلاک و هزینه‌های فروش نیاز دارد."));
+        ratios.Add(R("EV_EBITDA", "ارزش بنگاه به EBITDA", "ارزش بازار", null, "برابر",
+            "ارزش بنگاه ÷ EBITDA", "ارزش‌گذاری مبتنی بر سود عملیاتی نقدی",
+            "ارزش بازار سهام و بدهی خالص برای شرکت خصوصی ثبت نشده است."));
+        ratios.Add(R("PRICE_TO_BOOK", "نسبت قیمت به ارزش دفتری", "ارزش بازار", null, "برابر",
+            "ارزش بازار حقوق مالکانه ÷ حقوق مالکانه دفتری", "مقایسه ارزش بازار با ارزش دفتری سرمایه",
+            "شرکت در این سامانه داده ارزش بازار سهام ندارد."));
+
+        ratios.Add(R("PAYOUT", "نسبت تقسیم سود", "سیاست تقسیم سود", payoutRatio, "%",
+            "سود تقسیمی ÷ سود خالص × ۱۰۰", "سهم سود خالص توزیع‌شده میان مالکان",
+            payoutRatio.HasValue ? null : "سرفصل سود تقسیمی یا سود منتسب به مالکان هنوز نگاشت نشده است."));
+
         ratios.Add(MarketRatio("PE", "نسبت قیمت به سود", DivideNullable(x.MarketCapitalization, x.EarningsAttributableToOwners),
             "برابر", "ارزش بازار ÷ سود منتسب به مالکان"));
         ratios.Add(MarketRatio("PS", "نسبت قیمت به فروش", DivideNullable(x.MarketCapitalization, x.SalesForMarketMultiple),
             "برابر", "ارزش بازار ÷ فروش"));
-        ratios.Add(MarketRatio("PAYOUT", "نسبت تقسیم سود", DivideNullable(x.DividendsDeclared, x.NetIncomeForDividend) is decimal payout ? payout * 100m : null,
-            "%", "سود تقسیمی ÷ سود خالص × ۱۰۰"));
+
         return ratios;
     }
 

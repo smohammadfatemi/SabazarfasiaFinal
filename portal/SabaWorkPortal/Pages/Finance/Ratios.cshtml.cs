@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -15,20 +14,42 @@ public sealed class RatiosModel(
     ICompanyScope companyScope,
     MenuPermissionService menuPermissions) : PageModel
 {
-    [BindProperty(SupportsGet = true)]
-    public DateOnly FromDate { get; set; } = PersianFiscalCalendar.CurrentYear(DateTime.UtcNow).Start;
-    [BindProperty(SupportsGet = true)]
-    public DateOnly ToDate { get; set; } = PersianFiscalCalendar.Today(DateTime.UtcNow);
-    [BindProperty] public int AccountId { get; set; }
-    [BindProperty] public FinanceAnalysisRole Role { get; set; }
-    [BindProperty] public DateOnly EffectiveFrom { get; set; } = PersianFiscalCalendar.Today(DateTime.UtcNow);
+    public sealed record FiscalPeriodOption(int Id, string Code, string Name, DateOnly StartDate, DateOnly EndDate)
+    {
+        public string Label => string.IsNullOrWhiteSpace(Name) ? Code : $"{Name} ({Code})";
+    }
 
+    public sealed record RatioCategoryOption(string Key, string Label, IReadOnlyList<string> Categories, int Count);
+
+    [BindProperty(SupportsGet = true)] public int? FiscalPeriodId { get; set; }
+    [BindProperty(SupportsGet = true)] public string Category { get; set; } = "overview";
+    [BindProperty(SupportsGet = true)] public bool ShowUnavailable { get; set; }
+    public DateOnly FromDate { get; private set; }
+    public DateOnly ToDate { get; private set; }
+    public FiscalPeriodOption? SelectedPeriod { get; private set; }
+    public string? PreviousPeriodLabel { get; private set; }
+    public IReadOnlyList<FiscalPeriodOption> FiscalPeriods { get; private set; } = [];
     public IReadOnlyList<FinanceRatioResult> Ratios { get; private set; } = [];
     public IReadOnlyList<FinanceAccount> Accounts { get; private set; } = [];
     public IReadOnlyList<FinanceAccountAnalysisMapping> Mappings { get; private set; } = [];
-    public IReadOnlyList<(int Id, string Name)> Roles { get; } =
-        Enum.GetValues<FinanceAnalysisRole>().Where(IsAssignableRole)
-            .Select(x => ((int)x, RoleName(x))).ToArray();
+    public IReadOnlyList<RatioCategoryOption> CategoryOptions { get; private set; } = [];
+    public IReadOnlyList<FinanceRatioResult> SummaryRatios => Ratios
+        .Where(x => new[] { "CURRENT", "QUICK", "CASH", "DEBT_ASSETS", "NET_MARGIN", "ROA", "ROE" }.Contains(x.Code))
+        .ToArray();
+    public IReadOnlyList<FinanceRatioResult> VisibleRatios
+    {
+        get
+        {
+            if (Category == "overview") return [];
+            var option = CategoryOptions.FirstOrDefault(x => x.Key == Category);
+            if (option is null) return [];
+            var query = Ratios.Where(x => option.Categories.Contains(x.Category));
+            return (ShowUnavailable ? query : query.Where(x => x.IsAvailable)).ToArray();
+        }
+    }
+    public string SelectedCategoryLabel => CategoryOptions.FirstOrDefault(x => x.Key == Category)?.Label ?? "خلاصه مدیریتی";
+    public int AvailableRatioCount => Ratios.Count(x => x.IsAvailable);
+    public int UnavailableRatioCount => Ratios.Count - AvailableRatioCount;
     public int UnmappedPostingAccounts { get; private set; }
     public bool HasPostedData { get; private set; }
     public decimal BalanceDifference { get; private set; }
@@ -39,11 +60,29 @@ public sealed class RatiosModel(
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
-        if (FromDate > ToDate)
+
+        FiscalPeriods = await db.FinanceFiscalPeriods.AsNoTracking()
+            .Where(p => p.CompanyId == companyId && db.FinanceJournals.Any(j =>
+                j.CompanyId == companyId && j.FiscalPeriodId == p.Id && j.Status == FinanceJournalStatus.Posted))
+            .OrderByDescending(p => p.StartDate)
+            .Select(p => new FiscalPeriodOption(p.Id, p.Code, p.Name, p.StartDate, p.EndDate))
+            .ToListAsync(ct);
+        SelectedPeriod = FiscalPeriods.FirstOrDefault(p => p.Id == FiscalPeriodId) ?? FiscalPeriods.FirstOrDefault();
+        if (SelectedPeriod is not null)
         {
-            ModelState.AddModelError(nameof(FromDate), "تاریخ شروع باید قبل از تاریخ پایان باشد.");
-            return Page();
+            FiscalPeriodId = SelectedPeriod.Id;
+            FromDate = SelectedPeriod.StartDate;
+            ToDate = SelectedPeriod.EndDate;
         }
+        else
+        {
+            var current = PersianFiscalCalendar.CurrentYear(DateTime.UtcNow);
+            FromDate = current.Start;
+            ToDate = PersianFiscalCalendar.Today(DateTime.UtcNow);
+        }
+        if (Category != "overview" && Category != "all" &&
+            !new[] { "liquidity", "activity", "solvency", "profitability", "dupont", "cashflow", "growth", "advanced", "market", "policy" }.Contains(Category))
+            Category = "overview";
 
         var usedAccountIds = await (
             from line in db.FinanceJournalLines.AsNoTracking()
@@ -135,11 +174,57 @@ public sealed class RatiosModel(
         var netProfit = closingStatements.NetProfit;
         var interest = Period(FinanceAnalysisRole.InterestExpense);
 
+        bool HasRoleMapping(FinanceAnalysisRole role) => activeMappings.Values.Any(m => m.Role == role);
+        var currentAssets = End(FinanceAnalysisRole.CurrentAsset) + NegativeBalance(FinanceAnalysisRole.CurrentLiability, true);
+        var currentLiabilities = End(FinanceAnalysisRole.CurrentLiability) + NegativeBalance(FinanceAnalysisRole.CurrentAsset, true);
+        var openingCurrentAssets = PositiveBalance(FinanceAnalysisRole.CurrentAsset, false) + NegativeBalance(FinanceAnalysisRole.CurrentLiability, false);
+        var openingCurrentLiabilities = PositiveBalance(FinanceAnalysisRole.CurrentLiability, false) + NegativeBalance(FinanceAnalysisRole.CurrentAsset, false);
+        decimal? averageWorkingCapital = HasRoleMapping(FinanceAnalysisRole.CurrentAsset) && HasRoleMapping(FinanceAnalysisRole.CurrentLiability)
+            ? ((openingCurrentAssets - openingCurrentLiabilities) + (currentAssets - currentLiabilities)) / 2m
+            : null;
+
+        var operatingExpenses = Period(FinanceAnalysisRole.OperatingExpenses);
+        decimal? retainedEarnings = HasRoleMapping(FinanceAnalysisRole.RetainedEarnings) ? End(FinanceAnalysisRole.RetainedEarnings) : null;
+        decimal? depreciation = HasRoleMapping(FinanceAnalysisRole.DepreciationAndAmortization) ? Period(FinanceAnalysisRole.DepreciationAndAmortization) : null;
+        decimal? taxExpense = HasRoleMapping(FinanceAnalysisRole.IncomeTaxExpense) ? Period(FinanceAnalysisRole.IncomeTaxExpense) : null;
+        decimal? interestBearingDebt = HasRoleMapping(FinanceAnalysisRole.InterestBearingDebt) ? End(FinanceAnalysisRole.InterestBearingDebt) : null;
+        decimal? dividendsDeclared = HasRoleMapping(FinanceAnalysisRole.DividendsDeclared) ? Period(FinanceAnalysisRole.DividendsDeclared) : null;
+        decimal? earningsAttributable = HasRoleMapping(FinanceAnalysisRole.EarningsAttributableToOwners) ? Period(FinanceAnalysisRole.EarningsAttributableToOwners) : null;
+        decimal? profitBeforeTax = taxExpense.HasValue ? netProfit + taxExpense.Value : null;
+        decimal? nopat = taxExpense.HasValue && profitBeforeTax is > 0m
+            ? operatingProfit * (1m - taxExpense.Value / profitBeforeTax.Value) : null;
+        decimal? investedCapital = interestBearingDebt.HasValue
+            ? interestBearingDebt.Value + totalEquity - End(FinanceAnalysisRole.CashEquivalent) : null;
+
+        decimal? previousPeriodSales = null;
+        decimal? previousPeriodNetProfit = null;
+        decimal? previousPeriodTotalAssets = null;
+        var previousPeriod = SelectedPeriod is null ? null :
+            FiscalPeriods.Where(p => p.StartDate < SelectedPeriod.StartDate).OrderByDescending(p => p.StartDate).FirstOrDefault();
+        if (previousPeriod is not null)
+        {
+            PreviousPeriodLabel = previousPeriod.Label;
+            var previousMovements = await posted.Where(x => x.JournalDate <= previousPeriod.EndDate)
+                .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < previousPeriod.StartDate })
+                .Select(g => new { g.Key.AccountId, IsOpening = g.Key.IsOpening, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
+                .ToListAsync(ct);
+            var previousOpening = previousMovements.Where(x => x.IsOpening)
+                .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+            var previousPeriodData = previousMovements.Where(x => !x.IsOpening)
+                .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+            var previousStatements = FinanceStatementCalculator.Calculate(Accounts, previousOpening, previousPeriodData);
+            previousPeriodNetProfit = previousStatements.NetProfit;
+            previousPeriodTotalAssets = previousStatements.TotalAssets;
+            var netSalesIds = MappedAccountIds(FinanceAnalysisRole.NetSales).ToHashSet();
+            previousPeriodSales = previousPeriodData.Where(x => netSalesIds.Contains(x.AccountId))
+                .Sum(x => Signed(accountById[x.AccountId], x.Debit, x.Credit));
+        }
+
         Ratios = FinanceRatioCalculator.Calculate(new FinanceRatioInputs(
-            CurrentAssets: End(FinanceAnalysisRole.CurrentAsset) + NegativeBalance(FinanceAnalysisRole.CurrentLiability, true),
+            CurrentAssets: currentAssets,
             Inventory: End(FinanceAnalysisRole.Inventory),
             CashAndCashEquivalents: End(FinanceAnalysisRole.CashEquivalent),
-            CurrentLiabilities: End(FinanceAnalysisRole.CurrentLiability) + NegativeBalance(FinanceAnalysisRole.CurrentAsset, true),
+            CurrentLiabilities: currentLiabilities,
             TotalAssets: totalAssets, TotalLiabilities: totalLiabilities, TotalEquity: totalEquity,
             NetSales: netSales, CostOfGoodsSold: cogs, GrossProfit: grossProfit,
             OperatingProfit: operatingProfit, NetProfit: netProfit, InterestExpense: interest,
@@ -152,54 +237,45 @@ public sealed class RatiosModel(
             AveragePayables: Average(FinanceAnalysisRole.Payables),
             NetCreditPurchases: Period(FinanceAnalysisRole.CreditPurchases),
             PeriodDays: ToDate.DayNumber - FromDate.DayNumber + 1,
-            MarketCapitalization: null, EarningsAttributableToOwners: null,
-            SalesForMarketMultiple: null, DividendsDeclared: null, NetIncomeForDividend: null));
+            MarketCapitalization: null, EarningsAttributableToOwners: earningsAttributable,
+            SalesForMarketMultiple: netSales, DividendsDeclared: dividendsDeclared, NetIncomeForDividend: netProfit,
+            AverageWorkingCapital: averageWorkingCapital, OperatingExpenses: HasRoleMapping(FinanceAnalysisRole.OperatingExpenses) ? operatingExpenses : null,
+            RetainedEarnings: retainedEarnings, DepreciationAndAmortization: depreciation, TaxExpense: taxExpense,
+            InterestBearingDebt: interestBearingDebt, OperatingCashFlow: null, CapitalExpenditures: null,
+            ProfitBeforeTax: profitBeforeTax, PreviousPeriodSales: previousPeriodSales,
+            PreviousPeriodNetProfit: previousPeriodNetProfit, PreviousPeriodTotalAssets: previousPeriodTotalAssets,
+            Wacc: null, Nopat: nopat, InvestedCapital: investedCapital));
 
+        CategoryOptions = BuildCategoryOptions();
         BalanceDifference = closingStatements.BalanceSheetDifference;
         return Page();
     }
 
-    public async Task<IActionResult> OnPostSaveMappingAsync(CancellationToken ct)
+
+    private IReadOnlyList<RatioCategoryOption> BuildCategoryOptions()
     {
-        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
-        if (companyScope.CompanyId is not int companyId || companyId <= 0)
-            return RedirectToPage("/Companies/Select");
-        if (!Enum.IsDefined(Role) || !IsAssignableRole(Role) || EffectiveFrom == default) return BadRequest();
-        var account = await db.FinanceAccounts.SingleOrDefaultAsync(
-            x => x.CompanyId == companyId && x.Id == AccountId && x.IsPosting, ct);
-        if (account is null) return NotFound();
-
-        var existing = await db.FinanceAccountAnalysisMappings
-            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.AccountId == AccountId &&
-                x.Role == Role && x.EffectiveFrom == EffectiveFrom, ct);
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "system";
-        var oldValue = existing is null ? null : $"{existing.Role}";
-        if (existing is null)
+        var definitions = new (string Key, string Label, string[] Categories)[]
         {
-            existing = new FinanceAccountAnalysisMapping
-            {
-                CompanyId = companyId, AccountId = AccountId, EffectiveFrom = EffectiveFrom,
-                Role = Role, CreatedByUserId = userId
-            };
-            db.FinanceAccountAnalysisMappings.Add(existing);
-        }
-        else
-        {
-            existing.Role = Role;
-            existing.UpdatedByUserId = userId;
-            existing.UpdatedAtUtc = DateTime.UtcNow;
-        }
-        db.FinanceAuditEvents.Add(new FinanceAuditEvent
-        {
-            CompanyId = companyId, EntityType = "FinanceAccountAnalysisMapping",
-            EntityId = $"{AccountId}:{(int)Role}:{EffectiveFrom:yyyyMMdd}", ActionKey = existing.Id == 0 ? "Create" : "Update",
-            PreviousValue = oldValue, NewValue = Role.ToString(), UserId = userId
-        });
-        await db.SaveChangesAsync(ct);
-        TempData["SuccessMessage"] = "طبقه‌بندی تحلیلی حساب ذخیره شد.";
-        return RedirectToPage(new { FromDate, ToDate });
+            ("overview", "خلاصه مدیریتی", []),
+            ("liquidity", "نقدینگی", ["نقدینگی"]),
+            ("activity", "فعالیت و چرخه عملیات", ["فعالیت"]),
+            ("solvency", "اهرم و ساختار سرمایه", ["اهرم مالی", "ساختار سرمایه"]),
+            ("profitability", "سودآوری", ["سودآوری"]),
+            ("dupont", "تحلیل DuPont و ارزش‌آفرینی", ["تحلیل DuPont", "ارزش‌آفرینی"]),
+            ("cashflow", "جریان نقدی و پوشش تعهدات", ["جریان نقدی"]),
+            ("growth", "رشد و روند", ["رشد"]),
+            ("advanced", "مدل‌های پیشرفته", ["مدل‌های پیشرفته"]),
+            ("market", "ارزش بازار", ["ارزش بازار"]),
+            ("policy", "سیاست تقسیم سود", ["سیاست تقسیم سود"]),
+            ("all", "همه شاخص‌ها", Ratios.Select(x => x.Category).Distinct().ToArray())
+        };
+        return definitions.Select(d => new RatioCategoryOption(
+            d.Key, d.Label, d.Categories,
+            d.Key == "overview" ? AvailableRatioCount :
+            d.Categories.Contains("ALL") ? Ratios.Count :
+            Ratios.Count(x => d.Categories.Contains(x.Category))))
+            .ToArray();
     }
-
     private static decimal Signed(FinanceAccount account, decimal debit, decimal credit)
         => account.Nature == FinanceAccountNature.Debit ? debit - credit : credit - debit;
 
@@ -227,15 +303,21 @@ public sealed class RatiosModel(
         FinanceAnalysisRole.EarningsAttributableToOwners => "سود منتسب به مالکان",
         FinanceAnalysisRole.DividendsDeclared => "سود تقسیمی",
         FinanceAnalysisRole.OperatingExpenses => "هزینه‌های عملیاتی",
+        FinanceAnalysisRole.RetainedEarnings => "سود انباشته",
+        FinanceAnalysisRole.DepreciationAndAmortization => "استهلاک و amortization",
+        FinanceAnalysisRole.IncomeTaxExpense => "هزینه مالیات بر درآمد",
+        FinanceAnalysisRole.InterestBearingDebt => "بدهی بهره‌دار",
         _ => role.ToString()
     };
 
-    private static bool IsAssignableRole(FinanceAnalysisRole role) => role is
+    public static bool IsAssignableRole(FinanceAnalysisRole role) => role is
         FinanceAnalysisRole.CurrentAsset or FinanceAnalysisRole.Inventory or
         FinanceAnalysisRole.CashEquivalent or FinanceAnalysisRole.CurrentLiability or
         FinanceAnalysisRole.NetSales or FinanceAnalysisRole.CostOfGoodsSold or
         FinanceAnalysisRole.InterestExpense or FinanceAnalysisRole.Receivables or
         FinanceAnalysisRole.FixedAssets or FinanceAnalysisRole.Payables or
         FinanceAnalysisRole.CreditSales or FinanceAnalysisRole.CreditPurchases or
-        FinanceAnalysisRole.OperatingExpenses;
+        FinanceAnalysisRole.OperatingExpenses or FinanceAnalysisRole.RetainedEarnings or
+        FinanceAnalysisRole.DepreciationAndAmortization or FinanceAnalysisRole.IncomeTaxExpense or
+        FinanceAnalysisRole.InterestBearingDebt;
 }
