@@ -17,6 +17,7 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
     public string CompanyName { get; private set; } = "";
     public int? ActiveCompanyId { get; private set; }
     public string? CompanyLogoUrl { get; private set; }
+    public string? PromotionImageUrl { get; private set; }
     public CompanyDocumentProfile Promotion { get; private set; } = new();
     public HashSet<string> VisibleMenuKeys { get; private set; } = new(StringComparer.Ordinal);
     public int OpenRequests { get; private set; }
@@ -65,6 +66,8 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
             "SabaWorkPortal", "Branding", companyId.Value.ToString());
         if (Directory.Exists(logoDirectory) && Directory.EnumerateFiles(logoDirectory, "logo.*").Any())
             CompanyLogoUrl = "/Admin/Branding?handler=Logo";
+        if (Directory.Exists(logoDirectory) && Directory.EnumerateFiles(logoDirectory, "promotion.*").Any())
+            PromotionImageUrl = "/Admin/Branding?handler=PromotionImage";
 
         var role = await db.CompanyMemberships.AsNoTracking()
             .Where(m => m.CompanyId == companyId.Value && m.UserId == userId && m.IsActive)
