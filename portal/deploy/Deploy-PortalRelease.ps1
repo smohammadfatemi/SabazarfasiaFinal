@@ -210,8 +210,11 @@ if (Test-Path -LiteralPath $dpRoot -PathType Container) {
     }
 
     if (Test-Path -LiteralPath $privateStorageRoot -PathType Container) {
-        $privateStorageItems = @(Get-ChildItem -LiteralPath $privateStorageRoot -Force)
-        if ($privateStorageItems.Count -gt 0) {
+        # Empty directories (for example, a newly provisioned PersonnelPhotos folder) are
+        # not private data and can produce a tiny ZIP that is not a meaningful backup.
+        # Require at least one file, including hidden files, before creating the archive.
+        $privateStorageFiles = @(Get-ChildItem -LiteralPath $privateStorageRoot -File -Recurse -Force)
+        if ($privateStorageFiles.Count -gt 0) {
             $privateDataBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-private-data.zip"
             Compress-Archive -Path (Join-Path $privateStorageRoot '*') -DestinationPath $privateDataBackupFile -CompressionLevel Optimal -Force
             if (-not (Test-Path -LiteralPath $privateDataBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $privateDataBackupFile).Length -lt 256) {
@@ -220,7 +223,7 @@ if (Test-Path -LiteralPath $dpRoot -PathType Container) {
             $privateDataBackupHash = (Get-FileHash -LiteralPath $privateDataBackupFile -Algorithm SHA256).Hash
         }
         else {
-            Write-Host 'Private storage is empty; no private-data archive is required.'
+            Write-Host 'Private storage contains no files; empty directory structure will be retained without a data archive.'
         }
     }
 }
