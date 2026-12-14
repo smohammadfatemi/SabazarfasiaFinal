@@ -56,6 +56,7 @@ public static class PortalMenuCatalog
         new("Warehouse", "انبار و موجودی", "عملیات اداری", "/Warehouse"),
         new("Manufacturing", "تولید و بهای تمام‌شده", "عملیات تولید", "/Manufacturing"),
         new("Reports", "گزارش مدیریتی", "مدیریت سامانه", "/Reports"),
+        new("Updates", "گزارش تغییرات و نسخه‌ها", "مدیریت سامانه", "/Reports/Updates"),
         new("Notes", "یادداشت و یادآوری", "ابزارهای شخصی", "/Notes"),
         new("Notifications", "اعلان‌ها", "ابزارهای شخصی", "/Notifications"),
         new("Messages", "پیام‌رسان داخلی", "ابزارهای شخصی", "/Messages"),
@@ -156,6 +157,7 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
         var role = await GetCurrentRoleAsync(user, cancellationToken);
         if (role is null) return false;
 
+        if (menuKey == "Updates") return true;
         if (menuKey == "Personnel")
             return role is "CompanyAdmin" or "HRManager";
         if (menuKey == "PersonnelIntegration")
