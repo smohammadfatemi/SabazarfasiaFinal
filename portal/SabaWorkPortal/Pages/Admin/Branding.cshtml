@@ -39,6 +39,17 @@
         <label>متن پیوند <input asp-for="Profile.PromotionLinkText" maxlength="80" placeholder="مشاهده جزئیات" /></label>
         <div class="form-actions full-width"><button class="btn primary" type="submit">ذخیره و انتشار</button><a class="btn secondary" href="/">مشاهده صفحه اصلی</a></div>
     </form>
+    <div class="branding-preview" style="margin-top:18px">
+        @if (Model.HasPromotionImage) { <img src="/Admin/Branding?handler=PromotionImage" alt="پیش‌نمایش تصویر تبلیغ" style="max-width:100%;max-height:240px;object-fit:contain;border-radius:14px" /> }
+        else { <div class="branding-placeholder">✦</div><div><strong>هنوز تصویر تبلیغ بارگذاری نشده است</strong><p>تصویر بنر پس از تأیید، در جایگاه تبلیغات صفحه اصلی نمایش داده می‌شود.</p></div> }
+    </div>
+    <form method="post" asp-page-handler="UploadPromotionImage" enctype="multipart/form-data" class="branding-upload">
+        <label for="PromotionImageFile">تصویر بنر تبلیغاتی</label>
+        <input id="PromotionImageFile" asp-for="PromotionImageFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required />
+        <small>PNG، JPG یا WebP؛ حداکثر ۵ مگابایت. نوع فایل از روی امضای واقعی محتوا کنترل می‌شود.</small>
+        <button class="btn primary" type="submit">بارگذاری تصویر تبلیغ</button>
+    </form>
+    @if (Model.HasPromotionImage) { <form method="post" asp-page-handler="RemovePromotionImage"><button class="btn secondary" type="submit">حذف تصویر تبلیغ</button></form> }
 </section>
 
 <section class="form-panel branding-panel">

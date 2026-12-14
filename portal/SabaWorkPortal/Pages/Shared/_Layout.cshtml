@@ -87,7 +87,7 @@
                 <summary><span class="group-icon">⌂</span><span>@L("میزکار و پایش", "Workspace & Insights")</span><span class="group-chevron">⌄</span></summary>
                 <div class="nav-group-links">
                     <a class="side-link @(path == "/" ? "active" : "")" href="/"><span class="side-icon">⌂</span><span>@L("میزکار", "Workspace")</span></a>
-                    @if (authenticated && visibleMenuKeys.Contains("Reports")) { <a class="side-link @(path.StartsWith("/Reports/Builder", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Builder"><span class="side-icon">▤</span><span>@L("ساخت گزارش", "Report Builder")</span></a> }                    @if (authenticated && visibleMenuKeys.Contains("Reports")) { <a class="side-link @(path.Equals("/Reports/Updates", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Updates"><span class="side-icon">↻</span><span>@L("گزارش تغییرات نسخه‌ها", "Release Notes")</span></a> }
+                    @if (authenticated && visibleMenuKeys.Contains("Reports")) { <a class="side-link @(path.StartsWith("/Reports/Builder", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Builder"><span class="side-icon">▤</span><span>@L("ساخت گزارش", "Report Builder")</span></a> }                    @if (authenticated) { <a class="side-link @(path.Equals("/Reports/Updates", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Updates"><span class="side-icon">↻</span><span>@L("تغییرات و نسخه‌های سامانه", "Changes & Releases")</span></a> }
                     @if (authenticated && visibleMenuKeys.Contains("Activity")) { <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Activity"><span class="side-icon">⟳</span><span>@L("رویدادهای سازمان", "Organization Activity")</span></a> }
                     @if (!authenticated) { <a class="side-link" href="/Account/Login"><span class="side-icon">↪</span><span>@L("ورود کاربران", "Sign in")</span></a> }
                 </div>
@@ -137,6 +137,7 @@
                         <a class="side-link @(path == "/Projects/TaskDesk" ? "active" : "")" href="/Projects/TaskDesk"><span class="side-icon">✓</span><span>@L("میز وظایف", "Task Desk")</span></a>
                         <a class="side-link @(path == "/Projects/Report" ? "active" : "")" href="/Projects/Report"><span class="side-icon">▥</span><span>@L("گزارش پروژه‌ها", "Project Reports")</span></a>
                         @if (visibleMenuKeys.Contains("Roadmap")) { <a class="side-link @(path == "/Projects/Roadmap" ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>@L("نقشه راه توسعه", "Development Roadmap")</span></a> }
+                        @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path == "/Projects/RequestArchive" ? "active" : "")" href="/Projects/RequestArchive"><span class="side-icon">▤</span><span>@L("آرشیو درخواست‌ها و پیشرفت", "Request Archive & Progress")</span></a> }
                     </div>
                 </details>
                 }
