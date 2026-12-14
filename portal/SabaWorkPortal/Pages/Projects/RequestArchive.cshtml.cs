@@ -132,11 +132,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     private async Task<List<WorkRequest>> LoadUnlockedAsync(CancellationToken ct)
     {
         if (!System.IO.File.Exists(StorePath))
-        {
-            var seed = InitialItems();
-            await SaveUnlockedAsync(seed, ct);
-            return seed;
-        }
+            return [];
         await using var stream = System.IO.File.OpenRead(StorePath);
         return await JsonSerializer.DeserializeAsync<List<WorkRequest>>(stream, JsonOptions, ct) ?? [];
     }
@@ -152,25 +148,6 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
             System.IO.File.Move(temp, StorePath, true);
         }
         finally { if (System.IO.File.Exists(temp)) System.IO.File.Delete(temp); }
-    }
-
-    private static List<WorkRequest> InitialItems()
-    {
-        var now = DateTime.UtcNow;
-        WorkRequest R(string code, string title, string desc, string cat, string status, string priority = "High", string? recommendation = null) =>
-            new(Guid.NewGuid(), code, title, desc, cat, priority, status, "مدیریت پروژه", now, null, recommendation, null);
-        return
-        [
-            R("REQ-FIN-001", "تطبیق کامل صورت‌های مالی با گزارش حسابرسی ۱۴۰۴ و ۱۴۰۳", "اختلاف فروش، بهای تمام‌شده، دارایی‌ها، بدهی‌ها و سود باید ردیف‌به‌ردیف با یادداشت‌های حسابرسی، اسناد افتتاحیه و اختتامیه و دفتر کل تحلیل شود؛ تراز صفر به‌تنهایی معیار پذیرش نیست.", "Finance", "InProgress", "Critical", "ساخت ماتریس تطبیق با ارجاع صفحه/یادداشت و گردش حساب؛ هیچ ثبت جبرانی بدون سند پشتیبان انجام نشود."),
-            R("REQ-FIN-002", "تحلیل واقعی PDF حسابرسی در دو حالت مستقل", "حالت اول: بارگذاری PDF، تشخیص صفحات و جداول، استخراج اقلام، ارائه مقدار و صفحه منبع و تأیید انسانی. حالت دوم: محاسبه خودکار از دفتر کل. سپس مقایسه اختلاف‌ها و ثبت تعدیلات پیشنهادی بدون تغییر خودکار دفتر کل.", "Finance", "InProgress", "Critical", "OCR فارسی، استخراج جدول، کنترل جمع و ارجاع منبع قبل از پذیرش ارقام."),
-            R("REQ-FIN-003", "تکمیل ساختار ERP مالی مشابه تدبیر و حرفه‌ای‌تر", "درخت حساب‌ها، تفصیلی‌ها، انواع سند، ثبت و تأیید و قطعی‌سازی، دفتر روزنامه و کل، تراز آزمایشی، بستن دوره، دریافت/پرداخت و گزارش‌های قابل چاپ و اکسل.", "Finance", "Planned", "Critical", "مقایسه فرم‌به‌فرم با تدبیر و ثبت شکاف قابلیت‌ها پیش از طراحی."),
-            R("REQ-UX-001", "بازآرایی منوها و زیرمنوها و چیدمان یکپارچه", "بازبینی تمام مسیرهای منو، گروه‌بندی بر اساس فرایند، حذف لینک‌های تکراری و صفحات یتیم، هماهنگی عنوان و آیکون و دسترسی نقش‌ها.", "UX", "Planned", "High"),
-            R("REQ-SUG-001", "بازطراحی نظام پیشنهادها", "بازبینی فرم ثبت، دبیرخانه، ارزیابی فنی کمیته، تصویب مدیرعامل، پایلوت، تأیید مالی، پاداش، اجرا و اثربخشی؛ افزودن نمودار قیف و کارتابل نقش‌محور.", "Suggestions", "Planned", "High", "فرایند سه‌سندی مصوب شرکت مرجع اصلی است؛ نمونه‌های بیرونی صرفاً الگوی تکمیلی‌اند."),
-            R("REQ-UX-002", "کلیک راست و منوی عملیات متناسب با هر صفحه", "افزودن منوی زمینه‌ای برای عملیات مجاز روی ردیف‌ها و فرم‌ها، همراه با کنترل دسترسی، تأیید عملیات حساس و سازگاری موبایل/کیبورد.", "UX", "Planned", "Normal"),
-            R("REQ-ADS-001", "تبلیغات تصویری و جلوه‌های بصری", "امکان بارگذاری بنر تصویر، متن و پیوند، زمان شروع و پایان، پیش‌نمایش، فعال/غیرفعال‌سازی و نمایش واکنش‌گرا با حرکت‌های ظریف و قابل تنظیم.", "Advertising", "Planned", "Normal"),
-            R("REQ-GOV-001", "گزارش فارسی تغییر نسخه پس از هر انتشار", "ثبت نسخه، تاریخ شمسی، خلاصه، امکانات افزوده، اصلاحات، تغییرات، آزمون‌ها، موارد مانده، پیشنهاد فنی و وضعیت استقرار روی Portal.", "Infrastructure", "Planned", "High"),
-            R("REQ-GOV-002", "آرشیو درخواست‌های کارفرما و داشبورد پیشرفت", "ثبت شناسه‌دار درخواست‌ها، اولویت، مهلت، مسئول، وضعیت، مستندات، درصد انجام و نمودار انجام‌شده/مانده/معوق/مسدود.", "Infrastructure", "InProgress", "High")
-        ];
     }
 
     private static bool IsOverdue(WorkRequest item)
