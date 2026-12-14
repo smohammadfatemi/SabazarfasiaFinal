@@ -46,9 +46,9 @@
     @if (Model.Reconciliation is not null)
     {
         <section class="audited-card audited-variance">
-            <h2>۳. تطبیق با گزارش حسابرسی سال @Model.ReferenceFiscalYear</h2>
-            <p>نظر حسابرس: <strong>@(Model.ReferenceOpinion == "qualified" ? "مشروط" : Model.ReferenceOpinion)</strong></p>
-            <p class="audited-muted">ارقام ستون حسابرسی از مرجع رسمی ذخیره‌شده خوانده شده‌اند؛ ستون دفتر کل از اسناد قطعی پورتال محاسبه شده است. این مقایسه هیچ سند یا مانده‌ای را تغییر نمی‌دهد.</p>
+            <h2>۳. تطبیق با صورت‌های مالی مرجع سال @Model.ReferenceFiscalYear</h2>
+            <p>وضعیت گزارش حسابرس: <strong>@(Model.ReferenceOpinion == "qualified" ? "مشروط" : Model.ReferenceOpinion == "not_included_in_this_file" ? "در فایل فعلی ارائه نشده" : Model.ReferenceOpinion)</strong></p>
+            <p class="audited-muted">ارقام ستون مرجع از صورت‌های مالی ذخیره‌شده خوانده شده‌اند؛ ستون دفتر کل از اسناد قطعی پورتال محاسبه شده است. این مقایسه هیچ سند یا مانده‌ای را تغییر نمی‌دهد.</p>
             <p class="audited-note">کنترل تراز گزارش حسابرسی: @Model.Reconciliation.AuditedBalanceDifference.ToString("N0", fa) ریال — وضعیت: @(Model.Reconciliation.AuditedStatementBalances ? "متوازن" : "دارای اختلاف")</p>
             <p class="audited-note">کنترل تراز محاسبه دفتر کل: @Model.Reconciliation.LedgerBalanceDifference.ToString("N0", fa) ریال — وضعیت: @(Model.Reconciliation.LedgerStatementBalances ? "متوازن" : "دارای اختلاف")</p>
             <div style="overflow-x:auto">
