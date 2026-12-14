@@ -79,6 +79,11 @@
             </select>
         </label>
         <input type="hidden" name="Category" value="@Model.Category" />
+        @if (Model.IsQuarterlyReport)
+        {
+            <input type="hidden" name="ReportYear" value="@Model.ReportYear" />
+            <input type="hidden" name="ReportQuarter" value="@Model.ReportQuarter" />
+        }
         <label class="ratio-toggle">
             <input type="checkbox" name="ShowUnavailable" value="true" checked="@Model.ShowUnavailable" />
             <span>نمایش شاخص‌های نیازمند داده تکمیلی</span>
