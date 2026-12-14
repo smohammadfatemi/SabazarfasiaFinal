@@ -52,19 +52,51 @@ public static class AuditedReportLedgerSnapshotService
                 && accountIds.Contains(line.AccountId) && journal.JournalDate <= toDate
             select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
 
-        // Tadbir closing vouchers use memorandum account 713. Their lines remain in
-        // cumulative balance-sheet movements but are excluded from current-year P&L.
+        // Tadbir uses 711 for annual opening vouchers and 712/713 for technical
+        // closing vouchers. Because prior fiscal-year activity is already included
+        // in the cumulative ledger, later 711 opening vouchers would duplicate the
+        // carried-forward balances. Keep only the earliest opening voucher.
+        var openingJournalRows =
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId }
+                equals new { account.CompanyId, AccountId = account.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && account.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && account.AccountType == FinanceAccountType.Memorandum && account.Code == "711"
+            select new { JournalId = journal.Id, journal.JournalDate };
+
+        var firstOpeningDate = await openingJournalRows
+            .Select(x => x.JournalDate)
+            .OrderBy(x => x)
+            .FirstOrDefaultAsync(ct);
+        var subsequentOpeningJournalIds = openingJournalRows
+            .Where(x => x.JournalDate > firstOpeningDate)
+            .Select(x => x.JournalId).Distinct();
+
+        // Both 712 (balance-sheet close) and 713 (P&L close) are technical
+        // vouchers. Neither belongs in the statement snapshot. Current-year net
+        // income remains visible in P&L and is included in equity separately below.
         var closingJournalIds =
             (from line in db.FinanceJournalLines.AsNoTracking()
              join account in db.FinanceAccounts.AsNoTracking()
                 on new { line.CompanyId, AccountId = line.AccountId }
                 equals new { account.CompanyId, AccountId = account.Id }
              where line.CompanyId == companyId && account.CompanyId == companyId
-                && account.AccountType == FinanceAccountType.Memorandum && account.Code == "713"
+                && account.AccountType == FinanceAccountType.Memorandum
+                && (account.Code == "712" || account.Code == "713")
              select line.JournalId).Distinct();
-        var incomePosted = posted.Where(x => !closingJournalIds.Contains(x.JournalId));
 
-        var movements = await posted
+        var statementPosted = posted
+            .Where(x => !closingJournalIds.Contains(x.JournalId))
+            .Where(x => !subsequentOpeningJournalIds.Contains(x.JournalId));
+        var incomePosted = statementPosted
+            .Where(x => !openingJournalRows.Select(o => o.JournalId).Contains(x.JournalId));
+
+        var movements = await statementPosted
             .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < fromDate })
             .Select(g => new
             {
@@ -122,7 +154,7 @@ public static class AuditedReportLedgerSnapshotService
             .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
         var cumulativeData = openingMovements.Concat(closingPeriodData).ToArray();
 
-        var balanceSheet = FinanceStatementCalculator.Calculate(accounts, cumulativeData, closingPeriodData);
+        var balanceSheet = FinanceStatementCalculator.Calculate(accounts, cumulativeData, incomePeriodData);
         var incomeStatement = FinanceStatementCalculator.Calculate(accounts, cumulativeData, incomePeriodData);
         var currentAssets = PositiveBalance(FinanceAnalysisRole.CurrentAsset) +
             NegativeBalance(FinanceAnalysisRole.CurrentLiability);
