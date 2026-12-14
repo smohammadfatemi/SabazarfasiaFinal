@@ -150,8 +150,23 @@ public sealed class AnalysisMappingsModel(
         var existing = await db.FinanceAccountAnalysisMappings.SingleOrDefaultAsync(m =>
             m.CompanyId == companyId && m.AccountId == AccountId
             && m.Role == Role && m.EffectiveFrom == period.StartDate, ct);
-        var oldValue = existing is null ? null : $"{existing.Role}; {existing.Note}";
+        var previous = existing is null
+            ? await db.FinanceAccountAnalysisMappings
+                .Where(m => m.CompanyId == companyId && m.AccountId == AccountId
+                    && m.Role == Role && m.EffectiveFrom < period.StartDate
+                    && (m.EffectiveTo == null || m.EffectiveTo >= period.StartDate))
+                .OrderByDescending(m => m.EffectiveFrom).FirstOrDefaultAsync(ct)
+            : null;
+        var oldValue = existing is not null
+            ? $"{existing.Role}; {existing.Note}"
+            : previous is not null ? $"{previous.Role}; effectiveTo={previous.EffectiveTo}; {previous.Note}" : null;
         var action = existing is null ? "Create" : "Update";
+        if (previous is not null)
+        {
+            previous.EffectiveTo = period.StartDate.AddDays(-1);
+            previous.UpdatedByUserId = userId;
+            previous.UpdatedAtUtc = DateTime.UtcNow;
+        }
         if (existing is null)
         {
             existing = new FinanceAccountAnalysisMapping
