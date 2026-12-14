@@ -10,7 +10,8 @@ public enum FinanceAnalysisRole
     InterestExpense = 13, Receivables = 14, FixedAssets = 15, Payables = 16,
     CreditSales = 17, CreditPurchases = 18, MarketCapitalization = 19,
     EarningsAttributableToOwners = 20, DividendsDeclared = 21, OperatingExpenses = 22,
-    RetainedEarnings = 23, DepreciationAndAmortization = 24, IncomeTaxExpense = 25, InterestBearingDebt = 26
+    RetainedEarnings = 23, DepreciationAndAmortization = 24, IncomeTaxExpense = 25, InterestBearingDebt = 26, CashFlowOperating = 27, CashFlowInvesting = 28,
+    CashFlowFinancing = 29, CapitalExpenditure = 30
 }
 
 public sealed class FinanceAccountAnalysisMapping

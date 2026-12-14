@@ -88,3 +88,61 @@
     .ratio-manufacturing-panel { padding: .85rem; }
     .ratio-manufacturing-card { padding: .9rem; }
 }
+
+
+/* Cash flow statement and reconciliation */
+.ratio-cashflow-panel {
+    margin: 1.5rem 0 2rem;
+    padding: clamp(1rem, 2.2vw, 1.6rem);
+    border: 1px solid #d9e5ef;
+    border-radius: 1.25rem;
+    background: linear-gradient(145deg, #f7fbff 0%, #ffffff 62%, #f2f7fc 100%);
+    box-shadow: 0 14px 34px rgba(34, 69, 103, .06);
+}
+.ratio-cashflow-panel .ratio-section-heading { margin-top: 0; }
+.ratio-cashflow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: .8rem;
+}
+.ratio-cashflow-grid article {
+    padding: 1rem;
+    border: 1px solid #dce7f0;
+    border-radius: .9rem;
+    background: #fff;
+}
+.ratio-cashflow-grid article span {
+    display: block;
+    min-height: 2.4em;
+    color: #52697d;
+    font-size: .86rem;
+    font-weight: 700;
+}
+.ratio-cashflow-grid article strong {
+    display: block;
+    margin-top: .4rem;
+    color: #164f7b;
+    font-size: clamp(1.2rem, 2vw, 1.65rem);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.ratio-cashflow-audit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .7rem 1.5rem;
+    margin-top: 1rem;
+    padding: .9rem 1rem;
+    border-radius: .8rem;
+    background: #eaf2f8;
+    color: #405b70;
+}
+.ratio-cashflow-note {
+    margin: .9rem 0 0;
+    color: #687784;
+    font-size: .8rem;
+    line-height: 1.9;
+}
+@media (max-width: 640px) {
+    .ratio-cashflow-panel { padding: .85rem; }
+    .ratio-cashflow-audit { display: grid; gap: .4rem; }
+}
