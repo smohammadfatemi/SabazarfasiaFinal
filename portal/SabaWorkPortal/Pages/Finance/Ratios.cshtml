@@ -72,6 +72,11 @@
     else
     {
         <nav class="ratio-tabs" aria-label="دسته‌بندی تحلیل مالی">
+            <a class="ratio-tab @(Model.Category == "overview" ? "is-active" : "")"
+               asp-page="/Finance/Ratios"
+               asp-route-FiscalPeriodId="@Model.FiscalPeriodId"
+               asp-route-Category="overview"
+               asp-route-ShowUnavailable="@Model.ShowUnavailable">خلاصه مدیریتی</a>
             @foreach (var category in Model.CategoryOptions.Where(x => x.Key != "overview" && x.Key != "all"))
             {
                 <a class="ratio-tab @(Model.Category == category.Key ? "is-active" : "")"
