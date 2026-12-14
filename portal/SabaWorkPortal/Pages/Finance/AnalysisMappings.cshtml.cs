@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -29,7 +30,7 @@ public sealed class AnalysisMappingsModel(
     [BindProperty(SupportsGet = true)] public int PageNumber { get; set; } = 1;
     [BindProperty] public int AccountId { get; set; }
     [BindProperty] public FinanceAnalysisRole Role { get; set; }
-    [BindProperty] public string? Note { get; set; }
+    [BindProperty, MaxLength(500)] public string? Note { get; set; }
 
     public IReadOnlyList<PeriodOption> FiscalPeriods { get; private set; } = [];
     public IReadOnlyList<RoleOption> Roles { get; } = Enum.GetValues<FinanceAnalysisRole>()
@@ -147,21 +148,29 @@ public sealed class AnalysisMappingsModel(
             a => a.CompanyId == companyId && a.Id == AccountId && a.IsPosting, ct);
         if (account is null) return NotFound();
 
+        if (!ModelState.IsValid) return BadRequest();
+
         var existing = await db.FinanceAccountAnalysisMappings.SingleOrDefaultAsync(m =>
             m.CompanyId == companyId && m.AccountId == AccountId
             && m.Role == Role && m.EffectiveFrom == period.StartDate, ct);
-        var previous = existing is null
-            ? await db.FinanceAccountAnalysisMappings
-                .Where(m => m.CompanyId == companyId && m.AccountId == AccountId
-                    && m.Role == Role && m.EffectiveFrom < period.StartDate
-                    && (m.EffectiveTo == null || m.EffectiveTo >= period.StartDate))
-                .OrderByDescending(m => m.EffectiveFrom).FirstOrDefaultAsync(ct)
-            : null;
+        var overlappingPrevious = await db.FinanceAccountAnalysisMappings
+            .Where(m => m.CompanyId == companyId && m.AccountId == AccountId
+                && m.Role == Role && m.EffectiveFrom < period.StartDate
+                && (m.EffectiveTo == null || m.EffectiveTo >= period.StartDate))
+            .ToListAsync(ct);
+        var nextMapping = await db.FinanceAccountAnalysisMappings
+            .Where(m => m.CompanyId == companyId && m.AccountId == AccountId
+                && m.Role == Role && m.EffectiveFrom > period.StartDate)
+            .OrderBy(m => m.EffectiveFrom).FirstOrDefaultAsync(ct);
+        var nextEffectiveTo = nextMapping is null
+            ? (DateOnly?)null : nextMapping.EffectiveFrom.AddDays(-1);
         var oldValue = existing is not null
-            ? $"{existing.Role}; {existing.Note}"
-            : previous is not null ? $"{previous.Role}; effectiveTo={previous.EffectiveTo}; {previous.Note}" : null;
+            ? $"{existing.Role}; {existing.Note}; effectiveTo={existing.EffectiveTo}"
+            : overlappingPrevious.Count > 0
+                ? string.Join(" | ", overlappingPrevious.Select(m => $"{m.Role}; effectiveTo={m.EffectiveTo}; {m.Note}"))
+                : null;
         var action = existing is null ? "Create" : "Update";
-        if (previous is not null)
+        foreach (var previous in overlappingPrevious)
         {
             previous.EffectiveTo = period.StartDate.AddDays(-1);
             previous.UpdatedByUserId = userId;
@@ -175,6 +184,7 @@ public sealed class AnalysisMappingsModel(
                 AccountId = AccountId,
                 Role = Role,
                 EffectiveFrom = period.StartDate,
+                EffectiveTo = nextEffectiveTo,
                 Note = Note?.Trim(),
                 CreatedByUserId = userId,
                 CreatedAtUtc = DateTime.UtcNow
@@ -183,6 +193,7 @@ public sealed class AnalysisMappingsModel(
         }
         else
         {
+            if (nextEffectiveTo.HasValue) existing.EffectiveTo = nextEffectiveTo;
             existing.Note = Note?.Trim();
             existing.UpdatedByUserId = userId;
             existing.UpdatedAtUtc = DateTime.UtcNow;
