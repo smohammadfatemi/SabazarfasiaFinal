@@ -1,10 +1,12 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SabaWorkPortal.Data;
 using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Finance;
@@ -12,6 +14,7 @@ namespace SabaWorkPortal.Pages.Finance;
 [Authorize]
 [RequestSizeLimit(52_428_800)]
 public sealed class AuditedReportsModel(
+    PortalDbContext db,
     ICompanyScope companyScope,
     MenuPermissionService menuPermissions) : PageModel
 {
@@ -23,6 +26,10 @@ public sealed class AuditedReportsModel(
     public IReadOnlyList<ReportRow> Reports { get; private set; } = [];
     public string? Notice { get; private set; }
     public string? Error { get; private set; }
+    public int? ReferenceFiscalYear { get; private set; }
+    public string? ReferenceOpinion { get; private set; }
+    public AuditedFinancialReconciliationResult? Reconciliation { get; private set; }
+    public string? ReferenceWarning { get; private set; }
 
     public sealed record ReportRow(string Id, int FiscalYear, string OriginalFileName, long SizeBytes,
         DateTime UploadedAtUtc, string Sha256, int Pages, int ExtractedCharacters, string ReadStatus);
@@ -36,6 +43,7 @@ public sealed class AuditedReportsModel(
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return RedirectToPage("/Companies/Select");
         await LoadReportsAsync(companyId, ct);
+        await LoadReferenceReconciliationAsync(companyId, ct);
         return Page();
     }
 
@@ -50,6 +58,7 @@ public sealed class AuditedReportsModel(
         {
             Error = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
             await LoadReportsAsync(companyId, ct);
+            await LoadReferenceReconciliationAsync(companyId, ct);
             return Page();
         }
 
@@ -62,6 +71,7 @@ public sealed class AuditedReportsModel(
             {
                 Error = "محتوای فایل PDF معتبر نیست.";
                 await LoadReportsAsync(companyId, ct);
+                await LoadReferenceReconciliationAsync(companyId, ct);
                 return Page();
             }
         }
@@ -124,6 +134,7 @@ public sealed class AuditedReportsModel(
         }
 
         await LoadReportsAsync(companyId, ct);
+        await LoadReferenceReconciliationAsync(companyId, ct);
         return Page();
     }
 
@@ -218,6 +229,53 @@ public sealed class AuditedReportsModel(
         var error = await errorTask;
         if (process.ExitCode != 0) throw new InvalidOperationException($"OCR process failed: {error}");
         return output;
+    }
+
+
+    private async Task LoadReferenceReconciliationAsync(int companyId, CancellationToken ct)
+    {
+        var path = Path.Combine(CompanyRoot(companyId), "1403", "reference", "audit-reference.json");
+        if (!System.IO.File.Exists(path)) return;
+
+        try
+        {
+            using var document = JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(path, ct));
+            var root = document.RootElement;
+            var figures = root.GetProperty("auditedFigures");
+            decimal Amount(string key) => decimal.Parse(
+                figures.GetProperty(key).GetString() ?? "0",
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture);
+
+            var audited = new AuditedFinancialFigureSet(
+                Amount("totalAssets"),
+                Amount("nonCurrentAssets"),
+                Amount("currentAssets"),
+                Amount("totalLiabilities"),
+                Amount("currentLiabilities"),
+                Amount("totalEquity"),
+                Amount("netSales"),
+                Amount("costOfGoodsSold"),
+                Amount("grossProfit"),
+                Amount("operatingProfit"),
+                Amount("netProfit"));
+
+            var year = root.GetProperty("fiscalYear").GetInt32();
+            var ledger = await AuditedReportLedgerSnapshotService.GetAsync(db, companyId, year, ct);
+            if (ledger is null)
+            {
+                ReferenceWarning = "ارقام مرجع حسابرسی ذخیره شده‌اند، اما برای این شرکت گردش قطعی قابل محاسبه‌ای پیدا نشد.";
+                return;
+            }
+
+            ReferenceFiscalYear = year;
+            ReferenceOpinion = root.GetProperty("source").GetProperty("opinion").GetString();
+            Reconciliation = AuditedFinancialReconciliation.Compare(audited, ledger);
+        }
+        catch
+        {
+            ReferenceWarning = "خواندن مرجع حسابرسی یا محاسبه تطبیق با دفتر کل با خطا مواجه شد؛ فایل مرجع بدون تغییر باقی مانده است.";
+        }
     }
 
     private async Task LoadReportsAsync(int companyId, CancellationToken ct)
