@@ -63,8 +63,8 @@ public sealed class RatiosModel(
 
         var activeMappings = Mappings.Where(x => x.EffectiveFrom <= ToDate &&
             (x.EffectiveTo == null || x.EffectiveTo >= FromDate))
-            .GroupBy(x => x.AccountId).ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
-        UnmappedPostingAccounts = usedAccountIds.Count(id => !activeMappings.ContainsKey(id));
+            .GroupBy(x => new { x.AccountId, x.Role }).ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
+        UnmappedPostingAccounts = usedAccountIds.Count(id => !activeMappings.Keys.Any(key => key.AccountId == id));
 
         var accountIds = Accounts.Select(x => x.Id).ToArray();
         var posted = from line in db.FinanceJournalLines.AsNoTracking()
@@ -152,7 +152,7 @@ public sealed class RatiosModel(
 
         var existing = await db.FinanceAccountAnalysisMappings
             .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.AccountId == AccountId &&
-                x.EffectiveFrom == EffectiveFrom, ct);
+                x.Role == Role && x.EffectiveFrom == EffectiveFrom, ct);
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "system";
         var oldValue = existing is null ? null : $"{existing.Role}";
         if (existing is null)
@@ -173,7 +173,7 @@ public sealed class RatiosModel(
         db.FinanceAuditEvents.Add(new FinanceAuditEvent
         {
             CompanyId = companyId, EntityType = "FinanceAccountAnalysisMapping",
-            EntityId = $"{AccountId}:{EffectiveFrom:yyyyMMdd}", ActionKey = existing.Id == 0 ? "Create" : "Update",
+            EntityId = $"{AccountId}:{(int)Role}:{EffectiveFrom:yyyyMMdd}", ActionKey = existing.Id == 0 ? "Create" : "Update",
             PreviousValue = oldValue, NewValue = Role.ToString(), UserId = userId
         });
         await db.SaveChangesAsync(ct);
