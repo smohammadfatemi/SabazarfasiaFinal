@@ -30,6 +30,44 @@
         </form>
         @if (Model.IsQuarterlyReport) { <p>گزارش بر مبنای اسناد قطعی از @Model.FromDate.ToString("yyyy/MM/dd", fa) تا @Model.ToDate.ToString("yyyy/MM/dd", fa) محاسبه شده است. برای نهایی‌سازی، کنترل تراز، طبقه‌بندی حساب‌ها و تطبیق با گزارش حسابرسی لازم است.</p> }
     </section>
+    @if (Model.IsQuarterlyReport)
+    {
+        <section class="ratio-cashflow-panel" aria-label="خلاصه صورت‌های مالی خودکار فصل">
+            <div class="ratio-section-heading">
+                <div>
+                    <span class="ratio-eyebrow">QUARTERLY FINANCIAL PACK</span>
+                    <h2>خلاصه صورت‌های مالی خودکار فصل</h2>
+                    <p>مبنای محاسبه: اسناد قطعی دفتر کل، از @Model.FromDate.ToString("yyyy/MM/dd", fa) تا @Model.ToDate.ToString("yyyy/MM/dd", fa). مبالغ به ریال است.</p>
+                </div>
+                <span class="ratio-source-chip">گزارش داخلی ـ آماده رسیدگی</span>
+            </div>
+            @if (!Model.HasPostedData)
+            {
+                <div class="ratio-empty"><h3>سند قطعی در این بازه ثبت نشده است</h3><p>برای تولید گزارش قابل اتکا، ابتدا اسناد قطعی فصل را ثبت یا وارد کنید.</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>صورت / قلم مالی</th><th>مبلغ (ریال)</th><th>مبنای محاسبه</th></tr></thead>
+                        <tbody>
+                            <tr><td>جمع دارایی‌ها</td><td>@Model.ReportTotalAssets.ToString("N0", fa)</td><td>مانده پایان فصل</td></tr>
+                            <tr><td>جمع بدهی‌ها</td><td>@Model.ReportTotalLiabilities.ToString("N0", fa)</td><td>مانده پایان فصل</td></tr>
+                            <tr><td>جمع حقوق مالکانه</td><td>@Model.ReportTotalEquity.ToString("N0", fa)</td><td>مانده پایان فصل</td></tr>
+                            <tr><td>دارایی‌های جاری</td><td>@Model.ReportCurrentAssets.ToString("N0", fa)</td><td>مانده پایان فصل</td></tr>
+                            <tr><td>بدهی‌های جاری</td><td>@Model.ReportCurrentLiabilities.ToString("N0", fa)</td><td>مانده پایان فصل</td></tr>
+                            <tr><td>درآمد عملیاتی / فروش خالص</td><td>@Model.ReportNetSales.ToString("N0", fa)</td><td>گردش فصل</td></tr>
+                            <tr><td>بهای تمام‌شده</td><td>@Model.ReportCostOfGoodsSold.ToString("N0", fa)</td><td>گردش فصل</td></tr>
+                            <tr><td>سود ناخالص</td><td>@Model.ReportGrossProfit.ToString("N0", fa)</td><td>فروش خالص منهای بهای تمام‌شده</td></tr>
+                            <tr><td>سود عملیاتی</td><td>@Model.ReportOperatingProfit.ToString("N0", fa)</td><td>سود ناخالص پس از هزینه‌های عملیاتی</td></tr>
+                            <tr><td>سود خالص</td><td>@Model.ReportNetProfit.ToString("N0", fa)</td><td>محاسبه از اسناد قطعی</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>کنترل‌های آماده رسیدگی: اختلاف ترازنامه @Model.BalanceDifference.ToString("N0", fa) ریال؛ حساب‌های بدون نگاشت @Model.UnmappedPostingAccounts.ToString("N0", fa)؛ مانده‌های خلاف ماهیت @Model.ReclassifiedBalanceAccounts.ToString("N0", fa). این گزارش جایگزین اظهارنظر حسابرس مستقل نیست.</p>
+            }
+        </section>
+    }
     <form method="get" class="ratio-filter">
         <label class="ratio-filter__period">
             <span>دوره مالی</span>
