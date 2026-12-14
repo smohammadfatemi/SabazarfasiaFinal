@@ -137,6 +137,7 @@
                         <a class="side-link @(path == "/Projects/TaskDesk" ? "active" : "")" href="/Projects/TaskDesk"><span class="side-icon">✓</span><span>@L("میز وظایف", "Task Desk")</span></a>
                         <a class="side-link @(path == "/Projects/Report" ? "active" : "")" href="/Projects/Report"><span class="side-icon">▥</span><span>@L("گزارش پروژه‌ها", "Project Reports")</span></a>
                         @if (visibleMenuKeys.Contains("Roadmap")) { <a class="side-link @(path == "/Projects/Roadmap" ? "active" : "")" href="/Projects/Roadmap"><span class="side-icon">⌁</span><span>@L("نقشه راه توسعه", "Development Roadmap")</span></a> }
+                        @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path == "/Projects/RequestArchive" ? "active" : "")" href="/Projects/RequestArchive"><span class="side-icon">▤</span><span>@L("آرشیو درخواست‌ها و پیشرفت", "Request Archive & Progress")</span></a> }
                     </div>
                 </details>
                 }
