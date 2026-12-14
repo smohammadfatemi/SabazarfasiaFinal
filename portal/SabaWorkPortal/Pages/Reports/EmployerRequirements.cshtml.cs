@@ -25,6 +25,7 @@ public sealed class EmployerRequirementsModel(PortalDbContext db, IWebHostEnviro
 
     public IReadOnlyList<RequirementEntry> Requirements { get; private set; } = [];
     public int TotalCount => Requirements.Count;
+    public bool CanManageStatus { get; private set; }
     public string? SuccessMessage { get; private set; }
     public string? ErrorMessage { get; private set; }
 
@@ -91,6 +92,8 @@ public sealed class EmployerRequirementsModel(PortalDbContext db, IWebHostEnviro
         var companyId = db.CurrentCompanyId;
         if (string.IsNullOrWhiteSpace(userId) || companyId is null ||
             !await IsCompanyMemberAsync(companyId.Value, userId, cancellationToken)) return Forbid();
+        CanManageStatus = User.IsInRole("SuperAdmin") || await db.CompanyMemberships.AsNoTracking()
+            .AnyAsync(x => x.CompanyId == companyId.Value && x.UserId == userId && x.IsActive && x.Role == "CompanyAdmin", cancellationToken);
         await LoadAsync(companyId.Value, cancellationToken);
         return Page();
     }
