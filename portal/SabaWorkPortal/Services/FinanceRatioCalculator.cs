@@ -47,17 +47,19 @@ public static class FinanceRatioCalculator
         if (x.PeriodDays <= 0) throw new ArgumentOutOfRangeException(nameof(x.PeriodDays));
         static decimal? Divide(decimal numerator, decimal denominator)
             => denominator <= 0m ? null : numerator / denominator;
+        static decimal? DivideNonNegative(decimal numerator, decimal denominator)
+            => numerator < 0m || denominator <= 0m ? null : numerator / denominator;
         static decimal? DividePositive(decimal numerator, decimal denominator)
             => numerator <= 0m || denominator <= 0m ? null : numerator / denominator;
         static FinanceRatioResult R(string code, string name, string category, decimal? value,
             string unit, string formula, string interpretation, string? unavailable = null)
             => new(code, name, category, value, unit, formula, interpretation, value.HasValue,
-                value.HasValue ? null : unavailable ?? "مخرج نسبت صفر یا منفی است؛ نسبت قابل محاسبه نیست.");
+                value.HasValue ? null : unavailable ?? "مقادیر مبنا باید مثبت و قابل اتکا باشند؛ نسبت قابل محاسبه نیست.");
 
         var quickAssets = x.CurrentAssets - x.Inventory;
-        var inventoryDays = DividePositive(x.AverageInventory * x.PeriodDays, x.CostOfGoodsSold);
-        var collectionDays = DividePositive(x.AverageReceivables * x.PeriodDays, x.NetCreditSales);
-        var paymentDays = DividePositive(x.AveragePayables * x.PeriodDays, x.NetCreditPurchases);
+        var inventoryDays = DivideNonNegative(x.AverageInventory * x.PeriodDays, x.CostOfGoodsSold);
+        var collectionDays = DivideNonNegative(x.AverageReceivables * x.PeriodDays, x.NetCreditSales);
+        var paymentDays = DivideNonNegative(x.AveragePayables * x.PeriodDays, x.NetCreditPurchases);
         var operatingCycle = inventoryDays.HasValue && collectionDays.HasValue
             ? inventoryDays.Value + collectionDays.Value : (decimal?)null;
         var cashConversionCycle = operatingCycle.HasValue && paymentDays.HasValue
