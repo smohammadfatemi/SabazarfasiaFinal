@@ -199,7 +199,7 @@ public sealed class AuditedReportReviewModel(
             result[key] = lines
                 .Where(line => keywords.Any(keyword => line.Text.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
                 .Take(5)
-                .Select(line => $"صفحه {line.Page}: {line.Text.Length > 260 ? line.Text[..260] + "…" : line.Text}")
+                .Select(line => $"صفحه {line.Page}: {(line.Text.Length > 260 ? line.Text[..260] + "…" : line.Text)}")
                 .ToArray();
         }
         return result;
