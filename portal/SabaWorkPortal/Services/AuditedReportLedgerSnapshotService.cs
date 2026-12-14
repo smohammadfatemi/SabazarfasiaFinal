@@ -85,8 +85,10 @@ public static class AuditedReportLedgerSnapshotService
             return account.Nature == FinanceAccountNature.Debit ? debit - credit : credit - debit;
         }
 
+        var availableAccountIds = accountById.Keys.ToHashSet();
         int[] MappedAccountIds(FinanceAnalysisRole role) => activeMappings.Values
-            .Where(m => m.Role == role).Select(m => m.AccountId).Distinct().ToArray();
+            .Where(m => m.Role == role && availableAccountIds.Contains(m.AccountId))
+            .Select(m => m.AccountId).Distinct().ToArray();
         var openingByAccount = movements.Where(x => x.IsOpening)
             .ToDictionary(x => x.AccountId, x => (x.Debit, x.Credit));
         var inPeriodByAccount = movements.Where(x => !x.IsOpening)
@@ -137,7 +139,10 @@ public static class AuditedReportLedgerSnapshotService
             currentAssets,
             balanceSheet.TotalLiabilities,
             currentLiabilities,
-            balanceSheet.TotalEquity,
+            // The statement's equity must include any cumulative P&L that has not
+            // yet been closed into retained earnings. The calculator exposes this
+            // amount separately; omitting it creates a false balance-sheet variance.
+            balanceSheet.TotalEquity + balanceSheet.CumulativeNetIncome,
             netSales,
             cogs,
             grossProfit,
