@@ -28,6 +28,10 @@
     {
         <p class="validation-message">تعداد @Model.UnmappedPostingAccounts حساب ثبت‌پذیر هنوز طبقه‌بندی تحلیلی نشده‌اند. تا تکمیل طبقه‌بندی، نسبت‌ها ممکن است ناقص باشند.</p>
     }
+    @if (Model.ReclassifiedBalanceAccounts > 0)
+    {
+        <p class="validation-message">مانده غیرعادی @Model.ReclassifiedBalanceAccounts حساب دارایی یا بدهی در محاسبات به سمت ترازنامه‌ای مقابل بازطبقه‌بندی شده است؛ اصل گردش دفتر کل تغییر نمی‌کند.</p>
+    }
     <div class="stats-grid">
         <article class="stat-card"><span>اختلاف معادله تراز</span><strong>@Model.BalanceDifference.ToString("N0", fa)</strong><small>ریال؛ دارایی منهای بدهی و حقوق مالکانه</small></article>
         <article class="stat-card"><span>تعداد شاخص‌ها</span><strong>@Model.Ratios.Count.ToString("N0", fa)</strong><small>شامل موارد قابل محاسبه و موارد نیازمند داده</small></article>
