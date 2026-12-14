@@ -16,12 +16,12 @@ public sealed class FinanceRatioCalculatorCoverageTests
         PeriodDays: 360);
 
     [Fact]
-    public void CatalogContainsSixtyTwoUniqueRatioDefinitions()
+    public void CatalogContainsEightyTwoUniqueRatioDefinitions()
     {
         var ratios = FinanceRatioCalculator.Calculate(Sample());
 
-        Assert.Equal(64, ratios.Count);
-        Assert.Equal(64, ratios.Select(x => x.Code).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(82, ratios.Count);
+        Assert.Equal(82, ratios.Select(x => x.Code).Distinct(StringComparer.Ordinal).Count());
         Assert.All(ratios, ratio => Assert.False(string.IsNullOrWhiteSpace(ratio.Code)));
         Assert.All(ratios, ratio => Assert.False(string.IsNullOrWhiteSpace(ratio.Formula)));
     }
