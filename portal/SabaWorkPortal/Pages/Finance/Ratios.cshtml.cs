@@ -32,6 +32,7 @@ public sealed class RatiosModel(
     public int UnmappedPostingAccounts { get; private set; }
     public bool HasPostedData { get; private set; }
     public decimal BalanceDifference { get; private set; }
+    public int ReclassifiedBalanceAccounts { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
@@ -85,20 +86,34 @@ public sealed class RatiosModel(
         HasPostedData = movements.Count > 0 || periodMovements.Count > 0;
 
         var accountById = Accounts.ToDictionary(x => x.Id);
-        decimal Balance(FinanceAnalysisRole role, bool opening)
+        var openingByAccount = movements.Where(x => x.IsOpening)
+            .ToDictionary(x => x.AccountId, x => (x.Debit, x.Credit));
+        var inPeriodByAccount = movements.Where(x => !x.IsOpening)
+            .ToDictionary(x => x.AccountId, x => (x.Debit, x.Credit));
+
+        decimal AccountBalance(int accountId, bool closing)
         {
-            var ids = activeMappings.Values.Where(m => m.Role == role).Select(m => m.AccountId).ToHashSet();
-            return movements.Where(m => ids.Contains(m.AccountId) && m.IsOpening == opening)
-                .Sum(m => Signed(accountById[m.AccountId], m.Debit, m.Credit));
+            var opening = openingByAccount.GetValueOrDefault(accountId);
+            var inPeriod = inPeriodByAccount.GetValueOrDefault(accountId);
+            return Signed(accountById[accountId],
+                opening.Debit + (closing ? inPeriod.Debit : 0m),
+                opening.Credit + (closing ? inPeriod.Credit : 0m));
         }
+        int[] MappedAccountIds(FinanceAnalysisRole role) => activeMappings.Values
+            .Where(m => m.Role == role).Select(m => m.AccountId).Distinct().ToArray();
+        decimal PositiveBalance(FinanceAnalysisRole role, bool closing) =>
+            MappedAccountIds(role).Sum(id => Math.Max(0m, AccountBalance(id, closing)));
+        decimal NegativeBalance(FinanceAnalysisRole role, bool closing) =>
+            MappedAccountIds(role).Sum(id => Math.Max(0m, -AccountBalance(id, closing)));
         decimal Period(FinanceAnalysisRole role)
         {
-            var ids = activeMappings.Values.Where(m => m.Role == role).Select(m => m.AccountId).ToHashSet();
+            var ids = MappedAccountIds(role).ToHashSet();
             return periodMovements.Where(m => ids.Contains(m.AccountId))
                 .Sum(m => Signed(accountById[m.AccountId], m.Debit, m.Credit));
         }
-        decimal End(FinanceAnalysisRole role) => Balance(role, true) + Period(role);
-        decimal Average(FinanceAnalysisRole role) => (Balance(role, true) + End(role)) / 2m;
+        decimal End(FinanceAnalysisRole role) => PositiveBalance(role, true);
+        decimal Average(FinanceAnalysisRole role) =>
+            (PositiveBalance(role, false) + PositiveBalance(role, true)) / 2m;
 
         var openingMovements = movements.Where(x => x.IsOpening)
             .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
@@ -110,6 +125,9 @@ public sealed class RatiosModel(
         var totalAssets = closingStatements.TotalAssets;
         var totalLiabilities = closingStatements.TotalLiabilities;
         var totalEquity = closingStatements.TotalEquity;
+        ReclassifiedBalanceAccounts = Accounts.Count(account =>
+            (account.AccountType is FinanceAccountType.Asset or FinanceAccountType.Liability) &&
+            AccountBalance(account.Id, true) < 0m);
         var netSales = Period(FinanceAnalysisRole.NetSales);
         var cogs = Period(FinanceAnalysisRole.CostOfGoodsSold);
         var grossProfit = netSales - cogs;
@@ -118,10 +136,10 @@ public sealed class RatiosModel(
         var interest = Period(FinanceAnalysisRole.InterestExpense);
 
         Ratios = FinanceRatioCalculator.Calculate(new FinanceRatioInputs(
-            CurrentAssets: End(FinanceAnalysisRole.CurrentAsset),
+            CurrentAssets: End(FinanceAnalysisRole.CurrentAsset) + NegativeBalance(FinanceAnalysisRole.CurrentLiability, true),
             Inventory: End(FinanceAnalysisRole.Inventory),
             CashAndCashEquivalents: End(FinanceAnalysisRole.CashEquivalent),
-            CurrentLiabilities: End(FinanceAnalysisRole.CurrentLiability),
+            CurrentLiabilities: End(FinanceAnalysisRole.CurrentLiability) + NegativeBalance(FinanceAnalysisRole.CurrentAsset, true),
             TotalAssets: totalAssets, TotalLiabilities: totalLiabilities, TotalEquity: totalEquity,
             NetSales: netSales, CostOfGoodsSold: cogs, GrossProfit: grossProfit,
             OperatingProfit: operatingProfit, NetProfit: netProfit, InterestExpense: interest,
