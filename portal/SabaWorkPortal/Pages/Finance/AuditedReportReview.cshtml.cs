@@ -90,6 +90,7 @@ public sealed class AuditedReportReviewModel(
         if (FiscalYear is < 1300 or > 1500 || !Guid.TryParseExact(ReportId, "N", out _)) return NotFound();
         if (!await LoadReportAsync(companyId, ct)) return NotFound();
         LatestVersion = GetLatestVersion(YearRoot(companyId));
+        await LoadExistingReferenceAsync(companyId, ct);
         return Page();
     }
 
@@ -229,6 +230,81 @@ public sealed class AuditedReportReviewModel(
             return true;
         }
         catch { return false; }
+    }
+
+    private async Task LoadExistingReferenceAsync(int companyId, CancellationToken ct)
+    {
+        var path = Path.Combine(YearRoot(companyId), "reference", "audit-reference.json");
+        if (!System.IO.File.Exists(path)) return;
+        try
+        {
+            using var document = JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(path, ct));
+            var root = document.RootElement;
+            if (!root.TryGetProperty("source", out var source) ||
+                !source.TryGetProperty("documentSha256", out var hashElement) ||
+                !string.Equals(hashElement.GetString(), DocumentSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                Notice = "مرجع ثبت‌شده مربوط به PDF دیگری است؛ برای جلوگیری از انتقال اشتباه ارقام، فرم خالی بارگذاری شده است.";
+                return;
+            }
+
+            if (source.TryGetProperty("opinion", out var opinion)) Opinion = opinion.GetString();
+            if (source.TryGetProperty("reviewerNote", out var note)) ReviewerNote = note.GetString();
+            if (root.TryGetProperty("auditedFigures", out var figures))
+            {
+                foreach (var (key, _) in FigureDefinitions)
+                    if (figures.TryGetProperty(key, out var amount))
+                        SetValue(key, amount.GetString());
+            }
+            if (root.TryGetProperty("evidence", out var evidence))
+            {
+                foreach (var (key, _) in FigureDefinitions)
+                    if (evidence.TryGetProperty(key, out var item) &&
+                        item.TryGetProperty("page", out var page) && page.TryGetInt32(out var pageNumber))
+                        SetPage(key, pageNumber.ToString(CultureInfo.InvariantCulture));
+            }
+            Notice = $"مرجع بازبینی قبلی نسخه {LatestVersion} برای همین PDF بارگذاری شد؛ با ذخیره، نسخه جدیدی ایجاد می‌شود و نسخه قبلی حفظ خواهد شد.";
+        }
+        catch
+        {
+            Notice = "مرجع قبلی قابل پیش‌بارگذاری نبود؛ اطلاعات جدید را با کنترل مستقیم PDF ثبت کنید. فایل قبلی دست‌نخورده باقی مانده است.";
+        }
+    }
+
+    private void SetValue(string key, string? value)
+    {
+        switch (key)
+        {
+            case "totalAssets": TotalAssets = value; break;
+            case "nonCurrentAssets": NonCurrentAssets = value; break;
+            case "currentAssets": CurrentAssets = value; break;
+            case "totalLiabilities": TotalLiabilities = value; break;
+            case "currentLiabilities": CurrentLiabilities = value; break;
+            case "totalEquity": TotalEquity = value; break;
+            case "netSales": NetSales = value; break;
+            case "costOfGoodsSold": CostOfGoodsSold = value; break;
+            case "grossProfit": GrossProfit = value; break;
+            case "operatingProfit": OperatingProfit = value; break;
+            case "netProfit": NetProfit = value; break;
+        }
+    }
+
+    private void SetPage(string key, string value)
+    {
+        switch (key)
+        {
+            case "totalAssets": TotalAssetsPage = value; break;
+            case "nonCurrentAssets": NonCurrentAssetsPage = value; break;
+            case "currentAssets": CurrentAssetsPage = value; break;
+            case "totalLiabilities": TotalLiabilitiesPage = value; break;
+            case "currentLiabilities": CurrentLiabilitiesPage = value; break;
+            case "totalEquity": TotalEquityPage = value; break;
+            case "netSales": NetSalesPage = value; break;
+            case "costOfGoodsSold": CostOfGoodsSoldPage = value; break;
+            case "grossProfit": GrossProfitPage = value; break;
+            case "operatingProfit": OperatingProfitPage = value; break;
+            case "netProfit": NetProfitPage = value; break;
+        }
     }
 
     private static int GetLatestVersion(string yearRoot)
