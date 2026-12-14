@@ -9,7 +9,7 @@ public enum FinanceAnalysisRole
     CostOfGoodsSold = 9, GrossProfit = 10, OperatingProfit = 11, NetProfit = 12,
     InterestExpense = 13, Receivables = 14, FixedAssets = 15, Payables = 16,
     CreditSales = 17, CreditPurchases = 18, MarketCapitalization = 19,
-    EarningsAttributableToOwners = 20, DividendsDeclared = 21
+    EarningsAttributableToOwners = 20, DividendsDeclared = 21, OperatingExpenses = 22
 }
 
 public sealed class FinanceAccountAnalysisMapping

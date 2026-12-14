@@ -1793,7 +1793,7 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasAlternateKey("CompanyId", "Id");
 
-                    b.HasIndex("CompanyId", "AccountId", "EffectiveFrom")
+                    b.HasIndex("CompanyId", "AccountId", "Role", "EffectiveFrom")
                         .IsUnique();
 
                     b.ToTable("FinanceAccountAnalysisMappings");
