@@ -296,10 +296,11 @@
                         </div>
                     </details>
                 }
-                <details class="nav-group" open="@(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Companies/Select", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group" open="@(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Companies/Select", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Account/ChangePassword", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">◉</span><span>@L("حساب کاربری", "Account")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Profile"><span class="side-icon">◉</span><span>@L("پروفایل من", "My Profile")</span></a>
+                        <a class="side-link @(path.StartsWith("/Account/ChangePassword", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Account/ChangePassword"><span class="side-icon">⌑</span><span>@L("تغییر گذرواژه", "Change Password")</span></a>
                         <a class="side-link @(path.StartsWith("/Companies/Select", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Companies/Select"><span class="side-icon">▦</span><span>@L("انتخاب شرکت فعال", "Select Active Company")</span></a>
                     </div>
                 </details>
