@@ -100,7 +100,7 @@
         </section>
 
         <section class="portal-promo-slot" aria-labelledby="portalPromoTitle">
-            @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage)))
+            @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage) || !string.IsNullOrWhiteSpace(Model.PromotionImageUrl)))
             {
                 var promoLink = Model.Promotion.PromotionLink;
                 var safePromoLink = !string.IsNullOrWhiteSpace(promoLink) && ((promoLink.StartsWith("/", StringComparison.Ordinal) && !promoLink.StartsWith("//", StringComparison.Ordinal)) || (Uri.TryCreate(promoLink, UriKind.Absolute, out var promoUri) && promoUri.Scheme is "http" or "https"));
