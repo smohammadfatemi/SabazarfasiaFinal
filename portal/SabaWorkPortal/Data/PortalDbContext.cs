@@ -1114,7 +1114,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<FinanceTadbirJournalImport>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceAccount>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinanceAccountAnalysisMapping>().HasAlternateKey(x => new { x.CompanyId, x.Id });
-        builder.Entity<FinanceAccountAnalysisMapping>().HasIndex(x => new { x.CompanyId, x.AccountId, x.EffectiveFrom }).IsUnique();
+        builder.Entity<FinanceAccountAnalysisMapping>().HasIndex(x => new { x.CompanyId, x.AccountId, x.Role, x.EffectiveFrom }).IsUnique();
         builder.Entity<FinanceAccountAnalysisMapping>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<FinanceAccountAnalysisMapping>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceAccount>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
