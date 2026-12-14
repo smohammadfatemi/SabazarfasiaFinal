@@ -267,7 +267,7 @@ public sealed class RatiosModel(
             ("advanced", "مدل‌های پیشرفته", ["مدل‌های پیشرفته"]),
             ("market", "ارزش بازار", ["ارزش بازار"]),
             ("policy", "سیاست تقسیم سود", ["سیاست تقسیم سود"]),
-            ("all", "همه شاخص‌های قابل محاسبه", Ratios.Select(x => x.Category).Distinct().ToArray())
+            ("all", "همه شاخص‌ها", Ratios.Select(x => x.Category).Distinct().ToArray())
         };
         return definitions.Select(d => new RatioCategoryOption(
             d.Key, d.Label, d.Categories,
