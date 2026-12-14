@@ -205,8 +205,6 @@ public sealed class RatiosModel(
         ReportTotalAssets = totalAssets;
         ReportTotalLiabilities = totalLiabilities;
         ReportTotalEquity = totalEquity;
-        ReportCurrentAssets = currentAssets;
-        ReportCurrentLiabilities = currentLiabilities;
         ReportNetSales = netSales;
         ReportCostOfGoodsSold = cogs;
         ReportGrossProfit = grossProfit;
@@ -217,6 +215,8 @@ public sealed class RatiosModel(
         bool HasRoleMapping(FinanceAnalysisRole role) => activeMappings.Values.Any(m => m.Role == role);
         var currentAssets = End(FinanceAnalysisRole.CurrentAsset) + NegativeBalance(FinanceAnalysisRole.CurrentLiability, true);
         var currentLiabilities = End(FinanceAnalysisRole.CurrentLiability) + NegativeBalance(FinanceAnalysisRole.CurrentAsset, true);
+        ReportCurrentAssets = currentAssets;
+        ReportCurrentLiabilities = currentLiabilities;
         var openingCurrentAssets = PositiveBalance(FinanceAnalysisRole.CurrentAsset, false) + NegativeBalance(FinanceAnalysisRole.CurrentLiability, false);
         var openingCurrentLiabilities = PositiveBalance(FinanceAnalysisRole.CurrentLiability, false) + NegativeBalance(FinanceAnalysisRole.CurrentAsset, false);
         decimal? averageWorkingCapital = HasRoleMapping(FinanceAnalysisRole.CurrentAsset) && HasRoleMapping(FinanceAnalysisRole.CurrentLiability)
