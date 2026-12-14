@@ -13,6 +13,8 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
 {
     private int? CompanyId => companyScope.CompanyId;
     public bool HasLogo { get; private set; }
+    public bool HasPromotionImage { get; private set; }
+    [BindProperty] public IFormFile? PromotionImageFile { get; set; }
     public string? Notice { get; private set; }
     [BindProperty] public IFormFile? LogoFile { get; set; }
     [BindProperty] public CompanyDocumentProfile Profile { get; set; } = new();
@@ -35,6 +37,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
     {
         if (!await CanManageAsync()) return Forbid();
         HasLogo = FindLogo(CompanyId!.Value) is not null;
+        HasPromotionImage = FindPromotionImage(CompanyId.Value) is not null;
         Profile = await CompanyDocumentProfileStore.LoadAsync(CompanyId.Value);
         Notice = TempData["BrandingNotice"] as string;
         return Page();
@@ -129,6 +132,66 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         return PhysicalFile(path, ContentType(path));
     }
 
+    public IActionResult OnGetPromotionImage()
+    {
+        if (CompanyId is not int id || id <= 0) return NotFound();
+        var path = FindPromotionImage(id);
+        if (path is null) return NotFound();
+        Response.Headers.CacheControl = "private, max-age=300";
+        return PhysicalFile(path, ContentType(path));
+    }
+
+    public async Task<IActionResult> OnPostUploadPromotionImageAsync(CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        if (PromotionImageFile is null || PromotionImageFile.Length is <= 0 or > 5 * 1024 * 1024)
+        {
+            ModelState.AddModelError(nameof(PromotionImageFile), "انتخاب تصویر تبلیغ الزامی است و حجم آن نباید بیشتر از ۵ مگابایت باشد.");
+            HasLogo = FindLogo(CompanyId!.Value) is not null;
+            HasPromotionImage = FindPromotionImage(CompanyId.Value) is not null;
+            Profile = await CompanyDocumentProfileStore.LoadAsync(CompanyId.Value, cancellationToken);
+            return Page();
+        }
+
+        await using var input = new MemoryStream();
+        await PromotionImageFile.CopyToAsync(input, cancellationToken);
+        var bytes = input.ToArray();
+        var extension = DetectExtension(bytes);
+        if (extension is null)
+        {
+            ModelState.AddModelError(nameof(PromotionImageFile), "فقط تصویر واقعی PNG، JPG یا WebP مجاز است.");
+            HasLogo = FindLogo(CompanyId!.Value) is not null;
+            HasPromotionImage = FindPromotionImage(CompanyId.Value) is not null;
+            Profile = await CompanyDocumentProfileStore.LoadAsync(CompanyId.Value, cancellationToken);
+            return Page();
+        }
+
+        var directory = DirectoryPath(CompanyId!.Value);
+        Directory.CreateDirectory(directory);
+        var temporary = Path.Combine(directory, "promotion-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var destination = Path.Combine(directory, "promotion" + extension);
+        try
+        {
+            await System.IO.File.WriteAllBytesAsync(temporary, bytes, cancellationToken);
+            System.IO.File.Move(temporary, destination, true);
+            foreach (var old in Directory.GetFiles(directory, "promotion.*"))
+                if (!old.Equals(destination, StringComparison.OrdinalIgnoreCase)) System.IO.File.Delete(old);
+        }
+        finally { if (System.IO.File.Exists(temporary)) System.IO.File.Delete(temporary); }
+
+        TempData["BrandingNotice"] = "تصویر تبلیغ با موفقیت بارگذاری شد.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRemovePromotionImageAsync()
+    {
+        if (!await CanManageAsync()) return Forbid();
+        var path = FindPromotionImage(CompanyId!.Value);
+        if (path is not null) System.IO.File.Delete(path);
+        TempData["BrandingNotice"] = "تصویر تبلیغ حذف شد.";
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostUploadAsync(CancellationToken cancellationToken)
     {
         if (!await CanManageAsync()) return Forbid();
@@ -188,6 +251,15 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         if (!Directory.Exists(directory)) return null;
         return new[] { ".png", ".jpg", ".webp" }
             .Select(extension => Path.Combine(directory, "logo" + extension))
+            .FirstOrDefault(System.IO.File.Exists);
+    }
+
+    private string? FindPromotionImage(int companyId)
+    {
+        var directory = DirectoryPath(companyId);
+        if (!Directory.Exists(directory)) return null;
+        return new[] { ".png", ".jpg", ".webp" }
+            .Select(extension => Path.Combine(directory, "promotion" + extension))
             .FirstOrDefault(System.IO.File.Exists);
     }
 
