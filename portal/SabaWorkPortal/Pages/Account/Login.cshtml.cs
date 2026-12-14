@@ -34,12 +34,21 @@ public class LoginModel(
         }
 
         var result = await signIn.PasswordSignInAsync(Username, Password, RememberMe, lockoutOnFailure: true);
-        if (result.Succeeded) return RedirectToPage("/Index");
+        if (result.Succeeded)
+        {
+            var signedInUser = await users.FindByNameAsync(Username);
+            if (signedInUser is not null)
+                await LogAuthenticationEventAsync(signedInUser, "security.authentication.local_login.succeeded");
+            return RedirectToPage("/Index");
+        }
 
         // Never let the AD fallback bypass local account lockout, a required second
         // factor, or an Identity "not allowed" decision for an existing local account.
         if (result.IsLockedOut || result.RequiresTwoFactor || result.IsNotAllowed)
         {
+            var blockedUser = await users.FindByNameAsync(Username);
+            if (blockedUser is not null)
+                await LogAuthenticationEventAsync(blockedUser, "security.authentication.login.blocked");
             ModelState.AddModelError(string.Empty, "ورود مجاز نیست؛ وضعیت امنیتی حساب را بررسی کنید یا با مدیر سامانه تماس بگیرید.");
             return Page();
         }
@@ -134,11 +143,38 @@ public class LoginModel(
                 }
 
                 await signIn.SignInAsync(local, RememberMe);
+                await LogAuthenticationEventAsync(local, "security.authentication.ad_login.succeeded");
                 return RedirectToPage("/Index");
             }
         }
 
+        if (localAccount is not null)
+            await LogAuthenticationEventAsync(localAccount, "security.authentication.login.failed");
         ModelState.AddModelError(string.Empty, "نام کاربری یا گذرواژه نادرست است، یا حساب موقتاً قفل شده.");
         return Page();
+    }
+
+    private async Task LogAuthenticationEventAsync(PortalUser account, string actionKey)
+    {
+        var companyIds = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(m => m.UserId == account.Id && m.IsActive && m.Company != null && m.Company.IsActive)
+            .Select(m => m.CompanyId).Distinct().ToListAsync(HttpContext.RequestAborted);
+        if (companyIds.Count == 0) return;
+
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        foreach (var companyId in companyIds)
+        {
+            db.ActivityLogs.Add(new PortalActivityLog
+            {
+                CompanyId = companyId,
+                UserId = account.Id,
+                ActionKey = actionKey,
+                Description = $"{actionKey}; account={account.UserName}; ip={ip}",
+                EntityType = "PortalUser",
+                EntityId = account.Id,
+                OccurredAt = DateTime.UtcNow
+            });
+        }
+        await db.SaveChangesAsync(HttpContext.RequestAborted);
     }
 }
