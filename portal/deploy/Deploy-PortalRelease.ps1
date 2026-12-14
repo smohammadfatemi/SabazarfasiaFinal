@@ -103,6 +103,10 @@ $site = Get-Website -Name $SiteName -ErrorAction Stop
 $oldPath = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($site.PhysicalPath))
 if (-not (Test-Path -LiteralPath $oldPath -PathType Container)) { throw "Current IIS physical path does not exist: $oldPath" }
 $appPoolName = $site.ApplicationPool
+$auditedReportRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal\AuditedReports'
+New-Item -ItemType Directory -Path $auditedReportRoot -Force | Out-Null
+& icacls.exe $auditedReportRoot /grant ("IIS AppPool\$appPoolName" + ':(OI)(CI)(M)') /T | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not grant IIS app pool '$appPoolName' access to audited report storage." }
 $releaseRootFull = [IO.Path]::GetFullPath($ReleaseRoot)
 $oldPrefix = $oldPath.TrimEnd('\') + '\'
 if ($releaseRootFull.StartsWith($oldPrefix, [StringComparison]::OrdinalIgnoreCase) -or
