@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -92,7 +93,11 @@ public sealed class AuditedReportsModel(
                     builder.AppendLine(page.Text);
                 }
                 extracted = builder.ToString();
-                if (string.IsNullOrWhiteSpace(extracted)) status = "ScannedNeedsOcr";
+                if (string.IsNullOrWhiteSpace(extracted))
+                {
+                    extracted = await ExtractScannedPdfWithOcrAsync(pdfPath, pages, ct);
+                    status = string.IsNullOrWhiteSpace(extracted) ? "ScannedNeedsOcr" : "OcrTextExtracted";
+                }
                 await System.IO.File.WriteAllTextAsync(textPath, extracted, Encoding.UTF8, ct);
             }
             catch
@@ -103,9 +108,13 @@ public sealed class AuditedReportsModel(
             var row = new ReportRow(id, FiscalYear, Path.GetFileName(file.FileName), file.Length,
                 DateTime.UtcNow, sha, pages, extracted.Length, status);
             await System.IO.File.WriteAllTextAsync(metaPath, JsonSerializer.Serialize(row, JsonOptions), Encoding.UTF8, ct);
-            Notice = status == "TextExtracted"
-                ? "گزارش ذخیره شد و متن قابل استخراج PDF خوانده شد. مرحله بعد، تطبیق سرفصل‌ها و ارقام با دفتر کل است."
-                : "فایل اصلی با موفقیت بایگانی شد؛ این PDF اسکن‌شده یا فاقد لایه متن است و برای خواندن ارقام به OCR فارسی نیاز دارد.";
+            Notice = status switch
+            {
+                "TextExtracted" => "گزارش بایگانی شد و متن PDF استخراج شد؛ ارقام پس از تطبیق صفحه و یادداشت قابل اتصال به نسبت‌ها هستند.",
+                "OcrTextExtracted" => "گزارش اسکن‌شده بایگانی و با OCR فارسی روی سرور پردازش شد؛ متن استخراجی نیازمند بازبینی ارقام و جدول‌هاست.",
+                "ScannedNeedsOcr" => "اصل گزارش بایگانی شد؛ OCR فارسی در دسترس نبود یا متن قابل اتکایی استخراج نشد.",
+                _ => "اصل PDF بایگانی شد، اما خواندن ساختار آن با خطا روبه‌رو شد."
+            };
         }
         catch
         {
@@ -132,6 +141,83 @@ public sealed class AuditedReportsModel(
         var meta = JsonSerializer.Deserialize<ReportRow>(await System.IO.File.ReadAllTextAsync(metaPath, ct), JsonOptions);
         if (meta is null || meta.Id != id) return NotFound();
         return PhysicalFile(file, "application/pdf", meta.OriginalFileName);
+    }
+
+    private static async Task<string> ExtractScannedPdfWithOcrAsync(string pdfPath, int pages, CancellationToken ct)
+    {
+        const string poppler = @"C:\Program Files\SabaWorkPortal\Tools\Poppler\Library\bin\pdftoppm.exe";
+        const string tesseract = @"C:\Program Files\Tesseract-OCR\tesseract.exe";
+        if (pages is < 1 or > 80 || !System.IO.File.Exists(poppler) || !System.IO.File.Exists(tesseract))
+            return string.Empty;
+
+        var temp = Path.Combine(Path.GetTempPath(), "SabaAuditOcr", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromMinutes(5));
+        try
+        {
+            var prefix = Path.Combine(temp, "page");
+            await RunOcrProcessAsync(poppler,
+                ["-r", "180", "-png", "-f", "1", "-l", pages.ToString(), pdfPath, prefix], timeout.Token);
+
+            var images = Directory.GetFiles(temp, "page-*.png")
+                .OrderBy(path =>
+                {
+                    var suffix = Path.GetFileNameWithoutExtension(path).Split('-').Last();
+                    return int.TryParse(suffix, out var number) ? number : int.MaxValue;
+                }).ToArray();
+            if (images.Length == 0) return string.Empty;
+
+            var result = new StringBuilder();
+            foreach (var image in images)
+            {
+                timeout.Token.ThrowIfCancellationRequested();
+                var pageName = Path.GetFileNameWithoutExtension(image);
+                var pageNumberText = pageName.Split('-').Last();
+                var pageNumber = int.TryParse(pageNumberText, out var number) ? number : 0;
+                var text = await RunOcrProcessAsync(tesseract,
+                    [image, "stdout", "-l", "fas+eng", "--psm", "6"], timeout.Token);
+                result.AppendLine($"--- OCR PAGE {pageNumber} ---");
+                result.AppendLine(text);
+            }
+            return result.ToString();
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return string.Empty;
+        }
+        finally
+        {
+            try { if (Directory.Exists(temp)) Directory.Delete(temp, recursive: true); }
+            catch { /* Temporary OCR images are best-effort cleanup. */ }
+        }
+    }
+
+    private static async Task<string> RunOcrProcessAsync(string executable, IReadOnlyList<string> arguments, CancellationToken ct)
+    {
+        var start = new ProcessStartInfo
+        {
+            FileName = executable,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        using var process = new Process { StartInfo = start };
+        if (!process.Start()) throw new InvalidOperationException("OCR process could not start.");
+        var outputTask = process.StandardOutput.ReadToEndAsync(ct);
+        var errorTask = process.StandardError.ReadToEndAsync(ct);
+        try { await process.WaitForExitAsync(ct); }
+        catch
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            throw;
+        }
+        var output = await outputTask;
+        var error = await errorTask;
+        if (process.ExitCode != 0) throw new InvalidOperationException($"OCR process failed: {error}");
+        return output;
     }
 
     private async Task LoadReportsAsync(int companyId, CancellationToken ct)
