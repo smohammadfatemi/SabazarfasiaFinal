@@ -90,7 +90,9 @@ public sealed class FinanceRatioCalculatorTests
 
         Assert.False(ratios["INVENTORY_TURNOVER"].IsAvailable);
         Assert.False(ratios["DSO"].IsAvailable);
+        Assert.Contains("فروش اعتباری", ratios["DSO"].UnavailableReason);
         Assert.False(ratios["DPO"].IsAvailable);
+        Assert.Contains("خرید اعتباری", ratios["DPO"].UnavailableReason);
         Assert.False(ratios["FIXED_ASSET_TURNOVER"].IsAvailable);
         Assert.False(ratios["ASSET_TURNOVER"].IsAvailable);
         Assert.False(ratios["RECEIVABLE_TURNOVER"].IsAvailable);
