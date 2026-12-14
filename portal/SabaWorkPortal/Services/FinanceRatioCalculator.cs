@@ -64,6 +64,12 @@ public static class FinanceRatioCalculator
             ? inventoryDays.Value + collectionDays.Value : (decimal?)null;
         var cashConversionCycle = operatingCycle.HasValue && paymentDays.HasValue
             ? operatingCycle.Value - paymentDays.Value : (decimal?)null;
+        var creditSalesUnavailable = x.NetCreditSales > 0m
+            ? "متوسط مطالبات یا فروش اعتباری خالص مثبت نیست."
+            : "فروش اعتباری خالص هنوز از اسناد تفکیک و نگاشت نشده یا مقدار آن مثبت نیست.";
+        var creditPurchasesUnavailable = x.NetCreditPurchases > 0m
+            ? "متوسط پرداختنی یا خرید اعتباری خالص مثبت نیست."
+            : "خرید اعتباری خالص هنوز از اسناد تفکیک و نگاشت نشده یا مقدار آن مثبت نیست.";
         var ratios = new List<FinanceRatioResult>
         {
             R("CURRENT", "نسبت جاری", "نقدینگی", Divide(x.CurrentAssets, x.CurrentLiabilities), "برابر",
@@ -76,18 +82,22 @@ public static class FinanceRatioCalculator
                 "دارایی جاری − بدهی جاری", "مازاد منابع کوتاه‌مدت پس از کسر تعهدات کوتاه‌مدت"),
             R("INVENTORY_TURNOVER", "گردش موجودی کالا", "فعالیت", DividePositive(x.CostOfGoodsSold, x.AverageInventory), "بار در دوره",
                 "بهای تمام‌شده کالای فروش‌رفته ÷ متوسط موجودی", "سرعت گردش موجودی در دوره"),
-            R("DSO", "دوره وصول مطالبات", "فعالیت", Divide(x.AverageReceivables * x.PeriodDays, x.NetCreditSales), "روز",
-                "متوسط مطالبات × روزهای دوره ÷ فروش اعتباری خالص", "میانگین زمان وصول مطالبات"),
+            R("DSO", "دوره وصول مطالبات", "فعالیت", collectionDays, "روز",
+                "متوسط مطالبات × روزهای دوره ÷ فروش اعتباری خالص", "میانگین زمان وصول مطالبات",
+                collectionDays.HasValue ? null : creditSalesUnavailable),
             R("FIXED_ASSET_TURNOVER", "گردش دارایی ثابت", "فعالیت", DividePositive(x.NetSales, x.AverageFixedAssets), "بار در دوره",
                 "فروش خالص ÷ متوسط دارایی ثابت", "بهره‌وری دارایی ثابت در ایجاد فروش"),
             R("ASSET_TURNOVER", "گردش کل دارایی", "فعالیت", DividePositive(x.NetSales, x.AverageTotalAssets), "بار در دوره",
                 "فروش خالص ÷ متوسط کل دارایی", "کارایی استفاده از کل دارایی‌ها"),
             R("DPO", "دوره پرداخت بدهی تجاری", "فعالیت", paymentDays, "روز",
-                "متوسط پرداختنی‌ها × روزهای دوره ÷ خرید اعتباری خالص", "میانگین زمان پرداخت به تأمین‌کنندگان"),
+                "متوسط پرداختنی‌ها × روزهای دوره ÷ خرید اعتباری خالص", "میانگین زمان پرداخت به تأمین‌کنندگان",
+                paymentDays.HasValue ? null : creditPurchasesUnavailable),
             R("RECEIVABLE_TURNOVER", "گردش مطالبات تجاری", "فعالیت", DividePositive(x.NetCreditSales, x.AverageReceivables), "بار در دوره",
-                "فروش اعتباری خالص ÷ متوسط مطالبات", "سرعت تبدیل مطالبات تجاری به وجه نقد"),
+                "فروش اعتباری خالص ÷ متوسط مطالبات", "سرعت تبدیل مطالبات تجاری به وجه نقد",
+                DividePositive(x.NetCreditSales, x.AverageReceivables).HasValue ? null : creditSalesUnavailable),
             R("PAYABLE_TURNOVER", "گردش پرداختنی تجاری", "فعالیت", DividePositive(x.NetCreditPurchases, x.AveragePayables), "بار در دوره",
-                "خرید اعتباری خالص ÷ متوسط پرداختنی‌ها", "سرعت تسویه تعهدات تجاری با تأمین‌کنندگان"),
+                "خرید اعتباری خالص ÷ متوسط پرداختنی‌ها", "سرعت تسویه تعهدات تجاری با تأمین‌کنندگان",
+                DividePositive(x.NetCreditPurchases, x.AveragePayables).HasValue ? null : creditPurchasesUnavailable),
             R("INVENTORY_DAYS", "دوره نگهداری موجودی کالا", "فعالیت", inventoryDays, "روز",
                 "متوسط موجودی × روزهای دوره ÷ بهای تمام‌شده فروش", "میانگین مدت ماندگاری موجودی تا فروش"),
             R("OPERATING_CYCLE", "چرخه عملیاتی", "فعالیت", operatingCycle, "روز",
