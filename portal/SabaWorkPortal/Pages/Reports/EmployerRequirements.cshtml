@@ -1,0 +1,69 @@
+@page
+@model SabaWorkPortal.Pages.Reports.EmployerRequirementsModel
+@using SabaWorkPortal.Services
+@{
+    ViewData["Title"] = "دفتر خواسته‌ها و الزامات کارفرما";
+}
+<section class="page-head management-head">
+    <div>
+        <span class="management-eyebrow">دفتر رسمی نیازمندی‌ها و تعهدات اجرایی</span>
+        <h1>خواسته‌ها و الزامات کارفرما</h1>
+        <p>تمام درخواست‌ها با متن کامل، اولویت، بخش مرتبط، معیار پذیرش و تاریخچه ثبت می‌شوند تا هیچ خواسته‌ای در گفتگوها گم نشود.</p>
+    </div>
+    <div class="management-actions"><a class="btn secondary" href="/Reports/Updates">گزارش تغییرات نسخه‌ها</a></div>
+</section>
+<style>
+.req-intro{background:#fffaf5;border:1px solid #fed7aa;border-radius:16px;padding:16px 18px;margin-bottom:18px;line-height:2}
+.req-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.req-field{display:flex;flex-direction:column;gap:6px}
+.req-field label{font-weight:700}
+.req-field input,.req-field select,.req-field textarea{width:100%;border:1px solid #d7dce2;border-radius:10px;padding:10px 12px;background:#fff;font:inherit}
+.req-field textarea{min-height:120px;resize:vertical}
+.req-entry{border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin:12px 0;background:#fff}
+.req-entry h3{margin:0 0 8px}
+.req-meta{display:flex;gap:8px;flex-wrap:wrap;color:#64748b;font-size:.85rem}
+.req-chip{background:#f1f5f9;border-radius:999px;padding:4px 10px}
+.req-priority{background:#fff1e6;color:#9a3412}
+.req-fulltext{white-space:pre-wrap;line-height:2;margin:12px 0}
+.req-history{border-right:3px solid #fed7aa;padding:6px 12px;margin-top:12px;color:#475569}
+.req-error{color:#b91c1c}
+</style>
+<section class="req-intro">
+    <strong>قاعده ثبت و پیگیری</strong>
+    <p>متن اصلی هر درخواست حفظ می‌شود. تغییر وضعیت یا تصمیم‌های بعدی باید به‌صورت رویداد جدید در تاریخچه همان درخواست ثبت شود؛ ثبت درخواست به‌تنهایی به معنی انجام یا استقرار آن نیست.</p>
+    <div class="req-meta"><span class="req-chip">تعداد درخواست‌ها: @Model.TotalCount</span><span class="req-chip">محدوده نمایش: شرکت فعال</span><span class="req-chip">تاریخ‌ها: شمسی</span></div>
+</section>
+<section class="panel">
+    <h2>ثبت خواسته یا الزام جدید</h2>
+    <form method="post" asp-page-handler="Create">
+        <div asp-validation-summary="ModelOnly" class="req-error"></div>
+        <div class="req-grid">
+            <div class="req-field"><label asp-for="Title">عنوان درخواست</label><input asp-for="Title" maxlength="180" required /><span asp-validation-for="Title" class="req-error"></span></div>
+            <div class="req-field"><label asp-for="Module">بخش مرتبط</label><input asp-for="Module" maxlength="80" placeholder="مثلاً مالی، منابع انسانی، تولید، عمومی" /></div>
+            <div class="req-field"><label asp-for="Priority">اولویت</label><select asp-for="Priority"><option>فوری</option><option>بالا</option><option>متوسط</option><option>عادی</option></select></div>
+        </div>
+        <div class="req-field" style="margin-top:12px"><label asp-for="FullText">متن کامل خواسته</label><textarea asp-for="FullText" maxlength="10000" required placeholder="شرح دقیق خواسته را وارد کنید..."></textarea><span asp-validation-for="FullText" class="req-error"></span></div>
+        <div class="req-field" style="margin-top:12px"><label asp-for="AcceptanceCriteria">معیار پذیرش / نتیجه مورد انتظار</label><textarea asp-for="AcceptanceCriteria" maxlength="2000" placeholder="چه چیزی باید تحویل و چگونه کنترل شود؟"></textarea></div>
+        <div style="margin-top:14px"><button class="btn primary" type="submit">ثبت در دفتر خواسته‌ها</button></div>
+    </form>
+</section>
+<section class="panel" style="margin-top:18px">
+    <h2>دفتر درخواست‌های ثبت‌شده</h2>
+    @if (Model.Requirements.Count == 0)
+    {
+        <p class="management-muted">هنوز در این شرکت درخواستی ثبت نشده است. درخواست‌های بعدی از همین صفحه با شناسه و تاریخچه مستقل ثبت خواهند شد.</p>
+    }
+    else
+    {
+        @foreach (var item in Model.Requirements)
+        {
+            <article class="req-entry">
+                <div class="req-meta"><span class="req-chip">@item.Id</span><span class="req-chip">@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(item.CreatedAtUtc), includeTime:true)</span><span class="req-chip req-priority">اولویت: @item.Priority</span><span class="req-chip">وضعیت: @item.Status</span><span class="req-chip">بخش: @item.Module</span></div>
+                <h3>@item.Title</h3>
+                <div class="req-fulltext">@item.FullText</div>
+                @if (!string.IsNullOrWhiteSpace(item.AcceptanceCriteria)) { <p><strong>معیار پذیرش:</strong> @item.AcceptanceCriteria</p> }
+                <div class="req-history"><strong>تاریخچه</strong>@foreach (var history in item.History) { <p>@history.Action — @history.Details (@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(history.AtUtc), includeTime:true))</p> }</div>
+            </article>
+        }
+    }
+</section>
