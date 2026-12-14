@@ -4389,10 +4389,66 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId", "OccurredAt");
+
                     b.ToTable("ActivityLogs");
                 });
 
-            modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
+                        modelBuilder.Entity("SabaWorkPortal.Models.PortalActivityLogArchive", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ActionKey")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ArchivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EntityId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EntityType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("OriginalActivityLogId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PreviousValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "OccurredAt");
+
+                    b.HasIndex("OriginalActivityLogId")
+                        .IsUnique();
+
+                    b.ToTable("ActivityLogArchives");
+                });
+
+modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
