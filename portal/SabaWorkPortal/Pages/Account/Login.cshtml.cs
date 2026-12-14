@@ -165,4 +165,5 @@ SELECT m.CompanyId, {account.Id}, {actionKey}, {description}, N'PortalUser', {ac
 FROM dbo.CompanyMemberships AS m
 INNER JOIN dbo.Companies AS c ON c.Id = m.CompanyId AND c.IsActive = 1
 WHERE m.UserId = {account.Id} AND m.IsActive = 1;");
-    }}
+    }
+}
