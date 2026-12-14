@@ -51,6 +51,33 @@ public sealed class FinanceStatementCalculatorTests
     }
 
     [Fact]
+    public void IncludesInactivePostingAccountsWhenTheyHaveHistoricalMovements()
+    {
+        var accounts = new[]
+        {
+            new FinanceAccount { Id = 1, Code = "101", Name = "Historical cash", AccountType = FinanceAccountType.Asset, IsActive = false, IsPosting = true },
+            new FinanceAccount { Id = 2, Code = "201", Name = "Historical payable", AccountType = FinanceAccountType.Liability, IsActive = false, IsPosting = true },
+            new FinanceAccount { Id = 3, Code = "700", Name = "Header", AccountType = FinanceAccountType.Asset, IsActive = false, IsPosting = false }
+        };
+
+        var movements = new[]
+        {
+            new FinanceTrialBalanceMovement(1, 25m, 0m),
+            new FinanceTrialBalanceMovement(2, 0m, 25m),
+            new FinanceTrialBalanceMovement(3, 500m, 0m)
+        };
+
+        var result = FinanceStatementCalculator.Calculate(accounts, movements, []);
+
+        Assert.Equal(25m, result.TotalAssets);
+        Assert.Equal(25m, result.TotalLiabilities);
+        Assert.Equal(0m, result.BalanceSheetDifference);
+        Assert.Contains(result.BalanceSheetRows, x => x.Code == "101");
+        Assert.Contains(result.BalanceSheetRows, x => x.Code == "201");
+        Assert.DoesNotContain(result.BalanceSheetRows, x => x.Code == "700");
+    }
+
+    [Fact]
     public void KeepsRevenueAndExpenseBalancesOnTheirCorrectSides()
     {
         var accounts = new[]
