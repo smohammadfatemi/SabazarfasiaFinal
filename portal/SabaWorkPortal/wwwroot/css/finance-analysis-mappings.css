@@ -22,3 +22,18 @@
 .mapping-pagination a{padding:8px 13px;border:1px solid #fdba74;border-radius:10px;background:#fff7ed;color:#9a3412;font-weight:800;text-decoration:none}
 .mapping-pagination span{color:#64748b;font-size:.88rem}
 @media(max-width:680px){.mapping-row-form{grid-template-columns:1fr;min-width:220px}.mapping-filter{align-items:stretch}}
+
+
+.mapping-cashflow-guide {
+    margin: 1rem 0 1.25rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid #d8e5ef;
+    border-radius: 1rem;
+    background: linear-gradient(140deg, #f5faff, #fff);
+    color: #40566a;
+    line-height: 1.9;
+}
+.mapping-cashflow-guide h2 { margin: 0 0 .45rem; color: #174f78; font-size: 1.08rem; }
+.mapping-cashflow-guide p { margin: .4rem 0; }
+.mapping-cashflow-guide ul { margin: .4rem 0; padding-inline-start: 1.4rem; }
+.mapping-cashflow-guide li { margin: .25rem 0; }
