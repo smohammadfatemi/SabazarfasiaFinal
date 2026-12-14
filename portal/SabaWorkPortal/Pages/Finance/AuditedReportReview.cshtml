@@ -34,7 +34,16 @@
                 @foreach (var figure in figures)
                 {
                     <tr>
-                        <td><label for="@figure.Item1">@figure.Item2</label></td>
+                        <td><label for="@figure.Item1">@figure.Item2</label>
+                            @{ var evidenceKey = char.ToLowerInvariant(figure.Item1[0]) + figure.Item1[1..]; }
+                            @if (Model.EvidenceLines.TryGetValue(evidenceKey, out var evidenceLines) && evidenceLines.Count > 0)
+                            {
+                                <details class="muted"><summary>مشاهده @evidenceLines.Count سطر مرتبط از متن PDF/OCR</summary>
+                                    @foreach (var evidenceLine in evidenceLines) { <p>@evidenceLine</p> }
+                                </details>
+                            }
+                            else { <small class="muted">سطر متنی مرتبط در خروجی PDF/OCR پیدا نشد؛ صفحه را از اصل PDF بررسی کنید.</small> }
+                        </td>
                         <td><input class="amount" id="@figure.Item1" name="@figure.Item1" value="@Model.DisplayValue(char.ToLowerInvariant(figure.Item1[0]) + figure.Item1[1..])" inputmode="decimal" required /></td>
                         <td><input class="page" name="@(figure.Item1 + "Page")" value="@Model.DisplayPage(char.ToLowerInvariant(figure.Item1[0]) + figure.Item1[1..])" inputmode="numeric" min="1" max="@Model.PageCount" required /></td>
                     </tr>
