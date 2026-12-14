@@ -149,6 +149,43 @@
         }
     </section>
 
+    <section class="ratio-cashflow-panel" aria-label="صورت جریان وجوه نقد">
+        <div class="ratio-section-heading">
+            <div>
+                <span class="ratio-eyebrow">CASH FLOW STATEMENT</span>
+                <h2>صورت جریان وجوه نقد بر مبنای اسناد قطعی</h2>
+                <p>جریان‌ها از تغییرات حساب‌های نقد و طبقه‌بندی طرف مقابل سند محاسبه می‌شوند؛ موارد طبقه‌بندی‌نشده جداگانه نمایش داده می‌شوند.</p>
+            </div>
+            <a class="ratio-button ratio-button--secondary" asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.FiscalPeriodId" asp-route-UnmappedOnly="true">تکمیل طبقه‌بندی جریان نقد</a>
+        </div>
+        @if (Model.OpeningCashBalance.HasValue && Model.ClosingCashBalance.HasValue)
+        {
+            <div class="ratio-cashflow-grid">
+                <article><span>مانده نقد ابتدای دوره</span><strong>@Model.OpeningCashBalance.Value.ToString("N2", fa)</strong></article>
+                <article><span>جریان نقد عملیاتی</span><strong>@Model.CashFlowStatement!.OperatingCashFlow.ToString("N2", fa)</strong></article>
+                <article><span>جریان نقد سرمایه‌گذاری</span><strong>@Model.CashFlowStatement!.InvestingCashFlow.ToString("N2", fa)</strong></article>
+                <article><span>جریان نقد تأمین مالی</span><strong>@Model.CashFlowStatement!.FinancingCashFlow.ToString("N2", fa)</strong></article>
+                <article><span>خرید دارایی ثابت / مخارج سرمایه‌ای</span><strong>@Model.CashFlowStatement!.CapitalExpenditures.ToString("N2", fa)</strong></article>
+                <article><span>تغییر خالص وجه نقد</span><strong>@Model.CashFlowStatement!.NetChangeInCash.ToString("N2", fa)</strong></article>
+                <article><span>مانده نقد پایان دوره</span><strong>@Model.ClosingCashBalance.Value.ToString("N2", fa)</strong></article>
+                <article><span>جریان نقد طبقه‌بندی‌نشده</span><strong>@Model.CashFlowStatement!.UnclassifiedCashFlow.ToString("N2", fa)</strong></article>
+            </div>
+            <div class="ratio-cashflow-audit">
+                <span>اسناد دارای گردش نقد: <strong>@Model.CashFlowStatement!.CashMovementJournalCount.ToString("N0", fa)</strong></span>
+                <span>اسناد دارای طبقه‌بندی ناقص: <strong>@Model.CashFlowStatement!.UnclassifiedJournalCount.ToString("N0", fa)</strong></span>
+                <span>اختلاف تطبیق مانده: <strong>@(Model.CashFlowReconciliationDifference?.ToString("N2", fa) ?? "—")</strong></span>
+            </div>
+        }
+        else
+        {
+            <div class="ratio-empty">
+                <h3>حساب‌های نقد و بانک هنوز برای تحلیل جریان نقد نگاشت نشده‌اند</h3>
+                <p>ابتدا حساب‌های صندوق و بانک را به نقش «وجه نقد و معادل نقد» و حساب‌های طرف مقابل را به نقش عملیاتی، سرمایه‌گذاری، تأمین مالی یا مخارج سرمایه‌ای نگاشت کنید.</p>
+            </div>
+        }
+        <p class="ratio-cashflow-note">این گزارش، طبقه‌بندی مدیریتی جریان‌های نقد بر اساس اسناد ثبت‌شده است. اسناد چندطرفه بر مبنای وزن مبلغ ردیف‌های طرف مقابل تخصیص می‌یابند؛ برای گزارشگری رسمی، طبقه‌بندی حساب‌ها و موارد چندطرفه باید توسط واحد مالی بازبینی شود.</p>
+    </section>
+
     @if (!Model.HasPostedData)
     {
         <section class="ratio-empty">
