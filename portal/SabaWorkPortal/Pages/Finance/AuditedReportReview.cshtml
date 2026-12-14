@@ -19,6 +19,7 @@
         <p><strong>فایل:</strong> @Model.OriginalFileName | <strong>سال مالی:</strong> @Model.FiscalYear | <strong>تعداد صفحات:</strong> @Model.PageCount</p>
         <p class="muted">شناسه هش سند: @Model.DocumentSha256</p>
         <p class="muted">نسخه مرجع ثبت‌شده: @Model.LatestVersion — واحد ارقام: ریال (مطابق واحد دفتر کل)</p>
+        <p><a href="/Finance/AuditedReports?handler=Download&id=@Model.ReportId" target="_blank" rel="noopener">باز کردن PDF اصلی برای بررسی صفحه‌ها</a></p>
     </header>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="notice">@Model.Notice</div> }
     @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="error">@Model.Error</div> }
