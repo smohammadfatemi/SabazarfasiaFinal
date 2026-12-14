@@ -56,6 +56,16 @@ public sealed class RatiosModel(
     public int UnmappedPostingAccounts { get; private set; }
     public bool HasPostedData { get; private set; }
     public decimal BalanceDifference { get; private set; }
+    public decimal ReportTotalAssets { get; private set; }
+    public decimal ReportTotalLiabilities { get; private set; }
+    public decimal ReportTotalEquity { get; private set; }
+    public decimal ReportCurrentAssets { get; private set; }
+    public decimal ReportCurrentLiabilities { get; private set; }
+    public decimal ReportNetSales { get; private set; }
+    public decimal ReportCostOfGoodsSold { get; private set; }
+    public decimal ReportGrossProfit { get; private set; }
+    public decimal ReportOperatingProfit { get; private set; }
+    public decimal ReportNetProfit { get; private set; }
     public int ReclassifiedBalanceAccounts { get; private set; }
     public ManufacturingKpiResult? ManufacturingKpis { get; private set; }
     public IReadOnlyList<ManufacturingCostKpiRow> ManufacturingCosts { get; private set; } = [];
@@ -192,6 +202,16 @@ public sealed class RatiosModel(
         var grossProfit = netSales - cogs;
         var operatingProfit = grossProfit - Period(FinanceAnalysisRole.OperatingExpenses);
         var netProfit = closingStatements.NetProfit;
+        ReportTotalAssets = totalAssets;
+        ReportTotalLiabilities = totalLiabilities;
+        ReportTotalEquity = totalEquity;
+        ReportCurrentAssets = currentAssets;
+        ReportCurrentLiabilities = currentLiabilities;
+        ReportNetSales = netSales;
+        ReportCostOfGoodsSold = cogs;
+        ReportGrossProfit = grossProfit;
+        ReportOperatingProfit = operatingProfit;
+        ReportNetProfit = netProfit;
         var interest = Period(FinanceAnalysisRole.InterestExpense);
 
         bool HasRoleMapping(FinanceAnalysisRole role) => activeMappings.Values.Any(m => m.Role == role);
