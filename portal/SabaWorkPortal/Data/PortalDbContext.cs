@@ -29,6 +29,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<PortalDirectMessage> DirectMessages => Set<PortalDirectMessage>();
     public DbSet<PortalMessageAttachment> MessageAttachments => Set<PortalMessageAttachment>();
     public DbSet<PortalActivityLog> ActivityLogs => Set<PortalActivityLog>();
+    public DbSet<PortalActivityLogArchive> ActivityLogArchives => Set<PortalActivityLogArchive>();
     public DbSet<CrmCustomer> CrmCustomers => Set<CrmCustomer>();
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
     public DbSet<VoipCall> VoipCalls => Set<VoipCall>();
@@ -831,6 +832,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<PortalDirectMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalMessageAttachment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalActivityLog>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalActivityLog>().HasIndex(x => new { x.CompanyId, x.OccurredAt });
+        builder.Entity<PortalActivityLogArchive>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<PortalActivityLogArchive>().HasIndex(x => new { x.CompanyId, x.OccurredAt });
+        builder.Entity<PortalActivityLogArchive>().HasIndex(x => x.OriginalActivityLogId).IsUnique();
         builder.Entity<CrmCustomer>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ServiceRequestMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ServiceRequestSlaPolicy>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
