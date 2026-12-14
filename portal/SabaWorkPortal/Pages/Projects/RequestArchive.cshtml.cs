@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Services;
 
@@ -64,7 +65,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
 
     public async Task<IActionResult> OnPostCreateAsync(CancellationToken ct)
     {
-        if (!CanManage) return Forbid();
+        if (!await CanManageAsync(ct)) return Forbid();
         Title = (Title ?? "").Trim();
         Description = (Description ?? "").Trim();
         Recommendation = Clean(Recommendation, 2000);
@@ -75,7 +76,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
             ModelState.AddModelError(nameof(Category), "گروه درخواست معتبر نیست.");
         if (!new[] { "Critical", "High", "Normal", "Low" }.Contains(Priority))
             ModelState.AddModelError(nameof(Priority), "اولویت معتبر نیست.");
-        if (!string.IsNullOrWhiteSpace(DueDatePersian) && !Regex.IsMatch(DueDatePersian, @"^1[34]d{2}/(0[1-9]|1[0-2])/(0[1-9]|[12]d|3[01])$"))
+        if (!string.IsNullOrWhiteSpace(DueDatePersian) && !Regex.IsMatch(DueDatePersian, @"^1[34][0-9]{2}/(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])$"))
             ModelState.AddModelError(nameof(DueDatePersian), "مهلت را با قالب شمسی ۱۴۰۵/۰۹/۲۴ وارد کنید.");
         if (!ModelState.IsValid)
         {
@@ -104,7 +105,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
 
     public async Task<IActionResult> OnPostSetStatusAsync(Guid id, string status, CancellationToken ct)
     {
-        if (!CanManage) return Forbid();
+        if (!await CanManageAsync(ct)) return Forbid();
         if (!new[] { "Planned", "InProgress", "Blocked", "Completed" }.Contains(status)) return BadRequest();
         await Gate.WaitAsync(ct);
         try
