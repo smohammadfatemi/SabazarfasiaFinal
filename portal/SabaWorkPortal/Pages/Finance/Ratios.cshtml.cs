@@ -54,6 +54,9 @@ public sealed class RatiosModel(
     public bool HasPostedData { get; private set; }
     public decimal BalanceDifference { get; private set; }
     public int ReclassifiedBalanceAccounts { get; private set; }
+    public ManufacturingKpiResult? ManufacturingKpis { get; private set; }
+    public IReadOnlyList<ManufacturingCostKpiRow> ManufacturingCosts { get; private set; } = [];
+    public sealed record ManufacturingCostKpiRow(string CurrencyCode, decimal MaterialCost, decimal ConversionCost, decimal TotalCost, decimal? CostPerGoodUnit);
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
@@ -220,6 +223,8 @@ public sealed class RatiosModel(
                 .Sum(x => Signed(accountById[x.AccountId], x.Debit, x.Credit));
         }
 
+        await LoadManufacturingKpisAsync(companyId, FromDate, ToDate, ct);
+
         Ratios = FinanceRatioCalculator.Calculate(new FinanceRatioInputs(
             CurrentAssets: currentAssets,
             Inventory: End(FinanceAnalysisRole.Inventory),
@@ -251,6 +256,77 @@ public sealed class RatiosModel(
         return Page();
     }
 
+
+    private async Task LoadManufacturingKpisAsync(int companyId, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
+    {
+        var start = DateTime.SpecifyKind(fromDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+        var endExclusive = DateTime.SpecifyKind(toDate.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+
+        var orders = await db.ProductionOrders.AsNoTracking()
+            .Where(x => x.CompanyId == companyId &&
+                ((x.StartedAtUtc != null && x.StartedAtUtc >= start && x.StartedAtUtc < endExclusive) ||
+                 (x.CompletedAtUtc != null && x.CompletedAtUtc >= start && x.CompletedAtUtc < endExclusive) ||
+                 (x.StartedAtUtc == null && x.CompletedAtUtc == null &&
+                  x.PlannedStartUtc >= start && x.PlannedStartUtc < endExclusive)))
+            .Select(x => new { x.Id, x.PlannedQuantity, x.GoodQuantity, x.ScrapQuantity, x.ReworkQuantity })
+            .ToListAsync(ct);
+
+        if (orders.Count == 0)
+        {
+            ManufacturingKpis = ManufacturingFinanceKpiCalculator.Calculate(
+                new ManufacturingKpiInputs(0, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m));
+            ManufacturingCosts = [];
+            return;
+        }
+
+        var orderIds = orders.Select(x => x.Id).ToArray();
+        var operationRows = await db.ProductionOperationEntries.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && orderIds.Contains(x.ProductionOrderId) &&
+                x.StartedAtUtc >= start && x.StartedAtUtc < endExclusive)
+            .Select(x => new { x.LaborMinutes, x.MachineMinutes, x.DowntimeMinutes, x.EnergyKwh })
+            .ToListAsync(ct);
+
+        ManufacturingKpis = ManufacturingFinanceKpiCalculator.Calculate(new ManufacturingKpiInputs(
+            orders.Count,
+            orders.Sum(x => x.PlannedQuantity),
+            orders.Sum(x => x.GoodQuantity),
+            orders.Sum(x => x.ScrapQuantity),
+            orders.Sum(x => x.ReworkQuantity),
+            0m,
+            operationRows.Sum(x => x.LaborMinutes),
+            operationRows.Sum(x => x.MachineMinutes),
+            operationRows.Sum(x => x.DowntimeMinutes),
+            operationRows.Sum(x => x.EnergyKwh)));
+
+        var materialRows = await db.ProductionMaterialIssues.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && orderIds.Contains(x.ProductionOrderId) &&
+                x.IssuedAtUtc >= start && x.IssuedAtUtc < endExclusive)
+            .GroupBy(x => x.CurrencyCode)
+            .Select(g => new { CurrencyCode = g.Key, Amount = g.Sum(x => x.ExtendedCost) })
+            .ToListAsync(ct);
+
+        var conversionRows = await db.ProductionCostEntries.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && orderIds.Contains(x.ProductionOrderId) &&
+                x.OccurredAtUtc >= start && x.OccurredAtUtc < endExclusive)
+            .GroupBy(x => x.CurrencyCode)
+            .Select(g => new { CurrencyCode = g.Key, Amount = g.Sum(x => x.Amount) })
+            .ToListAsync(ct);
+
+        var currencies = materialRows.Select(x => x.CurrencyCode)
+            .Concat(conversionRows.Select(x => x.CurrencyCode))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x)
+            .ToArray();
+        var goodQuantity = orders.Sum(x => x.GoodQuantity);
+        ManufacturingCosts = currencies.Select(currency =>
+        {
+            var material = materialRows.Where(x => string.Equals(x.CurrencyCode, currency, StringComparison.OrdinalIgnoreCase)).Sum(x => x.Amount);
+            var conversion = conversionRows.Where(x => string.Equals(x.CurrencyCode, currency, StringComparison.OrdinalIgnoreCase)).Sum(x => x.Amount);
+            var total = material + conversion;
+            return new ManufacturingCostKpiRow(currency, material, conversion, total,
+                goodQuantity > 0m ? total / goodQuantity : null);
+        }).ToArray();
+    }
 
     private IReadOnlyList<RatioCategoryOption> BuildCategoryOptions()
     {
