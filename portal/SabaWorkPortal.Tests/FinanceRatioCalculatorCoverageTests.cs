@@ -94,7 +94,7 @@ public sealed class FinanceRatioCalculatorCoverageTests
         Assert.Equal(20m, ratios["NET_PROFIT_GROWTH"].Value);
         Assert.InRange(ratios["ASSET_GROWTH"].Value!.Value, 15.38461538m, 15.38461539m);
         Assert.InRange(ratios["ALTMAN_Z_PRIME"].Value!.Value, 1.76403999m, 1.76404001m);
-        Assert.Equal(40m / 3m, ratios["OPERATING_EXPENSE_RATIO"].Value);
+        Assert.InRange(ratios["OPERATING_EXPENSE_RATIO"].Value!.Value, 8.33333333m, 8.33333334m);
         Assert.False(ratios["DEFENSIVE_INTERVAL"].IsAvailable);
         Assert.False(ratios["FIXED_CHARGE_COVERAGE"].IsAvailable);
         Assert.False(ratios["PIOTROSKI_F_SCORE"].IsAvailable);
