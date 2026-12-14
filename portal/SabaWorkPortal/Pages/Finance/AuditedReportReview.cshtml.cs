@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -52,6 +53,7 @@ public sealed class AuditedReportReviewModel(
     public string? Notice { get; private set; }
     public string? Error { get; private set; }
     public int LatestVersion { get; private set; }
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> EvidenceLines { get; private set; } = new Dictionary<string, IReadOnlyList<string>>();
 
     private string YearRoot(int companyId) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
@@ -160,6 +162,49 @@ public sealed class AuditedReportReviewModel(
         return Page();
     }
 
+    private static readonly Dictionary<string, string[]> FigureKeywords = new(StringComparer.Ordinal)
+    {
+        ["totalAssets"] = ["جمع دارایی", "مجموع دارایی"],
+        ["nonCurrentAssets"] = ["دارایی‌های غیرجاری", "دارایی های غیرجاری", "دارایی ثابت"],
+        ["currentAssets"] = ["دارایی‌های جاری", "دارایی های جاری"],
+        ["totalLiabilities"] = ["جمع بدهی", "مجموع بدهی"],
+        ["currentLiabilities"] = ["بدهی‌های جاری", "بدهی های جاری"],
+        ["totalEquity"] = ["حقوق مالکانه", "حقوق صاحبان سهام"],
+        ["netSales"] = ["فروش خالص", "درآمد عملیاتی", "درآمد حاصل از فروش"],
+        ["costOfGoodsSold"] = ["بهای تمام‌شده", "بهای تمام شده", "قیمت تمام‌شده"],
+        ["grossProfit"] = ["سود ناخالص"],
+        ["operatingProfit"] = ["سود عملیاتی"],
+        ["netProfit"] = ["سود خالص", "سود (زیان) خالص"]
+    };
+
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> FindEvidenceLines(string text)
+    {
+        var result = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var lines = new List<(int Page, string Text)>();
+        var currentPage = 0;
+        foreach (var raw in text.Split(['\\r', '\\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = raw.Trim();
+            var pageMatch = Regex.Match(line, @"^--- (?:OCR )?PAGE (\\d+) ---$");
+            if (pageMatch.Success && int.TryParse(pageMatch.Groups[1].Value, out var page))
+            {
+                currentPage = page;
+                continue;
+            }
+            if (currentPage > 0 && line.Length > 0) lines.Add((currentPage, line));
+        }
+
+        foreach (var (key, keywords) in FigureKeywords)
+        {
+            result[key] = lines
+                .Where(line => keywords.Any(keyword => line.Text.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
+                .Take(5)
+                .Select(line => $"صفحه {line.Page}: {line.Text.Length > 260 ? line.Text[..260] + "…" : line.Text}")
+                .ToArray();
+        }
+        return result;
+    }
+
     private async Task<bool> LoadReportAsync(int companyId, CancellationToken ct)
     {
         var root = YearRoot(companyId);
@@ -174,7 +219,11 @@ public sealed class AuditedReportReviewModel(
             PageCount = meta.Pages;
             await using var stream = System.IO.File.OpenRead(pdfPath);
             DocumentSha256 = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct));
-            return string.Equals(DocumentSha256, meta.Sha256, StringComparison.OrdinalIgnoreCase);
+            if (!string.Equals(DocumentSha256, meta.Sha256, StringComparison.OrdinalIgnoreCase)) return false;
+            var textPath = Path.Combine(root, ReportId + ".txt");
+            if (System.IO.File.Exists(textPath))
+                EvidenceLines = FindEvidenceLines(await System.IO.File.ReadAllTextAsync(textPath, ct));
+            return true;
         }
         catch { return false; }
     }
