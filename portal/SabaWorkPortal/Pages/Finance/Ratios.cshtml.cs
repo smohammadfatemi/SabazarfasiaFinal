@@ -24,6 +24,9 @@ public sealed class RatiosModel(
     [BindProperty(SupportsGet = true)] public int? FiscalPeriodId { get; set; }
     [BindProperty(SupportsGet = true)] public string Category { get; set; } = "overview";
     [BindProperty(SupportsGet = true)] public bool ShowUnavailable { get; set; }
+    [BindProperty(SupportsGet = true)] public int? ReportYear { get; set; }
+    [BindProperty(SupportsGet = true)] public int? ReportQuarter { get; set; }
+    public bool IsQuarterlyReport { get; private set; }
     public DateOnly FromDate { get; private set; }
     public DateOnly ToDate { get; private set; }
     public FiscalPeriodOption? SelectedPeriod { get; private set; }
@@ -86,6 +89,16 @@ public sealed class RatiosModel(
             var current = PersianFiscalCalendar.CurrentYear(DateTime.UtcNow);
             FromDate = current.Start;
             ToDate = PersianFiscalCalendar.Today(DateTime.UtcNow);
+        }
+        if (ReportYear is >= 1300 and <= 1500 && ReportQuarter is >= 1 and <= 4)
+        {
+            var calendar = new System.Globalization.PersianCalendar();
+            var firstMonth = (ReportQuarter.Value - 1) * 3 + 1;
+            var lastMonth = firstMonth + 2;
+            FromDate = DateOnly.FromDateTime(calendar.ToDateTime(ReportYear.Value, firstMonth, 1, 0, 0, 0, 0));
+            ToDate = DateOnly.FromDateTime(calendar.ToDateTime(ReportYear.Value, lastMonth,
+                calendar.GetDaysInMonth(ReportYear.Value, lastMonth), 0, 0, 0, 0));
+            IsQuarterlyReport = true;
         }
         if (Category != "overview" && Category != "all" &&
             !new[] { "liquidity", "activity", "solvency", "profitability", "dupont", "cashflow", "growth", "advanced", "market", "policy" }.Contains(Category))
