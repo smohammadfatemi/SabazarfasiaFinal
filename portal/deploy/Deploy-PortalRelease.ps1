@@ -218,8 +218,17 @@ if (Test-Path -LiteralPath $dpRoot -PathType Container) {
             $privateDataBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-private-data.zip"
             Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
             [System.IO.Compression.ZipFile]::CreateFromDirectory($privateStorageRoot, $privateDataBackupFile, [System.IO.Compression.CompressionLevel]::Optimal, $false)
-            if (-not (Test-Path -LiteralPath $privateDataBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $privateDataBackupFile).Length -lt 256) {
-                throw 'Pre-release private storage backup is missing or unexpectedly small.'
+            if (-not (Test-Path -LiteralPath $privateDataBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $privateDataBackupFile).Length -le 0) {
+                throw 'Pre-release private storage backup file is missing or empty.'
+            }
+            $privateArchive = [System.IO.Compression.ZipFile]::OpenRead($privateDataBackupFile)
+            try {
+                if ($privateArchive.Entries.Count -lt 1) {
+                    throw 'Pre-release private storage backup contains no file entries.'
+                }
+            }
+            finally {
+                $privateArchive.Dispose()
             }
             $privateDataBackupHash = (Get-FileHash -LiteralPath $privateDataBackupFile -Algorithm SHA256).Hash
         }
