@@ -21,7 +21,7 @@ public sealed class AuditedReportsModel(
     private const long MaxPdfBytes = 50 * 1024 * 1024;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    [BindProperty] public int FiscalYear { get; set; } = 1404;
+    [BindProperty(SupportsGet = true)] public int FiscalYear { get; set; } = 1404;
     [BindProperty] public IFormFile? PdfFile { get; set; }
     public IReadOnlyList<ReportRow> Reports { get; private set; } = [];
     public string? Notice { get; private set; }
@@ -234,7 +234,7 @@ public sealed class AuditedReportsModel(
 
     private async Task LoadReferenceReconciliationAsync(int companyId, CancellationToken ct)
     {
-        var path = Path.Combine(CompanyRoot(companyId), "1403", "reference", "audit-reference.json");
+        var path = Path.Combine(CompanyRoot(companyId), FiscalYear.ToString(), "reference", "audit-reference.json");
         if (!System.IO.File.Exists(path)) return;
 
         try
