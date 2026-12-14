@@ -40,6 +40,24 @@
     </form>
 </div>
 
+<section class="form-panel password-change-panel">
+    <h2>تغییر گذرواژه</h2>
+    <p class="hint">برای امنیت حساب، گذرواژه فعلی را وارد کنید. گذرواژه جدید باید حداقل ۱۰ نویسه و شامل حرف بزرگ، حرف کوچک، عدد و نماد باشد.</p>
+    <form method="post" asp-page-handler="ChangePassword" autocomplete="off">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label for="CurrentPassword">گذرواژه فعلی
+            <input id="CurrentPassword" name="CurrentPassword" type="password" autocomplete="current-password" required />
+        </label>
+        <label for="NewPassword">گذرواژه جدید
+            <input id="NewPassword" name="NewPassword" type="password" autocomplete="new-password" minlength="10" required />
+        </label>
+        <label for="ConfirmNewPassword">تکرار گذرواژه جدید
+            <input id="ConfirmNewPassword" name="ConfirmNewPassword" type="password" autocomplete="new-password" minlength="10" required />
+        </label>
+        <button class="btn primary" type="submit">تغییر گذرواژه</button>
+    </form>
+</section>
+
 <section class="form-panel phone-verification-panel">
     <div class="phone-verification-head">
         <div><h2>تأیید شماره موبایل</h2><p>برای بازیابی گذرواژه و دریافت اعلان‌های امنیتی، شماره موبایل خود را تأیید کنید.</p></div>

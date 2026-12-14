@@ -12,9 +12,12 @@ using Microsoft.EntityFrameworkCore;
 namespace SabaWorkPortal.Pages.Profile;
 
 [Authorize]
-public sealed class IndexModel(UserManager<PortalUser> userManager, PortalDbContext db, ISmsSender sms) : PageModel
+public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManager<PortalUser> signInManager, PortalDbContext db, ISmsSender sms) : PageModel
 {
     [BindProperty] public string DisplayName { get; set; } = "";
+    [BindProperty] public string CurrentPassword { get; set; } = "";
+    [BindProperty] public string NewPassword { get; set; } = "";
+    [BindProperty] public string ConfirmNewPassword { get; set; } = "";
     [BindProperty] public string Department { get; set; } = "";
     [BindProperty] public string PhoneNumber { get; set; } = "";
     [BindProperty] public string PhoneVerificationCode { get; set; } = "";
@@ -105,6 +108,81 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, PortalDbCont
         Message = "پروفایل با موفقیت به‌روزرسانی شد.";
         PhoneNumberConfirmed = user.PhoneNumberConfirmed;
         CurrentPhoto = user.ProfilePhotoPath;
+        await LoadActivityAsync();
+        return Page();
+    }
+
+    [EnableRateLimiting("AccountRecovery")]
+    public async Task<IActionResult> OnPostChangePasswordAsync(CancellationToken cancellationToken)
+    {
+        Response.Headers["Cache-Control"] = "no-store";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        var user = await userManager.GetUserAsync(User);
+        var companyId = db.CurrentCompanyId;
+        if (user is null) return Challenge();
+        if (companyId is null) return Forbid();
+
+        if (!await userManager.HasPasswordAsync(user))
+        {
+            ModelState.AddModelError(string.Empty, "این حساب گذرواژه محلی ندارد؛ اگر ورود شما از طریق Active Directory است، گذرواژه باید در دامنه تغییر کند.");
+            await LoadAsync();
+            await LoadActivityAsync();
+            return Page();
+        }
+
+        if (string.IsNullOrWhiteSpace(CurrentPassword) || string.IsNullOrWhiteSpace(NewPassword))
+            ModelState.AddModelError(string.Empty, "گذرواژه فعلی و گذرواژه جدید را وارد کنید.");
+        if (!string.Equals(NewPassword, ConfirmNewPassword, StringComparison.Ordinal))
+            ModelState.AddModelError(nameof(ConfirmNewPassword), "تکرار گذرواژه جدید با آن مطابقت ندارد.");
+
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync();
+            await LoadActivityAsync();
+            return Page();
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var result = await userManager.ChangePasswordAsync(user, CurrentPassword, NewPassword);
+        if (!result.Succeeded)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            db.ActivityLogs.Add(new PortalActivityLog
+            {
+                CompanyId = companyId.Value,
+                UserId = user.Id,
+                ActionKey = "security.password.self_change.failed",
+                Description = $"Self-service password change failed; codes={string.Join(",", result.Errors.Select(x => x.Code))}; ip={HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
+                EntityType = "PortalUser",
+                EntityId = user.Id,
+                OccurredAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+            await LoadAsync();
+            await LoadActivityAsync();
+            return Page();
+        }
+
+        db.ActivityLogs.Add(new PortalActivityLog
+        {
+            CompanyId = companyId.Value,
+            UserId = user.Id,
+            ActionKey = "security.password.self_change.succeeded",
+            Description = $"Self-service password change succeeded; ip={HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
+            EntityType = "PortalUser",
+            EntityId = user.Id,
+            OccurredAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        await signInManager.RefreshSignInAsync(user);
+
+        CurrentPassword = NewPassword = ConfirmNewPassword = "";
+        Message = "گذرواژه با موفقیت تغییر کرد.";
+        ModelState.Clear();
+        await LoadAsync();
         await LoadActivityAsync();
         return Page();
     }

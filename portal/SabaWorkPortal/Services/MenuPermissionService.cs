@@ -18,7 +18,8 @@ public static class PortalMenuCatalog
         ("/Personnel/Integration", "PersonnelIntegration"),
         ("/Personnel/Payroll", "Payroll"),
         ("/Personnel", "Personnel"),
-        ("/Admin/Integrations", "Integrations")
+        ("/Admin/Integrations", "Integrations"),
+        ("/Admin/PasswordManagement", "Memberships")
     ];
     private static readonly (string Prefix, string Key)[] RestrictedCrmRoutes =
     [
