@@ -35,8 +35,8 @@
                 {
                     <tr>
                         <td><label for="@figure.Item1">@figure.Item2</label></td>
-                        <td><input class="amount" id="@figure.Item1" name="@figure.Item1" inputmode="decimal" required /></td>
-                        <td><input class="page" name="@(figure.Item1 + "Page")" inputmode="numeric" min="1" max="@Model.PageCount" required /></td>
+                        <td><input class="amount" id="@figure.Item1" name="@figure.Item1" value="@Model.DisplayValue(char.ToLowerInvariant(figure.Item1[0]) + figure.Item1[1..])" inputmode="decimal" required /></td>
+                        <td><input class="page" name="@(figure.Item1 + "Page")" value="@Model.DisplayPage(char.ToLowerInvariant(figure.Item1[0]) + figure.Item1[1..])" inputmode="numeric" min="1" max="@Model.PageCount" required /></td>
                     </tr>
                 }
                 </tbody>
