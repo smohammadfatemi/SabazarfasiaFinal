@@ -232,9 +232,15 @@ public static class FinanceRatioCalculator
                 ? nopat.Value - x.Wacc.Value * investedCapital.Value : null, "ریال",
             "NOPAT − (WACC × سرمایه‌گذاری‌شده)", "سود اقتصادی پس از کسر هزینه فرصت سرمایه",
             nopat.HasValue && x.Wacc.HasValue && investedCapital.HasValue ? null : "NOPAT، سرمایه‌گذاری‌شده و نرخ WACC هنوز کامل ثبت نشده‌اند."));
-        ratios.Add(R("SUSTAINABLE_GROWTH", "نرخ رشد پایدار", "رشد", payoutRatio.HasValue ? Divide(x.NetProfit * 100m, x.AverageEquity) * (1m - payoutRatio.Value / 100m) : null, "%",
-            "ROE × (۱ − نسبت تقسیم سود)", "رشد قابل پشتیبانی با سود انباشته و بدون تأمین مالی جدید",
-            payoutRatio.HasValue ? null : "سرفصل سود تقسیمی برای دوره انتخابی نگاشت نشده است."));
+        var roeForGrowth = Divide(x.NetProfit, x.AverageEquity);
+        var retentionForGrowth = payoutRatio.HasValue ? 1m - payoutRatio.Value / 100m : (decimal?)null;
+        var sustainableGrowthBase = roeForGrowth.HasValue && retentionForGrowth.HasValue
+            ? roeForGrowth.Value * retentionForGrowth.Value : (decimal?)null;
+        ratios.Add(R("SUSTAINABLE_GROWTH", "نرخ رشد پایدار", "رشد",
+            sustainableGrowthBase.HasValue ? Divide(sustainableGrowthBase.Value * 100m, 1m - sustainableGrowthBase.Value) : null, "%",
+            "(ROE × نسبت نگهداشت سود) ÷ (۱ − ROE × نسبت نگهداشت سود) × ۱۰۰",
+            "نرخ رشد پایدار با فرض ثبات ساختار مالی و عدم انتشار سهام جدید",
+            sustainableGrowthBase.HasValue ? null : "برای محاسبه، ROE و نسبت نگهداشت سود باید قابل اتکا باشند."));
         ratios.Add(R("SALES_GROWTH", "رشد فروش نسبت به دوره قبل", "رشد", Growth(x.NetSales, x.PreviousPeriodSales), "%",
             "(فروش دوره جاری − فروش دوره قبل) ÷ فروش دوره قبل × ۱۰۰", "روند رشد فروش نسبت به آخرین دوره مالی دارای سند"));
         ratios.Add(R("NET_PROFIT_GROWTH", "رشد سود خالص نسبت به دوره قبل", "رشد", Growth(x.NetProfit, x.PreviousPeriodNetProfit), "%",
