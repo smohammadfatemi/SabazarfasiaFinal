@@ -121,7 +121,10 @@
                         <a class="side-link @(path == "/Requests/New" ? "active" : "")" href="/Requests/New"><span class="side-icon">＋</span><span>@L("ثبت درخواست جدید", "New Request")</span></a>
                         <a class="side-link @(path.StartsWith("/Technician", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Technician"><span class="side-icon">⌘</span><span>@L("میز کارشناسان", "Technician Desk")</span></a>
                         <a class="side-link @(path == "/Technician/Reports" ? "active" : "")" href="/Technician/Reports"><span class="side-icon">▥</span><span>@L("گزارش کارشناسان", "Technician Reports")</span></a>
-                        @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) && Context.Request.Query["Category"] == "security" ? "active" : "")" href="/Activity?Category=security"><span class="side-icon">⌑</span><span>@L("رخدادهای امنیتی و رمز عبور", "Security & Password Events")</span></a> }
+                        @if (isCompanyAdmin || isSuperAdmin) {
+                            <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) && Context.Request.Query["Category"] == "security" ? "active" : "")" href="/Activity?Category=security"><span class="side-icon">⌑</span><span>@L("رخدادهای امنیتی و رمز عبور", "Security & Password Events")</span></a>
+                            <a class="side-link @(path.StartsWith("/Activity/Archive", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Activity/Archive"><span class="side-icon">▤</span><span>@L("آرشیو جداگانه لاگ‌ها", "Archived Audit Logs")</span></a>
+                        }
                     </div>
                 </details>
                 }

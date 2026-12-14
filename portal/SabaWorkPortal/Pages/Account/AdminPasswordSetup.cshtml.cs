@@ -5,13 +5,16 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Data;
 
 namespace SabaWorkPortal.Pages.Account;
 
 [EnableRateLimiting("InitialSetup")]
 public sealed class AdminPasswordSetupModel(
     UserManager<PortalUser> users,
+    PortalDbContext db,
     IConfiguration configuration,
     ILogger<AdminPasswordSetupModel> logger) : PageModel
 {
@@ -62,13 +65,16 @@ public sealed class AdminPasswordSetupModel(
             return Page();
         }
 
-        // Do not consume the one-time marker until the password change has succeeded.
+        // Password update, one-time marker and audit event commit as one unit.
         var marker = new Claim(CompletionClaim, "true");
+        await using var transaction = await db.Database.BeginTransactionAsync(HttpContext.RequestAborted);
         var resetToken = await users.GeneratePasswordResetTokenAsync(admin);
         var resetResult = await users.ResetPasswordAsync(admin, resetToken, Password);
         if (!resetResult.Succeeded)
         {
-            await users.RemoveClaimAsync(admin, marker);
+            await transaction.RollbackAsync(HttpContext.RequestAborted);
+            await LogBootstrapEventAsync(admin, "security.password.bootstrap_reset.failed",
+                string.Join(",", resetResult.Errors.Select(x => x.Code)));
             foreach (var error in resetResult.Errors)
                 ModelState.AddModelError(string.Empty, error.Description);
             return Page();
@@ -76,9 +82,32 @@ public sealed class AdminPasswordSetupModel(
 
         var markerResult = await users.AddClaimAsync(admin, marker);
         if (!markerResult.Succeeded)
-            logger.LogError("Password was changed but the one-time setup completion marker could not be saved.");
+        {
+            await transaction.RollbackAsync(HttpContext.RequestAborted);
+            await LogBootstrapEventAsync(admin, "security.password.bootstrap_reset.failed",
+                string.Join(",", markerResult.Errors.Select(x => x.Code)));
+            foreach (var error in markerResult.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+            return Page();
+        }
+
+        await LogBootstrapEventAsync(admin, "security.password.bootstrap_reset.succeeded", "one_time_key");
+        await transaction.CommitAsync(HttpContext.RequestAborted);
         logger.LogWarning("One-time manual password setup completed for the configured superadmin account.");
         return RedirectToPage("/Account/Login", new { passwordUpdated = true });
+    }
+
+    private async Task LogBootstrapEventAsync(PortalUser account, string actionKey, string detail)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var description = $"{actionKey}; account={account.UserName}; detail={detail}; ip={ip}";
+        await db.Database.ExecuteSqlInterpolatedAsync($@"
+INSERT INTO dbo.ActivityLogs
+    (CompanyId, UserId, ActionKey, Description, EntityType, EntityId, OccurredAt)
+SELECT m.CompanyId, {account.Id}, {actionKey}, {description}, N'PortalUser', {account.Id}, SYSUTCDATETIME()
+FROM dbo.CompanyMemberships AS m
+INNER JOIN dbo.Companies AS c ON c.Id = m.CompanyId AND c.IsActive = 1
+WHERE m.UserId = {account.Id} AND m.IsActive = 1;");
     }
 
     private string? GetConfiguredKey()
