@@ -43,8 +43,18 @@ public sealed class RatiosModel(
             return Page();
         }
 
+        var usedAccountIds = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted && journal.JournalDate <= ToDate
+            select line.AccountId)
+            .Distinct().ToArrayAsync(ct);
+
         Accounts = await db.FinanceAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsActive && x.IsPosting)
+            .Where(x => x.CompanyId == companyId && x.IsPosting &&
+                (x.IsActive || usedAccountIds.Contains(x.Id)))
             .OrderBy(x => x.Code).ToListAsync(ct);
         Mappings = await db.FinanceAccountAnalysisMappings.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.EffectiveFrom <= ToDate &&
@@ -54,7 +64,7 @@ public sealed class RatiosModel(
         var activeMappings = Mappings.Where(x => x.EffectiveFrom <= ToDate &&
             (x.EffectiveTo == null || x.EffectiveTo >= FromDate))
             .GroupBy(x => x.AccountId).ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
-        UnmappedPostingAccounts = Accounts.Count(x => !activeMappings.ContainsKey(x.Id));
+        UnmappedPostingAccounts = usedAccountIds.Count(id => !activeMappings.ContainsKey(id));
 
         var accountIds = Accounts.Select(x => x.Id).ToArray();
         var posted = from line in db.FinanceJournalLines.AsNoTracking()
@@ -137,7 +147,7 @@ public sealed class RatiosModel(
             return RedirectToPage("/Companies/Select");
         if (!Enum.IsDefined(Role) || EffectiveFrom == default) return BadRequest();
         var account = await db.FinanceAccounts.SingleOrDefaultAsync(
-            x => x.CompanyId == companyId && x.Id == AccountId && x.IsActive && x.IsPosting, ct);
+            x => x.CompanyId == companyId && x.Id == AccountId && x.IsPosting, ct);
         if (account is null) return NotFound();
 
         var existing = await db.FinanceAccountAnalysisMappings
