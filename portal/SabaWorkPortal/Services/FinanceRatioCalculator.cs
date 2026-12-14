@@ -46,15 +46,18 @@ public static class FinanceRatioCalculator
     {
         if (x.PeriodDays <= 0) throw new ArgumentOutOfRangeException(nameof(x.PeriodDays));
         static decimal? Divide(decimal numerator, decimal denominator)
-            => denominator == 0m ? null : numerator / denominator;
+            => denominator <= 0m ? null : numerator / denominator;
+        static decimal? DividePositive(decimal numerator, decimal denominator)
+            => numerator <= 0m || denominator <= 0m ? null : numerator / denominator;
         static FinanceRatioResult R(string code, string name, string category, decimal? value,
             string unit, string formula, string interpretation, string? unavailable = null)
-            => new(code, name, category, value, unit, formula, interpretation, value.HasValue, unavailable);
+            => new(code, name, category, value, unit, formula, interpretation, value.HasValue,
+                value.HasValue ? null : unavailable ?? "مخرج نسبت صفر یا منفی است؛ نسبت قابل محاسبه نیست.");
 
         var quickAssets = x.CurrentAssets - x.Inventory;
-        var inventoryDays = Divide(x.AverageInventory * x.PeriodDays, x.CostOfGoodsSold);
-        var collectionDays = Divide(x.AverageReceivables * x.PeriodDays, x.NetCreditSales);
-        var paymentDays = Divide(x.AveragePayables * x.PeriodDays, x.NetCreditPurchases);
+        var inventoryDays = DividePositive(x.AverageInventory * x.PeriodDays, x.CostOfGoodsSold);
+        var collectionDays = DividePositive(x.AverageReceivables * x.PeriodDays, x.NetCreditSales);
+        var paymentDays = DividePositive(x.AveragePayables * x.PeriodDays, x.NetCreditPurchases);
         var operatingCycle = inventoryDays.HasValue && collectionDays.HasValue
             ? inventoryDays.Value + collectionDays.Value : (decimal?)null;
         var cashConversionCycle = operatingCycle.HasValue && paymentDays.HasValue
@@ -69,19 +72,19 @@ public static class FinanceRatioCalculator
                 "وجه نقد و معادل نقد ÷ بدهی جاری", "پوشش فوری بدهی‌های جاری"),
             R("WORKING_CAPITAL", "سرمایه در گردش خالص", "نقدینگی", x.CurrentAssets - x.CurrentLiabilities, "ریال",
                 "دارایی جاری − بدهی جاری", "مازاد منابع کوتاه‌مدت پس از کسر تعهدات کوتاه‌مدت"),
-            R("INVENTORY_TURNOVER", "گردش موجودی کالا", "فعالیت", Divide(x.CostOfGoodsSold, x.AverageInventory), "بار در دوره",
+            R("INVENTORY_TURNOVER", "گردش موجودی کالا", "فعالیت", DividePositive(x.CostOfGoodsSold, x.AverageInventory), "بار در دوره",
                 "بهای تمام‌شده کالای فروش‌رفته ÷ متوسط موجودی", "سرعت گردش موجودی در دوره"),
             R("DSO", "دوره وصول مطالبات", "فعالیت", Divide(x.AverageReceivables * x.PeriodDays, x.NetCreditSales), "روز",
                 "متوسط مطالبات × روزهای دوره ÷ فروش اعتباری خالص", "میانگین زمان وصول مطالبات"),
-            R("FIXED_ASSET_TURNOVER", "گردش دارایی ثابت", "فعالیت", Divide(x.NetSales, x.AverageFixedAssets), "بار در دوره",
+            R("FIXED_ASSET_TURNOVER", "گردش دارایی ثابت", "فعالیت", DividePositive(x.NetSales, x.AverageFixedAssets), "بار در دوره",
                 "فروش خالص ÷ متوسط دارایی ثابت", "بهره‌وری دارایی ثابت در ایجاد فروش"),
-            R("ASSET_TURNOVER", "گردش کل دارایی", "فعالیت", Divide(x.NetSales, x.AverageTotalAssets), "بار در دوره",
+            R("ASSET_TURNOVER", "گردش کل دارایی", "فعالیت", DividePositive(x.NetSales, x.AverageTotalAssets), "بار در دوره",
                 "فروش خالص ÷ متوسط کل دارایی", "کارایی استفاده از کل دارایی‌ها"),
             R("DPO", "دوره پرداخت بدهی تجاری", "فعالیت", paymentDays, "روز",
                 "متوسط پرداختنی‌ها × روزهای دوره ÷ خرید اعتباری خالص", "میانگین زمان پرداخت به تأمین‌کنندگان"),
-            R("RECEIVABLE_TURNOVER", "گردش مطالبات تجاری", "فعالیت", Divide(x.NetCreditSales, x.AverageReceivables), "بار در دوره",
+            R("RECEIVABLE_TURNOVER", "گردش مطالبات تجاری", "فعالیت", DividePositive(x.NetCreditSales, x.AverageReceivables), "بار در دوره",
                 "فروش اعتباری خالص ÷ متوسط مطالبات", "سرعت تبدیل مطالبات تجاری به وجه نقد"),
-            R("PAYABLE_TURNOVER", "گردش پرداختنی تجاری", "فعالیت", Divide(x.NetCreditPurchases, x.AveragePayables), "بار در دوره",
+            R("PAYABLE_TURNOVER", "گردش پرداختنی تجاری", "فعالیت", DividePositive(x.NetCreditPurchases, x.AveragePayables), "بار در دوره",
                 "خرید اعتباری خالص ÷ متوسط پرداختنی‌ها", "سرعت تسویه تعهدات تجاری با تأمین‌کنندگان"),
             R("INVENTORY_DAYS", "دوره نگهداری موجودی کالا", "فعالیت", inventoryDays, "روز",
                 "متوسط موجودی × روزهای دوره ÷ بهای تمام‌شده فروش", "میانگین مدت ماندگاری موجودی تا فروش"),
@@ -117,7 +120,7 @@ public static class FinanceRatioCalculator
     }
 
     private static decimal? DivideNullable(decimal? numerator, decimal? denominator)
-        => numerator is decimal n && denominator is decimal d && d != 0m ? n / d : null;
+        => numerator is decimal n && denominator is decimal d && n >= 0m && d > 0m ? n / d : null;
 
     private static FinanceRatioResult MarketRatio(string code, string name, decimal? value, string unit, string formula)
         => new(code, name, "ارزش بازار", value, unit, formula,
