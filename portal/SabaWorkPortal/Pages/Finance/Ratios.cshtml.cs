@@ -24,6 +24,9 @@ public sealed class RatiosModel(
     [BindProperty(SupportsGet = true)] public int? FiscalPeriodId { get; set; }
     [BindProperty(SupportsGet = true)] public string Category { get; set; } = "overview";
     [BindProperty(SupportsGet = true)] public bool ShowUnavailable { get; set; }
+    [BindProperty(SupportsGet = true)] public int? ReportYear { get; set; }
+    [BindProperty(SupportsGet = true)] public int? ReportQuarter { get; set; }
+    public bool IsQuarterlyReport { get; private set; }
     public DateOnly FromDate { get; private set; }
     public DateOnly ToDate { get; private set; }
     public FiscalPeriodOption? SelectedPeriod { get; private set; }
@@ -53,6 +56,16 @@ public sealed class RatiosModel(
     public int UnmappedPostingAccounts { get; private set; }
     public bool HasPostedData { get; private set; }
     public decimal BalanceDifference { get; private set; }
+    public decimal ReportTotalAssets { get; private set; }
+    public decimal ReportTotalLiabilities { get; private set; }
+    public decimal ReportTotalEquity { get; private set; }
+    public decimal ReportCurrentAssets { get; private set; }
+    public decimal ReportCurrentLiabilities { get; private set; }
+    public decimal ReportNetSales { get; private set; }
+    public decimal ReportCostOfGoodsSold { get; private set; }
+    public decimal ReportGrossProfit { get; private set; }
+    public decimal ReportOperatingProfit { get; private set; }
+    public decimal ReportNetProfit { get; private set; }
     public int ReclassifiedBalanceAccounts { get; private set; }
     public ManufacturingKpiResult? ManufacturingKpis { get; private set; }
     public IReadOnlyList<ManufacturingCostKpiRow> ManufacturingCosts { get; private set; } = [];
@@ -86,6 +99,16 @@ public sealed class RatiosModel(
             var current = PersianFiscalCalendar.CurrentYear(DateTime.UtcNow);
             FromDate = current.Start;
             ToDate = PersianFiscalCalendar.Today(DateTime.UtcNow);
+        }
+        if (ReportYear is >= 1300 and <= 1500 && ReportQuarter is >= 1 and <= 4)
+        {
+            var calendar = new System.Globalization.PersianCalendar();
+            var firstMonth = (ReportQuarter.Value - 1) * 3 + 1;
+            var lastMonth = firstMonth + 2;
+            FromDate = DateOnly.FromDateTime(calendar.ToDateTime(ReportYear.Value, firstMonth, 1, 0, 0, 0, 0));
+            ToDate = DateOnly.FromDateTime(calendar.ToDateTime(ReportYear.Value, lastMonth,
+                calendar.GetDaysInMonth(ReportYear.Value, lastMonth), 0, 0, 0, 0));
+            IsQuarterlyReport = true;
         }
         if (Category != "overview" && Category != "all" &&
             !new[] { "liquidity", "activity", "solvency", "profitability", "dupont", "cashflow", "growth", "advanced", "market", "policy" }.Contains(Category))
@@ -121,11 +144,24 @@ public sealed class RatiosModel(
                      where line.CompanyId == companyId && journal.CompanyId == companyId
                        && journal.Status == FinanceJournalStatus.Posted
                        && accountIds.Contains(line.AccountId) && journal.JournalDate <= ToDate
-                     select new { line.AccountId, journal.JournalDate, line.Debit, line.Credit };
+                     select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
+
+        // Tadbir year-end closing vouchers carry the dedicated memorandum account 713.
+        // Keep those vouchers in balance-sheet closing balances, but never treat their
+        // clearing lines as current-period sales, costs, expenses or cash flows.
+        var closingJournalIds =
+            (from line in db.FinanceJournalLines.AsNoTracking()
+             join account in db.FinanceAccounts.AsNoTracking()
+               on new { line.CompanyId, AccountId = line.AccountId } equals new { account.CompanyId, AccountId = account.Id }
+             where line.CompanyId == companyId && account.CompanyId == companyId
+               && account.AccountType == FinanceAccountType.Memorandum && account.Code == "713"
+             select line.JournalId).Distinct();
+        var incomePosted = posted.Where(x => !closingJournalIds.Contains(x.JournalId));
+
         var movements = await posted.GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < FromDate })
             .Select(g => new { g.Key.AccountId, IsOpening = g.Key.IsOpening, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
             .ToListAsync(ct);
-        var periodMovements = await posted.Where(x => x.JournalDate >= FromDate)
+        var periodMovements = await incomePosted.Where(x => x.JournalDate >= FromDate)
             .GroupBy(x => x.AccountId)
             .Select(g => new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
             .ToListAsync(ct);
@@ -163,10 +199,13 @@ public sealed class RatiosModel(
 
         var openingMovements = movements.Where(x => x.IsOpening)
             .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
-        var periodData = periodMovements
+        var closingPeriodData = movements.Where(x => !x.IsOpening)
             .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
-        var cumulativeData = openingMovements.Concat(periodData).ToArray();
-        var closingStatements = FinanceStatementCalculator.Calculate(Accounts, cumulativeData, periodData);
+        var incomePeriodData = periodMovements
+            .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+        var cumulativeData = openingMovements.Concat(closingPeriodData).ToArray();
+        var closingStatements = FinanceStatementCalculator.Calculate(Accounts, cumulativeData, closingPeriodData);
+        var incomeStatements = FinanceStatementCalculator.Calculate(Accounts, cumulativeData, incomePeriodData);
         var openingStatements = FinanceStatementCalculator.Calculate(Accounts, openingMovements, []);
         var totalAssets = closingStatements.TotalAssets;
         var totalLiabilities = closingStatements.TotalLiabilities;
@@ -178,12 +217,22 @@ public sealed class RatiosModel(
         var cogs = Period(FinanceAnalysisRole.CostOfGoodsSold);
         var grossProfit = netSales - cogs;
         var operatingProfit = grossProfit - Period(FinanceAnalysisRole.OperatingExpenses);
-        var netProfit = closingStatements.NetProfit;
+        var netProfit = incomeStatements.NetProfit;
+        ReportTotalAssets = totalAssets;
+        ReportTotalLiabilities = totalLiabilities;
+        ReportTotalEquity = totalEquity;
+        ReportNetSales = netSales;
+        ReportCostOfGoodsSold = cogs;
+        ReportGrossProfit = grossProfit;
+        ReportOperatingProfit = operatingProfit;
+        ReportNetProfit = netProfit;
         var interest = Period(FinanceAnalysisRole.InterestExpense);
 
         bool HasRoleMapping(FinanceAnalysisRole role) => activeMappings.Values.Any(m => m.Role == role);
         var currentAssets = End(FinanceAnalysisRole.CurrentAsset) + NegativeBalance(FinanceAnalysisRole.CurrentLiability, true);
         var currentLiabilities = End(FinanceAnalysisRole.CurrentLiability) + NegativeBalance(FinanceAnalysisRole.CurrentAsset, true);
+        ReportCurrentAssets = currentAssets;
+        ReportCurrentLiabilities = currentLiabilities;
         var openingCurrentAssets = PositiveBalance(FinanceAnalysisRole.CurrentAsset, false) + NegativeBalance(FinanceAnalysisRole.CurrentLiability, false);
         var openingCurrentLiabilities = PositiveBalance(FinanceAnalysisRole.CurrentLiability, false) + NegativeBalance(FinanceAnalysisRole.CurrentAsset, false);
         decimal? averageWorkingCapital = HasRoleMapping(FinanceAnalysisRole.CurrentAsset) && HasRoleMapping(FinanceAnalysisRole.CurrentLiability)
@@ -206,24 +255,51 @@ public sealed class RatiosModel(
         decimal? previousPeriodSales = null;
         decimal? previousPeriodNetProfit = null;
         decimal? previousPeriodTotalAssets = null;
+        DateOnly? previousStart = null;
+        DateOnly? previousEnd = null;
         var previousPeriod = SelectedPeriod is null ? null :
             FiscalPeriods.Where(p => p.StartDate < SelectedPeriod.StartDate).OrderByDescending(p => p.StartDate).FirstOrDefault();
-        if (previousPeriod is not null)
+        if (IsQuarterlyReport && ReportYear.HasValue && ReportQuarter.HasValue)
         {
+            var previousYear = ReportYear.Value;
+            var previousQuarter = ReportQuarter.Value - 1;
+            if (previousQuarter == 0) { previousQuarter = 4; previousYear--; }
+            var calendar = new System.Globalization.PersianCalendar();
+            var firstMonth = (previousQuarter - 1) * 3 + 1;
+            var lastMonth = firstMonth + 2;
+            previousStart = DateOnly.FromDateTime(calendar.ToDateTime(previousYear, firstMonth, 1, 0, 0, 0, 0));
+            previousEnd = DateOnly.FromDateTime(calendar.ToDateTime(previousYear, lastMonth,
+                calendar.GetDaysInMonth(previousYear, lastMonth), 0, 0, 0, 0));
+            PreviousPeriodLabel = $"{previousYear} / فصل {previousQuarter}";
+        }
+        else if (previousPeriod is not null)
+        {
+            previousStart = previousPeriod.StartDate;
+            previousEnd = previousPeriod.EndDate;
             PreviousPeriodLabel = previousPeriod.Label;
-            var previousMovements = await posted.Where(x => x.JournalDate <= previousPeriod.EndDate)
-                .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < previousPeriod.StartDate })
+        }
+        if (previousStart.HasValue && previousEnd.HasValue)
+        {
+            var previousClosingMovements = await posted.Where(x => x.JournalDate <= previousEnd.Value)
+                .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < previousStart.Value })
                 .Select(g => new { g.Key.AccountId, IsOpening = g.Key.IsOpening, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
                 .ToListAsync(ct);
-            var previousOpening = previousMovements.Where(x => x.IsOpening)
+            var previousIncomeMovements = await incomePosted.Where(x => x.JournalDate <= previousEnd.Value)
+                .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < previousStart.Value })
+                .Select(g => new { g.Key.AccountId, IsOpening = g.Key.IsOpening, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
+                .ToListAsync(ct);
+            var previousOpening = previousClosingMovements.Where(x => x.IsOpening)
                 .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
-            var previousPeriodData = previousMovements.Where(x => !x.IsOpening)
+            var previousClosingData = previousClosingMovements.Where(x => !x.IsOpening)
                 .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
-            var previousStatements = FinanceStatementCalculator.Calculate(Accounts, previousOpening, previousPeriodData);
-            previousPeriodNetProfit = previousStatements.NetProfit;
-            previousPeriodTotalAssets = previousStatements.TotalAssets;
+            var previousIncomeData = previousIncomeMovements.Where(x => !x.IsOpening)
+                .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+            var previousBalanceSheet = FinanceStatementCalculator.Calculate(Accounts, previousOpening, previousClosingData);
+            var previousIncomeStatement = FinanceStatementCalculator.Calculate(Accounts, previousOpening, previousIncomeData);
+            previousPeriodNetProfit = previousIncomeStatement.NetProfit;
+            previousPeriodTotalAssets = previousBalanceSheet.TotalAssets;
             var netSalesIds = MappedAccountIds(FinanceAnalysisRole.NetSales).ToHashSet();
-            previousPeriodSales = previousPeriodData.Where(x => netSalesIds.Contains(x.AccountId))
+            previousPeriodSales = previousIncomeData.Where(x => netSalesIds.Contains(x.AccountId))
                 .Sum(x => Signed(accountById[x.AccountId], x.Debit, x.Credit));
         }
 
@@ -252,6 +328,7 @@ public sealed class RatiosModel(
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate >= FromDate && journal.JournalDate <= ToDate
+                && !closingJournalIds.Contains(journal.Id)
             select new { journal.Id, line.AccountId, line.Debit, line.Credit })
             .ToListAsync(ct);
         var cashFlowLines = cashMovementRows.Select(x => new CashFlowLedgerLine(

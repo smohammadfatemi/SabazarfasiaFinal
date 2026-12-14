@@ -1,0 +1,74 @@
+@page
+@model SabaWorkPortal.Pages.Finance.AuditedReportsModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "خواندن گزارش‌های حسابرسی";
+    var fa = CultureInfo.GetCultureInfo("fa-IR");
+}
+<style>
+.audited-shell{max-width:1180px;margin:0 auto;padding:24px;color:#243247}.audited-hero{background:linear-gradient(120deg,#fff7ed,#fff);border:1px solid #fed7aa;border-radius:20px;padding:26px;margin-bottom:20px}.audited-hero h1{margin:0 0 8px;font-size:1.6rem}.audited-hero p{margin:0;color:#64748b;line-height:1.9}.audited-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin:18px 0}.audited-grid{display:grid;grid-template-columns:180px minmax(240px,1fr) auto;gap:14px;align-items:end}.audited-field label{display:block;font-weight:700;margin-bottom:8px}.audited-field input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px}.audited-btn{background:#ea580c;color:white;border:0;border-radius:10px;padding:12px 20px;font-weight:700;cursor:pointer}.audited-table{width:100%;border-collapse:collapse}.audited-table th,.audited-table td{padding:12px;text-align:right;border-bottom:1px solid #e2e8f0;vertical-align:middle}.audited-table th{background:#fff7ed}.audited-status{display:inline-block;border-radius:20px;padding:4px 10px;background:#fef3c7;color:#92400e;font-size:.85rem}.audited-status.ok{background:#dcfce7;color:#166534}.audited-msg{padding:12px 16px;border-radius:10px;background:#eff6ff;margin:12px 0}.audited-error{background:#fef2f2;color:#991b1b}.audited-muted{color:#64748b;font-size:.9rem}.audited-actions a{color:#c2410c;font-weight:700;text-decoration:none}@@media(max-width:720px){.audited-grid{grid-template-columns:1fr}.audited-shell{padding:12px}.audited-table{font-size:.85rem}}
+</style>
+<main class="audited-shell">
+    <header class="audited-hero">
+        <h1>خواندن گزارش‌های حسابرسی</h1>
+        <p>بایگانی مستقل گزارش‌های هر شرکت و سال مالی، نگهداری اصل PDF، استخراج متن قابل خواندن و آماده‌سازی برای تطبیق با دفتر کل و نسبت‌های مالی.</p>
+    </header>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="audited-msg">@Model.Notice</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="audited-msg audited-error">@Model.Error</div> }
+    <section class="audited-card">
+        <h2>۱. گزارش حسابرسی اتوماتیک پایان فصل</h2>
+        <p>گزارش از اسناد قطعی دفتر کل و نگاشت‌های تحلیلی همین شرکت محاسبه می‌شود؛ بدون نیاز به آپلود PDF. خروجی شامل صورت‌های مالی، نسبت‌ها، کنترل تراز و موارد نیازمند رسیدگی است.</p>
+        <form method="get" action="/Finance/Ratios" class="audited-grid">
+            <div class="audited-field"><label for="autoYear">سال مالی شمسی</label><input id="autoYear" name="ReportYear" type="number" min="1300" max="1500" value="1404" required /></div>
+            <div class="audited-field"><label for="autoQuarter">فصل</label><select id="autoQuarter" name="ReportQuarter"><option value="1">بهار</option><option value="2">تابستان</option><option value="3">پاییز</option><option value="4" selected>زمستان</option></select></div>
+            <button class="audited-btn" type="submit">محاسبه آنی گزارش فصل</button>
+        </form>
+    </section>
+    <section class="audited-card">
+        <h2>۲. بارگذاری گزارش حسابرسی رسمی</h2>
+        <form method="post" enctype="multipart/form-data" asp-page-handler="Upload">
+            <div class="audited-grid">
+                <div class="audited-field">
+                    <label asp-for="FiscalYear">سال مالی شمسی</label>
+                    <input asp-for="FiscalYear" type="number" min="1300" max="1500" required />
+                </div>
+                <div class="audited-field">
+                    <label asp-for="PdfFile">فایل گزارش حسابرسی (PDF)</label>
+                    <input asp-for="PdfFile" type="file" accept="application/pdf,.pdf" required />
+                    <div class="audited-muted">حداکثر ۵۰ مگابایت؛ فایل اصلی بدون تغییر نگهداری می‌شود.</div>
+                </div>
+                <button class="audited-btn" type="submit">بارگذاری و خواندن PDF</button>
+            </div>
+            @Html.AntiForgeryToken()
+        </form>
+    </section>
+    <section class="audited-card">
+        <h2>گزارش‌های ثبت‌شده</h2>
+        @if (Model.Reports.Count == 0)
+        {
+            <p class="audited-muted">هنوز گزارشی برای این شرکت ثبت نشده است.</p>
+        }
+        else
+        {
+            <div style="overflow-x:auto">
+                <table class="audited-table">
+                    <thead><tr><th>سال مالی</th><th>نام فایل</th><th>تعداد صفحات</th><th>متن استخراج‌شده</th><th>وضعیت خواندن</th><th>فایل</th></tr></thead>
+                    <tbody>
+                    @foreach (var report in Model.Reports)
+                    {
+                        <tr>
+                            <td>@report.FiscalYear.ToString("N0", fa)</td>
+                            <td>@report.OriginalFileName</td>
+                            <td>@report.Pages.ToString("N0", fa)</td>
+                            <td>@report.ExtractedCharacters.ToString("N0", fa)</td>
+                            <td><span class="audited-status @(report.ReadStatus is "TextExtracted" or "OcrTextExtracted" ? "ok" : "")">@(report.ReadStatus == "TextExtracted" ? "متن PDF استخراج شد" : report.ReadStatus == "OcrTextExtracted" ? "OCR فارسی انجام شد ـ نیازمند بازبینی" : report.ReadStatus == "ScannedNeedsOcr" ? "نیازمند OCR فارسی" : "خطای خواندن PDF")</span></td>
+                            <td class="audited-actions"><a asp-page-handler="Download" asp-route-id="@report.Id">دریافت PDF</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <p class="audited-muted">توجه: استخراج متن PDF به‌تنهایی به معنی تأیید ارقام نیست. ارقام و طبقه‌بندی‌ها پیش از اثرگذاری بر نسبت‌ها باید با صفحه و یادداشت گزارش حسابرسی تطبیق و توسط مسئول مالی تأیید شوند.</p>
+</main>
