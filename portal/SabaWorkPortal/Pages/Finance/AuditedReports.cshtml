@@ -43,6 +43,15 @@
         </form>
     </section>
 
+    <section class="audited-card">
+        <h2>انتخاب سال مرجع برای صحت‌سنجی</h2>
+        <form method="get" class="audited-grid">
+            <div class="audited-field"><label for="referenceYear">سال مالی مرجع</label><select id="referenceYear" name="FiscalYear"><option value="1403" selected="@(Model.FiscalYear == 1403)">۱۴۰۳</option><option value="1404" selected="@(Model.FiscalYear == 1404)">۱۴۰۴</option></select></div>
+            <div class="audited-muted">مرجع هر سال از بایگانی پایدار شرکت خوانده می‌شود؛ بارگذاری مجدد فایل لازم نیست.</div>
+            <button class="audited-btn" type="submit">نمایش تطبیق همان سال</button>
+        </form>
+    </section>
+
     @if (Model.Reconciliation is not null)
     {
         <section class="audited-card audited-variance">
