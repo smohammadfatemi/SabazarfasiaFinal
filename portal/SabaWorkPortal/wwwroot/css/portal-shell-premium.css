@@ -158,8 +158,9 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
 @keyframes weather-spin{to{transform:rotate(360deg)}}
 @media(max-width:900px){.home-utility-grid{grid-template-columns:1fr}.home-weather-widget,.portal-promo-slot{min-height:unset}}
 @media(max-width:520px){.home-weather-widget,.portal-promo-slot{padding:15px;border-radius:16px}.home-weather-forecast{gap:4px}.home-weather-day{padding:7px 3px}.home-weather-day-range{font-size:9px}.home-weather-metrics{gap:7px;margin-inline-start:0}.promo-feature-art{width:58px;height:58px;border-radius:18px}.promo-feature-art span{font-size:22px}.portal-promo-slot h2{max-width:75%;font-size:16px}}
-/* One typeface is used across the complete application, including English controls. */
-html,body,body *{font-family:"Vazirmatn",Tahoma,Arial,sans-serif!important}
+/* Persian typography: respect the configured B Nazanin preference, with bundled Vazirmatn fallback. */
+html[lang="fa"],html[lang="fa"] body,html[lang="fa"] body *{font-family:"B Nazanin","Vazirmatn",Tahoma,Arial,sans-serif}
+html[lang="en"],html[lang="en"] body,html[lang="en"] body *{font-family:Inter,"Segoe UI",Arial,sans-serif}
 body{font-synthesis:none;text-rendering:optimizeLegibility}
 .branding-preview-badge{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #bbf7d0;border-radius:999px;background:#f0fdf4;color:#166534;font-size:10px;font-weight:800;white-space:nowrap}
 .home-weather-widget{display:flex;flex-direction:column;align-items:stretch;gap:0}
