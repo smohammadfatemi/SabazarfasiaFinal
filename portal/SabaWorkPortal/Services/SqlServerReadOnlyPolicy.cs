@@ -53,7 +53,9 @@ public static class SqlServerReadOnlyPolicy
               COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY SCHEMA'),0),
               COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE TABLE'),0),
               COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE VIEW'),0),
-              COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE PROCEDURE'),0)
+              COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE PROCEDURE'),0),
+              COALESCE(HAS_PERMS_BY_NAME('dbo','SCHEMA','ALTER'),0),
+              COALESCE(HAS_PERMS_BY_NAME('dbo','SCHEMA','CONTROL'),0)
             """);
         foreach (var name in objects)
         {
@@ -70,10 +72,10 @@ public static class SqlServerReadOnlyPolicy
         await using var command = new SqlCommand(sql.ToString(), connection) { CommandTimeout = 8 };
         await using var reader = await command.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct)) throw new InvalidOperationException("اعتبارسنجی سطح دسترسی SQL نتیجه‌ای برنگرداند.");
-        for (var i = 0; i < 19; i++)
+        for (var i = 0; i < 22; i++)
             if (Convert.ToInt32(reader.GetValue(i)) != 0)
                 throw new InvalidOperationException("حساب SQL دارای نقش مدیریتی یا مجوز نوشتن گسترده است؛ حساب باید فقط‌خواندنی و بدون نقش‌های مدیریتی باشد.");
-        var index = 19;
+        var index = 22;
         foreach (var name in objects)
         {
             var select = Convert.ToInt32(reader.GetValue(index++));
