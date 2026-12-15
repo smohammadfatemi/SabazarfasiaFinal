@@ -251,7 +251,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
    where m.CompanyId==CompanyId&&m.IsActive
    orderby u.DisplayName,u.UserName
    select new ResponsibleUserOption(u.Id,u.DisplayName,u.UserName)).ToListAsync();
-  Plans=await db.MaintenancePlans.AsNoTracking().Join(db.MaintenanceAssets.AsNoTracking(),p=>new{p.CompanyId,Id=p.AssetId},a=>new{a.CompanyId,Id=a.Id},(p,a)=>new PlanRow(p.Id,p.AssetId,a.AssetCode,p.Title,p.IntervalDays,p.NextDueAtUtc,p.IsActive)).OrderBy(x=>x.NextDueUtc).ToListAsync();
+  Plans=await db.MaintenancePlans.AsNoTracking().Join(db.MaintenanceAssets.AsNoTracking(),p=>new{p.CompanyId,Id=p.AssetId},a=>new{a.CompanyId,Id=a.Id},(p,a)=>new{Plan=p,Asset=a}).OrderBy(x=>x.Plan.NextDueAtUtc).ThenBy(x=>x.Plan.Id).Select(x=>new PlanRow(x.Plan.Id,x.Plan.AssetId,x.Asset.AssetCode,x.Plan.Title,x.Plan.IntervalDays,x.Plan.NextDueAtUtc,x.Plan.IsActive)).ToListAsync();
   Orders=await db.MaintenanceWorkOrders.AsNoTracking().Join(db.MaintenanceAssets.AsNoTracking(),w=>new{w.CompanyId,Id=w.AssetId},a=>new{a.CompanyId,Id=a.Id},(w,a)=>new WorkRow(w.Id,w.WorkOrderNumber,a.AssetCode,a.Name,w.WorkType,w.Status,w.ScheduledAtUtc,w.DowntimeMinutes,w.LaborMinutes,w.FailureCause)).OrderByDescending(x=>x.ScheduledUtc).Take(250).ToListAsync();
   SpareItems=await db.InventoryItems.AsNoTracking().Where(x=>x.IsActive).OrderBy(x=>x.Sku).Take(500).ToListAsync();
   SpareLots=await db.InventoryLots.AsNoTracking().Where(x=>x.QualityStatus==InventoryLotQualityStatus.Released).OrderByDescending(x=>x.ReceivedAtUtc).Take(1000).ToListAsync();
