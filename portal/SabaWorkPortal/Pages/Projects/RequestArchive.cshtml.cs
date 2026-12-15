@@ -170,7 +170,15 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
             return initial;
         }
         await using var stream = System.IO.File.OpenRead(StorePath);
-        return await JsonSerializer.DeserializeAsync<List<WorkRequest>>(stream, JsonOptions, ct) ?? [];
+        var existing = await JsonSerializer.DeserializeAsync<List<WorkRequest>>(stream, JsonOptions, ct) ?? [];
+        var knownCodes = existing.Select(x => x.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missingSeeds = CreateEmployerRequirementRegister().Where(x => !knownCodes.Contains(x.Code)).ToList();
+        if (missingSeeds.Count > 0)
+        {
+            existing.AddRange(missingSeeds);
+            await SaveUnlockedAsync(existing, ct);
+        }
+        return existing;
     }
 
 
@@ -366,7 +374,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     {
         if (item.Status == "Completed" || string.IsNullOrWhiteSpace(item.DueDatePersian)) return false;
         var pc = new PersianCalendar();
-        var now = DateTime.Now;
+        var now = PersianFiscalCalendar.TehranNow(DateTime.UtcNow);
         var today = $"{pc.GetYear(now):0000}/{pc.GetMonth(now):00}/{pc.GetDayOfMonth(now):00}";
         return string.CompareOrdinal(item.DueDatePersian, today) < 0;
     }
