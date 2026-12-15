@@ -169,3 +169,18 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
 .portal-context-menu[hidden]{display:none}
 .portal-context-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#334155;text-align:right;font:inherit;font-size:12px;cursor:pointer}
 .portal-context-menu button:hover,.portal-context-menu button:focus-visible{background:#fff1df;color:#9a3412;outline:0}
+/* Home page refinements: subdued national flag, centered motivation, and visible brand/product sample slots. */
+.portal-home-hero{position:relative;overflow:hidden}
+.portal-home-flag{position:absolute;inset-inline-start:18px;top:14px;width:78px;height:52px;opacity:.16;pointer-events:none;filter:saturate(.8);z-index:0}
+.portal-home-flag svg{display:block;width:100%;height:100%;border-radius:5px;box-shadow:0 3px 12px #24364b12}
+.portal-home-copy,.portal-home-brand{position:relative;z-index:1}
+.home-motivation{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,28px);flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;border:1px solid #f1e7dc;border-radius:12px;background:#fffdfa;color:#8b5a35;text-align:center;font-size:11px;font-weight:700;line-height:1.7}
+.home-motivation span{display:inline-block;text-align:center}
+.promo-sample-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;margin-top:8px}
+.promo-sample-card{display:flex;min-width:0;min-height:62px;align-items:center;justify-content:center;gap:5px;flex-direction:column;padding:6px;border:1px dashed #e8c8a9;border-radius:10px;background:#ffffffa8;text-align:center}
+.promo-sample-card img{display:block;max-width:100%;width:auto;height:32px;object-fit:contain;border-radius:5px}
+.promo-sample-card small{color:#8f6044;font-size:9px;font-weight:800;line-height:1.4}
+.promo-sample-placeholder{display:grid;place-items:center;min-width:34px;height:30px;padding:0 8px;border-radius:7px;background:#fff0df;color:#a75b16;font-size:10px;font-weight:900}
+.promo-sample-empty{background:#fffaf5}
+@media(max-width:900px){.portal-home-flag{width:58px;height:39px;opacity:.12}.home-motivation{gap:5px 14px;padding:8px}.promo-sample-card{min-height:56px}}
+@media(max-width:520px){.portal-home-flag{inset-inline-start:10px;top:10px;width:42px;height:28px}.promo-sample-strip{gap:5px}.promo-sample-card{min-height:52px;padding:4px}.promo-sample-card img{height:25px}.promo-sample-card small{font-size:8px}}
