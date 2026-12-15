@@ -135,20 +135,12 @@ public sealed class RatiosModel(
         var activeMappings = Mappings.Where(x => x.EffectiveFrom <= ToDate &&
             (x.EffectiveTo == null || x.EffectiveTo >= FromDate))
             .GroupBy(x => new { x.AccountId, x.Role }).ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
-        UnmappedPostingAccounts = usedAccountIds.Count(id => !activeMappings.Keys.Any(key => key.AccountId == id));
+        var mappedAccountIds = activeMappings.Keys.Select(key => key.AccountId).ToHashSet();
+        UnmappedPostingAccounts = usedAccountIds.Count(id => !mappedAccountIds.Contains(id));
 
         var accountIds = Accounts.Select(x => x.Id).ToArray();
-        var posted = from line in db.FinanceJournalLines.AsNoTracking()
-                     join journal in db.FinanceJournals.AsNoTracking()
-                       on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
-                     where line.CompanyId == companyId && journal.CompanyId == companyId
-                       && journal.Status == FinanceJournalStatus.Posted
-                       && accountIds.Contains(line.AccountId) && journal.JournalDate <= ToDate
-                     select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
-
         // Tadbir year-end closing vouchers carry the dedicated memorandum account 713.
-        // Keep those vouchers in balance-sheet closing balances, but never treat their
-        // clearing lines as current-period sales, costs, expenses or cash flows.
+        // Keep them in balance-sheet movements, but exclude them from income and cash-flow totals.
         var closingJournalIds =
             (from line in db.FinanceJournalLines.AsNoTracking()
              join account in db.FinanceAccounts.AsNoTracking()
@@ -156,15 +148,45 @@ public sealed class RatiosModel(
              where line.CompanyId == companyId && account.CompanyId == companyId
                && account.AccountType == FinanceAccountType.Memorandum && account.Code == "713"
              select line.JournalId).Distinct();
-        var incomePosted = posted.Where(x => !closingJournalIds.Contains(x.JournalId));
 
-        var movements = await posted.GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < FromDate })
-            .Select(g => new { g.Key.AccountId, IsOpening = g.Key.IsOpening, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
-            .ToListAsync(ct);
-        var periodMovements = await incomePosted.Where(x => x.JournalDate >= FromDate)
-            .GroupBy(x => x.AccountId)
-            .Select(g => new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
-            .ToListAsync(ct);
+        var posted =
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && accountIds.Contains(line.AccountId) && journal.JournalDate <= ToDate
+            select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit,
+                IsClosing = closingJournalIds.Contains(journal.Id) };
+        var incomePosted = posted.Where(x => !x.IsClosing);
+
+        // One grouped pass computes opening, closing, and income-period movements together.
+        // This avoids scanning the full posted ledger twice on every ratios-page request.
+        var groupedMovements = await (
+            from movement in posted
+            group new { movement.Debit, movement.Credit, movement.JournalDate, movement.IsClosing }
+                by movement.AccountId into g
+            select new
+            {
+                AccountId = g.Key,
+                OpeningDebit = g.Sum(x => x.JournalDate < FromDate ? x.Debit : 0m),
+                OpeningCredit = g.Sum(x => x.JournalDate < FromDate ? x.Credit : 0m),
+                PeriodDebit = g.Sum(x => x.JournalDate >= FromDate ? x.Debit : 0m),
+                PeriodCredit = g.Sum(x => x.JournalDate >= FromDate ? x.Credit : 0m),
+                IncomeDebit = g.Sum(x => x.JournalDate >= FromDate && !x.IsClosing ? x.Debit : 0m),
+                IncomeCredit = g.Sum(x => x.JournalDate >= FromDate && !x.IsClosing ? x.Credit : 0m)
+            }).ToListAsync(ct);
+
+        var movements = groupedMovements.SelectMany(x => new[]
+        {
+            new { x.AccountId, IsOpening = true, Debit = x.OpeningDebit, Credit = x.OpeningCredit },
+            new { x.AccountId, IsOpening = false, Debit = x.PeriodDebit, Credit = x.PeriodCredit }
+        }).Where(x => x.Debit != 0m || x.Credit != 0m).ToList();
+
+        var periodMovements = groupedMovements
+            .Where(x => x.IncomeDebit != 0m || x.IncomeCredit != 0m)
+            .Select(x => new { x.AccountId, Debit = x.IncomeDebit, Credit = x.IncomeCredit })
+            .ToList();
         HasPostedData = movements.Count > 0 || periodMovements.Count > 0;
 
         var accountById = Accounts.ToDictionary(x => x.Id);
@@ -181,8 +203,11 @@ public sealed class RatiosModel(
                 opening.Debit + (closing ? inPeriod.Debit : 0m),
                 opening.Credit + (closing ? inPeriod.Credit : 0m));
         }
-        int[] MappedAccountIds(FinanceAnalysisRole role) => activeMappings.Values
-            .Where(m => m.Role == role).Select(m => m.AccountId).Distinct().ToArray();
+        var accountIdsByRole = activeMappings.Values
+            .GroupBy(mapping => mapping.Role)
+            .ToDictionary(group => group.Key, group => group.Select(mapping => mapping.AccountId).ToHashSet());
+        int[] MappedAccountIds(FinanceAnalysisRole role) =>
+            accountIdsByRole.TryGetValue(role, out var ids) ? ids.ToArray() : Array.Empty<int>();
         decimal PositiveBalance(FinanceAnalysisRole role, bool closing) =>
             MappedAccountIds(role).Sum(id => Math.Max(0m, AccountBalance(id, closing)));
         decimal NegativeBalance(FinanceAnalysisRole role, bool closing) =>
@@ -321,6 +346,8 @@ public sealed class RatiosModel(
                 var roles = g.Select(x => x.Role).Distinct().ToArray();
                 return roles.Length == 1 ? (FinanceAnalysisRole?)roles[0] : null;
             });
+        // Keep all counterpart lines, but only for vouchers that touch a mapped cash account.
+        // This avoids materializing unrelated ledger movements on large fiscal periods.
         var cashMovementRows = await (
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
@@ -328,6 +355,9 @@ public sealed class RatiosModel(
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate >= FromDate && journal.JournalDate <= ToDate
+                && db.FinanceJournalLines.AsNoTracking().Any(cashLine =>
+                    cashLine.CompanyId == companyId && cashLine.JournalId == journal.Id
+                    && cashAccountIds.Contains(cashLine.AccountId))
                 && !closingJournalIds.Contains(journal.Id)
             select new { journal.Id, line.AccountId, line.Debit, line.Credit })
             .ToListAsync(ct);

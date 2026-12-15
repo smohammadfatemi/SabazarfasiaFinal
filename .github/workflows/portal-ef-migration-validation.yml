@@ -3,7 +3,7 @@
 
 on:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, release/portal-live-baseline]
     paths:
       - 'portal/SabaWorkPortal/Data/**'
       - 'portal/SabaWorkPortal/Models/**'
@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: portal-ef-model-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validate-model:

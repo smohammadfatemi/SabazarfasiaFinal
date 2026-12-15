@@ -7,7 +7,7 @@
     <div>
         <span class="management-eyebrow">COMPANY INTEGRATION HUB</span>
         <h1>مرکز اتصال و یکپارچه‌سازی</h1>
-        <p>برای هر شرکت، اتصال مستقل به Active Directory و وب‌سرویس‌های سازمانی تعریف و آزمون می‌شود. اعتبارنامه‌ها به‌صورت رمزنگاری‌شده نگهداری می‌شوند.</p>
+        <p>برای هر شرکت، اتصال مستقل به Active Directory، وب‌سرویس REST و پایگاه مالی تعریف می‌شود. خواندن SQL فقط با TLS معتبر و حسابی که مجوز SELECT دارد و هیچ مجوز نوشتن یا مدیریتی ندارد امکان‌پذیر است.</p>
     </div>
 </section>
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert success">@Model.Notice</div> }
@@ -22,17 +22,25 @@
         </label>
         <label>میزبان / IP <input asp-for="Input.Host" maxlength="255" required placeholder="DC.saba.local (192.168.10.20)" /></label>
         <label>پورت <input asp-for="Input.Port" type="number" min="1" max="65535" required /></label>
-        <label>Base DN <input asp-for="Input.BaseDistinguishedName" maxlength="512" placeholder="DC=example,DC=local" /></label>
-        <label>پسوند UPN کاربران <input asp-for="Input.UserPrincipalSuffix" maxlength="255" placeholder="@@example.local" /></label>
-        <label class="form-wide">نشانی HTTPS وب‌سرویس <input asp-for="Input.EndpointUrl" maxlength="1200" placeholder="https://api.example.com/health" /></label>
+        <label data-connector-kind="ad">Base DN <input asp-for="Input.BaseDistinguishedName" maxlength="512" placeholder="DC=example,DC=local" /></label>
+        <label data-connector-kind="ad">پسوند UPN کاربران <input asp-for="Input.UserPrincipalSuffix" maxlength="255" placeholder="@@example.local" /></label>
+        <label class="form-wide" data-connector-kind="api">نشانی HTTPS وب‌سرویس <input asp-for="Input.EndpointUrl" maxlength="1200" placeholder="https://api.example.com/health" /></label>
+        <label data-connector-kind="sql">نام پایگاه داده مالی <input asp-for="Input.DatabaseName" maxlength="128" placeholder="ASABACOLL" /></label>
+        <label data-connector-kind="sql" data-connector-auth="sql-login">نام کاربری SQL فقط‌خواندنی <input asp-for="Input.SqlUsername" maxlength="128" autocomplete="off" /></label>
+        <label data-connector-kind="sql">پروفایل خواندن
+            <select asp-for="Input.ReadProfile"><option value="1">تدبیر - دفتر کل و دوره‌های مالی</option><option value="2">نمای استاندارد ERP روی SQL Server</option></select>
+        </label>
+        <label data-connector-kind="polling">فاصله به‌روزرسانی (ثانیه)
+            <input asp-for="Input.ReadIntervalSeconds" type="number" min="5" max="300" />
+        </label>
         <label>روش احراز هویت
             <select asp-for="Input.AuthMode" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.CompanyIntegrationAuthMode>()"></select>
         </label>
-        <label>اعتبارنامه وب‌سرویس (برای AD خالی بماند)
+        <label data-connector-secret>رمز / اعتبارنامه
             <input asp-for="Input.Secret" type="password" autocomplete="new-password" placeholder="خالی بگذارید تا مقدار قبلی حفظ شود" />
-            <small>برای Basic قالب username:password و برای Bearer فقط توکن وارد شود. در اتصال Active Directory این فیلد را خالی بگذارید؛ رمز عبور شبکه هرگز ذخیره نمی‌شود.</small>
+            <small>برای Basic قالب username:password و برای Bearer فقط توکن وارد شود. در Windows Integrated هیچ رمزی ذخیره نمی‌شود و هویت شبکه Portal استفاده می‌شود؛ رمز SQL Login به‌صورت رمزنگاری‌شده نگهداری می‌شود.</small>
         </label>
-        <label class="check-line"><input asp-for="Input.UseTls" type="checkbox" /> الزام Secure LDAP (LDAPS / SASL)</label>
+        <label class="check-line" data-connector-kind="secure"><input asp-for="Input.UseTls" type="checkbox" /> الزام TLS معتبر (LDAP / SQL)</label>
         <label class="check-line"><input asp-for="Input.IsEnabled" type="checkbox" /> فعال بودن این اتصال برای شرکت</label>
         <small class="form-wide">برای جلوگیری از ورود با تنظیمات ناقص، فعال‌سازی فقط پس از آزمون موفق اتصال امکان‌پذیر است.</small>
         <div class="form-actions form-wide">
@@ -40,6 +48,34 @@
             <a class="btn secondary" href="/Admin/Integrations">اتصال جدید</a>
         </div>
     </form>
+<script>
+(() => {
+ const kind=document.getElementById('Input_Kind');
+ const auth=document.getElementById('Input_AuthMode');
+ const update=()=>{
+  const value=kind?.value;
+  document.querySelectorAll('[data-connector-kind]').forEach(el=>{
+   const show=(el.dataset.connectorKind==='ad'&&value==='1')||(el.dataset.connectorKind==='api'&&(value==='2'||value==='3'))||(el.dataset.connectorKind==='sql'&&value==='4')||(el.dataset.connectorKind==='secure'&&(value==='1'||value==='4'))||(el.dataset.connectorKind==='polling'&&(value==='2'||value==='4'));
+   el.hidden=!show;
+   el.querySelectorAll('input,select').forEach(input=>input.disabled=!show);
+  });
+  if(auth){
+   if(value==='1')auth.value='2';
+   else if(value==='4' && !['5','6'].includes(auth.value))auth.value='6';
+   else if((value==='2'||value==='3') && ['2','5','6'].includes(auth.value))auth.value='1';
+  }
+  document.querySelectorAll('[data-connector-auth="sql-login"]').forEach(el=>{
+   const show=value==='4' && auth?.value==='5'; el.hidden=!show;
+   el.querySelectorAll('input').forEach(input=>input.disabled=!show);
+  });
+  document.querySelectorAll('[data-connector-secret]').forEach(el=>{
+   const show=value!=='1' && auth?.value!=='1' && auth?.value!=='6';
+   el.hidden=!show; el.querySelectorAll('input').forEach(input=>input.disabled=!show);
+  });
+ };
+ kind?.addEventListener('change',update); update();
+})();
+</script>
 </section>
 <section class="management-section">
     <div class="management-section-heading"><div><span>TENANT CONNECTORS</span><h2>اتصال‌های تعریف‌شده برای شرکت فعال</h2></div></div>
@@ -55,7 +91,7 @@
             <article class="panel integration-card">
                 <div class="integration-card-main">
                     <div><strong>@connection.Name</strong><span>@connection.KindLabel</span></div>
-                    <p>@connection.Host:@connection.Port · @(connection.UseTls ? "TLS" : "بدون TLS")</p>
+                    <p>@connection.Host:@connection.Port · @(connection.UseTls ? "TLS" : "بدون TLS") @if(!string.IsNullOrWhiteSpace(connection.DatabaseName)){<span>· @connection.DatabaseName</span>}</p>
                     <small>@(connection.IsEnabled ? "فعال" : "غیرفعال") · @(connection.SecretConfigured ? "اعتبارنامه رمزنگاری‌شده ثبت شده" : "بدون اعتبارنامه ذخیره‌شده")</small>
                     @if (connection.LastTestedAtUtc is not null)
                     {
@@ -63,6 +99,8 @@
                         <small>@connection.LastTestSummary</small>
                     }
                     else { <small>هنوز آزمون اتصال اجرا نشده است.</small> }
+                    @if (connection.LastReadAtUtc is not null) { <small>آخرین خواندن: @SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(connection.LastReadAtUtc.Value) · @(connection.LastReadSucceeded == true ? "موفق" : "ناموفق") · @connection.LastReadRowCount.ToString("N0") ردیف</small> }
+                    @if (!string.IsNullOrWhiteSpace(connection.LastReadSummary)) { <small>@connection.LastReadSummary</small> }
                 </div>
                 <div class="integration-card-actions">
                     <a class="btn secondary" href="/Admin/Integrations?editId=@connection.Id">ویرایش</a>

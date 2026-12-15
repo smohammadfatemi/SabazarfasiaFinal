@@ -54,6 +54,9 @@ public sealed class AuditedReportReviewModel(
     public string? Error { get; private set; }
     public int LatestVersion { get; private set; }
     public IReadOnlyDictionary<string, IReadOnlyList<string>> EvidenceLines { get; private set; } = new Dictionary<string, IReadOnlyList<string>>();
+    public IReadOnlyDictionary<string, IReadOnlyList<AuditEvidenceCandidate>> EvidenceCandidates { get; private set; } = new Dictionary<string, IReadOnlyList<AuditEvidenceCandidate>>();
+    public string? SuggestedOpinion { get; private set; }
+    public IReadOnlyList<string> OpinionEvidenceLines { get; private set; } = [];
 
     private string YearRoot(int companyId) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
@@ -62,6 +65,7 @@ public sealed class AuditedReportReviewModel(
     private sealed record ReportMeta(string Id, int FiscalYear, string OriginalFileName, long SizeBytes,
         DateTime UploadedAtUtc, string Sha256, int Pages, int ExtractedCharacters, string ReadStatus);
 
+    public sealed record AuditEvidenceCandidate(int Page, string Line, IReadOnlyList<string> Amounts);
     private sealed record Evidence(int Page, string? Note);
     private sealed record AuditSource(string Opinion, string Currency, string OriginalFileName,
         string DocumentSha256, string Reviewer, DateTime ReviewedAtUtc, string? ReviewerNote);
@@ -114,9 +118,17 @@ public sealed class AuditedReportReviewModel(
             var pageRaw = GetPage(key);
             if (!int.TryParse(NormalizeDigits(pageRaw), NumberStyles.None, CultureInfo.InvariantCulture, out var page)
                 || page < 1 || page > PageCount)
+            {
                 ModelState.AddModelError(key + "Page", $"شماره صفحه «{label}» باید بین ۱ و {PageCount} باشد.");
+            }
             else
-                evidence[key] = new Evidence(page, null);
+            {
+                var pageCandidate = EvidenceCandidates.TryGetValue(key, out var candidates)
+                    ? candidates.FirstOrDefault(x => x.Page == page) : null;
+                if (pageCandidate is null && string.IsNullOrWhiteSpace(ReviewerNote))
+                    ModelState.AddModelError(key + "Page", $"برای «{label}» در صفحه انتخابی سطر قابل تشخیص OCR پیدا نشد؛ PDF را دستی کنترل و یادداشت بازبین را تکمیل کنید.");
+                evidence[key] = new Evidence(page, pageCandidate?.Line ?? "بازبینی دستی از روی PDF اصلی؛ سطر متناظر توسط OCR تشخیص داده نشد.");
+            }
         }
 
         if (Opinion is not ("unqualified" or "qualified" or "adverse" or "disclaimer" or "not_included_in_this_file"))
@@ -181,32 +193,83 @@ public sealed class AuditedReportReviewModel(
         ["netProfit"] = ["سود خالص", "سود (زیان) خالص"]
     };
 
-    private static IReadOnlyDictionary<string, IReadOnlyList<string>> FindEvidenceLines(string text)
+    private static List<(int Page, string Text)> GetPageLines(string text)
     {
-        var result = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         var lines = new List<(int Page, string Text)>();
         var currentPage = 0;
         foreach (var raw in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
             var line = raw.Trim();
-            var pageMatch = Regex.Match(line, @"^--- (?:OCR )?PAGE (\d+) ---$");
-            if (pageMatch.Success && int.TryParse(pageMatch.Groups[1].Value, out var page))
+            var marker = Regex.Match(line, @"^--- (?:OCR )?PAGE (\d+) ---$");
+            if (marker.Success && int.TryParse(marker.Groups[1].Value, out var page))
             {
                 currentPage = page;
                 continue;
             }
             if (currentPage > 0 && line.Length > 0) lines.Add((currentPage, line));
         }
+        return lines;
+    }
 
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> FindEvidenceLines(string text)
+    {
+        var lines = GetPageLines(text);
+        return FigureKeywords.ToDictionary(
+            item => item.Key,
+            item => (IReadOnlyList<string>)lines
+                .Where(line => item.Value.Any(keyword => line.Text.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
+                .Take(5)
+                .Select(line => $"صفحه {line.Page}: {(line.Text.Length > 260 ? line.Text[..260] + "…" : line.Text)}")
+                .ToArray(),
+            StringComparer.Ordinal);
+    }
+
+    private static IReadOnlyDictionary<string, IReadOnlyList<AuditEvidenceCandidate>> FindEvidenceCandidates(string text)
+    {
+        var lines = GetPageLines(text);
+        var amountPattern = new Regex(@"(?<![\p{L}\p{Nd}])[\(\-−]?\s*[\d۰-۹٠-٩][\d۰-۹٠-٩٬,\s]*(?:\.\d+)?\s*\)?", RegexOptions.Compiled);
+        var result = new Dictionary<string, IReadOnlyList<AuditEvidenceCandidate>>(StringComparer.Ordinal);
         foreach (var (key, keywords) in FigureKeywords)
         {
             result[key] = lines
                 .Where(line => keywords.Any(keyword => line.Text.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
                 .Take(5)
-                .Select(line => $"صفحه {line.Page}: {(line.Text.Length > 260 ? line.Text[..260] + "…" : line.Text)}")
+                .Select(line =>
+                {
+                    var amounts = amountPattern.Matches(line.Text).Select(match => NormalizeDigits(match.Value))
+                        .Where(value => value.Count(char.IsDigit) >= 5)
+                        .Distinct(StringComparer.Ordinal)
+                        .Take(5)
+                        .ToArray();
+                    return new AuditEvidenceCandidate(line.Page,
+                        line.Text.Length > 320 ? line.Text[..320] + "…" : line.Text, amounts);
+                })
                 .ToArray();
         }
         return result;
+    }
+
+    private static (string? Opinion, IReadOnlyList<string> Evidence) DetectOpinion(string text)
+    {
+        var lines = GetPageLines(text);
+        var normalized = text.Replace('ي', 'ی').Replace('ك', 'ک').Replace('\u200c', ' ');
+        string? opinion = null;
+        if (normalized.Contains("اظهار نظر مشروط", StringComparison.Ordinal) || normalized.Contains("اظهارنظر مشروط", StringComparison.Ordinal))
+            opinion = "qualified";
+        else if (normalized.Contains("اظهار نظر مردود", StringComparison.Ordinal) || normalized.Contains("اظهارنظر مردود", StringComparison.Ordinal))
+            opinion = "adverse";
+        else if (normalized.Contains("عدم اظهار نظر", StringComparison.Ordinal) || normalized.Contains("عدم اظهارنظر", StringComparison.Ordinal))
+            opinion = "disclaimer";
+        else if (normalized.Contains("اظهار نظر مقبول", StringComparison.Ordinal) || normalized.Contains("اظهارنظر مقبول", StringComparison.Ordinal))
+            opinion = "unqualified";
+
+        var evidence = lines.Where(x => x.Text.Contains("اظهار", StringComparison.Ordinal)
+                || x.Text.Contains("مبانی", StringComparison.Ordinal)
+                || x.Text.Contains("مشروط", StringComparison.Ordinal))
+            .Take(6)
+            .Select(x => $"صفحه {x.Page}: {x.Text}")
+            .ToArray();
+        return (opinion, evidence);
     }
 
     private async Task<bool> LoadReportAsync(int companyId, CancellationToken ct)
@@ -226,7 +289,16 @@ public sealed class AuditedReportReviewModel(
             if (!string.Equals(DocumentSha256, meta.Sha256, StringComparison.OrdinalIgnoreCase)) return false;
             var textPath = Path.Combine(root, ReportId + ".txt");
             if (System.IO.File.Exists(textPath))
-                EvidenceLines = FindEvidenceLines(await System.IO.File.ReadAllTextAsync(textPath, ct));
+            {
+                var extractedText = await System.IO.File.ReadAllTextAsync(textPath, ct);
+                EvidenceLines = FindEvidenceLines(extractedText);
+                EvidenceCandidates = FindEvidenceCandidates(extractedText);
+                var detected = DetectOpinion(extractedText);
+                SuggestedOpinion = detected.Opinion;
+                OpinionEvidenceLines = detected.Evidence;
+                if (string.IsNullOrWhiteSpace(Opinion) && SuggestedOpinion is not null)
+                    Opinion = SuggestedOpinion;
+            }
             return true;
         }
         catch { return false; }

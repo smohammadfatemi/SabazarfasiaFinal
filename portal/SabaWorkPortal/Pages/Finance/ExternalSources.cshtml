@@ -1,0 +1,139 @@
+@page
+@model SabaWorkPortal.Pages.Finance.ExternalSourcesModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "منابع مالی برخط";
+    var fa = CultureInfo.GetCultureInfo("fa-IR");
+    string J(DateTime? value) => value.HasValue ? SabaWorkPortal.Services.PersianDateFormatter.Format(value.Value) : "—";
+}
+<section class="page-header finance-hero">
+    <div>
+        <span class="eyebrow">یکپارچگی مالی / خواندن برخط</span>
+        <h1>منابع مالی برخط</h1>
+        <p>اتصال مستقیم به تدبیر یا سایر نرم‌افزارهای مالی؛ داده‌ها از مبدأ خوانده می‌شوند و در این فاز هیچ تغییری در سیستم مبدأ انجام نمی‌شود.</p>
+    </div>
+    <div class="page-actions"><a class="button button-secondary" asp-page="/Admin/Integrations">مدیریت اتصال‌ها</a></div>
+</section>
+<div class="alert alert-info" dir="rtl">
+    <strong>حالت فقط‌خواندنی فعال است.</strong>
+    دسترسی SQL تنها در صورت TLS معتبر، مجوز SELECT روی اشیای موردنیاز و نبود هرگونه مجوز نوشتن یا نقش مدیریتی پذیرفته می‌شود. منبع مالی هیچ سند یا رکوردی از پورتال دریافت نمی‌کند.
+</div>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>اتصال‌های مالی شرکت فعال</h2><p>خواندن زنده با درخواست صریح شما انجام می‌شود؛ زمان و اثرانگشت آخرین خواندن ثبت می‌شود.</p></div></div>
+    @if (Model.Sources.Count == 0)
+    {
+        <div class="empty-state"><strong>هنوز منبع مالی برخطی تعریف نشده است.</strong><p>ابتدا در مرکز اتصال، SQL Server فقط‌خواندنی یا REST استاندارد تعریف و آزمون کنید.</p><a asp-page="/Admin/Integrations">تعریف اتصال مالی</a></div>
+    }
+    else
+    {
+        <div class="integration-list">
+        @foreach (var source in Model.Sources)
+        {
+            <article class="panel integration-card">
+                <div class="integration-card-main">
+                    <div><strong>@source.Name</strong><span>@(source.Kind == SabaWorkPortal.Models.CompanyIntegrationKind.SqlServerReadOnly ? "SQL Server فقط‌خواندنی" : "REST JSON فقط‌خواندنی")</span></div>
+                    <p>@source.Host:@source.Port @if(!string.IsNullOrWhiteSpace(source.DatabaseName)){<span>· @source.DatabaseName</span>}</p>
+                    @if (source.LastReadAtUtc is not null)
+                    {
+                        <small>آخرین خواندن: @SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(source.LastReadAtUtc.Value) · @(source.LastReadSucceeded == true ? "موفق" : "ناموفق") · @source.LastReadRowCount.ToString("N0", fa) ردیف</small>
+                        <small>@source.LastReadSummary</small>
+                    }
+                    else { <small>هنوز خواندن زنده‌ای انجام نشده است.</small> }
+                </div>
+                <div class="integration-card-actions">
+                    @if (source.IsEnabled)
+                    {
+                        <form method="post" asp-page-handler="Read">
+                            <input type="hidden" name="id" value="@source.Id" />
+                            <button type="submit" class="btn primary">خواندن زنده</button>
+                        </form>
+                    }
+                    else { <span class="status-pill status-warning">اتصال غیرفعال</span> }
+                </div>
+            </article>
+        }
+        </div>
+    }
+</section>
+
+@if (Model.ReadResult is not null)
+{
+    var result = Model.ReadResult;
+    var totalDocs = result.Periods.Sum(x => x.DocumentCount);
+    var postedDocs = result.Periods.Sum(x => x.PostedDocumentCount);
+    var unpostedDocs = result.Periods.Sum(x => x.UnpostedDocumentCount);
+    var totalLines = result.Periods.Sum(x => x.LineCount);
+    <section class="content-card">
+        <div class="section-heading"><div><h2>خروجی خواندن مستقیم</h2><p>@result.SourceName · @result.DatabaseName · زمان خواندن: @SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(result.ReadAtUtc, true)</p></div><span class="status-pill status-success">فقط خوانده شد</span></div>
+        <div class="stats-grid">
+            <article class="stat-card"><span>دوره‌های مالی</span><strong>@result.Periods.Count.ToString("N0", fa)</strong></article>
+            <article class="stat-card"><span>کل اسناد مبدأ</span><strong>@totalDocs.ToString("N0", fa)</strong></article>
+            <article class="stat-card"><span>اسناد قطعی و متوازن</span><strong>@postedDocs.ToString("N0", fa)</strong></article>
+            <article class="stat-card"><span>اسناد غیرقطعی / نامتوازن</span><strong>@unpostedDocs.ToString("N0", fa)</strong></article>
+        </div>
+        <p class="subtle-note">تعداد ردیف‌های دفتر: @totalLines.ToString("N0", fa) · SHA-256: <code>@result.Sha256</code></p>
+        <h3>دوره‌های مالی منبع</h3>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>شماره دوره</th><th>نام دوره</th><th>شروع</th><th>پایان</th><th>کل اسناد</th><th>قطعی و متوازن</th><th>غیرقطعی / نامتوازن</th><th>ردیف سند</th><th>بدهکار</th><th>بستانکار</th></tr></thead><tbody>
+        @foreach (var period in result.Periods)
+        {
+            <tr><td>@period.Number</td><td>@period.Name</td><td>@J(period.StartDate)</td><td>@J(period.EndDate)</td><td>@period.DocumentCount.ToString("N0", fa)</td><td>@period.PostedDocumentCount.ToString("N0", fa)</td><td>@period.UnpostedDocumentCount.ToString("N0", fa)</td><td>@period.LineCount.ToString("N0", fa)</td><td>@period.DebitTotal.ToString("N0", fa)</td><td>@period.CreditTotal.ToString("N0", fa)</td></tr>
+        }
+        </tbody></table></div>
+        <div class="section-heading mt-4">
+            <div><h3>تراز آزمایشی زنده</h3><p>برای دوره انتخابی، مانده حساب‌ها مستقیماً از دفتر مبدأ خوانده می‌شود؛ هیچ داده‌ای در پورتال ثبت یا وارد دفتر کل نمی‌شود.</p></div>
+        </div>
+        <form method="post" asp-page-handler="Read" class="form-grid mb-3">
+            <input type="hidden" name="id" value="@Model.SelectedSourceId" />
+            <div class="form-field">
+                <label for="fiscalPeriodId">دوره مالی</label>
+                <select id="fiscalPeriodId" name="fiscalPeriodId" class="form-select" required>
+                    <option value="">انتخاب دوره مالی</option>
+                    @foreach (var period in result.Periods)
+                    {
+                        <option value="@period.Id" selected="@(result.TrialBalanceFiscalPeriodId == period.Id)">@period.Name (@period.Number)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-actions"><button type="submit" class="button button-primary">خواندن تراز آزمایشی از منبع</button></div>
+        </form>
+        @if (result.TrialBalanceFiscalPeriodId.HasValue)
+        {
+            var trialDebit = result.TrialBalance.Sum(x => x.DebitTotal);
+            var trialCredit = result.TrialBalance.Sum(x => x.CreditTotal);
+            var trialPeriod = result.Periods.FirstOrDefault(x => x.Id == result.TrialBalanceFiscalPeriodId.Value);
+            <div class="stats-grid">
+                <article class="stat-card"><span>حساب‌های خوانده‌شده</span><strong>@result.TrialBalance.Count.ToString("N0", fa)</strong></article>
+                <article class="stat-card"><span>جمع بدهکار</span><strong>@trialDebit.ToString("N0", fa)</strong></article>
+                <article class="stat-card"><span>جمع بستانکار</span><strong>@trialCredit.ToString("N0", fa)</strong></article>
+                <article class="stat-card"><span>اختلاف تراز</span><strong>@((trialDebit - trialCredit).ToString("N0", fa))</strong></article>
+            </div>
+            <p class="subtle-note">تراز آزمایشی دوره @trialPeriod?.Name · فقط اسناد قطعی و متوازن منبع · @result.TrialBalance.Sum(x => x.LineCount).ToString("N0", fa) ردیف حسابداری</p>
+            @if (result.TrialBalance.Count == 0)
+            {
+                <div class="alert alert-warning">برای این دوره تراز آزمایشی ثبت‌شده‌ای از منبع برنگشت.</div>
+            }
+            else
+            {
+                <div class="table-wrap"><table class="data-table">
+                    <thead><tr><th>کد حساب</th><th>نام حساب</th><th>سطح</th><th>گروه</th><th>حساب والد</th><th>تعداد ردیف</th><th>بدهکار</th><th>بستانکار</th><th>مانده خالص</th></tr></thead>
+                    <tbody>
+                    @foreach (var account in result.TrialBalance)
+                    {
+                        <tr><td>@account.AccountCode</td><td>@(account.AccountName ?? "حساب نامشخص")</td><td>@account.AccountLevel</td><td>@account.Category</td><td>@(account.ParentCode ?? "—")</td><td>@account.LineCount.ToString("N0", fa)</td><td>@account.DebitTotal.ToString("N0", fa)</td><td>@account.CreditTotal.ToString("N0", fa)</td><td>@((account.DebitTotal - account.CreditTotal).ToString("N0", fa))</td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        }
+        <h3 class="mt-4">آخرین اسناد مبدأ</h3>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>شماره سند</th><th>تاریخ</th><th>دوره</th><th>شرح</th><th>وضعیت ثبت</th><th>توازن</th><th>ردیف‌ها</th><th>بدهکار</th><th>بستانکار</th></tr></thead><tbody>
+        @foreach (var journal in result.LatestJournals)
+        {
+            <tr><td>@journal.Number</td><td>@J(journal.Date)</td><td>@journal.FiscalPeriodId</td><td>@journal.Description</td><td>@(journal.IsCommitted ? "قطعی" : "غیرقطعی")</td><td>@(journal.IsBalanced ? "متوازن" : "نامتوازن")</td><td>@journal.LineCount.ToString("N0", fa)</td><td>@journal.DebitTotal.ToString("N0", fa)</td><td>@journal.CreditTotal.ToString("N0", fa)</td></tr>
+        }
+        </tbody></table></div>
+    </section>
+}

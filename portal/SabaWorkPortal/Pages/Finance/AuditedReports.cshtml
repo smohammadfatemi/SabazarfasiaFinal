@@ -61,7 +61,7 @@
             <p class="audited-note">کنترل تراز گزارش حسابرسی: @Model.Reconciliation.AuditedBalanceDifference.ToString("N0", fa) ریال — وضعیت: @(Model.Reconciliation.AuditedStatementBalances ? "متوازن" : "دارای اختلاف")</p>
             <p class="audited-note">کنترل تراز محاسبه دفتر کل: @Model.Reconciliation.LedgerBalanceDifference.ToString("N0", fa) ریال — وضعیت: @(Model.Reconciliation.LedgerStatementBalances ? "متوازن" : "دارای اختلاف")</p>
             <div style="overflow-x:auto">
-                <table>
+                <table class="audited-table">
                     <thead><tr><th>سرفصل</th><th>صفحه مرجع</th><th>گزارش حسابرسی</th><th>دفتر کل پورتال</th><th>اختلاف مبلغی</th><th>اختلاف درصدی</th><th>نتیجه</th></tr></thead>
                     <tbody>
                     @foreach (var row in Model.Reconciliation.Variances)

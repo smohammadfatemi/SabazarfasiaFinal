@@ -3,7 +3,7 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, release/portal-live-baseline]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
@@ -13,7 +13,7 @@ on:
       - 'docs/enterprise-portal-product-architecture-fa.md'
       - '.github/workflows/portal-windows-release-package.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation]
+    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation, release/portal-live-baseline]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
@@ -23,6 +23,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: portal-windows-release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   publish-windows:
@@ -45,6 +49,7 @@ jobs:
         run: |
           if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
           if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
+          if (-not (Test-Path ./artifacts/WorkPortal/wwwroot/503.html)) { throw 'Published custom IIS 503 page is missing.' }
           $releaseNotesPath = './artifacts/WorkPortal/wwwroot/release-notes.json'
           if (-not (Test-Path $releaseNotesPath)) { throw 'Published release-notes.json is missing.' }
           $releaseNotes = Get-Content $releaseNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -154,6 +159,7 @@ jobs:
           $requiredFiles = @(
             'SabaWorkPortal.dll',
             'web.config',
+            'wwwroot/503.html',
             'wwwroot/release-notes.json',
             'INSTALL_FA.md',
             'ARCHITECTURE_FA.md',

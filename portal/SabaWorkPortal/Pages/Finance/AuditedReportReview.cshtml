@@ -10,7 +10,7 @@
     };
 }
 <style>
-.audit-review{max-width:1100px;margin:24px auto;padding:0 18px;color:#263548}.audit-review header,.audit-review section{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:18px}.audit-review header{background:linear-gradient(120deg,#fff7ed,#fff);border-color:#fed7aa}.audit-review h1{margin:0 0 8px}.audit-review p{line-height:1.9}.audit-review .muted{color:#64748b;font-size:.9rem}.audit-review .notice{padding:12px;background:#ecfdf5;border-radius:10px;color:#166534}.audit-review .error{padding:12px;background:#fef2f2;border-radius:10px;color:#991b1b}.audit-review table{width:100%;border-collapse:collapse}.audit-review th,.audit-review td{padding:11px;text-align:right;border-bottom:1px solid #e2e8f0}.audit-review th{background:#fff7ed}.audit-review input,.audit-review select,.audit-review textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;box-sizing:border-box}.audit-review .amount{min-width:170px}.audit-review .page{min-width:85px}.audit-review .btn{background:#ea580c;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-weight:700;cursor:pointer}.audit-review .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.audit-review a{color:#c2410c;font-weight:700}
+.audit-review{max-width:1100px;margin:24px auto;padding:0 18px;color:#263548}.audit-review header,.audit-review section{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:18px}.audit-review header{background:linear-gradient(120deg,#fff7ed,#fff);border-color:#fed7aa}.audit-review h1{margin:0 0 8px}.audit-review p{line-height:1.9}.audit-review .muted{color:#64748b;font-size:.9rem}.audit-review .notice{padding:12px;background:#ecfdf5;border-radius:10px;color:#166534}.audit-review .error{padding:12px;background:#fef2f2;border-radius:10px;color:#991b1b}.audit-review table{width:100%;border-collapse:collapse}.audit-review th,.audit-review td{padding:11px;text-align:right;border-bottom:1px solid #e2e8f0}.audit-review th{background:#fff7ed}.audit-review input,.audit-review select,.audit-review textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;box-sizing:border-box}.audit-review .amount{min-width:170px}.audit-review .page{min-width:85px}.audit-review .btn{background:#ea580c;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-weight:700;cursor:pointer}.audit-review .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.audit-review a{color:#c2410c;font-weight:700}.audit-review .candidate-line{padding:9px 11px;margin:8px 0;background:#fffaf5;border:1px solid #f3e2cf;border-radius:9px}.audit-review .candidate-buttons{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.audit-review .candidate-button{background:#fff;border:1px solid #ed8b2e;color:#9a4c0b;border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer}.audit-review .candidate-button:hover{background:#fff1df}
 </style>
 <main class="audit-review" dir="rtl">
     <header>
@@ -29,7 +29,7 @@
         <form method="post" asp-page-handler="Save">
             <input type="hidden" asp-for="FiscalYear" />
             <input type="hidden" asp-for="ReportId" />
-            <table>
+            <table class="audited-table">
                 <thead><tr><th>سرفصل صورت مالی</th><th>مبلغ (ریال)</th><th>شماره صفحه</th></tr></thead>
                 <tbody>
                 @foreach (var figure in figures)
@@ -37,9 +37,29 @@
                     <tr>
                         <td><label for="@figure.Item1">@figure.Item2</label>
                             @{ var evidenceKey = char.ToLowerInvariant(figure.Item1[0]) + figure.Item1[1..]; }
-                            @if (Model.EvidenceLines.TryGetValue(evidenceKey, out var evidenceLines) && evidenceLines.Count > 0)
+                            @if (Model.EvidenceCandidates.TryGetValue(evidenceKey, out var candidates) && candidates.Count > 0)
                             {
-                                <details class="muted"><summary>مشاهده @evidenceLines.Count سطر مرتبط از متن PDF/OCR</summary>
+                                <details class="muted"><summary>پیشنهادهای استخراج‌شده از PDF/OCR (@candidates.Count سطر)</summary>
+                                    @foreach (var candidate in candidates)
+                                    {
+                                        <div class="candidate-line">
+                                            <div>صفحه @candidate.Page: @candidate.Line</div>
+                                            @if (candidate.Amounts.Count > 0)
+                                            {
+                                                <div class="candidate-buttons">
+                                                    @foreach (var amount in candidate.Amounts)
+                                                    {
+                                                        <button type="button" class="candidate-button" data-audit-fill data-target="@(figure.Item1.Substring(0, 1).ToUpperInvariant() + figure.Item1.Substring(1))" data-page-target="@(figure.Item1.Substring(0, 1).ToUpperInvariant() + figure.Item1.Substring(1) + "Page")" data-amount="@amount" data-page="@candidate.Page">انتقال @amount</button>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                </details>
+                            }
+                            else if (Model.EvidenceLines.TryGetValue(evidenceKey, out var evidenceLines) && evidenceLines.Count > 0)
+                            {
+                                <details class="muted"><summary>مشاهده سطرهای مرتبط از متن PDF/OCR</summary>
                                     @foreach (var evidenceLine in evidenceLines) { <p>@evidenceLine</p> }
                                 </details>
                             }
@@ -51,6 +71,15 @@
                 }
                 </tbody>
             </table>
+            @if (Model.SuggestedOpinion is not null)
+            {
+                <div class="candidate-line">
+                    <strong>پیشنهاد تشخیص OCR برای اظهارنظر:</strong>
+                    @(Model.SuggestedOpinion == "qualified" ? "مشروط" : Model.SuggestedOpinion == "adverse" ? "مردود" : Model.SuggestedOpinion == "disclaimer" ? "عدم اظهارنظر" : "مقبول")
+                    <small class="muted">این پیشنهاد خودکار است؛ پیش از ذخیره، متن اصل گزارش را بررسی کنید.</small>
+                    @foreach (var line in Model.OpinionEvidenceLines) { <p>@line</p> }
+                </div>
+            }
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:18px">
                 <div><label asp-for="Opinion">اظهارنظر حسابرس</label>
                     <select asp-for="Opinion" required>
@@ -72,4 +101,16 @@
             @Html.AntiForgeryToken()
         </form>
     </section>
+<script>
+(() => {
+ document.querySelectorAll('[data-audit-fill]').forEach(button => {
+  button.addEventListener('click', () => {
+   const amount = document.getElementById(button.dataset.target);
+   const page = document.querySelector('[name="' + button.dataset.pageTarget + '"]');
+   if (amount) amount.value = button.dataset.amount || '';
+   if (page) page.value = button.dataset.page || '';
+  });
+ });
+})();
+</script>
 </main>

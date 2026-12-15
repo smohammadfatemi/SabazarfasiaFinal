@@ -26,6 +26,9 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
     public int TerminatedCount { get; private set; }
     public int InactiveCount { get; private set; }
     public int PendingReviewCount { get; private set; }
+    public sealed record DepartmentCountPoint(string Name, int Count);
+    public IReadOnlyList<DepartmentCountPoint> DepartmentCounts { get; private set; } = [];
+    public int DepartmentMaximum { get; private set; }
     public string? GeneratedEmployeeNumber { get; private set; }
     public string? PhotoMessage => TempData["PersonnelPhotoMessage"] as string;
     public string SearchTerm { get; private set; } = "";
@@ -98,6 +101,12 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         TerminatedCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated);
         InactiveCount = await db.Personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Inactive);
         PendingReviewCount = await db.Personnel.CountAsync(x => !x.EmploymentStatusConfirmed);
+        DepartmentCounts = await db.Personnel.AsNoTracking()
+            .GroupBy(x => string.IsNullOrWhiteSpace(x.Department) ? "بدون واحد سازمانی" : x.Department.Trim())
+            .Select(group => new DepartmentCountPoint(group.Key, group.Count()))
+            .OrderByDescending(item => item.Count).ThenBy(item => item.Name)
+            .Take(8).ToListAsync();
+        DepartmentMaximum = DepartmentCounts.Count == 0 ? 0 : DepartmentCounts.Max(item => item.Count);
         if (EditId > 0)
             GeneratedEmployeeNumber = await db.Personnel.AsNoTracking()
                 .Where(x => x.Id == EditId).Select(x => x.EmployeeNumber).FirstOrDefaultAsync();

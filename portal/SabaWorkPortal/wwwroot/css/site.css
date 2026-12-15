@@ -328,3 +328,9 @@ html,body,button,input,select,textarea,table{font-family:"Vazirmatn","B Nazanin"
 .inline-master-edit { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; min-width:28rem; }
 .inline-master-edit input:not([type=checkbox]) { min-width:9rem; max-width:15rem; }
 .inline-master-edit .checkbox-label { white-space:nowrap; margin:0; }
+
+/* Row index stays correct after client-side sorting. */
+table:not(.no-row-number){counter-reset:table-row-index}
+table:not(.no-row-number) tbody tr:not([data-no-row-number=true]){counter-increment:table-row-index}
+table:not(.no-row-number) th.table-row-index,table:not(.no-row-number) td.table-row-index{width:54px;min-width:54px;text-align:center;color:#8b95a3;font-size:11px;font-variant-numeric:tabular-nums;background:#fbf8f4}
+table:not(.no-row-number) td.table-row-index::before{content:counter(table-row-index)}

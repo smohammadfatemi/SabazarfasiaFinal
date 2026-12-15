@@ -696,6 +696,11 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
          builder.Entity<CompanyIntegrationConnection>().Property(x => x.BaseDistinguishedName).HasMaxLength(512);
          builder.Entity<CompanyIntegrationConnection>().Property(x => x.UserPrincipalSuffix).HasMaxLength(255);
          builder.Entity<CompanyIntegrationConnection>().Property(x => x.EndpointUrl).HasMaxLength(1200);
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.DatabaseName).HasMaxLength(128);
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.SqlUsername).HasMaxLength(128);
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.ReadIntervalSeconds).HasDefaultValue(15);
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.LastReadHash).HasMaxLength(64);
+         builder.Entity<CompanyIntegrationConnection>().Property(x => x.LastReadSummary).HasMaxLength(600);
          builder.Entity<CompanyIntegrationConnection>().Property(x => x.ProtectedSecret).HasMaxLength(4000);
          builder.Entity<CompanyIntegrationConnection>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
          builder.Entity<CompanyIntegrationConnection>().Property(x => x.LastTestSummary).HasMaxLength(600);

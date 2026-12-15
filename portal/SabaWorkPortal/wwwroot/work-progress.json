@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAtUtc": "2026-12-15T08:15:00Z",
+  "project": "SabaWorkPortal",
+  "branch": "feature/enterprise-live-readonly-bridge",
+  "rule": "هیچ اقدام بدون شواهد، نتیجه آزمون و معیار تکمیل به وضعیت انجام‌شده تغییر نمی‌کند. این فایل وضعیت توسعه است و تا استقرار روی Portal با وضعیت تولید یکی نیست.",
+  "items": [
+    {
+      "id": "FIN-001",
+      "title": "رفع مغایرت صورت‌های مالی با گزارش حسابرسی",
+      "priority": "critical",
+      "status": "in_progress",
+      "lastAction": "افزودن OCR فارسی، SHA-256 و کنترل مرجع PDF/صفحه؛ بررسی مسیر تطبیق ردیف‌های اصلی",
+      "evidence": [
+        "AuditedFinancialReconciliation.cs",
+        "AuditedReportStorage.cs",
+        "AuditedFinancialReconciliationTests.cs"
+      ],
+      "completionCriteria": [
+        "PDF اصلی حسابرسی بارگذاری و هش شود",
+        "تمام ردیف‌های صورت‌های مالی با صفحه/یادداشت مستند نگاشت شوند",
+        "مغایرت‌ها صفر یا برای تک‌تک موارد توضیح مستند داشته باشند",
+        "گزارش ۱۴۰۴ در آزمون و تأیید کاربر قبول شود"
+      ],
+      "remaining": "دریافت PDF حسابرسی ۱۴۰۴ و تکمیل نگاشت ریزاقلام؛ بدون فایل اصلی نتیجه نهایی قابل اعلام نیست"
+    },
+    {
+      "id": "FIN-002",
+      "title": "رابط زنده و فقط‌خواندنی تدبیر و سایر سیستم‌های مالی",
+      "priority": "critical",
+      "status": "in_progress",
+      "lastAction": "افزودن SQL read-only، REST GET، قرارداد استاندارد ERP، polling و صفحه منابع مالی برخط",
+      "evidence": [
+        "docs/financial-source-readonly-contract.md",
+        "ExternalFinanceSourceReader.cs",
+        "ExternalFinanceSourcePollingService.cs",
+        "Pages/Finance/ExternalSources.cshtml"
+      ],
+      "completionCriteria": [
+        "گواهی TLS معتبر و هویت کم‌دسترسی تنظیم شود",
+        "خواندن زنده از تدبیر روی Portal موفق شود",
+        "تعداد اسناد و جمع بدهکار/بستانکار با منبع تطبیق کند",
+        "تست مجوزها عدم امکان نوشتن را اثبات کند"
+      ],
+      "remaining": "پیکربندی اتصال واقعی تدبیر و آزمون زنده؛ SOAP پس از دریافت WSDL"
+    },
+    {
+      "id": "HR-001",
+      "title": "داشبورد تحلیلی سرمایه انسانی",
+      "priority": "high",
+      "status": "in_progress",
+      "lastAction": "نمودار توزیع پرسنل بر اساس واحد سازمانی، شاخص‌های وضعیت همکاری و شماره ردیف افزوده شد",
+      "evidence": [
+        "Pages/Personnel/Index.cshtml",
+        "Pages/Personnel/Index.cshtml.cs"
+      ],
+      "completionCriteria": [
+        "تعدادهای نمودار با کل دیتابیس همان شرکت تطبیق کند",
+        "فونت و ظاهر در مرورگر Portal بازبینی شود",
+        "نمودار روند استخدام، ماندگاری، غیبت و ساختار سازمانی تکمیل شود"
+      ],
+      "remaining": "CI و بازبینی بصری روی Portal؛ تکمیل شاخص‌های منابع انسانی"
+    },
+    {
+      "id": "SEC-001",
+      "title": "کاهش استخراج غیرمجاز داده و نشت اطلاعات",
+      "priority": "high",
+      "status": "planned",
+      "lastAction": "نیازمندی ثبت شد؛ هیچ تضمین غیرواقعی کپی‌ناپذیری داده مطرح نمی‌شود",
+      "evidence": [],
+      "completionCriteria": [
+        "کنترل سمت سرور برای export/print/API",
+        "watermark پویا با شرکت/کاربر/زمان",
+        "ثبت مشاهده، دانلود، چاپ و خروجی",
+        "رمزنگاری backup و فایل خصوصی و حفاظت کلیدها",
+        "آزمون نفوذ و بازبینی مجوزها"
+      ],
+      "remaining": "پیاده‌سازی کنترل خروجی و audit؛ آزمون امنیتی مستقل"
+    },
+    {
+      "id": "LIC-001",
+      "title": "قفل نرم‌افزاری با تأیید SMS",
+      "priority": "high",
+      "status": "planned",
+      "lastAction": "الگوی امن تعریف شد: مجوز امضاشده، OTP یک‌بارمصرف، ضد replay و بازیابی؛ SMS به‌تنهایی قفل رمزنگاری نیست",
+      "evidence": [],
+      "completionCriteria": [
+        "کلید خصوصی صدور مجوز فقط در سرویس مرکزی/HSM",
+        "مجوز امضاشده و محدود به نصب/شرکت/امکانات/تاریخ",
+        "OTP با rate limit و انقضا و ضد replay",
+        "revoke سمت سرور با grace period و حفظ داده",
+        "تست قطع اینترنت، clone، تغییر سخت‌افزار و بازیابی"
+      ],
+      "remaining": "تهدیدشناسی و پیاده‌سازی پروتکل؛ تعیین سرویس SMS و سیاست بازیابی"
+    },
+    {
+      "id": "OPS-001",
+      "title": "جایگزینی خطای خام 503 با صفحه فارسی پویا",
+      "priority": "high",
+      "status": "in_progress",
+      "lastAction": "صفحه 503 مستقل از برنامه، با لوگوی ذخیره‌شده و نام شرکت فعال به بسته افزوده شد",
+      "evidence": [
+        "wwwroot/503.html",
+        "Emergency503PagePublisher.cs",
+        "deploy/Deploy-PortalRelease.ps1"
+      ],
+      "completionCriteria": [
+        "توقف App Pool و نمایش صفحه سفارشی روی IIS آزموده شود",
+        "نام شرکت فعال و لوگوی واقعی تأیید شود",
+        "با راه‌اندازی مجدد برنامه صفحه اصلی بازگردد"
+      ],
+      "remaining": "آزمون واقعی IIS روی Portal"
+    },
+    {
+      "id": "PERF-001",
+      "title": "بهینه‌سازی تحلیل نسبت‌های مالی",
+      "priority": "high",
+      "status": "in_progress",
+      "lastAction": "تجمیع گردش افتتاحیه و دوره و کاهش اسکن‌های تکراری دفتر کل",
+      "evidence": [
+        "Pages/Finance/Ratios.cshtml.cs"
+      ],
+      "completionCriteria": [
+        "اندازه‌گیری زمان قبل/بعد روی دیتابیس واقعی",
+        "تطبیق خروجی همه نسبت‌ها با صورت مالی حسابرسی‌شده",
+        "تست بار و بررسی query plan"
+      ],
+      "remaining": "اندازه‌گیری روی Portal و ادامه بهینه‌سازی queryهای کند"
+    }
+  ]
+}

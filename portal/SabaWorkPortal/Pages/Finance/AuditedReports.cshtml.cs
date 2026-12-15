@@ -104,10 +104,21 @@ public sealed class AuditedReportsModel(
                     builder.AppendLine(page.Text);
                 }
                 extracted = builder.ToString();
-                if (string.IsNullOrWhiteSpace(extracted))
+                // CamScanner PDFs often contain a few text fragments (for example, the
+                // repeated word "CamScanner") even though every financial page is an image.
+                // Do not mistake those fragments for a successfully extracted report.
+                if (NeedsOcr(extracted, pages))
                 {
-                    extracted = await ExtractScannedPdfWithOcrAsync(pdfPath, pages, ct);
-                    status = string.IsNullOrWhiteSpace(extracted) ? "ScannedNeedsOcr" : "OcrTextExtracted";
+                    var ocrText = await ExtractScannedPdfWithOcrAsync(pdfPath, pages, ct);
+                    if (!string.IsNullOrWhiteSpace(ocrText))
+                    {
+                        extracted = ocrText;
+                        status = "OcrTextExtracted";
+                    }
+                    else if (string.IsNullOrWhiteSpace(extracted) || !HasUsableText(extracted, pages))
+                    {
+                        status = "ScannedNeedsOcr";
+                    }
                 }
                 await System.IO.File.WriteAllTextAsync(textPath, extracted, Encoding.UTF8, ct);
             }
@@ -153,6 +164,16 @@ public sealed class AuditedReportsModel(
         var meta = JsonSerializer.Deserialize<ReportRow>(await System.IO.File.ReadAllTextAsync(metaPath, ct), JsonOptions);
         if (meta is null || meta.Id != id) return NotFound();
         return PhysicalFile(file, "application/pdf", meta.OriginalFileName);
+    }
+
+
+    private static bool NeedsOcr(string text, int pages) => !HasUsableText(text, pages);
+
+    private static bool HasUsableText(string text, int pages)
+    {
+        if (pages <= 0 || string.IsNullOrWhiteSpace(text)) return false;
+        var meaningfulCharacters = text.Count(char.IsLetterOrDigit);
+        return meaningfulCharacters >= Math.Max(160, pages * 30);
     }
 
     private static async Task<string> ExtractScannedPdfWithOcrAsync(string pdfPath, int pages, CancellationToken ct)
@@ -242,6 +263,71 @@ public sealed class AuditedReportsModel(
         {
             using var document = JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(path, ct));
             var root = document.RootElement;
+
+            // A reference is never accepted as an audited source unless it is bound to
+            // an uploaded PDF by SHA-256 and every core figure has a page citation.
+            if (!root.TryGetProperty("fiscalYear", out var yearElement) || yearElement.GetInt32() != FiscalYear
+                || !root.TryGetProperty("source", out var source)
+                || !source.TryGetProperty("documentSha256", out var hashElement)
+                || string.IsNullOrWhiteSpace(hashElement.GetString())
+                || !source.TryGetProperty("originalFileName", out var fileNameElement)
+                || string.IsNullOrWhiteSpace(fileNameElement.GetString()))
+            {
+                ReferenceWarning = "مرجع فعلی سال مالی به فایل PDF مشخص و هش سند متصل نیست؛ برای جلوگیری از استفاده از ارقام غیرقابل‌استناد، تطبیق متوقف شد. PDF اصلی را بارگذاری و ارقام را از روی صفحات آن تأیید کنید.";
+                return;
+            }
+
+            var expectedHash = hashElement.GetString()!;
+            var expectedName = fileNameElement.GetString()!;
+            ReportRow? matchedReport = null;
+            var yearRoot = Path.Combine(CompanyRoot(companyId), FiscalYear.ToString());
+            if (Directory.Exists(yearRoot))
+            {
+                foreach (var sidecar in Directory.GetFiles(yearRoot, "*.json", SearchOption.TopDirectoryOnly))
+                {
+                    try
+                    {
+                        var candidate = JsonSerializer.Deserialize<ReportRow>(
+                            await System.IO.File.ReadAllTextAsync(sidecar, ct), JsonOptions);
+                        if (candidate is not null && candidate.FiscalYear == FiscalYear
+                            && string.Equals(candidate.Sha256, expectedHash, StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(candidate.OriginalFileName, expectedName, StringComparison.Ordinal)
+                            && System.IO.File.Exists(Path.ChangeExtension(sidecar, ".pdf")))
+                        {
+                            matchedReport = candidate;
+                            break;
+                        }
+                    }
+                    catch { /* Ignore unrelated sidecars; the original PDF remains untouched. */ }
+                }
+            }
+
+            if (matchedReport is null)
+            {
+                ReferenceWarning = "فایل PDF متناظر با مرجع حسابرسی پیدا نشد یا هش آن متفاوت است؛ ارقام مرجع تا زمان اتصال به اصل سند وارد محاسبات نمی‌شوند.";
+                return;
+            }
+
+            if (!root.TryGetProperty("evidence", out var evidenceCheck) || evidenceCheck.ValueKind != JsonValueKind.Object)
+            {
+                ReferenceWarning = "برای ارقام مرجع، ارجاع صفحه ثبت نشده است؛ تطبیق تا زمان بازبینی و ثبت صفحه هر سرفصل متوقف شد.";
+                return;
+            }
+
+            var requiredKeys = new[] { "totalAssets", "nonCurrentAssets", "currentAssets", "totalLiabilities",
+                "currentLiabilities", "totalEquity", "netSales", "costOfGoodsSold", "grossProfit", "operatingProfit", "netProfit" };
+            foreach (var key in requiredKeys)
+            {
+                if (!evidenceCheck.TryGetProperty(key, out var evidenceItem)
+                    || !evidenceItem.TryGetProperty("page", out var pageItem)
+                    || !pageItem.TryGetInt32(out var pageNumber)
+                    || pageNumber < 1 || pageNumber > matchedReport.Pages)
+                {
+                    ReferenceWarning = $"ارجاع صفحه برای سرفصل «{key}» معتبر نیست؛ تطبیق تا تکمیل مستندات متوقف شد.";
+                    return;
+                }
+            }
+
             var figures = root.GetProperty("auditedFigures");
             decimal Amount(string key) => decimal.Parse(
                 figures.GetProperty(key).GetString() ?? "0",

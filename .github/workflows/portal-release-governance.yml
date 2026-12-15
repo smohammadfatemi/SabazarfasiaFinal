@@ -6,6 +6,7 @@ on:
       - feature/tadbir-personnel-module
       - feature/lightweight-crm
       - main
+      - release/portal-live-baseline
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/deploy/**'
@@ -17,6 +18,7 @@ on:
       - feature/tadbir-personnel-module
       - feature/lightweight-crm
       - main
+      - release/portal-live-baseline
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/deploy/**'
@@ -30,7 +32,7 @@ permissions:
 
 concurrency:
   group: portal-release-governance-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   release-history:
