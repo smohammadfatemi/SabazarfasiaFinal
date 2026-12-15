@@ -10,6 +10,8 @@ public sealed class SupplierPayment
     public int Id { get; set; }
     [Required, MaxLength(48)] public string PaymentNumber { get; set; } = "";
     public int SupplierId { get; set; }
+    public int? BankAccountId { get; set; }
+    public int? FinanceJournalId { get; set; }
     public DateTime PaymentDateUtc { get; set; }
     [Required, MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
     [Required, MaxLength(40)] public string PaymentMethod { get; set; } = "BankTransfer";
