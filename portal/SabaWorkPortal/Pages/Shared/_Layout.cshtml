@@ -318,8 +318,17 @@
         <header class="app-topbar">
             <div class="topbar-leading">
                 <button class="mobile-menu-button" type="button" data-sidebar-toggle aria-controls="portal-sidebar" aria-expanded="false" aria-label="@(isEnglish ? "Toggle menu" : "باز و بسته کردن منو")">☰</button>
-                
-                <div><span class="topbar-kicker">@L("فضای کاری سازمان", "Organization Workspace")</span><strong>@portalDisplayName</strong></div>
+                <a class="topbar-brand-logo" href="/" aria-label="@(isEnglish ? "Go to home" : "رفتن به صفحه اصلی")" title="@companyName">
+                    @if (!string.IsNullOrWhiteSpace(logoPath))
+                    {
+                        <img src="@logoPath" alt="نشان رسمی @companyName" />
+                    }
+                    else
+                    {
+                        <span class="topbar-brand-fallback">@(companyName.Length > 0 ? companyName[..1] : "ص")</span>
+                    }
+                </a>
+                <div class="topbar-brand-copy"><span class="topbar-kicker">@L("فضای کاری سازمان", "Organization Workspace")</span><strong>@portalDisplayName</strong></div>
             </div>
             <div class="topbar-tools">
                 <div class="live-clock"><span class="clock-dot"></span><time data-live-clock>--:--</time><small class="clock-date" data-live-date>----</small></div>

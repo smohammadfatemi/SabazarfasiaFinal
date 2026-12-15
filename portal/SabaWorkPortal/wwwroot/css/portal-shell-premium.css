@@ -169,3 +169,15 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
 .portal-context-menu[hidden]{display:none}
 .portal-context-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#334155;text-align:right;font:inherit;font-size:12px;cursor:pointer}
 .portal-context-menu button:hover,.portal-context-menu button:focus-visible{background:#fff1df;color:#9a3412;outline:0}
+
+/* Persistent company identity in the shared top bar. */
+.app-topbar .topbar-leading{display:flex;align-items:center;gap:12px;min-width:0}
+.topbar-brand-logo{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;padding:4px;border:1px solid #f1d8bd;border-radius:13px;background:linear-gradient(145deg,#fff,#fff7ed);box-shadow:0 3px 12px rgba(124,45,18,.07);text-decoration:none;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.topbar-brand-logo:hover{transform:translateY(-1px);border-color:#e9a15a;box-shadow:0 6px 16px rgba(124,45,18,.12)}
+.topbar-brand-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.topbar-brand-fallback{display:grid;place-items:center;width:100%;height:100%;border-radius:9px;background:linear-gradient(145deg,#f97316,#c2410c);color:#fff;font-size:23px;font-weight:900}
+.topbar-brand-copy{display:flex;flex-direction:column;justify-content:center;min-width:0;gap:2px}
+.topbar-brand-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.app-topbar .topbar-leading{gap:8px}.topbar-brand-logo{flex-basis:40px;width:40px;height:40px;border-radius:11px}.topbar-brand-copy strong{max-width:34vw;font-size:12px}}
+@media(max-width:420px){.topbar-brand-logo{flex-basis:36px;width:36px;height:36px}.topbar-brand-copy .topbar-kicker{display:none}.topbar-brand-copy strong{max-width:30vw}}
+@media(prefers-reduced-motion:reduce){.topbar-brand-logo{transition:none}.topbar-brand-logo:hover{transform:none}}
