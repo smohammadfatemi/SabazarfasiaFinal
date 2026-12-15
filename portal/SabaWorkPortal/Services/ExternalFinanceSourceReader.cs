@@ -79,7 +79,40 @@ public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtecto
                 journals.Add(new(r.GetInt32(0), r.GetInt32(1), r.IsDBNull(2) ? null : r.GetDateTime(2), r.GetInt16(3),
                     r.GetBoolean(4), r.GetBoolean(5), r.IsDBNull(6) ? null : r.GetString(6).Trim(),
                     r.GetInt64(7), r.GetDecimal(8), r.GetDecimal(9)));
-        return CreateResult(settings, periods, journals);
+        if (fiscalPeriodId.HasValue && !periods.Any(x => x.Id == fiscalPeriodId.Value))
+            throw new InvalidOperationException("دوره مالی انتخاب‌شده در منبع تدبیر وجود ندارد.");
+        var trialBalance = fiscalPeriodId.HasValue
+            ? await ReadTadbirTrialBalanceAsync(connection, fiscalPeriodId.Value, ct)
+            : Array.Empty<ExternalFinanceAccountBalance>();
+        return CreateResult(settings, periods, journals, trialBalance: trialBalance,
+            trialBalanceFiscalPeriodId: fiscalPeriodId);
+    }
+
+    private static async Task<IReadOnlyList<ExternalFinanceAccountBalance>> ReadTadbirTrialBalanceAsync(
+        SqlConnection connection, int fiscalPeriodId, CancellationToken ct)
+    {
+        const string sql = """
+            SELECT a.AccountId, ac.Name, ac.AccLevel, ac.Category, ac.ParentId, COUNT_BIG(a.Id),
+                COALESCE(SUM(CONVERT(decimal(38,4),ISNULL(a.Debit,0))),0),
+                COALESCE(SUM(CONVERT(decimal(38,4),ISNULL(a.Credit,0))),0)
+            FROM dbo.__Article__ a
+            JOIN dbo.__Transaction__ t ON t.Id=a.TransId AND t.FPId=a.FPId
+            LEFT JOIN dbo.__Account__ ac ON ac.FullId=a.AccountId AND ac.FPId=a.FPId
+            WHERE a.FPId=@FiscalPeriodId AND t.Committed=1 AND t.Balanced=1
+            GROUP BY a.AccountId,ac.Name,ac.AccLevel,ac.Category,ac.ParentId
+            ORDER BY a.AccountId;
+            """;
+        var rows = new List<ExternalFinanceAccountBalance>();
+        await using var command = new SqlCommand(sql, connection) { CommandTimeout = 45 };
+        command.Parameters.Add("@FiscalPeriodId", SqlDbType.SmallInt).Value = checked((short)fiscalPeriodId);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+            rows.Add(new ExternalFinanceAccountBalance(
+                reader.GetString(0).Trim(), reader.IsDBNull(1) ? null : reader.GetString(1).Trim(),
+                reader.IsDBNull(2) ? 0 : reader.GetInt16(2), reader.IsDBNull(3) ? 0 : reader.GetInt16(3),
+                reader.IsDBNull(4) ? null : reader.GetString(4).Trim(), reader.GetInt64(5),
+                reader.GetDecimal(6), reader.GetDecimal(7)));
+        return rows;
     }
 
     private static async Task<ExternalFinanceReadResult> ReadStandardViewsAsync(CompanyIntegrationConnection settings, SqlConnection connection, int? fiscalPeriodId, CancellationToken ct)
@@ -108,7 +141,33 @@ public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtecto
                 journals.Add(new(Convert.ToInt32(r.GetValue(0)), Convert.ToInt32(r.GetValue(1)), r.IsDBNull(2) ? null : r.GetDateTime(2),
                     Convert.ToInt32(r.GetValue(3)), r.GetBoolean(4), r.GetBoolean(5), r.IsDBNull(6) ? null : r.GetString(6),
                     Convert.ToInt64(r.GetValue(7)), Convert.ToDecimal(r.GetValue(8)), Convert.ToDecimal(r.GetValue(9))));
-        return CreateResult(settings, periods, journals);
+        if (fiscalPeriodId.HasValue && !periods.Any(x => x.Id == fiscalPeriodId.Value))
+            throw new InvalidOperationException("دوره مالی انتخاب‌شده در منبع ERP وجود ندارد.");
+        var trialBalance = fiscalPeriodId.HasValue
+            ? await ReadStandardTrialBalanceAsync(connection, fiscalPeriodId.Value, ct)
+            : Array.Empty<ExternalFinanceAccountBalance>();
+        return CreateResult(settings, periods, journals, trialBalance: trialBalance,
+            trialBalanceFiscalPeriodId: fiscalPeriodId);
+    }
+
+    private static async Task<IReadOnlyList<ExternalFinanceAccountBalance>> ReadStandardTrialBalanceAsync(
+        SqlConnection connection, int fiscalPeriodId, CancellationToken ct)
+    {
+        const string sql = """
+            SELECT AccountCode,AccountName,AccountLevel,Category,ParentCode,LineCount,DebitTotal,CreditTotal
+            FROM dbo.vPortalTrialBalance WHERE FiscalPeriodId=@FiscalPeriodId ORDER BY AccountCode;
+            """;
+        var rows = new List<ExternalFinanceAccountBalance>();
+        await using var command = new SqlCommand(sql, connection) { CommandTimeout = 45 };
+        command.Parameters.Add("@FiscalPeriodId", SqlDbType.Int).Value = fiscalPeriodId;
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+            rows.Add(new ExternalFinanceAccountBalance(
+                reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1),
+                Convert.ToInt32(reader.GetValue(2)), Convert.ToInt32(reader.GetValue(3)),
+                reader.IsDBNull(4) ? null : reader.GetString(4), Convert.ToInt64(reader.GetValue(5)),
+                Convert.ToDecimal(reader.GetValue(6)), Convert.ToDecimal(reader.GetValue(7))));
+        return rows;
     }
 
 
