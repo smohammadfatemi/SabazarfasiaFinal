@@ -866,13 +866,13 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
   .portal-home-public p { font-size: 9px; line-height: 1.4; }
   .home-motivation {
     position: relative; z-index: 2; display: grid; grid-template-columns: 78px minmax(0, 1fr) 78px;
-    align-items: center; justify-items: center; gap: 8px; height: 100%; min-height: 0;
+    align-items: center; justify-items: center; gap: 8px; height: 100%; min-height: 0; direction: ltr;
     padding: 4px 14px; border: 1px solid #eee7df; border-radius: 13px;
     background: linear-gradient(100deg, rgba(255,252,248,.96), rgba(255,255,255,.97));
     text-align: center;
   }
   .home-motivation-mark { display: none; }
-  .home-motivation-copy { display: grid; justify-items: center; gap: 1px; min-width: 0; text-align: center; }
+  .home-motivation-copy { display: grid; justify-items: center; gap: 1px; min-width: 0; text-align: center; direction: rtl; }
   .home-motivation-copy strong { color: #5e4b3e; font-size: 11px; font-weight: 800; text-align: center; }
   .home-motivation-copy span { color: #987b65; font-size: 8px; text-align: center; }
   .home-motivation-source { margin: 0; color: #9b806c; font-size: 8px; justify-self: center; }
@@ -887,11 +887,12 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 @media (max-width: 900px) {
   .app-content:has(.portal-home) { height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }
   .portal-home { height: auto !important; max-height: none !important; min-height: 0; overflow: visible !important; }
-  .home-motivation { display: grid; grid-template-columns: 24px minmax(0,1fr); justify-items: center; gap: 6px; margin-top: 12px; padding: 12px; text-align: center; }
-  .home-motivation-copy { justify-items: center; text-align: center; }
+  .home-motivation { position: relative; z-index: 2; display: grid; grid-template-columns: 70px minmax(0,1fr); justify-items: center; gap: 6px; margin-top: 12px; padding: 12px; text-align: center; direction: ltr; }
+  .home-motivation-copy { justify-items: center; text-align: center; direction: rtl; }
   .home-motivation-copy strong, .home-motivation-copy span { text-align: center; }
   .home-motivation-source { display: none; }
-  .iran-flag-watermark { position: absolute; z-index: 0; inset-inline-start: 8px; bottom: 8px; width: 66px; opacity: .08; pointer-events: none; }
+  .home-motivation-mark { display: none; }
+  .iran-flag-watermark { position: absolute; z-index: 3; left: 8px; right: auto; inset-inline-start: auto; bottom: 8px; width: 66px; opacity: .1; pointer-events: none; }
   .iran-flag-watermark svg { width: 100%; height: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
