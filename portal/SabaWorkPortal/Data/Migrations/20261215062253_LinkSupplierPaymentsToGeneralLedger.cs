@@ -24,6 +24,19 @@ namespace SabaWorkPortal.Data.Migrations
                 type: "int",
                 nullable: true);
 
+            migrationBuilder.AddColumn<int>(
+                name: "FinanceJournalId",
+                table: "SupplierInvoices",
+                type: "int",
+                nullable: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SupplierInvoices_CompanyId_FinanceJournalId",
+                table: "SupplierInvoices",
+                columns: new[] { "CompanyId", "FinanceJournalId" },
+                unique: true,
+                filter: "[FinanceJournalId] IS NOT NULL");
+
             migrationBuilder.CreateIndex(
                 name: "IX_SupplierPayments_CompanyId_BankAccountId",
                 table: "SupplierPayments",
@@ -35,6 +48,14 @@ namespace SabaWorkPortal.Data.Migrations
                 columns: new[] { "CompanyId", "FinanceJournalId" },
                 unique: true,
                 filter: "[FinanceJournalId] IS NOT NULL");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_SupplierInvoices_FinanceJournals_CompanyId_FinanceJournalId",
+                table: "SupplierInvoices",
+                columns: new[] { "CompanyId", "FinanceJournalId" },
+                principalTable: "FinanceJournals",
+                principalColumns: new[] { "CompanyId", "Id" },
+                onDelete: ReferentialAction.Restrict);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_SupplierPayments_FinanceBankAccounts_CompanyId_BankAccountId",
@@ -56,12 +77,20 @@ namespace SabaWorkPortal.Data.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropForeignKey(
+                name: "FK_SupplierInvoices_FinanceJournals_CompanyId_FinanceJournalId",
+                table: "SupplierInvoices");
+
+            migrationBuilder.DropForeignKey(
                 name: "FK_SupplierPayments_FinanceBankAccounts_CompanyId_BankAccountId",
                 table: "SupplierPayments");
 
             migrationBuilder.DropForeignKey(
                 name: "FK_SupplierPayments_FinanceJournals_CompanyId_FinanceJournalId",
                 table: "SupplierPayments");
+
+            migrationBuilder.DropIndex(
+                name: "IX_SupplierInvoices_CompanyId_FinanceJournalId",
+                table: "SupplierInvoices");
 
             migrationBuilder.DropIndex(
                 name: "IX_SupplierPayments_CompanyId_BankAccountId",
@@ -78,6 +107,10 @@ namespace SabaWorkPortal.Data.Migrations
             migrationBuilder.DropColumn(
                 name: "FinanceJournalId",
                 table: "SupplierPayments");
+
+            migrationBuilder.DropColumn(
+                name: "FinanceJournalId",
+                table: "SupplierInvoices");
         }
     }
 }
