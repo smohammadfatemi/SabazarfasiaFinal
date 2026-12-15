@@ -32,13 +32,15 @@ public sealed class LotTraceModel(PortalDbContext db) : PageModel
         // an identifier should return the user to the lot register, not throw HTTP 500.
         if (lotId <= 0) return RedirectToPage("/Warehouse/Lots");
 
-        Lot = await db.InventoryLots.AsNoTracking()
+        var lot = await db.InventoryLots.AsNoTracking()
             .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == lotId);
-        if (Lot is null) return NotFound();
+        if (lot is null) return NotFound();
+        Lot = lot;
 
-        Item = await db.InventoryItems.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == Lot.InventoryItemId);
-        if (Item is null) return NotFound();
+        var item = await db.InventoryItems.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == lot.InventoryItemId);
+        if (item is null) return NotFound();
+        Item = item;
 
         Movements = await (
             from movement in db.InventoryMovements.AsNoTracking()
