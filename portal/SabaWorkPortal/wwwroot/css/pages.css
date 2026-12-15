@@ -891,3 +891,10 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 @media (prefers-reduced-motion: reduce) {
   #homeMotivationText { transition: none !important; }
 }
+
+
+/* Readable HR analytics navigation entry. */
+.app-sidebar .personnel-analytics-link{min-height:40px;padding-block:9px;border:1px solid #f1e4d8;border-radius:10px;background:linear-gradient(100deg,#fffaf5,#fff);color:#75451f}
+.app-sidebar .personnel-analytics-link>span:last-child{font-size:12px;font-weight:800;line-height:1.6;white-space:normal}
+.app-sidebar .personnel-analytics-link .side-icon{flex:0 0 22px}
+.app-sidebar .personnel-analytics-link.active{border-color:#efc99f;background:linear-gradient(100deg,#fff0df,#fffaf5);color:#78350f}
