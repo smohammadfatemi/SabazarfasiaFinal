@@ -439,7 +439,7 @@ public sealed class AuditedReportsModel(
     {
         SetFiscalYears();
         var root = CompanyRoot(companyId);
-        if (!Directory.Exists(root)) { Reports = []; return; }
+        if (!Directory.Exists(root)) { Reports = []; ExcelReports = []; return; }
         var rows = new List<ReportRow>();
         foreach (var path in Directory.GetFiles(root, "*.json", SearchOption.AllDirectories))
         {
