@@ -77,6 +77,7 @@ builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal
 builder.Services.AddScoped<MenuPermissionService>();
 builder.Services.AddScoped<CompanyIntegrationSecretProtector>();
 builder.Services.AddScoped<CompanyIntegrationConnectionTester>();
+builder.Services.AddScoped<ExternalFinanceSourceReader>();
 builder.Services.AddScoped<Emergency503PagePublisher>();
 builder.Services.AddScoped<FinanceJournalPostingService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();

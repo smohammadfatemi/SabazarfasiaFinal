@@ -46,8 +46,23 @@ public sealed class CompanyIntegrationConnectionTester
             CompanyIntegrationKind.ActiveDirectory => TestDirectoryAsync(connection, cancellationToken),
             CompanyIntegrationKind.RestApi or CompanyIntegrationKind.SoapApi =>
                 TestWebServiceAsync(connection, secret, cancellationToken),
+            CompanyIntegrationKind.SqlServerReadOnly => TestSqlServerAsync(connection, secret, cancellationToken),
             _ => Task.FromResult(new IntegrationTestResult(false, "نوع اتصال پشتیبانی نمی‌شود."))
         };
+    }
+
+
+    private static async Task<IntegrationTestResult> TestSqlServerAsync(CompanyIntegrationConnection connection, string? secret, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var sql = await SqlServerReadOnlyPolicy.OpenValidatedAsync(connection, secret, cancellationToken);
+            return new IntegrationTestResult(true, $"اتصال امن برقرار شد؛ پایگاه داده «{connection.DatabaseName}» فقط با مجوزهای خواندن تأیید شد.");
+        }
+        catch (Exception ex)
+        {
+            return new IntegrationTestResult(false, "اتصال SQL فقط‌خواندنی تأیید نشد: " + ex.GetBaseException().Message);
+        }
     }
 
     private static async Task<IntegrationTestResult> TestDirectoryAsync(
