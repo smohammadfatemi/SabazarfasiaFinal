@@ -29,6 +29,7 @@
             <span class="ratio-eyebrow">FINANCE / ANALYTICS</span>
             <h1>مرکز تحلیل مالی</h1>
             <a class="ratio-button ratio-button--secondary" href="/Finance/AuditedReports">خواندن گزارش‌های حسابرسی</a>
+            <a class="ratio-button ratio-button--secondary" asp-page="/Manufacturing/Index">جزئیات تولید و بهای تمام‌شده</a>
             <p>تحلیل دوره‌ای نقدینگی، ساختار سرمایه، کارایی عملیات و سودآوری بر پایه اسناد قطعی دفتر کل.</p>
         </div>
         <div class="ratio-hero__meta">
@@ -129,92 +130,7 @@
         </article>
     </section>
 
-    <section class="ratio-manufacturing-panel" aria-label="شاخص‌های مالی و عملیاتی تولید">
-        <div class="ratio-section-heading">
-            <div>
-                <span class="ratio-eyebrow">MANUFACTURING PERFORMANCE</span>
-                <h2>عملکرد تولید و بهای تمام‌شده</h2>
-                <p>شاخص‌های تولید از دستورها، عملیات، حواله مواد و هزینه‌های ثبت‌شده همین شرکت و دوره مالی استخراج می‌شوند.</p>
-            </div>
-            <a class="ratio-button ratio-button--secondary" asp-page="/Manufacturing/Index">جزئیات تولید و ردیابی</a>
-        </div>
-        @if (Model.ManufacturingKpis is { OrderCount: > 0 } production)
-        {
-            <div class="ratio-manufacturing-grid">
-                <article class="ratio-manufacturing-card">
-                    <span>دستورهای تولید در دامنه دوره</span>
-                    <strong>@production.OrderCount.ToString("N0", fa)</strong>
-                    <small>دستورهای شروع‌شده، تکمیل‌شده یا برنامه‌ریزی‌شده در بازه</small>
-                </article>
-                <article class="ratio-manufacturing-card">
-                    <span>تحقق برنامه تولید</span>
-                    <strong>@(production.PlanAttainmentPercent?.ToString("N1", fa) ?? "—")<small>%</small></strong>
-                    <small>تولید سالم ÷ مقدار برنامه‌ریزی‌شده</small>
-                </article>
-                <article class="ratio-manufacturing-card">
-                    <span>بازده عبور اول</span>
-                    <strong>@(production.FirstPassYieldPercent?.ToString("N1", fa) ?? "—")<small>%</small></strong>
-                    <small>محصول سالم ÷ (سالم + ضایعات)</small>
-                </article>
-                <article class="ratio-manufacturing-card">
-                    <span>نرخ ضایعات</span>
-                    <strong>@(production.ScrapRatePercent?.ToString("N1", fa) ?? "—")<small>%</small></strong>
-                    <small>ضایعات ÷ (سالم + ضایعات)</small>
-                </article>
-                <article class="ratio-manufacturing-card">
-                    <span>نرخ دوباره‌کاری</span>
-                    <strong>@(production.ReworkRatePercent?.ToString("N1", fa) ?? "—")<small>%</small></strong>
-                    <small>مقدار دوباره‌کاری ÷ کل خروجی تعیین‌تکلیف‌شده</small>
-                </article>
-                <article class="ratio-manufacturing-card">
-                    <span>نرخ توقف ماشین</span>
-                    <strong>@(production.DowntimeRatePercent?.ToString("N1", fa) ?? "—")<small>%</small></strong>
-                    <small>دقایق توقف ÷ (کارکرد ماشین + توقف)</small>
-                </article>
-                <article class="ratio-manufacturing-card">
-                    <span>شدت دستمزد مستقیم</span>
-                    <strong>@(production.LaborMinutesPerGoodUnit?.ToString("N2", fa) ?? "—")</strong>
-                    <small>دقیقه نیروی کار به ازای هر واحد سالم</small>
-                </article>
-                <article class="ratio-manufacturing-card">
-                    <span>شدت مصرف انرژی</span>
-                    <strong>@(production.EnergyKwhPerGoodUnit?.ToString("N3", fa) ?? "—")</strong>
-                    <small>کیلووات‌ساعت به ازای هر واحد سالم</small>
-                </article>
-            </div>
-            @if (Model.ManufacturingCosts.Count > 0)
-            {
-                <div class="ratio-manufacturing-costs">
-                    <h3>بهای تولید به تفکیک ارز</h3>
-                    <p>هزینه مواد و هزینه‌های تبدیل با یکدیگر جمع شده‌اند؛ ارزهای متفاوت با هم مخلوط نشده‌اند.</p>
-                    <div class="table-responsive">
-                        <table class="data-table">
-                            <thead><tr><th>ارز</th><th>مواد مستقیم</th><th>هزینه تبدیل</th><th>جمع هزینه ثبت‌شده</th><th>هزینه هر واحد سالم</th></tr></thead>
-                            <tbody>
-                            @foreach (var cost in Model.ManufacturingCosts)
-                            {
-                                <tr>
-                                    <td dir="ltr">@cost.CurrencyCode</td>
-                                    <td>@cost.MaterialCost.ToString("N2", fa)</td>
-                                    <td>@cost.ConversionCost.ToString("N2", fa)</td>
-                                    <td>@cost.TotalCost.ToString("N2", fa)</td>
-                                    <td>@(cost.CostPerGoodUnit?.ToString("N2", fa) ?? "—")</td>
-                                </tr>
-                            }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            }
-        }
-        else
-        {
-            <div class="ratio-empty">
-                <h3>داده تولیدی برای این دوره موجود نیست</h3>
-                <p>شاخص‌ها پس از ثبت دستور تولید، گزارش عملیات، خروجی سالم و حواله/هزینه‌های تولید به‌صورت خودکار محاسبه می‌شوند.</p>
-            </div>
-        }
-    </section>
+    
 
     <section class="ratio-cashflow-panel" aria-label="صورت جریان وجوه نقد">
         <div class="ratio-section-heading">
