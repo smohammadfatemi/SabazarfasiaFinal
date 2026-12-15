@@ -671,3 +671,24 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 
 .portal-home-kpi.kpi-summary strong{font-size:15px;line-height:1.7;overflow-wrap:anywhere}
 .management-kpi.kpi-summary strong{font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+/* Compact desktop home layout to keep the first screen balanced without page scrolling. */
+@media(min-width:1100px) and (min-height:760px){
+  .portal-home{padding:10px clamp(18px,2vw,30px) 8px;max-width:1700px}
+  .portal-home-hero{min-height:145px;padding:16px 26px;margin-bottom:10px;gap:18px}
+  .portal-home-copy h1{margin:7px 0 4px;font-size:clamp(22px,2vw,30px)}
+  .portal-home-copy p{font-size:12px;line-height:1.7}
+  .portal-home-primary{margin-top:10px;padding:8px 14px}
+  .portal-home-brand img{max-height:76px}
+  .home-motivation{margin-bottom:8px;padding:5px 10px}
+  .home-utility-grid{margin:0 0 8px;gap:12px}
+  .home-weather-widget,.portal-promo-slot{min-height:220px;padding:13px}
+  .portal-promo-slot h2{font-size:16px}
+  .portal-promo-slot p{font-size:10px;line-height:1.6}
+  .promo-sample-card{min-height:50px}
+  .portal-home-public{margin-top:0;padding:10px 18px}
+  .portal-home-public h2{font-size:15px;margin:2px 0}
+  .portal-home-public p{font-size:10px}
+}
+@media(min-width:1100px) and (min-height:760px){
+  body:has(.portal-home) .app-main{min-height:0}
+}
