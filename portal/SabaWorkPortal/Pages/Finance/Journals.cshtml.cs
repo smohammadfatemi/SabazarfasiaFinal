@@ -129,8 +129,9 @@ public sealed class JournalsModel(
         if (period is null || Input.JournalDate < period.StartDate || Input.JournalDate > period.EndDate)
             ModelState.AddModelError(nameof(Input.FiscalPeriodId), "تاریخ سند باید داخل یک دوره مالی باز باشد.");
 
-        if (await db.FinanceJournals.AnyAsync(
-            x => x.CompanyId == companyId && x.Number == Input.Number.Trim(), cancellationToken))
+        var journalNumber = Input.Number?.Trim() ?? "";
+        if (journalNumber.Length > 0 && await db.FinanceJournals.AnyAsync(
+            x => x.CompanyId == companyId && x.Number == journalNumber, cancellationToken))
             ModelState.AddModelError(nameof(Input.Number), "شماره سند در این شرکت قبلاً استفاده شده است.");
 
         var accountIds = lines.Select(x => x.AccountId).Where(x => x > 0).Distinct().ToArray();
@@ -207,7 +208,7 @@ public sealed class JournalsModel(
         var journal = new FinanceJournal
         {
             CompanyId = companyId,
-            Number = Input.Number.Trim(),
+            Number = journalNumber,
             JournalDate = Input.JournalDate,
             FiscalPeriodId = period!.Id,
             Description = Input.Description.Trim(),
@@ -224,7 +225,7 @@ public sealed class JournalsModel(
         foreach (var line in lines)
         {
             lineNumber++;
-            var currency = line.CurrencyCode.Trim().ToUpperInvariant();
+            var currency = (line.CurrencyCode ?? "").Trim().ToUpperInvariant();
             var debit = decimal.Round(line.ForeignDebit * line.ExchangeRate, 4, MidpointRounding.AwayFromZero);
             var credit = decimal.Round(line.ForeignCredit * line.ExchangeRate, 4, MidpointRounding.AwayFromZero);
             db.FinanceJournalLines.Add(new FinanceJournalLine
