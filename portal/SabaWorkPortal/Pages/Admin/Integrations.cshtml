@@ -30,7 +30,7 @@
         <label data-connector-kind="sql">پروفایل خواندن
             <select asp-for="Input.ReadProfile"><option value="1">تدبیر - دفتر کل و دوره‌های مالی</option><option value="2">نمای استاندارد ERP روی SQL Server</option></select>
         </label>
-        <label data-connector-kind="sql">فاصله به‌روزرسانی (ثانیه)
+        <label data-connector-kind="polling">فاصله به‌روزرسانی (ثانیه)
             <input asp-for="Input.ReadIntervalSeconds" type="number" min="5" max="300" />
         </label>
         <label>روش احراز هویت
@@ -38,7 +38,7 @@
         </label>
         <label data-connector-secret>رمز / اعتبارنامه
             <input asp-for="Input.Secret" type="password" autocomplete="new-password" placeholder="خالی بگذارید تا مقدار قبلی حفظ شود" />
-            <small>برای Basic قالب username:password و برای Bearer فقط توکن وارد شود. رمز SQL فقط به‌صورت رمزنگاری‌شده نگهداری می‌شود.</small>
+            <small>برای Basic قالب username:password و برای Bearer فقط توکن وارد شود. در Windows Integrated هیچ رمزی ذخیره نمی‌شود و هویت شبکه Portal استفاده می‌شود؛ رمز SQL Login به‌صورت رمزنگاری‌شده نگهداری می‌شود.</small>
         </label>
         <label class="check-line" data-connector-kind="secure"><input asp-for="Input.UseTls" type="checkbox" /> الزام TLS معتبر (LDAP / SQL)</label>
         <label class="check-line"><input asp-for="Input.IsEnabled" type="checkbox" /> فعال بودن این اتصال برای شرکت</label>
@@ -55,7 +55,7 @@
  const update=()=>{
   const value=kind?.value;
   document.querySelectorAll('[data-connector-kind]').forEach(el=>{
-   const show=(el.dataset.connectorKind==='ad'&&value==='1')||(el.dataset.connectorKind==='api'&&(value==='2'||value==='3'))||(el.dataset.connectorKind==='sql'&&value==='4')||(el.dataset.connectorKind==='secure'&&(value==='1'||value==='4'));
+   const show=(el.dataset.connectorKind==='ad'&&value==='1')||(el.dataset.connectorKind==='api'&&(value==='2'||value==='3'))||(el.dataset.connectorKind==='sql'&&value==='4')||(el.dataset.connectorKind==='secure'&&(value==='1'||value==='4'))||(el.dataset.connectorKind==='polling'&&(value==='2'||value==='4'));
    el.hidden=!show;
    el.querySelectorAll('input,select').forEach(input=>input.disabled=!show);
   });
