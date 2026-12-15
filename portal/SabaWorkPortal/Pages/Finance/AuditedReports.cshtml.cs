@@ -118,16 +118,31 @@ public sealed class AuditedReportsModel(
                 using var document = UglyToad.PdfPig.PdfDocument.Open(pdfPath);
                 pages = document.NumberOfPages;
                 var builder = new StringBuilder();
+                var selectableTextCharacters = 0;
                 foreach (var page in document.GetPages())
                 {
                     builder.AppendLine($"--- PAGE {page.Number} ---");
                     builder.AppendLine(page.Text);
+                    selectableTextCharacters += page.Text.Count(character => !char.IsWhiteSpace(character));
                 }
+
                 extracted = builder.ToString();
-                if (string.IsNullOrWhiteSpace(extracted))
+                // Page labels alone are not extracted document content. Scanned PDFs
+                // still produce one "--- PAGE n ---" marker per page, so checking the
+                // builder string for whitespace incorrectly skips the OCR fallback.
+                // Require a minimum amount of selectable text before trusting PdfPig.
+                if (selectableTextCharacters < 80)
                 {
-                    extracted = await ExtractScannedPdfWithOcrAsync(pdfPath, pages, ct);
-                    status = string.IsNullOrWhiteSpace(extracted) ? "ScannedNeedsOcr" : "OcrTextExtracted";
+                    var ocrText = await ExtractScannedPdfWithOcrAsync(pdfPath, pages, ct);
+                    if (!string.IsNullOrWhiteSpace(ocrText))
+                    {
+                        extracted = ocrText;
+                        status = "OcrTextExtracted";
+                    }
+                    else
+                    {
+                        status = "ScannedNeedsOcr";
+                    }
                 }
                 await System.IO.File.WriteAllTextAsync(textPath, extracted, Encoding.UTF8, ct);
             }
