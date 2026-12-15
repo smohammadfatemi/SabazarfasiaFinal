@@ -1181,6 +1181,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<FinanceTaxCode>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceFixedAsset>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinanceFixedAsset>().HasIndex(x => new { x.CompanyId, x.AssetCode }).IsUnique();
+        builder.Entity<FinanceFixedAsset>().HasIndex(x => new { x.CompanyId, x.AssetTag }).IsUnique().HasFilter("[AssetTag] IS NOT NULL");
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceFixedAsset>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceFixedAsset>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceTadbirImportBatch>().HasAlternateKey(x => new { x.CompanyId, x.Id });
