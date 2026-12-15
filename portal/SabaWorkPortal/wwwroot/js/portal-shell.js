@@ -107,12 +107,21 @@
     // Exclusive sidebar accordion: one open category at a time, including
     // native toggle changes and clicks initiated by keyboard or assistive tech.
     const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
-    // Never auto-expand a category from the current URL. All groups begin
-    // collapsed after login, navigation and refresh; only an explicit click opens one.
+    const pendingOpenGroupKey = (() => {
+      try {
+        const key = sessionStorage.getItem("saba-sidebar-open-after-navigation");
+        sessionStorage.removeItem("saba-sidebar-open-after-navigation");
+        return key;
+      } catch { return null; }
+    })();
+    // A group opens after navigating through one of its links. The one-shot
+    // session marker is consumed immediately, so a manual refresh starts closed.
     const closeOtherGroups = (selected) => domainGroups.forEach(other => {
       if (other !== selected && other.open) other.open = false;
     });
-    domainGroups.forEach(group => {
+    domainGroups.forEach((group, index) => {
+      const groupKey = String(index);
+      group.dataset.navGroupKey = groupKey;
       group.open = false;
       group.addEventListener("toggle", () => {
         if (group.open) closeOtherGroups(group);
@@ -130,6 +139,23 @@
           group.open = false;
           summary.focus();
         }
+      });
+      group.querySelectorAll(":scope > .nav-group-links a.side-link").forEach(link => {
+        link.addEventListener("click", () => {
+          try { sessionStorage.setItem("saba-sidebar-open-after-navigation", groupKey); } catch {}
+        });
+      });
+    });
+    if (pendingOpenGroupKey !== null) {
+      const pendingGroup = domainGroups.find(group => group.dataset.navGroupKey === pendingOpenGroupKey);
+      if (pendingGroup) {
+        closeOtherGroups(pendingGroup);
+        pendingGroup.open = true;
+      }
+    }
+    document.querySelectorAll(".sidebar-nav > a.side-link").forEach(link => {
+      link.addEventListener("click", () => {
+        try { sessionStorage.removeItem("saba-sidebar-open-after-navigation"); } catch {}
       });
     });
     // Desktop context shortcuts on navigation links and workspace tiles.
