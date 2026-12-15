@@ -3,7 +3,7 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/enterprise-live-readonly-bridge]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, release/portal-live-baseline]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
@@ -23,6 +23,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: portal-windows-release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   publish-windows:
