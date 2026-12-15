@@ -125,11 +125,11 @@
     const reindexLines = () => {
         body.querySelectorAll("tr[data-journal-line]").forEach((row, index) => {
             row.querySelectorAll("[name]").forEach(el => {
-                el.name = el.name.replace(/Input\\.Lines\\[\\d+\\]/, "Input.Lines[" + index + "]");
-                if (el.id) el.id = el.id.replace(/Input_Lines_\\d+__/, "Input_Lines_" + index + "__");
+                el.name = el.name.replace(/Input\.Lines\[\d+\]/, "Input.Lines[" + index + "]");
+                if (el.id) el.id = el.id.replace(/Input_Lines_\d+__/, "Input_Lines_" + index + "__");
             });
             row.querySelectorAll("label[for]").forEach(el => {
-                el.htmlFor = el.htmlFor.replace(/Input_Lines_\\d+__/, "Input_Lines_" + index + "__");
+                el.htmlFor = el.htmlFor.replace(/Input_Lines_\d+__/, "Input_Lines_" + index + "__");
             });
         });
     };
