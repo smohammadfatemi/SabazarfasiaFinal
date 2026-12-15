@@ -125,12 +125,14 @@
             }
             <div class="promo-sample-grid" aria-label="جایگاه نمونه‌های تبلیغاتی">
                 <div class="promo-sample-slot promo-sample-logo">
-                    <span class="promo-sample-icon" aria-hidden="true">لوگو</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.PromotionLogoUrl)) { <img class="promo-sample-image promo-sample-logo-image" src="@Model.PromotionLogoUrl" alt="نمونه لوگوی تبلیغ‌دهنده" loading="lazy" /> }
+                    else { <span class="promo-sample-icon" aria-hidden="true">لوگو</span> }
                     <strong>نمونه لوگوی تبلیغ‌دهنده</strong>
                     <small>محل نمایش نشان تجاری</small>
                 </div>
                 <div class="promo-sample-slot promo-sample-product">
-                    <span class="promo-sample-icon" aria-hidden="true">محصول</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.PromotionProductUrl)) { <img class="promo-sample-image promo-sample-product-image" src="@Model.PromotionProductUrl" alt="نمونه تصویر محصول تبلیغ‌دهنده" loading="lazy" /> }
+                    else { <span class="promo-sample-icon" aria-hidden="true">محصول</span> }
                     <strong>نمونه تصویر محصول</strong>
                     <small>محل نمایش عکس و معرفی محصول</small>
                 </div>
