@@ -1,13 +1,9 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using SabaWorkPortal.Data;
 
 #nullable disable
 
 namespace SabaWorkPortal.Data.Migrations
 {
-    [DbContext(typeof(PortalDbContext))]
-    [Migration("20261215062253_LinkSupplierPaymentsToGeneralLedger")]
     public partial class LinkSupplierPaymentsToGeneralLedger : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)
