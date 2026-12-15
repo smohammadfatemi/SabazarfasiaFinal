@@ -120,9 +120,21 @@
             else
             {
                 <span class="home-widget-kicker">جایگاه اختصاصی سازمان</span>
-                <div class="promo-feature-art" aria-hidden="true"><span>✦</span><i></i><b></b></div>
-                <h2 id="portalPromoTitle">فضای تبلیغات و معرفی صبا ظرف آسیا</h2>
-                <p>این فضا برای معرفی محصولات، کمپین‌های فروش، اطلاعیه‌ها و پیام‌های سازمانی در نظر گرفته شده است.</p>
+                <h2 id="portalPromoTitle">جایگاه معرفی برندها و محصولات</h2>
+                <p>فضای اختصاصی برای معرفی نمونه لوگو، محصول، کمپین و خدمات شرکت‌های همکار.</p>
+                <div class="promo-sample-grid" aria-label="جایگاه نمونه‌های تبلیغاتی">
+                    <div class="promo-sample-slot promo-sample-logo">
+                        <span class="promo-sample-icon" aria-hidden="true">لوگو</span>
+                        <strong>نمونه لوگوی تبلیغ‌دهنده</strong>
+                        <small>محل نمایش نشان تجاری</small>
+                    </div>
+                    <div class="promo-sample-slot promo-sample-product">
+                        <span class="promo-sample-icon" aria-hidden="true">محصول</span>
+                        <strong>نمونه تصویر محصول</strong>
+                        <small>محل نمایش عکس و معرفی محصول</small>
+                    </div>
+                </div>
+                @if (isAdmin) { <a class="portal-promo-tag" href="/Admin/Branding#promotion">مدیریت محتوای تبلیغ <span aria-hidden="true">←</span></a> }
                 @if (isAdmin) { <a class="portal-promo-tag" href="/Admin/Branding#promotion">مدیریت تبلیغات <span aria-hidden="true">←</span></a> }
                 else { <span class="promo-placeholder-note">اطلاعیه‌ها و محتوای تبلیغاتی تأییدشده سازمان در این بخش نمایش داده می‌شود.</span> }
             }
@@ -150,15 +162,34 @@ else
         </div>
         <a href="https://www.learnpersianonline.com/blog/ferdowsi-quotes/" target="_blank" rel="noopener noreferrer" class="home-motivation-source">منبع ابیات</a>
     </section>
-    <div class="iran-flag-badge" role="img" aria-label="پرچم ایران؛ نمایش آزمایشی">
-        <span class="iran-flag-caption">ایران</span>
-        <span class="iran-flag-cloth"><i></i><b>✿</b><em></em></span>
+    <div class="iran-flag-watermark" aria-hidden="true">
+        <svg viewBox="0 0 180 112" focusable="false">
+            <defs><clipPath id="iranFlagClip"><rect x="2" y="2" width="176" height="108" rx="8"/></clipPath></defs>
+            <g clip-path="url(#iranFlagClip)">
+                <rect x="2" y="2" width="176" height="36" fill="#239b56"/>
+                <rect x="2" y="38" width="176" height="36" fill="#fff"/>
+                <rect x="2" y="74" width="176" height="36" fill="#da2938"/>
+                <g fill="#da2938" transform="translate(90 56)">
+                    <path d="M0-27 C-8-17-12-10-12-2 C-12 8-5 15 0 18 C5 15 12 8 12-2 C12-10 8-17 0-27Z"/>
+                    <path d="M-3-16 L-3 27 L0 33 L3 27 L3-16Z"/>
+                    <path d="M-14-6 Q-25-15-26-3 Q-24 7-11 12 L-7 7 Q-17 2-17-3 Q-16-7-14-6Z"/>
+                    <path d="M14-6 Q25-15 26-3 Q24 7 11 12 L7 7 Q17 2 17-3 Q16-7 14-6Z"/>
+                    <path d="M-1-26 L-1-35 L1-35 L1-26Z"/>
+                </g>
+                <g fill="#fff" font-size="8" font-weight="700" text-anchor="middle" opacity=".8">
+                    <text x="90" y="31">الله اکبر</text><text x="90" y="103">الله اکبر</text>
+                </g>
+            </g>
+            <rect x="2" y="2" width="176" height="108" rx="8" fill="none" stroke="#fff" stroke-width="2"/>
+        </svg>
     </div>
     <script>
     (() => {
         const quotes = [
             { text: "توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود", author: "فردوسی · شاهنامه" },
-            { text: "خرد رهنمای و خرد دلگشای؛ خرد دست گیرد به هر دو سرای", author: "فردوسی · شاهنامه" }
+            { text: "خرد رهنمای و خرد دلگشای؛ خرد دست گیرد به هر دو سرای", author: "فردوسی · شاهنامه" },
+            { text: "به نام خداوند جان و خرد؛ کزین برتر اندیشه برنگذرد", author: "فردوسی · شاهنامه" },
+            { text: "ز نیرو بود مرد را راستی؛ ز سستی کژی زاید و کاستی", author: "فردوسی · شاهنامه" }
         ];
         let index = 0;
         const textNode = document.getElementById("homeMotivationText");
