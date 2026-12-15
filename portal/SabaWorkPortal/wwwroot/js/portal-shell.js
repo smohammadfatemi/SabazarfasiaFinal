@@ -107,12 +107,13 @@
     // Exclusive sidebar accordion: one open category at a time, including
     // native toggle changes and clicks initiated by keyboard or assistive tech.
     const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
-    const currentGroup = domainGroups.find(group => group.querySelector(".side-link.active"));
+    // Never auto-expand a category from the current URL. All groups begin
+    // collapsed after login, navigation and refresh; only an explicit click opens one.
     const closeOtherGroups = (selected) => domainGroups.forEach(other => {
       if (other !== selected && other.open) other.open = false;
     });
     domainGroups.forEach(group => {
-      group.open = group === currentGroup;
+      group.open = false;
       group.addEventListener("toggle", () => {
         if (group.open) closeOtherGroups(group);
       });
