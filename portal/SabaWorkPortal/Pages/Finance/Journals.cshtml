@@ -121,13 +121,17 @@
     const body = document.getElementById("journalLines");
     const add = document.getElementById("addJournalLine");
     if (!body || !add) return;
-    const nextIndex = () => {
-        let max = -1;
-        body.querySelectorAll("tr[data-journal-line] [name]").forEach(el => {
-            const match = el.name.match(/^Input\.Lines\[(\d+)\]/);
-            if (match) max = Math.max(max, Number(match[1]));
+    const nextIndex = () => body.querySelectorAll("tr[data-journal-line]").length;
+    const reindexLines = () => {
+        body.querySelectorAll("tr[data-journal-line]").forEach((row, index) => {
+            row.querySelectorAll("[name]").forEach(el => {
+                el.name = el.name.replace(/Input\\.Lines\\[\\d+\\]/, "Input.Lines[" + index + "]");
+                if (el.id) el.id = el.id.replace(/Input_Lines_\\d+__/, "Input_Lines_" + index + "__");
+            });
+            row.querySelectorAll("label[for]").forEach(el => {
+                el.htmlFor = el.htmlFor.replace(/Input_Lines_\\d+__/, "Input_Lines_" + index + "__");
+            });
         });
-        return max + 1;
     };
     add.addEventListener("click", () => {
         const source = body.querySelector("tr[data-journal-line]:last-child");
@@ -148,7 +152,9 @@
         const button = event.target.closest("[data-remove-journal-line]");
         if (!button || body.querySelectorAll("tr[data-journal-line]").length <= 2) return;
         button.closest("tr").remove();
+        reindexLines();
     });
+    document.getElementById("financeJournalForm")?.addEventListener("submit", reindexLines);
 })();
 </script>
 }
