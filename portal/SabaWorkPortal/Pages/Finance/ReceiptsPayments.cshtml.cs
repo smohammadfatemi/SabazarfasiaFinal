@@ -138,10 +138,12 @@ public sealed class ReceiptsPaymentsModel(
             if (bank is null || bank.CurrencyCode != Input.CurrencyCode)
                 ModelState.AddModelError("Input.BankAccountId", "حساب بانکی باید فعال و هم‌ارز سند باشد.");
         }
-        else if (Input.Method is FinancePaymentMethod.BankTransfer or FinancePaymentMethod.Cheque or FinancePaymentMethod.Card)
+        else
         {
-            ModelState.AddModelError("Input.BankAccountId", "برای انتقال بانکی، چک یا کارت، حساب بانکی الزامی است.");
+            ModelState.AddModelError("Input.BankAccountId", "برای ثبت و تسویه هر رسید/پرداخت، حساب بانکی یا صندوق متناظر الزامی است.");
         }
+        if (!Enum.IsDefined(Input.Method))
+            ModelState.AddModelError("Input.Method", "روش دریافت/پرداخت معتبر نیست.");
 
         if (!ModelState.IsValid)
         {
