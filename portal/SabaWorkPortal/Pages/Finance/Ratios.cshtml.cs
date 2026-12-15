@@ -138,17 +138,8 @@ public sealed class RatiosModel(
         UnmappedPostingAccounts = usedAccountIds.Count(id => !activeMappings.Keys.Any(key => key.AccountId == id));
 
         var accountIds = Accounts.Select(x => x.Id).ToArray();
-        var posted = from line in db.FinanceJournalLines.AsNoTracking()
-                     join journal in db.FinanceJournals.AsNoTracking()
-                       on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
-                     where line.CompanyId == companyId && journal.CompanyId == companyId
-                       && journal.Status == FinanceJournalStatus.Posted
-                       && accountIds.Contains(line.AccountId) && journal.JournalDate <= ToDate
-                     select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
-
         // Tadbir year-end closing vouchers carry the dedicated memorandum account 713.
-        // Keep those vouchers in balance-sheet closing balances, but never treat their
-        // clearing lines as current-period sales, costs, expenses or cash flows.
+        // Keep them in balance-sheet movements, but exclude them from income and cash-flow totals.
         var closingJournalIds =
             (from line in db.FinanceJournalLines.AsNoTracking()
              join account in db.FinanceAccounts.AsNoTracking()
@@ -156,15 +147,39 @@ public sealed class RatiosModel(
              where line.CompanyId == companyId && account.CompanyId == companyId
                && account.AccountType == FinanceAccountType.Memorandum && account.Code == "713"
              select line.JournalId).Distinct();
-        var incomePosted = posted.Where(x => !closingJournalIds.Contains(x.JournalId));
 
-        var movements = await posted.GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < FromDate })
-            .Select(g => new { g.Key.AccountId, IsOpening = g.Key.IsOpening, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
-            .ToListAsync(ct);
-        var periodMovements = await incomePosted.Where(x => x.JournalDate >= FromDate)
-            .GroupBy(x => x.AccountId)
-            .Select(g => new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
-            .ToListAsync(ct);
+        // One grouped pass computes opening, closing, and income-period movements together.
+        // This avoids scanning the full posted ledger twice on every ratios-page request.
+        var groupedMovements = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && accountIds.Contains(line.AccountId) && journal.JournalDate <= ToDate
+            group new { line.Debit, line.Credit, journal.JournalDate, IsClosing = closingJournalIds.Contains(journal.Id) }
+                by line.AccountId into g
+            select new
+            {
+                AccountId = g.Key,
+                OpeningDebit = g.Sum(x => x.JournalDate < FromDate ? x.Debit : 0m),
+                OpeningCredit = g.Sum(x => x.JournalDate < FromDate ? x.Credit : 0m),
+                PeriodDebit = g.Sum(x => x.JournalDate >= FromDate ? x.Debit : 0m),
+                PeriodCredit = g.Sum(x => x.JournalDate >= FromDate ? x.Credit : 0m),
+                IncomeDebit = g.Sum(x => x.JournalDate >= FromDate && !x.IsClosing ? x.Debit : 0m),
+                IncomeCredit = g.Sum(x => x.JournalDate >= FromDate && !x.IsClosing ? x.Credit : 0m)
+            }).ToListAsync(ct);
+
+        var movements = groupedMovements.SelectMany(x => new[]
+        {
+            new { x.AccountId, IsOpening = true, Debit = x.OpeningDebit, Credit = x.OpeningCredit },
+            new { x.AccountId, IsOpening = false, Debit = x.PeriodDebit, Credit = x.PeriodCredit }
+        }).Where(x => x.Debit != 0m || x.Credit != 0m).ToList();
+
+        var periodMovements = groupedMovements
+            .Where(x => x.IncomeDebit != 0m || x.IncomeCredit != 0m)
+            .Select(x => new { x.AccountId, Debit = x.IncomeDebit, Credit = x.IncomeCredit })
+            .ToList();
         HasPostedData = movements.Count > 0 || periodMovements.Count > 0;
 
         var accountById = Accounts.ToDictionary(x => x.Id);
