@@ -176,6 +176,7 @@ public sealed class ReceiptsPaymentsModel(
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
         var document = await db.FinancePaymentDocuments.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == id, ct);
         if (document is null) return NotFound();
+        if (document.CreatedByUserId != UserId && !await CanManageAsync(ct)) return Forbid();
         if (document.Status != FinancePaymentStatus.Draft)
             return await InvalidAsync("فقط سند پیش‌نویس قابل ارسال برای تأیید است.", ct);
         document.Status = FinancePaymentStatus.PendingApproval;
@@ -212,10 +213,28 @@ public sealed class ReceiptsPaymentsModel(
             x.CompanyId == companyId && x.Id == SettleJournalId && x.Status == FinanceJournalStatus.Posted, ct);
         if (journal is null)
             return await InvalidAsync("برای تسویه، سند حسابداری قطعی متعلق به همین شرکت انتخاب کنید.", ct);
+        if (document.BankAccountId is not int bankId)
+            return await InvalidAsync("برای تسویه باید حساب بانکی یا صندوق متناظر به سند دریافت/پرداخت متصل باشد.", ct);
+        var bank = await db.FinanceBankAccounts.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.CompanyId == companyId && x.Id == bankId && x.IsActive
+            && x.CurrencyCode == document.CurrencyCode, ct);
+        if (bank is null)
+            return await InvalidAsync("حساب بانکی/صندوق سند غیرفعال یا ناهم‌ارز است.", ct);
+        var bankLines = await db.FinanceJournalLines.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.JournalId == journal.Id
+                && x.AccountId == bank.GeneralLedgerAccountId && x.CurrencyCode == document.CurrencyCode)
+            .ToListAsync(ct);
+        var bankDebit = document.CurrencyCode == "IRR"
+            ? bankLines.Sum(x => x.Debit) : bankLines.Sum(x => x.ForeignDebit);
+        var bankCredit = document.CurrencyCode == "IRR"
+            ? bankLines.Sum(x => x.Credit) : bankLines.Sum(x => x.ForeignCredit);
+        var matchingAmount = document.IsReceipt ? bankDebit - bankCredit : bankCredit - bankDebit;
+        if (matchingAmount != document.Amount)
+            return await InvalidAsync("مبلغ و جهت گردش حساب بانکی در سند قطعی با رسید/پرداخت برابر نیست؛ تسویه انجام نشد.", ct);
         document.Status = FinancePaymentStatus.Settled;
         document.JournalId = journal.Id;
         document.SettledAtUtc = DateTime.UtcNow;
-        AddAudit(document, "Settled", "Approved", $"Settled|Journal:{journal.Number}");
+        AddAudit(document, "Settled", "Approved", $"Settled|Journal:{journal.Number}|BankAccount:{bank.Code}|Amount:{document.Amount}");
         await db.SaveChangesAsync(ct);
         TempData["FinancePaymentNotice"] = "تسویه ثبت و به سند حسابداری قطعی پیوند داده شد.";
         return RedirectToPage();
