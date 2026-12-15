@@ -1,0 +1,117 @@
+@page
+@model SabaWorkPortal.Pages.Sales.OrdersModel
+@{
+    ViewData["Title"] = "سفارش‌های فروش";
+}
+
+<section class="page-header">
+    <div>
+        <h1>سفارش‌های فروش</h1>
+        <p>تبدیل پیش‌فاکتور پذیرفته‌شده به سفارش عملیاتی و قابل رزرو در انبار</p>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Notice))
+{
+    <div class="alert alert-success">@Model.Notice</div>
+}
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger">
+        @foreach (var error in ViewData.ModelState.Values.SelectMany(x => x.Errors))
+        {
+            <div>@error.ErrorMessage</div>
+        }
+    </div>
+}
+
+<section class="portal-card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="h5 mb-1">پیش‌فاکتورهای پذیرفته‌شده و آماده تبدیل</h2>
+            <p class="text-muted mb-0">هر پیش‌فاکتور فقط یک‌بار به سفارش فروش تبدیل می‌شود.</p>
+        </div>
+        <span class="badge bg-light text-dark">@Model.AcceptedQuotes.Count مورد</span>
+    </div>
+    @if (Model.AcceptedQuotes.Count == 0)
+    {
+        <div class="empty-state">در حال حاضر پیش‌فاکتور پذیرفته‌شده و تبدیل‌نشده‌ای وجود ندارد.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>شماره پیش‌فاکتور</th>
+                        <th>مشتری</th>
+                        <th>تاریخ</th>
+                        <th class="text-end">مبلغ نهایی</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var quote in Model.AcceptedQuotes)
+                {
+                    <tr>
+                        <td class="fw-semibold">@quote.Number</td>
+                        <td>@quote.CustomerName</td>
+                        <td>@quote.IssueDate</td>
+                        <td class="text-end">@quote.Total.ToString("N2") @quote.Currency</td>
+                        <td>
+                            <form method="post" asp-page-handler="ConvertQuote">
+                                <input type="hidden" name="quotationId" value="@quote.Id" />
+                                <button type="submit" class="btn btn-sm btn-primary">تبدیل به سفارش فروش</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="portal-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="h5 mb-1">دفتر سفارش‌های فروش</h2>
+            <p class="text-muted mb-0">رزرو موجودی بچ‌دار پیش از تأیید نهایی سفارش الزامی است.</p>
+        </div>
+        <span class="badge bg-light text-dark">@Model.Orders.Count سفارش</span>
+    </div>
+    @if (Model.Orders.Count == 0)
+    {
+        <div class="empty-state">هنوز سفارش فروشی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>شماره سفارش</th>
+                        <th>مشتری</th>
+                        <th>تاریخ ثبت</th>
+                        <th class="text-end">مبلغ</th>
+                        <th>وضعیت</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var order in Model.Orders)
+                {
+                    <tr>
+                        <td class="fw-semibold">@order.Number</td>
+                        <td>@order.CustomerName</td>
+                        <td>@order.CreatedDate</td>
+                        <td class="text-end">@order.Total.ToString("N2") @order.Currency</td>
+                        <td><span class="badge bg-light text-dark">@order.StatusLabel</span></td>
+                        <td><a class="btn btn-sm btn-outline-primary" asp-page="/Sales/OrderDetails" asp-route-id="@order.Id">جزئیات و رزرو</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
