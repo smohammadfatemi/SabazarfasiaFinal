@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -208,5 +209,26 @@ public sealed class FinancePageWorkflowIntegrationTests
         Assert.True(timer.Elapsed < TimeSpan.FromSeconds(20),
             $"Analysis mappings exceeded the 20-second page budget: {timer.Elapsed}.");
     }
+
+    [Fact]
+    public async Task FinanceRatios_QuarterlyReportUsesContainingFiscalPeriodForMapping()
+    {
+        var scope = new TestCompanyScope(1);
+        await using var db = CreateDb(scope);
+        var model = new RatiosModel(db, scope, new MenuPermissionService(db, scope))
+        {
+            ReportYear = 1404,
+            ReportQuarter = 4,
+            Category = "overview"
+        };
+        ConfigurePage(model);
+
+        var result = await model.OnGetAsync(CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+        Assert.Equal(1404, model.ReportYear);
+        Assert.Equal(7, model.MappingFiscalPeriodId);
+    }
+
 }
 
