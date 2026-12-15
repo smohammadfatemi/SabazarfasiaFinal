@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,8 +34,8 @@ public sealed class ReceiptsPaymentsModel(
         public FinancePaymentMethod Method { get; set; } = FinancePaymentMethod.BankTransfer;
         [Range(typeof(decimal), "0.01", "999999999999999.9999")] public decimal Amount { get; set; }
         [Required, StringLength(3, MinimumLength = 3)] public string CurrencyCode { get; set; } = "IRR";
-        public DateOnly DocumentDate { get; set; } = PersianFiscalCalendar.Today(DateTime.UtcNow);
-        public DateOnly? DueDate { get; set; }
+        [Required] public string DocumentDateJalali { get; set; } = PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(DateTime.UtcNow));
+        public string? DueDateJalali { get; set; }
         public int? BankAccountId { get; set; }
         [StringLength(100)] public string? InstrumentNumber { get; set; }
         [Required, StringLength(160)] public string CounterpartyName { get; set; } = "";
@@ -71,7 +72,7 @@ public sealed class ReceiptsPaymentsModel(
         JournalOptions = await db.FinanceJournals.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.Status == FinanceJournalStatus.Posted)
             .OrderByDescending(x => x.JournalDate).Take(100)
-            .Select(x => new SelectListItem($"{x.Number} - {x.JournalDate} - {x.Description}", x.Id.ToString()))
+            .Select(x => new SelectListItem($"{x.Number} - {x.Description}", x.Id.ToString()))
             .ToListAsync(ct);
 
         Documents = await (
@@ -113,8 +114,17 @@ public sealed class ReceiptsPaymentsModel(
         Input.CounterpartyCode = string.IsNullOrWhiteSpace(Input.CounterpartyCode) ? null : Input.CounterpartyCode.Trim();
         Input.Description = string.IsNullOrWhiteSpace(Input.Description) ? null : Input.Description.Trim();
 
-        if (Input.DocumentDate == default || (Input.DueDate.HasValue && Input.DueDate.Value < Input.DocumentDate))
-            ModelState.AddModelError("Input.DueDate", "تاریخ سررسید نباید پیش از تاریخ سند باشد.");
+        var hasDocumentDate = TryParseJalali(Input.DocumentDateJalali, out var documentDate);
+        DateOnly? dueDate = null;
+        if (!string.IsNullOrWhiteSpace(Input.DueDateJalali))
+        {
+            if (TryParseJalali(Input.DueDateJalali, out var parsedDueDate)) dueDate = parsedDueDate;
+            else ModelState.AddModelError("Input.DueDateJalali", "تاریخ سررسید را به‌صورت شمسی و با قالب ۱۴۰۵/۰۹/۲۴ وارد کنید.");
+        }
+        if (!hasDocumentDate)
+            ModelState.AddModelError("Input.DocumentDateJalali", "تاریخ سند را به‌صورت شمسی و با قالب ۱۴۰۵/۰۹/۲۴ وارد کنید.");
+        if (dueDate.HasValue && hasDocumentDate && dueDate.Value < documentDate)
+            ModelState.AddModelError("Input.DueDateJalali", "تاریخ سررسید نباید پیش از تاریخ سند باشد.");
         if (Input.CurrencyCode.Length != 3 || !Input.CurrencyCode.All(char.IsAsciiLetter))
             ModelState.AddModelError("Input.CurrencyCode", "کد ارز باید سه حرف لاتین باشد.");
         if (await db.FinancePaymentDocuments.AnyAsync(x => x.CompanyId == companyId && x.DocumentNumber == Input.DocumentNumber, ct))
@@ -149,8 +159,8 @@ public sealed class ReceiptsPaymentsModel(
             IsReceipt = Input.IsReceipt,
             Amount = Input.Amount,
             CurrencyCode = Input.CurrencyCode,
-            DocumentDate = Input.DocumentDate,
-            DueDate = Input.DueDate,
+            DocumentDate = documentDate,
+            DueDate = dueDate,
             BankAccountId = bank?.Id,
             InstrumentNumber = Input.InstrumentNumber,
             CounterpartyName = Input.CounterpartyName,
