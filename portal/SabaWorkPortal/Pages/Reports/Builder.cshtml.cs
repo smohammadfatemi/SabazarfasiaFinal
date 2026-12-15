@@ -104,17 +104,19 @@ public sealed class BuilderModel(PortalDbContext db, MenuPermissionService menuP
                     .Join(db.InventoryItems.AsNoTracking(),
                         order => new { order.CompanyId, Id = order.ProductItemId },
                         item => new { item.CompanyId, Id = item.Id },
-                        (order, item) => new ReportRow(
-                            order.PlannedStartUtc,
-                            order.OrderNumber,
-                            order.Status.ToString(),
-                            item.Sku + " - " + item.Name + " (" + item.Unit + ")",
-                            order.PlannedQuantity,
-                            null,
-                            null,
-                            $"سالم: {order.GoodQuantity}; ضایعات: {order.ScrapQuantity}; دوباره‌کاری: {order.ReworkQuantity}"))
-                    .OrderByDescending(x => x.DateUtc)
-                    .Take(5000).ToListAsync(cancellationToken);
+                        (order, item) => new { order, item })
+                    .OrderByDescending(x => x.order.PlannedStartUtc)
+                    .Take(5000)
+                    .Select(x => new ReportRow(
+                        x.order.PlannedStartUtc,
+                        x.order.OrderNumber,
+                        x.order.Status.ToString(),
+                        x.item.Sku + " - " + x.item.Name + " (" + x.item.Unit + ")",
+                        x.order.PlannedQuantity,
+                        null,
+                        null,
+                        $"سالم: {x.order.GoodQuantity}; ضایعات: {x.order.ScrapQuantity}; دوباره‌کاری: {x.order.ReworkQuantity}"))
+                    .ToListAsync(cancellationToken);
                 break;
 
             case "issues":
@@ -131,17 +133,19 @@ public sealed class BuilderModel(PortalDbContext db, MenuPermissionService menuP
                     .Join(db.InventoryItems.AsNoTracking(),
                         pair => new { pair.issue.CompanyId, Id = pair.issue.ComponentItemId },
                         item => new { item.CompanyId, Id = item.Id },
-                        (pair, item) => new ReportRow(
-                            pair.issue.IssuedAtUtc,
-                            pair.order.OrderNumber,
-                            pair.issue.ValuationMethod.ToString(),
-                            item.Sku + " - " + item.Name + " (" + item.Unit + ")",
-                            pair.issue.Quantity,
-                            pair.issue.ExtendedCost,
-                            pair.issue.CurrencyCode,
-                            "شناسه لات: " + pair.issue.InventoryLotId))
-                    .OrderByDescending(x => x.DateUtc)
-                    .Take(5000).ToListAsync(cancellationToken);
+                        (pair, item) => new { pair.issue, pair.order, item })
+                    .OrderByDescending(x => x.issue.IssuedAtUtc)
+                    .Take(5000)
+                    .Select(x => new ReportRow(
+                        x.issue.IssuedAtUtc,
+                        x.order.OrderNumber,
+                        x.issue.ValuationMethod.ToString(),
+                        x.item.Sku + " - " + x.item.Name + " (" + x.item.Unit + ")",
+                        x.issue.Quantity,
+                        x.issue.ExtendedCost,
+                        x.issue.CurrencyCode,
+                        "شناسه لات: " + x.issue.InventoryLotId))
+                    .ToListAsync(cancellationToken);
                 break;
 
             case "costs":
@@ -154,17 +158,19 @@ public sealed class BuilderModel(PortalDbContext db, MenuPermissionService menuP
                     .Join(db.ProductionOrders.AsNoTracking(),
                         cost => new { cost.CompanyId, Id = cost.ProductionOrderId },
                         order => new { order.CompanyId, Id = order.Id },
-                        (cost, order) => new ReportRow(
-                            cost.OccurredAtUtc,
-                            order.OrderNumber,
-                            cost.Category.ToString(),
-                            cost.Description,
-                            cost.QuantitySnapshot ?? 0m,
-                            cost.Amount,
-                            cost.CurrencyCode,
-                            cost.UnitRateSnapshot == null ? "" : "نرخ واحد: " + cost.UnitRateSnapshot.Value))
-                    .OrderByDescending(x => x.DateUtc)
-                    .Take(5000).ToListAsync(cancellationToken);
+                        (cost, order) => new { cost, order })
+                    .OrderByDescending(x => x.cost.OccurredAtUtc)
+                    .Take(5000)
+                    .Select(x => new ReportRow(
+                        x.cost.OccurredAtUtc,
+                        x.order.OrderNumber,
+                        x.cost.Category.ToString(),
+                        x.cost.Description,
+                        x.cost.QuantitySnapshot ?? 0m,
+                        x.cost.Amount,
+                        x.cost.CurrencyCode,
+                        x.cost.UnitRateSnapshot == null ? "" : "نرخ واحد: " + x.cost.UnitRateSnapshot.Value))
+                    .ToListAsync(cancellationToken);
                 break;
 
             default:
