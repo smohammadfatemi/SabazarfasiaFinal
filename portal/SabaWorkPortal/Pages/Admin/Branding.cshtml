@@ -50,6 +50,32 @@
         <button class="btn primary" type="submit">بارگذاری تصویر تبلیغ</button>
     </form>
     @if (Model.HasPromotionImage) { <form method="post" asp-page-handler="RemovePromotionImage"><button class="btn secondary" type="submit">حذف تصویر تبلیغ</button></form> }
+
+    <div class="branding-preview" style="margin-top:22px">
+        @if (Model.HasPromotionLogo) { <img src="/Admin/Branding?handler=PromotionLogo" alt="نمونه لوگوی تبلیغ‌دهنده" style="max-width:180px;max-height:110px;object-fit:contain" /> }
+        else { <div class="branding-placeholder">لوگو</div> }
+        <div><strong>نمونه لوگوی شرکت تبلیغ‌دهنده</strong><p>این نشان در کارت نمونه لوگو در صفحه اول نمایش داده می‌شود.</p></div>
+    </div>
+    <form method="post" asp-page-handler="UploadPromotionLogo" enctype="multipart/form-data" class="branding-upload">
+        <label for="PromotionLogoFile">بارگذاری نمونه لوگوی تبلیغ‌دهنده</label>
+        <input id="PromotionLogoFile" asp-for="PromotionLogoFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required />
+        <small>PNG، JPG یا WebP؛ حداکثر ۵ مگابایت.</small>
+        <button class="btn primary" type="submit">ذخیره نمونه لوگو</button>
+    </form>
+    @if (Model.HasPromotionLogo) { <form method="post" asp-page-handler="RemovePromotionLogo"><button class="btn secondary" type="submit">حذف نمونه لوگو</button></form> }
+
+    <div class="branding-preview" style="margin-top:22px">
+        @if (Model.HasPromotionProduct) { <img src="/Admin/Branding?handler=PromotionProduct" alt="نمونه تصویر محصول تبلیغاتی" style="max-width:220px;max-height:140px;object-fit:contain" /> }
+        else { <div class="branding-placeholder">محصول</div> }
+        <div><strong>نمونه تصویر محصول تبلیغ‌دهنده</strong><p>عکس محصول در کارت نمونه محصول در صفحه اول نمایش داده می‌شود.</p></div>
+    </div>
+    <form method="post" asp-page-handler="UploadPromotionProduct" enctype="multipart/form-data" class="branding-upload">
+        <label for="PromotionProductFile">بارگذاری نمونه تصویر محصول</label>
+        <input id="PromotionProductFile" asp-for="PromotionProductFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required />
+        <small>PNG، JPG یا WebP؛ حداکثر ۵ مگابایت.</small>
+        <button class="btn primary" type="submit">ذخیره نمونه محصول</button>
+    </form>
+    @if (Model.HasPromotionProduct) { <form method="post" asp-page-handler="RemovePromotionProduct"><button class="btn secondary" type="submit">حذف نمونه محصول</button></form> }
 </section>
 
 <section class="form-panel branding-panel">

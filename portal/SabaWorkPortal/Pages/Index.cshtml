@@ -120,12 +120,24 @@
             else
             {
                 <span class="home-widget-kicker">جایگاه اختصاصی سازمان</span>
-                <div class="promo-feature-art" aria-hidden="true"><span>✦</span><i></i><b></b></div>
-                <h2 id="portalPromoTitle">فضای تبلیغات و معرفی صبا ظرف آسیا</h2>
-                <p>این فضا برای معرفی محصولات، کمپین‌های فروش، اطلاعیه‌ها و پیام‌های سازمانی در نظر گرفته شده است.</p>
-                @if (isAdmin) { <a class="portal-promo-tag" href="/Admin/Branding#promotion">مدیریت تبلیغات <span aria-hidden="true">←</span></a> }
-                else { <span class="promo-placeholder-note">اطلاعیه‌ها و محتوای تبلیغاتی تأییدشده سازمان در این بخش نمایش داده می‌شود.</span> }
+                <h2 id="portalPromoTitle">جایگاه معرفی برندها و محصولات</h2>
+                <p>فضای اختصاصی برای معرفی نمونه لوگو، محصول، کمپین و خدمات شرکت‌های همکار.</p>
             }
+            <div class="promo-sample-grid" aria-label="جایگاه نمونه‌های تبلیغاتی">
+                <div class="promo-sample-slot promo-sample-logo">
+                    @if (!string.IsNullOrWhiteSpace(Model.PromotionLogoUrl)) { <img class="promo-sample-image promo-sample-logo-image" src="@Model.PromotionLogoUrl" alt="نمونه لوگوی تبلیغ‌دهنده" loading="lazy" /> }
+                    else { <span class="promo-sample-icon" aria-hidden="true">لوگو</span> }
+                    <strong>نمونه لوگوی تبلیغ‌دهنده</strong>
+                    <small>محل نمایش نشان تجاری</small>
+                </div>
+                <div class="promo-sample-slot promo-sample-product">
+                    @if (!string.IsNullOrWhiteSpace(Model.PromotionProductUrl)) { <img class="promo-sample-image promo-sample-product-image" src="@Model.PromotionProductUrl" alt="نمونه تصویر محصول تبلیغ‌دهنده" loading="lazy" /> }
+                    else { <span class="promo-sample-icon" aria-hidden="true">محصول</span> }
+                    <strong>نمونه تصویر محصول</strong>
+                    <small>محل نمایش عکس و معرفی محصول</small>
+                </div>
+            </div>
+            @if (isAdmin) { <a class="portal-promo-tag" href="/Admin/Branding#promotion">مدیریت محتوای تبلیغ <span aria-hidden="true">←</span></a> }
         </section>
     </section>
 @if (authenticated)
@@ -150,15 +162,29 @@ else
         </div>
         <a href="https://www.learnpersianonline.com/blog/ferdowsi-quotes/" target="_blank" rel="noopener noreferrer" class="home-motivation-source">منبع ابیات</a>
     </section>
-    <div class="iran-flag-badge" role="img" aria-label="پرچم ایران؛ نمایش آزمایشی">
-        <span class="iran-flag-caption">ایران</span>
-        <span class="iran-flag-cloth"><i></i><b>✿</b><em></em></span>
+    <div class="iran-flag-watermark" aria-hidden="true">
+        <svg viewBox="0 0 180 103" focusable="false">
+            <defs><clipPath id="iranFlagClip"><rect x="2" y="2" width="176" height="99" rx="6"/></clipPath></defs>
+            <g clip-path="url(#iranFlagClip)">
+                <rect x="2" y="2" width="176" height="33" fill="#239f40"/>
+                <rect x="2" y="35" width="176" height="33" fill="#fff"/>
+                <rect x="2" y="68" width="176" height="33" fill="#da0000"/>
+                <text x="90" y="51.5" fill="#da2938" font-size="42" font-family="serif" text-anchor="middle" dominant-baseline="middle">☫</text>
+                <g fill="#fff" font-size="6" font-weight="700" text-anchor="middle" opacity=".92">
+                    <text x="13" y="34">الله اکبر</text><text x="43" y="34">الله اکبر</text><text x="73" y="34">الله اکبر</text><text x="103" y="34">الله اکبر</text><text x="133" y="34">الله اکبر</text><text x="163" y="34">الله اکبر</text>
+                    <text x="13" y="73">الله اکبر</text><text x="43" y="73">الله اکبر</text><text x="73" y="73">الله اکبر</text><text x="103" y="73">الله اکبر</text><text x="133" y="73">الله اکبر</text><text x="163" y="73">الله اکبر</text>
+                </g>
+            </g>
+            <rect x="2" y="2" width="176" height="99" rx="6" fill="none" stroke="#fff" stroke-width="2"/>
+        </svg>
     </div>
     <script>
     (() => {
         const quotes = [
             { text: "توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود", author: "فردوسی · شاهنامه" },
-            { text: "خرد رهنمای و خرد دلگشای؛ خرد دست گیرد به هر دو سرای", author: "فردوسی · شاهنامه" }
+            { text: "خرد رهنمای و خرد دلگشای؛ خرد دست گیرد به هر دو سرای", author: "فردوسی · شاهنامه" },
+            { text: "به نام خداوند جان و خرد؛ کزین برتر اندیشه برنگذرد", author: "فردوسی · شاهنامه" },
+            { text: "ز نیرو بود مرد را راستی؛ ز سستی کژی زاید و کاستی", author: "فردوسی · شاهنامه" }
         ];
         let index = 0;
         const textNode = document.getElementById("homeMotivationText");

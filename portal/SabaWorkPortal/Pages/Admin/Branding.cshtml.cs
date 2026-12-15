@@ -14,7 +14,11 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
     private int? CompanyId => companyScope.CompanyId;
     public bool HasLogo { get; private set; }
     public bool HasPromotionImage { get; private set; }
+    public bool HasPromotionLogo { get; private set; }
+    public bool HasPromotionProduct { get; private set; }
     [BindProperty] public IFormFile? PromotionImageFile { get; set; }
+    [BindProperty] public IFormFile? PromotionLogoFile { get; set; }
+    [BindProperty] public IFormFile? PromotionProductFile { get; set; }
     public string? Notice { get; private set; }
     [BindProperty] public IFormFile? LogoFile { get; set; }
     [BindProperty] public CompanyDocumentProfile Profile { get; set; } = new();
@@ -38,6 +42,8 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         if (!await CanManageAsync()) return Forbid();
         HasLogo = FindLogo(CompanyId!.Value) is not null;
         HasPromotionImage = FindPromotionImage(CompanyId.Value) is not null;
+        HasPromotionLogo = FindNamedPromotionAsset(CompanyId.Value, "promotion-logo") is not null;
+        HasPromotionProduct = FindNamedPromotionAsset(CompanyId.Value, "promotion-product") is not null;
         Profile = await CompanyDocumentProfileStore.LoadAsync(CompanyId.Value);
         Notice = TempData["BrandingNotice"] as string;
         return Page();
@@ -191,6 +197,77 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         TempData["BrandingNotice"] = "تصویر تبلیغ حذف شد.";
         return RedirectToPage();
     }
+    public IActionResult OnGetPromotionLogo()
+    {
+        if (CompanyId is not int id || id <= 0) return NotFound();
+        var path = FindNamedPromotionAsset(id, "promotion-logo");
+        if (path is null) return NotFound();
+        Response.Headers.CacheControl = "private, max-age=300";
+        return PhysicalFile(path, ContentType(path));
+    }
+
+    public IActionResult OnGetPromotionProduct()
+    {
+        if (CompanyId is not int id || id <= 0) return NotFound();
+        var path = FindNamedPromotionAsset(id, "promotion-product");
+        if (path is null) return NotFound();
+        Response.Headers.CacheControl = "private, max-age=300";
+        return PhysicalFile(path, ContentType(path));
+    }
+
+    public Task<IActionResult> OnPostUploadPromotionLogoAsync(CancellationToken ct)
+        => SavePromotionAssetAsync(PromotionLogoFile, "promotion-logo", "لوگوی تبلیغ‌دهنده", ct);
+
+    public Task<IActionResult> OnPostUploadPromotionProductAsync(CancellationToken ct)
+        => SavePromotionAssetAsync(PromotionProductFile, "promotion-product", "تصویر محصول تبلیغاتی", ct);
+
+    public Task<IActionResult> OnPostRemovePromotionLogoAsync()
+        => RemovePromotionAssetAsync("promotion-logo", "لوگوی تبلیغ‌دهنده");
+
+    public Task<IActionResult> OnPostRemovePromotionProductAsync()
+        => RemovePromotionAssetAsync("promotion-product", "تصویر محصول تبلیغاتی");
+
+    private async Task<IActionResult> SavePromotionAssetAsync(IFormFile? file, string name, string label, CancellationToken ct)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        if (file is null || file.Length is <= 0 or > 5 * 1024 * 1024)
+        {
+            TempData["BrandingNotice"] = $"فایل {label} الزامی است و نباید بیش از ۵ مگابایت باشد.";
+            return RedirectToPage();
+        }
+        await using var input = new MemoryStream();
+        await file.CopyToAsync(input, ct);
+        var bytes = input.ToArray();
+        var extension = DetectExtension(bytes);
+        if (extension is null)
+        {
+            TempData["BrandingNotice"] = $"فایل {label} باید تصویر واقعی PNG، JPG یا WebP باشد.";
+            return RedirectToPage();
+        }
+        var directory = DirectoryPath(CompanyId!.Value);
+        Directory.CreateDirectory(directory);
+        var temporary = Path.Combine(directory, name + "-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var destination = Path.Combine(directory, name + extension);
+        try
+        {
+            await System.IO.File.WriteAllBytesAsync(temporary, bytes, ct);
+            System.IO.File.Move(temporary, destination, true);
+            foreach (var old in Directory.GetFiles(directory, name + ".*"))
+                if (!old.Equals(destination, StringComparison.OrdinalIgnoreCase)) System.IO.File.Delete(old);
+        }
+        finally { if (System.IO.File.Exists(temporary)) System.IO.File.Delete(temporary); }
+        TempData["BrandingNotice"] = $"فایل {label} با موفقیت ذخیره شد.";
+        return RedirectToPage();
+    }
+
+    private async Task<IActionResult> RemovePromotionAssetAsync(string name, string label)
+    {
+        if (!await CanManageAsync()) return Forbid();
+        var path = FindNamedPromotionAsset(CompanyId!.Value, name);
+        if (path is not null) System.IO.File.Delete(path);
+        TempData["BrandingNotice"] = $"فایل {label} حذف شد.";
+        return RedirectToPage();
+    }
 
     public async Task<IActionResult> OnPostUploadAsync(CancellationToken cancellationToken)
     {
@@ -260,6 +337,15 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         if (!Directory.Exists(directory)) return null;
         return new[] { ".png", ".jpg", ".webp" }
             .Select(extension => Path.Combine(directory, "promotion" + extension))
+            .FirstOrDefault(System.IO.File.Exists);
+    }
+
+    private string? FindNamedPromotionAsset(int companyId, string name)
+    {
+        var directory = DirectoryPath(companyId);
+        if (!Directory.Exists(directory)) return null;
+        return new[] { ".png", ".jpg", ".webp" }
+            .Select(extension => Path.Combine(directory, name + extension))
             .FirstOrDefault(System.IO.File.Exists);
     }
 
