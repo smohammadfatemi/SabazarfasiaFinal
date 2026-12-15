@@ -415,9 +415,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         throw 'IIS release switch was not approved; deployment cancelled.'
     }
     if ($appPoolWasStarted -and (Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
-    Set-ItemProperty -Path "IIS:\\AppPools\\$appPoolName" -Name autoStart -Value $true
-    Set-ItemProperty -Path "IIS:\\AppPools\\$appPoolName" -Name startMode -Value 'AlwaysRunning'
-    Set-ItemProperty -Path "IIS:\\AppPools\\$appPoolName" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
+    Set-ItemProperty -Path "IIS:\AppPools\$appPoolName" -Name autoStart -Value $true
+    Set-ItemProperty -Path "IIS:\AppPools\$appPoolName" -Name startMode -Value 'AlwaysRunning'
+    Set-ItemProperty -Path "IIS:\AppPools\$appPoolName" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
     $siteConfigPath = "MACHINE/WEBROOT/APPHOST/$SiteName"
     Set-WebConfigurationProperty -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Name 'errorMode' -Value 'Custom'
     Set-WebConfigurationProperty -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Name 'existingResponse' -Value 'Auto'
