@@ -155,6 +155,11 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
             var index = list.FindIndex(x => x.Id == id);
             if (index < 0) return NotFound();
             var current = list[index];
+            if (status == "Completed" &&
+                (string.IsNullOrWhiteSpace(current.SearchFindings) ||
+                 string.IsNullOrWhiteSpace(current.CorrectiveAction) ||
+                 string.IsNullOrWhiteSpace(current.FinalResult)))
+                return BadRequest("\u0628\u0631\u0627\u06cc \u0628\u0633\u062a\u0646 \u06a9\u0627\u0631\u060c \u062b\u0628\u062a \u062c\u0633\u062a\u200c\u0648\u062c\u0648\u060c \u0627\u0642\u062f\u0627\u0645 \u0627\u0635\u0644\u0627\u062d\u06cc \u0648 \u0646\u062a\u06cc\u062c\u0647 \u0646\u0647\u0627\u06cc\u06cc \u0627\u0644\u0632\u0627\u0645\u06cc \u0627\u0633\u062a.");
             if (!string.Equals(current.Status, status, StringComparison.Ordinal))
             {
                 var history = (current.History ?? [])
