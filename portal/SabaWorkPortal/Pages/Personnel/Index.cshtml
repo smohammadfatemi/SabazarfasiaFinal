@@ -1,7 +1,7 @@
 ﻿@page
 @model SabaWorkPortal.Pages.Personnel.IndexModel
 <style>
-.personnel-metric-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;margin:12px 0 18px!important}
+.personnel-analytics{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin:16px 0}.personnel-analytics-card{padding:18px;border:1px solid #eee7df;border-radius:15px;background:#fff;box-shadow:0 6px 22px #4c341408}.personnel-analytics-card h2{margin:0 0 5px;color:#263548;font-size:16px}.personnel-analytics-card p{margin:0 0 14px;color:#7a8795;font-size:11px}.personnel-chart-row{display:grid;grid-template-columns:minmax(90px,130px) 1fr 44px;gap:9px;align-items:center;margin:10px 0;font-size:11px}.personnel-chart-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#566273}.personnel-chart-track{height:11px;border-radius:20px;background:#f2f3f5;overflow:hidden}.personnel-chart-bar{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#f3a34e,#dc7622)}.personnel-chart-value{text-align:left;font-weight:800;color:#263548;font-variant-numeric:tabular-nums}.personnel-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.personnel-status-item{padding:12px;border:1px solid #f0efed;border-radius:11px;background:#fffaf4}.personnel-status-item span{display:block;color:#738094;font-size:10px}.personnel-status-item strong{display:block;margin-top:5px;color:#263548;font-size:22px}.personnel-analytics-link{display:inline-flex;margin-top:10px;color:#a75b16;font-size:11px;font-weight:800}@media(max-width:850px){.personnel-analytics{grid-template-columns:1fr}}.personnel-metric-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;margin:12px 0 18px!important}
 .personnel-metric-grid>.dashboard-metric{min-width:0;min-height:102px;padding:15px 16px!important;display:flex!important;flex-direction:column;justify-content:space-between;gap:8px;border:1px solid #e8edf2!important;border-radius:15px!important;background:linear-gradient(145deg,#fff 0%,#fffaf4 100%)!important;box-shadow:0 7px 20px #25364b0b!important;transition:transform .2s ease,box-shadow .2s ease}
 .personnel-metric-grid>.dashboard-metric:hover{transform:translateY(-3px);box-shadow:0 12px 26px #25364b14!important}
 .personnel-metric-grid>.dashboard-metric>span{font-size:11px;color:#738094}
@@ -30,6 +30,34 @@
     <article class="dashboard-metric metric-blue"><span>خاتمه همکاری</span><strong>@Model.TerminatedCount</strong></article>
     <article class="dashboard-metric metric-orange"><span>غیرفعال</span><strong>@Model.InactiveCount</strong></article>
     <article class="dashboard-metric metric-orange"><span>&#1606;&#1740;&#1575;&#1586;&#1605;&#1606;&#1583; &#1578;&#1593;&#1740;&#1740;&#1606; &#1608;&#1590;&#1593;&#1740;&#1578;</span><strong>@Model.PendingReviewCount</strong></article>
+</section>
+<section class="personnel-analytics" aria-label="تحلیل سرمایه انسانی">
+    <article class="personnel-analytics-card">
+        <h2>توزیع نیروی انسانی در واحدها</h2>
+        <p>مبنای محاسبه: تمام پرونده‌های همین شرکت؛ نه فقط ردیف‌های صفحه فهرست.</p>
+        @if (Model.DepartmentCounts.Count == 0)
+        {
+            <div class="empty-state">داده کافی برای تحلیل واحدهای سازمانی ثبت نشده است.</div>
+        }
+        else
+        {
+            @foreach (var item in Model.DepartmentCounts)
+            {
+                var width = Model.DepartmentMaximum == 0 ? 0 : Math.Max(2, (int)Math.Round(item.Count * 100d / Model.DepartmentMaximum));
+                <div class="personnel-chart-row"><span class="personnel-chart-label" title="@item.Name">@item.Name</span><span class="personnel-chart-track"><span class="personnel-chart-bar" style="width:@(width)%"></span></span><strong class="personnel-chart-value">@item.Count.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fa-IR"))</strong></div>
+            }
+        }
+    </article>
+    <article class="personnel-analytics-card">
+        <h2>ترکیب وضعیت همکاری</h2>
+        <p>شاخص‌های به‌روز پرونده‌های پرسنلی در شرکت انتخاب‌شده.</p>
+        <div class="personnel-status-grid">
+            <div class="personnel-status-item"><span>فعال</span><strong>@Model.ActiveCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fa-IR"))</strong></div>
+            <div class="personnel-status-item"><span>مرخصی / عدم حضور</span><strong>@Model.OnLeaveCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fa-IR"))</strong></div>
+            <div class="personnel-status-item"><span>خاتمه همکاری</span><strong>@Model.TerminatedCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fa-IR"))</strong></div>
+            <div class="personnel-status-item"><span>نیازمند بازبینی</span><strong>@Model.PendingReviewCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fa-IR"))</strong></div>
+        </div>
+    </article>
 </section>
 @if (Model.CanManage)
 {
@@ -92,11 +120,14 @@
         <form method="get" class="personnel-search"><input name="q" value="@Model.SearchTerm" placeholder="جست‌وجوی نام، شماره یا واحد" /><button class="btn secondary" type="submit">جست‌وجو</button></form>
     </div>
     <div class="table-wrap"><table class="personnel-table">
-        <thead><tr><th>تصویر</th><th>شماره پرسنلی</th><th>نام و نام خانوادگی</th><th>واحد</th><th>سمت</th><th>وضعیت</th><th>شروع همکاری</th>@if(Model.CanManage){<th>عملیات</th>}</tr></thead>
+        <thead><tr><th>ردیف</th><th>تصویر</th><th>شماره پرسنلی</th><th>نام و نام خانوادگی</th><th>واحد</th><th>سمت</th><th>وضعیت</th><th>شروع همکاری</th>@if(Model.CanManage){<th>عملیات</th>}</tr></thead>
         <tbody>
+        @{ var rowNumber = 0; }
         @foreach (var person in Model.People)
         {
+            rowNumber++;
             <tr>
+                <td class="employee-number">@rowNumber.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fa-IR"))</td>
                 <td>@if (Model.PhotoIds.Contains(person.Id)) { <img class="person-avatar-photo" src="/Personnel?handler=Photo&id=@person.Id" alt="تصویر پرسنلی" loading="lazy" /> } else { <span class="person-avatar">@(person.FirstName.Length > 0 ? person.FirstName[..1] : "؟")</span> }</td>
                 <td class="employee-number">@person.EmployeeNumber</td><td class="employee-name">@person.FirstName @person.LastName</td><td>@(string.IsNullOrWhiteSpace(person.Department) ? "—" : person.Department)</td><td>@(string.IsNullOrWhiteSpace(person.PositionTitle) ? "—" : person.PositionTitle)</td>
                 <td><span class="person-status status-@((int)person.EmploymentStatus)">@(person.EmploymentStatus switch { SabaWorkPortal.Models.PersonnelEmploymentStatus.Active => "فعال", SabaWorkPortal.Models.PersonnelEmploymentStatus.OnLeave => "مرخصی / عدم حضور", SabaWorkPortal.Models.PersonnelEmploymentStatus.Suspended => "تعلیق", SabaWorkPortal.Models.PersonnelEmploymentStatus.Terminated => "خاتمه همکاری", SabaWorkPortal.Models.PersonnelEmploymentStatus.PendingReview => "نیازمند تعیین وضعیت", _ => "غیرفعال" })</span>@if(!person.EmploymentStatusConfirmed){<span class="status-review">نیازمند تأیید</span>}</td>
@@ -104,7 +135,7 @@
                 @if(Model.CanManage){<td class="person-actions"><a class="btn secondary" href="/Personnel?edit=@person.Id">ویرایش</a><form method="post" asp-page-handler="Deactivate" asp-route-id="@person.Id" style="display:inline"><button class="btn secondary" type="submit" onclick="return confirm('وضعیت همکاری این پرونده خاتمه یابد؟')">خاتمه همکاری</button></form></td>}
             </tr>
         }
-        @if (Model.People.Count == 0) { <tr><td colspan="8" class="empty-state">پرونده‌ای مطابق جست‌وجوی شما یافت نشد.</td></tr> }
+        @if (Model.People.Count == 0) { <tr><td colspan="9" class="empty-state">پرونده‌ای مطابق جست‌وجوی شما یافت نشد.</td></tr> }
         </tbody>
     </table></div>
 </section>
