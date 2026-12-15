@@ -21,6 +21,7 @@ public sealed class ExternalSourcesModel(
 
     public IReadOnlyList<SourceOption> Sources { get; private set; } = [];
     public ExternalFinanceReadResult? ReadResult { get; private set; }
+    public int? SelectedSourceId { get; private set; }
     public string? Notice { get; private set; }
     public string? ErrorMessage { get; private set; }
 
@@ -34,12 +35,13 @@ public sealed class ExternalSourcesModel(
         return Page();
     }
 
-    public async Task<IActionResult> OnPostReadAsync(int id, CancellationToken ct)
+    public async Task<IActionResult> OnPostReadAsync(int id, int? fiscalPeriodId, CancellationToken ct)
     {
         if (!await CanReadAsync(ct)) return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
 
+        SelectedSourceId = id;
         var source = await db.CompanyIntegrationConnections.SingleOrDefaultAsync(x =>
             x.CompanyId == companyId && x.Id == id && x.IsEnabled &&
             (x.Kind == CompanyIntegrationKind.SqlServerReadOnly || x.Kind == CompanyIntegrationKind.RestApi), ct);
@@ -49,13 +51,16 @@ public sealed class ExternalSourcesModel(
         source.UpdatedAtUtc = DateTime.UtcNow;
         try
         {
-            ReadResult = await reader.ReadAsync(source, ct);
+            ReadResult = await reader.ReadAsync(source, fiscalPeriodId, ct);
             source.LastReadSucceeded = true;
             source.LastReadRowCount = ReadResult.RowCount;
             source.LastReadHash = ReadResult.Sha256;
             var documents = ReadResult.Periods.Sum(x => x.DocumentCount);
             var lines = ReadResult.Periods.Sum(x => x.LineCount);
-            source.LastReadSummary = $"{ReadResult.Periods.Count} دوره مالی، {documents:N0} سند، {lines:N0} ردیف؛ فقط خواندن";
+            var trialBalanceSummary = ReadResult.TrialBalanceFiscalPeriodId.HasValue
+                ? $"، تراز آزمایشی دوره انتخابی: {ReadResult.TrialBalance.Count:N0} حساب"
+                : string.Empty;
+            source.LastReadSummary = $"{ReadResult.Periods.Count} دوره مالی، {documents:N0} سند، {lines:N0} ردیف{trialBalanceSummary}؛ فقط خواندن";
             Notice = "خواندن مستقیم منبع موفق بود. هیچ دستور ثبت، ویرایش یا حذف به سیستم مالی مبدأ ارسال نشده است.";
         }
         catch (Exception exception)
