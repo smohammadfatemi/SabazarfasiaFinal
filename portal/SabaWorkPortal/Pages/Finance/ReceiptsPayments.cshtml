@@ -33,8 +33,8 @@
         <label>روش<select asp-for="Input.Method"><option value="1">نقدی</option><option value="2">انتقال بانکی</option><option value="3">چک</option><option value="4">کارت</option><option value="5">سایر</option></select></label>
         <label>مبلغ<input asp-for="Input.Amount" type="number" min="0.01" step="0.0001" required /></label>
         <label>ارز<select asp-for="Input.CurrencyCode"><option value="IRR">IRR - ریال</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="AED">AED</option></select></label>
-        <label>تاریخ سند<input asp-for="Input.DocumentDate" type="date" required /></label>
-        <label>سررسید (اختیاری)<input asp-for="Input.DueDate" type="date" /></label>
+        <label>تاریخ سند (شمسی)<input asp-for="Input.DocumentDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۴" autocomplete="off" required /></label>
+        <label>سررسید (شمسی، اختیاری)<input asp-for="Input.DueDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۴" autocomplete="off" /></label>
         <label>حساب بانکی / صندوق<select asp-for="Input.BankAccountId" asp-items="Model.BankOptions"><option value="">بدون حساب بانکی</option></select></label>
         <label>شماره چک / ابزار پرداخت<input asp-for="Input.InstrumentNumber" maxlength="100" /></label>
         <label>طرف حساب<input asp-for="Input.CounterpartyName" maxlength="160" required /></label>
