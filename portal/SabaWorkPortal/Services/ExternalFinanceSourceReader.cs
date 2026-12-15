@@ -1,3 +1,4 @@
+using System.Data;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.Http.Headers;
@@ -13,27 +14,34 @@ public sealed record ExternalFinancePeriodSummary(int Id, int Number, string Nam
     long DocumentCount, long PostedDocumentCount, long UnpostedDocumentCount, long LineCount, decimal DebitTotal, decimal CreditTotal);
 public sealed record ExternalFinanceJournalSummary(int Id, int Number, DateTime? Date, int FiscalPeriodId, bool IsCommitted, bool IsBalanced,
     string? Description, long LineCount, decimal DebitTotal, decimal CreditTotal);
+public sealed record ExternalFinanceAccountBalance(string AccountCode, string? AccountName, int AccountLevel, int Category,
+    string? ParentCode, long LineCount, decimal DebitTotal, decimal CreditTotal);
 public sealed record ExternalFinanceReadResult(string SourceName, string DatabaseName, string Profile, DateTime ReadAtUtc,
-    int RowCount, string Sha256, IReadOnlyList<ExternalFinancePeriodSummary> Periods, IReadOnlyList<ExternalFinanceJournalSummary> LatestJournals);
+    int RowCount, string Sha256, IReadOnlyList<ExternalFinancePeriodSummary> Periods,
+    IReadOnlyList<ExternalFinanceJournalSummary> LatestJournals,
+    IReadOnlyList<ExternalFinanceAccountBalance> TrialBalance, int? TrialBalanceFiscalPeriodId);
 
 public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtector secrets)
 {
-    public async Task<ExternalFinanceReadResult> ReadAsync(CompanyIntegrationConnection settings, CancellationToken ct = default)
+    public Task<ExternalFinanceReadResult> ReadAsync(CompanyIntegrationConnection settings, CancellationToken ct = default)
+        => ReadAsync(settings, null, ct);
+
+    public async Task<ExternalFinanceReadResult> ReadAsync(CompanyIntegrationConnection settings, int? fiscalPeriodId, CancellationToken ct = default)
     {
         if (!settings.IsEnabled) throw new InvalidOperationException("اتصال منبع مالی غیرفعال است.");
         var password = secrets.TryUnprotect(settings.ProtectedSecret);
         if (settings.Kind == CompanyIntegrationKind.RestApi)
-            return await ReadRestJsonAsync(settings, password, ct);
+            return await ReadRestJsonAsync(settings, password, fiscalPeriodId, ct);
         await using var connection = await SqlServerReadOnlyPolicy.OpenValidatedAsync(settings, password, ct);
         return settings.ReadProfile switch
         {
-            CompanyIntegrationReadProfile.TadbirFinanceV1 => await ReadTadbirAsync(settings, connection, ct),
-            CompanyIntegrationReadProfile.StandardErpViewsV1 => await ReadStandardViewsAsync(settings, connection, ct),
+            CompanyIntegrationReadProfile.TadbirFinanceV1 => await ReadTadbirAsync(settings, connection, fiscalPeriodId, ct),
+            CompanyIntegrationReadProfile.StandardErpViewsV1 => await ReadStandardViewsAsync(settings, connection, fiscalPeriodId, ct),
             _ => throw new InvalidOperationException("پروفایل خواندن SQL معتبر نیست.")
         };
     }
 
-    private static async Task<ExternalFinanceReadResult> ReadTadbirAsync(CompanyIntegrationConnection settings, SqlConnection connection, CancellationToken ct)
+    private static async Task<ExternalFinanceReadResult> ReadTadbirAsync(CompanyIntegrationConnection settings, SqlConnection connection, int? fiscalPeriodId, CancellationToken ct)
     {
         const string periodSql = """
             SELECT fp.Id,fp.FPNo,fp.Name,fp.StartDate,fp.EndDate,
@@ -74,7 +82,7 @@ public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtecto
         return CreateResult(settings, periods, journals);
     }
 
-    private static async Task<ExternalFinanceReadResult> ReadStandardViewsAsync(CompanyIntegrationConnection settings, SqlConnection connection, CancellationToken ct)
+    private static async Task<ExternalFinanceReadResult> ReadStandardViewsAsync(CompanyIntegrationConnection settings, SqlConnection connection, int? fiscalPeriodId, CancellationToken ct)
     {
         const string sql = """
             SELECT p.Id,p.Code,p.Name,p.StartDate,p.EndDate,s.DocumentCount,s.PostedDocumentCount,s.UnpostedDocumentCount,
@@ -111,10 +119,11 @@ public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtecto
         public string? DatabaseName { get; set; }
         public List<ExternalFinancePeriodSummary> Periods { get; set; } = [];
         public List<ExternalFinanceJournalSummary> LatestJournals { get; set; } = [];
+        public List<ExternalFinanceAccountBalance> TrialBalance { get; set; } = [];
     }
 
     private async Task<ExternalFinanceReadResult> ReadRestJsonAsync(
-        CompanyIntegrationConnection settings, string? secret, CancellationToken ct)
+        CompanyIntegrationConnection settings, string? secret, int? fiscalPeriodId, CancellationToken ct)
     {
         if (!Uri.TryCreate(settings.EndpointUrl, UriKind.Absolute, out var uri)
             || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo))
