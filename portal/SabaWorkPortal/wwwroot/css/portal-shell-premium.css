@@ -656,3 +656,87 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
     .app-content .stat-card > strong { font-size:17px; }
     .app-content .section-heading { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Expand legacy module panels to the full workspace and finish project/warehouse tables. */
+.app-content .form-panel {
+    width: auto;
+    max-width: none;
+    margin: 14px clamp(16px,2.1vw,32px) 18px;
+    padding: 20px;
+    border: 1px solid #e8edf2;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 7px 24px #26364a0a;
+}
+.app-content .form-panel > h2 {
+    margin: 0 0 14px;
+    color: #303846;
+    font-size: 17px;
+    font-weight: 850;
+    line-height: 1.7;
+}
+.app-content .form-panel > form.crm-register-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 12px 14px;
+    align-items: end;
+}
+.app-content .form-panel > form.crm-register-grid label,
+.app-content .form-panel > form.ticket-update-form label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    color: #596779;
+    font-size: 11px;
+    font-weight: 750;
+}
+.app-content .form-panel > form.ticket-update-form {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 12px 14px;
+    align-items: end;
+}
+.app-content .form-panel > form.ticket-update-form > label:nth-last-of-type(1):has(textarea) {
+    grid-column: 1/-1;
+}
+.app-content .form-panel > form.ticket-update-form > button { justify-self:start; }
+.app-content .form-panel table:not(.crm-customer-table):not(.data-table) {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #fff;
+    color: #3e4d60;
+    font-size: 11px;
+}
+.app-content .form-panel table:not(.crm-customer-table):not(.data-table) th {
+    padding: 11px 12px;
+    background: #f7f9fb;
+    color: #637286;
+    text-align: right;
+    font-size: 10px;
+    font-weight: 850;
+    white-space: nowrap;
+}
+.app-content .form-panel table:not(.crm-customer-table):not(.data-table) td {
+    padding: 11px 12px;
+    border-top: 1px solid #edf0f3;
+    text-align: right;
+    vertical-align: middle;
+    line-height: 1.8;
+}
+.app-content .form-panel table:not(.crm-customer-table):not(.data-table) tbody tr:hover td { background:#fffaf4; }
+.app-content .form-panel .crm-customer-table-wrap,
+.app-content .form-panel .table-responsive { width:100%; overflow-x:auto; border:1px solid #edf0f3; border-radius:12px; }
+.app-content .form-panel .section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
+.app-content .form-panel .empty-state { margin:12px 0 0; }
+@media(max-width:900px) {
+    .app-content .form-panel > form.crm-register-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:650px) {
+    .app-content .form-panel { margin:12px 13px 15px; padding:13px; }
+    .app-content .form-panel > form.crm-register-grid,
+    .app-content .form-panel > form.ticket-update-form { grid-template-columns:1fr; }
+    .app-content .form-panel > form.ticket-update-form > label:nth-last-of-type(1):has(textarea) { grid-column:auto; }
+    .app-content .form-panel .section-heading { align-items:flex-start; flex-direction:column; }
+}
