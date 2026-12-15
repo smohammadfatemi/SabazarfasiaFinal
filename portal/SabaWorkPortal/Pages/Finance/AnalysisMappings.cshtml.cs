@@ -64,7 +64,7 @@ public sealed class AnalysisMappingsModel(
         var selectedPeriod = FiscalPeriods.FirstOrDefault(p => p.Id == FiscalPeriodId) ?? FiscalPeriods.FirstOrDefault();
         if (selectedPeriod is null)
         {
-            SelectedPeriodLabel = "دوره دارای سند قطعی یافت نشد";
+            SelectedPeriodLabel = "???? ????? ??? ???? ???? ???";
             return Page();
         }
 
@@ -75,47 +75,61 @@ public sealed class AnalysisMappingsModel(
             .Where(p => p.CompanyId == companyId && p.Id == selectedPeriod.Id)
             .Select(p => new { p.StartDate, p.EndDate }).SingleAsync(ct);
 
-        var usedAccountIds = db.FinanceJournalLines.AsNoTracking()
-            .Where(line => line.CompanyId == companyId && db.FinanceJournals.Any(j =>
-                j.CompanyId == line.CompanyId && j.Id == line.JournalId
-                && j.Status == FinanceJournalStatus.Posted && j.JournalDate <= periodBounds.EndDate))
-            .Select(line => line.AccountId);
+        // Restrict account usage to the selected fiscal period. The previous
+        // all-history correlated EXISTS query scanned hundreds of thousands of
+        // journal lines and timed out after 30 seconds.
+        var usedAccountIds = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.FiscalPeriodId == selectedPeriod.Id
+                && journal.Status == FinanceJournalStatus.Posted
+            select line.AccountId)
+            .Distinct()
+            .ToListAsync(ct);
+        var usedAccountSet = usedAccountIds.ToHashSet();
 
-        var query = db.FinanceAccounts.AsNoTracking()
-            .Where(a => a.CompanyId == companyId && a.IsPosting && (a.IsActive || usedAccountIds.Contains(a.Id)));
-
-        if (UnmappedOnly)
-        {
-            query = query.Where(a => !db.FinanceAccountAnalysisMappings.Any(m =>
-                m.CompanyId == companyId && m.AccountId == a.Id
-                && m.EffectiveFrom <= periodBounds.EndDate
-                && (m.EffectiveTo == null || m.EffectiveTo >= periodBounds.StartDate)));
-        }
-
-        if (!string.IsNullOrWhiteSpace(Search))
-        {
-            var term = Search.Trim();
-            query = query.Where(a => a.Code.Contains(term) || a.Name.Contains(term));
-        }
-
-        TotalCount = await query.CountAsync(ct);
-        PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
-        var pageAccounts = await query.OrderBy(a => a.Code)
-            .Skip((PageNumber - 1) * PageSize).Take(PageSize)
+        var accountRows = await db.FinanceAccounts.AsNoTracking()
+            .Where(a => a.CompanyId == companyId && a.IsPosting)
             .Select(a => new { a.Id, a.Code, a.Name, a.IsActive })
             .ToListAsync(ct);
 
-        var pageIds = pageAccounts.Select(a => a.Id).ToArray();
-        List<FinanceAccountAnalysisMapping> mappings = pageIds.Length == 0 ? new() : await db.FinanceAccountAnalysisMappings.AsNoTracking()
-            .Where(m => m.CompanyId == companyId && pageIds.Contains(m.AccountId)
+        var mappingRows = await db.FinanceAccountAnalysisMappings.AsNoTracking()
+            .Where(m => m.CompanyId == companyId
                 && m.EffectiveFrom <= periodBounds.EndDate
                 && (m.EffectiveTo == null || m.EffectiveTo >= periodBounds.StartDate))
+            .Select(m => new { m.AccountId, m.Role })
             .ToListAsync(ct);
+        var mappedAccountSet = mappingRows.Select(m => m.AccountId).ToHashSet();
+        var rolesByAccount = mappingRows
+            .GroupBy(m => m.AccountId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g
+                .Select(m => RatiosModel.RoleName(m.Role)).Distinct().OrderBy(x => x).ToArray());
 
-        Items = pageAccounts.Select(a => new AccountRow(
-            a.Id, a.Code, a.Name, a.IsActive,
-            mappings.Where(m => m.AccountId == a.Id)
-                .Select(m => RatiosModel.RoleName(m.Role)).Distinct().OrderBy(x => x).ToArray()))
+        var filteredAccounts = accountRows.AsEnumerable()
+            .Where(a => a.IsActive || usedAccountSet.Contains(a.Id))
+            .Where(a => !UnmappedOnly || !mappedAccountSet.Contains(a.Id));
+        if (!string.IsNullOrWhiteSpace(Search))
+        {
+            var term = Search.Trim();
+            filteredAccounts = filteredAccounts.Where(a =>
+                a.Code.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                || a.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        var orderedAccounts = filteredAccounts.OrderBy(a => a.Code).ToList();
+        TotalCount = orderedAccounts.Count;
+        PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
+        Items = orderedAccounts
+            .Skip((PageNumber - 1) * PageSize)
+            .Take(PageSize)
+            .Select(a => new AccountRow(
+                a.Id,
+                a.Code,
+                a.Name,
+                a.IsActive,
+                rolesByAccount.TryGetValue(a.Id, out var roles) ? roles : Array.Empty<string>()))
             .ToArray();
 
         return Page();
@@ -211,7 +225,8 @@ public sealed class AnalysisMappingsModel(
         });
 
         await db.SaveChangesAsync(ct);
-        TempData["SuccessMessage"] = $"نگاشت حساب {account.Code} برای دوره {period.Code} ذخیره شد.";
+        TempData["SuccessMessage"] = $"????? ???? {account.Code} ???? ???? {period.Code} ????? ??.";
         return RedirectToPage(new { FiscalPeriodId, Search, UnmappedOnly, PageNumber });
     }
 }
+
