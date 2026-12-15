@@ -222,6 +222,12 @@ public sealed class FinanceFixedAsset
     public int AssetAccountId { get; set; }
     public int AccumulatedDepreciationAccountId { get; set; }
     public int DepreciationExpenseAccountId { get; set; }
+    public int? CostCenterId { get; set; }
+    [MaxLength(40)] public string? AssetTag { get; set; }
+    [MaxLength(100)] public string? SerialNumber { get; set; }
+    [MaxLength(100)] public string? LocationCode { get; set; }
+    [MaxLength(80)] public string? AcquisitionDocumentNumber { get; set; }
+    [MaxLength(160)] public string? SupplierName { get; set; }
     public FinanceAssetStatus Status { get; set; } = FinanceAssetStatus.Active;
     [MaxLength(450)] public string CreatedByUserId { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;

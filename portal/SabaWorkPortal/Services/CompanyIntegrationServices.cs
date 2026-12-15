@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Text;
+using Microsoft.Data.SqlClient;
 using Microsoft.AspNetCore.DataProtection;
 using SabaWorkPortal.Models;
 
@@ -46,10 +47,82 @@ public sealed class CompanyIntegrationConnectionTester
             CompanyIntegrationKind.ActiveDirectory => TestDirectoryAsync(connection, cancellationToken),
             CompanyIntegrationKind.RestApi or CompanyIntegrationKind.SoapApi =>
                 TestWebServiceAsync(connection, secret, cancellationToken),
+            CompanyIntegrationKind.SqlServerReadOnly =>
+                TestSqlServerReadOnlyAsync(connection, secret, cancellationToken),
             _ => Task.FromResult(new IntegrationTestResult(false, "نوع اتصال پشتیبانی نمی‌شود."))
         };
     }
 
+    private static async Task<IntegrationTestResult> TestSqlServerReadOnlyAsync(CompanyIntegrationConnection connection, string? secret, CancellationToken cancellationToken)
+    {
+        if (!connection.UseTls)
+            return new IntegrationTestResult(false, "اتصال SQL Server فقط با رمزنگاری TLS مجاز است.");
+        var builder = new SqlConnectionStringBuilder
+        {
+            DataSource = $"{connection.Host.Trim()},{connection.Port}",
+            InitialCatalog = "ASABACOLL",
+            ApplicationName = "SabaWorkPortal Tadbir ReadOnly",
+            ConnectTimeout = 5,
+            ApplicationIntent = ApplicationIntent.ReadOnly,
+            Encrypt = true,
+            TrustServerCertificate = false,
+            Pooling = true
+        };
+        if (connection.AuthMode == CompanyIntegrationAuthMode.UserCredentials)
+            builder.IntegratedSecurity = true;
+        else if (connection.AuthMode == CompanyIntegrationAuthMode.Basic)
+        {
+            var separator = secret?.IndexOf(':') ?? -1;
+            if (separator <= 0 || separator == secret!.Length - 1)
+                return new IntegrationTestResult(false, "SQL Login باید به‌شکل username:password وارد شود.");
+            builder.UserID = secret[..separator];
+            builder.Password = secret[(separator + 1)..];
+        }
+        else return new IntegrationTestResult(false, "روش احراز هویت SQL Server معتبر نیست.");
+
+        try
+        {
+            await using var sql = new SqlConnection(builder.ConnectionString);
+            await sql.OpenAsync(cancellationToken);
+            var checks = new List<string>
+            {
+                "IS_SRVROLEMEMBER('sysadmin')", "IS_SRVROLEMEMBER('securityadmin')",
+                "IS_SRVROLEMEMBER('serveradmin')", "IS_SRVROLEMEMBER('dbcreator')",
+                "IS_SRVROLEMEMBER('setupadmin')", "IS_SRVROLEMEMBER('processadmin')",
+                "IS_SRVROLEMEMBER('diskadmin')", "IS_SRVROLEMEMBER('bulkadmin')",
+                "IS_MEMBER('db_owner')", "IS_MEMBER('db_datawriter')",
+                "IS_MEMBER('db_ddladmin')", "IS_MEMBER('db_securityadmin')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CONTROL')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE TABLE')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY SCHEMA')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY USER')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY ROLE')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','TAKE OWNERSHIP')"
+            };
+            var tables = new[] { "dbo.__FiscalPeriod__", "dbo.__Account__", "dbo.__DetailAcc__", "dbo.__CostCenter__", "dbo.__Project__", "dbo.__Transaction__", "dbo.__Article__", "dbo.__Currency__" };
+            foreach (var table in tables)
+                checks.AddRange(new[] { $"HAS_PERMS_BY_NAME('{table}','OBJECT','INSERT')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','UPDATE')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','DELETE')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','ALTER')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','CONTROL')" });
+            var writeCheckCount = checks.Count;
+            foreach (var table in tables) checks.Add($"HAS_PERMS_BY_NAME('{table}','OBJECT','SELECT')");
+            var query = "SELECT DB_NAME(), " + string.Join(", ", checks);
+            await using var command = new SqlCommand(query, sql) { CommandTimeout = 10 };
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken) || !string.Equals(reader.GetValue(0)?.ToString(), "ASABACOLL", StringComparison.OrdinalIgnoreCase))
+                return new IntegrationTestResult(false, "پایگاه اطلاعاتی ASABACOLL در مقصد پیدا نشد.");
+            for (var index = 1; index <= writeCheckCount; index++)
+                if (reader.IsDBNull(index) || Convert.ToInt32(reader.GetValue(index)) != 0)
+                    return new IntegrationTestResult(false, "حساب SQL دارای دسترسی مدیریتی یا نوشتن است؛ اتصال رد شد.");
+            for (var index = writeCheckCount + 1; index < reader.FieldCount; index++)
+                if (reader.IsDBNull(index) || Convert.ToInt32(reader.GetValue(index)) != 1)
+                    return new IntegrationTestResult(false, "مجوز خواندن یکی از جداول موردنیاز تدبیر وجود ندارد.");
+            return new IntegrationTestResult(true, "اتصال TLS به ASABACOLL موفق است؛ دسترسی فقط‌خواندنی تأیید شد.");
+        }
+        catch (Exception ex)
+        {
+            return new IntegrationTestResult(false, "آزمون اتصال SQL Server ناموفق بود: " + ex.GetBaseException().Message);
+        }
+    }
     private static async Task<IntegrationTestResult> TestDirectoryAsync(
         CompanyIntegrationConnection connection,
         CancellationToken cancellationToken)

@@ -9,7 +9,7 @@
             <h2 class="mb-1">حساب‌های پرداختنی و گردش پرداخت</h2>
             <div class="text-muted">مانده فاکتورهای تأییدشده تأمین‌کنندگان و گردش درخواست تا اجرای پرداخت</div>
         </div>
-        <span class="badge bg-warning text-dark fs-6">مبالغ به تفکیک ارز</span>
+        <div class="d-flex align-items-center gap-2"><a class="btn btn-outline-primary btn-sm" asp-page="/Finance/PostingMappings">تنظیم حساب‌های کنترلی دفتر کل</a><span class="badge bg-warning text-dark fs-6">مبالغ به تفکیک ارز</span></div>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.Notice))

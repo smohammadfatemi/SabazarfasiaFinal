@@ -4,6 +4,7 @@
 @{
     ViewData["Title"] = "خواندن گزارش‌های حسابرسی";
     var fa = CultureInfo.GetCultureInfo("fa-IR");
+    var currentFiscalYear = new PersianCalendar().GetYear(DateTime.UtcNow);
 }
 <style>
 .audited-shell{max-width:1180px;margin:0 auto;padding:24px;color:#243247}.audited-hero{background:linear-gradient(120deg,#fff7ed,#fff);border:1px solid #fed7aa;border-radius:20px;padding:26px;margin-bottom:20px}.audited-hero h1{margin:0 0 8px;font-size:1.6rem}.audited-hero p{margin:0;color:#64748b;line-height:1.9}.audited-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin:18px 0}.audited-grid{display:grid;grid-template-columns:180px minmax(240px,1fr) auto;gap:14px;align-items:end}.audited-field label{display:block;font-weight:700;margin-bottom:8px}.audited-field input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px}.audited-btn{background:#ea580c;color:white;border:0;border-radius:10px;padding:12px 20px;font-weight:700;cursor:pointer}.audited-table{width:100%;border-collapse:collapse}.audited-table th,.audited-table td{padding:12px;text-align:right;border-bottom:1px solid #e2e8f0;vertical-align:middle}.audited-table th{background:#fff7ed}.audited-status{display:inline-block;border-radius:20px;padding:4px 10px;background:#fef3c7;color:#92400e;font-size:.85rem}.audited-status.ok{background:#dcfce7;color:#166534}.audited-msg{padding:12px 16px;border-radius:10px;background:#eff6ff;margin:12px 0}.audited-error{background:#fef2f2;color:#991b1b}.audited-muted{color:#64748b;font-size:.9rem}.audited-actions a{color:#c2410c;font-weight:700;text-decoration:none}.audited-variance{margin-top:18px}.audited-variance table{width:100%;border-collapse:collapse}.audited-variance th,.audited-variance td{padding:10px;text-align:right;border-bottom:1px solid #e2e8f0;white-space:nowrap}.audited-variance th{background:#fff7ed}.audited-delta{font-weight:700}.audited-match{color:#15803d}.audited-diff{color:#b91c1c}.audited-note{padding:12px 16px;border-radius:10px;background:#fff7ed;color:#9a3412;margin:12px 0}@@media(max-width:720px){.audited-grid{grid-template-columns:1fr}.audited-shell{padding:12px}.audited-table{font-size:.85rem}}
@@ -25,19 +26,40 @@
         </form>
     </section>
     <section class="audited-card">
-        <h2>۲. بارگذاری گزارش حسابرسی رسمی</h2>
+        <h2>۲. آرشیو مستقل اسناد حسابرسی و مالی ـ سنوات ۱۳۹۹ تا @currentFiscalYear.ToString("N0", fa)</h2>
         <form method="post" enctype="multipart/form-data" asp-page-handler="Upload">
             <div class="audited-grid">
                 <div class="audited-field">
                     <label asp-for="FiscalYear">سال مالی شمسی</label>
-                    <input asp-for="FiscalYear" type="number" min="1300" max="1500" required />
+                    <select asp-for="FiscalYear">@foreach (var year in Model.FiscalYears) { <option value="@year">@year.ToString("N0", fa)</option> }</select>
                 </div>
                 <div class="audited-field">
                     <label asp-for="PdfFile">فایل گزارش حسابرسی (PDF)</label>
                     <input asp-for="PdfFile" type="file" accept="application/pdf,.pdf" required />
-                    <div class="audited-muted">حداکثر ۵۰ مگابایت؛ فایل اصلی بدون تغییر نگهداری می‌شود.</div>
+                    <div class="audited-muted">حداکثر ۵۰ مگابایت؛ اصل فایل، هش SHA-256 و متن استخراج‌شده نگهداری می‌شود. از سال ۱۳۹۹ تا سال جاری.</div>
                 </div>
                 <button class="audited-btn" type="submit">بارگذاری و خواندن PDF</button>
+            </div>
+            @Html.AntiForgeryToken()
+        </form>
+    </section>
+
+
+    <section class="audited-card">
+        <h2>۳. بارگذاری و خواندن فایل‌های Excel حسابرسی</h2>
+        <p>تراز آزمایشی، گردش حساب، صورت‌های مالی و جداول پیوست را با حفظ اصل فایل بارگذاری کنید. محتوای سلول‌ها و نام شیت‌ها استخراج می‌شود تا در تطبیق سنواتی و ردیابی اختلاف استفاده شود.</p>
+        <form method="post" enctype="multipart/form-data" asp-page-handler="UploadExcel">
+            <div class="audited-grid">
+                <div class="audited-field">
+                    <label asp-for="FiscalYear">سال مالی شمسی</label>
+                    <select asp-for="FiscalYear">@foreach (var year in Model.FiscalYears) { <option value="@year">@year.ToString("N0", fa)</option> }</select>
+                </div>
+                <div class="audited-field">
+                    <label asp-for="ExcelFile">فایل Excel (.xlsx)</label>
+                    <input asp-for="ExcelFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+                    <div class="audited-muted">حداکثر ۲۵ مگابایت؛ حداکثر ۵۰ شیت و ۲۰۰ هزار سلول. فایل‌های دارای ماکرو پذیرفته نمی‌شوند.</div>
+                </div>
+                <button class="audited-btn" type="submit">بارگذاری و استخراج Excel</button>
             </div>
             @Html.AntiForgeryToken()
         </form>
@@ -46,7 +68,7 @@
     <section class="audited-card">
         <h2>انتخاب سال مرجع برای صحت‌سنجی</h2>
         <form method="get" class="audited-grid">
-            <div class="audited-field"><label for="referenceYear">سال مالی مرجع</label><select id="referenceYear" name="FiscalYear"><option value="1403" selected="@(Model.FiscalYear == 1403)">۱۴۰۳</option><option value="1404" selected="@(Model.FiscalYear == 1404)">۱۴۰۴</option></select></div>
+            <div class="audited-field"><label for="referenceYear">سال مالی مرجع</label><select id="referenceYear" name="FiscalYear">@foreach (var year in Model.FiscalYears) { <option value="@year" selected="@(Model.FiscalYear == year)">@year.ToString("N0", fa)</option> }</select></div>
             <div class="audited-muted">مرجع هر سال از بایگانی پایدار شرکت خوانده می‌شود؛ بارگذاری مجدد فایل لازم نیست.</div>
             <button class="audited-btn" type="submit">نمایش تطبیق همان سال</button>
         </form>
@@ -109,7 +131,7 @@
                             <td>@report.Pages.ToString("N0", fa)</td>
                             <td>@report.ExtractedCharacters.ToString("N0", fa)</td>
                             <td><span class="audited-status @(report.ReadStatus is "TextExtracted" or "OcrTextExtracted" ? "ok" : "")">@(report.ReadStatus == "TextExtracted" ? "متن PDF استخراج شد" : report.ReadStatus == "OcrTextExtracted" ? "OCR فارسی انجام شد ـ نیازمند بازبینی" : report.ReadStatus == "ScannedNeedsOcr" ? "نیازمند OCR فارسی" : "خطای خواندن PDF")</span></td>
-                            <td class="audited-actions"><a asp-page="/Finance/AuditedReportReview" asp-route-FiscalYear="@report.FiscalYear" asp-route-ReportId="@report.Id">بازبینی و ثبت ارقام</a> | <a asp-page-handler="Download" asp-route-id="@report.Id">دریافت PDF</a></td>
+                            <td class="audited-actions"><a asp-page="/Finance/AuditedReportReview" asp-route-FiscalYear="@report.FiscalYear" asp-route-ReportId="@report.Id">بازبینی و ثبت ارقام</a> | <a asp-page-handler="Download" asp-route-id="@report.Id">دریافت PDF</a> | <a asp-page-handler="DownloadText" asp-route-id="@report.Id">دریافت متن OCR</a></td>
                         </tr>
                     }
                     </tbody>
@@ -117,5 +139,35 @@
             </div>
         }
     </section>
+
+    <section class="audited-card">
+        <h2>آرشیو فایل‌های Excel و ترازهای سنواتی</h2>
+        @if (Model.ExcelReports.Count == 0)
+        {
+            <p class="audited-muted">هنوز فایل Excel برای این شرکت ثبت نشده است.</p>
+        }
+        else
+        {
+            <div style="overflow-x:auto">
+                <table class="audited-table">
+                    <thead><tr><th>سال مالی</th><th>نام فایل</th><th>شیت‌ها</th><th>سلول‌های استخراج‌شده</th><th>وضعیت خواندن</th><th>فایل اصلی</th></tr></thead>
+                    <tbody>
+                    @foreach (var workbook in Model.ExcelReports)
+                    {
+                        <tr>
+                            <td>@workbook.FiscalYear.ToString("N0", fa)</td>
+                            <td>@workbook.OriginalFileName</td>
+                            <td>@workbook.Worksheets.ToString("N0", fa)</td>
+                            <td>@workbook.ExtractedCells.ToString("N0", fa)</td>
+                            <td><span class="audited-status @(workbook.ReadStatus == "WorkbookExtracted" ? "ok" : "")">@(workbook.ReadStatus == "WorkbookExtracted" ? "خواندن کامل" : "نیازمند بررسی")</span></td>
+                            <td class="audited-actions"><a asp-page-handler="DownloadExcel" asp-route-id="@workbook.Id">دریافت فایل Excel</a> | <a asp-page-handler="DownloadExcelText" asp-route-id="@workbook.Id">دریافت متن استخراج‌شده</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
     <p class="audited-muted">توجه: استخراج متن PDF به‌تنهایی به معنی تأیید ارقام نیست. ارقام و طبقه‌بندی‌ها پیش از اثرگذاری بر نسبت‌ها باید با صفحه و یادداشت گزارش حسابرسی تطبیق و توسط مسئول مالی تأیید شوند.</p>
 </main>

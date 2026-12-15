@@ -11,7 +11,8 @@ public enum FinanceAnalysisRole
     CreditSales = 17, CreditPurchases = 18, MarketCapitalization = 19,
     EarningsAttributableToOwners = 20, DividendsDeclared = 21, OperatingExpenses = 22,
     RetainedEarnings = 23, DepreciationAndAmortization = 24, IncomeTaxExpense = 25, InterestBearingDebt = 26, CashFlowOperating = 27, CashFlowInvesting = 28,
-    CashFlowFinancing = 29, CapitalExpenditure = 30, InputTax = 31
+    CashFlowFinancing = 29, CapitalExpenditure = 30, InputTax = 31,
+    PayablesControl = 32, InventoryControl = 33, OperatingExpensesControl = 34, InputTaxControl = 35
 }
 
 public sealed class FinanceAccountAnalysisMapping

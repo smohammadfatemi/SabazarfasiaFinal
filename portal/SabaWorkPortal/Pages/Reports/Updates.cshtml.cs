@@ -20,9 +20,12 @@ public sealed class UpdatesModel(PortalDbContext db, IWebHostEnvironment environ
         IReadOnlyList<string> Added,
         IReadOnlyList<string> Fixed,
         IReadOnlyList<string> Changed,
-        string? Status = null);
+        string? Status = null,
+        DateTime? LastCommitAtUtc = null,
+        string? CommitSha = null);
 
     public IReadOnlyList<ReleaseEntry> Releases { get; private set; } = [];
+    public ReleaseEntry? LatestRelease => Releases.FirstOrDefault();
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {

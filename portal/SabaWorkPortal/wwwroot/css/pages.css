@@ -671,3 +671,237 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 
 .portal-home-kpi.kpi-summary strong{font-size:15px;line-height:1.7;overflow-wrap:anywhere}
 .management-kpi.kpi-summary strong{font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+/* Compact first viewport: home dashboard, quote rotator and optional Iran flag */
+.app-content:has(.portal-home){padding:clamp(8px,1.15vh,14px) clamp(14px,1.8vw,28px)!important;overflow:hidden}
+.portal-home{position:relative;box-sizing:border-box;width:100%;height:calc(100dvh - 112px);min-height:560px;max-width:1600px;margin:0 auto;padding:0;display:grid;grid-template-rows:minmax(128px,.9fr) minmax(240px,1.35fr) auto auto;gap:clamp(8px,1.05vh,13px);overflow:hidden}
+.portal-home-hero{min-height:0;margin:0;padding:clamp(14px,2vh,24px) clamp(18px,2.4vw,34px);border-radius:18px}
+.portal-home-copy h1{margin:8px 0 5px;font-size:clamp(21px,2vw,29px)}
+.portal-home-copy p{font-size:clamp(11px,1vw,13px);line-height:1.75}
+.portal-home-brand{min-width:145px;padding:4px 12px}.portal-home-brand img{max-height:76px;max-width:170px}
+.home-utility-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(10px,1.2vw,16px);min-height:0;align-items:stretch}
+.home-weather-widget,.portal-promo-slot{box-sizing:border-box;min-width:0;min-height:0;height:100%;margin:0;padding:clamp(12px,1.5vw,20px);border:1px solid #e8edf1;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#f8fbff 100%);box-shadow:0 7px 22px #20334a0a;overflow:hidden}
+.home-weather-widget{display:flex;flex-direction:column;gap:8px}
+.home-widget-heading{display:flex;align-items:center;gap:10px}
+.home-widget-heading h2,.portal-promo-slot h2{margin:2px 0;font-size:clamp(14px,1.25vw,17px);color:#263548}
+.home-widget-heading p,.portal-promo-slot p{margin:2px 0;color:#7a8796;font-size:11px;line-height:1.7}
+.home-widget-kicker{font-size:9px;color:#bb7138;font-weight:800}
+.home-weather-controls{display:flex;align-items:center;gap:8px;font-size:10px}
+.home-weather-controls select{max-width:190px;padding:6px 9px;border:1px solid #e4e9ef;border-radius:9px;background:#fff;font:inherit}
+.home-weather-current{min-height:42px}.home-weather-forecast{display:flex;gap:6px;flex-wrap:wrap}.home-weather-forecast>*{flex:1;min-width:52px}
+.home-widget-foot{display:flex;justify-content:space-between;gap:8px;margin-top:auto;padding-top:7px;border-top:1px solid #edf0f3;font-size:9px;color:#8792a0}
+.portal-promo-slot{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;max-width:none}
+.portal-promo-slot .promo-banner-image{width:100%;max-height:92px;margin:0;object-fit:contain}
+.portal-promo-slot .promo-feature-art{height:74px;width:100%;display:grid;place-items:center}
+.portal-promo-slot .promo-feature-art span{font-size:38px}.portal-promo-tag{margin:2px 0 0;padding:6px 10px}
+.portal-home-public{min-height:0;margin:0;padding:clamp(9px,1.2vh,14px) 18px;border-radius:13px}
+.portal-home-public h2{font-size:14px;margin:2px 0}.portal-home-public p{font-size:10px}
+.home-motivation{display:flex;align-items:center;gap:12px;min-height:48px;padding:7px 14px;border:1px solid #f0e2d4;border-radius:13px;background:linear-gradient(100deg,#fffaf4,#fff);color:#5d4b42}
+.home-motivation-mark{font-family:Georgia,serif;font-size:34px;line-height:1;color:#d98b4d}
+.home-motivation-copy{display:grid;gap:2px;min-width:0}.home-motivation-copy strong{font-size:clamp(10px,1vw,13px);font-weight:800}.home-motivation-copy span{font-size:9px;color:#9b7a65}
+.home-motivation-source{margin-inline-start:auto;white-space:nowrap;color:#a76535;font-size:9px}
+#homeMotivationText{transition:opacity .35s ease,transform .35s ease}#homeMotivationText.is-changing{opacity:0;transform:translateY(4px)}
+.iran-flag-badge{position:absolute;z-index:3;inset-inline-end:clamp(10px,1.4vw,20px);top:clamp(8px,1vh,12px);display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #e7e9e9;border-radius:30px;background:#ffffffd9;box-shadow:0 4px 14px #1f293714;backdrop-filter:blur(8px)}
+.iran-flag-caption{font-size:9px;font-weight:900;color:#52606b}.iran-flag-cloth{position:relative;display:grid;grid-template-rows:repeat(3,5px);width:35px;height:15px;overflow:hidden;border-radius:2px;box-shadow:0 1px 3px #0002}
+.iran-flag-cloth i{background:#239b56}.iran-flag-cloth b{display:grid;place-items:center;background:#fff;color:#d92b35;font-size:10px;line-height:5px;font-style:normal}.iran-flag-cloth em{background:#da2938}
+.personnel-analytics-link .side-icon{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:#fff0e3;color:#b96530;font-size:14px}
+@media(max-height:760px) and (min-width:901px){.app-content:has(.portal-home){padding-block:5px!important}.portal-home{height:calc(100dvh - 92px);min-height:0;grid-template-rows:116px minmax(205px,1fr) auto 42px;gap:7px}.portal-home-hero{padding-block:10px}.portal-home-public{padding-block:7px}.home-weather-widget,.portal-promo-slot{padding:10px}.portal-promo-slot .promo-banner-image{max-height:65px}}
+@media(max-width:900px){.app-content:has(.portal-home){overflow:visible}.portal-home{height:auto;min-height:0;overflow:visible;grid-template-rows:auto auto auto auto}.home-utility-grid{grid-template-columns:1fr}.home-weather-widget,.portal-promo-slot{height:auto;min-height:220px}.iran-flag-badge{top:8px;inset-inline-end:8px}}
+@media(prefers-reduced-motion:reduce){#homeMotivationText{transition:none}}
+
+
+
+/* Homepage viewport lock and visual corrections */
+@media(min-width:901px){
+  .app-content:has(.portal-home){height:calc(100dvh - 64px);min-height:0;overflow:hidden;padding:8px 14px!important}
+  .portal-home{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(104px,.72fr) minmax(205px,1.35fr) minmax(58px,.42fr) minmax(52px,.34fr);gap:clamp(7px,.9vh,11px);height:100%;min-height:0;max-height:100%;padding:0 12px 2px;overflow:hidden}
+  .portal-home-hero{min-height:0;height:100%;margin:0;padding:clamp(10px,1.3vh,17px) clamp(18px,2vw,30px);gap:18px}
+  .portal-home-copy h1{margin:6px 0 4px;font-size:clamp(20px,1.8vw,27px)}
+  .portal-home-copy p{font-size:clamp(10px,.85vw,12px);line-height:1.55}
+  .portal-home-primary{margin-top:8px;padding:7px 13px}
+  .portal-home-brand{min-width:120px;padding:2px 8px;gap:4px}
+  .portal-home-brand img{max-height:65px;max-width:145px}
+  .home-utility-grid{height:100%;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:10px}
+  .home-weather-widget,.portal-promo-slot{height:100%;min-height:0;padding:clamp(9px,1vh,14px);gap:5px}
+  .home-weather-forecast{flex-wrap:nowrap;overflow:hidden}
+  .home-weather-forecast>*{min-width:0}
+  .portal-promo-slot{justify-content:space-evenly}
+  .portal-promo-slot .promo-banner-image{max-height:56px}
+  .portal-promo-slot h2{font-size:clamp(12px,1vw,15px)}
+  .portal-promo-slot p{font-size:10px;line-height:1.45}
+  .promo-sample-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-height:0}
+  .promo-sample-slot{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-width:0;min-height:72px;padding:7px;border:1px dashed #e6cdb9;border-radius:12px;background:linear-gradient(145deg,#fffdfa,#fff7ed);text-align:center}
+  .promo-sample-icon{display:grid;place-items:center;width:34px;height:26px;border-radius:7px;background:#fff0df;color:#b96b35;font-size:10px;font-weight:900}
+  .promo-sample-image{display:block;max-width:100%;height:34px;object-fit:contain;border-radius:5px}
+  .promo-sample-product-image{height:42px;width:100%;object-fit:contain}
+  .promo-sample-product .promo-sample-icon{background:#edf4f8;color:#557a91}
+  .promo-sample-slot strong{font-size:9px;color:#62534b}
+  .promo-sample-slot small{font-size:8px;color:#9b8b80}
+  .portal-home-public{height:100%;min-height:0;margin:0;padding:6px 14px}
+  .portal-home-public h2{font-size:12px;margin:1px 0}
+  .portal-home-public p{font-size:9px;line-height:1.45}
+  .home-motivation{height:100%;min-height:0;display:grid;grid-template-columns:24px minmax(0,1fr) 90px;align-items:center;justify-items:center;gap:6px;padding:4px 12px;text-align:center}
+  .home-motivation-mark{font-size:23px}
+  .home-motivation-copy{justify-items:center;text-align:center;gap:1px}
+  .home-motivation-copy strong{font-size:clamp(10px,.9vw,12px);text-align:center}
+  .home-motivation-copy span{font-size:8px;text-align:center}
+  .home-motivation-source{margin:0;font-size:8px;justify-self:end}
+  .iran-flag-watermark{position:absolute;z-index:0;inset-inline-start:8px;bottom:3px;width:clamp(72px,7vw,104px);opacity:.12;filter:saturate(.9);pointer-events:none}
+  .iran-flag-watermark svg{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 4px #47556920)}
+  .portal-home>*:not(.iran-flag-watermark){position:relative;z-index:1}
+}
+@media(max-width:900px){
+  .app-content:has(.portal-home){height:auto;min-height:0;overflow:visible}
+  .portal-home{display:grid;grid-template-rows:auto auto auto auto;gap:12px;height:auto;min-height:0;overflow:visible;position:relative}
+  .home-motivation{display:flex;justify-content:center;text-align:center;flex-wrap:wrap}
+  .home-motivation-copy{justify-items:center;text-align:center}
+  .home-motivation-copy strong,.home-motivation-copy span{text-align:center}
+  .iran-flag-watermark{position:absolute;inset-inline-start:10px;bottom:8px;width:82px;opacity:.1;pointer-events:none}
+  .iran-flag-watermark svg{width:100%;height:auto}
+  .promo-sample-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+  .promo-sample-slot{display:flex;align-items:center;flex-direction:column;gap:4px;padding:10px 6px;border:1px dashed #e6cdb9;border-radius:12px;background:#fffaf4;text-align:center}
+  .promo-sample-icon{display:grid;place-items:center;width:36px;height:28px;border-radius:7px;background:#fff0df;color:#b96b35;font-size:10px;font-weight:900}
+  .promo-sample-image{display:block;max-width:100%;height:42px;object-fit:contain;border-radius:5px}
+  .promo-sample-product-image{width:100%;height:58px;object-fit:contain}
+  .promo-sample-slot strong{font-size:10px}.promo-sample-slot small{font-size:9px;color:#9b8b80}
+}
+
+
+/* Homepage: stable one-viewport composition, clear advertising samples and centered rotating literature. */
+@media (min-width: 901px) {
+  .app-main:has(.portal-home) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-content:has(.portal-home) {
+    flex: 1 1 0;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    padding: 8px 14px !important;
+  }
+  .portal-home {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(104px, 15vh, 142px) minmax(0, 1fr) clamp(52px, 7vh, 66px) clamp(48px, 6vh, 58px);
+    gap: clamp(7px, .9vh, 10px);
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    padding: 0 10px 2px;
+    margin: 0 auto;
+    overflow: hidden;
+  }
+  .portal-home-hero {
+    min-height: 0;
+    height: 100%;
+    margin: 0;
+    padding: 10px clamp(18px, 2vw, 30px);
+    gap: 18px;
+  }
+  .portal-home-copy h1 { margin: 5px 0 4px; font-size: clamp(20px, 1.8vw, 27px); }
+  .portal-home-copy p { font-size: clamp(10px, .85vw, 12px); line-height: 1.55; }
+  .portal-home-primary { margin-top: 7px; padding: 7px 13px; }
+  .portal-home-brand { min-width: 120px; padding: 2px 8px; gap: 4px; }
+  .portal-home-brand img { max-height: 64px; max-width: 145px; }
+  .home-utility-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+    gap: 10px;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    align-items: stretch;
+  }
+  .home-weather-widget, .portal-promo-slot {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    padding: clamp(10px, 1.2vh, 15px);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .home-weather-widget { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  .home-widget-heading { gap: 9px; }
+  .home-widget-icon { width: 38px; height: 38px; border-radius: 11px; font-size: 21px; }
+  .home-widget-heading h2, .portal-promo-slot h2 { font-size: 15px; }
+  .home-widget-heading p, .portal-promo-slot p { font-size: 10px; line-height: 1.55; }
+  .home-weather-controls { margin: 6px 0 2px; }
+  .home-weather-current { min-height: 50px; }
+  .home-weather-temperature strong { font-size: 25px; }
+  .home-weather-forecast { gap: 5px; margin-top: 5px; overflow: hidden; }
+  .home-weather-day { padding: 5px 3px; }
+  .home-widget-foot { margin-top: auto; font-size: 8px; }
+  .portal-promo-slot {
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 5px;
+    background: linear-gradient(145deg, #fffdfa 0%, #fff8f0 100%);
+    border: 1px solid #eee1d4;
+    box-shadow: 0 7px 20px rgba(80, 57, 38, .045);
+  }
+  .portal-promo-slot .home-widget-kicker { color: #9a6b45; }
+  .portal-promo-slot h2 { max-width: none; margin: 1px 0; color: #554235; font-size: 15px; }
+  .portal-promo-slot p { max-width: none; margin: 0; color: #796a5d; font-size: 10px; }
+  .portal-promo-slot .promo-banner-image { max-height: 42px; margin: 2px auto; }
+  .portal-promo-slot .promo-feature-art { display: none; }
+  .promo-sample-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: auto; }
+  .promo-sample-slot {
+    display: flex; min-width: 0; min-height: 72px; padding: 6px;
+    align-items: center; justify-content: center; flex-direction: column; gap: 3px;
+    border: 1px dashed #dfcdbb; border-radius: 11px;
+    background: rgba(255,255,255,.82); text-align: center;
+  }
+  .promo-sample-icon { display: grid; place-items: center; width: 34px; height: 25px; border-radius: 7px; background: #f7eee5; color: #987252; font-size: 10px; font-weight: 800; }
+  .promo-sample-image { display: block; max-width: 100%; height: 34px; object-fit: contain; border-radius: 5px; }
+  .promo-sample-product-image { width: 100%; height: 40px; object-fit: contain; }
+  .promo-sample-slot strong { color: #62534b; font-size: 9px; }
+  .promo-sample-slot small { color: #9b8b80; font-size: 8px; }
+  .portal-promo-tag { align-self: flex-start; margin-top: 2px; padding: 6px 10px; font-size: 9px; }
+  .portal-home-public { display: flex; align-items: center; height: 100%; min-height: 0; margin: 0; padding: 5px 14px; }
+  .portal-home-public h2 { margin: 1px 0; font-size: 12px; }
+  .portal-home-public p { font-size: 9px; line-height: 1.4; }
+  .home-motivation {
+    position: relative; z-index: 2; display: grid; grid-template-columns: 78px minmax(0, 1fr) 78px;
+    align-items: center; justify-items: center; gap: 8px; height: 100%; min-height: 0; direction: ltr;
+    padding: 4px 14px; border: 1px solid #eee7df; border-radius: 13px;
+    background: linear-gradient(100deg, rgba(255,252,248,.96), rgba(255,255,255,.97));
+    text-align: center;
+  }
+  .home-motivation-mark { display: none; }
+  .home-motivation-copy { display: grid; justify-items: center; gap: 1px; min-width: 0; text-align: center; direction: rtl; }
+  .home-motivation-copy strong { color: #5e4b3e; font-size: 11px; font-weight: 800; text-align: center; }
+  .home-motivation-copy span { color: #987b65; font-size: 8px; text-align: center; }
+  .home-motivation-source { margin: 0; color: #9b806c; font-size: 8px; justify-self: center; }
+  .iran-flag-watermark {
+    position: absolute; z-index: 0; inset-inline-start: 9px; bottom: 4px;
+    display: block; width: clamp(66px, 6.2vw, 88px); opacity: .095;
+    filter: saturate(.78); pointer-events: none; user-select: none;
+  }
+  .iran-flag-watermark svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 4px #47556918); }
+  .portal-home > :not(.iran-flag-watermark) { position: relative; z-index: 1; }
+}
+@media (max-width: 900px) {
+  .app-content:has(.portal-home) { height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }
+  .portal-home { height: auto !important; max-height: none !important; min-height: 0; overflow: visible !important; }
+  .home-motivation { position: relative; z-index: 2; display: grid; grid-template-columns: 70px minmax(0,1fr); justify-items: center; gap: 6px; margin-top: 12px; padding: 12px; text-align: center; direction: ltr; }
+  .home-motivation-copy { justify-items: center; text-align: center; direction: rtl; }
+  .home-motivation-copy strong, .home-motivation-copy span { text-align: center; }
+  .home-motivation-source { display: none; }
+  .home-motivation-mark { display: none; }
+  .iran-flag-watermark { position: absolute; z-index: 3; left: 8px; right: auto; inset-inline-start: auto; bottom: 8px; width: 66px; opacity: .1; pointer-events: none; }
+  .iran-flag-watermark svg { width: 100%; height: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #homeMotivationText { transition: none !important; }
+}
+
+
+/* Readable HR analytics navigation entry. */
+.app-sidebar .personnel-analytics-link{min-height:40px;padding-block:9px;border:1px solid #f1e4d8;border-radius:10px;background:linear-gradient(100deg,#fffaf5,#fff);color:#75451f}
+.app-sidebar .personnel-analytics-link>span:last-child{font-size:12px;font-weight:800;line-height:1.6;white-space:normal}
+.app-sidebar .personnel-analytics-link .side-icon{flex:0 0 22px}
+.app-sidebar .personnel-analytics-link.active{border-color:#efc99f;background:linear-gradient(100deg,#fff0df,#fffaf5);color:#78350f}

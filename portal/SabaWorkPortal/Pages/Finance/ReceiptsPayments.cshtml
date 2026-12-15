@@ -1,0 +1,76 @@
+@page
+@model SabaWorkPortal.Pages.Finance.ReceiptsPaymentsModel
+@{
+    ViewData["Title"] = "دریافت‌ها و پرداخت‌ها";
+    string StatusText(SabaWorkPortal.Models.FinancePaymentStatus s) => s switch {
+        SabaWorkPortal.Models.FinancePaymentStatus.Draft => "پیش‌نویس",
+        SabaWorkPortal.Models.FinancePaymentStatus.PendingApproval => "در انتظار تأیید",
+        SabaWorkPortal.Models.FinancePaymentStatus.Approved => "تأییدشده",
+        SabaWorkPortal.Models.FinancePaymentStatus.Settled => "تسویه‌شده",
+        SabaWorkPortal.Models.FinancePaymentStatus.Cancelled => "لغوشده",
+        SabaWorkPortal.Models.FinancePaymentStatus.Bounced => "برگشتی",
+        _ => s.ToString()
+    };
+    string MethodText(SabaWorkPortal.Models.FinancePaymentMethod m) => m switch {
+        SabaWorkPortal.Models.FinancePaymentMethod.Cash => "نقدی",
+        SabaWorkPortal.Models.FinancePaymentMethod.BankTransfer => "انتقال بانکی",
+        SabaWorkPortal.Models.FinancePaymentMethod.Cheque => "چک",
+        SabaWorkPortal.Models.FinancePaymentMethod.Card => "کارت",
+        _ => "سایر"
+    };
+}
+<section class="page-header">
+    <div><span class="eyebrow">مالی / خزانه‌داری</span><h1>دریافت‌ها و پرداخت‌ها</h1><p>ثبت رسید و پرداخت، گردش تأیید، لغو کنترل‌شده و اتصال تسویه به سند حسابداری قطعی.</p></div>
+    <div class="page-actions"><a class="button button-secondary" asp-page="/Finance/BankAccounts">حساب‌های بانکی و صندوق‌ها</a><a class="button button-secondary" asp-page="/Finance">مرکز مالی</a></div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="success-message" role="status">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="validation-message" role="alert">@Model.Error</div> }
+<section class="content-card">
+    <div class="section-heading"><div><h2>ثبت رسید یا پرداخت</h2><p>سند ابتدا پیش‌نویس می‌شود؛ تأیید و تسویه در مراحل جداگانه ثبت می‌شوند.</p></div></div>
+    <form method="post" asp-page-handler="Create" class="form-grid">
+        <label>شماره سند<input asp-for="Input.DocumentNumber" maxlength="40" required /></label>
+        <label>نوع سند<select asp-for="Input.IsReceipt"><option value="true">دریافت</option><option value="false">پرداخت</option></select></label>
+        <label>روش<select asp-for="Input.Method"><option value="1">نقدی</option><option value="2">انتقال بانکی</option><option value="3">چک</option><option value="4">کارت</option><option value="5">سایر</option></select></label>
+        <label>مبلغ<input asp-for="Input.Amount" type="number" min="0.01" step="0.0001" required /></label>
+        <label>ارز<select asp-for="Input.CurrencyCode"><option value="IRR">IRR - ریال</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="AED">AED</option></select></label>
+        <label>تاریخ سند (شمسی)<input asp-for="Input.DocumentDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۴" autocomplete="off" required /></label>
+        <label>سررسید (شمسی، اختیاری)<input asp-for="Input.DueDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۴" autocomplete="off" /></label>
+        <label>حساب بانکی / صندوق<select asp-for="Input.BankAccountId" asp-items="Model.BankOptions" required><option value="">انتخاب حساب بانکی یا صندوق</option></select></label>
+        <label>شماره چک / ابزار پرداخت<input asp-for="Input.InstrumentNumber" maxlength="100" /></label>
+        <label>طرف حساب<input asp-for="Input.CounterpartyName" maxlength="160" required /></label>
+        <label>کد طرف حساب<input asp-for="Input.CounterpartyCode" maxlength="80" /></label>
+        <label class="form-field-wide">شرح<input asp-for="Input.Description" maxlength="500" /></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ثبت پیش‌نویس</button></div>
+    </form>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>دفتر دریافت و پرداخت</h2><p>حداکثر ۲۵۰ سند اخیر شرکت فعال؛ اسناد قطعی حسابداری به هر تسویه پیوند دارند.</p></div><span class="status-pill status-info">@Model.Documents.Count سند</span></div>
+    @if (Model.Documents.Count == 0) { <div class="empty-state"><strong>هنوز سند دریافت یا پرداختی ثبت نشده است.</strong><p>پس از تعریف حساب بانکی و ثبت اولین سند، گردش خزانه در این بخش نمایش داده می‌شود.</p></div> }
+    else
+    {
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>شماره</th><th>نوع</th><th>طرف حساب</th><th>روش</th><th>تاریخ</th><th>سررسید</th><th>مبلغ</th><th>حساب</th><th>سند حسابداری</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+        <tbody>
+        @foreach (var d in Model.Documents)
+        {
+            <tr>
+                <td>@d.Number</td><td>@(d.IsReceipt ? "دریافت" : "پرداخت")</td><td>@d.Counterparty</td><td>@MethodText(d.Method)</td>
+                <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(d.Date.ToDateTime(TimeOnly.MinValue))</td>
+                <td>@(d.DueDate.HasValue ? SabaWorkPortal.Services.PersianDateFormatter.Format(d.DueDate.Value.ToDateTime(TimeOnly.MinValue)) : "—")</td>
+                <td>@d.Amount.ToString("N0") @d.Currency</td><td>@d.BankTitle</td><td>@d.JournalNumber</td><td>@StatusText(d.Status)</td>
+                <td class="table-actions">
+                    @if (d.Status == SabaWorkPortal.Models.FinancePaymentStatus.Draft)
+                    { <form method="post" asp-page-handler="Submit"><input type="hidden" name="id" value="@d.Id"/><button class="button button-small button-secondary">ارسال برای تأیید</button></form> }
+                    @if (Model.CanManage && d.Status == SabaWorkPortal.Models.FinancePaymentStatus.PendingApproval)
+                    { <form method="post" asp-page-handler="Approve"><input type="hidden" name="id" value="@d.Id"/><button class="button button-small button-primary">تأیید</button></form> }
+                    @if (Model.CanManage && d.Status == SabaWorkPortal.Models.FinancePaymentStatus.Approved)
+                    { <form method="post" asp-page-handler="Settle" class="inline-form"><input type="hidden" name="id" value="@d.Id"/><select name="SettleJournalId" asp-items="Model.JournalOptions"><option value="">سند قطعی</option></select><button class="button button-small button-primary">ثبت تسویه</button></form> }
+                    @if (Model.CanManage && d.Status is SabaWorkPortal.Models.FinancePaymentStatus.Draft or SabaWorkPortal.Models.FinancePaymentStatus.PendingApproval)
+                    { <form method="post" asp-page-handler="Cancel"><input type="hidden" name="id" value="@d.Id"/><button class="button button-small button-secondary">لغو</button></form> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+    }
+</section>

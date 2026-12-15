@@ -120,12 +120,24 @@
             else
             {
                 <span class="home-widget-kicker">جایگاه اختصاصی سازمان</span>
-                <div class="promo-feature-art" aria-hidden="true"><span>✦</span><i></i><b></b></div>
-                <h2 id="portalPromoTitle">فضای تبلیغات و معرفی صبا ظرف آسیا</h2>
-                <p>این فضا برای معرفی محصولات، کمپین‌های فروش، اطلاعیه‌ها و پیام‌های سازمانی در نظر گرفته شده است.</p>
-                @if (isAdmin) { <a class="portal-promo-tag" href="/Admin/Branding#promotion">مدیریت تبلیغات <span aria-hidden="true">←</span></a> }
-                else { <span class="promo-placeholder-note">اطلاعیه‌ها و محتوای تبلیغاتی تأییدشده سازمان در این بخش نمایش داده می‌شود.</span> }
+                <h2 id="portalPromoTitle">جایگاه معرفی برندها و محصولات</h2>
+                <p>فضای اختصاصی برای معرفی نمونه لوگو، محصول، کمپین و خدمات شرکت‌های همکار.</p>
             }
+            <div class="promo-sample-grid" aria-label="جایگاه نمونه‌های تبلیغاتی">
+                <div class="promo-sample-slot promo-sample-logo">
+                    @if (!string.IsNullOrWhiteSpace(Model.PromotionLogoUrl)) { <img class="promo-sample-image promo-sample-logo-image" src="@Model.PromotionLogoUrl" alt="نمونه لوگوی تبلیغ‌دهنده" loading="lazy" /> }
+                    else { <span class="promo-sample-icon" aria-hidden="true">لوگو</span> }
+                    <strong>نمونه لوگوی تبلیغ‌دهنده</strong>
+                    <small>محل نمایش نشان تجاری</small>
+                </div>
+                <div class="promo-sample-slot promo-sample-product">
+                    @if (!string.IsNullOrWhiteSpace(Model.PromotionProductUrl)) { <img class="promo-sample-image promo-sample-product-image" src="@Model.PromotionProductUrl" alt="نمونه تصویر محصول تبلیغ‌دهنده" loading="lazy" /> }
+                    else { <span class="promo-sample-icon" aria-hidden="true">محصول</span> }
+                    <strong>نمونه تصویر محصول</strong>
+                    <small>محل نمایش عکس و معرفی محصول</small>
+                </div>
+            </div>
+            @if (isAdmin) { <a class="portal-promo-tag" href="/Admin/Branding#promotion">مدیریت محتوای تبلیغ <span aria-hidden="true">←</span></a> }
         </section>
     </section>
 @if (authenticated)
@@ -141,4 +153,73 @@ else
             <a href="/Account/Login">@T("ورود کاربران", "User Sign In") <b>←</b></a>
         </section>
     }
+    <section class="home-motivation" aria-label="جملات ادبی و انگیزشی" aria-live="polite">
+        <span class="home-motivation-mark" aria-hidden="true">❝</span>
+        <div class="home-motivation-copy">
+            <strong id="homeMotivationText">بنی‌آدم اعضای یکدیگرند؛ که در آفرینش ز یک گوهرند.</strong>
+            <span id="homeMotivationSource">سعدی · گلستان</span>
+        </div>
+        <span class="home-motivation-source" id="homeMotivationCounter">۱ از ۵</span>
+    </section>
+    <div class="iran-flag-watermark" aria-hidden="true">
+        <svg viewBox="0 0 180 103" focusable="false">
+            <defs><clipPath id="iranFlagClip"><rect x="2" y="2" width="176" height="99" rx="6"/></clipPath></defs>
+            <g clip-path="url(#iranFlagClip)">
+                <rect x="2" y="2" width="176" height="33" fill="#239f40"/>
+                <rect x="2" y="35" width="176" height="33" fill="#fff"/>
+                <rect x="2" y="68" width="176" height="33" fill="#da0000"/>
+                <text x="90" y="51.5" fill="#da0000" font-size="43" font-family="Segoe UI Symbol, Noto Sans Symbols 2, serif" text-anchor="middle" dominant-baseline="middle">☫</text>
+                <g fill="#fff" font-size="4.3" font-weight="700" text-anchor="middle" opacity=".96">
+                    <text x="10" y="34">الله اکبر</text>
+                    <text x="26" y="34">الله اکبر</text>
+                    <text x="42" y="34">الله اکبر</text>
+                    <text x="58" y="34">الله اکبر</text>
+                    <text x="74" y="34">الله اکبر</text>
+                    <text x="90" y="34">الله اکبر</text>
+                    <text x="106" y="34">الله اکبر</text>
+                    <text x="122" y="34">الله اکبر</text>
+                    <text x="138" y="34">الله اکبر</text>
+                    <text x="154" y="34">الله اکبر</text>
+                    <text x="170" y="34">الله اکبر</text>
+                    <text x="10" y="73">الله اکبر</text>
+                    <text x="26" y="73">الله اکبر</text>
+                    <text x="42" y="73">الله اکبر</text>
+                    <text x="58" y="73">الله اکبر</text>
+                    <text x="74" y="73">الله اکبر</text>
+                    <text x="90" y="73">الله اکبر</text>
+                    <text x="106" y="73">الله اکبر</text>
+                    <text x="122" y="73">الله اکبر</text>
+                    <text x="138" y="73">الله اکبر</text>
+                    <text x="154" y="73">الله اکبر</text>
+                    <text x="170" y="73">الله اکبر</text>
+                </g>
+            </g>
+            <rect x="2" y="2" width="176" height="99" rx="6" fill="none" stroke="#fff" stroke-width="2"/>
+        </svg>
+    </div>
+<script>
+(() => {
+    const text = document.getElementById("homeMotivationText");
+    const source = document.getElementById("homeMotivationSource");
+    const counter = document.getElementById("homeMotivationCounter");
+    if (!text || !source || !counter) return;
+    const quotes = [
+        { text: "بنی‌آدم اعضای یکدیگرند؛ که در آفرینش ز یک گوهرند.", source: "سعدی · گلستان" },
+        { text: "توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود.", source: "فردوسی · شاهنامه" },
+        { text: "از محبت تلخ‌ها شیرین شود؛ از محبت مس‌ها زرین شود.", source: "مولانا · مثنوی معنوی" },
+        { text: "هر کسی کو دور ماند از اصل خویش؛ باز جوید روزگار وصل خویش.", source: "مولانا · مثنوی معنوی" },
+    ];
+    let index = 0;
+    const digits = value => String(value).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const show = next => {
+        index = next % quotes.length;
+        text.textContent = quotes[index].text;
+        source.textContent = quotes[index].source;
+        counter.textContent = digits(index + 1) + " از " + digits(quotes.length);
+    };
+    show(0);
+    if (!reduced) window.setInterval(() => show(index + 1), 12000);
+})();
+</script>
 </div>
