@@ -62,6 +62,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<SupplierInvoiceLine> SupplierInvoiceLines => Set<SupplierInvoiceLine>();
     public DbSet<SupplierPayment> SupplierPayments => Set<SupplierPayment>();
     public DbSet<SupplierPaymentAllocation> SupplierPaymentAllocations => Set<SupplierPaymentAllocation>();
+    public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
+    public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
+    public DbSet<SalesOrderReservation> SalesOrderReservations => Set<SalesOrderReservation>();
+    public DbSet<SalesOrderAuditEvent> SalesOrderAuditEvents => Set<SalesOrderAuditEvent>();
     public DbSet<ManufacturingBom> ManufacturingBoms => Set<ManufacturingBom>();
     public DbSet<ManufacturingBomLine> ManufacturingBomLines => Set<ManufacturingBomLine>();
     public DbSet<ProductionOrder> ProductionOrders => Set<ProductionOrder>();
@@ -411,6 +415,71 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<InventoryMovement>().HasOne(x => x.WarehouseLocation).WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
+        // Sales: accepted CRM quotations become company-scoped orders; reservations remain separate from physical stock movements.
+        builder.Entity<SalesOrder>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<SalesOrder>().Property(x => x.OrderNumber).HasMaxLength(40).IsRequired();
+        builder.Entity<SalesOrder>().Property(x => x.CustomerNameSnapshot).HasMaxLength(160).IsRequired();
+        builder.Entity<SalesOrder>().Property(x => x.BuyerContactSnapshot).HasMaxLength(160);
+        builder.Entity<SalesOrder>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<SalesOrder>().Property(x => x.PaymentTermsSnapshot).HasMaxLength(500).IsRequired();
+        builder.Entity<SalesOrder>().Property(x => x.DeliveryTermsSnapshot).HasMaxLength(500).IsRequired();
+        builder.Entity<SalesOrder>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<SalesOrder>().Property(x => x.ConfirmedByUserId).HasMaxLength(450);
+        builder.Entity<SalesOrder>().Property(x => x.Subtotal).HasPrecision(18, 2);
+        builder.Entity<SalesOrder>().Property(x => x.DiscountTotal).HasPrecision(18, 2);
+        builder.Entity<SalesOrder>().Property(x => x.TaxTotal).HasPrecision(18, 2);
+        builder.Entity<SalesOrder>().Property(x => x.FeesTotal).HasPrecision(18, 2);
+        builder.Entity<SalesOrder>().Property(x => x.GrandTotal).HasPrecision(18, 2);
+        builder.Entity<SalesOrder>().HasIndex(x => new { x.CompanyId, x.OrderNumber }).IsUnique();
+        builder.Entity<SalesOrder>().HasIndex(x => new { x.CompanyId, x.QuotationId }).IsUnique();
+        builder.Entity<SalesOrder>().HasIndex(x => new { x.CompanyId, x.CustomerId, x.CreatedAtUtc });
+        builder.Entity<SalesOrder>().HasOne<CrmQuotation>().WithMany().HasForeignKey(x => new { x.CompanyId, x.QuotationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrder>().HasOne<CrmCustomer>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CustomerId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrder>().ToTable(t => t.HasCheckConstraint("CK_SalesOrders_Amounts_NonNegative", "[Subtotal] >= 0 AND [DiscountTotal] >= 0 AND [TaxTotal] >= 0 AND [FeesTotal] >= 0 AND [GrandTotal] >= 0"));
+        builder.Entity<SalesOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<SalesOrderLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<SalesOrderLine>().Property(x => x.ProductCodeSnapshot).HasMaxLength(100).IsRequired();
+        builder.Entity<SalesOrderLine>().Property(x => x.ProductNameSnapshot).HasMaxLength(200).IsRequired();
+        builder.Entity<SalesOrderLine>().Property(x => x.DescriptionSnapshot).HasMaxLength(2000).IsRequired();
+        builder.Entity<SalesOrderLine>().Property(x => x.UnitSnapshot).HasMaxLength(40).IsRequired();
+        builder.Entity<SalesOrderLine>().Property(x => x.QuantityOrdered).HasPrecision(18, 4);
+        builder.Entity<SalesOrderLine>().Property(x => x.QuantityShipped).HasPrecision(18, 4);
+        builder.Entity<SalesOrderLine>().Property(x => x.UnitPrice).HasPrecision(18, 2);
+        builder.Entity<SalesOrderLine>().Property(x => x.DiscountAmount).HasPrecision(18, 2);
+        builder.Entity<SalesOrderLine>().Property(x => x.TaxAmount).HasPrecision(18, 2);
+        builder.Entity<SalesOrderLine>().Property(x => x.FeesAmount).HasPrecision(18, 2);
+        builder.Entity<SalesOrderLine>().Property(x => x.LineTotal).HasPrecision(18, 2);
+        builder.Entity<SalesOrderLine>().HasIndex(x => new { x.CompanyId, x.SalesOrderId, x.LineNumber }).IsUnique();
+        builder.Entity<SalesOrderLine>().HasIndex(x => new { x.CompanyId, x.QuotationLineId }).IsUnique();
+        builder.Entity<SalesOrderLine>().HasOne<SalesOrder>().WithMany(x => x.Lines).HasForeignKey(x => new { x.CompanyId, x.SalesOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrderLine>().HasOne<CrmQuotationLine>().WithMany().HasForeignKey(x => new { x.CompanyId, x.QuotationLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrderLine>().HasOne<InventoryItem>().WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrderLine>().ToTable(t => t.HasCheckConstraint("CK_SalesOrderLines_Quantities_Valid", "[QuantityOrdered] > 0 AND [QuantityShipped] >= 0 AND [QuantityShipped] <= [QuantityOrdered]"));
+        builder.Entity<SalesOrderLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<SalesOrderReservation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<SalesOrderReservation>().Property(x => x.Quantity).HasPrecision(18, 6);
+        builder.Entity<SalesOrderReservation>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<SalesOrderReservation>().HasIndex(x => new { x.CompanyId, x.SalesOrderLineId, x.InventoryLotId, x.WarehouseLocationId }).IsUnique();
+        builder.Entity<SalesOrderReservation>().HasIndex(x => new { x.CompanyId, x.InventoryLotId, x.WarehouseLocationId, x.Status });
+        builder.Entity<SalesOrderReservation>().HasIndex(x => new { x.CompanyId, x.SalesOrderId, x.SalesOrderLineId, x.Status });
+        builder.Entity<SalesOrderReservation>().ToTable(t => t.HasCheckConstraint("CK_SalesOrderReservations_Quantity_Positive", "[Quantity] > 0"));
+        builder.Entity<SalesOrderReservation>().HasOne<SalesOrder>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SalesOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrderReservation>().HasOne<SalesOrderLine>().WithMany(x => x.Reservations).HasForeignKey(x => new { x.CompanyId, x.SalesOrderLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrderReservation>().HasOne<InventoryItem>().WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrderReservation>().HasOne<InventoryLot>().WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId, x.InventoryLotId }).HasPrincipalKey(x => new { x.CompanyId, x.InventoryItemId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrderReservation>().HasOne<WarehouseLocation>().WithMany().HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrderReservation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<SalesOrderAuditEvent>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<SalesOrderAuditEvent>().Property(x => x.ActionKey).HasMaxLength(80).IsRequired();
+        builder.Entity<SalesOrderAuditEvent>().Property(x => x.Details).HasMaxLength(1000);
+        builder.Entity<SalesOrderAuditEvent>().Property(x => x.UserId).HasMaxLength(450).IsRequired();
+        builder.Entity<SalesOrderAuditEvent>().HasIndex(x => new { x.CompanyId, x.SalesOrderId, x.OccurredAtUtc });
+        builder.Entity<SalesOrderAuditEvent>().HasOne<SalesOrder>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SalesOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SalesOrderAuditEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         // Manufacturing: composite company keys prevent cross-tenant BOM, order, lot and cost links.
         builder.Entity<ManufacturingBom>().HasAlternateKey(x => new { x.CompanyId, x.Id });
