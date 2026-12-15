@@ -36,6 +36,25 @@ public sealed class CashFlowStatementCalculatorTests
     }
 
     [Fact]
+    public void AggregatedDuplicateVoucherLinesPreserveOriginalAbsoluteMovementWeights()
+    {
+        var lines = new[]
+        {
+            new CashFlowLedgerLine(10, 1, 0m, 100m, true, true, FinanceAnalysisRole.CashEquivalent, 100m),
+            // The same account has two opposing lines. SQL aggregation nets 60, but the original
+            // allocation weight is |100| + |-40| = 140 and must not be reduced by netting.
+            new CashFlowLedgerLine(10, 2, 100m, 0m, true, false, FinanceAnalysisRole.CashFlowOperating, 100m),
+            new CashFlowLedgerLine(10, 2, 0m, 40m, true, false, FinanceAnalysisRole.CashFlowOperating, 40m),
+            new CashFlowLedgerLine(10, 3, 60m, 0m, true, false, FinanceAnalysisRole.CashFlowInvesting, 60m)
+        };
+
+        var result = CashFlowStatementCalculator.Calculate(lines);
+
+        Assert.Equal(-70m, result.OperatingCashFlow);
+        Assert.Equal(-30m, result.InvestingCashFlow);
+        Assert.Equal(-100m, result.NetChangeInCash);
+    }
+    [Fact]
     public void CashTransfersBetweenMappedCashAccountsDoNotCreateOperatingOrInvestingFlows()
     {
         var lines = new[]
