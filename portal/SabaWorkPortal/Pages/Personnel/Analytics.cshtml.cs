@@ -11,7 +11,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Personnel;
 
 [Authorize]
-public sealed class AnalyticsModel(PortalDbContext db) : PageModel
+public sealed class AnalyticsModel(PortalDbContext db, ICompanyScope companyScope) : PageModel
 {
     private static readonly string[] PersianMonths =
     [
@@ -37,9 +37,10 @@ public sealed class AnalyticsModel(PortalDbContext db) : PageModel
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
-        if (db.CurrentCompanyId is not int companyId) return Forbid();
+        var selectedCompanyId = companyScope.CompanyId ?? db.CurrentCompanyId;
+        if (selectedCompanyId is not int companyId || companyId <= 0) return Forbid();
 
-        if (!User.IsInRole("SuperAdmin"))
+        if (!User.IsInRole("SuperAdmin") && !User.IsInRole("CompanyAdmin") && !User.IsInRole("HRManager"))
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(userId)) return Forbid();
@@ -64,12 +65,14 @@ public sealed class AnalyticsModel(PortalDbContext db) : PageModel
 
         var departmentRows = await people
             .GroupBy(x => x.Department)
-            .Select(g => new DepartmentMetric(g.Key, g.Count()))
+            .Select(g => new { Name = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count)
             .Take(10)
             .ToListAsync(cancellationToken);
         Departments = departmentRows
-            .Select(x => x with { Name = string.IsNullOrWhiteSpace(x.Name) ? "بدون واحد سازمانی" : x.Name })
+            .Select(x => new DepartmentMetric(
+                string.IsNullOrWhiteSpace(x.Name) ? "بدون واحد سازمانی" : x.Name,
+                x.Count))
             .ToArray();
 
         var tehranNow = PersianFiscalCalendar.TehranNow(DateTime.UtcNow);

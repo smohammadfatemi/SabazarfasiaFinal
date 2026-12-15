@@ -37,16 +37,16 @@
         ? await PortalDb.CompanyMemberships.AsNoTracking().Where(m => m.CompanyId == roleCompanyId && m.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier) && m.IsActive).Select(m => m.Role).FirstOrDefaultAsync()
         : null;
     var allowedManufacturingStages = SabaWorkPortal.Services.ManufacturingStageAccess.GetAllowedStages(currentCompanyRole, isSuperAdmin);
-    var isCompanyAdmin = false;
-    var isHrManager = false;
+    var isCompanyAdmin = User.IsInRole("CompanyAdmin");
+    var isHrManager = User.IsInRole("HRManager");
     var isFinanceManager = false;
     if (authenticated && !isSuperAdmin && CompanyScope.CompanyId is int activeCompanyId)
     {
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!string.IsNullOrWhiteSpace(currentUserId))
         {
-            isCompanyAdmin = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "CompanyAdmin");
-            isHrManager = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "HRManager");
+            isCompanyAdmin = isCompanyAdmin || await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "CompanyAdmin");
+            isHrManager = isHrManager || await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "HRManager");
             isFinanceManager = await PortalDb.CompanyMemberships.AsNoTracking().AnyAsync(m => m.CompanyId == activeCompanyId && m.UserId == currentUserId && m.IsActive && m.Role == "FinanceManager");
         }
     }
@@ -144,11 +144,11 @@
                 }
                 @if (isHrManager || isCompanyAdmin || isSuperAdmin)
                 {
-                <details class="nav-group">
+                <details class="nav-group" open="@(path.StartsWith("/Personnel", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
                     <summary><span class="group-icon">♙</span><span>@L("منابع انسانی و پرسنلی", "Human Resources")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Personnel" ? "active" : "")" href="/Personnel"><span class="side-icon">♙</span><span>@L("فهرست و پرونده کارکنان", "Employee Directory & Records")</span></a>
-                        <a class="side-link personnel-analytics-link @(path.StartsWith("/Personnel/Analytics", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Analytics" title="داشبورد منابع انسانی"><span class="side-icon" aria-hidden="true">◉</span><span>@L("داشبورد منابع انسانی", "Human Resources Dashboard")</span></a>
+                        <a class="side-link personnel-analytics-link @(path.StartsWith("/Personnel/Analytics", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Analytics" title="داشبورد تحلیلی منابع انسانی" aria-label="باز کردن داشبورد تحلیلی منابع انسانی"><span class="side-icon" aria-hidden="true">◉</span><span>@L("داشبورد منابع انسانی", "Human Resources Dashboard")</span></a>
                         @if (visibleMenuKeys.Contains("Payroll")) { <a class="side-link @(path.StartsWith("/Personnel/Payroll", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Payroll"><span class="side-icon">▤</span><span>@L("فیش حقوقی و آرشیو پرداخت", "Payroll Archive & Payslips")</span></a> }
                         <a class="side-link @(path.StartsWith("/Personnel/Orders", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Orders"><span class="side-icon">▤</span><span>@L("احکام و سوابق استخدامی", "Employment Orders")</span></a>
                         <a class="side-link @(path.StartsWith("/Personnel/Leave", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Leave"><span class="side-icon">◷</span><span>@L("مرخصی و کاردکس", "Leave & Balances")</span></a> }

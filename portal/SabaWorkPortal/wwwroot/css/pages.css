@@ -764,3 +764,143 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
   .promo-sample-product-image{width:100%;height:58px;object-fit:contain}
   .promo-sample-slot strong{font-size:10px}.promo-sample-slot small{font-size:9px;color:#9b8b80}
 }
+
+
+/* Homepage: stable one-viewport composition, clear advertising samples and centered rotating literature. */
+@media (min-width: 901px) {
+  .app-main:has(.portal-home) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-content:has(.portal-home) {
+    flex: 1 1 0;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    padding: 8px 14px !important;
+  }
+  .portal-home {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(104px, 15vh, 142px) minmax(0, 1fr) clamp(52px, 7vh, 66px) clamp(48px, 6vh, 58px);
+    gap: clamp(7px, .9vh, 10px);
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    padding: 0 10px 2px;
+    margin: 0 auto;
+    overflow: hidden;
+  }
+  .portal-home-hero {
+    min-height: 0;
+    height: 100%;
+    margin: 0;
+    padding: 10px clamp(18px, 2vw, 30px);
+    gap: 18px;
+  }
+  .portal-home-copy h1 { margin: 5px 0 4px; font-size: clamp(20px, 1.8vw, 27px); }
+  .portal-home-copy p { font-size: clamp(10px, .85vw, 12px); line-height: 1.55; }
+  .portal-home-primary { margin-top: 7px; padding: 7px 13px; }
+  .portal-home-brand { min-width: 120px; padding: 2px 8px; gap: 4px; }
+  .portal-home-brand img { max-height: 64px; max-width: 145px; }
+  .home-utility-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+    gap: 10px;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    align-items: stretch;
+  }
+  .home-weather-widget, .portal-promo-slot {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    padding: clamp(10px, 1.2vh, 15px);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .home-weather-widget { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  .home-widget-heading { gap: 9px; }
+  .home-widget-icon { width: 38px; height: 38px; border-radius: 11px; font-size: 21px; }
+  .home-widget-heading h2, .portal-promo-slot h2 { font-size: 15px; }
+  .home-widget-heading p, .portal-promo-slot p { font-size: 10px; line-height: 1.55; }
+  .home-weather-controls { margin: 6px 0 2px; }
+  .home-weather-current { min-height: 50px; }
+  .home-weather-temperature strong { font-size: 25px; }
+  .home-weather-forecast { gap: 5px; margin-top: 5px; overflow: hidden; }
+  .home-weather-day { padding: 5px 3px; }
+  .home-widget-foot { margin-top: auto; font-size: 8px; }
+  .portal-promo-slot {
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 5px;
+    background: linear-gradient(145deg, #fffdfa 0%, #fff8f0 100%);
+    border: 1px solid #eee1d4;
+    box-shadow: 0 7px 20px rgba(80, 57, 38, .045);
+  }
+  .portal-promo-slot .home-widget-kicker { color: #9a6b45; }
+  .portal-promo-slot h2 { max-width: none; margin: 1px 0; color: #554235; font-size: 15px; }
+  .portal-promo-slot p { max-width: none; margin: 0; color: #796a5d; font-size: 10px; }
+  .portal-promo-slot .promo-banner-image { max-height: 42px; margin: 2px auto; }
+  .portal-promo-slot .promo-feature-art { display: none; }
+  .promo-sample-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: auto; }
+  .promo-sample-slot {
+    display: flex; min-width: 0; min-height: 72px; padding: 6px;
+    align-items: center; justify-content: center; flex-direction: column; gap: 3px;
+    border: 1px dashed #dfcdbb; border-radius: 11px;
+    background: rgba(255,255,255,.82); text-align: center;
+  }
+  .promo-sample-icon { display: grid; place-items: center; width: 34px; height: 25px; border-radius: 7px; background: #f7eee5; color: #987252; font-size: 10px; font-weight: 800; }
+  .promo-sample-image { display: block; max-width: 100%; height: 34px; object-fit: contain; border-radius: 5px; }
+  .promo-sample-product-image { width: 100%; height: 40px; object-fit: contain; }
+  .promo-sample-slot strong { color: #62534b; font-size: 9px; }
+  .promo-sample-slot small { color: #9b8b80; font-size: 8px; }
+  .portal-promo-tag { align-self: flex-start; margin-top: 2px; padding: 6px 10px; font-size: 9px; }
+  .portal-home-public { display: flex; align-items: center; height: 100%; min-height: 0; margin: 0; padding: 5px 14px; }
+  .portal-home-public h2 { margin: 1px 0; font-size: 12px; }
+  .portal-home-public p { font-size: 9px; line-height: 1.4; }
+  .home-motivation {
+    position: relative; z-index: 2; display: grid; grid-template-columns: 28px minmax(0, 1fr) 58px;
+    align-items: center; justify-items: center; gap: 8px; height: 100%; min-height: 0;
+    padding: 4px 14px; border: 1px solid #eee7df; border-radius: 13px;
+    background: linear-gradient(100deg, rgba(255,252,248,.96), rgba(255,255,255,.97));
+    text-align: center;
+  }
+  .home-motivation-mark { color: #d29a69; font-size: 23px; line-height: 1; }
+  .home-motivation-copy { display: grid; justify-items: center; gap: 1px; min-width: 0; text-align: center; }
+  .home-motivation-copy strong { color: #5e4b3e; font-size: 11px; font-weight: 800; text-align: center; }
+  .home-motivation-copy span { color: #987b65; font-size: 8px; text-align: center; }
+  .home-motivation-source { margin: 0; color: #9b806c; font-size: 8px; justify-self: center; }
+  .iran-flag-watermark {
+    position: absolute; z-index: 0; inset-inline-start: 9px; bottom: 4px;
+    display: block; width: clamp(66px, 6.2vw, 88px); opacity: .095;
+    filter: saturate(.78); pointer-events: none; user-select: none;
+  }
+  .iran-flag-watermark svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 4px #47556918); }
+  .portal-home > :not(.iran-flag-watermark) { position: relative; z-index: 1; }
+}
+@media (max-width: 900px) {
+  .app-content:has(.portal-home) { height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }
+  .portal-home { height: auto !important; max-height: none !important; min-height: 0; overflow: visible !important; }
+  .home-motivation { display: grid; grid-template-columns: 24px minmax(0,1fr); justify-items: center; gap: 6px; margin-top: 12px; padding: 12px; text-align: center; }
+  .home-motivation-copy { justify-items: center; text-align: center; }
+  .home-motivation-copy strong, .home-motivation-copy span { text-align: center; }
+  .home-motivation-source { display: none; }
+  .iran-flag-watermark { position: absolute; z-index: 0; inset-inline-start: 8px; bottom: 8px; width: 66px; opacity: .08; pointer-events: none; }
+  .iran-flag-watermark svg { width: 100%; height: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #homeMotivationText { transition: none !important; }
+}
+
+
+/* Readable HR analytics navigation entry. */
+.app-sidebar .personnel-analytics-link{min-height:40px;padding-block:9px;border:1px solid #f1e4d8;border-radius:10px;background:linear-gradient(100deg,#fffaf5,#fff);color:#75451f}
+.app-sidebar .personnel-analytics-link>span:last-child{font-size:12px;font-weight:800;line-height:1.6;white-space:normal}
+.app-sidebar .personnel-analytics-link .side-icon{flex:0 0 22px}
+.app-sidebar .personnel-analytics-link.active{border-color:#efc99f;background:linear-gradient(100deg,#fff0df,#fffaf5);color:#78350f}
