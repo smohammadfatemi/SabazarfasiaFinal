@@ -248,10 +248,11 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         "حساب کاربری|پروفایل من|/Profile","حساب کاربری|تغییر گذرواژه|/Account/ChangePassword","حساب کاربری|انتخاب شرکت فعال|/Companies/Select"
     ];
 
-    private static List<MenuSeed> GetMenuCatalog() => MenuCatalogData.Select((line, index) =>
+    private static List<MenuSeed> GetMenuCatalog() => MenuCatalogData.Select(line =>
     {
         var parts = line.Split('|');
-        return new MenuSeed($"menu-{index + 1:000}", parts[0], parts[1], parts[2]);
+        // Stable key is based on menu group + route, never list order or display text.
+        return new MenuSeed($"{parts[0]}::{parts[2]}", parts[0], parts[1], parts[2]);
     }).ToList();
 
     private async Task<List<MenuReviewEntry>> LoadMenuReviewsUnlockedAsync(CancellationToken ct)
