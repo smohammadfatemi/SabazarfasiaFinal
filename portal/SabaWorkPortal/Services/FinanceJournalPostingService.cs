@@ -59,6 +59,43 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
         if (debit <= 0 || debit != credit)
             throw new InvalidOperationException("The journal is not balanced. Total debit must equal total credit and be greater than zero.");
 
+        if (journal.SourceModule == "Finance" && journal.SourceDocumentType == "FixedAssetDepreciation")
+        {
+            if (!int.TryParse(journal.SourceDocumentId, out var assetId))
+                throw new InvalidOperationException("The depreciation journal does not identify a valid fixed asset.");
+            var asset = await db.FinanceFixedAssets.SingleOrDefaultAsync(
+                x => x.CompanyId == companyId && x.Id == assetId && x.Status == FinanceAssetStatus.Active,
+                cancellationToken)
+                ?? throw new InvalidOperationException("The fixed asset linked to this depreciation journal is not active in the current company.");
+            if (journal.JournalDate < asset.AcquisitionDate)
+                throw new InvalidOperationException("Depreciation cannot be posted before the asset acquisition date.");
+            if (lines.Count != 2
+                || lines.Any(x => x.CurrencyCode != "IRR" || x.ExchangeRate != 1m
+                    || x.ForeignDebit != 0m || x.ForeignCredit != 0m))
+                throw new InvalidOperationException("A fixed-asset depreciation journal must contain exactly two IRR base-currency lines.");
+            var expenseLine = lines.SingleOrDefault(x => x.AccountId == asset.DepreciationExpenseAccountId);
+            var accumulatedLine = lines.SingleOrDefault(x => x.AccountId == asset.AccumulatedDepreciationAccountId);
+            if (expenseLine is null || accumulatedLine is null
+                || expenseLine.Debit <= 0m || expenseLine.Credit != 0m
+                || accumulatedLine.Credit <= 0m || accumulatedLine.Debit != 0m
+                || expenseLine.Debit != accumulatedLine.Credit)
+                throw new InvalidOperationException("The depreciation journal must debit the asset's expense account and credit its accumulated-depreciation account for the same amount.");
+            var remainingDepreciableAmount = asset.AcquisitionCost - asset.ResidualValue - asset.AccumulatedDepreciation;
+            if (remainingDepreciableAmount <= 0m || accumulatedLine.Credit > remainingDepreciableAmount)
+                throw new InvalidOperationException("The depreciation journal would exceed the asset's depreciable amount or residual value.");
+            var previousAccumulated = asset.AccumulatedDepreciation;
+            asset.AccumulatedDepreciation = decimal.Round(
+                asset.AccumulatedDepreciation + accumulatedLine.Credit, 4, MidpointRounding.AwayFromZero);
+            db.FinanceAuditEvents.Add(new FinanceAuditEvent
+            {
+                CompanyId = companyId, EntityType = nameof(FinanceFixedAsset), EntityId = asset.AssetCode,
+                ActionKey = "DepreciationPosted",
+                PreviousValue = previousAccumulated.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                NewValue = asset.AccumulatedDepreciation.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                UserId = userId, OccurredAtUtc = DateTime.UtcNow
+            });
+        }
+
         journal.TotalDebit = debit;
         journal.TotalCredit = credit;
         journal.Status = FinanceJournalStatus.Posted;
