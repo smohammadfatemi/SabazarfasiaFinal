@@ -152,17 +152,7 @@ else
             <div><span>@T("سامانه سازمانی صبا ظرف آسیا", "Saba Zarf Asia Portal")</span><h2>@T("یک نقطه شروع برای کارهای روزانه", "One place to start your workday")</h2><p>@T("پس از ورود، ماژول‌های مجاز متناسب با مسئولیت شما نمایش داده می‌شود.", "After signing in, you will see the modules enabled for your role.")</p></div>
             <a href="/Account/Login">@T("ورود کاربران", "User Sign In") <b>←</b></a>
         </section>
-    }
-
-    <section class="home-motivation" aria-live="polite" aria-label="جمله روز">
-        <span class="home-motivation-mark" aria-hidden="true">❝</span>
-        <div class="home-motivation-copy">
-            <strong id="homeMotivationText">توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود</strong>
-            <span id="homeMotivationAuthor">فردوسی · شاهنامه</span>
-        </div>
-        <a href="https://www.learnpersianonline.com/blog/ferdowsi-quotes/" target="_blank" rel="noopener noreferrer" class="home-motivation-source">منبع ابیات</a>
-    </section>
-    <div class="iran-flag-watermark" aria-hidden="true">
+    }<div class="iran-flag-watermark" aria-hidden="true">
         <svg viewBox="0 0 180 103" focusable="false">
             <defs><clipPath id="iranFlagClip"><rect x="2" y="2" width="176" height="99" rx="6"/></clipPath></defs>
             <g clip-path="url(#iranFlagClip)">
@@ -177,29 +167,4 @@ else
             </g>
             <rect x="2" y="2" width="176" height="99" rx="6" fill="none" stroke="#fff" stroke-width="2"/>
         </svg>
-    </div>
-    <script>
-    (() => {
-        const quotes = [
-            { text: "توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود", author: "فردوسی · شاهنامه" },
-            { text: "خرد رهنمای و خرد دلگشای؛ خرد دست گیرد به هر دو سرای", author: "فردوسی · شاهنامه" },
-            { text: "به نام خداوند جان و خرد؛ کزین برتر اندیشه برنگذرد", author: "فردوسی · شاهنامه" },
-            { text: "ز نیرو بود مرد را راستی؛ ز سستی کژی زاید و کاستی", author: "فردوسی · شاهنامه" }
-        ];
-        let index = 0;
-        const textNode = document.getElementById("homeMotivationText");
-        const authorNode = document.getElementById("homeMotivationAuthor");
-        if (!textNode || !authorNode) return;
-        window.setInterval(() => {
-            index = (index + 1) % quotes.length;
-            textNode.classList.add("is-changing");
-            window.setTimeout(() => {
-                textNode.textContent = quotes[index].text;
-                authorNode.textContent = quotes[index].author;
-                textNode.classList.remove("is-changing");
-            }, 350);
-        }, 12000);
-    })();
-    </script>
-
-</div>
+    </div></div>
