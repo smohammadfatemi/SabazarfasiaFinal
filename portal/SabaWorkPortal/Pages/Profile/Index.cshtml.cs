@@ -18,8 +18,8 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManage
     [BindProperty] public string CurrentPassword { get; set; } = "";
     [BindProperty] public string NewPassword { get; set; } = "";
     [BindProperty] public string ConfirmNewPassword { get; set; } = "";
-    [BindProperty] public string Department { get; set; } = "";
-    [BindProperty] public string PhoneNumber { get; set; } = "";
+    [BindProperty] public string? Department { get; set; } = "";
+    [BindProperty] public string? PhoneNumber { get; set; } = "";
     [BindProperty] public string PhoneVerificationCode { get; set; } = "";
     public bool PhoneNumberConfirmed { get; private set; }
     [BindProperty] public IFormFile? Photo { get; set; }
