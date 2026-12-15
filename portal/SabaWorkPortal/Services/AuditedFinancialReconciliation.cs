@@ -38,6 +38,27 @@ public sealed record AuditedFinancialReconciliationResult(
 
 public static class AuditedFinancialReconciliation
 {
+    public static IReadOnlyDictionary<string, int> MapStatementPages(int incomeStatementPage, int balanceSheetPage)
+    {
+        if (incomeStatementPage < 1) throw new ArgumentOutOfRangeException(nameof(incomeStatementPage));
+        if (balanceSheetPage < 1) throw new ArgumentOutOfRangeException(nameof(balanceSheetPage));
+
+        return new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["totalAssets"] = balanceSheetPage,
+            ["nonCurrentAssets"] = balanceSheetPage,
+            ["currentAssets"] = balanceSheetPage,
+            ["totalLiabilities"] = balanceSheetPage,
+            ["currentLiabilities"] = balanceSheetPage,
+            ["totalEquity"] = balanceSheetPage,
+            ["netSales"] = incomeStatementPage,
+            ["costOfGoodsSold"] = incomeStatementPage,
+            ["grossProfit"] = incomeStatementPage,
+            ["operatingProfit"] = incomeStatementPage,
+            ["netProfit"] = incomeStatementPage
+        };
+    }
+
     public static AuditedFinancialReconciliationResult Compare(
         AuditedFinancialFigureSet audited,
         AuditedFinancialFigureSet ledger)
