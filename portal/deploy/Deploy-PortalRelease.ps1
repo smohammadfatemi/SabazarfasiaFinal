@@ -383,7 +383,7 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
     $errorPagePath = Join-Path $errorPageRoot '503.html'
     New-Item -ItemType Directory -Path $errorPageRoot -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $PackagePath 'wwwroot\503.html') -Destination $errorPagePath -Force
-    & icacls.exe $errorPageRoot /grant ("IIS AppPool\$appPoolName" + ':(OI)(CI)(RX)') /T /C | Out-Null
+    & icacls.exe $errorPageRoot /grant ("IIS AppPool\$appPoolName" + ':(OI)(CI)(RX)') 'IIS_IUSRS:(OI)(CI)(RX)' /T /C | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Could not grant IIS access to the custom 503 error page.' }
     foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys', 'MessageFiles', 'ProfilePhotos')) {
         New-Item -ItemType Directory -Path (Join-Path $persistentRoot $folderName) -Force | Out-Null
