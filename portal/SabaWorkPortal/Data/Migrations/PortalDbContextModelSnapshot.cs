@@ -263,6 +263,15 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<string>("EndpointUrl")
                         .HasMaxLength(1200)
                         .HasColumnType("nvarchar(1200)");
+                    b.Property<string>("DatabaseName").HasMaxLength(128).HasColumnType("nvarchar(128)");
+                    b.Property<string>("SqlUsername").HasMaxLength(128).HasColumnType("nvarchar(128)");
+                    b.Property<int>("ReadProfile").HasColumnType("int");
+                    b.Property<int>("ReadIntervalSeconds").HasColumnType("int").HasDefaultValue(15);
+                    b.Property<DateTime?>("LastReadAtUtc").HasColumnType("datetime2");
+                    b.Property<bool?>("LastReadSucceeded").HasColumnType("bit");
+                    b.Property<int>("LastReadRowCount").HasColumnType("int");
+                    b.Property<string>("LastReadHash").HasMaxLength(64).HasColumnType("nvarchar(64)");
+                    b.Property<string>("LastReadSummary").HasMaxLength(600).HasColumnType("nvarchar(600)");
 
                     b.Property<string>("Host")
                         .IsRequired()
