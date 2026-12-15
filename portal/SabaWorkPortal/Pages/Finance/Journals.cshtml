@@ -102,6 +102,7 @@
                     <td>@j.Number</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(j.JournalDate.ToDateTime(TimeOnly.MinValue))</td><td>@j.Description</td><td>@statusLabel</td>
                     <td>@j.TotalDebit.ToString("N0", fa)</td><td>@j.TotalCredit.ToString("N0", fa)</td>
                     <td class="action-cell">
+                        <a class="button button-small button-secondary" asp-page="/Finance/Journals" asp-route-SelectedJournalId="@j.Id">جزئیات</a>
                         @if (j.Status == FinanceJournalStatus.Draft && j.CreatedByUserId == User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
                         { <form method="post" asp-page-handler="Submit"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">ارسال برای تأیید</button></form> }
                         @if (j.Status == FinanceJournalStatus.Submitted)
@@ -115,19 +116,54 @@
         </table></div>
     }
 </section>
+@if (Model.SelectedJournal is not null)
+{
+    <section class="content-card finance-journal-detail" aria-labelledby="selectedJournalTitle">
+        <div class="section-heading">
+            <div><h2 id="selectedJournalTitle">جزئیات سند @Model.SelectedJournal.Number</h2><p>@Model.SelectedJournal.Description</p></div>
+            <a class="button button-secondary" asp-page="/Finance/Journals">بستن جزئیات</a>
+        </div>
+        <div class="stats-grid">
+            <article class="stat-card"><span>تاریخ سند</span><strong>@SabaWorkPortal.Services.PersianDateFormatter.Format(Model.SelectedJournal.JournalDate.ToDateTime(TimeOnly.MinValue))</strong></article>
+            <article class="stat-card"><span>وضعیت</span><strong>@Model.SelectedJournal.Status</strong></article>
+            <article class="stat-card"><span>جمع بدهکار</span><strong>@Model.SelectedJournal.TotalDebit.ToString("N0", fa)</strong><small>ریال</small></article>
+            <article class="stat-card"><span>جمع بستانکار</span><strong>@Model.SelectedJournal.TotalCredit.ToString("N0", fa)</strong><small>ریال</small></article>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>ردیف</th><th>حساب</th><th>شرح</th><th>ارز</th><th>نرخ</th><th>بدهکار</th><th>بستانکار</th><th>مرکز هزینه</th><th>پروژه</th></tr></thead>
+                <tbody>
+                @foreach (var line in Model.SelectedLines)
+                {
+                    <tr>
+                        <td>@line.LineNumber</td><td>@line.AccountCode · @line.AccountName</td><td>@line.Description</td>
+                        <td>@line.CurrencyCode</td><td>@line.ExchangeRate.ToString("N4", fa)</td>
+                        <td>@line.Debit.ToString("N0", fa)</td><td>@line.Credit.ToString("N0", fa)</td>
+                        <td>@(line.CostCenterId?.ToString(fa) ?? "—")</td><td>@(line.ProjectId?.ToString(fa) ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
 @section Scripts {
 <script>
 (() => {
     const body = document.getElementById("journalLines");
     const add = document.getElementById("addJournalLine");
     if (!body || !add) return;
-    const nextIndex = () => {
-        let max = -1;
-        body.querySelectorAll("tr[data-journal-line] [name]").forEach(el => {
-            const match = el.name.match(/^Input\.Lines\[(\d+)\]/);
-            if (match) max = Math.max(max, Number(match[1]));
+    const nextIndex = () => body.querySelectorAll("tr[data-journal-line]").length;
+    const reindexLines = () => {
+        body.querySelectorAll("tr[data-journal-line]").forEach((row, index) => {
+            row.querySelectorAll("[name]").forEach(el => {
+                el.name = el.name.replace(/Input\.Lines\[\d+\]/, "Input.Lines[" + index + "]");
+                if (el.id) el.id = el.id.replace(/Input_Lines_\d+__/, "Input_Lines_" + index + "__");
+            });
+            row.querySelectorAll("label[for]").forEach(el => {
+                el.htmlFor = el.htmlFor.replace(/Input_Lines_\d+__/, "Input_Lines_" + index + "__");
+            });
         });
-        return max + 1;
     };
     add.addEventListener("click", () => {
         const source = body.querySelector("tr[data-journal-line]:last-child");
@@ -148,7 +184,9 @@
         const button = event.target.closest("[data-remove-journal-line]");
         if (!button || body.querySelectorAll("tr[data-journal-line]").length <= 2) return;
         button.closest("tr").remove();
+        reindexLines();
     });
+    document.getElementById("financeJournalForm")?.addEventListener("submit", reindexLines);
 })();
 </script>
 }

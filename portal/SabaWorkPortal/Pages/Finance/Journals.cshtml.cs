@@ -19,6 +19,11 @@ public sealed class JournalsModel(
     FinanceJournalPostingService postingService) : PageModel
 {
     [BindProperty] public JournalInput Input { get; set; } = new();
+    [BindProperty(SupportsGet = true)] public int? SelectedJournalId { get; set; }
+    public FinanceJournal? SelectedJournal { get; private set; }
+    public sealed record JournalDetailLineRow(int LineNumber, string AccountCode, string AccountName, string? Description,
+        string CurrencyCode, decimal ExchangeRate, decimal Debit, decimal Credit, int? CostCenterId, int? ProjectId);
+    public IReadOnlyList<JournalDetailLineRow> SelectedLines { get; private set; } = [];
     public IReadOnlyList<FinanceJournal> Journals { get; private set; } = [];
     public IReadOnlyList<SelectListItem> PeriodOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AccountOptions { get; private set; } = [];
@@ -89,6 +94,24 @@ public sealed class JournalsModel(
         if (!await CanAccessAsync(cancellationToken)) return Forbid();
         var companyId = RequireCompanyId();
         await LoadListsAsync(companyId, cancellationToken);
+        if (SelectedJournalId is > 0)
+        {
+            SelectedJournal = await db.FinanceJournals.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == SelectedJournalId.Value, cancellationToken);
+            if (SelectedJournal is null) return NotFound();
+            SelectedLines = await (
+                from line in db.FinanceJournalLines.AsNoTracking()
+                join account in db.FinanceAccounts.AsNoTracking()
+                    on new { line.CompanyId, AccountId = line.AccountId }
+                    equals new { account.CompanyId, AccountId = account.Id }
+                where line.CompanyId == companyId && account.CompanyId == companyId
+                    && line.JournalId == SelectedJournal.Id
+                orderby line.LineNumber
+                select new JournalDetailLineRow(line.LineNumber, account.Code, account.Name,
+                    line.Description, line.CurrencyCode, line.ExchangeRate, line.Debit, line.Credit,
+                    line.CostCenterId, line.ProjectId)).ToListAsync(cancellationToken);
+        }
+
         var importedBatch = await db.FinanceTadbirImportBatches.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.Status == "Completed" && x.IsReadOnlyArchive)
             .OrderByDescending(x => x.ImportedAtUtc)
@@ -129,8 +152,9 @@ public sealed class JournalsModel(
         if (period is null || Input.JournalDate < period.StartDate || Input.JournalDate > period.EndDate)
             ModelState.AddModelError(nameof(Input.FiscalPeriodId), "تاریخ سند باید داخل یک دوره مالی باز باشد.");
 
-        if (await db.FinanceJournals.AnyAsync(
-            x => x.CompanyId == companyId && x.Number == Input.Number.Trim(), cancellationToken))
+        var journalNumber = Input.Number?.Trim() ?? "";
+        if (journalNumber.Length > 0 && await db.FinanceJournals.AnyAsync(
+            x => x.CompanyId == companyId && x.Number == journalNumber, cancellationToken))
             ModelState.AddModelError(nameof(Input.Number), "شماره سند در این شرکت قبلاً استفاده شده است.");
 
         var accountIds = lines.Select(x => x.AccountId).Where(x => x > 0).Distinct().ToArray();
@@ -207,7 +231,7 @@ public sealed class JournalsModel(
         var journal = new FinanceJournal
         {
             CompanyId = companyId,
-            Number = Input.Number.Trim(),
+            Number = journalNumber,
             JournalDate = Input.JournalDate,
             FiscalPeriodId = period!.Id,
             Description = Input.Description.Trim(),
@@ -224,7 +248,7 @@ public sealed class JournalsModel(
         foreach (var line in lines)
         {
             lineNumber++;
-            var currency = line.CurrencyCode.Trim().ToUpperInvariant();
+            var currency = (line.CurrencyCode ?? "").Trim().ToUpperInvariant();
             var debit = decimal.Round(line.ForeignDebit * line.ExchangeRate, 4, MidpointRounding.AwayFromZero);
             var credit = decimal.Round(line.ForeignCredit * line.ExchangeRate, 4, MidpointRounding.AwayFromZero);
             db.FinanceJournalLines.Add(new FinanceJournalLine

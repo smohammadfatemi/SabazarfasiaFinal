@@ -47,28 +47,38 @@ public sealed class TrialBalanceModel(
             .OrderBy(x => x.Code)
             .ToListAsync(cancellationToken);
 
-        var postedLines =
-            from line in db.FinanceJournalLines.AsNoTracking()
-            join journal in db.FinanceJournals.AsNoTracking()
-                on new { line.CompanyId, line.JournalId }
-                equals new { journal.CompanyId, JournalId = journal.Id }
-            where line.CompanyId == companyId
-                && journal.CompanyId == companyId
-                && journal.Status == FinanceJournalStatus.Posted
-                && journal.JournalDate <= ToDate
-            select new { journal.JournalDate, Movement = new FinanceTrialBalanceMovement(line.AccountId, line.Debit, line.Credit) };
+        // Aggregate in SQL first. Loading hundreds of thousands of journal lines into
+        // the web process for a trial balance is unnecessary; only account-level totals
+        // are required for the report.
+        var movementTotals =
+            await (from line in db.FinanceJournalLines.AsNoTracking()
+                   join journal in db.FinanceJournals.AsNoTracking()
+                       on new { line.CompanyId, line.JournalId }
+                       equals new { journal.CompanyId, JournalId = journal.Id }
+                   where line.CompanyId == companyId
+                       && journal.CompanyId == companyId
+                       && journal.Status == FinanceJournalStatus.Posted
+                       && journal.JournalDate <= ToDate
+                   group line by new { line.AccountId, IsOpening = journal.JournalDate < FromDate } into grouped
+                   select new
+                   {
+                       grouped.Key.AccountId,
+                       grouped.Key.IsOpening,
+                       Debit = grouped.Sum(x => x.Debit),
+                       Credit = grouped.Sum(x => x.Credit)
+                   }).ToListAsync(cancellationToken);
 
-        var openingMovements = await postedLines
-            .Where(x => x.JournalDate < FromDate)
-            .Select(x => x.Movement)
-            .ToListAsync(cancellationToken);
+        var openingMovements = movementTotals.Where(x => x.IsOpening)
+            .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+        var periodMovements = movementTotals.Where(x => !x.IsOpening)
+            .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
 
-        var periodMovements = await postedLines
-            .Where(x => x.JournalDate >= FromDate && x.JournalDate <= ToDate)
-            .Select(x => x.Movement)
-            .ToListAsync(cancellationToken);
+        Rows = FinanceTrialBalanceCalculator.Calculate(accounts, openingMovements, periodMovements)
+            .Where(x => x.OpeningDebitBalance != 0m || x.OpeningCreditBalance != 0m
+                || x.PeriodDebit != 0m || x.PeriodCredit != 0m
+                || x.DebitBalance != 0m || x.CreditBalance != 0m)
+            .ToArray();
 
-        Rows = FinanceTrialBalanceCalculator.Calculate(accounts, openingMovements, periodMovements);
         TotalOpeningDebit = Rows.Sum(x => x.OpeningDebitBalance);
         TotalOpeningCredit = Rows.Sum(x => x.OpeningCreditBalance);
         TotalPeriodDebit = Rows.Sum(x => x.PeriodDebit);

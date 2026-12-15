@@ -13,6 +13,7 @@ namespace SabaWorkPortal.Pages.Finance;
 [Authorize]
 public sealed class ImportedDocumentsModel(
     PortalDbContext db,
+    ICompanyScope companyScope,
     MenuPermissionService menuPermissions) : PageModel
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
@@ -30,8 +31,12 @@ public sealed class ImportedDocumentsModel(
     public async Task<IActionResult> OnGetAsync(string? q, int? id, int page = 1, CancellationToken ct = default)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0)
+            return RedirectToPage("/Companies/Select");
+
         Batch = await db.FinanceTadbirImportBatches.AsNoTracking()
-            .Where(x => x.Status == "Completed" && x.IsReadOnlyArchive).OrderByDescending(x => x.ImportedAtUtc).FirstOrDefaultAsync(ct);
+            .Where(x => x.CompanyId == companyId && x.Status == "Completed" && x.IsReadOnlyArchive)
+            .OrderByDescending(x => x.ImportedAtUtc).FirstOrDefaultAsync(ct);
         if (Batch is null)
         {
             Error = "هنوز اسناد تدبیر به پورتال منتقل نشده‌اند.";
@@ -41,11 +46,11 @@ public sealed class ImportedDocumentsModel(
         if (id is > 0)
         {
             var header = await db.FinanceTadbirImportRows.AsNoTracking().FirstOrDefaultAsync(
-                x => x.BatchId == Batch.Id && x.SourceTable == "__Transaction__" && x.SourceKey == id.Value.ToString(), ct);
+                x => x.CompanyId == companyId && x.BatchId == Batch.Id && x.SourceTable == "__Transaction__" && x.SourceKey == id.Value.ToString(), ct);
             if (header is null) return NotFound();
             Selected = ParseHeader(header.SourceKey, header.PayloadJson);
             var lineRows = await db.FinanceTadbirImportRows.AsNoTracking()
-                .Where(x => x.BatchId == Batch.Id && x.SourceTable == "__Article__" && x.ParentSourceKey == id.Value.ToString())
+                .Where(x => x.CompanyId == companyId && x.BatchId == Batch.Id && x.SourceTable == "__Article__" && x.ParentSourceKey == id.Value.ToString())
                 .OrderBy(x => x.SourceKey).ToListAsync(ct);
             Lines = lineRows.Select(x => ParseLine(x.PayloadJson)).ToList();
             return Page();
@@ -54,7 +59,7 @@ public sealed class ImportedDocumentsModel(
         Search = q?.Trim() ?? "";
         PageNumber = Math.Max(1, page);
         var query = db.FinanceTadbirImportRows.AsNoTracking()
-            .Where(x => x.BatchId == Batch.Id && x.SourceTable == "__Transaction__");
+            .Where(x => x.CompanyId == companyId && x.BatchId == Batch.Id && x.SourceTable == "__Transaction__");
         if (Search.Length > 0)
             query = query.Where(x => x.PayloadJson.Contains(Search));
         query = query.Where(x => x.SourceKey != "0");

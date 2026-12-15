@@ -153,3 +153,13 @@
 .ratio-meter span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#fdba74,#f97316,#c2410c);transition:width .7s cubic-bezier(.2,.8,.2,1)}
 .ratio-meter-caption{display:block;margin:0 0 9px;color:#94a3b8;font-size:.7rem;line-height:1.6}
 .ratio-kpi-card .ratio-meter{margin-top:8px}
+
+
+/* Compact cash-flow statement: readable single-column ledger rows. */
+.ratio-cashflow-grid{grid-template-columns:minmax(0,1fr);gap:.45rem}
+.ratio-cashflow-grid article{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,auto);align-items:center;gap:12px;padding:.62rem .9rem;border-radius:.65rem;min-width:0}
+.ratio-cashflow-grid article span{min-height:0;font-size:.82rem;line-height:1.55}
+.ratio-cashflow-grid article strong{margin:0;text-align:left;font-size:1.05rem;white-space:nowrap}
+.ratio-cashflow-audit{margin-top:.65rem;padding:.65rem .85rem;font-size:.78rem}
+.ratio-cashflow-note{font-size:.76rem;line-height:1.7}
+@media(max-width:640px){.ratio-cashflow-grid article{grid-template-columns:minmax(0,1fr);gap:3px}.ratio-cashflow-grid article strong{text-align:right;font-size:1rem}}
