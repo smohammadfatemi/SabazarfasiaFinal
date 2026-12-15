@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -19,11 +20,16 @@ public sealed class AuditedReportsModel(
     MenuPermissionService menuPermissions) : PageModel
 {
     private const long MaxPdfBytes = 50 * 1024 * 1024;
+    private const long MaxExcelBytes = 25 * 1024 * 1024;
+    private const int MinArchivedFiscalYear = 1399;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    [BindProperty(SupportsGet = true)] public int FiscalYear { get; set; } = 1404;
+    [BindProperty(SupportsGet = true)] public int FiscalYear { get; set; } = CurrentFiscalYear();
     [BindProperty] public IFormFile? PdfFile { get; set; }
+    [BindProperty] public IFormFile? ExcelFile { get; set; }
+    public IReadOnlyList<int> FiscalYears { get; private set; } = [];
     public IReadOnlyList<ReportRow> Reports { get; private set; } = [];
+    public IReadOnlyList<ExcelReportRow> ExcelReports { get; private set; } = [];
     public string? Notice { get; private set; }
     public string? Error { get; private set; }
     public int? ReferenceFiscalYear { get; private set; }
@@ -34,6 +40,17 @@ public sealed class AuditedReportsModel(
 
     public sealed record ReportRow(string Id, int FiscalYear, string OriginalFileName, long SizeBytes,
         DateTime UploadedAtUtc, string Sha256, int Pages, int ExtractedCharacters, string ReadStatus);
+    public sealed record ExcelReportRow(string Id, int FiscalYear, string OriginalFileName, long SizeBytes,
+        DateTime UploadedAtUtc, string Sha256, int Worksheets, int ExtractedCells, int ExtractedCharacters, string ReadStatus);
+
+    private static int CurrentFiscalYear() => new PersianCalendar().GetYear(DateTime.UtcNow);
+    private void SetFiscalYears()
+    {
+        var current = Math.Max(MinArchivedFiscalYear, CurrentFiscalYear());
+        FiscalYears = Enumerable.Range(MinArchivedFiscalYear, current - MinArchivedFiscalYear + 1)
+            .Reverse().ToArray();
+        if (FiscalYear < MinArchivedFiscalYear || FiscalYear > current) FiscalYear = current;
+    }
 
     private string CompanyRoot(int companyId) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
@@ -43,6 +60,7 @@ public sealed class AuditedReportsModel(
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return RedirectToPage("/Companies/Select");
+        SetFiscalYears();
         await LoadReportsAsync(companyId, ct);
         await LoadReferenceReconciliationAsync(companyId, ct);
         return Page();
@@ -52,12 +70,13 @@ public sealed class AuditedReportsModel(
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return RedirectToPage("/Companies/Select");
-        if (FiscalYear is < 1300 or > 1500) ModelState.AddModelError(nameof(FiscalYear), "سال مالی شمسی معتبر نیست.");
+        if (FiscalYear < MinArchivedFiscalYear || FiscalYear > CurrentFiscalYear()) ModelState.AddModelError(nameof(FiscalYear), "سال مالی باید از ۱۳۹۹ تا سال جاری باشد.");
         if (PdfFile is null || PdfFile.Length == 0) ModelState.AddModelError(nameof(PdfFile), "فایل PDF گزارش حسابرسی را انتخاب کنید.");
         if (PdfFile is { Length: > MaxPdfBytes }) ModelState.AddModelError(nameof(PdfFile), "حداکثر حجم فایل ۵۰ مگابایت است.");
         if (!ModelState.IsValid)
         {
             Error = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            SetFiscalYears();
             await LoadReportsAsync(companyId, ct);
             await LoadReferenceReconciliationAsync(companyId, ct);
             return Page();
@@ -71,6 +90,7 @@ public sealed class AuditedReportsModel(
             if (read != 5 || Encoding.ASCII.GetString(header) != "%PDF-")
             {
                 Error = "محتوای فایل PDF معتبر نیست.";
+                SetFiscalYears();
                 await LoadReportsAsync(companyId, ct);
                 await LoadReferenceReconciliationAsync(companyId, ct);
                 return Page();
@@ -134,9 +154,136 @@ public sealed class AuditedReportsModel(
             Error = "ذخیره گزارش با خطا مواجه شد؛ فایل ناقص نگهداری نشد.";
         }
 
+        SetFiscalYears();
         await LoadReportsAsync(companyId, ct);
         await LoadReferenceReconciliationAsync(companyId, ct);
         return Page();
+    }
+
+
+    public async Task<IActionResult> OnPostUploadExcelAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return RedirectToPage("/Companies/Select");
+        if (FiscalYear < MinArchivedFiscalYear || FiscalYear > CurrentFiscalYear())
+            ModelState.AddModelError(nameof(FiscalYear), "سال مالی باید از ۱۳۹۹ تا سال جاری باشد.");
+        if (ExcelFile is null || ExcelFile.Length == 0)
+            ModelState.AddModelError(nameof(ExcelFile), "فایل اکسل حسابرسی یا تراز آزمایشی را انتخاب کنید.");
+        if (ExcelFile is { Length: > MaxExcelBytes })
+            ModelState.AddModelError(nameof(ExcelFile), "حداکثر حجم فایل Excel برابر ۲۵ مگابایت است.");
+        if (ExcelFile is not null && !string.Equals(Path.GetExtension(ExcelFile.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+            ModelState.AddModelError(nameof(ExcelFile), "برای امنیت و خواندن مطمئن، فقط فایل .xlsx پذیرفته می‌شود؛ فایل‌های ماکرو دار و قدیمی پذیرفته نیستند.");
+        if (!ModelState.IsValid)
+        {
+            Error = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            SetFiscalYears();
+            await LoadReportsAsync(companyId, ct);
+            await LoadReferenceReconciliationAsync(companyId, ct);
+            return Page();
+        }
+
+        var file = ExcelFile!;
+        var signature = new byte[2];
+        await using (var input = file.OpenReadStream())
+        {
+            var read = await input.ReadAsync(signature, ct);
+            if (read != 2 || signature[0] != 0x50 || signature[1] != 0x4B)
+            {
+                Error = "ساختار فایل XLSX معتبر نیست.";
+                SetFiscalYears();
+                await LoadReportsAsync(companyId, ct);
+                await LoadReferenceReconciliationAsync(companyId, ct);
+                return Page();
+            }
+        }
+
+        var id = Guid.NewGuid().ToString("N");
+        var folder = Path.Combine(CompanyRoot(companyId), FiscalYear.ToString());
+        Directory.CreateDirectory(folder);
+        var workbookPath = Path.Combine(folder, id + ".xlsx");
+        var textPath = Path.Combine(folder, id + ".excel.txt");
+        var metaPath = Path.Combine(folder, id + ".excel.json");
+        try
+        {
+            await using (var output = new FileStream(workbookPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
+                await file.CopyToAsync(output, ct);
+
+            await using var hashStream = System.IO.File.OpenRead(workbookPath);
+            var sha = Convert.ToHexString(await SHA256.HashDataAsync(hashStream, ct));
+            var extracted = new StringBuilder();
+            var worksheetCount = 0;
+            var cellCount = 0;
+            var status = "WorkbookExtracted";
+            try
+            {
+                using var workbook = new XLWorkbook(workbookPath, XLEventTracking.Disabled);
+                if (workbook.Worksheets.Count > 50) throw new InvalidDataException("Workbook has too many worksheets.");
+                worksheetCount = workbook.Worksheets.Count;
+                foreach (var sheet in workbook.Worksheets)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    extracted.AppendLine($"--- SHEET: {sheet.Name} ---");
+                    var used = sheet.RangeUsed();
+                    if (used is null) continue;
+                    var rowCount = used.RowCount();
+                    var columnCount = used.ColumnCount();
+                    if ((long)rowCount * columnCount + cellCount > 200_000)
+                        throw new InvalidDataException("Workbook exceeds the 200,000-cell extraction safety limit.");
+                    for (var row = 1; row <= rowCount; row++)
+                    {
+                        var values = new string[columnCount];
+                        for (var column = 1; column <= columnCount; column++)
+                        {
+                            var value = used.Cell(row, column).GetFormattedString();
+                            values[column - 1] = value.Replace("\t", " ").Replace("\r", " ").Replace("\n", " ");
+                            if (!string.IsNullOrWhiteSpace(value)) cellCount++;
+                        }
+                        extracted.AppendLine(string.Join("\t", values));
+                    }
+                }
+                await System.IO.File.WriteAllTextAsync(textPath, extracted.ToString(), Encoding.UTF8, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                status = ex is InvalidDataException ? "WorkbookLimitExceeded" : "WorkbookReadError";
+                if (System.IO.File.Exists(textPath)) System.IO.File.Delete(textPath);
+                extracted.Clear();
+            }
+
+            var row = new ExcelReportRow(id, FiscalYear, Path.GetFileName(file.FileName), file.Length,
+                DateTime.UtcNow, sha, worksheetCount, cellCount, extracted.Length, status);
+            await System.IO.File.WriteAllTextAsync(metaPath, JsonSerializer.Serialize(row, JsonOptions), Encoding.UTF8, ct);
+            Notice = status == "WorkbookExtracted"
+                ? $"فایل اکسل با موفقیت خوانده شد؛ {worksheetCount:N0} شیت و {cellCount:N0} سلول غیرخالی استخراج شد. اصل فایل و متن استخراجی بایگانی شدند."
+                : "اصل فایل اکسل بایگانی شد، اما استخراج کامل انجام نشد؛ محدودیت حجم/تعداد سلول یا ساختار فایل باید بررسی شود.";
+        }
+        catch
+        {
+            foreach (var path in new[] { workbookPath, textPath, metaPath })
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            Error = "ذخیره فایل اکسل انجام نشد؛ هیچ نسخه ناقصی در بایگانی باقی نماند.";
+        }
+
+        SetFiscalYears();
+        await LoadReportsAsync(companyId, ct);
+        await LoadReferenceReconciliationAsync(companyId, ct);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnGetDownloadExcelAsync(string id, CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
+        if (!Guid.TryParseExact(id, "N", out _)) return NotFound();
+        var root = Path.GetFullPath(CompanyRoot(companyId));
+        if (!Directory.Exists(root)) return NotFound();
+        var file = Directory.GetFiles(root, id + ".xlsx", SearchOption.AllDirectories).FirstOrDefault();
+        if (file is null || !file.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return NotFound();
+        var metaPath = Path.Combine(Path.GetDirectoryName(file)!, id + ".excel.json");
+        if (!System.IO.File.Exists(metaPath)) return NotFound();
+        var meta = JsonSerializer.Deserialize<ExcelReportRow>(await System.IO.File.ReadAllTextAsync(metaPath, ct), JsonOptions);
+        if (meta is null || meta.Id != id) return NotFound();
+        return PhysicalFile(file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", meta.OriginalFileName);
     }
 
     public async Task<IActionResult> OnGetDownloadAsync(string id, CancellationToken ct)
@@ -290,6 +437,7 @@ public sealed class AuditedReportsModel(
 
     private async Task LoadReportsAsync(int companyId, CancellationToken ct)
     {
+        SetFiscalYears();
         var root = CompanyRoot(companyId);
         if (!Directory.Exists(root)) { Reports = []; return; }
         var rows = new List<ReportRow>();
@@ -304,5 +452,25 @@ public sealed class AuditedReportsModel(
             catch { /* A damaged sidecar is omitted; original PDFs are preserved. */ }
         }
         Reports = rows.OrderByDescending(x => x.FiscalYear).ThenByDescending(x => x.UploadedAtUtc).ToArray();
+        await LoadExcelReportsAsync(companyId, ct);
+    }
+
+    private async Task LoadExcelReportsAsync(int companyId, CancellationToken ct)
+    {
+        var root = CompanyRoot(companyId);
+        if (!Directory.Exists(root)) { ExcelReports = []; return; }
+        var rows = new List<ExcelReportRow>();
+        foreach (var path in Directory.GetFiles(root, "*.excel.json", SearchOption.AllDirectories))
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var row = JsonSerializer.Deserialize<ExcelReportRow>(await System.IO.File.ReadAllTextAsync(path, ct), JsonOptions);
+                if (row is not null && System.IO.File.Exists(Path.Combine(Path.GetDirectoryName(path)!, row.Id + ".xlsx")))
+                    rows.Add(row);
+            }
+            catch { /* Preserve original workbooks even if a sidecar is damaged. */ }
+        }
+        ExcelReports = rows.OrderByDescending(x => x.FiscalYear).ThenByDescending(x => x.UploadedAtUtc).ToArray();
     }
 }
