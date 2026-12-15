@@ -284,6 +284,11 @@
             <section class="ratio-kpi-grid">
                 @foreach (var ratio in Model.SummaryRatios)
                 {
+                    @{
+                        var summaryScale = ratio.Unit == "%" ? 100m : ratio.Unit == "برابر" ? 5m : ratio.Unit == "بار در دوره" ? 12m : 0m;
+                        var summaryMeter = ratio.Value.HasValue && summaryScale > 0m
+                            ? Math.Clamp(Math.Abs(ratio.Value.Value) / summaryScale * 100m, 0m, 100m) : 0m;
+                    }
                     <article class="ratio-kpi-card">
                         <div class="ratio-kpi-card__top">
                             <h3>@ratio.Name</h3>
@@ -292,6 +297,13 @@
                         <strong class="ratio-kpi-card__value">
                             @(ratio.Value.HasValue ? ratio.Value.Value.ToString("N2", fa) : "—")
                         </strong>
+                        @if (ratio.IsAvailable && summaryScale > 0m)
+                        {
+                            <div class="ratio-meter" role="meter" aria-valuemin="0" aria-valuemax="@summaryScale" aria-valuenow="@Math.Abs(ratio.Value!.Value)">
+                                <span style="width:@summaryMeter.ToString("0.##", CultureInfo.InvariantCulture)%"></span>
+                            </div>
+                            <small class="ratio-meter-caption">نمایش بصری مقیاس؛ نه قضاوت مستقل درباره مطلوبیت</small>
+                        }
                         <p>@(ratio.IsAvailable ? ratio.Interpretation : ratio.UnavailableReason)</p>
                     </article>
                 }
@@ -339,6 +351,11 @@
                 <section class="ratio-card-grid">
                     @foreach (var ratio in Model.VisibleRatios)
                     {
+                        @{
+                            var ratioScale = ratio.Unit == "%" ? 100m : ratio.Unit == "برابر" ? 5m : ratio.Unit == "بار در دوره" ? 12m : 0m;
+                            var ratioMeter = ratio.Value.HasValue && ratioScale > 0m
+                                ? Math.Clamp(Math.Abs(ratio.Value.Value) / ratioScale * 100m, 0m, 100m) : 0m;
+                        }
                         <article class="ratio-card @(ratio.IsAvailable ? "" : "ratio-card--unavailable")">
                             <header class="ratio-card__header">
                                 <h3>@ratio.Name</h3>
@@ -347,6 +364,13 @@
                             <div class="ratio-card__value">
                                 @(ratio.Value.HasValue ? ratio.Value.Value.ToString("N2", fa) : "—")
                             </div>
+                            @if (ratio.IsAvailable && ratioScale > 0m)
+                            {
+                                <div class="ratio-meter" role="meter" aria-valuemin="0" aria-valuemax="@ratioScale" aria-valuenow="@Math.Abs(ratio.Value!.Value)">
+                                    <span style="width:@ratioMeter.ToString("0.##", CultureInfo.InvariantCulture)%"></span>
+                                </div>
+                                <small class="ratio-meter-caption">نمایش بصری مقیاس؛ نه قضاوت مستقل درباره مطلوبیت</small>
+                            }
                             <p class="ratio-card__interpretation">@ratio.Interpretation</p>
                             @if (!ratio.IsAvailable && !string.IsNullOrWhiteSpace(ratio.UnavailableReason))
                             {
