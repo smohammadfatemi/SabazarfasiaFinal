@@ -15,7 +15,9 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
         if (companyId <= 0 || string.IsNullOrWhiteSpace(userId))
             throw new InvalidOperationException("A valid company and authenticated user are required.");
 
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+            : null;
         var journal = await db.FinanceJournals.SingleOrDefaultAsync(
             x => x.CompanyId == companyId && x.Id == journalId, cancellationToken)
             ?? throw new InvalidOperationException("Journal was not found in the active company.");
@@ -70,6 +72,7 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
             UserId = userId, OccurredAtUtc = DateTime.UtcNow
         });
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null)
+            await transaction.CommitAsync(cancellationToken);
     }
 }

@@ -28,7 +28,7 @@
         <div class="card-header bg-white"><h5 class="mb-0">ثبت درخواست پرداخت</h5></div>
         <div class="card-body">
             <form method="post" asp-page-handler="Create" class="row g-3">
-                <div class="col-lg-5">
+                <div class="col-lg-4">
                     <label asp-for="InvoiceId" class="form-label">فاکتور تأمین‌کننده</label>
                     <select asp-for="InvoiceId" class="form-select" required>
                         <option value="">انتخاب فاکتور تأییدشده</option>
@@ -40,13 +40,19 @@
                 </div>
                 <div class="col-lg-2"><label asp-for="Amount" class="form-label">مبلغ پرداخت</label><input asp-for="Amount" type="number" min="0.01" step="0.01" class="form-control" required /></div>
                 <div class="col-lg-2"><label asp-for="PaymentDate" class="form-label">تاریخ پرداخت</label><input asp-for="PaymentDate" type="date" class="form-control" required /></div>
-                <div class="col-lg-3">
+                <div class="col-lg-2">
                     <label asp-for="PaymentMethod" class="form-label">روش پرداخت</label>
                     <select asp-for="PaymentMethod" class="form-select">
                         <option value="BankTransfer">حواله بانکی</option>
                         <option value="Cheque">چک</option>
                         <option value="Cash">نقدی</option>
                         <option value="Other">سایر</option>
+                    </select>
+                </div>
+                <div class="col-lg-4">
+                    <label asp-for="BankAccountId" class="form-label">حساب بانکی / صندوق</label>
+                    <select asp-for="BankAccountId" asp-items="Model.BankAccountOptions" class="form-select" required>
+                        <option value="">انتخاب حساب متناسب با ارز فاکتور</option>
                     </select>
                 </div>
                 <div class="col-lg-6"><label asp-for="BankReference" class="form-label">شماره پیگیری / شماره چک (اختیاری)</label><input asp-for="BankReference" maxlength="120" class="form-control" /></div>

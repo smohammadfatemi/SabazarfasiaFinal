@@ -204,6 +204,7 @@ public sealed class SupplierInvoice
     public int Id { get; set; }
     public int SupplierId { get; set; }
     public int PurchaseOrderId { get; set; }
+    public int? FinanceJournalId { get; set; }
     [Required, MaxLength(80)] public string SupplierInvoiceNumber { get; set; } = "";
     public DateTime InvoiceDateUtc { get; set; }
     public DateTime? DueDateUtc { get; set; }
