@@ -89,7 +89,7 @@ public sealed class AnalyticsModel(PortalDbContext db) : PageModel
             var persianMonth = persianCalendar.GetMonth(monthDate);
             var persianYear = persianCalendar.GetYear(monthDate);
             var count = hireDates.Count(x => x.HasValue && x.Value.Year == month.Year && x.Value.Month == month.Month);
-            trend.Add(new MonthMetric($"{PersianMonths[persianMonth - 1]} {persianYear}", count));
+            trend.Add(new MonthMetric($"{PersianMonths[persianMonth - 1]} {persianYear.ToString("0000", CultureInfo.GetCultureInfo("fa-IR"))}", count));
         }
         HiringTrend = trend;
         return Page();
