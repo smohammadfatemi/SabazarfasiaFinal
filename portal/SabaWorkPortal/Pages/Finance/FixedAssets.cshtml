@@ -16,7 +16,13 @@
     <form method="post" asp-page-handler="Create" class="form-grid">
         <label>کد دارایی<input asp-for="Input.AssetCode" maxlength="40" required /></label>
         <label>نام دارایی<input asp-for="Input.Name" maxlength="200" required /></label>
+        <label>برچسب دارایی<input asp-for="Input.AssetTag" maxlength="40" required /></label>
+        <label>شماره سریال<input asp-for="Input.SerialNumber" maxlength="100" /></label>
         <label>گروه دارایی<input asp-for="Input.Category" maxlength="100" /></label>
+        <label>محل استقرار / کد محل<input asp-for="Input.LocationCode" maxlength="100" required /></label>
+        <label>شماره فاکتور / سند تحصیل<input asp-for="Input.AcquisitionDocumentNumber" maxlength="80" required /></label>
+        <label>تأمین‌کننده<input asp-for="Input.SupplierName" maxlength="160" /></label>
+        <label>مرکز هزینه<select asp-for="Input.CostCenterId" asp-items="Model.CostCenterOptions" required><option value="">انتخاب مرکز هزینه</option></select></label>
         <label>تاریخ تحصیل (شمسی)<input asp-for="Input.AcquisitionDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۴" required /></label>
         <label>بهای تحصیل (ریال)<input asp-for="Input.AcquisitionCost" type="number" min="0.01" step="0.0001" required /></label>
         <label>ارزش اسقاط (ریال)<input asp-for="Input.ResidualValue" type="number" min="0" step="0.0001" required /></label>
@@ -35,12 +41,15 @@
     else
     {
     <div class="table-wrap"><table class="data-table">
-        <thead><tr><th>کد / نام</th><th>تاریخ تحصیل</th><th>بهای تحصیل</th><th>استهلاک انباشته</th><th>ارزش دفتری</th><th>برآورد ماهانه</th><th>روش</th><th>وضعیت</th><th>ایجاد سند استهلاک</th></tr></thead>
+        <thead><tr><th>کد / نام</th><th>برچسب / سریال</th><th>محل / مرکز هزینه</th><th>سند تحصیل</th><th>تاریخ تحصیل</th><th>بهای تحصیل</th><th>استهلاک انباشته</th><th>ارزش دفتری</th><th>برآورد ماهانه</th><th>روش</th><th>وضعیت</th><th>ایجاد سند استهلاک</th></tr></thead>
         <tbody>
         @foreach (var a in Model.Assets)
         {
             <tr>
                 <td>@a.Code<br/><small>@a.Name</small></td>
+                <td>@a.AssetTag<br/><small>@a.SerialNumber</small></td>
+                <td>@a.LocationCode<br/><small>@a.CostCenterCode</small></td>
+                <td>@a.AcquisitionDocumentNumber<br/><small>@a.SupplierName</small></td>
                 <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(a.AcquisitionDate.ToDateTime(TimeOnly.MinValue))</td>
                 <td>@a.Cost.ToString("N0")</td><td>@a.AccumulatedDepreciation.ToString("N0")</td><td>@a.NetBookValue.ToString("N0")</td><td>@a.MonthlyEstimate.ToString("N0")</td>
                 <td>@(a.Method == SabaWorkPortal.Models.FinanceDepreciationMethod.StraightLine ? "خط مستقیم" : "مانده نزولی")</td>
