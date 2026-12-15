@@ -272,7 +272,7 @@ public sealed class RatiosModel(
             previousEnd = previousPeriod.EndDate;
             PreviousPeriodLabel = previousPeriod.Label;
         }
-        if (previousStart.HasValue && previousEnd.HasValue)
+        if (previousStart.HasValue && previousEnd.HasValue && (Category is "growth" or "all"))
         {
             var previousClosingMovements = await posted.Where(x => x.JournalDate <= previousEnd.Value)
                 .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < previousStart.Value })
@@ -297,7 +297,7 @@ public sealed class RatiosModel(
                 .Sum(x => Signed(accountById[x.AccountId], x.Debit, x.Credit));
         }
 
-        await LoadManufacturingKpisAsync(companyId, FromDate, ToDate, ct);
+        // Production KPIs are available in the dedicated manufacturing workspace.\n        // Do not execute several production-table scans on every financial-ratios request.
 
         var cashAccountIds = MappedAccountIds(FinanceAnalysisRole.CashEquivalent).ToHashSet();
         var cashFlowRoles = new HashSet<FinanceAnalysisRole>
