@@ -271,10 +271,17 @@ public sealed class AuditedReportsModel(
             }
 
             var year = root.GetProperty("fiscalYear").GetInt32();
+            ReferenceFiscalYear = year;
+            var hasUploadedPdf = Reports.Any(report => report.FiscalYear == year);
+            if (!hasUploadedPdf || ReferencePages.Count < 11)
+            {
+                ReferenceWarning = "\u0645\u0631\u062c\u0639 \u0627\u0631\u0642\u0627\u0645 \u062d\u0633\u0627\u0628\u0631\u0633\u06cc \u0628\u062f\u0648\u0646 PDF \u0648 \u0634\u0645\u0627\u0631\u0647 \u0635\u0641\u062d\u0647 \u0628\u0631\u0627\u06cc \u062a\u0645\u0627\u0645 11 \u0642\u0644\u0645 \u0627\u0635\u0644\u06cc \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0645\u0642\u0627\u062f\u06cc\u0631 \u0641\u0639\u0644\u06cc \u0645\u0631\u062c\u0639 \u0627\u0648\u0644\u06cc\u0647 \u0647\u0633\u062a\u0646\u062f \u0648 \u0646\u0628\u0627\u06cc\u062f \u0642\u0637\u0639\u06cc \u062a\u0644\u0642\u06cc \u0634\u0648\u0646\u062f.";
+            }
             var ledger = await AuditedReportLedgerSnapshotService.GetAsync(db, companyId, year, ct);
             if (ledger is null)
             {
-                ReferenceWarning = "ارقام مرجع حسابرسی ذخیره شده‌اند، اما برای این شرکت گردش قطعی قابل محاسبه‌ای پیدا نشد.";
+                var ledgerWarning = "\u062f\u0641\u062a\u0631 \u06a9\u0644 \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u0633\u0627\u0644 \u0642\u0627\u0628\u0644 \u0645\u062d\u0627\u0633\u0628\u0647 \u0646\u06cc\u0633\u062a \u06cc\u0627 \u062f\u0627\u062f\u0647 \u067e\u0633\u062a\u200c\u0634\u062f\u0647 \u06a9\u0627\u0641\u06cc \u0646\u062f\u0627\u0631\u062f.";
+                ReferenceWarning = string.IsNullOrWhiteSpace(ReferenceWarning) ? ledgerWarning : ReferenceWarning + " " + ledgerWarning;
                 return;
             }
 
