@@ -191,14 +191,15 @@ public sealed class PlansModel(PortalDbContext db) : PageModel
                        orderby user.DisplayName, user.UserName
                        select new UserOption(user.Id, user.DisplayName ?? user.UserName ?? user.Id)).ToListAsync();
 
-        Plans = await db.MaintenancePlans.AsNoTracking()
-            .Join(db.MaintenanceAssets.AsNoTracking(),
-                p => new { p.CompanyId, Id = p.AssetId },
-                a => new { a.CompanyId, Id = a.Id },
-                (p, a) => new PlanRow(p.Id, p.AssetId, a.AssetCode, a.Name, p.Title,
-                    p.IntervalDays, p.LastPerformedAtUtc, p.NextDueAtUtc, p.IsActive,
-                    p.RequiredSkill, p.RequiredTools, p.SafetyRequirements))
-            .OrderBy(x => x.NextDueUtc).ToListAsync();
+        Plans = await (from plan in db.MaintenancePlans.AsNoTracking()
+                       join asset in db.MaintenanceAssets.AsNoTracking()
+                           on new { plan.CompanyId, Id = plan.AssetId }
+                           equals new { asset.CompanyId, Id = asset.Id }
+                       orderby plan.NextDueAtUtc
+                       select new PlanRow(plan.Id, plan.AssetId, asset.AssetCode, asset.Name, plan.Title,
+                           plan.IntervalDays, plan.LastPerformedAtUtc, plan.NextDueAtUtc, plan.IsActive,
+                           plan.RequiredSkill, plan.RequiredTools, plan.SafetyRequirements))
+            .ToListAsync();
     }
 
     private static string? Clean(string? value, int max)
