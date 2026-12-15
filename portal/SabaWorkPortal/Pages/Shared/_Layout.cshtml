@@ -318,7 +318,10 @@
         <header class="app-topbar">
             <div class="topbar-leading">
                 <button class="mobile-menu-button" type="button" data-sidebar-toggle aria-controls="portal-sidebar" aria-expanded="false" aria-label="@(isEnglish ? "Toggle menu" : "باز و بسته کردن منو")">☰</button>
-                <a class="topbar-back" href="/" onclick="if (window.history.length > 1) { window.history.back(); return false; }" aria-label="@(isEnglish ? "Go back" : "بازگشت به صفحه قبل")"><span aria-hidden="true">←</span> @(isEnglish ? "Back" : "بازگشت")</a>
+                @if (!path.Equals("/", StringComparison.OrdinalIgnoreCase))
+                {
+                    <a class="topbar-back" href="/" aria-label="@(isEnglish ? "Go to home" : "رفتن به صفحه اصلی")"><span aria-hidden="true">⌂</span> @(isEnglish ? "Home" : "خانه")</a>
+                }
                 <div><span class="topbar-kicker">@L("فضای کاری سازمان", "Organization Workspace")</span><strong>@portalDisplayName</strong></div>
             </div>
             <div class="topbar-tools">
