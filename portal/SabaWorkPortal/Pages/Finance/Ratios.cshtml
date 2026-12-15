@@ -6,6 +6,21 @@
     var fa = CultureInfo.GetCultureInfo("fa-IR");
     var overview = Model.Category == "overview";
 }
+@functions {
+    private static decimal RatioScale(string unit) => unit switch
+    {
+        "%" => 100m,
+        "برابر" => 5m,
+        "بار در دوره" => 12m,
+        _ => 0m
+    };
+    private static decimal RatioMeter(decimal? value, string unit)
+    {
+        var scale = RatioScale(unit);
+        return value.HasValue && scale > 0m ? Math.Clamp(Math.Abs(value.Value) / scale * 100m, 0m, 100m) : 0m;
+    }
+}
+
 <link rel="stylesheet" href="~/css/finance-ratios.css" asp-append-version="true" />
 
 <main class="ratio-shell">
@@ -292,6 +307,13 @@
                         <strong class="ratio-kpi-card__value">
                             @(ratio.Value.HasValue ? ratio.Value.Value.ToString("N2", fa) : "—")
                         </strong>
+                        @if (ratio.IsAvailable && RatioScale(ratio.Unit) > 0m)
+                        {
+                            <div class="ratio-meter" role="meter" aria-valuemin="0" aria-valuemax="@RatioScale(ratio.Unit)" aria-valuenow="@Math.Abs(ratio.Value!.Value)">
+                                <span style="width:@RatioMeter(ratio.Value, ratio.Unit).ToString("0.##", CultureInfo.InvariantCulture)%"></span>
+                            </div>
+                            <small class="ratio-meter-caption">نمایش بصری مقیاس؛ نه قضاوت مستقل درباره مطلوبیت</small>
+                        }
                         <p>@(ratio.IsAvailable ? ratio.Interpretation : ratio.UnavailableReason)</p>
                     </article>
                 }
@@ -347,6 +369,13 @@
                             <div class="ratio-card__value">
                                 @(ratio.Value.HasValue ? ratio.Value.Value.ToString("N2", fa) : "—")
                             </div>
+                            @if (ratio.IsAvailable && RatioScale(ratio.Unit) > 0m)
+                            {
+                                <div class="ratio-meter" role="meter" aria-valuemin="0" aria-valuemax="@RatioScale(ratio.Unit)" aria-valuenow="@Math.Abs(ratio.Value!.Value)">
+                                    <span style="width:@RatioMeter(ratio.Value, ratio.Unit).ToString("0.##", CultureInfo.InvariantCulture)%"></span>
+                                </div>
+                                <small class="ratio-meter-caption">نمایش بصری مقیاس؛ نه قضاوت مستقل درباره مطلوبیت</small>
+                            }
                             <p class="ratio-card__interpretation">@ratio.Interpretation</p>
                             @if (!ratio.IsAvailable && !string.IsNullOrWhiteSpace(ratio.UnavailableReason))
                             {

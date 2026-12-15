@@ -68,6 +68,7 @@ public sealed class IntegrationsModel(
             CompanyIntegrationKind.ActiveDirectory => "Active Directory",
             CompanyIntegrationKind.RestApi => "REST API",
             CompanyIntegrationKind.SoapApi => "SOAP API",
+            CompanyIntegrationKind.SqlServerReadOnly => "تدبیر / SQL Server فقط‌خواندنی",
             _ => "Unknown"
         };
     }
@@ -171,6 +172,21 @@ public sealed class IntegrationsModel(
             if (!Input.UseTls || Input.Port is not (389 or 636))
                 ModelState.AddModelError("Input.Port", "برای Active Directory فقط 389 با StartTLS یا 636 با LDAPS مجاز است.");
         }
+        else if (Input.Kind == CompanyIntegrationKind.SqlServerReadOnly)
+        {
+            if (!Uri.CheckHostName(Input.Host.Trim()).Equals(UriHostNameType.Dns)
+                && !System.Net.IPAddress.TryParse(Input.Host.Trim(), out _))
+                ModelState.AddModelError("Input.Host", "نام میزبان یا IP سرور SQL معتبر نیست.");
+            if (!Input.UseTls)
+                ModelState.AddModelError("Input.UseTls", "اتصال تدبیر بدون رمزنگاری TLS مجاز نیست.");
+            if (Input.AuthMode is not (CompanyIntegrationAuthMode.UserCredentials or CompanyIntegrationAuthMode.Basic))
+                ModelState.AddModelError("Input.AuthMode", "برای SQL Server فقط Windows Integrated یا SQL Login مجاز است.");
+            Input.EndpointUrl = null;
+            Input.BaseDistinguishedName = null;
+            Input.UserPrincipalSuffix = null;
+            if (Input.AuthMode == CompanyIntegrationAuthMode.Basic && string.IsNullOrWhiteSpace(Input.Secret) && Input.Id == 0)
+                ModelState.AddModelError("Input.Secret", "برای SQL Login نام کاربری و گذرواژه را به‌شکل username:password وارد کنید.");
+        }
         else
         {
             if (!Uri.TryCreate(Input.EndpointUrl, UriKind.Absolute, out var endpoint)
@@ -272,7 +288,8 @@ public sealed class IntegrationsModel(
         entity.UpdatedAtUtc = DateTime.UtcNow;
 
         if (Input.Kind == CompanyIntegrationKind.ActiveDirectory
-            || Input.AuthMode == CompanyIntegrationAuthMode.None)
+            || Input.AuthMode == CompanyIntegrationAuthMode.None
+            || (Input.Kind == CompanyIntegrationKind.SqlServerReadOnly && Input.AuthMode == CompanyIntegrationAuthMode.UserCredentials))
         {
             entity.ProtectedSecret = null;
         }

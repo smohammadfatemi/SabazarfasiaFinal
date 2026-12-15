@@ -9,7 +9,8 @@ public sealed record CashFlowLedgerLine(
     decimal Credit,
     bool IsDebitNature,
     bool IsCashAccount,
-    FinanceAnalysisRole? ClassificationRole);
+    FinanceAnalysisRole? ClassificationRole,
+    decimal? AbsoluteMovement = null);
 
 public sealed record CashFlowStatementResult(
     decimal OperatingCashFlow,
@@ -41,7 +42,7 @@ public static class CashFlowStatementCalculator
             var weights = counterparties.Select(x => new
             {
                 x.ClassificationRole,
-                Weight = Math.Abs(x.Debit - x.Credit)
+                Weight = x.AbsoluteMovement ?? Math.Abs(x.Debit - x.Credit)
             }).Where(x => x.Weight > 0m).ToArray();
             var totalWeight = weights.Sum(x => x.Weight);
             if (totalWeight <= 0m)

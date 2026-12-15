@@ -114,18 +114,11 @@ public sealed class RatiosModel(
             !new[] { "liquidity", "activity", "solvency", "profitability", "dupont", "cashflow", "growth", "advanced", "market", "policy" }.Contains(Category))
             Category = "overview";
 
-        var usedAccountIds = await (
-            from line in db.FinanceJournalLines.AsNoTracking()
-            join journal in db.FinanceJournals.AsNoTracking()
-                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
-            where line.CompanyId == companyId && journal.CompanyId == companyId
-                && journal.Status == FinanceJournalStatus.Posted && journal.JournalDate <= ToDate
-            select line.AccountId)
-            .Distinct().ToArrayAsync(ct);
-
+        // Posting accounts are a small master-data set. Load them once and derive used IDs
+        // from the already grouped ledger movements below, avoiding a separate DISTINCT scan
+        // across the entire journal-line history on every ratios-page request.
         Accounts = await db.FinanceAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsPosting &&
-                (x.IsActive || usedAccountIds.Contains(x.Id)))
+            .Where(x => x.CompanyId == companyId && x.IsPosting)
             .OrderBy(x => x.Code).ToListAsync(ct);
         Mappings = await db.FinanceAccountAnalysisMappings.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.EffectiveFrom <= ToDate &&
@@ -135,8 +128,6 @@ public sealed class RatiosModel(
         var activeMappings = Mappings.Where(x => x.EffectiveFrom <= ToDate &&
             (x.EffectiveTo == null || x.EffectiveTo >= FromDate))
             .GroupBy(x => new { x.AccountId, x.Role }).ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
-        UnmappedPostingAccounts = usedAccountIds.Count(id => !activeMappings.Keys.Any(key => key.AccountId == id));
-
         var accountIds = Accounts.Select(x => x.Id).ToArray();
         var posted = from line in db.FinanceJournalLines.AsNoTracking()
                      join journal in db.FinanceJournals.AsNoTracking()
@@ -161,6 +152,9 @@ public sealed class RatiosModel(
         var movements = await posted.GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < FromDate })
             .Select(g => new { g.Key.AccountId, IsOpening = g.Key.IsOpening, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
             .ToListAsync(ct);
+        var usedAccountIds = movements.Select(x => x.AccountId).ToHashSet();
+        var mappedAccountIds = activeMappings.Keys.Select(key => key.AccountId).ToHashSet();
+        UnmappedPostingAccounts = usedAccountIds.Count(id => !mappedAccountIds.Contains(id));
         var periodMovements = await incomePosted.Where(x => x.JournalDate >= FromDate)
             .GroupBy(x => x.AccountId)
             .Select(g => new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
@@ -321,6 +315,9 @@ public sealed class RatiosModel(
                 var roles = g.Select(x => x.Role).Distinct().ToArray();
                 return roles.Length == 1 ? (FinanceAnalysisRole?)roles[0] : null;
             });
+        // Aggregate at the database by voucher/account instead of transferring every
+        // journal line to the web process. Preserve the sum of absolute movements so
+        // counterpart allocation remains mathematically equivalent when duplicate lines exist.
         var cashMovementRows = await (
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
@@ -329,13 +326,22 @@ public sealed class RatiosModel(
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate >= FromDate && journal.JournalDate <= ToDate
                 && !closingJournalIds.Contains(journal.Id)
-            select new { journal.Id, line.AccountId, line.Debit, line.Credit })
+            group line by new { journal.Id, line.AccountId } into grouped
+            select new
+            {
+                grouped.Key.Id,
+                grouped.Key.AccountId,
+                Debit = grouped.Sum(x => x.Debit),
+                Credit = grouped.Sum(x => x.Credit),
+                AbsoluteMovement = grouped.Sum(x => Math.Abs(x.Debit - x.Credit))
+            })
             .ToListAsync(ct);
         var cashFlowLines = cashMovementRows.Select(x => new CashFlowLedgerLine(
             x.Id, x.AccountId, x.Debit, x.Credit,
             accountById[x.AccountId].Nature == FinanceAccountNature.Debit,
             cashAccountIds.Contains(x.AccountId),
-            cashFlowRoleByAccount.GetValueOrDefault(x.AccountId))).ToArray();
+            cashFlowRoleByAccount.GetValueOrDefault(x.AccountId),
+            x.AbsoluteMovement)).ToArray();
         CashFlowStatement = CashFlowStatementCalculator.Calculate(cashFlowLines);
         OpeningCashBalance = cashAccountIds.Count > 0
             ? cashAccountIds.Sum(id => AccountBalance(id, false)) : null;

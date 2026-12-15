@@ -9,7 +9,9 @@ public enum CompanyIntegrationKind
     [Display(Name = "REST API")]
     RestApi = 2,
     [Display(Name = "SOAP API")]
-    SoapApi = 3
+    SoapApi = 3,
+    [Display(Name = "Tadbir SQL Server (Read-only)")]
+    SqlServerReadOnly = 4
 }
 
 public enum CompanyIntegrationAuthMode
