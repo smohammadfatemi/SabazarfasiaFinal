@@ -216,7 +216,7 @@ public sealed class AuditedReportsModel(
             var status = "WorkbookExtracted";
             try
             {
-                using var workbook = new XLWorkbook(workbookPath, XLEventTracking.Disabled);
+                using var workbook = new XLWorkbook(workbookPath);
                 if (workbook.Worksheets.Count > 50) throw new InvalidDataException("Workbook has too many worksheets.");
                 worksheetCount = workbook.Worksheets.Count;
                 foreach (var sheet in workbook.Worksheets)
@@ -250,9 +250,9 @@ public sealed class AuditedReportsModel(
                 extracted.Clear();
             }
 
-            var row = new ExcelReportRow(id, FiscalYear, Path.GetFileName(file.FileName), file.Length,
+            var workbookRow = new ExcelReportRow(id, FiscalYear, Path.GetFileName(file.FileName), file.Length,
                 DateTime.UtcNow, sha, worksheetCount, cellCount, extracted.Length, status);
-            await System.IO.File.WriteAllTextAsync(metaPath, JsonSerializer.Serialize(row, JsonOptions), Encoding.UTF8, ct);
+            await System.IO.File.WriteAllTextAsync(metaPath, JsonSerializer.Serialize(workbookRow, JsonOptions), Encoding.UTF8, ct);
             Notice = status == "WorkbookExtracted"
                 ? $"فایل اکسل با موفقیت خوانده شد؛ {worksheetCount:N0} شیت و {cellCount:N0} سلول غیرخالی استخراج شد. اصل فایل و متن استخراجی بایگانی شدند."
                 : "اصل فایل اکسل بایگانی شد، اما استخراج کامل انجام نشد؛ محدودیت حجم/تعداد سلول یا ساختار فایل باید بررسی شود.";
