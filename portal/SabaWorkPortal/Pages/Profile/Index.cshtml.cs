@@ -53,15 +53,54 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManage
             ModelState.AddModelError(nameof(Department), "نام واحد حداکثر ۱۰۰ نویسه است.");
         if (PhoneNumber.Length > 32 || (!string.IsNullOrWhiteSpace(PhoneNumber) && NormalizeIranianMobile(PhoneNumber) is null))
             ModelState.AddModelError(nameof(PhoneNumber), "شماره موبایل باید به‌صورت 09xxxxxxxxx یا +989xxxxxxxxx وارد شود.");
-        if (Photo is { Length: > 2_097_152 })
-            ModelState.AddModelError(nameof(Photo), "حجم عکس باید کمتر از ۲ مگابایت باشد.");
-
-        if (Photo is { Length: > 0 } && !await IsAllowedImageAsync(Photo))
-            ModelState.AddModelError(nameof(Photo), "فقط تصاویر معتبر JPG، PNG یا WEBP مجاز هستند.");
 
         if (!ModelState.IsValid)
         {
-            CurrentPhoto = user.ProfilePhotoPath;
+            await LoadAsync();
+            await LoadActivityAsync();
+            return Page();
+        }
+
+        user.DisplayName = DisplayName;
+        user.Department = Department;
+        var normalizedPhone = string.IsNullOrWhiteSpace(PhoneNumber) ? null : NormalizeIranianMobile(PhoneNumber);
+        if (!string.Equals(user.PhoneNumber, normalizedPhone, StringComparison.Ordinal))
+            user.PhoneNumberConfirmed = false;
+        user.PhoneNumber = normalizedPhone;
+
+        var result = await userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+            await LoadAsync();
+            await LoadActivityAsync();
+            return Page();
+        }
+
+        Message = "اطلاعات پروفایل با موفقیت به‌روزرسانی شد.";
+        await LoadAsync();
+        await LoadActivityAsync();
+        return Page();
+    }
+
+    // Profile photo maintenance is intentionally isolated from password management and
+    // from the personal-details form. It never invokes password APIs or validates passwords.
+    public async Task<IActionResult> OnPostUploadPhotoAsync()
+    {
+        var user = await userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        if (Photo is { Length: > 2_097_152 })
+            ModelState.AddModelError(nameof(Photo), "حجم عکس باید کمتر از ۲ مگابایت باشد.");
+        if (Photo is { Length: > 0 } && !await IsAllowedImageAsync(Photo))
+            ModelState.AddModelError(nameof(Photo), "فقط تصاویر معتبر JPG، PNG یا WEBP مجاز هستند.");
+        if (Photo is not { Length: > 0 } && !RemovePhoto)
+            ModelState.AddModelError(nameof(Photo), "ابتدا یک عکس انتخاب کنید.");
+
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync();
             await LoadActivityAsync();
             return Page();
         }
@@ -80,34 +119,25 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManage
         }
 
         var oldPhotoPath = user.ProfilePhotoPath;
-        user.DisplayName = DisplayName;
-        user.Department = Department;
-        var normalizedPhone = string.IsNullOrWhiteSpace(PhoneNumber) ? null : NormalizeIranianMobile(PhoneNumber);
-        if (!string.Equals(user.PhoneNumber, normalizedPhone, StringComparison.Ordinal))
-            user.PhoneNumberConfirmed = false;
-        user.PhoneNumber = normalizedPhone;
-        if (newPhotoPath is not null)
-            user.ProfilePhotoPath = newPhotoPath;
-        else if (RemovePhoto)
-            user.ProfilePhotoPath = null;
-
+        user.ProfilePhotoPath = newPhotoPath ?? (RemovePhoto ? null : oldPhotoPath);
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
             if (newPhotoPath is not null) DeleteLocalPhoto(newPhotoPath);
             foreach (var error in result.Errors)
                 ModelState.AddModelError(string.Empty, error.Description);
-            CurrentPhoto = user.ProfilePhotoPath;
+            await LoadAsync();
             await LoadActivityAsync();
             return Page();
         }
 
-        if ((newPhotoPath is not null || RemovePhoto) && oldPhotoPath != newPhotoPath)
+        if ((newPhotoPath is not null || RemovePhoto) && !string.Equals(oldPhotoPath, user.ProfilePhotoPath, StringComparison.Ordinal))
             DeleteLocalPhoto(oldPhotoPath);
 
-        Message = "پروفایل با موفقیت به‌روزرسانی شد.";
-        PhoneNumberConfirmed = user.PhoneNumberConfirmed;
-        CurrentPhoto = user.ProfilePhotoPath;
+        Message = RemovePhoto && newPhotoPath is null
+            ? "تصویر پروفایل حذف شد."
+            : "تصویر پروفایل با موفقیت ذخیره شد.";
+        await LoadAsync();
         await LoadActivityAsync();
         return Page();
     }
