@@ -162,9 +162,11 @@ public sealed class BankAccountsModel(
             var hasOpenGenericDocuments = await db.FinancePaymentDocuments.AnyAsync(x =>
                 x.CompanyId == companyId && x.BankAccountId == id
                 && x.Status != FinancePaymentStatus.Settled && x.Status != FinancePaymentStatus.Cancelled, ct);
-            if (hasOpenGenericDocuments)
+            var hasSupplierPaymentHistory = await db.SupplierPayments.AnyAsync(x =>
+                x.CompanyId == companyId && x.BankAccountId == id, ct);
+            if (hasOpenGenericDocuments || hasSupplierPaymentHistory)
             {
-                TempData["FinanceBankError"] = "به دلیل وجود رسید/پرداخت باز، غیرفعال‌سازی این حساب مجاز نیست.";
+                TempData["FinanceBankError"] = "این حساب به اسناد خزانه یا سابقه پرداخت تأمین‌کننده متصل است؛ ابتدا گردش‌های مرتبط را تعیین تکلیف کنید.";
                 return RedirectToPage();
             }
         }
