@@ -84,7 +84,7 @@
                 @foreach (var row in Model.Rows)
                 {
                     <tr>
-                        <td>@row.Code</td><td>@row.Name</td>
+                        <td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate">@row.Code</a></td><td>@row.Name</td>
                         <td>@row.OpeningDebitBalance.ToString("N0")</td>
                         <td>@row.OpeningCreditBalance.ToString("N0")</td>
                         <td>@row.PeriodDebit.ToString("N0")</td>
