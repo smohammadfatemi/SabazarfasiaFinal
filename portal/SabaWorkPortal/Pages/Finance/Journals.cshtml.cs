@@ -21,7 +21,9 @@ public sealed class JournalsModel(
     [BindProperty] public JournalInput Input { get; set; } = new();
     [BindProperty(SupportsGet = true)] public int? SelectedJournalId { get; set; }
     public FinanceJournal? SelectedJournal { get; private set; }
-    public IReadOnlyList<FinanceJournalLine> SelectedLines { get; private set; } = [];
+    public sealed record JournalDetailLineRow(int LineNumber, string AccountCode, string AccountName, string? Description,
+        string CurrencyCode, decimal ExchangeRate, decimal Debit, decimal Credit, int? CostCenterId, int? ProjectId);
+    public IReadOnlyList<JournalDetailLineRow> SelectedLines { get; private set; } = [];
     public IReadOnlyList<FinanceJournal> Journals { get; private set; } = [];
     public IReadOnlyList<SelectListItem> PeriodOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AccountOptions { get; private set; } = [];
@@ -97,9 +99,17 @@ public sealed class JournalsModel(
             SelectedJournal = await db.FinanceJournals.AsNoTracking()
                 .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == SelectedJournalId.Value, cancellationToken);
             if (SelectedJournal is null) return NotFound();
-            SelectedLines = await db.FinanceJournalLines.AsNoTracking()
-                .Where(x => x.CompanyId == companyId && x.JournalId == SelectedJournal.Id)
-                .OrderBy(x => x.LineNumber).ToListAsync(cancellationToken);
+            SelectedLines = await (
+                from line in db.FinanceJournalLines.AsNoTracking()
+                join account in db.FinanceAccounts.AsNoTracking()
+                    on new { line.CompanyId, AccountId = line.AccountId }
+                    equals new { account.CompanyId, AccountId = account.Id }
+                where line.CompanyId == companyId && account.CompanyId == companyId
+                    && line.JournalId == SelectedJournal.Id
+                orderby line.LineNumber
+                select new JournalDetailLineRow(line.LineNumber, account.Code, account.Name,
+                    line.Description, line.CurrencyCode, line.ExchangeRate, line.Debit, line.Credit,
+                    line.CostCenterId, line.ProjectId)).ToListAsync(cancellationToken);
         }
 
         var importedBatch = await db.FinanceTadbirImportBatches.AsNoTracking()
