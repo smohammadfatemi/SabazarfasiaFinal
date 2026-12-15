@@ -52,8 +52,18 @@ public sealed class LedgerModel(
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
 
+        var historicalAccountIds = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId }
+                equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+            select line.AccountId).Distinct().ToArrayAsync(cancellationToken);
+
         AccountOptions = await db.FinanceAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsActive && x.IsPosting)
+            .Where(x => x.CompanyId == companyId && x.IsPosting
+                && (x.IsActive || historicalAccountIds.Contains(x.Id)))
             .OrderBy(x => x.Code)
             .Select(x => new SelectListItem(x.Code + " - " + x.Name, x.Id.ToString()))
             .ToListAsync(cancellationToken);
@@ -68,23 +78,34 @@ public sealed class LedgerModel(
             return Page();
 
         var account = await db.FinanceAccounts.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == AccountId && x.IsActive && x.IsPosting, cancellationToken);
+            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == AccountId && x.IsPosting, cancellationToken);
         if (account is null)
             return NotFound();
 
         AccountCode = account.Code;
         AccountName = account.Name;
 
+        var openingNet = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId }
+                equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && line.AccountId == AccountId
+                && journal.CompanyId == companyId && journal.Status == FinanceJournalStatus.Posted
+                && journal.JournalDate < FromDate
+            select line.Debit - line.Credit).SumAsync(cancellationToken);
+
+        OpeningDebit = Math.Max(0m, openingNet);
+        OpeningCredit = Math.Max(0m, -openingNet);
+
         var movements = await (
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId }
                 equals new { journal.CompanyId, JournalId = journal.Id }
-            where line.CompanyId == companyId
-                && line.AccountId == AccountId
-                && journal.CompanyId == companyId
-                && journal.Status == FinanceJournalStatus.Posted
-                && journal.JournalDate <= ToDate
+            where line.CompanyId == companyId && line.AccountId == AccountId
+                && journal.CompanyId == companyId && journal.Status == FinanceJournalStatus.Posted
+                && journal.JournalDate >= FromDate && journal.JournalDate <= ToDate
             orderby journal.JournalDate, journal.Number, line.LineNumber
             select new
             {
@@ -95,15 +116,9 @@ public sealed class LedgerModel(
                 line.Credit
             }).ToListAsync(cancellationToken);
 
-        var openingNet = movements
-            .Where(x => x.JournalDate < FromDate)
-            .Sum(x => x.Debit - x.Credit);
-        OpeningDebit = Math.Max(0m, openingNet);
-        OpeningCredit = Math.Max(0m, -openingNet);
-
         var runningNet = openingNet;
-        var rows = new List<LedgerEntryRow>();
-        foreach (var movement in movements.Where(x => x.JournalDate >= FromDate))
+        var rows = new List<LedgerEntryRow>(movements.Count);
+        foreach (var movement in movements)
         {
             runningNet += movement.Debit - movement.Credit;
             rows.Add(new LedgerEntryRow(
