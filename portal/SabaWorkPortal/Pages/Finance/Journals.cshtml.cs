@@ -41,19 +41,29 @@ public sealed class JournalsModel(
         public List<JournalLineInput> Lines { get; set; } = [new(), new(), new(), new()];
     }
 
-    public sealed class JournalLineInput
+    public sealed class JournalLineInput : IValidatableObject
     {
         public int AccountId { get; set; }
         [StringLength(500)] public string? Description { get; set; }
         [StringLength(3, MinimumLength = 3)] public string CurrencyCode { get; set; } = "IRR";
-        [Range(typeof(decimal), "0.00000001", "999999999999.99999999")] public decimal ExchangeRate { get; set; } = 1m;
-        [Range(typeof(decimal), "0", "999999999999999.9999")] public decimal ForeignDebit { get; set; }
-        [Range(typeof(decimal), "0", "999999999999999.9999")] public decimal ForeignCredit { get; set; }
+        public decimal ExchangeRate { get; set; } = 1m;
+        public decimal ForeignDebit { get; set; }
+        public decimal ForeignCredit { get; set; }
         public int? CostCenterId { get; set; }
         public int? ProjectId { get; set; }
         [StringLength(200)] public string? CounterpartyName { get; set; }
         [StringLength(80)] public string? CounterpartyCode { get; set; }
         public DateOnly? DueDate { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (ExchangeRate <= 0m || ExchangeRate > 999999999999.99999999m)
+                yield return new ValidationResult("نرخ ارز باید بزرگ‌تر از صفر و در محدوده مجاز باشد.", [nameof(ExchangeRate)]);
+            if (ForeignDebit < 0m || ForeignDebit > 999999999999999.9999m)
+                yield return new ValidationResult("مبلغ بدهکار ارزی خارج از محدوده مجاز است.", [nameof(ForeignDebit)]);
+            if (ForeignCredit < 0m || ForeignCredit > 999999999999999.9999m)
+                yield return new ValidationResult("مبلغ بستانکار ارزی خارج از محدوده مجاز است.", [nameof(ForeignCredit)]);
+        }
     }
 
     private int RequireCompanyId() => companyScope.CompanyId is > 0 and int id
