@@ -41,9 +41,9 @@
 @foreach(var item in Model.Items){<tr><td><strong>@item.Code</strong></td><td><strong>@item.Title</strong><p class="req-muted">@item.Description</p>@if(!string.IsNullOrWhiteSpace(item.Recommendation)){<p class="req-muted"><strong>پیشنهاد:</strong> @item.Recommendation</p>}
 <details class="req-evidence"><summary>&#1575;&#1587;&#1606;&#1575;&#1583; &#1662;&#1740;&#1711;&#1740;&#1585;&#1740;: &#1580;&#1587;&#1578;&#8204;&#1608;&#1580;&#1608; &#1608; &#1575;&#1602;&#1583;&#1575;&#1605; &#1575;&#1589;&#1604;&#1575;&#1581;&#1740; &#1608; &#1606;&#1578;&#1740;&#1580;&#1607; &#1606;&#1607;&#1575;&#1740;&#1740;</summary>
 <div class="req-evidence-grid">
-<div><strong>&#1580;&#1587;&#1578;&#8204;&#1608;&#1580;&#1608; / &#1740;&#1575;&#1601;&#1578;&#1607;&#8204;&#1607;&#1575;</strong><p>@(string.IsNullOrWhiteSpace(item.SearchFindings) ? "&#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607;" : item.SearchFindings)</p></div>
-<div><strong>&#1575;&#1602;&#1583;&#1575;&#1605; &#1575;&#1589;&#1604;&#1575;&#1581;&#1740;</strong><p>@(string.IsNullOrWhiteSpace(item.CorrectiveAction) ? "&#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607;" : item.CorrectiveAction)</p></div>
-<div><strong>&#1606;&#1578;&#1740;&#1580;&#1607; &#1606;&#1607;&#1575;&#1740;&#1740;</strong><p>@(string.IsNullOrWhiteSpace(item.FinalResult) ? "&#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607;" : item.FinalResult)</p></div>
+<div><strong>&#1580;&#1587;&#1578;&#8204;&#1608;&#1580;&#1608; / &#1740;&#1575;&#1601;&#1578;&#1607;&#8204;&#1607;&#1575;</strong><p>@(string.IsNullOrWhiteSpace(item.SearchFindings) ? "\u062b\u0628\u062a \u0646\u0634\u062f\u0647" : item.SearchFindings)</p></div>
+<div><strong>&#1575;&#1602;&#1583;&#1575;&#1605; &#1575;&#1589;&#1604;&#1575;&#1581;&#1740;</strong><p>@(string.IsNullOrWhiteSpace(item.CorrectiveAction) ? "\u062b\u0628\u062a \u0646\u0634\u062f\u0647" : item.CorrectiveAction)</p></div>
+<div><strong>&#1606;&#1578;&#1740;&#1580;&#1607; &#1606;&#1607;&#1575;&#1740;&#1740;</strong><p>@(string.IsNullOrWhiteSpace(item.FinalResult) ? "\u062b\u0628\u062a \u0646\u0634\u062f\u0647" : item.FinalResult)</p></div>
 </div>
 <form method="post" asp-page-handler="UpdateEvidence" class="req-evidence-form">
 <input type="hidden" name="id" value="@item.Id"/>
