@@ -35,6 +35,35 @@
         <div><h2>جزئیات تراز حساب‌ها</h2><p>مانده پایان دوره از مانده افتتاحیه به‌علاوه گردش همین دوره محاسبه می‌شود.</p></div>
         <span class="status-pill status-info">اسناد قطعی‌شده</span>
     </div>
+    @{
+        var chartRows = Model.Rows
+            .OrderByDescending(x => Math.Max(x.DebitBalance, x.CreditBalance))
+            .Take(10).ToArray();
+        var chartMax = chartRows.Select(x => Math.Max(x.DebitBalance, x.CreditBalance))
+            .DefaultIfEmpty(0m).Max();
+    }
+    @if (chartRows.Length > 0)
+    {
+        <div class="finance-balance-visual" aria-label="نمودار مانده ده حساب با بیشترین مبلغ">
+            <div class="finance-balance-visual__heading">
+                <strong>نمای گرافیکی مانده حساب‌ها</strong>
+                <span>۱۰ حساب با بیشترین مانده پایان دوره</span>
+            </div>
+            @foreach (var item in chartRows)
+            {
+                var debitSide = item.DebitBalance >= item.CreditBalance;
+                var amount = Math.Max(item.DebitBalance, item.CreditBalance);
+                var width = chartMax > 0m ? Math.Max(2m, amount / chartMax * 100m) : 0m;
+                <a class="finance-balance-bar" asp-page="/Finance/Ledger"
+                   asp-route-AccountId="@item.AccountId" asp-route-FromDate="@Model.FromDate"
+                   asp-route-ToDate="@Model.ToDate" title="مشاهده گردش حساب @item.Code">
+                    <span class="finance-balance-bar__label"><b>@item.Code · @item.Name</b><strong>@amount.ToString("N0") ریال</strong></span>
+                    <span class="finance-balance-bar__track"><i class="@(debitSide ? "is-debit" : "is-credit")" style="width:@(width.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"></i></span>
+                    <small>@(debitSide ? "مانده بدهکار" : "مانده بستانکار") · مشاهده گردش حساب</small>
+                </a>
+            }
+        </div>
+    }
     @if (Model.Rows.Count == 0)
     {
         <div class="empty-state"><strong>برای بازه انتخاب‌شده گردش قطعی ثبت نشده است.</strong><p>پس از ثبت و قطعی‌سازی اسناد حسابداری، تراز آزمایشی در این بخش نمایش داده می‌شود.</p></div>
