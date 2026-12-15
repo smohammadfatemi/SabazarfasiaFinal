@@ -627,7 +627,7 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 .portal-home-kpi strong{color:#3f3435;font-size:25px;font-weight:900;font-variant-numeric:tabular-nums}
 .portal-home-kpi small{color:#a2979c;font-size:10px}
 .portal-home-kpi a{color:#c66a32;font-size:11px;font-weight:800;text-decoration:none}
-.release-timeline{display:grid;gap:16px;max-width:1050px}
+.release-timeline{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:100%;max-width:none;min-width:0;align-items:stretch}
 .release-card{padding:22px;border:1px solid #eee5e1;border-radius:16px;background:#fff}
 .release-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding-bottom:15px;border-bottom:1px solid #f0e8e4}
 .release-card-head h2{margin:8px 0 5px;font-size:19px;color:#403638}
