@@ -141,4 +141,39 @@ else
             <a href="/Account/Login">@T("ورود کاربران", "User Sign In") <b>←</b></a>
         </section>
     }
+
+    <section class="home-motivation" aria-live="polite" aria-label="جمله روز">
+        <span class="home-motivation-mark" aria-hidden="true">❝</span>
+        <div class="home-motivation-copy">
+            <strong id="homeMotivationText">توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود</strong>
+            <span id="homeMotivationAuthor">فردوسی · شاهنامه</span>
+        </div>
+        <a href="https://www.learnpersianonline.com/blog/ferdowsi-quotes/" target="_blank" rel="noopener noreferrer" class="home-motivation-source">منبع ابیات</a>
+    </section>
+    <div class="iran-flag-badge" role="img" aria-label="پرچم ایران؛ نمایش آزمایشی">
+        <span class="iran-flag-caption">ایران</span>
+        <span class="iran-flag-cloth"><i></i><b>✿</b><em></em></span>
+    </div>
+    <script>
+    (() => {
+        const quotes = [
+            { text: "توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود", author: "فردوسی · شاهنامه" },
+            { text: "خرد رهنمای و خرد دلگشای؛ خرد دست گیرد به هر دو سرای", author: "فردوسی · شاهنامه" }
+        ];
+        let index = 0;
+        const textNode = document.getElementById("homeMotivationText");
+        const authorNode = document.getElementById("homeMotivationAuthor");
+        if (!textNode || !authorNode) return;
+        window.setInterval(() => {
+            index = (index + 1) % quotes.length;
+            textNode.classList.add("is-changing");
+            window.setTimeout(() => {
+                textNode.textContent = quotes[index].text;
+                authorNode.textContent = quotes[index].author;
+                textNode.classList.remove("is-changing");
+            }, 350);
+        }, 12000);
+    })();
+    </script>
+
 </div>
