@@ -100,46 +100,60 @@
         </section>
 
         <section class="portal-promo-slot" aria-labelledby="portalPromoTitle">
-            @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage) || !string.IsNullOrWhiteSpace(Model.PromotionImageUrl)))
+            @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage) || !string.IsNullOrWhiteSpace(Model.PromotionImageUrl) || !string.IsNullOrWhiteSpace(Model.PromotionProductUrl)))
             {
                 var promoLink = Model.Promotion.PromotionLink;
                 var safePromoLink = !string.IsNullOrWhiteSpace(promoLink) && ((promoLink.StartsWith("/", StringComparison.Ordinal) && !promoLink.StartsWith("//", StringComparison.Ordinal)) || (Uri.TryCreate(promoLink, UriKind.Absolute, out var promoUri) && promoUri.Scheme is "http" or "https"));
-                <span class="home-widget-kicker">معرفی و اطلاع‌رسانی</span>
-                @if (!string.IsNullOrWhiteSpace(Model.PromotionImageUrl))
+                <div class="promo-showcase-heading">
+                    @if (!string.IsNullOrWhiteSpace(Model.PromotionLogoUrl))
+                    {
+                        <img src="@Model.PromotionLogoUrl" alt="نشان تجاری تبلیغ‌دهنده" loading="lazy" />
+                    }
+                    <span>ویترین برندها و محصولات منتخب</span>
+                    <i aria-hidden="true"></i>
+                </div>
+                <div class="promo-showcase-body">
+                    <div class="promo-showcase-copy">
+                        <span class="home-widget-kicker">معرفی شریک تجاری</span>
+                        <h2 id="portalPromoTitle">@Model.Promotion.PromotionTitle</h2>
+                        @if (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage))
+                        {
+                            <p>@Model.Promotion.PromotionMessage</p>
+                        }
+                        @if (safePromoLink)
+                        {
+                            <a class="promo-showcase-action" href="@promoLink" target="_blank" rel="noopener noreferrer">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? "مشاهده محصول و جزئیات" : Model.Promotion.PromotionLinkText) <span aria-hidden="true">←</span></a>
+                        }
+                    </div>
+                    <div class="promo-showcase-visual">
+                        @if (!string.IsNullOrWhiteSpace(Model.PromotionProductUrl))
+                        {
+                            <img src="@Model.PromotionProductUrl" alt="محصول معرفی‌شده" loading="lazy" />
+                        }
+                        else if (!string.IsNullOrWhiteSpace(Model.PromotionImageUrl))
+                        {
+                            <img src="@Model.PromotionImageUrl" alt="تصویر معرفی برند" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="promo-showcase-placeholder" aria-hidden="true"><span>✦</span></div>
+                        }
+                    </div>
+                </div>
+                @if (isAdmin)
                 {
-                    <img class="promo-banner-image" src="@Model.PromotionImageUrl" alt="تصویر تبلیغاتی سازمان" loading="lazy" />
+                    <a class="promo-showcase-manage" href="/Admin/Branding#promotion">مدیریت جایگاه تبلیغات</a>
                 }
-                else
-                {
-                    <div class="promo-feature-art" aria-hidden="true"><span>✦</span><i></i><b></b></div>
-                }
-                <h2 id="portalPromoTitle">@Model.Promotion.PromotionTitle</h2>
-                <p>@Model.Promotion.PromotionMessage</p>
-                @if (safePromoLink) { <a class="portal-promo-tag" href="@promoLink" target="_blank" rel="noopener noreferrer">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? "مشاهده جزئیات" : Model.Promotion.PromotionLinkText) <span aria-hidden="true">←</span></a> }
             }
             else
             {
-                <span class="home-widget-kicker">جایگاه اختصاصی سازمان</span>
-                <h2 id="portalPromoTitle">جایگاه معرفی برندها و محصولات</h2>
-                <p>فضای اختصاصی برای معرفی نمونه لوگو، محصول، کمپین و خدمات شرکت‌های همکار.</p>
+                <div class="promo-empty-state">
+                    <span class="promo-empty-icon" aria-hidden="true">✦</span>
+                    <div><span class="home-widget-kicker">ویترین تجاری سازمان</span><h2 id="portalPromoTitle">جایگاه معرفی برندها و محصولات</h2><p>برای نمایش حرفه‌ای محصولات، تصویر، نشان تجاری و توضیحات تبلیغ‌دهنده از بخش مدیریت ظاهر سامانه تنظیم می‌شود.</p></div>
+                    @if (isAdmin) { <a class="promo-showcase-action" href="/Admin/Branding#promotion">تنظیم ویترین <span aria-hidden="true">←</span></a> }
+                </div>
             }
-            <div class="promo-sample-grid" aria-label="جایگاه نمونه‌های تبلیغاتی">
-                <div class="promo-sample-slot promo-sample-logo">
-                    @if (!string.IsNullOrWhiteSpace(Model.PromotionLogoUrl)) { <img class="promo-sample-image promo-sample-logo-image" src="@Model.PromotionLogoUrl" alt="نمونه لوگوی تبلیغ‌دهنده" loading="lazy" /> }
-                    else { <span class="promo-sample-icon" aria-hidden="true">لوگو</span> }
-                    <strong>نمونه لوگوی تبلیغ‌دهنده</strong>
-                    <small>محل نمایش نشان تجاری</small>
-                </div>
-                <div class="promo-sample-slot promo-sample-product">
-                    @if (!string.IsNullOrWhiteSpace(Model.PromotionProductUrl)) { <img class="promo-sample-image promo-sample-product-image" src="@Model.PromotionProductUrl" alt="نمونه تصویر محصول تبلیغ‌دهنده" loading="lazy" /> }
-                    else { <span class="promo-sample-icon" aria-hidden="true">محصول</span> }
-                    <strong>نمونه تصویر محصول</strong>
-                    <small>محل نمایش عکس و معرفی محصول</small>
-                </div>
-            </div>
-            @if (isAdmin) { <a class="portal-promo-tag" href="/Admin/Branding#promotion">مدیریت محتوای تبلیغ <span aria-hidden="true">←</span></a> }
-        </section>
-    </section>
+        </section></section>
 @if (authenticated)
 {
     <section class="portal-home-public">

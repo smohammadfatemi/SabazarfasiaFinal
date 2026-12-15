@@ -328,3 +328,18 @@ html,body,button,input,select,textarea,table{font-family:"Vazirmatn","B Nazanin"
 .inline-master-edit { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; min-width:28rem; }
 .inline-master-edit input:not([type=checkbox]) { min-width:9rem; max-width:15rem; }
 .inline-master-edit .checkbox-label { white-space:nowrap; margin:0; }
+
+/* Theme palette contract: all home accents consume the selected theme instead of fixed orange values. */
+body[data-theme="orange"]{--brand:#e87924;--brand-dark:#a94f12;--brand-soft:#fff0df;--promo-surface:#fff7ec}
+body[data-theme="blue"]{--brand:#2879c7;--brand-dark:#155fa8;--brand-soft:#e9f3ff;--promo-surface:#f1f7ff}
+body[data-theme="green"]{--brand:#19866c;--brand-dark:#116b56;--brand-soft:#e5f6f0;--promo-surface:#effaf5}
+.theme-picker .theme-swatch{width:18px;height:18px}
+.theme-picker .theme-swatch[aria-pressed="true"]{outline:2px solid var(--brand);outline-offset:3px}
+.portal-home-eyebrow i,.clock-dot{background:var(--brand)!important}
+.portal-home-primary{background:var(--brand)!important}
+.portal-home-primary:hover{background:var(--brand-dark)!important}
+.home-widget-kicker{color:var(--brand-dark)!important}
+.home-weather-refresh{border-color:color-mix(in srgb,var(--brand) 28%,#fff)!important;color:var(--brand-dark)!important}
+.home-motivation{border-color:color-mix(in srgb,var(--brand) 18%,#fff)!important}
+.home-motivation-mark{color:var(--brand)!important}
+.portal-home-public{border-color:color-mix(in srgb,var(--brand) 15%,#fff)!important}
