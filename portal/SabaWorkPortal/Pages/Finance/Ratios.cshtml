@@ -5,7 +5,8 @@
     ViewData["Title"] = "مرکز تحلیل مالی";
     var fa = CultureInfo.GetCultureInfo("fa-IR");
     var overview = Model.Category == "overview";
-}@functions {
+}
+@functions {
     private static decimal RatioScale(string unit) => unit switch
     {
         "%" => 100m,
