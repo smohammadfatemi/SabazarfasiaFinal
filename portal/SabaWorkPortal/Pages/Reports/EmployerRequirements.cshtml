@@ -2,86 +2,135 @@
 @model SabaWorkPortal.Pages.Reports.EmployerRequirementsModel
 @using SabaWorkPortal.Services
 @{
-    ViewData["Title"] = "دفتر خواسته‌ها و الزامات کارفرما";
+    ViewData["Title"] = "دفتر راهبری و کنترل کیفیت پورتال";
 }
 <section class="page-head management-head">
     <div>
-        <span class="management-eyebrow">دفتر رسمی نیازمندی‌ها و تعهدات اجرایی</span>
-        <h1>خواسته‌ها و الزامات کارفرما</h1>
-        <p>تمام درخواست‌ها با متن کامل، اولویت، بخش مرتبط، معیار پذیرش و تاریخچه ثبت می‌شوند تا هیچ خواسته‌ای در گفتگوها گم نشود.</p>
+        <span class="management-eyebrow">مرجع رسمی درخواست‌ها، تعهدات و تأیید نهایی</span>
+        <h1>دفتر راهبری و کنترل کیفیت پورتال</h1>
+        <p>تمام خواسته‌ها، وضعیت اجرا، تأخیرها و تأیید زیرمنوها در همین سامانه ثبت و بایگانی می‌شوند.</p>
     </div>
-    <div class="management-actions"><a class="btn secondary" href="/Reports/Updates">گزارش تغییرات نسخه‌ها</a></div>
+    <div class="management-actions"><a class="btn secondary" href="/Reports/Updates">تاریخچه نسخه‌ها</a></div>
 </section>
 <style>
-.req-intro{background:#fffaf5;border:1px solid #fed7aa;border-radius:16px;padding:16px 18px;margin-bottom:18px;line-height:2}
-.req-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.req-field{display:flex;flex-direction:column;gap:6px}
-.req-field label{font-weight:700}
-.req-field input,.req-field select,.req-field textarea{width:100%;border:1px solid #d7dce2;border-radius:10px;padding:10px 12px;background:#fff;font:inherit}
-.req-field textarea{min-height:120px;resize:vertical}
-.req-entry{border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin:12px 0;background:#fff}
-.req-entry h3{margin:0 0 8px}
-.req-meta{display:flex;gap:8px;flex-wrap:wrap;color:#64748b;font-size:.85rem}
-.req-chip{background:#f1f5f9;border-radius:999px;padding:4px 10px}
-.req-priority{background:#fff1e6;color:#9a3412}
-.req-fulltext{white-space:pre-wrap;line-height:2;margin:12px 0}
-.req-history{border-right:3px solid #fed7aa;padding:6px 12px;margin-top:12px;color:#475569}
-.req-error{color:#b91c1c}
+.gov-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.gov-kpi{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:16px}
+.gov-kpi strong{display:block;font-size:1.65rem;line-height:1.7}
+.gov-kpi small{color:#64748b}
+.gov-bar{height:9px;background:#edf0f3;border-radius:99px;overflow:hidden;margin-top:8px}
+.gov-bar span{display:block;height:100%;background:#e87924}
+.gov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.gov-field{display:flex;flex-direction:column;gap:6px}
+.gov-field label{font-weight:700}
+.gov-field input,.gov-field select,.gov-field textarea{width:100%;border:1px solid #d7dce2;border-radius:10px;padding:10px 12px;background:#fff;font:inherit}
+.gov-field textarea{min-height:110px}
+.gov-entry,.gov-menu-item{border:1px solid #e5e7eb;border-radius:14px;padding:15px;margin:12px 0;background:#fff}
+.gov-meta{display:flex;gap:8px;flex-wrap:wrap;color:#64748b;font-size:.85rem}
+.gov-chip{background:#f1f5f9;border-radius:999px;padding:4px 10px}
+.gov-priority{background:#fff1e6;color:#9a3412}
+.gov-text{white-space:pre-wrap;line-height:2;margin:12px 0}
+.gov-history{border-right:3px solid #fed7aa;padding:6px 12px;margin-top:12px;color:#475569}
+.gov-review-checks{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.gov-review-checks label{display:flex;align-items:center;gap:6px;font-size:.9rem}
+.gov-locked{color:#047857;font-weight:700}
+.gov-muted{color:#64748b}
+.gov-section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.gov-group{margin:18px 0}
+.gov-group h3{border-bottom:1px solid #eee;padding-bottom:8px}
+.gov-warning{background:#fff7ed;border:1px solid #fed7aa;padding:12px 14px;border-radius:12px;line-height:1.9}
 </style>
-@if (TempData["RequirementSuccess"] is string successMessage)
-{
-    <div class="req-intro" role="status"><strong>@successMessage</strong></div>
-}
-<section class="req-intro">
-    <strong>قاعده ثبت و پیگیری</strong>
-    <p>متن اصلی هر درخواست حفظ می‌شود. تغییر وضعیت یا تصمیم‌های بعدی باید به‌صورت رویداد جدید در تاریخچه همان درخواست ثبت شود؛ ثبت درخواست به‌تنهایی به معنی انجام یا استقرار آن نیست.</p>
-    <div class="req-meta"><span class="req-chip">تعداد درخواست‌ها: @Model.TotalCount</span><span class="req-chip">محدوده نمایش: شرکت فعال</span><span class="req-chip">تاریخ‌ها: شمسی</span></div>
-</section>
+@if (TempData["RequirementSuccess"] is string successMessage) { <div class="gov-warning" role="status"><strong>@successMessage</strong></div> }
+@if (TempData["ReviewSuccess"] is string reviewMessage) { <div class="gov-warning" role="status"><strong>@reviewMessage</strong></div> }
+
 <section class="panel">
-    <h2>ثبت خواسته یا الزام جدید</h2>
+    <div class="gov-section-title"><h2>نمای مدیریتی اجرای درخواست‌ها</h2><span class="gov-chip">شرکت فعال · @Model.TotalCount درخواست</span></div>
+    <div class="gov-kpis">
+        <div class="gov-kpi"><strong>@Model.CompletedPercent٪</strong><small>درصد تکمیل‌شده · @Model.CompletedCount مورد</small><div class="gov-bar"><span style="width:@Model.CompletedPercent%"></span></div></div>
+        <div class="gov-kpi"><strong>@Model.RemainingPercent٪</strong><small>درصد باقی‌مانده · @Model.RemainingCount مورد</small><div class="gov-bar"><span style="width:@Model.RemainingPercent%"></span></div></div>
+        <div class="gov-kpi"><strong>@Model.OverduePercent٪</strong><small>درصد عقب‌افتاده · @Model.OverdueCount مورد</small><div class="gov-bar"><span style="width:@Model.OverduePercent%"></span></div></div>
+        <div class="gov-kpi"><strong>@Model.TotalCount</strong><small>کل درخواست‌های بایگانی‌شده</small></div>
+    </div>
+    <p class="gov-muted">درصدها از تعداد درخواست‌های ثبت‌شده در شرکت فعال محاسبه می‌شوند. درخواست فاقد مهلت شمسی، در محاسبه تأخیر منظور نمی‌شود. تیک تأیید زیرمنو فقط پس از تکمیل همه معیارها و ثبت تأیید نهایی قفل می‌شود.</p>
+</section>
+
+<section class="panel" style="margin-top:18px">
+    <h2>ثبت درخواست یا خواسته جدید</h2>
     <form method="post" asp-page-handler="Create">
         <div asp-validation-summary="ModelOnly" class="req-error"></div>
-        <div class="req-grid">
-            <div class="req-field"><label asp-for="Title">عنوان درخواست</label><input asp-for="Title" maxlength="180" required /><span asp-validation-for="Title" class="req-error"></span></div>
-            <div class="req-field"><label asp-for="Module">بخش مرتبط</label><input asp-for="Module" maxlength="80" placeholder="مثلاً مالی، منابع انسانی، تولید، عمومی" /></div>
-            <div class="req-field"><label asp-for="Priority">اولویت</label><select asp-for="Priority"><option>فوری</option><option>بالا</option><option>متوسط</option><option>عادی</option></select></div>
+        <div class="gov-grid">
+            <div class="gov-field"><label asp-for="Title">عنوان درخواست</label><input asp-for="Title" maxlength="180" required /><span asp-validation-for="Title" class="req-error"></span></div>
+            <div class="gov-field"><label asp-for="Module">ماژول / حوزه</label><input asp-for="Module" maxlength="80" placeholder="مثلاً امور مالی، تولید، منابع انسانی" /></div>
+            <div class="gov-field"><label asp-for="Priority">اولویت</label><select asp-for="Priority"><option>فوری</option><option>بالا</option><option>متوسط</option><option>عادی</option></select></div>
+            <div class="gov-field"><label asp-for="DueDatePersian">مهلت اجرا (شمسی)</label><input asp-for="DueDatePersian" placeholder="۱۴۰۵/۰۹/۳۰" inputmode="numeric" maxlength="10" /></div>
         </div>
-        <div class="req-field" style="margin-top:12px"><label asp-for="FullText">متن کامل خواسته</label><textarea asp-for="FullText" maxlength="10000" required placeholder="شرح دقیق خواسته را وارد کنید..."></textarea><span asp-validation-for="FullText" class="req-error"></span></div>
-        <div class="req-field" style="margin-top:12px"><label asp-for="AcceptanceCriteria">معیار پذیرش / نتیجه مورد انتظار</label><textarea asp-for="AcceptanceCriteria" maxlength="2000" placeholder="چه چیزی باید تحویل و چگونه کنترل شود؟"></textarea></div>
-        <div style="margin-top:14px"><button class="btn primary" type="submit">ثبت در دفتر خواسته‌ها</button></div>
+        <div class="gov-field" style="margin-top:12px"><label asp-for="FullText">متن کامل خواسته</label><textarea asp-for="FullText" maxlength="10000" required placeholder="شرح کامل درخواست را وارد کنید؛ متن اصلی در بایگانی حفظ می‌شود."></textarea><span asp-validation-for="FullText" class="req-error"></span></div>
+        <div class="gov-field" style="margin-top:12px"><label asp-for="AcceptanceCriteria">معیار تحویل و پذیرش</label><textarea asp-for="AcceptanceCriteria" maxlength="2000" placeholder="چه خروجی‌ای باید تحویل شود و چگونه آزمون می‌شود؟"></textarea></div>
+        <div style="margin-top:14px"><button class="btn primary" type="submit">ثبت دائمی در دفتر درخواست‌ها</button></div>
     </form>
 </section>
+
 <section class="panel" style="margin-top:18px">
-    <h2>دفتر درخواست‌های ثبت‌شده</h2>
-    @if (Model.Requirements.Count == 0)
+    <div class="gov-section-title"><h2>بایگانی و پیگیری درخواست‌ها</h2><span class="gov-chip">متن و تاریخچه هر درخواست حفظ می‌شود</span></div>
+    @if (Model.Requirements.Count == 0) { <p class="gov-muted">هنوز در این شرکت درخواستی ثبت نشده است.</p> }
+    @foreach (var item in Model.Requirements)
     {
-        <p class="management-muted">هنوز در این شرکت درخواستی ثبت نشده است. درخواست‌های بعدی از همین صفحه با شناسه و تاریخچه مستقل ثبت خواهند شد.</p>
+        <article class="gov-entry">
+            <div class="gov-meta"><span class="gov-chip">@item.Id</span><span class="gov-chip">@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(item.CreatedAtUtc), includeTime:true)</span><span class="gov-chip gov-priority">اولویت: @item.Priority</span><span class="gov-chip">وضعیت: @item.Status</span><span class="gov-chip">بخش: @item.Module</span>@if(!string.IsNullOrWhiteSpace(item.DueDatePersian)){<span class="gov-chip">مهلت: @item.DueDatePersian</span>}@if(Model.IsOverdue(item)){<span class="gov-chip" style="background:#fee2e2;color:#991b1b">عقب‌افتاده</span>}</div>
+            <h3>@item.Title</h3><div class="gov-text">@item.FullText</div>
+            @if (!string.IsNullOrWhiteSpace(item.AcceptanceCriteria)) { <p><strong>معیار پذیرش:</strong> @item.AcceptanceCriteria</p> }
+            <div class="gov-history"><strong>تاریخچه رویدادها</strong>@foreach(var h in item.History){<p>@h.Action — @h.Details (@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(h.AtUtc),includeTime:true))</p>}</div>
+            @if (Model.CanManageStatus)
+            {
+                <form method="post" asp-page-handler="ChangeStatus" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                    <input type="hidden" name="RequirementId" value="@item.Id" />
+                    <label for="status-@item.Id">وضعیت:</label><select id="status-@item.Id" name="NewStatus">@foreach(var status in new[]{"ثبت‌شده","در حال بررسی","در حال اجرا","متوقف","تکمیل‌شده","ردشده"}){<option value="@status" selected="@(item.Status==status)">@status</option>}</select>
+                    <button class="btn secondary" type="submit">ثبت وضعیت و تاریخچه</button>
+                </form>
+            }
+        </article>
     }
-    else
+</section>
+
+<section class="panel" style="margin-top:18px">
+    <div class="gov-section-title"><h2>ممیزی ساختاری منوها و تمام زیرمنوها</h2><span class="gov-chip">@Model.ApprovedMenuCount از @Model.MenuReviews.Count زیرمنو تأیید نهایی شده</span></div>
+    <div class="gov-warning">برای تأیید هر زیرمنو باید تمام معیارهای آزمون علامت بخورند: عملیات ثبت/ویرایش، گردش‌کار، دسترسی و تفکیک شرکت، گزارش/چاپ و امنیت/ثبت رویداد. پس از تأیید نهایی، رکورد قفل می‌شود و در این دوره قابل برگشت یا پاک‌کردن نیست. تأیید فقط پس از آزمون واقعی توسط مدیر مجاز انجام شود.</div>
+    <div class="gov-kpis">
+        <div class="gov-kpi"><strong>@Model.MenuApprovalPercent٪</strong><small>درصد زیرمنوهای تأییدشده</small><div class="gov-bar"><span style="width:@Model.MenuApprovalPercent%"></span></div></div>
+        <div class="gov-kpi"><strong>@Model.MenuPendingCount</strong><small>زیرمنوهای باقی‌مانده برای آزمون</small></div>
+    </div>
+    @foreach(var group in Model.MenuReviews.GroupBy(x=>x.Group))
     {
-        @foreach (var item in Model.Requirements)
-        {
-            <article class="req-entry">
-                <div class="req-meta"><span class="req-chip">@item.Id</span><span class="req-chip">@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(item.CreatedAtUtc), includeTime:true)</span><span class="req-chip req-priority">اولویت: @item.Priority</span><span class="req-chip">وضعیت: @item.Status</span><span class="req-chip">بخش: @item.Module</span></div>
-                <h3>@item.Title</h3>
-                <div class="req-fulltext">@item.FullText</div>
-                @if (!string.IsNullOrWhiteSpace(item.AcceptanceCriteria)) { <p><strong>معیار پذیرش:</strong> @item.AcceptanceCriteria</p> }
-                <div class="req-history"><strong>تاریخچه</strong>@foreach (var history in item.History) { <p>@history.Action — @history.Details (@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(history.AtUtc), includeTime:true))</p> }</div>
-                @if (Model.CanManageStatus)
-                {
-                    <form method="post" asp-page-handler="ChangeStatus" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                        <input type="hidden" name="RequirementId" value="@item.Id" />
-                        <label for="status-@item.Id">تغییر وضعیت:</label>
-                        <select id="status-@item.Id" name="NewStatus">
-                            @foreach (var status in new[] { "ثبت‌شده", "در حال بررسی", "در حال اجرا", "متوقف", "تکمیل‌شده", "ردشده" })
-                            {
-                                <option value="@status" selected="@(item.Status == status)">@status</option>
-                            }
-                        </select>
-                        <button class="btn secondary" type="submit">ثبت وضعیت و تاریخچه</button>
-                    </form>
-                }
-            </article>
-        }
+        <div class="gov-group">
+            <h3>@group.Key <span class="gov-chip">@group.Count(x=>x.Approved)/@group.Count()</span></h3>
+            @foreach(var item in group)
+            {
+                <article class="gov-menu-item">
+                    <div class="gov-section-title"><div><strong>@item.Title</strong><div class="gov-meta"><span>@item.Url</span><span class="gov-chip">@(item.Approved ? "تأیید نهایی و قفل‌شده" : "در انتظار ممیزی")</span></div></div>@if(item.Approved){<span class="gov-locked">✓ تأیید شده</span>}</div>
+                    @if(item.Approved)
+                    {
+                        <p class="gov-muted">تأییدکننده: @item.ApprovedBy · @PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(item.ApprovedAtUtc!.Value),includeTime:true) · نسخه ممیزی: @item.ReviewVersion</p>
+                    }
+                    else if(Model.CanManageStatus)
+                    {
+                        <form method="post" asp-page-handler="UpdateReview">
+                            <input type="hidden" name="ReviewKey" value="@item.Key" />
+                            <div class="gov-review-checks">
+                                <label><input type="checkbox" name="DataEntry" value="true" checked="@item.DataEntry" /> ثبت و ویرایش واقعی</label>
+                                <label><input type="checkbox" name="Workflow" value="true" checked="@item.Workflow" /> گردش‌کار و تأیید</label>
+                                <label><input type="checkbox" name="AccessControl" value="true" checked="@item.AccessControl" /> دسترسی و تفکیک شرکت</label>
+                                <label><input type="checkbox" name="Reports" value="true" checked="@item.Reports" /> گزارش و چاپ</label>
+                                <label><input type="checkbox" name="SecurityAudit" value="true" checked="@item.SecurityAudit" /> امنیت و ثبت رویداد</label>
+                            </div>
+                            <button class="btn secondary" type="submit">ذخیره وضعیت آزمون</button>
+                        </form>
+                        <form method="post" asp-page-handler="ApproveReview" style="margin-top:8px">
+                            <input type="hidden" name="ReviewKey" value="@item.Key" />
+                            <label><input type="checkbox" name="ConfirmApproval" value="true" required /> آزمون واقعی این زیرمنو انجام شده و نتیجه قابل قبول است.</label>
+                            <button class="btn primary" type="submit">تأیید نهایی و قفل این زیرمنو</button>
+                        </form>
+                    }
+                </article>
+            }
+        </div>
     }
 </section>
