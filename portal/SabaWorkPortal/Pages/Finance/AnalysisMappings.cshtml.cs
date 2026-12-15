@@ -64,7 +64,7 @@ public sealed class AnalysisMappingsModel(
         var selectedPeriod = FiscalPeriods.FirstOrDefault(p => p.Id == FiscalPeriodId) ?? FiscalPeriods.FirstOrDefault();
         if (selectedPeriod is null)
         {
-            SelectedPeriodLabel = "???? ????? ??? ???? ???? ???";
+            SelectedPeriodLabel = "دوره دارای سند قطعی یافت نشد";
             return Page();
         }
 
@@ -225,8 +225,7 @@ public sealed class AnalysisMappingsModel(
         });
 
         await db.SaveChangesAsync(ct);
-        TempData["SuccessMessage"] = $"????? ???? {account.Code} ???? ???? {period.Code} ????? ??.";
+        TempData["SuccessMessage"] = $"نگاشت حساب {account.Code} برای دوره {period.Code} ذخیره شد.";
         return RedirectToPage(new { FiscalPeriodId, Search, UnmappedOnly, PageNumber });
     }
 }
-
