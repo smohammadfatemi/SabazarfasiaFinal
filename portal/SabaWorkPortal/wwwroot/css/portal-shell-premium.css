@@ -205,3 +205,233 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
     .app-sidebar .nav-group > summary { font-size: 14px; }
     .app-sidebar .nav-group-links .side-link { font-size: 13px; min-height: 39px; }
 }
+
+
+/* Shared module UI system.
+   Several Razor pages use Bootstrap utility class names, but Bootstrap itself is
+   intentionally not loaded. Provide the required layout and controls locally so
+   every module renders consistently without a CDN dependency. */
+.app-content > .container-fluid {
+    width: 100%;
+    max-width: 1580px;
+    margin-inline: auto;
+    padding: 22px clamp(16px, 2.1vw, 32px) 30px;
+}
+.app-content > .page-header,
+.app-content > .page-head {
+    max-width: 1580px;
+    margin: 22px auto 18px !important;
+    padding-inline: clamp(16px, 2.1vw, 32px);
+}
+.app-content .page-header h1,
+.app-content .page-head h1,
+.app-content .container-fluid > h1 {
+    margin: 0 0 8px;
+    color: #292929;
+    font-size: clamp(23px, 2vw, 30px);
+    font-weight: 800;
+    line-height: 1.55;
+}
+.app-content .page-header p,
+.app-content .page-head p {
+    margin: 0;
+    color: #737982;
+    font-size: 13px;
+    line-height: 1.9;
+}
+.app-content .card {
+    min-width: 0;
+    margin-block: 14px;
+    overflow: hidden;
+    border: 1px solid #e8edf2;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 6px 22px #26364a0a;
+}
+.app-content .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 54px;
+    padding: 13px 18px;
+    border-bottom: 1px solid #edf0f3;
+    background: linear-gradient(110deg,#fff,#fffaf5);
+}
+.app-content .card-header h2,
+.app-content .card-body h2,
+.app-content .card h2 {
+    margin: 0;
+    color: #303846;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.7;
+}
+.app-content .card-body { padding: 18px; }
+.app-content .card > .table-responsive { padding: 0 16px 14px; }
+.app-content .row {
+    display: grid;
+    grid-template-columns: repeat(12,minmax(0,1fr));
+    gap: 14px;
+    margin: 0;
+    align-items: end;
+}
+.app-content .row > [class*="col-"] { min-width: 0; width: auto; max-width: none; padding: 0; }
+.app-content .row > .col-12 { grid-column: span 12; }
+.app-content .row > .col-md-6 { grid-column: span 6; }
+.app-content .row > .col-md-5 { grid-column: span 5; }
+.app-content .row > .col-md-4 { grid-column: span 4; }
+.app-content .row > .col-md-3 { grid-column: span 3; }
+.app-content .row > .col-md-2 { grid-column: span 2; }
+.app-content .row > .col-auto { grid-column: auto; }
+.app-content .g-2 { gap: 10px; }
+.app-content .g-3 { gap: 14px; }
+.app-content .mb-4 { margin-bottom: 18px !important; }
+.app-content .mb-3 { margin-bottom: 14px !important; }
+.app-content .mb-2 { margin-bottom: 10px !important; }
+.app-content .mb-1 { margin-bottom: 6px !important; }
+.app-content .mt-3 { margin-top: 14px !important; }
+.app-content .py-3 { padding-block: 0 !important; }
+.app-content label,
+.app-content .form-label {
+    display: block;
+    margin: 0 0 6px;
+    color: #596779;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.7;
+}
+.app-content input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.app-content select,
+.app-content textarea,
+.app-content .form-control,
+.app-content .form-select {
+    max-width: 100%;
+    min-width: 0;
+    min-height: 41px;
+    padding: 9px 11px;
+    border: 1px solid #dfe5ec;
+    border-radius: 9px;
+    background: #fff;
+    color: #303846;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.5;
+    box-shadow: inset 0 1px 2px #172b4005;
+    transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.app-content input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.app-content select,
+.app-content textarea { width: 100%; }
+.app-content textarea { min-height: 88px; resize: vertical; }
+.app-content input:focus,
+.app-content select:focus,
+.app-content textarea:focus {
+    outline: 0;
+    border-color: #e99a4b;
+    box-shadow: 0 0 0 3px #fceddc;
+}
+.app-content input[type="checkbox"],
+.app-content input[type="radio"] { accent-color: #e8892e; }
+.app-content .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.5;
+    text-decoration: none;
+    white-space: normal;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.app-content .btn:hover { transform: translateY(-1px); }
+.app-content .btn-primary { background: #e8892e; border-color: #e8892e; color: #fff; box-shadow: 0 4px 12px #e8892e24; }
+.app-content .btn-primary:hover { background: #c96e18; border-color: #c96e18; color: #fff; }
+.app-content .btn-success { background: #16865d; border-color: #16865d; color: #fff; }
+.app-content .btn-outline-primary { background: #fff8f0; border-color: #efc99f; color: #a85c17; }
+.app-content .btn-outline-primary:hover { background: #ffecd8; }
+.app-content .btn-outline-secondary { background: #fff; border-color: #d9e0e8; color: #596779; }
+.app-content .btn-outline-danger { background: #fff7f7; border-color: #f0caca; color: #b83c43; }
+.app-content .btn-sm { min-height: 31px; padding: 5px 9px; font-size: 11px; }
+.app-content .d-inline { display: inline !important; }
+.app-content .d-flex { display: flex !important; }
+.app-content .flex-wrap { flex-wrap: wrap !important; }
+.app-content .gap-1 { gap: 6px !important; }
+.app-content .gap-2 { gap: 10px !important; }
+.app-content .align-items-center { align-items: center !important; }
+.app-content .align-items-end { align-items: flex-end !important; }
+.app-content .align-middle th,
+.app-content .align-middle td { vertical-align: middle; }
+.app-content .table-responsive { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+.app-content table.table {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: #3c4654;
+    font-size: 12px;
+}
+.app-content .table th,
+.app-content .table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #edf0f3;
+    text-align: right;
+    vertical-align: middle;
+    line-height: 1.7;
+}
+.app-content .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f8f9fb;
+    color: #596779;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.app-content .table tbody tr:hover { background: #fffaf4; }
+.app-content .table-striped tbody tr:nth-child(even) { background: #fcfcfd; }
+.app-content .table-striped tbody tr:nth-child(even):hover { background: #fff8ef; }
+.app-content .text-center { text-align: center !important; }
+.app-content .text-muted { color: #8792a0 !important; }
+.app-content .text-danger { color: #b83c43 !important; }
+.app-content .text-success { color: #16865d !important; }
+.app-content .small { font-size: 11px !important; }
+.app-content .h4 { font-size: 22px; font-weight: 800; line-height: 1.6; }
+.app-content .h6 { font-size: 15px; font-weight: 800; line-height: 1.7; }
+.app-content .alert {
+    margin: 12px 0;
+    padding: 11px 14px;
+    border: 1px solid #e8edf2;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #596779;
+    font-size: 12px;
+    line-height: 1.8;
+}
+.app-content .alert-success { border-color: #ccebdc; background: #f0fbf5; color: #176b4a; }
+.app-content .alert-danger { border-color: #f0cccc; background: #fff6f6; color: #a52e37; }
+.app-content .alert-warning { border-color: #f6dfb8; background: #fff9ee; color: #94621b; }
+.app-content .validation-summary-valid { display: none; }
+.app-content .validation-summary-errors:empty { display: none; }
+@media(max-width:1050px) {
+    .app-content .row > .col-md-2,
+    .app-content .row > .col-md-3 { grid-column: span 6; }
+    .app-content .row > .col-md-4,
+    .app-content .row > .col-md-5,
+    .app-content .row > .col-md-6 { grid-column: span 6; }
+}
+@media(max-width:650px) {
+    .app-content > .container-fluid { padding: 16px 13px 24px; }
+    .app-content .card-body { padding: 13px; }
+    .app-content .row > [class*="col-"] { grid-column: span 12 !important; }
+    .app-content .card-header { padding: 11px 13px; }
+    .app-content .table th,.app-content .table td { padding: 9px 8px; }
+}
