@@ -40,6 +40,8 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManage
 
     public async Task<IActionResult> OnPostAsync()
     {
+        // Ignore validation metadata for controls that belong to other forms on this page.
+        RemoveModelStateEntries(nameof(CurrentPassword), nameof(NewPassword), nameof(ConfirmNewPassword), nameof(PhoneVerificationCode));
         var user = await userManager.GetUserAsync(User);
         if (user is null) return Challenge();
 
@@ -88,6 +90,8 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManage
     // from the personal-details form. It never invokes password APIs or validates passwords.
     public async Task<IActionResult> OnPostUploadPhotoAsync()
     {
+        // A photo submission must not validate profile details, password, or phone verification fields.
+        RemoveModelStateEntries(nameof(DisplayName), nameof(CurrentPassword), nameof(NewPassword), nameof(ConfirmNewPassword), nameof(Department), nameof(PhoneNumber), nameof(PhoneVerificationCode));
         var user = await userManager.GetUserAsync(User);
         if (user is null) return Challenge();
 
@@ -145,6 +149,8 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManage
     [EnableRateLimiting("AccountRecovery")]
     public async Task<IActionResult> OnPostChangePasswordAsync(CancellationToken cancellationToken)
     {
+        // Password changes validate only password fields, not the other profile forms.
+        RemoveModelStateEntries(nameof(DisplayName), nameof(Department), nameof(PhoneNumber), nameof(PhoneVerificationCode));
         Response.Headers["Cache-Control"] = "no-store";
         Response.Headers["Referrer-Policy"] = "no-referrer";
         var user = await userManager.GetUserAsync(User);
@@ -233,6 +239,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManage
     [EnableRateLimiting("AccountRecovery")]
     public async Task<IActionResult> OnPostSendPhoneVerificationAsync(CancellationToken cancellationToken)
     {
+        RemoveModelStateEntries(nameof(DisplayName), nameof(CurrentPassword), nameof(NewPassword), nameof(ConfirmNewPassword), nameof(PhoneVerificationCode));
         var user = await userManager.GetUserAsync(User);
         if (user is null) return Challenge();
         var normalized = NormalizeIranianMobile(PhoneNumber);
@@ -273,6 +280,7 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManage
     [EnableRateLimiting("AccountRecovery")]
     public async Task<IActionResult> OnPostConfirmPhoneVerificationAsync(CancellationToken cancellationToken)
     {
+        RemoveModelStateEntries(nameof(DisplayName), nameof(CurrentPassword), nameof(NewPassword), nameof(ConfirmNewPassword), nameof(Department));
         var user = await userManager.GetUserAsync(User);
         if (user is null) return Challenge();
         var normalized = NormalizeIranianMobile(PhoneNumber);
@@ -290,6 +298,12 @@ public sealed class IndexModel(UserManager<PortalUser> userManager, SignInManage
         }
         Message = "شماره موبایل با موفقیت تأیید شد؛ اکنون برای بازیابی گذرواژه قابل استفاده است.";
         await LoadAsync(); await LoadActivityAsync(); return Page();
+    }
+
+    private void RemoveModelStateEntries(params string[] propertyNames)
+    {
+        foreach (var propertyName in propertyNames)
+            ModelState.Remove(propertyName);
     }
 
     private static string? NormalizeIranianMobile(string? mobile)
