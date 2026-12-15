@@ -297,7 +297,8 @@ public sealed class RatiosModel(
                 .Sum(x => Signed(accountById[x.AccountId], x.Debit, x.Credit));
         }
 
-        // Production KPIs are available in the dedicated manufacturing workspace.\n        // Do not execute several production-table scans on every financial-ratios request.
+        // Production KPIs are available in the dedicated manufacturing workspace.
+        // Do not execute several production-table scans on every financial-ratios request.
 
         var cashAccountIds = MappedAccountIds(FinanceAnalysisRole.CashEquivalent).ToHashSet();
         var cashFlowRoles = new HashSet<FinanceAnalysisRole>
