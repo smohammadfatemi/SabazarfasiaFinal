@@ -43,7 +43,7 @@ public sealed class AnalyticsModel(PortalDbContext db) : PageModel
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(userId)) return Forbid();
-            var allowed = await db.CompanyMemberships.AsNoTracking().AnyAsync(x =>
+            var allowed = await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking().AnyAsync(x =>
                 x.CompanyId == companyId && x.UserId == userId && x.IsActive &&
                 (x.Role == "CompanyAdmin" || x.Role == "HRManager"), cancellationToken);
             if (!allowed) return Forbid();
