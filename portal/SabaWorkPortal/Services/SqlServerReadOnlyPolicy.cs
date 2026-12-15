@@ -32,7 +32,7 @@ public static class SqlServerReadOnlyPolicy
     public static string[] RequiredObjects(CompanyIntegrationReadProfile profile) => profile switch
     {
         CompanyIntegrationReadProfile.TadbirFinanceV1 => ["dbo.__FiscalPeriod__", "dbo.__Transaction__", "dbo.__Article__", "dbo.__Account__"],
-        CompanyIntegrationReadProfile.StandardErpViewsV1 => ["dbo.vPortalFiscalPeriods", "dbo.vPortalJournalSummary", "dbo.vPortalLatestJournals"],
+        CompanyIntegrationReadProfile.StandardErpViewsV1 => ["dbo.vPortalFiscalPeriods", "dbo.vPortalJournalSummary", "dbo.vPortalLatestJournals", "dbo.vPortalTrialBalance"],
         _ => throw new InvalidOperationException("پروفایل انتخاب‌شده برای SQL Server پشتیبانی نمی‌شود.")
     };
 
