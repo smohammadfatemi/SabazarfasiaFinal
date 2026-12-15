@@ -166,6 +166,9 @@ public sealed class IntegrationsModel(
         if (CompanyId is null)
             return Forbid();
 
+        if (Input.Kind == CompanyIntegrationKind.RestApi)
+            Input.ReadProfile = CompanyIntegrationReadProfile.StandardRestJsonV1;
+
         if (!Enum.IsDefined(Input.Kind))
             ModelState.AddModelError("Input.Kind", "نوع اتصال معتبر نیست.");
         if (!Enum.IsDefined(Input.AuthMode))
@@ -200,8 +203,8 @@ public sealed class IntegrationsModel(
                 ModelState.AddModelError("Input.UseTls", "اتصال SQL فقط با TLS معتبر پذیرفته می‌شود.");
             if (Input.AuthMode != CompanyIntegrationAuthMode.SqlLogin)
                 ModelState.AddModelError("Input.AuthMode", "برای SQL Server فقط SQL Login اختصاصی و فقط‌خواندنی مجاز است.");
-            if (!Enum.IsDefined(Input.ReadProfile))
-                ModelState.AddModelError("Input.ReadProfile", "پروفایل خواندن معتبر نیست.");
+            if (Input.ReadProfile is not (CompanyIntegrationReadProfile.TadbirFinanceV1 or CompanyIntegrationReadProfile.StandardErpViewsV1))
+                ModelState.AddModelError("Input.ReadProfile", "پروفایل خواندن SQL معتبر نیست.");
             if (Input.ReadIntervalSeconds is < 5 or > 300)
                 ModelState.AddModelError("Input.ReadIntervalSeconds", "فاصله خواندن باید بین ۵ تا ۳۰۰ ثانیه باشد.");
         }

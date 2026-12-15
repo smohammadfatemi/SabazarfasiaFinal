@@ -7,7 +7,7 @@
     <div>
         <span class="management-eyebrow">COMPANY INTEGRATION HUB</span>
         <h1>مرکز اتصال و یکپارچه‌سازی</h1>
-        <p>برای هر شرکت، اتصال مستقل به Active Directory، وب‌سرویس و پایگاه مالی تعریف می‌شود. خواندن SQL فقط با TLS معتبر و حسابی که مجوز SELECT دارد و هیچ مجوز نوشتن یا مدیریتی ندارد امکان‌پذیر است.</p>
+        <p>برای هر شرکت، اتصال مستقل به Active Directory، وب‌سرویس REST و پایگاه مالی تعریف می‌شود. خواندن SQL فقط با TLS معتبر و حسابی که مجوز SELECT دارد و هیچ مجوز نوشتن یا مدیریتی ندارد امکان‌پذیر است.</p>
     </div>
 </section>
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert success">@Model.Notice</div> }
@@ -28,7 +28,7 @@
         <label data-connector-kind="sql">نام پایگاه داده مالی <input asp-for="Input.DatabaseName" maxlength="128" placeholder="ASABACOLL" /></label>
         <label data-connector-kind="sql">نام کاربری SQL فقط‌خواندنی <input asp-for="Input.SqlUsername" maxlength="128" autocomplete="off" /></label>
         <label data-connector-kind="sql">پروفایل خواندن
-            <select asp-for="Input.ReadProfile" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.CompanyIntegrationReadProfile>()"></select>
+            <select asp-for="Input.ReadProfile"><option value="1">تدبیر - دفتر کل و دوره‌های مالی</option><option value="2">نمای استاندارد ERP روی SQL Server</option></select>
         </label>
         <label data-connector-kind="sql">فاصله به‌روزرسانی (ثانیه)
             <input asp-for="Input.ReadIntervalSeconds" type="number" min="5" max="300" />
@@ -40,8 +40,7 @@
             <input asp-for="Input.Secret" type="password" autocomplete="new-password" placeholder="خالی بگذارید تا مقدار قبلی حفظ شود" />
             <small>برای Basic قالب username:password و برای Bearer فقط توکن وارد شود. رمز SQL فقط به‌صورت رمزنگاری‌شده نگهداری می‌شود.</small>
         </label>
-        <label class="check-line" data-connector-kind="ad"><input asp-for="Input.UseTls" type="checkbox" /> الزام Secure LDAP (LDAPS / SASL)</label>
-        <label class="check-line" data-connector-kind="sql"><input asp-for="Input.UseTls" type="checkbox" /> الزام TLS معتبر برای SQL Server</label>
+        <label class="check-line" data-connector-kind="secure"><input asp-for="Input.UseTls" type="checkbox" /> الزام TLS معتبر (LDAP / SQL)</label>
         <label class="check-line"><input asp-for="Input.IsEnabled" type="checkbox" /> فعال بودن این اتصال برای شرکت</label>
         <small class="form-wide">برای جلوگیری از ورود با تنظیمات ناقص، فعال‌سازی فقط پس از آزمون موفق اتصال امکان‌پذیر است.</small>
         <div class="form-actions form-wide">
@@ -56,7 +55,7 @@
  const update=()=>{
   const value=kind?.value;
   document.querySelectorAll('[data-connector-kind]').forEach(el=>{
-   const show=(el.dataset.connectorKind==='ad'&&value==='1')||(el.dataset.connectorKind==='api'&&(value==='2'||value==='3'))||(el.dataset.connectorKind==='sql'&&value==='4');
+   const show=(el.dataset.connectorKind==='ad'&&value==='1')||(el.dataset.connectorKind==='api'&&(value==='2'||value==='3'))||(el.dataset.connectorKind==='sql'&&value==='4')||(el.dataset.connectorKind==='secure'&&(value==='1'||value==='4'));
    el.hidden=!show;
    el.querySelectorAll('input,select').forEach(input=>input.disabled=!show);
   });
