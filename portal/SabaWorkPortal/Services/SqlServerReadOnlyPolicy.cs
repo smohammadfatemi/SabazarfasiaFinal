@@ -47,7 +47,13 @@ public static class SqlServerReadOnlyPolicy
               COALESCE(IS_SRVROLEMEMBER('diskadmin'),0), COALESCE(IS_SRVROLEMEMBER('bulkadmin'),0),
               COALESCE(IS_MEMBER('db_owner'),0), COALESCE(IS_MEMBER('db_datawriter'),0),
               COALESCE(IS_MEMBER('db_ddladmin'),0), COALESCE(IS_MEMBER('db_securityadmin'),0),
-              COALESCE(IS_MEMBER('db_datareader'),0)
+              COALESCE(IS_MEMBER('db_datareader'),0), COALESCE(IS_MEMBER('db_backupoperator'),0),
+              COALESCE(IS_MEMBER('db_accessadmin'),0),
+              COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CONTROL'),0),
+              COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY SCHEMA'),0),
+              COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE TABLE'),0),
+              COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE VIEW'),0),
+              COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE PROCEDURE'),0)
             """);
         foreach (var name in objects)
         {
@@ -56,22 +62,28 @@ public static class SqlServerReadOnlyPolicy
             sql.Append(", COALESCE(HAS_PERMS_BY_NAME(N'").Append(safe).Append("','OBJECT','INSERT'),0)");
             sql.Append(", COALESCE(HAS_PERMS_BY_NAME(N'").Append(safe).Append("','OBJECT','UPDATE'),0)");
             sql.Append(", COALESCE(HAS_PERMS_BY_NAME(N'").Append(safe).Append("','OBJECT','DELETE'),0)");
+            sql.Append(", COALESCE(HAS_PERMS_BY_NAME(N'").Append(safe).Append("','OBJECT','ALTER'),0)");
+            sql.Append(", COALESCE(HAS_PERMS_BY_NAME(N'").Append(safe).Append("','OBJECT','CONTROL'),0)");
+            sql.Append(", COALESCE(HAS_PERMS_BY_NAME(N'").Append(safe).Append("','OBJECT','TAKE OWNERSHIP'),0)");
         }
         sql.Append(';');
         await using var command = new SqlCommand(sql.ToString(), connection) { CommandTimeout = 8 };
         await using var reader = await command.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct)) throw new InvalidOperationException("اعتبارسنجی سطح دسترسی SQL نتیجه‌ای برنگرداند.");
-        for (var i = 0; i < 13; i++)
+        for (var i = 0; i < 19; i++)
             if (Convert.ToInt32(reader.GetValue(i)) != 0)
                 throw new InvalidOperationException("حساب SQL دارای نقش مدیریتی یا مجوز نوشتن گسترده است؛ حساب باید فقط‌خواندنی و بدون نقش‌های مدیریتی باشد.");
-        var index = 13;
+        var index = 19;
         foreach (var name in objects)
         {
             var select = Convert.ToInt32(reader.GetValue(index++));
             var insert = Convert.ToInt32(reader.GetValue(index++));
             var update = Convert.ToInt32(reader.GetValue(index++));
             var delete = Convert.ToInt32(reader.GetValue(index++));
-            if (select != 1 || insert != 0 || update != 0 || delete != 0)
+            var alter = Convert.ToInt32(reader.GetValue(index++));
+            var control = Convert.ToInt32(reader.GetValue(index++));
+            var takeOwnership = Convert.ToInt32(reader.GetValue(index++));
+            if (select != 1 || insert != 0 || update != 0 || delete != 0 || alter != 0 || control != 0 || takeOwnership != 0)
                 throw new InvalidOperationException($"مجوزهای شیء {name} باید فقط SELECT باشند؛ دسترسی نوشتن یا نبود مجوز خواندن پذیرفته نیست.");
         }
     }
