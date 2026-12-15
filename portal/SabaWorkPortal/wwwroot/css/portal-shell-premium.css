@@ -809,3 +809,48 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
     .app-content .row > .col-md-10,
     .app-content .row > .col-md-11 { grid-column: span 12; }
 }
+
+
+/* IT service desk filters: keep search, status and actions on a clear aligned row. */
+.app-content .ticket-board-filters {
+    display: grid;
+    grid-template-columns: minmax(240px,1.5fr) minmax(210px,1fr) auto auto;
+    align-items: end;
+    gap: 12px;
+    margin: 14px 0 18px;
+    padding: 14px;
+    border: 1px solid #e8edf2;
+    border-radius: 12px;
+    background: #fafbfd;
+}
+.app-content .ticket-board-filters label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    color: #596779;
+    font-size: 11px;
+    font-weight: 750;
+}
+.app-content .ticket-board-filters button,
+.app-content .ticket-board-filters a {
+    justify-self: start;
+    align-self: end;
+    min-height: 41px;
+    white-space: nowrap;
+}
+.app-content .ticket-board-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-top: 16px;
+}
+@media(max-width:850px) {
+    .app-content .ticket-board-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:560px) {
+    .app-content .ticket-board-filters { grid-template-columns:1fr; padding:11px; }
+    .app-content .ticket-board-filters button,
+    .app-content .ticket-board-filters a { justify-self:stretch; }
+}
