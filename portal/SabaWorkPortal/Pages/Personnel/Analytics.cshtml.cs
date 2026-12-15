@@ -65,12 +65,14 @@ public sealed class AnalyticsModel(PortalDbContext db, ICompanyScope companyScop
 
         var departmentRows = await people
             .GroupBy(x => x.Department)
-            .Select(g => new DepartmentMetric(g.Key, g.Count()))
+            .Select(g => new { Name = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count)
             .Take(10)
             .ToListAsync(cancellationToken);
         Departments = departmentRows
-            .Select(x => x with { Name = string.IsNullOrWhiteSpace(x.Name) ? "بدون واحد سازمانی" : x.Name })
+            .Select(x => new DepartmentMetric(
+                string.IsNullOrWhiteSpace(x.Name) ? "بدون واحد سازمانی" : x.Name,
+                x.Count))
             .ToArray();
 
         var tehranNow = PersianFiscalCalendar.TehranNow(DateTime.UtcNow);
