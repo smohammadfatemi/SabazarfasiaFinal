@@ -51,7 +51,7 @@ public sealed class RatiosModel(
             return (ShowUnavailable ? query : query.Where(x => x.IsAvailable)).ToArray();
         }
     }
-    public string SelectedCategoryLabel => CategoryOptions.FirstOrDefault(x => x.Key == Category)?.Label ?? "????? ???????";
+    public string SelectedCategoryLabel => CategoryOptions.FirstOrDefault(x => x.Key == Category)?.Label ?? "خلاصه مدیریتی";
     public int AvailableRatioCount => Ratios.Count(x => x.IsAvailable);
     public int UnavailableRatioCount => Ratios.Count - AvailableRatioCount;
     public int UnmappedPostingAccounts { get; private set; }
@@ -265,7 +265,7 @@ public sealed class RatiosModel(
             previousStart = DateOnly.FromDateTime(calendar.ToDateTime(previousYear, firstMonth, 1, 0, 0, 0, 0));
             previousEnd = DateOnly.FromDateTime(calendar.ToDateTime(previousYear, lastMonth,
                 calendar.GetDaysInMonth(previousYear, lastMonth), 0, 0, 0, 0));
-            PreviousPeriodLabel = $"{previousYear} / ??? {previousQuarter}";
+            PreviousPeriodLabel = $"{previousYear} / فصل {previousQuarter}";
         }
         else if (previousPeriod is not null)
         {
@@ -461,18 +461,18 @@ public sealed class RatiosModel(
     {
         var definitions = new (string Key, string Label, string[] Categories)[]
         {
-            ("overview", "????? ???????", []),
-            ("liquidity", "???????", ["???????"]),
-            ("activity", "?????? ? ???? ??????", ["??????"]),
-            ("solvency", "???? ? ?????? ??????", ["???? ????", "?????? ??????"]),
-            ("profitability", "???????", ["???????"]),
-            ("dupont", "????? DuPont ? ???????????", ["????? DuPont", "???????????"]),
-            ("cashflow", "????? ???? ? ???? ??????", ["????? ????"]),
-            ("growth", "??? ? ????", ["???"]),
-            ("advanced", "??????? ???????", ["??????? ???????"]),
-            ("market", "???? ?????", ["???? ?????"]),
-            ("policy", "????? ????? ???", ["????? ????? ???"]),
-            ("all", "??? ???????", Ratios.Select(x => x.Category).Distinct().ToArray())
+            ("overview", "خلاصه مدیریتی", []),
+            ("liquidity", "نقدینگی", ["نقدینگی"]),
+            ("activity", "فعالیت و چرخه عملیات", ["فعالیت"]),
+            ("solvency", "اهرم و ساختار سرمایه", ["اهرم مالی", "ساختار سرمایه"]),
+            ("profitability", "سودآوری", ["سودآوری"]),
+            ("dupont", "تحلیل DuPont و ارزش‌آفرینی", ["تحلیل DuPont", "ارزش‌آفرینی"]),
+            ("cashflow", "جریان نقدی و پوشش تعهدات", ["جریان نقدی"]),
+            ("growth", "رشد و روند", ["رشد"]),
+            ("advanced", "مدل‌های پیشرفته", ["مدل‌های پیشرفته"]),
+            ("market", "ارزش بازار", ["ارزش بازار"]),
+            ("policy", "سیاست تقسیم سود", ["سیاست تقسیم سود"]),
+            ("all", "همه شاخص‌ها", Ratios.Select(x => x.Category).Distinct().ToArray())
         };
         return definitions.Select(d => new RatioCategoryOption(
             d.Key, d.Label, d.Categories,
@@ -486,40 +486,40 @@ public sealed class RatiosModel(
 
     public static string RoleName(FinanceAnalysisRole role) => role switch
     {
-        FinanceAnalysisRole.CurrentAsset => "?????? ????",
-        FinanceAnalysisRole.Inventory => "?????? ????",
-        FinanceAnalysisRole.CashEquivalent => "??? ??? ? ????? ???",
-        FinanceAnalysisRole.CurrentLiability => "???? ????",
-        FinanceAnalysisRole.TotalAsset => "?? ?????????",
-        FinanceAnalysisRole.TotalLiability => "?? ???????",
-        FinanceAnalysisRole.Equity => "???? ???????",
-        FinanceAnalysisRole.NetSales => "???? ????",
-        FinanceAnalysisRole.CostOfGoodsSold => "???? ???????? ????",
-        FinanceAnalysisRole.GrossProfit => "??? ??????",
-        FinanceAnalysisRole.OperatingProfit => "??? ???????",
-        FinanceAnalysisRole.NetProfit => "??? ????",
-        FinanceAnalysisRole.InterestExpense => "????? ????",
-        FinanceAnalysisRole.Receivables => "??????? ?????",
-        FinanceAnalysisRole.FixedAssets => "?????? ????",
-        FinanceAnalysisRole.Payables => "???????? ?????",
-        FinanceAnalysisRole.CreditSales => "???? ??????? ????",
-        FinanceAnalysisRole.CreditPurchases => "???? ??????? ????",
-        FinanceAnalysisRole.MarketCapitalization => "???? ?????",
-        FinanceAnalysisRole.EarningsAttributableToOwners => "??? ????? ?? ??????",
-        FinanceAnalysisRole.DividendsDeclared => "??? ??????",
-        FinanceAnalysisRole.OperatingExpenses => "????????? ???????",
-        FinanceAnalysisRole.RetainedEarnings => "??? ???????",
-        FinanceAnalysisRole.DepreciationAndAmortization => "??????? ? amortization",
-        FinanceAnalysisRole.IncomeTaxExpense => "????? ?????? ?? ?????",
-        FinanceAnalysisRole.InterestBearingDebt => "???? ????????",
-        FinanceAnalysisRole.CashFlowOperating => "????? ??? ???????",
-        FinanceAnalysisRole.CashFlowInvesting => "????? ??? ???????????? (??? ?? ???? ?????? ????)",
-        FinanceAnalysisRole.CashFlowFinancing => "????? ??? ????? ????",
-        FinanceAnalysisRole.CapitalExpenditure => "???? ?????? ???? ? ????? ?????????",
-        FinanceAnalysisRole.PayablesControl => "???? ????? ???????? ?????????????",
-        FinanceAnalysisRole.InventoryControl => "???? ????? ?????? ????",
-        FinanceAnalysisRole.OperatingExpensesControl => "???? ????? ????? ????? ????",
-        FinanceAnalysisRole.InputTaxControl => "???? ????? ?????? ????",
+        FinanceAnalysisRole.CurrentAsset => "دارایی جاری",
+        FinanceAnalysisRole.Inventory => "موجودی کالا",
+        FinanceAnalysisRole.CashEquivalent => "وجه نقد و معادل نقد",
+        FinanceAnalysisRole.CurrentLiability => "بدهی جاری",
+        FinanceAnalysisRole.TotalAsset => "کل دارایی‌ها",
+        FinanceAnalysisRole.TotalLiability => "کل بدهی‌ها",
+        FinanceAnalysisRole.Equity => "حقوق مالکانه",
+        FinanceAnalysisRole.NetSales => "فروش خالص",
+        FinanceAnalysisRole.CostOfGoodsSold => "بهای تمام‌شده فروش",
+        FinanceAnalysisRole.GrossProfit => "سود ناخالص",
+        FinanceAnalysisRole.OperatingProfit => "سود عملیاتی",
+        FinanceAnalysisRole.NetProfit => "سود خالص",
+        FinanceAnalysisRole.InterestExpense => "هزینه بهره",
+        FinanceAnalysisRole.Receivables => "مطالبات تجاری",
+        FinanceAnalysisRole.FixedAssets => "دارایی ثابت",
+        FinanceAnalysisRole.Payables => "پرداختنی تجاری",
+        FinanceAnalysisRole.CreditSales => "فروش اعتباری خالص",
+        FinanceAnalysisRole.CreditPurchases => "خرید اعتباری خالص",
+        FinanceAnalysisRole.MarketCapitalization => "ارزش بازار",
+        FinanceAnalysisRole.EarningsAttributableToOwners => "سود منتسب به مالکان",
+        FinanceAnalysisRole.DividendsDeclared => "سود تقسیمی",
+        FinanceAnalysisRole.OperatingExpenses => "هزینه‌های عملیاتی",
+        FinanceAnalysisRole.RetainedEarnings => "سود انباشته",
+        FinanceAnalysisRole.DepreciationAndAmortization => "استهلاک و amortization",
+        FinanceAnalysisRole.IncomeTaxExpense => "هزینه مالیات بر درآمد",
+        FinanceAnalysisRole.InterestBearingDebt => "بدهی بهره‌دار",
+        FinanceAnalysisRole.CashFlowOperating => "جریان نقد عملیاتی",
+        FinanceAnalysisRole.CashFlowInvesting => "جریان نقد سرمایه‌گذاری (غیر از خرید دارایی ثابت)",
+        FinanceAnalysisRole.CashFlowFinancing => "جریان نقد تأمین مالی",
+        FinanceAnalysisRole.CapitalExpenditure => "خرید دارایی ثابت و مخارج سرمایه‌ای",
+        FinanceAnalysisRole.PayablesControl => "حساب کنترل پرداختنی تأمین‌کنندگان",
+        FinanceAnalysisRole.InventoryControl => "حساب کنترل موجودی خرید",
+        FinanceAnalysisRole.OperatingExpensesControl => "حساب کنترل هزینه خدمات خرید",
+        FinanceAnalysisRole.InputTaxControl => "حساب کنترل مالیات خرید",
         _ => role.ToString()
     };
 
@@ -536,4 +536,3 @@ public sealed class RatiosModel(
         FinanceAnalysisRole.CashFlowInvesting or FinanceAnalysisRole.CashFlowFinancing or
         FinanceAnalysisRole.CapitalExpenditure;
 }
-
