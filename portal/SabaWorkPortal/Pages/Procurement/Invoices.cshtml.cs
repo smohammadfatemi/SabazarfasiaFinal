@@ -11,7 +11,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Procurement;
 
 [Authorize]
-public sealed class InvoicesModel(PortalDbContext db) : PageModel
+public sealed class InvoicesModel(PortalDbContext db, FinanceJournalPostingService journalPosting) : PageModel
 {
     public sealed class InvoiceLineInput
     {
@@ -177,7 +177,9 @@ public sealed class InvoicesModel(PortalDbContext db) : PageModel
     public async Task<IActionResult> OnPostApproveAsync(int id, string? approvalComment)
     {
         if (!CanManage(await RoleAsync())) return Forbid();
-        var invoice = await db.SupplierInvoices.Include(x => x.Lines).SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == id);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var invoice = await db.SupplierInvoices.Include(x => x.Lines)
+            .SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == id);
         if (invoice is null) return NotFound();
         if (invoice.Status != SupplierInvoiceStatus.Matched || invoice.RecordedByUserId == UserId)
             return await InvalidAsync("Only a matched invoice can be approved by a different authorized reviewer.");
@@ -185,18 +187,188 @@ public sealed class InvoicesModel(PortalDbContext db) : PageModel
             return await InvalidAsync("Invoice approval requires an independent reviewer who did not create, issue, evaluate, receive or accept the source transaction.");
         if (!await IsInvoiceMatchStillValidAsync(invoice))
             return await InvalidAsync("Source receipt quality or accepted quantity changed after matching. Reject and re-register the corrected supplier invoice before approval.");
+
+        var now = DateTime.UtcNow;
         invoice.Status = SupplierInvoiceStatus.Approved;
         invoice.ApprovedByUserId = UserId;
-        invoice.ApprovedAtUtc = DateTime.UtcNow;
+        invoice.ApprovedAtUtc = now;
         invoice.ApprovalComment = string.IsNullOrWhiteSpace(approvalComment) ? null : approvalComment.Trim()[..Math.Min(approvalComment.Trim().Length, 1000)];
+
+        string? ledgerError;
+        try
+        {
+            ledgerError = await PostInvoiceToLedgerAsync(invoice, now);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await tx.RollbackAsync();
+            return await InvalidAsync("ثبت حسابداری فاکتور انجام نشد: " + ex.Message);
+        }
+        if (ledgerError is not null)
+        {
+            await tx.RollbackAsync();
+            return await InvalidAsync(ledgerError);
+        }
+
         db.ActivityLogs.Add(new PortalActivityLog {
             UserId = UserId, ActionKey = "procurement.invoice.approved",
-            Description = $"Supplier invoice {invoice.SupplierInvoiceNumber} approved for payable processing; total {invoice.TotalAmount} {invoice.CurrencyCode}.",
-            EntityType = nameof(SupplierInvoice), EntityId = invoice.Id.ToString(), OccurredAt = DateTime.UtcNow
+            Description = $"Supplier invoice {invoice.SupplierInvoiceNumber} approved and posted to GL journal {invoice.FinanceJournalId}; total {invoice.TotalAmount} {invoice.CurrencyCode}.",
+            EntityType = nameof(SupplierInvoice), EntityId = invoice.Id.ToString(), OccurredAt = now
         });
         await db.SaveChangesAsync();
-        TempData["SupplierInvoiceNotice"] = $"Invoice {invoice.SupplierInvoiceNumber} approved for payable processing.";
+        await tx.CommitAsync();
+        TempData["SupplierInvoiceNotice"] = $"فاکتور {invoice.SupplierInvoiceNumber} تأیید و سند دفتر کل آن ثبت شد.";
         return RedirectToPage();
+    }
+
+    private async Task<string?> PostInvoiceToLedgerAsync(SupplierInvoice invoice, DateTime now)
+    {
+        if (invoice.FinanceJournalId.HasValue)
+            return "برای این فاکتور قبلاً سند دفتر کل ثبت شده است.";
+        if (invoice.Lines.Count == 0 || invoice.TotalAmount <= 0m)
+            return "فاکتور بدون ردیف معتبر یا با مبلغ غیرمثبت قابل ثبت حسابداری نیست.";
+
+        var journalDate = DateOnly.FromDateTime(invoice.InvoiceDateUtc);
+        var period = await db.FinanceFiscalPeriods.SingleOrDefaultAsync(x =>
+            x.CompanyId == CompanyId && x.Status == FinancePeriodStatus.Open
+            && x.StartDate <= journalDate && x.EndDate >= journalDate);
+        if (period is null)
+            return "برای تاریخ فاکتور، دوره مالی باز و معتبر وجود ندارد.";
+
+        var orderLineIds = invoice.Lines.Select(x => x.PurchaseOrderLineId).Distinct().ToArray();
+        var orderLines = await db.PurchaseOrderLines.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && orderLineIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id);
+        if (orderLines.Count != orderLineIds.Length)
+            return "یک یا چند ردیف فاکتور به ردیف سفارش خرید معتبر متصل نیست.";
+
+        decimal inventoryNet = 0m, serviceNet = 0m, taxTotal = 0m, lineTotal = 0m;
+        foreach (var line in invoice.Lines)
+        {
+            if (!orderLines.TryGetValue(line.PurchaseOrderLineId, out var orderLine)
+                || line.LineTotal < 0m || line.TaxAmount < 0m || line.LineTotal < line.TaxAmount)
+                return "مبالغ یا ارتباط ردیف‌های فاکتور با سفارش خرید معتبر نیست.";
+            var net = line.LineTotal - line.TaxAmount;
+            if (orderLine.InventoryItemId.HasValue) inventoryNet += net;
+            else serviceNet += net;
+            taxTotal += line.TaxAmount;
+            lineTotal += line.LineTotal;
+        }
+        if (decimal.Round(lineTotal, 2, MidpointRounding.AwayFromZero) != invoice.TotalAmount
+            || decimal.Round(taxTotal, 2, MidpointRounding.AwayFromZero) != invoice.TaxTotal
+            || decimal.Round(inventoryNet + serviceNet + taxTotal, 2, MidpointRounding.AwayFromZero) != invoice.TotalAmount)
+            return "جمع ردیف‌ها، مالیات و مبلغ نهایی فاکتور با یکدیگر تطبیق ندارند.";
+
+        async Task<FinanceAccount?> ResolveMappedAccountAsync(FinanceAnalysisRole role)
+        {
+            var ids = await db.FinanceAccountAnalysisMappings.AsNoTracking()
+                .Where(x => x.CompanyId == CompanyId && x.Role == role
+                    && x.EffectiveFrom <= journalDate && (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= journalDate))
+                .Select(x => x.AccountId).Distinct().ToListAsync();
+            if (ids.Count != 1) return null;
+            return await db.FinanceAccounts.SingleOrDefaultAsync(x =>
+                x.CompanyId == CompanyId && x.Id == ids[0] && x.IsActive && x.IsPosting);
+        }
+
+        var payableAccount = await ResolveMappedAccountAsync(FinanceAnalysisRole.Payables);
+        if (payableAccount is null)
+            return "برای نقش حساب‌های پرداختنی باید دقیقاً یک حساب کنترل فعال و تاریخ‌معتبر تعریف شده باشد.";
+        var inventoryAccount = inventoryNet > 0m ? await ResolveMappedAccountAsync(FinanceAnalysisRole.Inventory) : null;
+        if (inventoryNet > 0m && inventoryAccount is null)
+            return "برای نقش موجودی کالا باید دقیقاً یک حساب فعال و تاریخ‌معتبر تعریف شده باشد.";
+        var serviceAccount = serviceNet > 0m ? await ResolveMappedAccountAsync(FinanceAnalysisRole.OperatingExpenses) : null;
+        if (serviceNet > 0m && serviceAccount is null)
+            return "برای هزینه خدمات خریداری‌شده باید نگاشت حساب هزینه‌های عملیاتی تعریف شود.";
+        var taxAccount = taxTotal > 0m ? await ResolveMappedAccountAsync(FinanceAnalysisRole.InputTax) : null;
+        if (taxTotal > 0m && taxAccount is null)
+            return "برای مالیات و عوارض خرید باید نگاشت مستقل حساب مالیات بر ارزش افزوده خرید تعریف شود.";
+
+        var supplier = await db.ProcurementSuppliers.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == invoice.SupplierId);
+        if (supplier is null) return "تأمین‌کننده فاکتور در شرکت فعال پیدا نشد.";
+
+        var exchangeRate = 1m;
+        if (!string.Equals(invoice.CurrencyCode, "IRR", StringComparison.OrdinalIgnoreCase))
+        {
+            var rate = await db.FinanceExchangeRates.AsNoTracking()
+                .Where(x => x.CompanyId == CompanyId && x.CurrencyCode == invoice.CurrencyCode
+                    && x.IsApproved && x.EffectiveDate <= journalDate)
+                .OrderByDescending(x => x.EffectiveDate).FirstOrDefaultAsync();
+            if (rate is null || rate.RateToBase <= 0m)
+                return "برای ارز فاکتور، نرخ تبدیل تأییدشده تا تاریخ سند مالی وجود ندارد.";
+            exchangeRate = rate.RateToBase;
+        }
+
+        var sourceId = invoice.Id.ToString();
+        if (await db.FinanceJournals.AnyAsync(x => x.CompanyId == CompanyId
+            && x.SourceModule == "Procurement" && x.SourceDocumentType == nameof(SupplierInvoice)
+            && x.SourceDocumentId == sourceId))
+            return "سند دفتر کل با مرجع این فاکتور قبلاً ایجاد شده است؛ از ثبت تکراری جلوگیری شد.";
+
+        var journal = new FinanceJournal
+        {
+            CompanyId = CompanyId,
+            Number = $"AP-INV-{invoice.Id:D10}",
+            JournalDate = journalDate,
+            FiscalPeriodId = period.Id,
+            Status = FinanceJournalStatus.Approved,
+            Description = $"ثبت فاکتور خرید {invoice.SupplierInvoiceNumber} - {supplier.LegalName}",
+            SourceModule = "Procurement",
+            SourceDocumentType = nameof(SupplierInvoice),
+            SourceDocumentId = sourceId,
+            CreatedByUserId = invoice.RecordedByUserId,
+            CreatedAtUtc = invoice.RecordedAtUtc,
+            SubmittedByUserId = invoice.RecordedByUserId,
+            SubmittedAtUtc = invoice.MatchedAtUtc ?? invoice.RecordedAtUtc,
+            ApprovedByUserId = invoice.ApprovedByUserId,
+            ApprovedAtUtc = invoice.ApprovedAtUtc
+        };
+        db.FinanceJournals.Add(journal);
+        await db.SaveChangesAsync();
+
+        var journalLines = new List<FinanceJournalLine>();
+        void AddDebit(FinanceAccount account, decimal amount, string description)
+        {
+            if (amount <= 0m) return;
+            var baseAmount = decimal.Round(amount * exchangeRate, 4, MidpointRounding.AwayFromZero);
+            if (baseAmount <= 0m) return;
+            journalLines.Add(new FinanceJournalLine
+            {
+                CompanyId = CompanyId, JournalId = journal.Id, LineNumber = journalLines.Count + 1,
+                AccountId = account.Id, Description = description,
+                Debit = baseAmount, Credit = 0m, CurrencyCode = invoice.CurrencyCode,
+                ExchangeRate = exchangeRate, ForeignDebit = amount, ForeignCredit = 0m,
+                CounterpartyCode = supplier.SupplierCode, CounterpartyName = supplier.LegalName
+            });
+        }
+
+        if (inventoryNet > 0m) AddDebit(inventoryAccount!, inventoryNet, "افزایش موجودی ناشی از فاکتور خرید");
+        if (serviceNet > 0m) AddDebit(serviceAccount!, serviceNet, "هزینه خدمات تأمین‌شده");
+        if (taxTotal > 0m) AddDebit(taxAccount!, taxTotal, "مالیات و عوارض خرید");
+        var totalDebit = decimal.Round(journalLines.Sum(x => x.Debit), 4, MidpointRounding.AwayFromZero);
+        if (totalDebit <= 0m) return "مبلغ بدهکار سند خرید معتبر نیست.";
+        journalLines.Add(new FinanceJournalLine
+        {
+            CompanyId = CompanyId, JournalId = journal.Id, LineNumber = journalLines.Count + 1,
+            AccountId = payableAccount.Id, Description = $"ایجاد بدهی بابت فاکتور {invoice.SupplierInvoiceNumber}",
+            Debit = 0m, Credit = totalDebit, CurrencyCode = invoice.CurrencyCode,
+            ExchangeRate = exchangeRate, ForeignDebit = 0m, ForeignCredit = invoice.TotalAmount,
+            CounterpartyCode = supplier.SupplierCode, CounterpartyName = supplier.LegalName,
+            DueDate = invoice.DueDateUtc.HasValue ? DateOnly.FromDateTime(invoice.DueDateUtc.Value) : null
+        });
+        db.FinanceJournalLines.AddRange(journalLines);
+        invoice.FinanceJournalId = journal.Id;
+        await db.SaveChangesAsync();
+        await journalPosting.PostAsync(journal.Id, UserId);
+        db.FinanceAuditEvents.Add(new FinanceAuditEvent
+        {
+            CompanyId = CompanyId, EntityType = nameof(SupplierInvoice),
+            EntityId = invoice.Id.ToString(), ActionKey = "GeneralLedgerLinked",
+            NewValue = $"JournalId={journal.Id};JournalNumber={journal.Number};Amount={invoice.TotalAmount};Currency={invoice.CurrencyCode}",
+            UserId = UserId, OccurredAtUtc = now
+        });
+        await db.SaveChangesAsync();
+        return null;
     }
 
     public async Task<IActionResult> OnPostRejectAsync(int id, string? rejectionReason)
