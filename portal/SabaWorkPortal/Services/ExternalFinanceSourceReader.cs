@@ -196,6 +196,16 @@ public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtecto
             || ip.ToString().StartsWith("169.254.", StringComparison.Ordinal)))
             throw new InvalidOperationException("مقصد REST به Loopback یا Link-local resolve می‌شود و برای جلوگیری از SSRF مسدود شد.");
 
+        if (fiscalPeriodId.HasValue)
+        {
+            var uriBuilder = new UriBuilder(uri);
+            var query = uriBuilder.Query.TrimStart('?');
+            uriBuilder.Query = string.IsNullOrEmpty(query)
+                ? $"fiscalPeriodId={fiscalPeriodId.Value}"
+                : $"{query}&fiscalPeriodId={fiscalPeriodId.Value}";
+            uri = uriBuilder.Uri;
+        }
+
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false, UseProxy = false };
         using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
@@ -233,25 +243,31 @@ public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtecto
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         if (payload is null || payload.SchemaVersion != "1.0")
             throw new InvalidOperationException("ساختار پاسخ REST معتبر نیست؛ schemaVersion باید 1.0 باشد.");
-        if (payload.Periods.Count > 500 || payload.LatestJournals.Count > 100)
+        if (payload.Periods.Count > 500 || payload.LatestJournals.Count > 100 || payload.TrialBalance.Count > 10000)
             throw new InvalidOperationException("تعداد ردیف‌های پاسخ REST از سقف مجاز بیشتر است.");
         if (payload.Periods.Any(x => x.Id <= 0 || x.DocumentCount < 0 || x.LineCount < 0)
-            || payload.LatestJournals.Any(x => x.Id <= 0 || x.LineCount < 0))
+            || payload.LatestJournals.Any(x => x.Id <= 0 || x.LineCount < 0)
+            || payload.TrialBalance.Any(x => string.IsNullOrWhiteSpace(x.AccountCode) || x.LineCount < 0))
             throw new InvalidOperationException("پاسخ REST شامل شناسه یا شمارنده نامعتبر است.");
 
         var hash = Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant();
+        if (fiscalPeriodId.HasValue && payload.TrialBalance.Count == 0)
+            throw new InvalidOperationException("پاسخ REST برای دوره انتخاب‌شده تراز آزمایشی برنگرداند.");
         return CreateResult(settings, payload.Periods, payload.LatestJournals, hash,
-            payload.SourceName, payload.DatabaseName);
+            payload.SourceName, payload.DatabaseName, payload.TrialBalance, fiscalPeriodId);
     }
 
     private static ExternalFinanceReadResult CreateResult(CompanyIntegrationConnection settings,
         IReadOnlyList<ExternalFinancePeriodSummary> periods, IReadOnlyList<ExternalFinanceJournalSummary> journals,
-        string? sourceHash = null, string? sourceName = null, string? databaseName = null)
+        string? sourceHash = null, string? sourceName = null, string? databaseName = null,
+        IReadOnlyList<ExternalFinanceAccountBalance>? trialBalance = null, int? trialBalanceFiscalPeriodId = null)
     {
-        var json = System.Text.Json.JsonSerializer.Serialize(new { periods, journals });
+        trialBalance ??= Array.Empty<ExternalFinanceAccountBalance>();
+        var json = System.Text.Json.JsonSerializer.Serialize(new { periods, journals, trialBalance, trialBalanceFiscalPeriodId });
         var hash = sourceHash ?? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
-        var rowCount = periods.Sum(x => checked((int)Math.Min(int.MaxValue, x.DocumentCount + x.LineCount)));
+        var totalRows = periods.Sum(x => x.DocumentCount + x.LineCount) + trialBalance.Count;
+        var rowCount = checked((int)Math.Min(int.MaxValue, totalRows));
         return new(sourceName ?? settings.Name, databaseName ?? settings.DatabaseName ?? "", settings.ReadProfile.ToString(),
-            DateTime.UtcNow, rowCount, hash, periods, journals);
+            DateTime.UtcNow, rowCount, hash, periods, journals, trialBalance, trialBalanceFiscalPeriodId);
     }
 }
