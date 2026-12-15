@@ -78,7 +78,9 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
             if (expenseLine is null || accumulatedLine is null
                 || expenseLine.Debit <= 0m || expenseLine.Credit != 0m
                 || accumulatedLine.Credit <= 0m || accumulatedLine.Debit != 0m
-                || expenseLine.Debit != accumulatedLine.Credit)
+                || expenseLine.Debit != accumulatedLine.Credit
+                || expenseLine.CostCenterId != asset.CostCenterId
+                || accumulatedLine.CostCenterId != asset.CostCenterId)
                 throw new InvalidOperationException("The depreciation journal must debit the asset's expense account and credit its accumulated-depreciation account for the same amount.");
             var remainingDepreciableAmount = asset.AcquisitionCost - asset.ResidualValue - asset.AccumulatedDepreciation;
             if (remainingDepreciableAmount <= 0m || accumulatedLine.Credit > remainingDepreciableAmount)
