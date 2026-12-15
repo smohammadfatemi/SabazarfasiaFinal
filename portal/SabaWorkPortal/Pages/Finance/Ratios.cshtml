@@ -116,7 +116,7 @@
         <article class="ratio-health-card">
             <span>حساب‌های استفاده‌شده بدون طبقه‌بندی تحلیلی</span>
             <strong>@Model.UnmappedPostingAccounts.ToString("N0", fa)</strong>
-            <p><a asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.FiscalPeriodId" asp-route-UnmappedOnly="true">بازبینی حساب‌ها</a></p>
+            <p><a asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.MappingFiscalPeriodId" asp-route-UnmappedOnly="true">بازبینی حساب‌ها</a></p>
         </article>
         <article class="ratio-health-card">
             <span>مانده‌های نیازمند بازطبقه‌بندی</span>
@@ -139,7 +139,7 @@
                 <h2>صورت جریان وجوه نقد بر مبنای اسناد قطعی</h2>
                 <p>جریان‌ها از تغییرات حساب‌های نقد و طبقه‌بندی طرف مقابل سند محاسبه می‌شوند؛ موارد طبقه‌بندی‌نشده جداگانه نمایش داده می‌شوند.</p>
             </div>
-            <a class="ratio-button ratio-button--secondary" asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.FiscalPeriodId" asp-route-UnmappedOnly="true">تکمیل طبقه‌بندی جریان نقد</a>
+            <a class="ratio-button ratio-button--secondary" asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.MappingFiscalPeriodId" asp-route-UnmappedOnly="true">تکمیل طبقه‌بندی جریان نقد</a>
         </div>
         @if (Model.OpeningCashBalance.HasValue && Model.ClosingCashBalance.HasValue)
         {
@@ -249,7 +249,7 @@
                 <article class="ratio-note-card">
                     <h3>تکمیل طبقه‌بندی حساب‌ها</h3>
                     <p>برای فعال‌شدن نسبت‌های پیشرفته مانند Altman Z′، EBITDA، ROIC و نسبت‌های اعتباری، حساب‌های باقی‌مانده را به‌صورت کنترل‌شده نگاشت کنید.</p>
-                    <a class="ratio-button ratio-button--secondary" asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.FiscalPeriodId" asp-route-UnmappedOnly="true">رفتن به مدیریت نگاشت حساب‌ها</a>
+                    <a class="ratio-button ratio-button--secondary" asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.MappingFiscalPeriodId" asp-route-UnmappedOnly="true">رفتن به مدیریت نگاشت حساب‌ها</a>
                 </article>
             </section>
         }
@@ -311,6 +311,6 @@
 
     <footer class="ratio-footer">
         <span>نسبت‌ها باید در کنار روند دوره‌ای، ساختار صنعت و کیفیت داده تفسیر شوند؛ یک نسبت به‌تنهایی نتیجه قطعی نمی‌دهد.</span>
-        <a asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.FiscalPeriodId" asp-route-UnmappedOnly="true">مدیریت نگاشت تحلیلی حساب‌ها</a>
+        <a asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.MappingFiscalPeriodId" asp-route-UnmappedOnly="true">مدیریت نگاشت تحلیلی حساب‌ها</a>
     </footer>
 </main>

@@ -30,6 +30,7 @@ public sealed class RatiosModel(
     public DateOnly FromDate { get; private set; }
     public DateOnly ToDate { get; private set; }
     public FiscalPeriodOption? SelectedPeriod { get; private set; }
+    public int? MappingFiscalPeriodId => FiscalPeriods.FirstOrDefault(p => p.StartDate <= FromDate && p.EndDate >= ToDate)?.Id ?? SelectedPeriod?.Id ?? FiscalPeriodId;
     public string? PreviousPeriodLabel { get; private set; }
     public IReadOnlyList<FiscalPeriodOption> FiscalPeriods { get; private set; } = [];
     public IReadOnlyList<FinanceRatioResult> Ratios { get; private set; } = [];
