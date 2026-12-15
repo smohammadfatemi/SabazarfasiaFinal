@@ -716,8 +716,9 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService permiss
         ParticipantCount = await activeParticipants.Distinct().CountAsync(ct);
         ParticipationRate = ActiveEmployeeCount == 0 ? 0 : Math.Round(ParticipantCount * 100m / ActiveEmployeeCount, 1);
 
-        IQueryable<EmployeeSuggestion> suggestionsQuery = db.Set<EmployeeSuggestion>().Include(x => x.Contributors)
-            .Include(x => x.Events).Include(x => x.ReviewVotes).Include(x => x.EffectivenessReviews).AsNoTracking();
+        IQueryable<EmployeeSuggestion> suggestionsQuery = db.Set<EmployeeSuggestion>().AsNoTracking().AsSplitQuery()
+            .Include(x => x.Contributors).Include(x => x.Events)
+            .Include(x => x.ReviewVotes).Include(x => x.EffectivenessReviews);
         if (!CanReview && !CanVerifyFinance && !CanApproveReward)
             suggestionsQuery = suggestionsQuery.Where(x => x.SubmittedByUserId == UserId
                 || x.Contributors.Any(contributor => contributor.UserId == UserId));
