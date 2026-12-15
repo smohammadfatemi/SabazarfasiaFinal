@@ -55,6 +55,8 @@ public sealed class PayablesModel(PortalDbContext db, FinanceJournalPostingServi
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var invoice = await db.SupplierInvoices.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == InvoiceId && x.Status == SupplierInvoiceStatus.Approved);
         if (invoice is null) return await InvalidAsync("فقط فاکتور تأییدشده می‌تواند وارد گردش پرداخت شود.");
+        if (!invoice.FinanceJournalId.HasValue)
+            return await InvalidAsync("این فاکتور هنوز سند دفتر کل ندارد؛ تا زمان ثبت حسابداری فاکتور، پرداخت آن مجاز نیست.");
         if (PaymentDate.Date < invoice.InvoiceDateUtc.Date) return await InvalidAsync("Payment date cannot be earlier than the approved supplier invoice date.");
         var bankAccount = await db.FinanceBankAccounts.SingleOrDefaultAsync(x =>
             x.CompanyId == CompanyId && x.Id == BankAccountId && x.IsActive
@@ -336,7 +338,7 @@ public sealed class PayablesModel(PortalDbContext db, FinanceJournalPostingServi
             .Select(x => new SelectListItem(x.BankName + " - " + x.AccountTitle + " (" + x.CurrencyCode + ")", x.Id.ToString()))
             .ToListAsync();
 
-        var invoices = await db.SupplierInvoices.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.Status == SupplierInvoiceStatus.Approved)
+        var invoices = await db.SupplierInvoices.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.Status == SupplierInvoiceStatus.Approved && x.FinanceJournalId != null)
             .Join(db.ProcurementSuppliers.AsNoTracking(), x => new { x.CompanyId, x.SupplierId }, s => new { s.CompanyId, SupplierId = s.Id },
                 (x, s) => new { Invoice = x, Supplier = s.LegalName })
             .OrderBy(x => x.Invoice.DueDateUtc ?? x.Invoice.InvoiceDateUtc).ToListAsync();
