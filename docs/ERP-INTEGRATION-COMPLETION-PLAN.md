@@ -119,7 +119,7 @@ Implemented on the ERP integration branch (not yet merged or deployed):
 ### Verification performed on Portal staging only
 
 - Unit tests: 347 passed, 0 failed.
-- SQL Server integration tests: 5 passed, 0 failed.
+- SQL Server integration tests: 6 passed, 0 failed, including a new test that verifies journal posting joins an outer transaction and rolls back the journal and audit record atomically.
 - Fresh disposable database `SabaWorkPortal_ERP_IntegrationTests4` migrated through `20261215062253_LinkSupplierPaymentsToGeneralLedger`.
 - The production database `SabaWorkPortal` was read-only checked and remains at 70 migrations, latest `20261214140000_ArchiveActivityLogs`; the new columns were not applied to production.
 - Existing warnings are unrelated obsolete EF check-constraint APIs and one unread parameter; no build errors.
