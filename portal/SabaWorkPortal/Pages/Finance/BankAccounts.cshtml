@@ -1,0 +1,54 @@
+@page
+@model SabaWorkPortal.Pages.Finance.BankAccountsModel
+@{
+    ViewData["Title"] = "حساب‌های بانکی و صندوق‌ها";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">مالی / خزانه‌داری</span>
+        <h1>حساب‌های بانکی و صندوق‌ها</h1>
+        <p>تعریف حساب‌های شرکت و اتصال هر حساب به سرفصل دارایی در دفتر کل؛ شماره حساب کامل در سامانه ذخیره نمی‌شود.</p>
+    </div>
+    <div class="page-actions"><a class="button button-secondary" asp-page="/Finance">بازگشت به مرکز مالی</a></div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="success-message" role="status">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="validation-message" role="alert">@Model.Error</div> }
+@if (Model.CanManage)
+{
+<section class="content-card">
+    <div class="section-heading"><div><h2>ثبت حساب بانکی یا صندوق</h2><p>برای هر حساب، سرفصل دفتر کل مستقل و ثبت‌پذیر انتخاب کنید.</p></div></div>
+    <form method="post" asp-page-handler="Create" class="form-grid">
+        <label>کد داخلی حساب<input asp-for="Input.Code" maxlength="32" required /></label>
+        <label>نام بانک / صندوق<input asp-for="Input.BankName" maxlength="120" required /></label>
+        <label>عنوان حساب<input asp-for="Input.AccountTitle" maxlength="160" required /></label>
+        <label>شماره حساب پوشانده‌شده<input asp-for="Input.AccountNumberMasked" maxlength="64" placeholder="****1234" /></label>
+        <label>شناسه شبا / IBAN<input asp-for="Input.Iban" maxlength="34" placeholder="IR..." /></label>
+        <label>ارز<select asp-for="Input.CurrencyCode"><option value="IRR">IRR - ریال</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="AED">AED</option></select></label>
+        <label class="form-field-wide">سرفصل دفتر کل<select asp-for="Input.GeneralLedgerAccountId" asp-items="Model.LedgerAccountOptions" required><option value="">انتخاب حساب دارایی ثبت‌پذیر</option></select></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ثبت حساب</button></div>
+    </form>
+</section>
+}
+<section class="content-card">
+    <div class="section-heading"><div><h2>فهرست حساب‌های بانکی و صندوق‌ها</h2><p>حساب‌ها بر اساس شرکت فعال تفکیک شده‌اند.</p></div><span class="status-pill status-info">@Model.Accounts.Count حساب</span></div>
+    @if (Model.Accounts.Count == 0)
+    {
+        <div class="empty-state"><strong>هنوز حساب بانکی یا صندوقی تعریف نشده است.</strong><p>تا زمان تعریف حساب و اتصال به دفتر کل، گردش دریافت و پرداخت بانکی قابل ثبت نخواهد بود.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>کد</th><th>بانک / صندوق</th><th>عنوان حساب</th><th>شماره پوشانده‌شده</th><th>شبا</th><th>ارز</th><th>حساب دفتر کل</th><th>وضعیت</th>@if(Model.CanManage){<th>عملیات</th>}</tr></thead>
+            <tbody>
+            @foreach (var account in Model.Accounts)
+            {
+                <tr>
+                    <td>@account.Code</td><td>@account.BankName</td><td>@account.AccountTitle</td><td>@account.AccountNumberMasked</td><td>@account.Iban</td><td>@account.CurrencyCode</td><td>@account.LedgerCode - @account.LedgerName</td>
+                    <td>@(account.IsActive ? "فعال" : "غیرفعال")</td>
+                    @if(Model.CanManage){<td><form method="post" asp-page-handler="ToggleActive"><input type="hidden" name="id" value="@account.Id"/><button class="button button-small button-secondary" type="submit">@(account.IsActive ? "غیرفعال‌سازی" : "فعال‌سازی")</button></form></td>}
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>
