@@ -9,17 +9,21 @@ public static class SqlServerReadOnlyPolicy
     {
         if (settings.Kind != CompanyIntegrationKind.SqlServerReadOnly) throw new InvalidOperationException("این اتصال از نوع SQL Server فقط‌خواندنی نیست.");
         if (!settings.UseTls) throw new InvalidOperationException("اتصال SQL بدون TLS مجاز نیست.");
-        if (string.IsNullOrWhiteSpace(settings.Host) || string.IsNullOrWhiteSpace(settings.DatabaseName) || string.IsNullOrWhiteSpace(settings.SqlUsername) || string.IsNullOrEmpty(password))
-            throw new InvalidOperationException("میزبان، پایگاه داده، نام کاربری و رمز SQL باید تکمیل باشند.");
+        var windowsIntegrated = settings.AuthMode == CompanyIntegrationAuthMode.WindowsIntegrated;
+        if (string.IsNullOrWhiteSpace(settings.Host) || string.IsNullOrWhiteSpace(settings.DatabaseName)
+            || (!windowsIntegrated && (string.IsNullOrWhiteSpace(settings.SqlUsername) || string.IsNullOrEmpty(password))))
+            throw new InvalidOperationException("میزبان و پایگاه داده الزامی است؛ برای SQL Login نام کاربری و رمز نیز لازم است.");
         if (settings.Port is < 1 or > 65535) throw new InvalidOperationException("درگاه SQL معتبر نیست.");
 
         var builder = new SqlConnectionStringBuilder
         {
             DataSource = $"{settings.Host.Trim()},{settings.Port}", InitialCatalog = settings.DatabaseName.Trim(),
-            UserID = settings.SqlUsername.Trim(), Password = password, Encrypt = true, TrustServerCertificate = false,
+            Encrypt = true, TrustServerCertificate = false,
             ConnectTimeout = 5, ApplicationIntent = ApplicationIntent.ReadOnly,
-            ApplicationName = "SabaWorkPortal External Finance ReadOnly", PersistSecurityInfo = false, Pooling = true, MaxPoolSize = 5
+            ApplicationName = "SabaWorkPortal External Finance ReadOnly", PersistSecurityInfo = false, Pooling = true, MaxPoolSize = 5,
+            IntegratedSecurity = windowsIntegrated
         };
+        if (!windowsIntegrated) { builder.UserID = settings.SqlUsername!.Trim(); builder.Password = password!; }
         var connection = new SqlConnection(builder.ConnectionString);
         try { await connection.OpenAsync(cancellationToken); await ValidatePermissionsAsync(connection, settings.ReadProfile, cancellationToken); return connection; }
         catch { await connection.DisposeAsync(); throw; }

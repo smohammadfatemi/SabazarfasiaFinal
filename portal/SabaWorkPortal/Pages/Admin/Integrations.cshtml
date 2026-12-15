@@ -26,7 +26,7 @@
         <label data-connector-kind="ad">پسوند UPN کاربران <input asp-for="Input.UserPrincipalSuffix" maxlength="255" placeholder="@@example.local" /></label>
         <label class="form-wide" data-connector-kind="api">نشانی HTTPS وب‌سرویس <input asp-for="Input.EndpointUrl" maxlength="1200" placeholder="https://api.example.com/health" /></label>
         <label data-connector-kind="sql">نام پایگاه داده مالی <input asp-for="Input.DatabaseName" maxlength="128" placeholder="ASABACOLL" /></label>
-        <label data-connector-kind="sql">نام کاربری SQL فقط‌خواندنی <input asp-for="Input.SqlUsername" maxlength="128" autocomplete="off" /></label>
+        <label data-connector-kind="sql" data-connector-auth="sql-login">نام کاربری SQL فقط‌خواندنی <input asp-for="Input.SqlUsername" maxlength="128" autocomplete="off" /></label>
         <label data-connector-kind="sql">پروفایل خواندن
             <select asp-for="Input.ReadProfile"><option value="1">تدبیر - دفتر کل و دوره‌های مالی</option><option value="2">نمای استاندارد ERP روی SQL Server</option></select>
         </label>
@@ -36,7 +36,7 @@
         <label>روش احراز هویت
             <select asp-for="Input.AuthMode" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.CompanyIntegrationAuthMode>()"></select>
         </label>
-        <label>رمز / اعتبارنامه (برای AD خالی بماند)
+        <label data-connector-secret>رمز / اعتبارنامه
             <input asp-for="Input.Secret" type="password" autocomplete="new-password" placeholder="خالی بگذارید تا مقدار قبلی حفظ شود" />
             <small>برای Basic قالب username:password و برای Bearer فقط توکن وارد شود. رمز SQL فقط به‌صورت رمزنگاری‌شده نگهداری می‌شود.</small>
         </label>
@@ -59,7 +59,19 @@
    el.hidden=!show;
    el.querySelectorAll('input,select').forEach(input=>input.disabled=!show);
   });
-  if(auth){ if(value==='1')auth.value='2'; else if(value==='4')auth.value='5'; else if(auth.value==='2'||auth.value==='5')auth.value='1'; }
+  if(auth){
+   if(value==='1')auth.value='2';
+   else if(value==='4' && !['5','6'].includes(auth.value))auth.value='6';
+   else if((value==='2'||value==='3') && ['2','5','6'].includes(auth.value))auth.value='1';
+  }
+  document.querySelectorAll('[data-connector-auth="sql-login"]').forEach(el=>{
+   const show=value==='4' && auth?.value==='5'; el.hidden=!show;
+   el.querySelectorAll('input').forEach(input=>input.disabled=!show);
+  });
+  document.querySelectorAll('[data-connector-secret]').forEach(el=>{
+   const show=value!=='1' && auth?.value!=='1' && auth?.value!=='6';
+   el.hidden=!show; el.querySelectorAll('input').forEach(input=>input.disabled=!show);
+  });
  };
  kind?.addEventListener('change',update); update();
 })();

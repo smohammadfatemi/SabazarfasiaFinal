@@ -197,12 +197,12 @@ public sealed class IntegrationsModel(
                 ModelState.AddModelError("Input.Host", "نام میزبان یا IP سرور SQL معتبر نیست.");
             if (string.IsNullOrWhiteSpace(Input.DatabaseName))
                 ModelState.AddModelError("Input.DatabaseName", "نام پایگاه داده مالی الزامی است.");
-            if (string.IsNullOrWhiteSpace(Input.SqlUsername))
+            if (Input.AuthMode == CompanyIntegrationAuthMode.SqlLogin && string.IsNullOrWhiteSpace(Input.SqlUsername))
                 ModelState.AddModelError("Input.SqlUsername", "نام کاربری SQL الزامی است.");
             if (!Input.UseTls)
                 ModelState.AddModelError("Input.UseTls", "اتصال SQL فقط با TLS معتبر پذیرفته می‌شود.");
-            if (Input.AuthMode != CompanyIntegrationAuthMode.SqlLogin)
-                ModelState.AddModelError("Input.AuthMode", "برای SQL Server فقط SQL Login اختصاصی و فقط‌خواندنی مجاز است.");
+            if (Input.AuthMode is not (CompanyIntegrationAuthMode.SqlLogin or CompanyIntegrationAuthMode.WindowsIntegrated))
+                ModelState.AddModelError("Input.AuthMode", "برای SQL Server فقط Windows Integrated یا SQL Login اختصاصی و فقط‌خواندنی مجاز است.");
             if (Input.ReadProfile is not (CompanyIntegrationReadProfile.TadbirFinanceV1 or CompanyIntegrationReadProfile.StandardErpViewsV1))
                 ModelState.AddModelError("Input.ReadProfile", "پروفایل خواندن SQL معتبر نیست.");
             if (Input.ReadIntervalSeconds is < 5 or > 300)
@@ -301,7 +301,7 @@ public sealed class IntegrationsModel(
         entity.EndpointUrl = string.IsNullOrWhiteSpace(Input.EndpointUrl)
             ? null : Input.EndpointUrl.Trim();
         entity.DatabaseName = string.IsNullOrWhiteSpace(Input.DatabaseName) ? null : Input.DatabaseName.Trim();
-        entity.SqlUsername = string.IsNullOrWhiteSpace(Input.SqlUsername) ? null : Input.SqlUsername.Trim();
+        entity.SqlUsername = Input.AuthMode == CompanyIntegrationAuthMode.WindowsIntegrated || string.IsNullOrWhiteSpace(Input.SqlUsername) ? null : Input.SqlUsername.Trim();
         entity.ReadProfile = Input.ReadProfile;
         entity.ReadIntervalSeconds = Input.ReadIntervalSeconds;
         entity.AuthMode = effectiveAuthMode;
@@ -315,7 +315,7 @@ public sealed class IntegrationsModel(
         entity.UpdatedAtUtc = DateTime.UtcNow;
 
         if (Input.Kind == CompanyIntegrationKind.ActiveDirectory
-            || Input.AuthMode == CompanyIntegrationAuthMode.None)
+            || Input.AuthMode is CompanyIntegrationAuthMode.None or CompanyIntegrationAuthMode.WindowsIntegrated)
         {
             entity.ProtectedSecret = null;
         }

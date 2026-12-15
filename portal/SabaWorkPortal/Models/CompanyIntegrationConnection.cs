@@ -35,7 +35,9 @@ public enum CompanyIntegrationAuthMode
     [Display(Name = "Bearer Token")]
     Bearer = 4,
     [Display(Name = "SQL Login (فقط خواندنی)")]
-    SqlLogin = 5
+    SqlLogin = 5,
+    [Display(Name = "Windows Integrated (حساب ماشین Portal)")]
+    WindowsIntegrated = 6
 }
 
 /// <summary>
