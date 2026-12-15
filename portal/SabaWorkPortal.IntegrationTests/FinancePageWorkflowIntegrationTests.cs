@@ -185,4 +185,28 @@ public sealed class FinancePageWorkflowIntegrationTests
 
         Assert.True(timer.Elapsed < TimeSpan.FromSeconds(30), $"Finance page workflows exceeded 30 seconds: {timer.Elapsed}.");
     }
+    [Fact]
+    public async Task FinanceAnalysisMappings_SelectedPeriodLoadsWithoutHistoryTimeout()
+    {
+        var scope = new TestCompanyScope(1);
+        await using var db = CreateDb(scope);
+        var menu = new MenuPermissionService(db, scope);
+        var model = new AnalysisMappingsModel(db, scope, menu)
+        {
+            FiscalPeriodId = 7,
+            UnmappedOnly = true
+        };
+        ConfigurePage(model);
+        var timer = Stopwatch.StartNew();
+
+        var result = await model.OnGetAsync(CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+        Assert.Equal(7, model.FiscalPeriodId);
+        Assert.True(model.TotalCount > 0);
+        Assert.InRange(model.Items.Count, 1, 40);
+        Assert.True(timer.Elapsed < TimeSpan.FromSeconds(20),
+            $"Analysis mappings exceeded the 20-second page budget: {timer.Elapsed}.");
+    }
 }
+
