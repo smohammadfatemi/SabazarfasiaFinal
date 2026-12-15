@@ -168,11 +168,11 @@
 /* Quarterly report filter: the outer section and inner form share the
    ratio-filter class; keep the outer wrapper as a card and let the form
    occupy the full card width instead of shrinking to its content. */
-section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] {
+main.ratio-shell > section.ratio-filter {
     display: block;
     width: 100%;
 }
-section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter {
+main.ratio-shell > section.ratio-filter > form.ratio-filter {
     display: grid;
     grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
     align-items: end;
@@ -184,18 +184,18 @@ section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > f
     background: transparent;
     box-shadow: none;
 }
-section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter .ratio-filter__period {
+main.ratio-shell > section.ratio-filter > form.ratio-filter .ratio-filter__period {
     min-width: 0;
     width: 100%;
 }
-section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter .ratio-button {
+main.ratio-shell > section.ratio-filter > form.ratio-filter .ratio-button {
     white-space: nowrap;
 }
 @media(max-width:760px) {
-    section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter {
+    main.ratio-shell > section.ratio-filter > form.ratio-filter {
         grid-template-columns: minmax(0,1fr);
     }
-    section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter .ratio-button {
+    main.ratio-shell > section.ratio-filter > form.ratio-filter .ratio-button {
         width: 100%;
     }
 }
