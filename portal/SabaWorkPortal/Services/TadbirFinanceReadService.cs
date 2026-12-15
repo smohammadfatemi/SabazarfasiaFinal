@@ -101,10 +101,12 @@ public sealed class TadbirFinanceReadService(
             "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE TABLE')",
             "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY SCHEMA')",
             "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY USER')",
-            "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY ROLE')"
+            "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY ROLE')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','TAKE OWNERSHIP')"
         };
         foreach (var table in ReadTables)
-            checks.AddRange(new[] { $"HAS_PERMS_BY_NAME('{table}','OBJECT','INSERT')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','UPDATE')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','DELETE')" });
+            checks.AddRange(new[] { $"HAS_PERMS_BY_NAME('{table}','OBJECT','INSERT')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','UPDATE')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','DELETE')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','ALTER')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','CONTROL')" });
         var writeCheckCount = checks.Count;
         foreach (var table in ReadTables) checks.Add($"HAS_PERMS_BY_NAME('{table}','OBJECT','SELECT')");
         await using var command = new SqlCommand("SELECT DB_NAME(), " + string.Join(", ", checks), connection) { CommandTimeout = 10 };
