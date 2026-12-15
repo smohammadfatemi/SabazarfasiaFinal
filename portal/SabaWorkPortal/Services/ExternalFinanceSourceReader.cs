@@ -1,5 +1,9 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using SabaWorkPortal.Models;
 
@@ -18,6 +22,8 @@ public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtecto
     {
         if (!settings.IsEnabled) throw new InvalidOperationException("اتصال منبع مالی غیرفعال است.");
         var password = secrets.TryUnprotect(settings.ProtectedSecret);
+        if (settings.Kind == CompanyIntegrationKind.RestApi && settings.ReadProfile == CompanyIntegrationReadProfile.StandardRestJsonV1)
+            return await ReadRestJsonAsync(settings, password, ct);
         await using var connection = await SqlServerReadOnlyPolicy.OpenValidatedAsync(settings, password, ct);
         return settings.ReadProfile switch
         {
@@ -97,12 +103,87 @@ public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtecto
         return CreateResult(settings, periods, journals);
     }
 
+
+    private sealed class StandardRestFinancePayload
+    {
+        public string? SchemaVersion { get; set; }
+        public string? SourceName { get; set; }
+        public string? DatabaseName { get; set; }
+        public List<ExternalFinancePeriodSummary> Periods { get; set; } = [];
+        public List<ExternalFinanceJournalSummary> LatestJournals { get; set; } = [];
+    }
+
+    private async Task<ExternalFinanceReadResult> ReadRestJsonAsync(
+        CompanyIntegrationConnection settings, string? secret, CancellationToken ct)
+    {
+        if (!Uri.TryCreate(settings.EndpointUrl, UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo))
+            throw new InvalidOperationException("نشانی منبع REST باید HTTPS باشد و نباید اعتبارنامه در URL قرار گیرد.");
+        if (uri.IsLoopback || uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("نشانی Loopback برای منبع REST مجاز نیست.");
+        var addresses = await Dns.GetHostAddressesAsync(uri.DnsSafeHost, ct);
+        if (addresses.Length == 0 || addresses.Any(ip => IPAddress.IsLoopback(ip) || ip.IsIPv6LinkLocal
+            || ip.IsIPv6Multicast || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any)
+            || ip.Equals(IPAddress.Broadcast) || (ip.AddressFamily == AddressFamily.InterNetwork && ip.GetAddressBytes()[0] is >= 224 and <= 239)
+            || ip.ToString().StartsWith("169.254.", StringComparison.Ordinal)))
+            throw new InvalidOperationException("مقصد REST به Loopback یا Link-local resolve می‌شود و برای جلوگیری از SSRF مسدود شد.");
+
+        using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false, UseProxy = false };
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        if (settings.AuthMode == CompanyIntegrationAuthMode.Bearer)
+        {
+            if (string.IsNullOrWhiteSpace(secret)) throw new InvalidOperationException("توکن Bearer تنظیم نشده است.");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
+        }
+        else if (settings.AuthMode == CompanyIntegrationAuthMode.Basic)
+        {
+            if (string.IsNullOrWhiteSpace(secret) || !secret.Contains(':'))
+                throw new InvalidOperationException("اعتبارنامه Basic باید به شکل username:password باشد.");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(secret)));
+        }
+
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException($"منبع REST پاسخ HTTP {(int)response.StatusCode} برگرداند.");
+        if (response.Content.Headers.ContentLength is > 10_485_760)
+            throw new InvalidOperationException("حجم پاسخ REST از سقف ۱۰ مگابایت بیشتر است.");
+
+        await using var input = await response.Content.ReadAsStreamAsync(ct);
+        using var output = new MemoryStream();
+        var buffer = new byte[81920];
+        int read;
+        while ((read = await input.ReadAsync(buffer, ct)) > 0)
+        {
+            if (output.Length + read > 10_485_760)
+                throw new InvalidOperationException("حجم پاسخ REST از سقف ۱۰ مگابایت بیشتر است.");
+            await output.WriteAsync(buffer.AsMemory(0, read), ct);
+        }
+        var raw = output.ToArray();
+        var payload = JsonSerializer.Deserialize<StandardRestFinancePayload>(raw,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        if (payload is null || payload.SchemaVersion != "1.0")
+            throw new InvalidOperationException("ساختار پاسخ REST معتبر نیست؛ schemaVersion باید 1.0 باشد.");
+        if (payload.Periods.Count > 500 || payload.LatestJournals.Count > 100)
+            throw new InvalidOperationException("تعداد ردیف‌های پاسخ REST از سقف مجاز بیشتر است.");
+        if (payload.Periods.Any(x => x.Id <= 0 || x.DocumentCount < 0 || x.LineCount < 0)
+            || payload.LatestJournals.Any(x => x.Id <= 0 || x.LineCount < 0))
+            throw new InvalidOperationException("پاسخ REST شامل شناسه یا شمارنده نامعتبر است.");
+
+        var hash = Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant();
+        return CreateResult(settings, payload.Periods, payload.LatestJournals, hash,
+            payload.SourceName, payload.DatabaseName);
+    }
+
     private static ExternalFinanceReadResult CreateResult(CompanyIntegrationConnection settings,
-        IReadOnlyList<ExternalFinancePeriodSummary> periods, IReadOnlyList<ExternalFinanceJournalSummary> journals)
+        IReadOnlyList<ExternalFinancePeriodSummary> periods, IReadOnlyList<ExternalFinanceJournalSummary> journals,
+        string? sourceHash = null, string? sourceName = null, string? databaseName = null)
     {
         var json = System.Text.Json.JsonSerializer.Serialize(new { periods, journals });
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
+        var hash = sourceHash ?? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
         var rowCount = periods.Sum(x => checked((int)Math.Min(int.MaxValue, x.DocumentCount + x.LineCount)));
-        return new(settings.Name, settings.DatabaseName ?? "", settings.ReadProfile.ToString(), DateTime.UtcNow, rowCount, hash, periods, journals);
+        return new(sourceName ?? settings.Name, databaseName ?? settings.DatabaseName ?? "", settings.ReadProfile.ToString(),
+            DateTime.UtcNow, rowCount, hash, periods, journals);
     }
 }
