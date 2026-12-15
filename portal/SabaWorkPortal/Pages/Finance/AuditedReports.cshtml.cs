@@ -270,6 +270,37 @@ public sealed class AuditedReportsModel(
         return Page();
     }
 
+    public async Task<IActionResult> OnGetDownloadTextAsync(string id, CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0 || !Guid.TryParseExact(id, "N", out _)) return NotFound();
+        var root = Path.GetFullPath(CompanyRoot(companyId));
+        if (!Directory.Exists(root)) return NotFound();
+        var file = Directory.GetFiles(root, id + ".txt", SearchOption.AllDirectories).FirstOrDefault();
+        if (file is null || !file.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return NotFound();
+        var metaPath = Path.ChangeExtension(file, ".json");
+        if (!System.IO.File.Exists(metaPath)) return NotFound();
+        var meta = JsonSerializer.Deserialize<ReportRow>(await System.IO.File.ReadAllTextAsync(metaPath, ct), JsonOptions);
+        if (meta is null || meta.Id != id || meta.ExtractedCharacters <= 0) return NotFound();
+        var name = Path.GetFileNameWithoutExtension(meta.OriginalFileName) + "-extracted.txt";
+        return PhysicalFile(file, "text/plain; charset=utf-8", name);
+    }
+
+    public async Task<IActionResult> OnGetDownloadExcelTextAsync(string id, CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0 || !Guid.TryParseExact(id, "N", out _)) return NotFound();
+        var root = Path.GetFullPath(CompanyRoot(companyId));
+        if (!Directory.Exists(root)) return NotFound();
+        var file = Directory.GetFiles(root, id + ".excel.txt", SearchOption.AllDirectories).FirstOrDefault();
+        if (file is null || !file.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return NotFound();
+        var metaPath = Path.Combine(Path.GetDirectoryName(file)!, id + ".excel.json");
+        if (!System.IO.File.Exists(metaPath)) return NotFound();
+        var meta = JsonSerializer.Deserialize<ExcelReportRow>(await System.IO.File.ReadAllTextAsync(metaPath, ct), JsonOptions);
+        if (meta is null || meta.Id != id || meta.ExtractedCharacters <= 0) return NotFound();
+        var name = Path.GetFileNameWithoutExtension(meta.OriginalFileName) + "-extracted.txt";
+        return PhysicalFile(file, "text/plain; charset=utf-8", name);
+    }
     public async Task<IActionResult> OnGetDownloadExcelAsync(string id, CancellationToken ct)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
