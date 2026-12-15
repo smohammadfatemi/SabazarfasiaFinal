@@ -149,17 +149,23 @@ public sealed class RatiosModel(
                && account.AccountType == FinanceAccountType.Memorandum && account.Code == "713"
              select line.JournalId).Distinct();
 
-        // One grouped pass computes opening, closing, and income-period movements together.
-        // This avoids scanning the full posted ledger twice on every ratios-page request.
-        var groupedMovements = await (
+        var posted =
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && accountIds.Contains(line.AccountId) && journal.JournalDate <= ToDate
-            group new { line.Debit, line.Credit, journal.JournalDate, IsClosing = closingJournalIds.Contains(journal.Id) }
-                by line.AccountId into g
+            select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit,
+                IsClosing = closingJournalIds.Contains(journal.Id) };
+        var incomePosted = posted.Where(x => !x.IsClosing);
+
+        // One grouped pass computes opening, closing, and income-period movements together.
+        // This avoids scanning the full posted ledger twice on every ratios-page request.
+        var groupedMovements = await (
+            from movement in posted
+            group new { movement.Debit, movement.Credit, movement.JournalDate, movement.IsClosing }
+                by movement.AccountId into g
             select new
             {
                 AccountId = g.Key,
