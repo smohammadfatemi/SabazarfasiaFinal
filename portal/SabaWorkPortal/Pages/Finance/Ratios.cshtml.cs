@@ -135,7 +135,8 @@ public sealed class RatiosModel(
         var activeMappings = Mappings.Where(x => x.EffectiveFrom <= ToDate &&
             (x.EffectiveTo == null || x.EffectiveTo >= FromDate))
             .GroupBy(x => new { x.AccountId, x.Role }).ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
-        UnmappedPostingAccounts = usedAccountIds.Count(id => !activeMappings.Keys.Any(key => key.AccountId == id));
+        var mappedAccountIds = activeMappings.Keys.Select(key => key.AccountId).ToHashSet();
+        UnmappedPostingAccounts = usedAccountIds.Count(id => !mappedAccountIds.Contains(id));
 
         var accountIds = Accounts.Select(x => x.Id).ToArray();
         // Tadbir year-end closing vouchers carry the dedicated memorandum account 713.
@@ -196,8 +197,11 @@ public sealed class RatiosModel(
                 opening.Debit + (closing ? inPeriod.Debit : 0m),
                 opening.Credit + (closing ? inPeriod.Credit : 0m));
         }
-        int[] MappedAccountIds(FinanceAnalysisRole role) => activeMappings.Values
-            .Where(m => m.Role == role).Select(m => m.AccountId).Distinct().ToArray();
+        var accountIdsByRole = activeMappings.Values
+            .GroupBy(mapping => mapping.Role)
+            .ToDictionary(group => group.Key, group => group.Select(mapping => mapping.AccountId).ToHashSet());
+        int[] MappedAccountIds(FinanceAnalysisRole role) =>
+            accountIdsByRole.TryGetValue(role, out var ids) ? ids.ToArray() : Array.Empty<int>();
         decimal PositiveBalance(FinanceAnalysisRole role, bool closing) =>
             MappedAccountIds(role).Sum(id => Math.Max(0m, AccountBalance(id, closing)));
         decimal NegativeBalance(FinanceAnalysisRole role, bool closing) =>
