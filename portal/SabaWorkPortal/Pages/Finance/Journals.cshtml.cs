@@ -19,6 +19,9 @@ public sealed class JournalsModel(
     FinanceJournalPostingService postingService) : PageModel
 {
     [BindProperty] public JournalInput Input { get; set; } = new();
+    [BindProperty(SupportsGet = true)] public int? SelectedJournalId { get; set; }
+    public FinanceJournal? SelectedJournal { get; private set; }
+    public IReadOnlyList<FinanceJournalLine> SelectedLines { get; private set; } = [];
     public IReadOnlyList<FinanceJournal> Journals { get; private set; } = [];
     public IReadOnlyList<SelectListItem> PeriodOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AccountOptions { get; private set; } = [];
@@ -89,6 +92,16 @@ public sealed class JournalsModel(
         if (!await CanAccessAsync(cancellationToken)) return Forbid();
         var companyId = RequireCompanyId();
         await LoadListsAsync(companyId, cancellationToken);
+        if (SelectedJournalId is > 0)
+        {
+            SelectedJournal = await db.FinanceJournals.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == SelectedJournalId.Value, cancellationToken);
+            if (SelectedJournal is null) return NotFound();
+            SelectedLines = await db.FinanceJournalLines.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.JournalId == SelectedJournal.Id)
+                .OrderBy(x => x.LineNumber).ToListAsync(cancellationToken);
+        }
+
         var importedBatch = await db.FinanceTadbirImportBatches.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.Status == "Completed" && x.IsReadOnlyArchive)
             .OrderByDescending(x => x.ImportedAtUtc)
