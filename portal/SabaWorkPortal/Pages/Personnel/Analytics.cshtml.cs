@@ -64,9 +64,9 @@ public sealed class AnalyticsModel(PortalDbContext db) : PageModel
 
         var departmentRows = await people
             .GroupBy(x => x.Department)
-            .Select(g => new DepartmentMetric(g.Key, g.Count()))
-            .OrderByDescending(x => x.Count)
+            .OrderByDescending(g => g.Count())
             .Take(10)
+            .Select(g => new DepartmentMetric(g.Key, g.Count()))
             .ToListAsync(cancellationToken);
         Departments = departmentRows
             .Select(x => x with { Name = string.IsNullOrWhiteSpace(x.Name) ? "بدون واحد سازمانی" : x.Name })
