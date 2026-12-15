@@ -28,7 +28,12 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         Guid Id, string Code, string Title, string Description, string Category,
         string Priority, string Status, string RequestedBy, DateTime CreatedAtUtc,
         string? DueDatePersian, string? Recommendation, string? EvidenceUrl,
-        IReadOnlyList<StatusChange>? History = null);
+        IReadOnlyList<StatusChange>? History = null)
+    {
+        public string? SearchFindings { get; init; }
+        public string? CorrectiveAction { get; init; }
+        public string? FinalResult { get; init; }
+    }
 
     public sealed record MenuReviewEntry(string Key, string Group, string Title, string Url, bool DataEntry, bool Workflow, bool AccessControl, bool Reports, bool SecurityAudit, bool Approved, DateTime? ApprovedAtUtc, string ApprovedBy, int ReviewVersion);
     private sealed record MenuSeed(string Key, string Group, string Title, string Url);
@@ -56,6 +61,9 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     [BindProperty] public string? DueDatePersian { get; set; }
     [BindProperty] public string? Recommendation { get; set; }
     [BindProperty] public string? StatusNote { get; set; }
+    [BindProperty] public string? SearchFindings { get; set; }
+    [BindProperty] public string? CorrectiveAction { get; set; }
+    [BindProperty] public string? FinalResult { get; set; }
     [BindProperty] public string ReviewKey { get; set; } = "";
     [BindProperty] public bool DataEntry { get; set; }
     [BindProperty] public bool Workflow { get; set; }
@@ -129,6 +137,15 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     {
         if (!await CanManageAsync(ct)) return Forbid();
         if (!new[] { "Planned", "InProgress", "Blocked", "Completed" }.Contains(status)) return BadRequest();
+        if (status == "Completed")
+        {
+            var completionCandidate = (await LoadAsync(ct)).FirstOrDefault(x => x.Id == id);
+            if (completionCandidate is null) return NotFound();
+            if (string.IsNullOrWhiteSpace(completionCandidate.SearchFindings) ||
+                string.IsNullOrWhiteSpace(completionCandidate.CorrectiveAction) ||
+                string.IsNullOrWhiteSpace(completionCandidate.FinalResult))
+                return BadRequest("\u0628\u0631\u0627\u06cc \u0628\u0633\u062a\u0646 \u06a9\u0627\u0631\u060c \u062b\u0628\u062a \u062c\u0633\u062a\u200c\u0648\u062c\u0648\u060c \u0627\u0642\u062f\u0627\u0645 \u0627\u0635\u0644\u0627\u062d\u06cc \u0648 \u0646\u062a\u06cc\u062c\u0647 \u0646\u0647\u0627\u06cc\u06cc \u0627\u0644\u0632\u0627\u0645\u06cc \u0627\u0633\u062a.");
+        }
         StatusNote = Clean(StatusNote, 1000);
         var changedBy = User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
         await Gate.WaitAsync(ct);
@@ -154,6 +171,52 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         return Page();
     }
 
+    public async Task<IActionResult> OnPostUpdateEvidenceAsync(Guid id, CancellationToken ct)
+    {
+        if (!await CanManageAsync(ct)) return Forbid();
+        SearchFindings = Clean(SearchFindings, 5000);
+        CorrectiveAction = Clean(CorrectiveAction, 5000);
+        FinalResult = Clean(FinalResult, 5000);
+        if (string.IsNullOrWhiteSpace(SearchFindings) || SearchFindings.Length < 20)
+            ModelState.AddModelError(nameof(SearchFindings), "\u0646\u062a\u0627\u06cc\u062c \u062c\u0633\u062a\u200c\u0648\u062c\u0648 \u0628\u0627\u06cc\u062f \u062f\u0642\u06cc\u0642 \u0648 \u0645\u0633\u062a\u0646\u062f \u0628\u0627\u0634\u062f (\u062d\u062f\u0627\u0642\u0644 Û²Û° \u06a9\u0627\u0631\u0627\u06a9\u062a\u0631).");
+        if (string.IsNullOrWhiteSpace(CorrectiveAction) || CorrectiveAction.Length < 10)
+            ModelState.AddModelError(nameof(CorrectiveAction), "\u0627\u0642\u062f\u0627\u0645 \u0627\u0635\u0644\u0627\u062d\u06cc \u0627\u0646\u062c\u0627\u0645\u200c\u0634\u062f\u0647 \u0631\u0627 \u0648\u0627\u0636\u062d \u062b\u0628\u062a \u06a9\u0646\u06cc\u062f.");
+        if (string.IsNullOrWhiteSpace(FinalResult) || FinalResult.Length < 10)
+            ModelState.AddModelError(nameof(FinalResult), "\u0646\u062a\u06cc\u062c\u0647 \u0646\u0647\u0627\u06cc\u06cc \u0648 \u0634\u0648\u0627\u0647\u062f \u0622\u0632\u0645\u0648\u0646 \u0631\u0627 \u062b\u0628\u062a \u06a9\u0646\u06cc\u062f.");
+        if (!ModelState.IsValid)
+        {
+            Error = string.Join(" ", ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
+            Items = await LoadAsync(ct);
+            MenuReviews = await LoadMenuReviewsAsync(ct);
+            return Page();
+        }
+
+        var actor = User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
+        await Gate.WaitAsync(ct);
+        try
+        {
+            var list = await LoadUnlockedAsync(ct);
+            var index = list.FindIndex(x => x.Id == id);
+            if (index < 0) return NotFound();
+            var current = list[index];
+            list[index] = current with
+            {
+                SearchFindings = SearchFindings,
+                CorrectiveAction = CorrectiveAction,
+                FinalResult = FinalResult,
+                History = (current.History ?? []).Append(
+                    new StatusChange(DateTime.UtcNow, current.Status, current.Status, actor,
+                        "\u062b\u0628\u062a/\u0628\u0647\u200c\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06cc \u06cc\u0627\u0641\u062a\u0647\u200c\u0647\u0627\u060c \u0627\u0642\u062f\u0627\u0645 \u0627\u0635\u0644\u0627\u062d\u06cc \u0648 \u0646\u062a\u06cc\u062c\u0647 \u0646\u0647\u0627\u06cc\u06cc")).ToArray()
+            };
+            await SaveUnlockedAsync(list, ct);
+        }
+        finally { Gate.Release(); }
+
+        Notice = "\u0633\u0647 \u0628\u062e\u0634 \u062c\u0633\u062a\u200c\u0648\u062c\u0648\u060c \u0627\u0642\u062f\u0627\u0645 \u0627\u0635\u0644\u0627\u062d\u06cc \u0648 \u0646\u062a\u06cc\u062c\u0647 \u0646\u0647\u0627\u06cc\u06cc \u0630\u062e\u06cc\u0631\u0647 \u0648 \u062f\u0631 \u062a\u0627\u0631\u06cc\u062e\u0686\u0647 \u062b\u0628\u062a \u0634\u062f.";
+        Items = await LoadAsync(ct);
+        MenuReviews = await LoadMenuReviewsAsync(ct);
+        return Page();
+    }
     private async Task<List<WorkRequest>> LoadAsync(CancellationToken ct)
     {
         await Gate.WaitAsync(ct);
