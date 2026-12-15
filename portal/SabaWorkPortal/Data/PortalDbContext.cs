@@ -963,6 +963,9 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<SupplierPayment>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
         builder.Entity<SupplierPayment>().Property(x => x.PaymentNumber).HasMaxLength(48).IsRequired();
         builder.Entity<SupplierPayment>().HasOne<ProcurementSupplier>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SupplierId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SupplierPayment>().HasOne<FinanceBankAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.BankAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SupplierPayment>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.FinanceJournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SupplierPayment>().HasIndex(x => new { x.CompanyId, x.FinanceJournalId }).IsUnique().HasFilter("[FinanceJournalId] IS NOT NULL");
         builder.Entity<SupplierPayment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<SupplierPaymentAllocation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<SupplierPaymentAllocation>().HasIndex(x => new { x.CompanyId, x.SupplierPaymentId, x.SupplierInvoiceId }).IsUnique();
