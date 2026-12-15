@@ -100,3 +100,28 @@ Acceptance:
 - Deploy the exact artifact built from the reviewed commit to Portal `192.168.10.10`.
 - Verify database migration state, IIS site/app-pool state, readiness/login endpoints, and at least one end-to-end workflow using controlled test data.
 - Never claim completion based only on a merged PR or green GitHub Actions run.
+
+
+## First implementation slice — supplier invoice and payment to GL
+
+Implemented on the ERP integration branch (not yet merged or deployed):
+
+- Supplier invoice approval now creates a balanced General Ledger voucher in the same serializable transaction.
+- Debit classification is explicit by purchase-order line: inventory items debit the Inventory mapping; accepted services debit Operating Expenses; purchase tax debits the new Input Tax mapping; the supplier control account is credited.
+- Posting requires an open fiscal period, an approved exchange rate for non-IRR currencies, active posting accounts, and effective company-specific mappings. Missing or ambiguous mappings block approval rather than guessing.
+- The invoice stores a unique nullable FinanceJournalId reference. The journal keeps source module/type/id references and an immutable audit event.
+- Supplier payment requests now require a company bank/cash account in the invoice currency.
+- Payment execution creates a balanced debit-to-payables / credit-to-bank-or-cash voucher. The bank account's linked GL account and the effective Payables control mapping are validated.
+- The payment and journal posting now commit atomically. FinanceJournalPostingService reuses an existing transaction instead of opening a nested transaction.
+- Payment posting is blocked until the approved supplier invoice has its GL accrual voucher. This prevents a payment from debiting a payable account that was never credited.
+- Both invoice and payment journal references use company-scoped foreign keys and unique filtered indexes to prevent cross-company links and duplicate journal links.
+
+### Verification performed on Portal staging only
+
+- Unit tests: 347 passed, 0 failed.
+- SQL Server integration tests: 5 passed, 0 failed.
+- Fresh disposable database `SabaWorkPortal_ERP_IntegrationTests4` migrated through `20261215062253_LinkSupplierPaymentsToGeneralLedger`.
+- The production database `SabaWorkPortal` was read-only checked and remains at 70 migrations, latest `20261214140000_ArchiveActivityLogs`; the new columns were not applied to production.
+- Existing warnings are unrelated obsolete EF check-constraint APIs and one unread parameter; no build errors.
+
+This is the first integration slice only. It does not claim that all Procure-to-Pay, Order-to-Cash, production accounting, payroll accounting, or BI workflows are complete. The next slices are customer receivables/receipts, inventory and manufacturing valuation, then payroll posting.
