@@ -40,4 +40,62 @@
 <section class="req-panel"><h2>دفتر درخواست‌ها</h2><div class="req-table-wrap"><table class="req-table"><thead><tr><th>شناسه</th><th>درخواست و شرح</th><th>گروه</th><th>اولویت</th><th>وضعیت</th><th>ثبت‌کننده / تاریخ</th><th>مهلت شمسی</th><th>تاریخچه تغییرات</th><th>تغییر وضعیت</th></tr></thead><tbody>
 @foreach(var item in Model.Items){<tr><td><strong>@item.Code</strong></td><td><strong>@item.Title</strong><p class="req-muted">@item.Description</p>@if(!string.IsNullOrWhiteSpace(item.Recommendation)){<p class="req-muted"><strong>پیشنهاد:</strong> @item.Recommendation</p>}</td><td>@(categoryLabels.GetValueOrDefault(item.Category,item.Category))</td><td><span class="req-pill @(item.Priority=="Critical"?"critical":item.Priority=="High"?"high":"")">@(item.Priority=="Critical"?"بحرانی":item.Priority=="High"?"زیاد":item.Priority=="Normal"?"عادی":"کم")</span></td><td><span class="req-pill">@statusLabels.GetValueOrDefault(item.Status,item.Status)</span></td><td>@item.RequestedBy<br/><small class="req-muted">@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(item.CreatedAtUtc), includeTime: true)</small></td><td>@(item.DueDatePersian ?? "—")</td><td><details><summary>مشاهده @(item.History?.Count ?? 0) رویداد</summary>@foreach(var change in item.History ?? []){<p class="req-muted">@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(change.ChangedAtUtc), includeTime: true) — @(statusLabels.GetValueOrDefault(change.ToStatus,change.ToStatus)) — @change.ChangedBy @if(!string.IsNullOrWhiteSpace(change.Note)){<span> — @change.Note</span>}</p>}</details></td><td><form method="post" asp-page-handler="SetStatus" class="req-status-form"><input type="hidden" name="id" value="@item.Id"/><select name="status"><option value="Planned" selected="@(item.Status=="Planned")">برنامه‌ریزی</option><option value="InProgress" selected="@(item.Status=="InProgress")">در حال انجام</option><option value="Blocked" selected="@(item.Status=="Blocked")">متوقف</option><option value="Completed" selected="@(item.Status=="Completed")">انجام‌شده</option></select><input type="text" name="StatusNote" maxlength="1000" placeholder="علت / توضیح تغییر (اختیاری)" aria-label="علت تغییر وضعیت"/><button class="req-btn" type="submit">ثبت</button>@Html.AntiForgeryToken()</form></td></tr>}
 </tbody></table></div></section>
+<section class="req-panel" style="margin:0 0 18px">
+<h2>شاخص‌های درصدی تعهدات</h2>
+<div class="req-kpis" style="grid-template-columns:repeat(3,minmax(150px,1fr))">
+<div class="req-kpi">درصد تکمیل<strong>@Model.CompletedPercent٪</strong></div>
+<div class="req-kpi">درصد باقی‌مانده<strong>@Model.PendingPercent٪</strong></div>
+<div class="req-kpi">درصد عقب‌افتاده<strong>@Model.OverduePercent٪</strong></div>
+</div>
+<p class="req-muted">درصدها بر مبنای تعداد درخواست‌های ثبت‌شده محاسبه می‌شوند. تأخیر فقط برای درخواست دارای مهلت شمسی گذشته و وضعیت غیرنهایی محاسبه می‌شود.</p>
+</section>
+<section class="req-panel" style="margin:18px 0">
+<header style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<h2>ممیزی همه گروه‌ها و زیرمنوهای پورتال</h2><span class="req-pill">@Model.ApprovedMenuCount از @Model.MenuReviews.Count تأیید نهایی</span>
+</header>
+<p class="req-muted">هر زیرمنو باید از نظر ثبت و ویرایش واقعی، گردش‌کار، سطح دسترسی و تفکیک شرکت، گزارش و چاپ، امنیت و ثبت رویداد آزمون شود. فقط مدیر شرکت یا مدیرکل می‌تواند معیارها را ذخیره کند. تأیید نهایی پس از تکمیل هر پنج معیار و تأیید صریح کارفرما انجام می‌شود و در دوره ممیزی جاری قفل خواهد شد.</p>
+<div class="req-kpis" style="grid-template-columns:repeat(2,minmax(150px,1fr))">
+<div class="req-kpi">درصد تأیید زیرمنوها<strong>@Model.MenuApprovalPercent٪</strong></div>
+<div class="req-kpi">باقی‌مانده برای آزمون<strong>@Model.MenuPendingCount</strong></div>
+</div>
+@foreach(var group in Model.MenuReviews.GroupBy(x=>x.Group))
+{
+<section style="margin:20px 0">
+<h3 style="border-bottom:1px solid #e5e7eb;padding-bottom:8px">@group.Key <small class="req-muted">(@group.Count(x=>x.Approved)/@group.Count())</small></h3>
+@foreach(var item in group)
+{
+<article style="border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin:10px 0">
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+<div><strong>@item.Title</strong><div class="req-muted" dir="ltr">@item.Url</div></div>
+@if(item.Approved){<span class="req-pill" style="background:#dcfce7;color:#166534">✓ تأیید نهایی و قفل‌شده</span>}
+else{<span class="req-pill">در انتظار آزمون</span>}
+</div>
+@if(item.Approved)
+{
+<p class="req-muted">تأییدکننده: @item.ApprovedBy · @PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(item.ApprovedAtUtc!.Value),includeTime:true) · دوره ممیزی @item.ReviewVersion</p>
+}
+else
+{
+<form method="post" asp-page-handler="SaveMenuReview" style="margin-top:12px">
+<input type="hidden" name="ReviewKey" value="@item.Key"/>
+<div style="display:flex;gap:14px;flex-wrap:wrap;margin:10px 0">
+<label><input type="checkbox" name="DataEntry" value="true" checked="@item.DataEntry"/> ثبت و ویرایش</label>
+<label><input type="checkbox" name="Workflow" value="true" checked="@item.Workflow"/> گردش‌کار</label>
+<label><input type="checkbox" name="AccessControl" value="true" checked="@item.AccessControl"/> دسترسی و تفکیک شرکت</label>
+<label><input type="checkbox" name="Reports" value="true" checked="@item.Reports"/> گزارش و چاپ</label>
+<label><input type="checkbox" name="SecurityAudit" value="true" checked="@item.SecurityAudit"/> امنیت و ثبت رویداد</label>
+</div>
+<button class="req-btn" type="submit">ذخیره معیارهای آزمون</button>
+</form>
+<form method="post" asp-page-handler="ApproveMenuReview" style="margin-top:10px">
+<input type="hidden" name="ReviewKey" value="@item.Key"/>
+<label><input type="checkbox" name="ConfirmApproval" value="true" required/> آزمون واقعی این زیرمنو را انجام داده‌ام و نتیجه را تأیید می‌کنم.</label>
+<button class="req-btn" type="submit" style="margin-right:8px">تأیید نهایی و قفل زیرمنو</button>
+</form>
+}
+</article>
+}
+</section>
+}
+</section>
 </main>

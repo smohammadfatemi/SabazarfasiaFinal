@@ -17,9 +17,9 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     private int CompanyId => companyScope.CompanyId ?? 0;
-    private string StorePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-        "SabaWorkPortal", "ProjectRequestArchive", CompanyId.ToString(), "requests.json");
+    private string StoreDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal", "ProjectRequestArchive", CompanyId.ToString());
+    private string StorePath => Path.Combine(StoreDirectory, "requests.json");
+    private string MenuReviewPath => Path.Combine(StoreDirectory, "menu-review.json");
 
     public sealed record StatusChange(
         DateTime ChangedAtUtc, string FromStatus, string ToStatus, string ChangedBy, string? Note);
@@ -30,7 +30,13 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         string? DueDatePersian, string? Recommendation, string? EvidenceUrl,
         IReadOnlyList<StatusChange>? History = null);
 
+    public sealed record MenuReviewEntry(string Key, string Group, string Title, string Url, bool DataEntry, bool Workflow, bool AccessControl, bool Reports, bool SecurityAudit, bool Approved, DateTime? ApprovedAtUtc, string ApprovedBy, int ReviewVersion);
+    private sealed record MenuSeed(string Key, string Group, string Title, string Url);
     public IReadOnlyList<WorkRequest> Items { get; private set; } = [];
+    public IReadOnlyList<MenuReviewEntry> MenuReviews { get; private set; } = [];
+    public int ApprovedMenuCount => MenuReviews.Count(x => x.Approved);
+    public int MenuPendingCount => Math.Max(0, MenuReviews.Count - ApprovedMenuCount);
+    public int MenuApprovalPercent => MenuReviews.Count == 0 ? 0 : (int)Math.Round(ApprovedMenuCount * 100d / MenuReviews.Count);
     public string? Notice { get; private set; }
     public string? Error { get; private set; }
     public int Total => Items.Count;
@@ -50,6 +56,13 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     [BindProperty] public string? DueDatePersian { get; set; }
     [BindProperty] public string? Recommendation { get; set; }
     [BindProperty] public string? StatusNote { get; set; }
+    [BindProperty] public string ReviewKey { get; set; } = "";
+    [BindProperty] public bool DataEntry { get; set; }
+    [BindProperty] public bool Workflow { get; set; }
+    [BindProperty] public bool AccessControl { get; set; }
+    [BindProperty] public bool Reports { get; set; }
+    [BindProperty] public bool SecurityAudit { get; set; }
+    [BindProperty] public bool ConfirmApproval { get; set; }
 
     private async Task<bool> CanManageAsync(CancellationToken ct)
     {
@@ -65,6 +78,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     {
         if (!await CanManageAsync(ct)) return Forbid();
         Items = await LoadAsync(ct);
+        MenuReviews = await LoadMenuReviewsAsync(ct);
         return Page();
     }
 
@@ -87,6 +101,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         {
             Error = string.Join(" ", ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
             Items = await LoadAsync(ct);
+        MenuReviews = await LoadMenuReviewsAsync(ct);
             return Page();
         }
 
@@ -106,6 +121,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         }
         finally { Gate.Release(); }
         Items = await LoadAsync(ct);
+        MenuReviews = await LoadMenuReviewsAsync(ct);
         return Page();
     }
 
@@ -134,6 +150,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         finally { Gate.Release(); }
         Notice = "وضعیت درخواست به‌روزرسانی شد و سابقه تغییر ثبت گردید.";
         Items = await LoadAsync(ct);
+        MenuReviews = await LoadMenuReviewsAsync(ct);
         return Page();
     }
 
@@ -153,7 +170,15 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
             return initial;
         }
         await using var stream = System.IO.File.OpenRead(StorePath);
-        return await JsonSerializer.DeserializeAsync<List<WorkRequest>>(stream, JsonOptions, ct) ?? [];
+        var existing = await JsonSerializer.DeserializeAsync<List<WorkRequest>>(stream, JsonOptions, ct) ?? [];
+        var knownCodes = existing.Select(x => x.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missingSeeds = CreateEmployerRequirementRegister().Where(x => !knownCodes.Contains(x.Code)).ToList();
+        if (missingSeeds.Count > 0)
+        {
+            existing.AddRange(missingSeeds);
+            await SaveUnlockedAsync(existing, ct);
+        }
+        return existing;
     }
 
 
@@ -188,7 +213,10 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
              "Infrastructure", "High", "Planned", "تغییر شبکه، DNS و فایروال فقط با تأیید صریح کارفرما."),
             ("گردش‌کارهای منابع انسانی، نگهداری، پیشنهادها و فروش",
              "گردش‌کار واقعی منابع انسانی، حقوق و احکام، نگهداری پیشگیرانه و اضطراری، تحلیل ریشه‌ای، اقدام اصلاحی، نظام پیشنهادها با تأیید فنی و مدیرعامل، مشتریان و فروش؛ فرم نمایشی پذیرفته نیست.",
-             "ERP", "High", "Planned", "مالک، نقش، ورودی، خروجی، کنترل، تأیید و تاریخچه هر فرایند تعریف شود.")
+             "ERP", "High", "Planned", "مالک، نقش، ورودی، خروجی، کنترل، تأیید و تاریخچه هر فرایند تعریف شود."),
+            ("ممیزی کامل منوها و قفل تأیید کارفرما",
+             "تمام گروه‌ها و زیرمنوهای پورتال باید در همین برنامه فهرست شوند. برای هر زیرمنو ثبت و ویرایش، گردش‌کار، دسترسی و تفکیک شرکت، گزارش و چاپ، امنیت و ثبت رویداد آزمون شود. پس از تأیید صریح کارفرما، نتیجه و نسخه ممیزی قفل و تاریخچه‌دار بماند.",
+             "UX", "Critical", "Planned", "تمام زیرمنوهای فهرست‌شده آزمون و هر مورد فقط پس از تکمیل معیارها تأیید نهایی شود.")
         };
 
         return rows.Select((row, index) =>
@@ -202,6 +230,112 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
                 actor, now, null, row.Acceptance, null,
                 [new StatusChange(now, "", status, actor, "ثبت اولیه از الزامات اعلام‌شده کارفرما")]);
         }).ToList();
+    }
+
+    private static readonly string[] MenuCatalogData =
+    [
+        "میزکار و پایش|میزکار|/","میزکار و پایش|ساخت گزارش|/Reports/Builder","میزکار و پایش|تغییرات و نسخه‌های سامانه|/Reports/Updates","میزکار و پایش|رویدادهای سازمان|/Activity",
+        "فروش و مشتریان|نمای کلی مشتریان|/CRM","فروش و مشتریان|دفتر مشتریان|/CRM/Customers","فروش و مشتریان|فرصت‌های فروش|/CRM/Opportunities","فروش و مشتریان|گروه‌های هدف|/CRM/TargetGroups","فروش و مشتریان|کمپین‌های بازاریابی|/CRM/Campaigns","فروش و مشتریان|پیگیری‌های فروش|/CRM/FollowUps","فروش و مشتریان|درخواست‌های قیمت|/CRM/PriceRequests","فروش و مشتریان|پیش‌فاکتورها|/CRM/Quotations","فروش و مشتریان|قالب پیش‌فاکتور|/CRM/QuotationTemplate","فروش و مشتریان|گزارش فروش|/CRM/SalesReport","فروش و مشتریان|مرکز تماس|/CRM/Calls",
+        "خدمات فناوری اطلاعات|درخواست‌های من|/Requests","خدمات فناوری اطلاعات|ثبت درخواست جدید|/Requests/New","خدمات فناوری اطلاعات|میز کارشناسان|/Technician","خدمات فناوری اطلاعات|گزارش کارشناسان|/Technician/Reports","خدمات فناوری اطلاعات|رخدادهای امنیتی و رمز عبور|/Activity?Category=security","خدمات فناوری اطلاعات|آرشیو جداگانه لاگ‌ها|/Activity/Archive",
+        "پروژه‌ها و وظایف|پروژه‌ها|/Projects","پروژه‌ها و وظایف|میز وظایف|/Projects/TaskDesk","پروژه‌ها و وظایف|گزارش پروژه‌ها|/Projects/Report","پروژه‌ها و وظایف|نقشه راه توسعه|/Projects/Roadmap","پروژه‌ها و وظایف|دفتر درخواست‌ها و ممیزی پورتال|/Projects/RequestArchive",
+        "منابع انسانی و پرسنلی|فهرست و پرونده کارکنان|/Personnel","منابع انسانی و پرسنلی|فیش حقوقی و آرشیو پرداخت|/Personnel/Payroll","منابع انسانی و پرسنلی|احکام و سوابق استخدامی|/Personnel/Orders","منابع انسانی و پرسنلی|مرخصی و کاردکس|/Personnel/Leave",
+        "بهبود مستمر و نظام پیشنهادها|میزکار و پایش|/Suggestions","بهبود مستمر و نظام پیشنهادها|ثبت پیشنهاد جدید|/Suggestions/Submit","بهبود مستمر و نظام پیشنهادها|پیشنهادهای من|/Suggestions/My","بهبود مستمر و نظام پیشنهادها|کارتابل ارزیابی کمیته|/Suggestions/Committee","بهبود مستمر و نظام پیشنهادها|برنامه‌ریزی و اجرای پایلوت|/Suggestions/Pilots","بهبود مستمر و نظام پیشنهادها|استقرار و اثربخشی|/Suggestions/Implementation","بهبود مستمر و نظام پیشنهادها|تأیید مالی و پاداش|/Suggestions/Finance","بهبود مستمر و نظام پیشنهادها|گزارش‌ها و شاخص‌ها|/Suggestions/Reports","بهبود مستمر و نظام پیشنهادها|سیاست و تنظیمات|/Suggestions/Settings",
+        "تولید و عملیات|داشبورد تولید|/Manufacturing","تولید و عملیات|مهندسی محصول و BOM|/Manufacturing/Engineering","تولید و عملیات|برنامه و دستور تولید|/Manufacturing/Orders","تولید و عملیات|اجرای عملیات تولید|/Manufacturing/Execution","تولید و عملیات|ردیابی مواد و محصول|/Manufacturing/Traceability","تولید و عملیات|اقدام اصلاحی و اثربخشی|/Manufacturing/Improvement",
+        "حسابداری و امور مالی|داشبورد مالی|/Finance","حسابداری و امور مالی|اسناد حسابداری|/Finance/Journals","حسابداری و امور مالی|دفتر کل|/Finance/Ledger","حسابداری و امور مالی|تراز آزمایشی|/Finance/TrialBalance","حسابداری و امور مالی|تحلیل نسبت‌های مالی|/Finance/Ratios","حسابداری و امور مالی|صورت‌های مالی|/Finance/Statements","حسابداری و امور مالی|بودجه و انحراف عملکرد|/Finance/Budgets","حسابداری و امور مالی|پرداخت‌ها و بدهی‌ها|/Finance/Payables","حسابداری و امور مالی|بهای تمام‌شده و حسابداری صنعتی|/Finance/Costing","حسابداری و امور مالی|سرفصل‌ها و اطلاعات پایه|/Finance/Setup","حسابداری و امور مالی|یکپارچه‌سازی مالی تدبیر|/Finance/Tadbir","حسابداری و امور مالی|اسناد تاریخی تدبیر|/Finance/ImportedDocuments",
+        "انبار و دارایی‌ها|تدارکات و خرید|/Procurement/Suppliers","انبار و دارایی‌ها|درخواست‌های خرید|/Procurement/Requests","انبار و دارایی‌ها|استعلام بها و مقایسه پیشنهادها|/Procurement/Quotations","انبار و دارایی‌ها|سفارش‌های خرید|/Procurement/Orders","انبار و دارایی‌ها|فاکتور تأمین‌کنندگان و تطبیق مالی|/Procurement/Invoices","انبار و دارایی‌ها|رسید کالا و ورود به انبار|/Procurement/Receipts","انبار و دارایی‌ها|انبار و موجودی|/Warehouse","انبار و دارایی‌ها|دفتر تجهیزات و اموال|/Equipment","انبار و دارایی‌ها|بانک دارایی‌ها|/Maintenance/Assets","انبار و دارایی‌ها|برنامه نگهداری PM|/Maintenance/Plans","انبار و دارایی‌ها|درخواست خرابی و دستورکار|/Maintenance/WorkOrders","انبار و دارایی‌ها|قطعات یدکی و مصرف انبار|/Maintenance/SpareParts","انبار و دارایی‌ها|نفرساعت و توقف تجهیزات|/Maintenance/LaborDowntime","انبار و دارایی‌ها|تحلیل علت ریشه‌ای|/Maintenance/Rca","انبار و دارایی‌ها|اقدامات اصلاحی و پیشگیرانه|/Maintenance/Capa","انبار و دارایی‌ها|تأیید بازگشت به سرویس|/Maintenance/ReturnToService",
+        "پیام‌رسان‌ها و ارتباطات|پیام‌رسان داخلی|/Messages","پیام‌رسان‌ها و ارتباطات|اعلان‌های سازمانی|/Notifications","پیام‌رسان‌ها و ارتباطات|یادداشت و یادآوری|/Notes","پیام‌رسان‌ها و ارتباطات|تاریخچه فعالیت|/Activity","پیام‌رسان‌ها و ارتباطات|دبیرخانه و مکاتبات|/Correspondence",
+        "مدیریت سازمان|مرکز اتصال و یکپارچه‌سازی|/Admin/Integrations","مدیریت سازمان|کاربران و عضویت‌ها|/Admin/Memberships","مدیریت سازمان|مدیریت گذرواژه کاربران|/Admin/PasswordManagement","مدیریت سازمان|گروه‌ها و تیم‌های سازمانی|/Admin/UserGroups","مدیریت سازمان|نقش‌ها و دسترسی منوها|/Admin/RolePermissions","مدیریت سازمان|تنظیمات ظاهر و لوگو|/Admin/Branding",
+        "حساب کاربری|پروفایل من|/Profile","حساب کاربری|تغییر گذرواژه|/Account/ChangePassword","حساب کاربری|انتخاب شرکت فعال|/Companies/Select"
+    ];
+
+    private static List<MenuSeed> GetMenuCatalog() => MenuCatalogData.Select(line =>
+    {
+        var parts = line.Split('|');
+        // Stable key is based on menu group + route, never list order or display text.
+        return new MenuSeed($"{parts[0]}::{parts[2]}", parts[0], parts[1], parts[2]);
+    }).ToList();
+
+    private async Task<List<MenuReviewEntry>> LoadMenuReviewsUnlockedAsync(CancellationToken ct)
+    {
+        List<MenuReviewEntry> saved = [];
+        if (System.IO.File.Exists(MenuReviewPath))
+        {
+            await using var stream = System.IO.File.OpenRead(MenuReviewPath);
+            saved = await JsonSerializer.DeserializeAsync<List<MenuReviewEntry>>(stream, JsonOptions, ct) ?? [];
+        }
+        var byKey = saved.GroupBy(x => x.Key).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ReviewVersion).First(), StringComparer.Ordinal);
+        return GetMenuCatalog().Select(seed => byKey.TryGetValue(seed.Key, out var old) ? old :
+            new MenuReviewEntry(seed.Key, seed.Group, seed.Title, seed.Url, false, false, false, false, false, false, null, "", 1)).ToList();
+    }
+
+    private async Task<List<MenuReviewEntry>> LoadMenuReviewsAsync(CancellationToken ct)
+    {
+        await Gate.WaitAsync(ct);
+        try
+        {
+            var rows = await LoadMenuReviewsUnlockedAsync(ct);
+            if (!System.IO.File.Exists(MenuReviewPath)) await SaveMenuReviewsUnlockedAsync(rows, ct);
+            return rows;
+        }
+        finally { Gate.Release(); }
+    }
+
+    private async Task SaveMenuReviewsUnlockedAsync(List<MenuReviewEntry> rows, CancellationToken ct)
+    {
+        Directory.CreateDirectory(StoreDirectory);
+        var temp = MenuReviewPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
+                await JsonSerializer.SerializeAsync(stream, rows, JsonOptions, ct);
+            System.IO.File.Move(temp, MenuReviewPath, true);
+        }
+        finally { if (System.IO.File.Exists(temp)) System.IO.File.Delete(temp); }
+    }
+
+    public async Task<IActionResult> OnPostSaveMenuReviewAsync(CancellationToken ct)
+    {
+        if (!await CanManageAsync(ct)) return Forbid();
+        await Gate.WaitAsync(ct);
+        try
+        {
+            var rows = await LoadMenuReviewsUnlockedAsync(ct);
+            var index = rows.FindIndex(x => x.Key == ReviewKey);
+            if (index < 0) return NotFound();
+            if (rows[index].Approved) return BadRequest("تأیید نهایی قفل شده است.");
+            rows[index] = rows[index] with { DataEntry = DataEntry, Workflow = Workflow, AccessControl = AccessControl, Reports = Reports, SecurityAudit = SecurityAudit };
+            await SaveMenuReviewsUnlockedAsync(rows, ct);
+        }
+        finally { Gate.Release(); }
+        Notice = "معیارهای آزمون ذخیره شد؛ زیرمنو هنوز تأیید نهایی نشده است.";
+        Items = await LoadAsync(ct);
+        MenuReviews = await LoadMenuReviewsAsync(ct);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostApproveMenuReviewAsync(CancellationToken ct)
+    {
+        if (!await CanManageAsync(ct)) return Forbid();
+        if (!ConfirmApproval) return BadRequest("تأیید صریح کارفرما لازم است.");
+        var actor = User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
+        await Gate.WaitAsync(ct);
+        try
+        {
+            var rows = await LoadMenuReviewsUnlockedAsync(ct);
+            var index = rows.FindIndex(x => x.Key == ReviewKey);
+            if (index < 0) return NotFound();
+            var row = rows[index];
+            if (row.Approved) return BadRequest("این زیرمنو قبلاً تأیید و قفل شده است.");
+            if (!(row.DataEntry && row.Workflow && row.AccessControl && row.Reports && row.SecurityAudit))
+                return BadRequest("تا تکمیل تمام معیارهای آزمون، تأیید نهایی ممکن نیست.");
+            rows[index] = row with { Approved = true, ApprovedAtUtc = DateTime.UtcNow, ApprovedBy = actor };
+            await SaveMenuReviewsUnlockedAsync(rows, ct);
+        }
+        finally { Gate.Release(); }
+        Notice = "تأیید نهایی ثبت شد و این زیرمنو در دوره ممیزی جاری قفل شد.";
+        Items = await LoadAsync(ct);
+        MenuReviews = await LoadMenuReviewsAsync(ct);
+        return Page();
     }
 
     private async Task SaveUnlockedAsync(List<WorkRequest> list, CancellationToken ct)
@@ -241,7 +375,7 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
     {
         if (item.Status == "Completed" || string.IsNullOrWhiteSpace(item.DueDatePersian)) return false;
         var pc = new PersianCalendar();
-        var now = DateTime.Now;
+        var now = PersianFiscalCalendar.TehranNow(DateTime.UtcNow);
         var today = $"{pc.GetYear(now):0000}/{pc.GetMonth(now):00}/{pc.GetDayOfMonth(now):00}";
         return string.CompareOrdinal(item.DueDatePersian, today) < 0;
     }

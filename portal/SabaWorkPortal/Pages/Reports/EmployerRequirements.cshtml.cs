@@ -85,103 +85,12 @@ public sealed class EmployerRequirementsModel(PortalDbContext db, IWebHostEnviro
         finally { FileGate.Release(); }
     }
 
-    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
-    {
-        Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var companyId = db.CurrentCompanyId;
-        if (string.IsNullOrWhiteSpace(userId) || companyId is null ||
-            !await IsCompanyMemberAsync(companyId.Value, userId, cancellationToken)) return Forbid();
-        CanManageStatus = User.IsInRole("SuperAdmin") || await db.CompanyMemberships.AsNoTracking()
-            .AnyAsync(x => x.CompanyId == companyId.Value && x.UserId == userId && x.IsActive && x.Role == "CompanyAdmin", cancellationToken);
-        await LoadAsync(companyId.Value, cancellationToken);
-        return Page();
-    }
+    public Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
+        => Task.FromResult<IActionResult>(RedirectToPage("/Projects/RequestArchive"));
 
-    public async Task<IActionResult> OnPostChangeStatusAsync(CancellationToken cancellationToken)
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var companyId = db.CurrentCompanyId;
-        if (string.IsNullOrWhiteSpace(userId) || companyId is null ||
-            !await IsCompanyMemberAsync(companyId.Value, userId, cancellationToken)) return Forbid();
+    public Task<IActionResult> OnPostChangeStatusAsync(CancellationToken cancellationToken)
+        => Task.FromResult<IActionResult>(RedirectToPage("/Projects/RequestArchive"));
 
-        var isAdmin = User.IsInRole("SuperAdmin") || await db.CompanyMemberships.AsNoTracking()
-            .AnyAsync(x => x.CompanyId == companyId.Value && x.UserId == userId && x.IsActive && x.Role == "CompanyAdmin", cancellationToken);
-        if (!isAdmin) return Forbid();
-
-        var allowed = new[] { "ثبت‌شده", "در حال بررسی", "در حال اجرا", "متوقف", "تکمیل‌شده", "ردشده" };
-        if (!allowed.Contains(NewStatus, StringComparer.Ordinal) || string.IsNullOrWhiteSpace(RequirementId))
-            return BadRequest();
-
-        await FileGate.WaitAsync(cancellationToken);
-        try
-        {
-            var items = await ReadAsync(companyId.Value, cancellationToken);
-            var index = items.FindIndex(x => x.CompanyId == companyId.Value && x.Id == RequirementId);
-            if (index < 0) return NotFound();
-
-            var item = items[index];
-            if (item.Status != NewStatus)
-            {
-                var now = DateTime.UtcNow;
-                var history = item.History.ToList();
-                history.Add(new RequirementHistory("تغییر وضعیت", $"وضعیت از «{item.Status}» به «{NewStatus}» تغییر کرد.", now, userId));
-                items[index] = item with { Status = NewStatus, History = history };
-                await WriteAsync(companyId.Value, items, cancellationToken);
-            }
-        }
-        finally { FileGate.Release(); }
-
-        return RedirectToPage();
-    }
-
-    public async Task<IActionResult> OnPostCreateAsync(CancellationToken cancellationToken)
-    {
-        Title = (Title ?? "").Trim();
-        FullText = (FullText ?? "").Trim();
-        Module = (Module ?? "عمومی").Trim();
-        Priority = (Priority ?? "بالا").Trim();
-        AcceptanceCriteria = (AcceptanceCriteria ?? "").Trim();
-
-        if (Title.Length is < 4 or > 180) ModelState.AddModelError(nameof(Title), "عنوان باید بین ۴ تا ۱۸۰ نویسه باشد.");
-        if (FullText.Length is < 10 or > 10000) ModelState.AddModelError(nameof(FullText), "شرح کامل باید بین ۱۰ تا ۱۰٬۰۰۰ نویسه باشد.");
-        if (Module.Length > 80) ModelState.AddModelError(nameof(Module), "نام بخش حداکثر ۸۰ نویسه است.");
-        if (AcceptanceCriteria.Length > 2000) ModelState.AddModelError(nameof(AcceptanceCriteria), "معیار پذیرش حداکثر ۲٬۰۰۰ نویسه است.");
-        if (Priority is not ("فوری" or "بالا" or "متوسط" or "عادی")) ModelState.AddModelError(nameof(Priority), "اولویت انتخاب‌شده معتبر نیست.");
-
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var companyId = db.CurrentCompanyId;
-        if (string.IsNullOrWhiteSpace(userId) || companyId is null ||
-            !await IsCompanyMemberAsync(companyId.Value, userId, cancellationToken)) return Forbid();
-
-        if (!ModelState.IsValid)
-        {
-            await LoadAsync(companyId.Value, cancellationToken);
-            return Page();
-        }
-
-        await FileGate.WaitAsync(cancellationToken);
-        try
-        {
-            var items = await ReadAsync(companyId.Value, cancellationToken);
-            if (items.Count >= MaxRecords)
-            {
-                ModelState.AddModelError(string.Empty, "ظرفیت دفتر درخواست‌ها تکمیل شده است؛ مدیر سامانه باید آرشیو را بررسی کند.");
-                Requirements = items.OrderByDescending(x => x.CreatedAtUtc).ToList();
-                return Page();
-            }
-
-            var now = DateTime.UtcNow;
-            var entry = new RequirementEntry(
-                $"REQ-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..21], companyId.Value, Title, FullText, Module,
-                Priority, AcceptanceCriteria, "ثبت‌شده", now, userId,
-                [new RequirementHistory("ثبت درخواست", "درخواست توسط کاربر ثبت شد.", now, userId)]);
-            items.Add(entry);
-            await WriteAsync(companyId.Value, items, cancellationToken);
-        }
-        finally { FileGate.Release(); }
-
-        TempData["RequirementSuccess"] = "درخواست شما با موفقیت در دفتر دائمی خواسته‌های کارفرما ثبت شد.";
-        return RedirectToPage();
-    }
+    public Task<IActionResult> OnPostCreateAsync(CancellationToken cancellationToken)
+        => Task.FromResult<IActionResult>(RedirectToPage("/Projects/RequestArchive"));
 }
