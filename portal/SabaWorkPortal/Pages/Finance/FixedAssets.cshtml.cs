@@ -112,7 +112,7 @@ public sealed class FixedAssetsModel(
         Assets = rows.Select(x =>
         {
             var remaining = Math.Max(0m, x.AcquisitionCost - x.ResidualValue - x.AccumulatedDepreciation);
-            var monthly = MonthlyDepreciation(x.AcquisitionCost, x.ResidualValue,
+            var monthly = FixedAssetDepreciationCalculator.CalculateMonthly(x.AcquisitionCost, x.ResidualValue,
                 x.AccumulatedDepreciation, x.UsefulLifeMonths, x.DepreciationMethod);
             return new AssetRow(x.Id, x.AssetCode, x.Name, x.Category, x.AcquisitionDate,
                 x.AcquisitionCost, x.ResidualValue, x.UsefulLifeMonths, x.AccumulatedDepreciation,
@@ -214,7 +214,7 @@ public sealed class FixedAssetsModel(
         if (period is null)
             return await InvalidAsync("تاریخ استهلاک باید داخل یک دوره مالی باز انتخاب‌شده باشد.", ct);
 
-        var amount = decimal.Round(Math.Min(MonthlyDepreciation(asset.AcquisitionCost, asset.ResidualValue,
+        var amount = decimal.Round(Math.Min(FixedAssetDepreciationCalculator.CalculateMonthly(asset.AcquisitionCost, asset.ResidualValue,
             asset.AccumulatedDepreciation, asset.UsefulLifeMonths, asset.DepreciationMethod),
             Math.Max(0m, asset.AcquisitionCost - asset.ResidualValue - asset.AccumulatedDepreciation)),
             4, MidpointRounding.AwayFromZero);
@@ -274,20 +274,6 @@ public sealed class FixedAssetsModel(
         await transaction.CommitAsync(ct);
         TempData["FinanceAssetNotice"] = $"پیش‌نویس استهلاک {amount:N0} ریالی ایجاد شد؛ پس از تأیید و ثبت قطعی سند، استهلاک انباشته دارایی به‌روزرسانی می‌شود.";
         return RedirectToPage();
-    }
-
-    private static decimal MonthlyDepreciation(decimal cost, decimal residual, decimal accumulated,
-        int usefulLifeMonths, FinanceDepreciationMethod method)
-    {
-        var remaining = Math.Max(0m, cost - residual - accumulated);
-        if (remaining == 0m || usefulLifeMonths <= 0) return 0m;
-        var amount = method switch
-        {
-            FinanceDepreciationMethod.StraightLine => (cost - residual) / usefulLifeMonths,
-            FinanceDepreciationMethod.DecliningBalance => (cost - accumulated) * 2m / usefulLifeMonths,
-            _ => 0m
-        };
-        return decimal.Round(Math.Min(remaining, Math.Max(0m, amount)), 4, MidpointRounding.AwayFromZero);
     }
 
     private static bool TryParseJalali(string? value, out DateOnly date)
