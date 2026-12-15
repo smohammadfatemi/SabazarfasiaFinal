@@ -9,19 +9,19 @@
     <p>گردش پیشنهاد از ثبت مسئله تا ارزیابی، پایلوت، تأیید منفعت، استقرار و پایش اثربخشی.</p>
 </section>
 @if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
-<div class="row g-3 mb-4">
-    <div class="col-md-3"><div class="card p-3 h-100"><strong>کل پیشنهادهای قابل مشاهده</strong><div class="fs-3">@Model.TotalCount</div></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><strong>در انتظار بررسی</strong><div class="fs-3">@Model.SubmittedCount</div></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><strong>در جریان اجرا</strong><div class="fs-3">@Model.InProgressCount</div></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><strong>اجراشده و بسته‌شده</strong><div class="fs-3">@Model.ImplementedCount</div></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><strong>بررسی معوق</strong><div class="fs-3">@Model.OverdueReviewCount</div></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><strong>تصمیم معوق</strong><div class="fs-3">@Model.OverdueDecisionCount</div></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><strong>بازبینی اثربخشی باز</strong><div class="fs-3">@Model.PendingEffectivenessCount</div></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><strong>بازبینی اثربخشی معوق</strong><div class="fs-3">@Model.OverdueEffectivenessCount</div></div></div>
+<div class="row g-3 mb-4 suggestion-kpi-grid">
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>کل پیشنهادهای قابل مشاهده</strong><div class="fs-3">@Model.TotalCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>در انتظار بررسی</strong><div class="fs-3">@Model.SubmittedCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>در جریان اجرا</strong><div class="fs-3">@Model.InProgressCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>اجراشده و بسته‌شده</strong><div class="fs-3">@Model.ImplementedCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>بررسی معوق</strong><div class="fs-3">@Model.OverdueReviewCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>تصمیم معوق</strong><div class="fs-3">@Model.OverdueDecisionCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>بازبینی اثربخشی باز</strong><div class="fs-3">@Model.PendingEffectivenessCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>بازبینی اثربخشی معوق</strong><div class="fs-3">@Model.OverdueEffectivenessCount</div></div></div>
     @if (Model.CanReview || Model.CanVerifyFinance || Model.CanApproveReward)
     {
-        <div class="col-md-4"><div class="card p-3 h-100"><strong>نرخ مشارکت کارکنان</strong><div class="fs-3">@Model.ParticipationRate.ToString("N1")٪</div><small class="text-muted">@Model.ParticipantCount از @Model.ActiveEmployeeCount نفر فعال</small></div></div>
-        <div class="col-md-8"><div class="card p-3 h-100"><strong>منافع خالص تأییدشده</strong><div class="fs-3">@Model.VerifiedNetBenefitTotal.ToString("N0")</div><small class="text-muted">فقط منافع دارای تأیید مالی؛ واحد پول مطابق سیاست مالی شرکت</small></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100 suggestion-kpi"><strong>نرخ مشارکت کارکنان</strong><div class="fs-3">@Model.ParticipationRate.ToString("N1")٪</div><small class="text-muted">@Model.ParticipantCount از @Model.ActiveEmployeeCount نفر فعال</small></div></div>
+        <div class="col-md-8"><div class="card p-3 h-100 suggestion-kpi"><strong>منافع خالص تأییدشده</strong><div class="fs-3">@Model.VerifiedNetBenefitTotal.ToString("N0")</div><small class="text-muted">فقط منافع دارای تأیید مالی؛ واحد پول مطابق سیاست مالی شرکت</small></div></div>
     }
 </div>
 <section class="card p-4 mb-4">
