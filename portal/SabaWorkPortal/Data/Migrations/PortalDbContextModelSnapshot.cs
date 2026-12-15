@@ -2173,6 +2173,10 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<DateOnly>("AcquisitionDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("AcquisitionDocumentNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<int>("AssetAccountId")
                         .HasColumnType("int");
 
@@ -2181,11 +2185,18 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<string>("AssetTag")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<string>("Category")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CostCenterId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -2202,6 +2213,10 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("DepreciationMethod")
                         .HasColumnType("int");
 
+                    b.Property<string>("LocationCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -2211,8 +2226,16 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
 
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<string>("SupplierName")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
 
                     b.Property<int>("UsefulLifeMonths")
                         .HasColumnType("int");
@@ -2225,6 +2248,12 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasIndex("CompanyId", "AssetCode")
                         .IsUnique();
+
+                    b.HasIndex("CompanyId", "AssetTag")
+                        .IsUnique()
+                        .HasFilter("[AssetTag] IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "CostCenterId");
 
                     b.ToTable("FinanceFixedAssets");
                 });
@@ -2829,15 +2858,15 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int>("SourceFiscalPeriodId")
                         .HasColumnType("int");
 
-                    b.Property<int>("SourceTransactionId")
-                        .HasColumnType("int");
-
                     b.Property<string>("SourcePayloadSha256")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
                     b.Property<int>("SourceProjectCode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceTransactionId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -4394,7 +4423,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("ActivityLogs");
                 });
 
-                        modelBuilder.Entity("SabaWorkPortal.Models.PortalActivityLogArchive", b =>
+            modelBuilder.Entity("SabaWorkPortal.Models.PortalActivityLogArchive", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -4440,15 +4469,15 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CompanyId", "OccurredAt");
-
                     b.HasIndex("OriginalActivityLogId")
                         .IsUnique();
+
+                    b.HasIndex("CompanyId", "OccurredAt");
 
                     b.ToTable("ActivityLogArchives");
                 });
 
-modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
+            modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -7321,15 +7350,15 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId", "FinanceJournalId")
+                        .IsUnique()
+                        .HasFilter("[FinanceJournalId] IS NOT NULL");
+
                     b.HasIndex("CompanyId", "SupplierId", "SupplierInvoiceNumber")
                         .IsUnique()
                         .HasFilter("[Status] <> 4");
 
                     b.HasIndex("CompanyId", "PurchaseOrderId", "Status", "InvoiceDateUtc");
-
-                    b.HasIndex("CompanyId", "FinanceJournalId")
-                        .IsUnique()
-                        .HasFilter("[FinanceJournalId] IS NOT NULL");
 
                     b.ToTable("SupplierInvoices");
                 });
@@ -7406,12 +7435,12 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int?>("BankAccountId")
+                        .HasColumnType("int");
+
                     b.Property<string>("BankReference")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
-
-                    b.Property<int?>("BankAccountId")
-                        .HasColumnType("int");
 
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
@@ -8127,6 +8156,12 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceCostCenter", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CostCenterId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceJournal", b =>
@@ -9109,6 +9144,12 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
 
             modelBuilder.Entity("SabaWorkPortal.Models.SupplierInvoice", b =>
                 {
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournal", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "FinanceJournalId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SabaWorkPortal.Models.PurchaseOrder", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "PurchaseOrderId")
@@ -9122,12 +9163,6 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("SabaWorkPortal.Models.FinanceJournal", null)
-                        .WithMany()
-                        .HasForeignKey("CompanyId", "FinanceJournalId")
-                        .HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.SupplierInvoiceLine", b =>
@@ -9149,13 +9184,6 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
 
             modelBuilder.Entity("SabaWorkPortal.Models.SupplierPayment", b =>
                 {
-                    b.HasOne("SabaWorkPortal.Models.ProcurementSupplier", null)
-                        .WithMany()
-                        .HasForeignKey("CompanyId", "SupplierId")
-                        .HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("SabaWorkPortal.Models.FinanceBankAccount", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "BankAccountId")
@@ -9167,6 +9195,13 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                         .HasForeignKey("CompanyId", "FinanceJournalId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.ProcurementSupplier", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "SupplierId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.SupplierPaymentAllocation", b =>
