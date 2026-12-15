@@ -26,7 +26,7 @@ public sealed class ExternalFinanceSourcePollingService(
                         && (connection.Kind == CompanyIntegrationKind.SqlServerReadOnly || connection.Kind == CompanyIntegrationKind.RestApi)
                     orderby connection.CompanyId, connection.Id
                     select connection)
-                    .Take(50).ToListAsync(stoppingToken);
+                    .ToListAsync(stoppingToken);
 
                 foreach (var source in sources)
                 {
