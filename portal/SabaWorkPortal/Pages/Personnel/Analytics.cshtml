@@ -1,0 +1,138 @@
+@page
+@model SabaWorkPortal.Pages.Personnel.AnalyticsModel
+@{
+    ViewData["Title"] = "تحلیل سرمایه‌های انسانی";
+    var denominator = Math.Max(1, Model.TotalCount);
+}
+<style>
+.hr-analytics{display:grid;gap:18px;color:#263548}
+.hr-analytics-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:22px;border:1px solid #f0e2d4;border-radius:18px;background:linear-gradient(120deg,#fff 0%,#fff8ef 65%,#fff1df 100%)}
+.hr-analytics-hero h1{margin:4px 0;font-size:clamp(22px,3vw,30px)}
+.hr-analytics-hero p{margin:0;color:#778395;font-size:13px}
+.hr-analytics-actions{display:flex;gap:8px;flex-wrap:wrap}
+.hr-analytics-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hr-kpi{padding:16px;border:1px solid #e9edf1;border-radius:15px;background:#fff;box-shadow:0 6px 20px #1f29370a;display:grid;gap:8px}
+.hr-kpi span{color:#758195;font-size:12px}
+.hr-kpi strong{font-size:29px;font-variant-numeric:tabular-nums}
+.hr-kpi small{font-size:10px;color:#929baa}
+.hr-kpi.active strong{color:#27804f}.hr-kpi.leave strong{color:#b87920}.hr-kpi.review strong{color:#b45b18}
+.hr-analytics-grid{display:grid;grid-template-columns:1.05fr 1.4fr;gap:14px}
+.hr-chart-panel{padding:18px;border:1px solid #e9edf1;border-radius:16px;background:#fff;box-shadow:0 6px 20px #1f29370a;min-width:0}
+.hr-chart-panel h2{margin:0 0 5px;font-size:16px}.hr-chart-panel>p{margin:0 0 18px;color:#8490a0;font-size:11px}
+.hr-status-stack{display:flex;overflow:hidden;height:16px;border-radius:20px;background:#f1f3f5;margin:18px 0}
+.hr-status-stack span{display:block;min-width:0}
+.hr-status-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hr-legend-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid #f0f1f3;border-radius:10px;font-size:11px}
+.hr-legend-label{display:flex;align-items:center;gap:7px}.hr-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.hr-department-list{display:grid;gap:13px}
+.hr-department-row{display:grid;grid-template-columns:minmax(90px,130px) 1fr 38px;align-items:center;gap:10px;font-size:11px}
+.hr-department-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#566273}
+.hr-track{height:11px;border-radius:20px;background:#f1f3f5;overflow:hidden}
+.hr-track span{height:100%;display:block;border-radius:20px;background:linear-gradient(90deg,#f6a64f,#df741f)}
+.hr-department-count{text-align:left;font-weight:800;font-variant-numeric:tabular-nums}
+.hr-month-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:end;gap:7px;min-height:180px;padding-top:12px}
+.hr-month{display:grid;grid-template-rows:130px auto auto;gap:7px;min-width:0;text-align:center}
+.hr-month-track{height:130px;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid #e8ebef;background:linear-gradient(to top,#fafbfc 1px,transparent 1px);background-size:100% 26px}
+.hr-month-track span{width:min(70%,24px);min-height:2px;border-radius:7px 7px 0 0;background:linear-gradient(180deg,#f8b86d,#e77d27)}
+.hr-month strong{font-size:10px;font-variant-numeric:tabular-nums}
+.hr-month small{font-size:9px;color:#7d8999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr-empty{padding:24px;text-align:center;border:1px dashed #e2e7ec;border-radius:12px;color:#8b96a4;font-size:12px}
+.hr-note{padding:12px 14px;border-radius:12px;background:#f8fafc;color:#758195;font-size:11px;line-height:1.9}
+@@media(max-width:1000px){.hr-analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-analytics-grid{grid-template-columns:1fr}}
+@@media(max-width:700px){.hr-analytics-hero{padding:16px}.hr-month-chart{gap:3px}.hr-month small{font-size:8px;writing-mode:vertical-rl;justify-self:center}.hr-month{grid-template-rows:110px auto 34px}.hr-month-track{height:110px}.hr-analytics-kpis{gap:8px}.hr-kpi{padding:12px}.hr-kpi strong{font-size:24px}.hr-status-legend{grid-template-columns:1fr}}
+</style>
+<main class="hr-analytics">
+    <header class="hr-analytics-hero">
+        <div>
+            <span class="eyebrow">سرمایه‌های انسانی · تحلیل مدیریتی</span>
+            <h1>داشبورد تحلیلی منابع انسانی</h1>
+            <p>@Model.CompanyName · شاخص‌ها بر اساس اطلاعات ثبت‌شده در شرکت فعال</p>
+        </div>
+        <nav class="hr-analytics-actions">
+            <a class="btn secondary" href="/Personnel">فهرست و پرونده کارکنان</a>
+            <a class="btn secondary" href="/Personnel/Leave">مرخصی و کاردکس</a>
+            <a class="btn secondary" href="/Personnel/Orders">احکام استخدامی</a>
+        </nav>
+    </header>
+
+    <section class="hr-analytics-kpis" aria-label="شاخص‌های کلیدی">
+        <article class="hr-kpi"><span>کل پرونده‌های پرسنلی</span><strong>@Model.TotalCount</strong><small>شامل تمام وضعیت‌های استخدامی</small></article>
+        <article class="hr-kpi active"><span>شاغل فعال</span><strong>@Model.ActiveCount</strong><small>@(Model.TotalCount == 0 ? 0 : Math.Round(Model.ActiveCount * 100d / denominator, 1))٪ از کل پرونده‌ها</small></article>
+        <article class="hr-kpi leave"><span>در مرخصی</span><strong>@Model.OnLeaveCount</strong><small>وضعیت ثبت‌شده فعلی</small></article>
+        <article class="hr-kpi review"><span>نیازمند بازبینی وضعیت</span><strong>@Model.PendingReviewCount</strong><small>پرونده‌های تأییدنشده</small></article>
+    </section>
+
+    <section class="hr-analytics-grid">
+        <article class="hr-chart-panel">
+            <h2>ترکیب وضعیت استخدامی</h2>
+            <p>توزیع واقعی پرونده‌ها بر اساس وضعیت ثبت‌شده</p>
+            @if (Model.TotalCount == 0)
+            {
+                <div class="hr-empty">هنوز پرونده پرسنلی برای تحلیل ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="hr-status-stack" role="img" aria-label="ترکیب وضعیت استخدامی">
+                    <span style="width:@(Model.ActiveCount * 100d / denominator)%;background:#329765"></span>
+                    <span style="width:@(Model.OnLeaveCount * 100d / denominator)%;background:#e8a23d"></span>
+                    <span style="width:@(Model.SuspendedCount * 100d / denominator)%;background:#8570c2"></span>
+                    <span style="width:@(Model.InactiveCount * 100d / denominator)%;background:#9aa4b2"></span>
+                    <span style="width:@(Model.TerminatedCount * 100d / denominator)%;background:#d36b63"></span>
+                </div>
+                <div class="hr-status-legend">
+                    <div class="hr-legend-item"><span class="hr-legend-label"><i class="hr-dot" style="background:#329765"></i>فعال</span><strong>@Model.ActiveCount</strong></div>
+                    <div class="hr-legend-item"><span class="hr-legend-label"><i class="hr-dot" style="background:#e8a23d"></i>مرخصی</span><strong>@Model.OnLeaveCount</strong></div>
+                    <div class="hr-legend-item"><span class="hr-legend-label"><i class="hr-dot" style="background:#8570c2"></i>تعلیق</span><strong>@Model.SuspendedCount</strong></div>
+                    <div class="hr-legend-item"><span class="hr-legend-label"><i class="hr-dot" style="background:#9aa4b2"></i>غیرفعال</span><strong>@Model.InactiveCount</strong></div>
+                    <div class="hr-legend-item"><span class="hr-legend-label"><i class="hr-dot" style="background:#d36b63"></i>خاتمه همکاری</span><strong>@Model.TerminatedCount</strong></div>
+                </div>
+            }
+        </article>
+
+        <article class="hr-chart-panel">
+            <h2>توزیع کارکنان در واحدهای سازمانی</h2>
+            <p>۱۰ واحد دارای بیشترین پرونده پرسنلی</p>
+            @if (Model.Departments.Count == 0)
+            {
+                <div class="hr-empty">اطلاعات واحد سازمانی برای تحلیل موجود نیست.</div>
+            }
+            else
+            {
+                <div class="hr-department-list">
+                    @foreach (var item in Model.Departments)
+                    {
+                        <div class="hr-department-row">
+                            <span class="hr-department-name" title="@item.Name">@item.Name</span>
+                            <div class="hr-track"><span style="width:@(item.Count * 100d / Math.Max(1, Model.MaxDepartmentCount))%"></span></div>
+                            <strong class="hr-department-count">@item.Count</strong>
+                        </div>
+                    }
+                </div>
+            }
+        </article>
+    </section>
+
+    <section class="hr-chart-panel">
+        <h2>روند جذب و استخدام در ۱۲ ماه اخیر</h2>
+        <p>تعداد پرونده‌هایی که تاریخ استخدام آن‌ها در هر ماه ثبت شده است · برچسب ماه‌ها شمسی است</p>
+        @if (Model.HiringTrend.All(x => x.Count == 0))
+        {
+            <div class="hr-empty">برای دوره انتخاب‌شده تاریخ استخدام ثبت‌شده‌ای وجود ندارد؛ نمودار بدون داده ساختگی نمایش داده نمی‌شود.</div>
+        }
+        else
+        {
+            <div class="hr-month-chart">
+                @foreach (var item in Model.HiringTrend)
+                {
+                    <div class="hr-month" title="@item.Label: @item.Count">
+                        <div class="hr-month-track"><span style="height:@(item.Count == 0 ? 0 : Math.Max(3, item.Count * 100d / Math.Max(1, Model.MaxHireCount)))%"></span></div>
+                        <strong>@item.Count</strong>
+                        <small>@item.Label</small>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <p class="hr-note">این داشبورد فقط شاخص‌های تجمیعی شرکت فعال را نمایش می‌دهد و اطلاعات هویتی، تماس، حقوق و اطلاعات محرمانه کارکنان را افشا نمی‌کند. صحت تحلیل به تکمیل و تأیید پرونده‌های پرسنلی وابسته است. شاخص‌های بهره‌وری، هزینه نیروی انسانی، اضافه‌کاری و آموزش پس از اتصال گردش‌کارهای مربوط و اطمینان از کیفیت داده‌ها به این داشبورد افزوده خواهند شد.</p>
+</main>
