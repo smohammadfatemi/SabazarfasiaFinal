@@ -174,7 +174,7 @@ public sealed class PayablesModel(PortalDbContext db, FinanceJournalPostingServi
             return await InvalidAsync("برای تاریخ پرداخت، دوره مالی باز و معتبر وجود ندارد.");
 
         var payableAccountIds = await db.FinanceAccountAnalysisMappings.AsNoTracking()
-            .Where(x => x.CompanyId == CompanyId && x.Role == FinanceAnalysisRole.Payables
+            .Where(x => x.CompanyId == CompanyId && x.Role == FinanceAnalysisRole.PayablesControl
                 && x.EffectiveFrom <= journalDate && (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= journalDate))
             .Select(x => x.AccountId).Distinct().ToListAsync();
         if (payableAccountIds.Count != 1)

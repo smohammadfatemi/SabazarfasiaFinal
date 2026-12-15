@@ -508,6 +508,10 @@ public sealed class RatiosModel(
         FinanceAnalysisRole.CashFlowInvesting => "جریان نقد سرمایه‌گذاری (غیر از خرید دارایی ثابت)",
         FinanceAnalysisRole.CashFlowFinancing => "جریان نقد تأمین مالی",
         FinanceAnalysisRole.CapitalExpenditure => "خرید دارایی ثابت و مخارج سرمایه‌ای",
+        FinanceAnalysisRole.PayablesControl => "حساب کنترل پرداختنی تأمین‌کنندگان",
+        FinanceAnalysisRole.InventoryControl => "حساب کنترل موجودی خرید",
+        FinanceAnalysisRole.OperatingExpensesControl => "حساب کنترل هزینه خدمات خرید",
+        FinanceAnalysisRole.InputTaxControl => "حساب کنترل مالیات خرید",
         _ => role.ToString()
     };
 

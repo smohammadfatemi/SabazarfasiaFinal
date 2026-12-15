@@ -270,16 +270,16 @@ public sealed class InvoicesModel(PortalDbContext db, FinanceJournalPostingServi
                 x.CompanyId == CompanyId && x.Id == ids[0] && x.IsActive && x.IsPosting);
         }
 
-        var payableAccount = await ResolveMappedAccountAsync(FinanceAnalysisRole.Payables);
+        var payableAccount = await ResolveMappedAccountAsync(FinanceAnalysisRole.PayablesControl);
         if (payableAccount is null)
             return "برای نقش حساب‌های پرداختنی باید دقیقاً یک حساب کنترل فعال و تاریخ‌معتبر تعریف شده باشد.";
-        var inventoryAccount = inventoryNet > 0m ? await ResolveMappedAccountAsync(FinanceAnalysisRole.Inventory) : null;
+        var inventoryAccount = inventoryNet > 0m ? await ResolveMappedAccountAsync(FinanceAnalysisRole.InventoryControl) : null;
         if (inventoryNet > 0m && inventoryAccount is null)
             return "برای نقش موجودی کالا باید دقیقاً یک حساب فعال و تاریخ‌معتبر تعریف شده باشد.";
-        var serviceAccount = serviceNet > 0m ? await ResolveMappedAccountAsync(FinanceAnalysisRole.OperatingExpenses) : null;
+        var serviceAccount = serviceNet > 0m ? await ResolveMappedAccountAsync(FinanceAnalysisRole.OperatingExpensesControl) : null;
         if (serviceNet > 0m && serviceAccount is null)
             return "برای هزینه خدمات خریداری‌شده باید نگاشت حساب هزینه‌های عملیاتی تعریف شود.";
-        var taxAccount = taxTotal > 0m ? await ResolveMappedAccountAsync(FinanceAnalysisRole.InputTax) : null;
+        var taxAccount = taxTotal > 0m ? await ResolveMappedAccountAsync(FinanceAnalysisRole.InputTaxControl) : null;
         if (taxTotal > 0m && taxAccount is null)
             return "برای مالیات و عوارض خرید باید نگاشت مستقل حساب مالیات بر ارزش افزوده خرید تعریف شود.";
 
