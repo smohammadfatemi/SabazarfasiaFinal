@@ -96,11 +96,13 @@ public sealed class CompanyIntegrationConnectionTester
                 "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE TABLE')",
                 "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY SCHEMA')",
                 "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY USER')",
-                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY ROLE')"
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY ROLE')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER')",
+                "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','TAKE OWNERSHIP')"
             };
             var tables = new[] { "dbo.__FiscalPeriod__", "dbo.__Account__", "dbo.__DetailAcc__", "dbo.__CostCenter__", "dbo.__Project__", "dbo.__Transaction__", "dbo.__Article__", "dbo.__Currency__" };
             foreach (var table in tables)
-                checks.AddRange(new[] { $"HAS_PERMS_BY_NAME('{table}','OBJECT','INSERT')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','UPDATE')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','DELETE')" });
+                checks.AddRange(new[] { $"HAS_PERMS_BY_NAME('{table}','OBJECT','INSERT')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','UPDATE')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','DELETE')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','ALTER')", $"HAS_PERMS_BY_NAME('{table}','OBJECT','CONTROL')" });
             var writeCheckCount = checks.Count;
             foreach (var table in tables) checks.Add($"HAS_PERMS_BY_NAME('{table}','OBJECT','SELECT')");
             var query = "SELECT DB_NAME(), " + string.Join(", ", checks);
