@@ -26,12 +26,19 @@
 .release-guide{border:1px solid #fed7aa;background:#fffaf5;border-radius:14px;padding:14px 16px;margin:0 0 18px;line-height:1.9}
 .release-card{margin-bottom:16px}
 .release-latest{margin:0 0 16px;padding:18px 20px;border:1px solid #dbe5ed;background:linear-gradient(125deg,#fff,#f7fafc)}
-.release-latest-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#64748b;font-size:.82rem}
-.release-latest-meta strong{color:#0f766e}
-.release-latest-meta time{margin-inline-start:auto;font-weight:800;color:#334155}
+.release-latest-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#64748b;font-size:12px}
+.release-latest-meta strong{color:#0f766e;font-size:12px;font-weight:800}
+.release-latest-meta time,.release-card-head>time{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;color:#475569;font-family:inherit;font-size:12px;font-weight:700;line-height:1.8;font-variant-numeric:tabular-nums;white-space:nowrap}
 .release-latest h2{margin:10px 0 5px;font-size:1.15rem}
 .release-latest p{margin:0;line-height:1.9;color:#526174}
+.release-latest .release-status{margin-top:12px}
+.release-guide{margin:0 0 12px}
+@media(max-width:700px){.release-latest-meta time,.release-card-head>time{margin-inline-start:0;width:100%;font-size:11px}.release-card-head{gap:8px}}
 </style>
+<section class="release-guide">
+    <strong>راهنمای وضعیت نسخه‌ها</strong>
+    <p>«در حال توسعه» یعنی تغییر در مخزن توسعه ثبت شده اما هنوز روی Portal نصب و تأیید نشده است. فقط برچسب «نصب و تأییدشده روی سرور اصلی» به معنی استقرار عملیاتی است. این صفحه پس از انتقال نسخه به سرور، سوابق همان نسخه را نمایش می‌دهد.</p>
+</section>
 <section class="panel release-latest" aria-label="آخرین به‌روزرسانی">
     @if (Model.LatestRelease is not null)
     {
@@ -45,10 +52,7 @@
         <span class="release-status @(Model.LatestRelease.Status?.ToLowerInvariant() switch { "development" => "development", "deployed" => "deployed", _ => "recorded" })">@StatusLabel(Model.LatestRelease.Status)</span>
     }
 </section>
-<section class="release-guide">
-    <strong>راهنمای وضعیت نسخه‌ها</strong>
-    <p>«در حال توسعه» یعنی تغییر در مخزن توسعه ثبت شده اما هنوز روی Portal نصب و تأیید نشده است. فقط برچسب «نصب و تأییدشده روی سرور اصلی» به معنی استقرار عملیاتی است. این صفحه پس از انتقال نسخه به سرور، سوابق همان نسخه را نمایش می‌دهد.</p>
-</section>
+
 @if (Model.Releases.Count == 0)
 {
     <section class="panel"><p class="management-muted">هنوز گزارشی برای نسخه‌های منتشرشده ثبت نشده است.</p></section>
