@@ -187,7 +187,9 @@ public sealed class EmployerRequirementsModel(PortalDbContext db) : PageModel
     {
         var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal", "EmployerRequirements");
         Directory.CreateDirectory(root);
-        return Path.Combine(root, $"company-{companyId}-{suffix}.json");
+        return suffix == "requests"
+            ? Path.Combine(root, $"company-{companyId}.json")
+            : Path.Combine(root, $"company-{companyId}-{suffix}.json");
     }
 
     private async Task<List<RequirementEntry>> ReadRequirementsAsync(int companyId, CancellationToken ct)
@@ -242,19 +244,21 @@ public sealed class EmployerRequirementsModel(PortalDbContext db) : PageModel
     private async Task<bool> IsCompanyAdminAsync(int companyId, string userId, CancellationToken ct) =>
         User.IsInRole("SuperAdmin") || await db.CompanyMemberships.AsNoTracking().AnyAsync(x => x.CompanyId == companyId && x.UserId == userId && x.IsActive && x.Role == "CompanyAdmin", ct);
 
-    private async Task<IActionResult?> AuthorizeCompanyAsync(CancellationToken ct, bool requireAdmin, out int companyId, out string userId)
+    private async Task<(IActionResult? Result, int CompanyId, string UserId)> AuthorizeCompanyAsync(CancellationToken ct, bool requireAdmin)
     {
-        companyId = db.CurrentCompanyId ?? 0;
-        userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-        if (companyId <= 0 || string.IsNullOrWhiteSpace(userId) || !await IsCompanyMemberAsync(companyId, userId, ct)) return Forbid();
-        if (requireAdmin && !await IsCompanyAdminAsync(companyId, userId, ct)) return Forbid();
-        return null;
+        var companyId = db.CurrentCompanyId ?? 0;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        if (companyId <= 0 || string.IsNullOrWhiteSpace(userId) || !await IsCompanyMemberAsync(companyId, userId, ct))
+            return (Forbid(), companyId, userId);
+        if (requireAdmin && !await IsCompanyAdminAsync(companyId, userId, ct))
+            return (Forbid(), companyId, userId);
+        return (null, companyId, userId);
     }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
-        var auth = await AuthorizeCompanyAsync(cancellationToken, false, out var companyId, out _);
+        var (auth, companyId, _) = await AuthorizeCompanyAsync(cancellationToken, false);
         if (auth is not null) return auth;
         CanManageStatus = await IsCompanyAdminAsync(companyId, User.FindFirstValue(ClaimTypes.NameIdentifier)!, cancellationToken);
         await LoadAsync(companyId, cancellationToken);
@@ -272,7 +276,7 @@ public sealed class EmployerRequirementsModel(PortalDbContext db) : PageModel
         if (AcceptanceCriteria.Length > 2000) ModelState.AddModelError(nameof(AcceptanceCriteria), "معیار پذیرش حداکثر ۲٬۰۰۰ نویسه است.");
         if (Priority is not ("فوری" or "بالا" or "متوسط" or "عادی")) ModelState.AddModelError(nameof(Priority), "اولویت معتبر نیست.");
         if (!string.IsNullOrWhiteSpace(DueDatePersian) && !TryParsePersianDate(DueDatePersian, out _)) ModelState.AddModelError(nameof(DueDatePersian), "مهلت را به صورت سال/ماه/روز شمسی وارد کنید.");
-        var auth = await AuthorizeCompanyAsync(cancellationToken, false, out var companyId, out var userId);
+        var (auth, companyId, userId) = await AuthorizeCompanyAsync(cancellationToken, false);
         if (auth is not null) return auth;
         if (!ModelState.IsValid) { await LoadAsync(companyId, cancellationToken); return Page(); }
 
@@ -293,7 +297,7 @@ public sealed class EmployerRequirementsModel(PortalDbContext db) : PageModel
 
     public async Task<IActionResult> OnPostChangeStatusAsync(CancellationToken cancellationToken)
     {
-        var auth = await AuthorizeCompanyAsync(cancellationToken, true, out var companyId, out var userId);
+        var (auth, companyId, userId) = await AuthorizeCompanyAsync(cancellationToken, true);
         if (auth is not null) return auth;
         var allowed = new[] { "ثبت‌شده", "در حال بررسی", "در حال اجرا", "متوقف", "تکمیل‌شده", "ردشده" };
         if (!allowed.Contains(NewStatus, StringComparer.Ordinal) || string.IsNullOrWhiteSpace(RequirementId)) return BadRequest();
@@ -319,7 +323,7 @@ public sealed class EmployerRequirementsModel(PortalDbContext db) : PageModel
 
     public async Task<IActionResult> OnPostUpdateReviewAsync(CancellationToken cancellationToken)
     {
-        var auth = await AuthorizeCompanyAsync(cancellationToken, true, out var companyId, out _);
+        var (auth, companyId, _) = await AuthorizeCompanyAsync(cancellationToken, true);
         if (auth is not null) return auth;
         await FileGate.WaitAsync(cancellationToken);
         try
@@ -339,7 +343,7 @@ public sealed class EmployerRequirementsModel(PortalDbContext db) : PageModel
 
     public async Task<IActionResult> OnPostApproveReviewAsync(CancellationToken cancellationToken)
     {
-        var auth = await AuthorizeCompanyAsync(cancellationToken, true, out var companyId, out var userId);
+        var (auth, companyId, userId) = await AuthorizeCompanyAsync(cancellationToken, true);
         if (auth is not null) return auth;
         if (!ConfirmApproval) return BadRequest("تأیید صریح لازم است.");
         await FileGate.WaitAsync(cancellationToken);
