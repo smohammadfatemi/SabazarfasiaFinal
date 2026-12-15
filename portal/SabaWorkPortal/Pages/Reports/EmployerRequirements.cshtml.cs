@@ -171,7 +171,7 @@ public sealed class EmployerRequirementsModel(PortalDbContext db) : PageModel
     {
         date = default;
         if (string.IsNullOrWhiteSpace(value)) return false;
-        var parts = NormalizeDigits(value).Split('/', '-', StringSplitOptions.TrimEntries);
+        var parts = NormalizeDigits(value).Split(new[] { '/', '-' }, StringSplitOptions.TrimEntries);
         if (parts.Length != 3 || !int.TryParse(parts[0], out var year) || !int.TryParse(parts[1], out var month) || !int.TryParse(parts[2], out var day)) return false;
         try { date = PersianCalendar.ToDateTime(year, month, day, 23, 59, 59, 0); return true; }
         catch (ArgumentOutOfRangeException) { return false; }
