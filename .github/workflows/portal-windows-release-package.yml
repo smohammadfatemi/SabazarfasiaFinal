@@ -130,7 +130,7 @@ jobs:
         shell: pwsh
         run: |
           $releaseEntries = Get-Content ./artifacts/WorkPortal-deployment/wwwroot/release-notes.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          $latestRelease = @($releaseEntries | Sort-Object { [DateTime]$_.releasedAtUtc } -Descending | Select-Object -First 1)[0]
+          $latestRelease = @($releaseEntries | Sort-Object { [version]$_.version } -Descending | Select-Object -First 1)[0]
           if ($null -eq $latestRelease -or [string]::IsNullOrWhiteSpace([string]$latestRelease.version)) { throw 'Could not determine the latest release version.' }
           $manifest = [ordered]@{
             repository = $env:GITHUB_REPOSITORY
