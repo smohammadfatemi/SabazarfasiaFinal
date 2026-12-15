@@ -11,7 +11,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Personnel;
 
 [Authorize]
-public sealed class AnalyticsModel(PortalDbContext db) : PageModel
+public sealed class AnalyticsModel(PortalDbContext db, ICompanyScope companyScope) : PageModel
 {
     private static readonly string[] PersianMonths =
     [
@@ -37,9 +37,10 @@ public sealed class AnalyticsModel(PortalDbContext db) : PageModel
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
-        if (db.CurrentCompanyId is not int companyId) return Forbid();
+        var selectedCompanyId = companyScope.CompanyId ?? db.CurrentCompanyId;
+        if (selectedCompanyId is not int companyId || companyId <= 0) return Forbid();
 
-        if (!User.IsInRole("SuperAdmin"))
+        if (!User.IsInRole("SuperAdmin") && !User.IsInRole("CompanyAdmin") && !User.IsInRole("HRManager"))
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(userId)) return Forbid();
