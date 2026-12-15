@@ -768,10 +768,16 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 
 /* Homepage: stable one-viewport composition, clear advertising samples and centered rotating literature. */
 @media (min-width: 901px) {
+  .app-main:has(.portal-home) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
   .app-content:has(.portal-home) {
-    height: calc(100dvh - 68px) !important;
+    flex: 1 1 0;
+    height: auto !important;
     min-height: 0 !important;
-    max-height: calc(100dvh - 68px) !important;
+    max-height: none !important;
     overflow: hidden !important;
     padding: 8px 14px !important;
   }
