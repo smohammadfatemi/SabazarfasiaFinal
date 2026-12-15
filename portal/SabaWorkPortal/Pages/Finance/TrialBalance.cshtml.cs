@@ -68,7 +68,11 @@ public sealed class TrialBalanceModel(
             .Select(x => x.Movement)
             .ToListAsync(cancellationToken);
 
-        Rows = FinanceTrialBalanceCalculator.Calculate(accounts, openingMovements, periodMovements);
+        Rows = FinanceTrialBalanceCalculator.Calculate(accounts, openingMovements, periodMovements)
+            .Where(x => x.OpeningDebitBalance != 0m || x.OpeningCreditBalance != 0m
+                || x.PeriodDebit != 0m || x.PeriodCredit != 0m
+                || x.DebitBalance != 0m || x.CreditBalance != 0m)
+            .ToArray();
         TotalOpeningDebit = Rows.Sum(x => x.OpeningDebitBalance);
         TotalOpeningCredit = Rows.Sum(x => x.OpeningCreditBalance);
         TotalPeriodDebit = Rows.Sum(x => x.PeriodDebit);
