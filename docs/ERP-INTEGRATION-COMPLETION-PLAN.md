@@ -121,7 +121,7 @@ Implemented on the ERP integration branch (not yet merged or deployed):
 - Unit tests: 347 passed, 0 failed.
 - SQL Server integration tests: 6 passed, 0 failed, including a new test that verifies journal posting joins an outer transaction and rolls back the journal and audit record atomically.
 - Fresh disposable database `SabaWorkPortal_ERP_IntegrationTests4` migrated through `20261215062253_LinkSupplierPaymentsToGeneralLedger`.
-- The production database `SabaWorkPortal` was read-only checked and remains at 70 migrations, latest `20261214140000_ArchiveActivityLogs`; the new columns were not applied to production.
+- Before the rollout, the production database was verified at 70 migrations. The subsequent successful Portal deployment of runtime commit `994d4455870847e1e8ba91a9206c9b51880543f2` applied migration `20261215062253_LinkSupplierPaymentsToGeneralLedger`; production is now at 71 migrations. Deployment result `E:\\SabaWorkPortal_Backups\\release-994d4455-20261215-101604-359.json` reports `Status=SUCCESS` and `ReadinessChecked=true`; `/health/ready` and `/Account/Login` both returned HTTP 200, and the IIS site/app pool are Started.
 - Existing warnings are unrelated obsolete EF check-constraint APIs and one unread parameter; no build errors.
 
 This is the first integration slice only. It does not claim that all Procure-to-Pay, Order-to-Cash, production accounting, payroll accounting, or BI workflows are complete. The next slices are customer receivables/receipts, inventory and manufacturing valuation, then payroll posting.
