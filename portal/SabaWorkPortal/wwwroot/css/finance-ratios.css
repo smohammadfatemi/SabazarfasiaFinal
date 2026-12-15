@@ -163,3 +163,39 @@
 .ratio-cashflow-audit{margin-top:.65rem;padding:.65rem .85rem;font-size:.78rem}
 .ratio-cashflow-note{font-size:.76rem;line-height:1.7}
 @media(max-width:640px){.ratio-cashflow-grid article{grid-template-columns:minmax(0,1fr);gap:3px}.ratio-cashflow-grid article strong{text-align:right;font-size:1rem}}
+
+
+/* Quarterly report filter: the outer section and inner form share the
+   ratio-filter class; keep the outer wrapper as a card and let the form
+   occupy the full card width instead of shrinking to its content. */
+section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] {
+    display: block;
+    width: 100%;
+}
+section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+    align-items: end;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter .ratio-filter__period {
+    min-width: 0;
+    width: 100%;
+}
+section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter .ratio-button {
+    white-space: nowrap;
+}
+@media(max-width:760px) {
+    section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter {
+        grid-template-columns: minmax(0,1fr);
+    }
+    section.ratio-filter[aria-label="گزارش خودکار پایان فصل"] > form.ratio-filter .ratio-button {
+        width: 100%;
+    }
+}
