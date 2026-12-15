@@ -323,11 +323,6 @@ public sealed class RatiosModel(
             });
         // Keep all counterpart lines, but only for vouchers that touch a mapped cash account.
         // This avoids materializing unrelated ledger movements on large fiscal periods.
-        var cashRelevantJournalIds = cashAccountIds.Count == 0
-            ? Array.Empty<int>()
-            : await db.FinanceJournalLines.AsNoTracking()
-                .Where(line => line.CompanyId == companyId && cashAccountIds.Contains(line.AccountId))
-                .Select(line => line.JournalId).Distinct().ToArrayAsync(ct);
         var cashMovementRows = await (
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
@@ -335,7 +330,9 @@ public sealed class RatiosModel(
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate >= FromDate && journal.JournalDate <= ToDate
-                && cashRelevantJournalIds.Contains(journal.Id)
+                && db.FinanceJournalLines.AsNoTracking().Any(cashLine =>
+                    cashLine.CompanyId == companyId && cashLine.JournalId == journal.Id
+                    && cashAccountIds.Contains(cashLine.AccountId))
                 && !closingJournalIds.Contains(journal.Id)
             select new { journal.Id, line.AccountId, line.Debit, line.Credit })
             .ToListAsync(ct);
