@@ -83,6 +83,7 @@ builder.Services.AddScoped<FinanceJournalPostingService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();
 builder.Services.AddHostedService<ActivityLogArchiveService>();
 builder.Services.AddHostedService<Emergency503PageRefreshService>();
+builder.Services.AddHostedService<ExternalFinanceSourcePollingService>();
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IPPanelSmsOptions>, IPPanelSmsOptionsValidator>();
 builder.Services.AddOptions<IPPanelSmsOptions>()
     .Bind(builder.Configuration.GetSection(IPPanelSmsOptions.SectionName))

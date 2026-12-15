@@ -22,7 +22,7 @@ public sealed class ExternalFinanceSourceReader(CompanyIntegrationSecretProtecto
     {
         if (!settings.IsEnabled) throw new InvalidOperationException("اتصال منبع مالی غیرفعال است.");
         var password = secrets.TryUnprotect(settings.ProtectedSecret);
-        if (settings.Kind == CompanyIntegrationKind.RestApi && settings.ReadProfile == CompanyIntegrationReadProfile.StandardRestJsonV1)
+        if (settings.Kind == CompanyIntegrationKind.RestApi)
             return await ReadRestJsonAsync(settings, password, ct);
         await using var connection = await SqlServerReadOnlyPolicy.OpenValidatedAsync(settings, password, ct);
         return settings.ReadProfile switch
