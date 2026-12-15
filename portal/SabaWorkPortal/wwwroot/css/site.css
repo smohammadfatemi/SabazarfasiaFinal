@@ -330,7 +330,7 @@ html,body,button,input,select,textarea,table{font-family:"Vazirmatn","B Nazanin"
 .inline-master-edit .checkbox-label { white-space:nowrap; margin:0; }
 
 /* Row index stays correct after client-side sorting. */
-table.data-table,table.personnel-table,table.audited-table{counter-reset:table-row-index}
-table.data-table tbody tr:not([data-no-row-number=true]),table.personnel-table tbody tr:not([data-no-row-number=true]),table.audited-table tbody tr:not([data-no-row-number=true]){counter-increment:table-row-index}
-table.data-table th.table-row-index,table.data-table td.table-row-index,table.personnel-table th.table-row-index,table.personnel-table td.table-row-index,table.audited-table th.table-row-index,table.audited-table td.table-row-index{width:54px;min-width:54px;text-align:center;color:#8b95a3;font-size:11px;font-variant-numeric:tabular-nums;background:#fbf8f4}
-table.data-table td.table-row-index::before,table.personnel-table td.table-row-index::before,table.audited-table td.table-row-index::before{content:counter(table-row-index)}
+table:not(.no-row-number){counter-reset:table-row-index}
+table:not(.no-row-number) tbody tr:not([data-no-row-number=true]){counter-increment:table-row-index}
+table:not(.no-row-number) th.table-row-index,table:not(.no-row-number) td.table-row-index{width:54px;min-width:54px;text-align:center;color:#8b95a3;font-size:11px;font-variant-numeric:tabular-nums;background:#fbf8f4}
+table:not(.no-row-number) td.table-row-index::before{content:counter(table-row-index)}

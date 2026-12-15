@@ -1,5 +1,5 @@
 (() => {
-  const selectors = 'table.data-table, table.personnel-table, table.audited-table';
+  const selectors = 'table:not(.no-row-number):not([data-row-numbers="false"])';
   const addRowNumbers = (root = document) => {
     root.querySelectorAll(selectors).forEach(table => {
       if (table.dataset.rowNumbers === 'false' || table.dataset.rowNumbersApplied === 'true') return;
