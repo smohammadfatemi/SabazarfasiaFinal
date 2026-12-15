@@ -7403,6 +7403,9 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<int?>("BankAccountId")
+                        .HasColumnType("int");
+
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
@@ -7422,6 +7425,9 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                     b.Property<string>("ExternalTransactionReference")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("FinanceJournalId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("PaymentDateUtc")
                         .HasColumnType("datetime2");
@@ -7464,6 +7470,12 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "BankAccountId");
+
+                    b.HasIndex("CompanyId", "FinanceJournalId")
+                        .IsUnique()
+                        .HasFilter("[FinanceJournalId] IS NOT NULL");
 
                     b.HasIndex("CompanyId", "PaymentNumber")
                         .IsUnique();
@@ -9130,6 +9142,18 @@ modelBuilder.Entity("SabaWorkPortal.Models.PortalDirectMessage", b =>
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceBankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "BankAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournal", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "FinanceJournalId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.SupplierPaymentAllocation", b =>
