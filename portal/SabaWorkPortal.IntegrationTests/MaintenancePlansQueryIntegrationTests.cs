@@ -59,4 +59,37 @@ public sealed class MaintenancePlansQueryIntegrationTests
         Assert.NotNull(model.Plans);
         Assert.NotNull(model.Users);
     }
+
+    [Fact]
+    public async Task MaintenanceDashboard_LoadQueryTranslatesAndExecutesOnSqlServer()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Portal")
+            ?? throw new InvalidOperationException("ConnectionStrings__Portal must target an isolated SQL Server QA database.");
+        var scope = new TestCompanyScope(1);
+        var options = new DbContextOptionsBuilder<PortalDbContext>()
+            .UseSqlServer(connectionString)
+            .Options;
+        await using var db = new PortalDbContext(options, scope);
+        var model = new IndexModel(db);
+
+        var http = new DefaultHttpContext();
+        http.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, "maintenance-index-qa"),
+             new Claim(ClaimTypes.Role, "SuperAdmin")], "MaintenanceIndexIntegration"));
+        var actionContext = new ActionContext(http, new RouteData(), new PageActionDescriptor());
+        model.PageContext = new PageContext(actionContext)
+        {
+            ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), model.ModelState)
+        };
+        model.TempData = new TempDataDictionary(http, new TestTempDataProvider());
+        model.Url = new UrlHelper(actionContext);
+
+        var result = await model.OnGetAsync();
+
+        Assert.IsType<PageResult>(result);
+        Assert.NotNull(model.Assets);
+        Assert.NotNull(model.Plans);
+        Assert.NotNull(model.Orders);
+        Assert.NotNull(model.Kpis);
+    }
 }
