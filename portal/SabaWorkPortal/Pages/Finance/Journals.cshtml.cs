@@ -41,7 +41,7 @@ public sealed class JournalsModel(
         public int AccountId { get; set; }
         [StringLength(500)] public string? Description { get; set; }
         [StringLength(3, MinimumLength = 3)] public string CurrencyCode { get; set; } = "IRR";
-        [Range(typeof(decimal), "0.00000001", "999999999999.99999999")] public decimal ExchangeRate { get; set; } = 1m;
+        [Range(typeof(decimal), "0.00000001", "999999999999.99999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal ExchangeRate { get; set; } = 1m;
         [Range(typeof(decimal), "0", "999999999999999.9999")] public decimal ForeignDebit { get; set; }
         [Range(typeof(decimal), "0", "999999999999999.9999")] public decimal ForeignCredit { get; set; }
         public int? CostCenterId { get; set; }
