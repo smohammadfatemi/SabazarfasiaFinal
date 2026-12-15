@@ -136,7 +136,7 @@
                 @foreach (var line in Model.SelectedLines)
                 {
                     <tr>
-                        <td>@line.LineNumber</td><td>@line.AccountId</td><td>@line.Description</td>
+                        <td>@line.LineNumber</td><td>@line.AccountCode · @line.AccountName</td><td>@line.Description</td>
                         <td>@line.CurrencyCode</td><td>@line.ExchangeRate.ToString("N4", fa)</td>
                         <td>@line.Debit.ToString("N0", fa)</td><td>@line.Credit.ToString("N0", fa)</td>
                         <td>@(line.CostCenterId?.ToString(fa) ?? "—")</td><td>@(line.ProjectId?.ToString(fa) ?? "—")</td>
