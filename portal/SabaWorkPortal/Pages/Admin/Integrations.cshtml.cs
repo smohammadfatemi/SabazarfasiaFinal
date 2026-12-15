@@ -42,6 +42,11 @@ public sealed class IntegrationsModel(
         [StringLength(1200)]
         public string? EndpointUrl { get; set; }
 
+        [StringLength(128)] public string? DatabaseName { get; set; }
+        [StringLength(128)] public string? SqlUsername { get; set; }
+        public CompanyIntegrationReadProfile ReadProfile { get; set; } = CompanyIntegrationReadProfile.TadbirFinanceV1;
+        [Range(5, 300)] public int ReadIntervalSeconds { get; set; } = 15;
+
         public CompanyIntegrationAuthMode AuthMode { get; set; } = CompanyIntegrationAuthMode.UserCredentials;
 
         [StringLength(2000)]
@@ -61,13 +66,19 @@ public sealed class IntegrationsModel(
         bool SecretConfigured,
         DateTime? LastTestedAtUtc,
         bool? LastTestSucceeded,
-        string? LastTestSummary)
+        string? LastTestSummary,
+        string? DatabaseName,
+        DateTime? LastReadAtUtc,
+        bool? LastReadSucceeded,
+        int LastReadRowCount,
+        string? LastReadSummary)
     {
         public string KindLabel => Kind switch
         {
             CompanyIntegrationKind.ActiveDirectory => "Active Directory",
             CompanyIntegrationKind.RestApi => "REST API",
             CompanyIntegrationKind.SoapApi => "SOAP API",
+            CompanyIntegrationKind.SqlServerReadOnly => "SQL Server (فقط خواندنی)",
             _ => "Unknown"
         };
     }
@@ -107,7 +118,8 @@ public sealed class IntegrationsModel(
             .Select(x => new ConnectionRow(
                 x.Id, x.Name, x.Kind, x.Host, x.Port, x.UseTls, x.IsEnabled,
                 x.ProtectedSecret != null && x.ProtectedSecret != "",
-                x.LastTestedAtUtc, x.LastTestSucceeded, x.LastTestSummary))
+                x.LastTestedAtUtc, x.LastTestSucceeded, x.LastTestSummary,
+                x.DatabaseName, x.LastReadAtUtc, x.LastReadSucceeded, x.LastReadRowCount, x.LastReadSummary))
             .ToListAsync(cancellationToken);
     }
 
@@ -133,6 +145,10 @@ public sealed class IntegrationsModel(
                     BaseDistinguishedName = existing.BaseDistinguishedName,
                     UserPrincipalSuffix = existing.UserPrincipalSuffix,
                     EndpointUrl = existing.EndpointUrl,
+                    DatabaseName = existing.DatabaseName,
+                    SqlUsername = existing.SqlUsername,
+                    ReadProfile = existing.ReadProfile,
+                    ReadIntervalSeconds = existing.ReadIntervalSeconds,
                     AuthMode = existing.AuthMode,
                     IsEnabled = existing.IsEnabled
                 };
@@ -170,6 +186,24 @@ public sealed class IntegrationsModel(
                 ModelState.AddModelError("Input.UserPrincipalSuffix", "برای مسیریابی امن چندشرکتی، پسوند UPN باید مشخص شود.");
             if (!Input.UseTls || Input.Port is not (389 or 636))
                 ModelState.AddModelError("Input.Port", "برای Active Directory فقط 389 با StartTLS یا 636 با LDAPS مجاز است.");
+        }
+        else if (Input.Kind == CompanyIntegrationKind.SqlServerReadOnly)
+        {
+            if (!Uri.CheckHostName(Input.Host.Trim()).Equals(UriHostNameType.Dns)
+                && !System.Net.IPAddress.TryParse(Input.Host.Trim(), out _))
+                ModelState.AddModelError("Input.Host", "نام میزبان یا IP سرور SQL معتبر نیست.");
+            if (string.IsNullOrWhiteSpace(Input.DatabaseName))
+                ModelState.AddModelError("Input.DatabaseName", "نام پایگاه داده مالی الزامی است.");
+            if (string.IsNullOrWhiteSpace(Input.SqlUsername))
+                ModelState.AddModelError("Input.SqlUsername", "نام کاربری SQL الزامی است.");
+            if (!Input.UseTls)
+                ModelState.AddModelError("Input.UseTls", "اتصال SQL فقط با TLS معتبر پذیرفته می‌شود.");
+            if (Input.AuthMode != CompanyIntegrationAuthMode.SqlLogin)
+                ModelState.AddModelError("Input.AuthMode", "برای SQL Server فقط SQL Login اختصاصی و فقط‌خواندنی مجاز است.");
+            if (!Enum.IsDefined(Input.ReadProfile))
+                ModelState.AddModelError("Input.ReadProfile", "پروفایل خواندن معتبر نیست.");
+            if (Input.ReadIntervalSeconds is < 5 or > 300)
+                ModelState.AddModelError("Input.ReadIntervalSeconds", "فاصله خواندن باید بین ۵ تا ۳۰۰ ثانیه باشد.");
         }
         else
         {
@@ -215,10 +249,11 @@ public sealed class IntegrationsModel(
             CreatedAtUtc = DateTime.UtcNow
         };
 
-        var authModeChanged = entity.Kind != Input.Kind || entity.AuthMode !=
-            (Input.Kind == CompanyIntegrationKind.ActiveDirectory ? CompanyIntegrationAuthMode.UserCredentials : Input.AuthMode);
+        var effectiveAuthMode = Input.Kind == CompanyIntegrationKind.ActiveDirectory
+            ? CompanyIntegrationAuthMode.UserCredentials : Input.AuthMode;
+        var authModeChanged = entity.Kind != Input.Kind || entity.AuthMode != effectiveAuthMode;
         if (Input.Kind != CompanyIntegrationKind.ActiveDirectory
-            && Input.AuthMode is CompanyIntegrationAuthMode.Basic or CompanyIntegrationAuthMode.Bearer
+            && Input.AuthMode is CompanyIntegrationAuthMode.Basic or CompanyIntegrationAuthMode.Bearer or CompanyIntegrationAuthMode.SqlLogin
             && string.IsNullOrWhiteSpace(Input.Secret)
             && (string.IsNullOrWhiteSpace(entity.ProtectedSecret) || secrets.TryUnprotect(entity.ProtectedSecret) is null || authModeChanged))
         {
@@ -227,8 +262,6 @@ public sealed class IntegrationsModel(
             await LoadConnectionsAsync(cancellationToken);
             return Page();
         }
-        var effectiveAuthMode = Input.Kind == CompanyIntegrationKind.ActiveDirectory
-            ? CompanyIntegrationAuthMode.UserCredentials : Input.AuthMode;
         var connectionSettingsChanged = entity.Id == 0
             || entity.Kind != Input.Kind
             || !string.Equals(entity.Host, Input.Host.Trim(), StringComparison.OrdinalIgnoreCase)
@@ -237,6 +270,10 @@ public sealed class IntegrationsModel(
             || !string.Equals(entity.BaseDistinguishedName, Input.BaseDistinguishedName?.Trim(), StringComparison.OrdinalIgnoreCase)
             || !string.Equals(entity.UserPrincipalSuffix, Input.UserPrincipalSuffix?.Trim(), StringComparison.OrdinalIgnoreCase)
             || !string.Equals(entity.EndpointUrl, Input.EndpointUrl?.Trim(), StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(entity.DatabaseName, Input.DatabaseName?.Trim(), StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(entity.SqlUsername, Input.SqlUsername?.Trim(), StringComparison.OrdinalIgnoreCase)
+            || entity.ReadProfile != Input.ReadProfile
+            || entity.ReadIntervalSeconds != Input.ReadIntervalSeconds
             || entity.AuthMode != effectiveAuthMode
             || !string.IsNullOrWhiteSpace(Input.Secret);
 
@@ -260,8 +297,11 @@ public sealed class IntegrationsModel(
             ? null : Input.UserPrincipalSuffix.Trim();
         entity.EndpointUrl = string.IsNullOrWhiteSpace(Input.EndpointUrl)
             ? null : Input.EndpointUrl.Trim();
-        entity.AuthMode = Input.Kind == CompanyIntegrationKind.ActiveDirectory
-            ? CompanyIntegrationAuthMode.UserCredentials : Input.AuthMode;
+        entity.DatabaseName = string.IsNullOrWhiteSpace(Input.DatabaseName) ? null : Input.DatabaseName.Trim();
+        entity.SqlUsername = string.IsNullOrWhiteSpace(Input.SqlUsername) ? null : Input.SqlUsername.Trim();
+        entity.ReadProfile = Input.ReadProfile;
+        entity.ReadIntervalSeconds = Input.ReadIntervalSeconds;
+        entity.AuthMode = effectiveAuthMode;
         entity.IsEnabled = Input.IsEnabled;
         if (connectionSettingsChanged)
         {
