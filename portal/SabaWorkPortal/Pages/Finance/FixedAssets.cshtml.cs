@@ -27,6 +27,7 @@ public sealed class FixedAssetsModel(
     public IReadOnlyList<SelectListItem> AssetAccountOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AccumulatedAccountOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> ExpenseAccountOptions { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> CostCenterOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> PeriodOptions { get; private set; } = [];
     public IReadOnlyList<AssetRow> Assets { get; private set; } = [];
     public string? Notice { get; private set; }
@@ -36,6 +37,12 @@ public sealed class FixedAssetsModel(
     {
         [Required, StringLength(40)] public string AssetCode { get; set; } = "";
         [Required, StringLength(200)] public string Name { get; set; } = "";
+        [Required, StringLength(40)] public string AssetTag { get; set; } = "";
+        [StringLength(100)] public string? SerialNumber { get; set; }
+        [Required, StringLength(100)] public string LocationCode { get; set; } = "";
+        [Required, StringLength(80)] public string AcquisitionDocumentNumber { get; set; } = "";
+        [StringLength(160)] public string? SupplierName { get; set; }
+        [Range(1, int.MaxValue)] public int CostCenterId { get; set; }
         [StringLength(100)] public string? Category { get; set; }
         [Required] public string AcquisitionDateJalali { get; set; } = PersianDateFormatter.Today;
         [Range(typeof(decimal), "0.01", "999999999999999.9999")] public decimal AcquisitionCost { get; set; }
@@ -51,6 +58,8 @@ public sealed class FixedAssetsModel(
         DateOnly AcquisitionDate, decimal Cost, decimal Residual, int UsefulLifeMonths,
         decimal AccumulatedDepreciation, decimal NetBookValue, decimal MonthlyEstimate,
         FinanceDepreciationMethod Method, FinanceAssetStatus Status,
+        string AssetTag, string? SerialNumber, string LocationCode, string AcquisitionDocumentNumber,
+        string? SupplierName, string? CostCenterCode,
         string AssetAccountCode, string AccumulatedAccountCode, string ExpenseAccountCode);
 
     private int CompanyId => companyScope.CompanyId is > 0 and int id
@@ -82,6 +91,9 @@ public sealed class FixedAssetsModel(
             .Where(x => x.CompanyId == companyId && x.IsActive && x.IsPosting
                 && x.AccountType == FinanceAccountType.Expense)
             .OrderBy(x => x.Code).Select(x => new SelectListItem(x.Code + " - " + x.Name, x.Id.ToString())).ToListAsync(ct);
+        CostCenterOptions = await db.FinanceCostCenters.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive)
+            .OrderBy(x => x.Code).Select(x => new SelectListItem(x.Code + " - " + x.Name, x.Id.ToString())).ToListAsync(ct);
         PeriodOptions = await db.FinanceFiscalPeriods.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.Status == FinancePeriodStatus.Open)
             .OrderByDescending(x => x.StartDate)
@@ -98,6 +110,10 @@ public sealed class FixedAssetsModel(
             join expenseAccount in db.FinanceAccounts.AsNoTracking()
                 on new { asset.CompanyId, AccountId = asset.DepreciationExpenseAccountId }
                 equals new { expenseAccount.CompanyId, AccountId = expenseAccount.Id }
+            join costCenter in db.FinanceCostCenters.AsNoTracking()
+                on new { asset.CompanyId, CostCenterId = asset.CostCenterId }
+                equals new { costCenter.CompanyId, CostCenterId = (int?)costCenter.Id } into costCenterJoin
+            from costCenter in costCenterJoin.DefaultIfEmpty()
             where asset.CompanyId == companyId
             orderby asset.AssetCode
             select new
@@ -105,6 +121,8 @@ public sealed class FixedAssetsModel(
                 asset.Id, asset.AssetCode, asset.Name, asset.Category, asset.AcquisitionDate,
                 asset.AcquisitionCost, asset.ResidualValue, asset.UsefulLifeMonths,
                 asset.AccumulatedDepreciation, asset.DepreciationMethod, asset.Status,
+                asset.AssetTag, asset.SerialNumber, asset.LocationCode, asset.AcquisitionDocumentNumber, asset.SupplierName,
+                CostCenterCode = costCenter == null ? null : costCenter.Code,
                 AssetAccountCode = assetAccount.Code, AccumulatedAccountCode = accumulatedAccount.Code,
                 ExpenseAccountCode = expenseAccount.Code
             }).Take(500).ToListAsync(ct);
@@ -118,7 +136,8 @@ public sealed class FixedAssetsModel(
                 x.AcquisitionCost, x.ResidualValue, x.UsefulLifeMonths, x.AccumulatedDepreciation,
                 Math.Max(x.ResidualValue, x.AcquisitionCost - x.AccumulatedDepreciation),
                 Math.Min(monthly, remaining), x.DepreciationMethod, x.Status,
-                x.AssetAccountCode, x.AccumulatedAccountCode, x.ExpenseAccountCode);
+                x.AssetTag ?? "", x.SerialNumber, x.LocationCode ?? "", x.AcquisitionDocumentNumber ?? "",
+                x.SupplierName, x.CostCenterCode, x.AssetAccountCode, x.AccumulatedAccountCode, x.ExpenseAccountCode);
         }).ToArray();
     }
 
@@ -137,6 +156,11 @@ public sealed class FixedAssetsModel(
         var companyId = CompanyId;
         Input.AssetCode = (Input.AssetCode ?? "").Trim().ToUpperInvariant();
         Input.Name = (Input.Name ?? "").Trim();
+        Input.AssetTag = (Input.AssetTag ?? "").Trim().ToUpperInvariant();
+        Input.SerialNumber = string.IsNullOrWhiteSpace(Input.SerialNumber) ? null : Input.SerialNumber.Trim();
+        Input.LocationCode = (Input.LocationCode ?? "").Trim();
+        Input.AcquisitionDocumentNumber = (Input.AcquisitionDocumentNumber ?? "").Trim();
+        Input.SupplierName = string.IsNullOrWhiteSpace(Input.SupplierName) ? null : Input.SupplierName.Trim();
         Input.Category = string.IsNullOrWhiteSpace(Input.Category) ? null : Input.Category.Trim();
 
         var hasDate = TryParseJalali(Input.AcquisitionDateJalali, out var acquisitionDate);
@@ -147,6 +171,12 @@ public sealed class FixedAssetsModel(
             ModelState.AddModelError("Input.DepreciationMethod", "در این مرحله روش خط مستقیم یا مانده نزولی قابل استفاده است؛ روش تولیدی پس از ثبت داده مقدار تولید فعال می‌شود.");
         if (await db.FinanceFixedAssets.AnyAsync(x => x.CompanyId == companyId && x.AssetCode == Input.AssetCode, ct))
             ModelState.AddModelError("Input.AssetCode", "کد دارایی در شرکت فعال تکراری است.");
+        if (await db.FinanceFixedAssets.AnyAsync(x => x.CompanyId == companyId && x.AssetTag == Input.AssetTag, ct))
+            ModelState.AddModelError("Input.AssetTag", "برچسب دارایی در شرکت فعال تکراری است.");
+        var costCenter = await db.FinanceCostCenters.SingleOrDefaultAsync(x =>
+            x.CompanyId == companyId && x.Id == Input.CostCenterId && x.IsActive, ct);
+        if (costCenter is null)
+            ModelState.AddModelError("Input.CostCenterId", "مرکز هزینه باید فعال و متعلق به شرکت انتخاب‌شده باشد.");
 
         var ids = new[] { Input.AssetAccountId, Input.AccumulatedDepreciationAccountId, Input.DepreciationExpenseAccountId };
         if (ids.Distinct().Count() != 3)
@@ -175,6 +205,9 @@ public sealed class FixedAssetsModel(
         {
             CompanyId = companyId, AssetCode = Input.AssetCode, Name = Input.Name,
             Category = Input.Category, AcquisitionDate = acquisitionDate,
+            AssetTag = Input.AssetTag, SerialNumber = Input.SerialNumber, LocationCode = Input.LocationCode,
+            AcquisitionDocumentNumber = Input.AcquisitionDocumentNumber, SupplierName = Input.SupplierName,
+            CostCenterId = costCenter!.Id,
             AcquisitionCost = Input.AcquisitionCost, ResidualValue = Input.ResidualValue,
             UsefulLifeMonths = Input.UsefulLifeMonths, DepreciationMethod = Input.DepreciationMethod,
             AccumulatedDepreciation = 0m, AssetAccountId = assetAccount!.Id,
@@ -185,7 +218,7 @@ public sealed class FixedAssetsModel(
         db.FinanceAuditEvents.Add(new FinanceAuditEvent
         {
             CompanyId = companyId, EntityType = nameof(FinanceFixedAsset), EntityId = Input.AssetCode,
-            ActionKey = "Created", NewValue = $"Cost={Input.AcquisitionCost};Residual={Input.ResidualValue};LifeMonths={Input.UsefulLifeMonths};Method={Input.DepreciationMethod}",
+            ActionKey = "Created", NewValue = $"Cost={Input.AcquisitionCost};Residual={Input.ResidualValue};LifeMonths={Input.UsefulLifeMonths};Method={Input.DepreciationMethod};Source={Input.AcquisitionDocumentNumber};CostCenter={costCenter!.Code};Location={Input.LocationCode};Tag={Input.AssetTag}",
             UserId = UserId, OccurredAtUtc = DateTime.UtcNow
         });
         await db.SaveChangesAsync(ct);
@@ -254,13 +287,13 @@ public sealed class FixedAssetsModel(
         db.FinanceJournalLines.AddRange(
             new FinanceJournalLine
             {
-                CompanyId = companyId, JournalId = journal.Id, LineNumber = 1,
+                CompanyId = companyId, JournalId = journal.Id, LineNumber = 1, CostCenterId = asset.CostCenterId,
                 AccountId = asset.DepreciationExpenseAccountId, Description = "هزینه استهلاک دارایی",
                 Debit = amount, Credit = 0m, CurrencyCode = "IRR", ExchangeRate = 1m
             },
             new FinanceJournalLine
             {
-                CompanyId = companyId, JournalId = journal.Id, LineNumber = 2,
+                CompanyId = companyId, JournalId = journal.Id, LineNumber = 2, CostCenterId = asset.CostCenterId,
                 AccountId = asset.AccumulatedDepreciationAccountId, Description = "استهلاک انباشته دارایی",
                 Debit = 0m, Credit = amount, CurrencyCode = "IRR", ExchangeRate = 1m
             });
