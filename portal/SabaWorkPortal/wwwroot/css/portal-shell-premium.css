@@ -793,3 +793,19 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
     .app-content .suggestion-kpi { min-height:92px; }
     .app-content .suggestion-kpi-grid ~ .row .card { min-height:unset; }
 }
+
+
+/* Complete the 12-column grid utility map used by legacy module forms and KPI rows. */
+.app-content .row > .col-md-1 { grid-column: span 1; }
+.app-content .row > .col-md-7 { grid-column: span 7; }
+.app-content .row > .col-md-8 { grid-column: span 8; }
+.app-content .row > .col-md-9 { grid-column: span 9; }
+.app-content .row > .col-md-10 { grid-column: span 10; }
+.app-content .row > .col-md-11 { grid-column: span 11; }
+@media(max-width:1050px) {
+    .app-content .row > .col-md-7,
+    .app-content .row > .col-md-8,
+    .app-content .row > .col-md-9,
+    .app-content .row > .col-md-10,
+    .app-content .row > .col-md-11 { grid-column: span 12; }
+}
