@@ -123,7 +123,7 @@ public sealed class ReceiptsPaymentsModel(
         }
         if (!hasDocumentDate)
             ModelState.AddModelError("Input.DocumentDateJalali", "تاریخ سند را به‌صورت شمسی و با قالب ۱۴۰۵/۰۹/۲۴ وارد کنید.");
-        if (dueDate.HasValue && hasDocumentDate && dueDate.Value < documentDate)
+        if (dueDate.HasValue && hasDocumentDate && dueDate.GetValueOrDefault() < documentDate)
             ModelState.AddModelError("Input.DueDateJalali", "تاریخ سررسید نباید پیش از تاریخ سند باشد.");
         if (Input.CurrencyCode.Length != 3 || !Input.CurrencyCode.All(char.IsAsciiLetter))
             ModelState.AddModelError("Input.CurrencyCode", "کد ارز باید سه حرف لاتین باشد.");
@@ -263,6 +263,26 @@ public sealed class ReceiptsPaymentsModel(
         await db.SaveChangesAsync(ct);
         TempData["FinancePaymentNotice"] = "سند لغو شد و سابقه آن حفظ گردید.";
         return RedirectToPage();
+    }
+
+    private static bool TryParseJalali(string? value, out DateOnly date)
+    {
+        date = default;
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var normalized = value.Trim().Replace('-', '/').Replace('\\', '/')
+            .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2').Replace('۳', '3')
+            .Replace('۴', '4').Replace('۵', '5').Replace('۶', '6').Replace('۷', '7')
+            .Replace('۸', '8').Replace('۹', '9');
+        var parts = normalized.Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 3 || !int.TryParse(parts[0], out var year)
+            || !int.TryParse(parts[1], out var month) || !int.TryParse(parts[2], out var day)) return false;
+        try
+        {
+            var calendar = new PersianCalendar();
+            date = DateOnly.FromDateTime(calendar.ToDateTime(year, month, day, 0, 0, 0, 0));
+            return true;
+        }
+        catch (ArgumentOutOfRangeException) { return false; }
     }
 
     private void AddAudit(FinancePaymentDocument document, string action, string previous, string current)
