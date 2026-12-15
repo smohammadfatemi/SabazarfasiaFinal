@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fff8f0">
+  <title>در حال آماده‌سازی سامانه | صبا ظرف آسیا</title>
+  <style>
+    :root{color-scheme:light;--orange:#ed8b2e;--orange-dark:#a95712;--ink:#263548;--muted:#718096;--line:#f0e6dc}
+    *{box-sizing:border-box}
+    html,body{min-height:100%;margin:0}
+    body{font-family:Tahoma,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% 0%,#fff0dc 0,transparent 48%),linear-gradient(145deg,#fff 0%,#fffaf5 55%,#f7f8fa 100%);color:var(--ink);display:grid;place-items:center;padding:28px;overflow-x:hidden}
+    .ambient{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+    .orb{position:absolute;border-radius:50%;filter:blur(1px);opacity:.45;animation:float 9s ease-in-out infinite}
+    .orb.one{width:230px;height:230px;background:#ffe4c4;top:8%;right:8%}
+    .orb.two{width:150px;height:150px;background:#ffeeda;bottom:9%;left:8%;animation-delay:-4s}
+    .card{position:relative;width:min(100%,650px);padding:clamp(28px,6vw,54px);text-align:center;background:#ffffffed;border:1px solid #f0e8df;border-radius:30px;box-shadow:0 28px 90px #4b38200f,0 5px 18px #4b38200a;backdrop-filter:blur(10px);animation:appear .7s cubic-bezier(.2,.8,.2,1) both}
+    .brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:24px;color:var(--orange-dark);font-size:13px;font-weight:800;letter-spacing:.2px}
+    .brand-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#ffbd76,#e77b20);color:#fff;box-shadow:0 7px 18px #ed8b2e35;font-size:18px}
+    .illustration{width:190px;height:150px;margin:0 auto 22px;position:relative;display:grid;place-items:center}
+    .server{width:104px;height:112px;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:14px;border-radius:19px;background:linear-gradient(145deg,#fff,#fff4e8);border:1px solid #f4d9bc;box-shadow:0 16px 32px #d78b3b1c;transform:rotate(-5deg);animation:bob 3.8s ease-in-out infinite}
+    .server-row{height:20px;border-radius:7px;background:#fff;border:1px solid #f1e2d3;display:flex;align-items:center;gap:6px;padding:0 7px}
+    .light{width:6px;height:6px;border-radius:50%;background:#ed9b4a;box-shadow:0 0 0 3px #fff0df}
+    .slot{height:4px;width:33px;border-radius:5px;background:#e7d6c5}
+    .ring{position:absolute;width:145px;height:145px;border:1px dashed #edc69f;border-radius:50%;animation:spin 18s linear infinite}
+    .ring:before,.ring:after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:#f2a24f;box-shadow:0 0 0 5px #fff0df}
+    .ring:before{top:13px;left:22px}.ring:after{bottom:17px;right:16px;background:#f5c27d}
+    h1{font-size:clamp(23px,4vw,31px);margin:0 0 13px;line-height:1.6}
+    .lead{font-size:15px;line-height:2.1;color:#526174;margin:0 auto;max-width:470px}
+    .status{display:flex;justify-content:center;align-items:center;gap:9px;margin:25px 0 28px;color:#8a6a49;font-size:12px}
+    .pulse{width:8px;height:8px;border-radius:50%;background:#e9953f;box-shadow:0 0 0 0 #ed8b2e55;animation:pulse 1.8s infinite}
+    .actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+    button,a{min-height:46px;padding:0 21px;border-radius:13px;border:1px solid #ed8b2e;font:inherit;font-size:13px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s}
+    .primary{background:linear-gradient(135deg,#f5a54f,#e77b20);color:#fff;box-shadow:0 8px 20px #ed8b2e35}
+    .secondary{background:#fff;color:#a95712;border-color:#f0dfcc}
+    button:hover,a:hover{transform:translateY(-2px);box-shadow:0 10px 22px #ed8b2e25}
+    .foot{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:11px;color:#9aa3ad}
+    @keyframes appear{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(12px,-18px,0)}}
+    @keyframes bob{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-8px) rotate(-2deg)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 #ed8b2e55}70%{box-shadow:0 0 0 9px #ed8b2e00}100%{box-shadow:0 0 0 0 #ed8b2e00}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span class="orb one"></span><span class="orb two"></span></div>
+  <main class="card" role="main">
+    <div class="brand"><span class="brand-mark">ص</span><span>صبا ظرف آسیا · درگاه سازمانی</span></div>
+    <div class="illustration" aria-hidden="true">
+      <div class="ring"></div>
+      <div class="server">
+        <div class="server-row"><i class="light"></i><i class="slot"></i></div>
+        <div class="server-row"><i class="light"></i><i class="slot"></i></div>
+        <div class="server-row"><i class="light"></i><i class="slot"></i></div>
+      </div>
+    </div>
+    <h1>سامانه در حال بازیابی است</h1>
+    <p class="lead">در حال حاضر ارتباط با پورتال برقرار نیست. تیم فنی در حال بررسی و بازگرداندن سرویس است. لطفاً چند لحظه دیگر دوباره تلاش کنید.</p>
+    <div class="status"><span class="pulse"></span><span>وضعیت سرویس: در حال بررسی</span></div>
+    <div class="actions">
+      <button class="primary" type="button" onclick="location.reload()">تلاش دوباره</button>
+      <a class="secondary" href="/">بازگشت به صفحه اصلی</a>
+    </div>
+    <div class="foot">از شکیبایی شما سپاسگزاریم · سامانه مدیریت یکپارچه صبا ظرف آسیا</div>
+  </main>
+</body>
+</html>

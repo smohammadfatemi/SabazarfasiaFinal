@@ -54,7 +54,7 @@ Import-Module WebAdministration -ErrorAction Stop
 $PackagePath = (Resolve-Path -LiteralPath $PackagePath -ErrorAction Stop).Path
 $manifestPath = Join-Path $PackagePath 'deployment-manifest.json'
 $migrationPath = Join-Path $PackagePath 'database\Apply-Migrations.sql'
-foreach ($required in @((Join-Path $PackagePath 'SabaWorkPortal.dll'), (Join-Path $PackagePath 'web.config'), $manifestPath, $migrationPath)) {
+foreach ($required in @((Join-Path $PackagePath 'SabaWorkPortal.dll'), (Join-Path $PackagePath 'web.config'), (Join-Path $PackagePath 'wwwroot\503.html'), $manifestPath, $migrationPath)) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Release package is incomplete: $required" }
 }
 
@@ -379,6 +379,12 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
 
     $poolIdentity = "IIS AppPool\$appPoolName"
     $persistentRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
+    $errorPageRoot = Join-Path $privateStorageRoot 'Errors'
+    $errorPagePath = Join-Path $errorPageRoot '503.html'
+    New-Item -ItemType Directory -Path $errorPageRoot -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $PackagePath 'wwwroot\503.html') -Destination $errorPagePath -Force
+    & icacls.exe $errorPageRoot /grant ("IIS AppPool\$appPoolName" + ':(OI)(CI)(RX)') 'IIS_IUSRS:(OI)(CI)(RX)' /T /C | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not grant IIS access to the custom 503 error page.' }
     foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys', 'MessageFiles', 'ProfilePhotos')) {
         New-Item -ItemType Directory -Path (Join-Path $persistentRoot $folderName) -Force | Out-Null
     }
@@ -411,6 +417,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
     if ($appPoolWasStarted -and (Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
     $appCmdPath = Join-Path $env:windir 'System32\inetsrv\appcmd.exe'
     if (-not (Test-Path -LiteralPath $appCmdPath)) { throw "IIS appcmd.exe was not found at '$appCmdPath'." }
+    $siteConfigPath = "MACHINE/WEBROOT/APPHOST/$SiteName"
+    Set-WebConfigurationProperty -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Name 'errorMode' -Value 'Custom'
+    Set-WebConfigurationProperty -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Name 'existingResponse' -Value 'Auto'
+    Remove-WebConfigurationProperty -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Name '.' -AtElement @{ statusCode = 503; subStatusCode = -1 } -ErrorAction SilentlyContinue
+    Add-WebConfiguration -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Value @{ statusCode = 503; subStatusCode = -1; path = $errorPagePath; responseMode = 'File' }
     & $appCmdPath set vdir "$SiteName/" "/physicalPath:$releasePath" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "IIS appcmd failed to switch '$SiteName' to '$releasePath' (exit $LASTEXITCODE)." }
     $siteSwitched = $true
