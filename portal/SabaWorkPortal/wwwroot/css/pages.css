@@ -764,3 +764,18 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
   .promo-sample-product-image{width:100%;height:58px;object-fit:contain}
   .promo-sample-slot strong{font-size:10px}.promo-sample-slot small{font-size:9px;color:#9b8b80}
 }
+
+/* Final home-page alignment: true centered quote and a visible, non-overlapping flag watermark. */
+@media(min-width:901px){
+  .portal-home-hero{padding-left:clamp(92px,8vw,118px)!important}
+  .iran-flag-watermark{left:12px;right:auto;inset-inline-start:auto;top:10px;bottom:auto;width:clamp(66px,6vw,82px);opacity:.12;z-index:2}
+  .home-motivation{grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);justify-items:stretch}
+  .home-motivation-mark{justify-self:start}
+  .home-motivation-copy{justify-self:center;justify-items:center;text-align:center}
+  .home-motivation-copy strong,.home-motivation-copy span{text-align:center}
+  .home-motivation-source{justify-self:end;margin:0}
+}
+@media(max-width:900px){
+  .iran-flag-watermark{left:8px;right:auto;inset-inline-start:auto;top:8px;bottom:auto;width:48px;opacity:.09;z-index:2}
+  .portal-home-hero{padding-left:66px!important}
+}
