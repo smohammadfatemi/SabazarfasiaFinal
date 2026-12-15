@@ -454,24 +454,45 @@ public sealed class AuditedReportsModel(
                 Amount("operatingProfit"),
                 Amount("netProfit"));
 
+            var pages = new Dictionary<string, int>(StringComparer.Ordinal);
             if (root.TryGetProperty("evidence", out var evidence) && evidence.ValueKind == JsonValueKind.Object)
             {
-                var pages = new Dictionary<string, int>(StringComparer.Ordinal);
                 foreach (var item in evidence.EnumerateObject())
                     if (item.Value.TryGetProperty("page", out var pageValue) && pageValue.TryGetInt32(out var pageNumber) && pageNumber > 0)
                         pages[item.Name] = pageNumber;
-                ReferencePages = pages;
             }
 
+            // Older reference files store statement-level page numbers under source.statementPages
+            // rather than per-figure evidence. Expand those audited statement references so each
+            // of the 11 figures has a visible, traceable source page in the reconciliation table.
+            if (root.TryGetProperty("source", out var sourceElement) &&
+                sourceElement.TryGetProperty("statementPages", out var statementPages) &&
+                statementPages.TryGetProperty("incomeStatement", out var incomePageElement) &&
+                incomePageElement.TryGetInt32(out var incomePage) &&
+                statementPages.TryGetProperty("balanceSheet", out var balancePageElement) &&
+                balancePageElement.TryGetInt32(out var balancePage))
+            {
+                foreach (var item in AuditedFinancialReconciliation.MapStatementPages(incomePage, balancePage))
+                    pages.TryAdd(item.Key, item.Value);
+            }
+            ReferencePages = pages;
+
             var year = root.GetProperty("fiscalYear").GetInt32();
+            ReferenceFiscalYear = year;
+            var hasUploadedPdf = Reports.Any(report => report.FiscalYear == year);
+            if (!hasUploadedPdf || ReferencePages.Count < 11)
+            {
+                ReferenceWarning = "مرجع ارقام حسابرسی بدون PDF و شماره صفحه برای تمام 11 قلم اصلی تأیید نشده است؛ مقادیر فعلی مرجع اولیه هستند و نباید قطعی تلقی شوند.";
+            }
+
             var ledger = await AuditedReportLedgerSnapshotService.GetAsync(db, companyId, year, ct);
             if (ledger is null)
             {
-                ReferenceWarning = "ارقام مرجع حسابرسی ذخیره شده‌اند، اما برای این شرکت گردش قطعی قابل محاسبه‌ای پیدا نشد.";
+                var ledgerWarning = "دفتر کل برای این سال قابل محاسبه نیست یا داده پس‌شتده کافی ندارد.";
+                ReferenceWarning = string.IsNullOrWhiteSpace(ReferenceWarning) ? ledgerWarning : ReferenceWarning + " " + ledgerWarning;
                 return;
             }
 
-            ReferenceFiscalYear = year;
             ReferenceOpinion = root.GetProperty("source").GetProperty("opinion").GetString();
             Reconciliation = AuditedFinancialReconciliation.Compare(audited, ledger);
         }

@@ -63,4 +63,32 @@ public sealed class AuditedFinancialReconciliationTests
         Assert.Equal(1m, result.AuditedBalanceDifference);
         Assert.Equal(0m, result.LedgerBalanceDifference);
     }
+    [Fact]
+    public void MapsAllElevenAuditedFiguresToTheirFinancialStatementPages()
+    {
+        var pages = AuditedFinancialReconciliation.MapStatementPages(incomeStatementPage: 8, balanceSheetPage: 9);
+
+        Assert.Equal(11, pages.Count);
+        Assert.Equal(9, pages["totalAssets"]);
+        Assert.Equal(9, pages["nonCurrentAssets"]);
+        Assert.Equal(9, pages["currentAssets"]);
+        Assert.Equal(9, pages["totalLiabilities"]);
+        Assert.Equal(9, pages["currentLiabilities"]);
+        Assert.Equal(9, pages["totalEquity"]);
+        Assert.Equal(8, pages["netSales"]);
+        Assert.Equal(8, pages["costOfGoodsSold"]);
+        Assert.Equal(8, pages["grossProfit"]);
+        Assert.Equal(8, pages["operatingProfit"]);
+        Assert.Equal(8, pages["netProfit"]);
+    }
+
+    [Fact]
+    public void RejectsMissingOrInvalidStatementPageReferences()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            AuditedFinancialReconciliation.MapStatementPages(0, 9));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            AuditedFinancialReconciliation.MapStatementPages(8, 0));
+    }
+
 }
