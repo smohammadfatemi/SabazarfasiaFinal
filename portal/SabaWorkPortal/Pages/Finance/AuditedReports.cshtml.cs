@@ -35,6 +35,7 @@ public sealed class AuditedReportsModel(
     public int? ReferenceFiscalYear { get; private set; }
     public string? ReferenceOpinion { get; private set; }
     public AuditedFinancialReconciliationResult? Reconciliation { get; private set; }
+    public AuditedReportAccountDrilldownResult? AccountDrilldown { get; private set; }
     public string? ReferenceWarning { get; private set; }
     public IReadOnlyDictionary<string, int> ReferencePages { get; private set; } = new Dictionary<string, int>();
 
@@ -63,6 +64,7 @@ public sealed class AuditedReportsModel(
         SetFiscalYears();
         await LoadReportsAsync(companyId, ct);
         await LoadReferenceReconciliationAsync(companyId, ct);
+        await LoadAccountDrilldownAsync(companyId, ct);
         return Page();
     }
 
@@ -410,6 +412,11 @@ public sealed class AuditedReportsModel(
         return output;
     }
 
+
+    private async Task LoadAccountDrilldownAsync(int companyId, CancellationToken ct)
+    {
+        AccountDrilldown = await AuditedReportAccountDrilldownService.GetAsync(db, companyId, FiscalYear, ct);
+    }
 
     private async Task LoadReferenceReconciliationAsync(int companyId, CancellationToken ct)
     {
