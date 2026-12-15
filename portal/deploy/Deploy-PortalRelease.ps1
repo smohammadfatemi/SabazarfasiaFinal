@@ -54,7 +54,7 @@ Import-Module WebAdministration -ErrorAction Stop
 $PackagePath = (Resolve-Path -LiteralPath $PackagePath -ErrorAction Stop).Path
 $manifestPath = Join-Path $PackagePath 'deployment-manifest.json'
 $migrationPath = Join-Path $PackagePath 'database\Apply-Migrations.sql'
-foreach ($required in @((Join-Path $PackagePath 'SabaWorkPortal.dll'), (Join-Path $PackagePath 'web.config'), $manifestPath, $migrationPath)) {
+foreach ($required in @((Join-Path $PackagePath 'SabaWorkPortal.dll'), (Join-Path $PackagePath 'web.config'), (Join-Path $PackagePath 'wwwroot\503.html'), $manifestPath, $migrationPath)) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Release package is incomplete: $required" }
 }
 
@@ -379,6 +379,12 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
 
     $poolIdentity = "IIS AppPool\$appPoolName"
     $persistentRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
+    $errorPageRoot = Join-Path $privateStorageRoot 'Errors'
+    $errorPagePath = Join-Path $errorPageRoot '503.html'
+    New-Item -ItemType Directory -Path $errorPageRoot -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $PackagePath 'wwwroot\503.html') -Destination $errorPagePath -Force
+    & icacls.exe $errorPageRoot /grant ("IIS AppPool\$appPoolName" + ':(OI)(CI)(RX)') 'IIS_IUSRS:(OI)(CI)(RX)' /T /C | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not grant IIS access to the persistent 503 error page.' }
     foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys', 'MessageFiles', 'ProfilePhotos')) {
         New-Item -ItemType Directory -Path (Join-Path $persistentRoot $folderName) -Force | Out-Null
     }
@@ -409,6 +415,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         throw 'IIS release switch was not approved; deployment cancelled.'
     }
     if ($appPoolWasStarted -and (Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
+    Set-ItemProperty -Path "IIS:\\AppPools\\$appPoolName" -Name autoStart -Value $true
+    Set-ItemProperty -Path "IIS:\\AppPools\\$appPoolName" -Name startMode -Value 'AlwaysRunning'
+    Set-ItemProperty -Path "IIS:\\AppPools\\$appPoolName" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
+    $siteConfigPath = "MACHINE/WEBROOT/APPHOST/$SiteName"
+    Set-WebConfigurationProperty -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Name 'errorMode' -Value 'Custom'
+    Set-WebConfigurationProperty -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Name 'existingResponse' -Value 'Auto'
+    Remove-WebConfigurationProperty -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Name '.' -AtElement @{ statusCode = 503; subStatusCode = -1 } -ErrorAction SilentlyContinue
+    Add-WebConfiguration -PSPath $siteConfigPath -Filter 'system.webServer/httpErrors' -Value @{ statusCode = 503; subStatusCode = -1; path = $errorPagePath; responseMode = 'File' }
     $appCmdPath = Join-Path $env:windir 'System32\inetsrv\appcmd.exe'
     if (-not (Test-Path -LiteralPath $appCmdPath)) { throw "IIS appcmd.exe was not found at '$appCmdPath'." }
     & $appCmdPath set vdir "$SiteName/" "/physicalPath:$releasePath" | Out-Null
@@ -419,22 +433,20 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
     if (-not [string]::Equals($actualPhysicalPath, $expectedPhysicalPath, [StringComparison]::OrdinalIgnoreCase)) {
         throw "IIS physical-path verification failed. Expected '$expectedPhysicalPath'; found '$actualPhysicalPath'."
     }
-    if ($siteWasStarted -and (Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
-    if ($appPoolWasStarted) { Start-WebAppPool -Name $appPoolName }
+    if ((Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
+    Start-WebAppPool -Name $appPoolName
 
-    if ($siteWasStarted -and $appPoolWasStarted) {
-        $deadline = (Get-Date).AddSeconds(60)
-        $ready = $false
-        while ((Get-Date) -lt $deadline) {
-            try {
-                $body = Test-HttpEndpoint -Url $HealthUrl -ExpectedCode '200'
-                if ($body -match '"status"\s*:\s*"ready"') { $ready = $true; break }
-            }
-            catch { Start-Sleep -Seconds 3 }
+    $deadline = (Get-Date).AddSeconds(60)
+    $ready = $false
+    while ((Get-Date) -lt $deadline) {
+        try {
+            $body = Test-HttpEndpoint -Url $HealthUrl -ExpectedCode '200'
+            if ($body -match '"status"\s*:\s*"ready"') { $ready = $true; break }
         }
-        if (-not $ready) { throw "New release did not become ready within 60 seconds: $HealthUrl" }
-        Test-HttpEndpoint -Url $LoginUrl -ExpectedCode '200' | Out-Null
+        catch { Start-Sleep -Seconds 3 }
     }
+    if (-not $ready) { throw "New release did not become ready within 60 seconds: $HealthUrl" }
+    Test-HttpEndpoint -Url $LoginUrl -ExpectedCode '200' | Out-Null
 
     $result = [ordered]@{
         Status = 'SUCCESS'
@@ -456,7 +468,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         PrivateDataBackupSha256 = $privateDataBackupHash
         LegacyMigrationCount = $legacyMigrations.Count
         DeployedAtUtc = [DateTime]::UtcNow.ToString('o')
-        ReadinessChecked = ($siteWasStarted -and $appPoolWasStarted)
+        ReadinessChecked = $true
     }
     $resultPath = Join-Path $BackupDirectory "release-$($commit.Substring(0,8))-$stamp.json"
     $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $resultPath -Encoding UTF8
