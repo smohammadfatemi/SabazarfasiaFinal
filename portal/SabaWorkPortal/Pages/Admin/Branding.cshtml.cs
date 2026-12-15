@@ -9,7 +9,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Admin;
 
 [Authorize]
-public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope) : PageModel
+public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope, Emergency503PagePublisher emergencyPage) : PageModel
 {
     private int? CompanyId => companyScope.CompanyId;
     public bool HasLogo { get; private set; }
@@ -232,15 +232,17 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
             if (System.IO.File.Exists(temporary)) System.IO.File.Delete(temporary);
         }
 
+        await emergencyPage.RefreshAsync(cancellationToken);
         TempData["BrandingNotice"] = "لوگوی شرکت با موفقیت بارگذاری شد.";
         return RedirectToPage();
     }
 
-    public async Task<IActionResult> OnPostRemoveAsync()
+    public async Task<IActionResult> OnPostRemoveAsync(CancellationToken cancellationToken)
     {
         if (!await CanManageAsync()) return Forbid();
         var path = FindLogo(CompanyId!.Value);
         if (path is not null) System.IO.File.Delete(path);
+        await emergencyPage.RefreshAsync(cancellationToken);
         TempData["BrandingNotice"] = "لوگوی شرکت حذف شد.";
         return RedirectToPage();
     }
