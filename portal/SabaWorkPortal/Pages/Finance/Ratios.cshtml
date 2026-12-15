@@ -188,7 +188,7 @@
             {
                 <a class="ratio-tab @(Model.Category == category.Key ? "is-active" : "")"
                    asp-page="/Finance/Ratios"
-                   asp-route-FiscalPeriodId="@Model.MappingFiscalPeriodId"
+                   asp-route-FiscalPeriodId="@Model.FiscalPeriodId"
                    asp-route-Category="@category.Key"
                    asp-route-ShowUnavailable="@Model.ShowUnavailable">
                     <span>@category.Label</span>
@@ -269,7 +269,7 @@
                 <section class="ratio-empty">
                     <h3>شاخص قابل نمایش در این دسته وجود ندارد</h3>
                     <p>یا داده کافی برای این دوره ثبت نشده، یا گزینه نمایش شاخص‌های نیازمند داده تکمیلی فعال نیست.</p>
-                    <a asp-page="/Finance/Ratios" asp-route-FiscalPeriodId="@Model.MappingFiscalPeriodId" asp-route-Category="@Model.Category" asp-route-ShowUnavailable="true">نمایش موارد نیازمند داده</a>
+                    <a asp-page="/Finance/Ratios" asp-route-FiscalPeriodId="@Model.FiscalPeriodId" asp-route-Category="@Model.Category" asp-route-ShowUnavailable="true">نمایش موارد نیازمند داده</a>
                 </section>
             }
             else
