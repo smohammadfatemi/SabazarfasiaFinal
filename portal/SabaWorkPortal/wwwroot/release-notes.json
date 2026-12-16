@@ -16,8 +16,8 @@
     "changed": [
       "دفتر تلفن همچنان خصوصی، مستقل از منابع انسانی و محدود به مالک حساب و شرکت فعال باقی می‌ماند."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "640ad672617a493997d6d3387621c5da923cf9c8"
+    "status": "deployed",
+    "commitSha": "d39168382280c3145c06b6157ab6b90c64d61bac"
   },
   {
     "version": "2026.12.16.37",
@@ -36,7 +36,7 @@
     "changed": [
       "عنوان منو به «دفتر تلفن من» تغییر کرد و نمایش آن از مجوز پایگاه دانش مستقل شد."
     ],
-    "status": "ready-for-deployment",
+    "status": "deployed",
     "commitSha": "97a5106e3254cd7fa900884e9907dad444132c8d"
   },
   {
@@ -54,7 +54,7 @@
       "افزودن ایندکس ترکیبی شرکت/مالک/نام برای جست‌وجوی امن و سریع.",
       "اعمال کنترل CompanyId و OwnerUserId در فهرست، ویرایش و حذف؛ جلوگیری از مشاهده مخاطبان دیگر کاربران."
     ],
-    "status": "ready-for-deployment",
+    "status": "deployed",
     "commitSha": "a8ddd4a367c3243256feeb88e2b7f3a9b6184aae"
   },
   {
@@ -70,7 +70,7 @@
     "improved": [
       "افزودن ورود نرم کارت‌ها و واکنش hover با رعایت تنظیم کاهش حرکت مرورگر."
     ],
-    "status": "ready-for-deployment",
+    "status": "deployed",
     "commitSha": "02091b59bd2a1d3fe7ce2e7cda9d53ee948b1e01"
   },
   {
