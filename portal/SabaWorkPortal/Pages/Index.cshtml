@@ -49,54 +49,54 @@
         </div>
     </section>
 
-    <section class="home-utility-grid" aria-label="ابزارهای کاربردی سازمان">
+    <section class="home-utility-grid" aria-label="@(isEnglish ? "Organization tools" : "ابزارهای کاربردی سازمان")">
         <section class="home-weather-widget" aria-labelledby="homeWeatherTitle" data-home-widget="weather">
             <div class="home-widget-heading">
                 <span class="home-widget-icon weather-icon" aria-hidden="true">🌤️</span>
-                <div><span class="home-widget-kicker">اطلاعات زنده</span><h2 id="homeWeatherTitle">آب‌وهوای استان</h2><p>وضعیت فعلی و پیش‌بینی چهار روز آینده</p></div>
+                <div><span class="home-widget-kicker">@(isEnglish ? "LIVE WEATHER" : "اطلاعات زنده")</span><h2 id="homeWeatherTitle">@(isEnglish ? "Provincial weather" : "آب‌وهوای استان")</h2><p>@(isEnglish ? "Current conditions and the four-day forecast" : "وضعیت فعلی و پیش‌بینی چهار روز آینده")</p></div>
             </div>
             <div class="home-weather-controls">
-                <label for="homeWeatherProvince">انتخاب استان</label>
-                <select id="homeWeatherProvince" aria-label="انتخاب استان برای نمایش آب‌وهوا">
-                    <option value="tehran" selected>تهران</option>
-                    <option value="alborz">البرز</option>
-                    <option value="isfahan">اصفهان</option>
-                    <option value="fars">فارس</option>
-                    <option value="razavi-khorasan">خراسان رضوی</option>
-                    <option value="east-azerbaijan">آذربایجان شرقی</option>
-                    <option value="west-azerbaijan">آذربایجان غربی</option>
-                    <option value="ardabil">اردبیل</option>
-                    <option value="bushehr">بوشهر</option>
-                    <option value="chaharmahal">چهارمحال و بختیاری</option>
-                    <option value="south-khorasan">خراسان جنوبی</option>
-                    <option value="north-khorasan">خراسان شمالی</option>
-                    <option value="khuzestan">خوزستان</option>
-                    <option value="zanjan">زنجان</option>
-                    <option value="semnan">سمنان</option>
-                    <option value="sistan">سیستان و بلوچستان</option>
-                    <option value="qazvin">قزوین</option>
-                    <option value="qom">قم</option>
-                    <option value="kurdistan">کردستان</option>
-                    <option value="kerman">کرمان</option>
-                    <option value="kermanshah">کرمانشاه</option>
-                    <option value="kohgiluyeh">کهگیلویه و بویراحمد</option>
-                    <option value="golestan">گلستان</option>
-                    <option value="gilan">گیلان</option>
-                    <option value="lorestan">لرستان</option>
-                    <option value="mazandaran">مازندران</option>
-                    <option value="markazi">مرکزی</option>
-                    <option value="hormozgan">هرمزگان</option>
-                    <option value="hamadan">همدان</option>
-                    <option value="yazd">یزد</option>
-                    <option value="ilam">ایلام</option>
+                <label for="homeWeatherProvince">@(isEnglish ? "Province" : "انتخاب استان")</label>
+                <select id="homeWeatherProvince" aria-label="@(isEnglish ? "Choose a province for weather" : "انتخاب استان برای نمایش آب‌وهوا")">
+                    <option value="tehran" selected>@(isEnglish ? "Tehran" : "تهران")</option>
+                    <option value="alborz">@(isEnglish ? "Alborz" : "البرز")</option>
+                    <option value="isfahan">@(isEnglish ? "Isfahan" : "اصفهان")</option>
+                    <option value="fars">@(isEnglish ? "Fars" : "فارس")</option>
+                    <option value="razavi-khorasan">@(isEnglish ? "Razavi Khorasan" : "خراسان رضوی")</option>
+                    <option value="east-azerbaijan">@(isEnglish ? "East Azerbaijan" : "آذربایجان شرقی")</option>
+                    <option value="west-azerbaijan">@(isEnglish ? "West Azerbaijan" : "آذربایجان غربی")</option>
+                    <option value="ardabil">@(isEnglish ? "Ardabil" : "اردبیل")</option>
+                    <option value="bushehr">@(isEnglish ? "Bushehr" : "بوشهر")</option>
+                    <option value="chaharmahal">@(isEnglish ? "Chaharmahal and Bakhtiari" : "چهارمحال و بختیاری")</option>
+                    <option value="south-khorasan">@(isEnglish ? "South Khorasan" : "خراسان جنوبی")</option>
+                    <option value="north-khorasan">@(isEnglish ? "North Khorasan" : "خراسان شمالی")</option>
+                    <option value="khuzestan">@(isEnglish ? "Khuzestan" : "خوزستان")</option>
+                    <option value="zanjan">@(isEnglish ? "Zanjan" : "زنجان")</option>
+                    <option value="semnan">@(isEnglish ? "Semnan" : "سمنان")</option>
+                    <option value="sistan">@(isEnglish ? "Sistan and Baluchestan" : "سیستان و بلوچستان")</option>
+                    <option value="qazvin">@(isEnglish ? "Qazvin" : "قزوین")</option>
+                    <option value="qom">@(isEnglish ? "Qom" : "قم")</option>
+                    <option value="kurdistan">@(isEnglish ? "Kurdistan" : "کردستان")</option>
+                    <option value="kerman">@(isEnglish ? "Kerman" : "کرمان")</option>
+                    <option value="kermanshah">@(isEnglish ? "Kermanshah" : "کرمانشاه")</option>
+                    <option value="kohgiluyeh">@(isEnglish ? "Kohgiluyeh and Boyer-Ahmad" : "کهگیلویه و بویراحمد")</option>
+                    <option value="golestan">@(isEnglish ? "Golestan" : "گلستان")</option>
+                    <option value="gilan">@(isEnglish ? "Gilan" : "گیلان")</option>
+                    <option value="lorestan">@(isEnglish ? "Lorestan" : "لرستان")</option>
+                    <option value="mazandaran">@(isEnglish ? "Mazandaran" : "مازندران")</option>
+                    <option value="markazi">@(isEnglish ? "Markazi" : "مرکزی")</option>
+                    <option value="hormozgan">@(isEnglish ? "Hormozgan" : "هرمزگان")</option>
+                    <option value="hamadan">@(isEnglish ? "Hamadan" : "همدان")</option>
+                    <option value="yazd">@(isEnglish ? "Yazd" : "یزد")</option>
+                    <option value="ilam">@(isEnglish ? "Ilam" : "ایلام")</option>
                 </select>
-                <button type="button" class="home-weather-refresh" id="homeWeatherRefresh" aria-label="به‌روزرسانی آب‌وهوا">↻</button>
+                <button type="button" class="home-weather-refresh" id="homeWeatherRefresh" aria-label="@(isEnglish ? "Refresh weather" : "به‌روزرسانی آب‌وهوا")">↻</button>
             </div>
             <div class="home-weather-current" id="homeWeatherCurrent" aria-live="polite">
-                <span class="home-weather-loading">در حال دریافت اطلاعات آب‌وهوا…</span>
+                <span class="home-weather-loading">@(isEnglish ? "Loading weather..." : "در حال دریافت اطلاعات آب‌وهوا…")</span>
             </div>
-            <div class="home-weather-forecast" id="homeWeatherForecast" aria-label="پیش‌بینی روزهای آینده"></div>
-            <div class="home-widget-foot"><span id="homeWeatherUpdated">به‌روزرسانی خودکار هر ۳۰ دقیقه</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">منبع داده: Open-Meteo</a></div>
+            <div class="home-weather-forecast" id="homeWeatherForecast" aria-label="@(isEnglish ? "Four-day weather forecast" : "پیش‌بینی روزهای آینده")"></div>
+            <div class="home-widget-foot"><span id="homeWeatherUpdated">@(isEnglish ? "Automatically refreshes every 30 minutes" : "به‌روزرسانی خودکار هر ۳۰ دقیقه")</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">@(isEnglish ? "Data source: Open-Meteo" : "منبع داده: Open-Meteo")</a></div>
         </section>
 
         <section class="home-fx-widget" aria-labelledby="homeFxTitle" data-home-widget="fx">
