@@ -7,39 +7,8 @@
     <div><span class="management-eyebrow">مدیریت هوشمند سازمان</span><h1>داشبورد مدیریتی</h1><p>نمای یکپارچه عملیات، منابع انسانی، فناوری اطلاعات و فروش در شرکت فعال</p></div>
     <div class="management-actions"><span class="management-live"><i></i> داده‌های زنده سامانه</span><a class="btn secondary" href="/Reports/Builder">ساخت گزارش</a><a class="btn primary" href="/Reports/Overview?handler=Export" data-local-day-report>خروجی اکسل گزارش</a></div>
 </section>
-<section class="management-section management-finance-section">
-    <div class="management-section-heading">
-        <div><span>01 · مدیریت مالی و حسابرسی</span><h2>وضعیت مالی شرکت</h2><p>سال مالی @Model.FinancialFiscalYear · @Model.FinancialSnapshotStatus</p></div>
-        <a href="/Finance/Statements">مشاهده صورت‌های مالی و جزئیات ←</a>
-    </div>
-    @if (Model.FinancialSnapshot is null)
-    {
-        <article class="management-panel management-finance-empty">
-            <strong>شاخص مالی قابل نمایش نیست</strong>
-            <p>برای جلوگیری از نمایش اعداد ساختگی، ابتدا اسناد قطعی دفتر کل و نگاشت حساب‌های تحلیلی این سال مالی باید تکمیل شود.</p>
-            <a href="/Finance/AuditedReports">ورود به تطبیق گزارش حسابرسی ←</a>
-        </article>
-    }
-    else
-    {
-        <div class="management-kpis management-finance-kpis">
-            <a class="management-kpi" href="/Finance/Statements"><span>جمع دارایی‌ها</span><strong>@Model.FinancialSnapshot.TotalAssets.ToString("N0")</strong><small>بر اساس دفتر کل قطعی</small></a>
-            <a class="management-kpi" href="/Finance/Statements"><span>جمع بدهی‌ها</span><strong>@Model.FinancialSnapshot.TotalLiabilities.ToString("N0")</strong><small>بر اساس دفتر کل قطعی</small></a>
-            <a class="management-kpi" href="/Finance/Statements"><span>حقوق مالکانه</span><strong>@Model.FinancialSnapshot.TotalEquity.ToString("N0")</strong><small>به‌همراه نتیجه انباشته محاسبه‌شده</small></a>
-            <a class="management-kpi" href="/Finance/Statements"><span>فروش خالص</span><strong>@Model.FinancialSnapshot.NetSales.ToString("N0")</strong><small>طی سال مالی</small></a>
-            <a class="management-kpi" href="/Finance/Costing"><span>بهای تمام‌شده فروش</span><strong>@Model.FinancialSnapshot.CostOfGoodsSold.ToString("N0")</strong><small>طبقه‌بندی‌شده در حسابداری</small></a>
-            <a class="management-kpi @(Model.FinancialSnapshot.NetProfit < 0 ? "kpi-review" : "")" href="/Finance/Statements"><span>سود خالص</span><strong>@Model.FinancialSnapshot.NetProfit.ToString("N0")</strong><small>نتیجه دوره از دفتر کل</small></a>
-        </div>
-        <div class="management-finance-links">
-            <a href="/Finance/Ratios">نسبت‌های مالی</a>
-            <a href="/Finance/AuditedReports">تطبیق با گزارش حسابرسی</a>
-            <a href="/Finance/Costing">بهای تمام‌شده و تحلیل تولید</a>
-            <a href="/Finance/TrialBalance">تراز آزمایشی</a>
-        </div>
-    }
-</section>
 <section class="management-section">
-    <div class="management-section-heading"><div><span>02 · سرمایه انسانی</span><h2>وضعیت نیروی انسانی</h2></div><a href="/Personnel">مشاهده پرونده کارکنان ←</a></div>
+    <div class="management-section-heading"><div><span>01 · سرمایه انسانی</span><h2>وضعیت نیروی انسانی</h2></div><a href="/Personnel">مشاهده پرونده کارکنان ←</a></div>
     <div class="management-kpis hr-kpis">
         <article class="management-kpi"><span>کل کارکنان</span><strong>@Model.TotalPersonnel</strong><small>پرونده‌های ثبت‌شده در پورتال</small><i class="kpi-icon">♙</i></article>
         <article class="management-kpi"><span>همکاری فعال</span><strong>@Model.ActivePersonnel</strong><small>وضعیت فعلی تأییدشده</small><i class="kpi-icon">✓</i></article>
@@ -49,7 +18,7 @@
     </div>
 </section>
 <section class="management-section">
-    <div class="management-section-heading"><div><span>03 · فناوری اطلاعات</span><h2>عملکرد میز خدمات</h2></div><a href="/Requests">رفتن به درخواست‌ها ←</a></div>
+    <div class="management-section-heading"><div><span>02 · فناوری اطلاعات</span><h2>عملکرد میز خدمات</h2></div><a href="/Requests">رفتن به درخواست‌ها ←</a></div>
     <div class="management-kpis">
         <article class="management-kpi"><span>کل درخواست‌ها</span><strong>@Model.TotalRequests</strong><small>تمام درخواست‌های شرکت</small></article>
         <article class="management-kpi"><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>نیازمند پیگیری</small></article>
@@ -68,14 +37,14 @@
     </div>
 </section>
 <section class="management-section">
-    <div class="management-section-heading"><div><span>04 · ساختار سازمانی</span><h2>توزیع کارکنان بین واحدها</h2></div><span class="management-muted">نمایش بر اساس پرونده‌های موجود</span></div>
+    <div class="management-section-heading"><div><span>03 · ساختار سازمانی</span><h2>توزیع کارکنان بین واحدها</h2></div><span class="management-muted">نمایش بر اساس پرونده‌های موجود</span></div>
     <article class="management-panel department-panel">
         @if (Model.DepartmentBreakdown.Count == 0) { <div class="management-empty">پس از ثبت یا انتقال پرونده‌های پرسنلی، نمودار واحدها در این قسمت نمایش داده می‌شود.</div> }
         else { <div class="department-bars">@foreach (var row in Model.DepartmentBreakdown) { <div class="department-row"><div><strong>@row.Department</strong><span>@row.Count نفر</span></div><div class="department-track"><i style="width:@row.Percent%"></i></div></div> }</div> }
     </article>
 </section>
 <section class="management-section">
-    <div class="management-section-heading"><div><span>05 · پروژه و فروش</span><h2>عملکرد پروژه‌ها و پیگیری مشتریان</h2></div></div>
+    <div class="management-section-heading"><div><span>04 · پروژه و فروش</span><h2>عملکرد پروژه‌ها و پیگیری مشتریان</h2></div></div>
     <div class="management-kpis">
         <article class="management-kpi"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت فعال</small></article>
         <article class="management-kpi"><span>وظایف باز</span><strong>@Model.OpenTasks</strong><small>در پروژه‌ها</small></article>
