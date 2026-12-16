@@ -16,7 +16,7 @@
       "اسکریپت انتشار web.config عملیاتی را حفظ می‌کند و فقط سقف درخواست IIS را اصلاح می‌کند."
     ],
     "status": "ready-for-deployment",
-    "commitSha": "2e062950a2f3332230323bf7ddbb0bf36ee1bee5"
+    "commitSha": "cfd55939c89064a1586389ffba974c7ce16cf12e"
   },
   {
     "version": "2026.12.17.51",
