@@ -115,7 +115,7 @@ public sealed class ReceiptsPaymentsModel(
         Input.Description = string.IsNullOrWhiteSpace(Input.Description) ? null : Input.Description.Trim();
 
         if (Input.Amount <= 0m || Input.Amount > 999999999999999.9999m)
-            ModelState.AddModelError("Input.Amount", "مبلغ باید بیشتر از صفر و در محدوده مجاز باشد.")
+            ModelState.AddModelError("Input.Amount", "مبلغ باید بیشتر از صفر و در محدوده مجاز باشد.");
 
         var hasDocumentDate = TryParseJalali(Input.DocumentDateJalali, out var documentDate);
         DateOnly? dueDate = null;
