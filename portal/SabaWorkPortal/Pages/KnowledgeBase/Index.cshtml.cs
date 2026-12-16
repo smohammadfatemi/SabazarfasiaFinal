@@ -17,6 +17,14 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     public bool CanManage { get; private set; }
     public bool CanReview { get; private set; }
     public bool CanContribute { get; private set; }
+    public bool IsEnglish => System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+    public string FormatDate(DateTime value)
+    {
+        var local = value.ToLocalTime();
+        if (IsEnglish) return local.ToString("yyyy-MM-dd");
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(local):0000}/{pc.GetMonth(local):00}/{pc.GetDayOfMonth(local):00}";
+    }
 
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
     [BindProperty(SupportsGet = true)] public string? Category { get; set; }
