@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
@@ -45,6 +46,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int OpenOpportunities { get; private set; }
     public decimal WeightedPipeline { get; private set; }
     public string CurrencyCode { get; private set; } = "واحد پول ثبت‌شده در فرصت‌ها";
+    public AuditedFinancialFigureSet? FinancialSnapshot { get; private set; }
+    public int FinancialFiscalYear { get; private set; }
+    public string FinancialSnapshotStatus { get; private set; } = "اطلاعات دفتر کل برای این سال در دسترس نیست";
+    public string DataRefreshedAtPersian { get; private set; } = "-";
+
     [BindProperty(SupportsGet = true)] public int? TimeZoneOffsetMinutes { get; set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
@@ -67,6 +73,12 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             return Forbid();
 
         var now = DateTime.UtcNow;
+        FinancialFiscalYear = new PersianCalendar().GetYear(now);
+        FinancialSnapshot = await AuditedReportLedgerSnapshotService.GetAsync(
+            db, companyId.Value, FinancialFiscalYear, cancellationToken);
+        FinancialSnapshotStatus = FinancialSnapshot is null
+            ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
+            : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
         var offsetMinutes = TimeZoneOffsetMinutes ?? 0;
         if (offsetMinutes is < -840 or > 840) return BadRequest("اختلاف ساعت مرورگر معتبر نیست.");
         // JavaScript getTimezoneOffset is UTC minus local time. Convert the user's
@@ -193,6 +205,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             WeightedPipeline = 0;
         }
 
+        DataRefreshedAtPersian = FormatPersianDateTime(DateTime.UtcNow);
         return Page();
     }
 
@@ -209,6 +222,14 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         summary.Cell(1, 2).Value = "مقدار";
         var metrics = new (string Name, string Value, decimal? Numeric)[]
         {
+            ("سال مالی داشبورد", FinancialFiscalYear.ToString(System.Globalization.CultureInfo.InvariantCulture), FinancialFiscalYear),
+            ("وضعیت محاسبه مالی", FinancialSnapshotStatus, null),
+            ("جمع دارایی‌ها", FinancialSnapshot?.TotalAssets.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.TotalAssets),
+            ("جمع بدهی‌ها", FinancialSnapshot?.TotalLiabilities.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.TotalLiabilities),
+            ("حقوق مالکانه", FinancialSnapshot?.TotalEquity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.TotalEquity),
+            ("فروش خالص", FinancialSnapshot?.NetSales.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.NetSales),
+            ("بهای تمام‌شده کالای فروش‌رفته", FinancialSnapshot?.CostOfGoodsSold.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.CostOfGoodsSold),
+            ("سود خالص", FinancialSnapshot?.NetProfit.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.NetProfit),
             ("کل درخواست‌ها", TotalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), TotalRequests),
             ("درخواست‌های باز", OpenRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), OpenRequests),
             ("درخواست‌های فوری", CriticalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), CriticalRequests),
@@ -264,6 +285,18 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         return File(output.ToArray(),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"Saba-Company-Operations-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
+    }
+
+    private static string FormatPersianDateTime(DateTime utc)
+    {
+        TimeZoneInfo zone;
+        try { zone = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time"); }
+        catch (TimeZoneNotFoundException) { zone = TimeZoneInfo.Utc; }
+        catch (InvalidTimeZoneException) { zone = TimeZoneInfo.Utc; }
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);
+        var calendar = new PersianCalendar();
+        var culture = CultureInfo.GetCultureInfo("fa-IR");
+        return $"{calendar.GetYear(local).ToString("0000", culture)}/{calendar.GetMonth(local).ToString("00", culture)}/{calendar.GetDayOfMonth(local).ToString("00", culture)} {local.ToString("HH:mm", culture)}";
     }
 
     private static string ProductionStatusLabel(ProductionOrderStatus status) => status switch
