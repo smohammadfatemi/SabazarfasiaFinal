@@ -1,0 +1,23 @@
+@page
+@model SabaWorkPortal.Pages.KnowledgeBase.TemplatesModel
+@{
+    var en = Model.IsEnglish;
+    ViewData["Title"] = en ? "Knowledge Templates" : "قالب‌های ثبت دانش";
+}
+<section class="kb-page" dir="@(en ? "ltr" : "rtl")">
+    <a class="kb-back" href="/KnowledgeBase">← @(en ? "Back to Knowledge Base" : "بازگشت به پایگاه دانش")</a>
+    <h1>@(en ? "Controlled knowledge templates" : "قالب‌های کنترل‌شده ثبت دانش")</h1>
+    <p class="hint">@(en ? "Templates define mandatory sections. The server validates required headings before an article can be submitted." : "قالب‌ها سرفصل‌های اجباری را تعیین می‌کنند و سامانه پیش از ارسال مقاله، وجود تمام سرفصل‌های الزامی را کنترل می‌کند.")</p>
+    <div class="kb-grid">
+        @foreach (var template in Model.Templates)
+        {
+            <article class="kb-card">
+                <div class="kb-card-meta"><span>@template.Code</span><b>v@template.Version</b></div>
+                <h2>@template.Name</h2>
+                <p>@template.Description</p>
+                <strong>@(en ? "Required sections" : "سرفصل‌های الزامی")</strong>
+                <ol>@foreach (var heading in template.Headings) { <li>@heading</li> }</ol>
+            </article>
+        }
+    </div>
+</section>
