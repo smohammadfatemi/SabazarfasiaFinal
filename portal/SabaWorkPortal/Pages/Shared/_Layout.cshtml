@@ -100,14 +100,17 @@
                     @if (!authenticated) { <a class="side-link" href="/Guest"><span class="side-icon">◉</span><span>@L("مشاهده پورتال مهمان", "Guest Portal")</span></a><a class="side-link" href="/Account/Login"><span class="side-icon">↪</span><span>@L("ورود کاربران", "Sign in")</span></a> }
                 </div>
             </details>
-            @if (authenticated && visibleMenuKeys.Contains("Forms"))
+            @if (authenticated)
             {
+                @if (visibleMenuKeys.Contains("Forms"))
+                {
                 <details class="nav-group">
                     <summary><span class="group-icon">▤</span><span>@L("فرم‌های سازمانی", "Organization Forms")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Forms"><span class="side-icon">F</span><span>@L("فهرست فرم‌های سازمانی", "Organization Form Catalog")</span></a>
                     </div>
                 </details>
+                }
                 @if (visibleMenuKeys.Contains("Requests"))
                 {
                 <details class="nav-group">
