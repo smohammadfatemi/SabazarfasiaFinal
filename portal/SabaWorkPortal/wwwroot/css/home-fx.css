@@ -44,16 +44,3 @@ html[lang=fa] .app-sidebar .nav-group>summary,html[lang=fa] .app-sidebar .side-l
 
 /* Ensure widget display rules never override the native hidden attribute. */
 .home-utility-grid>[data-home-widget][hidden]{display:none!important;visibility:hidden!important;}
-
-/* Keep the weather forecast row inside the full card width on desktop. */
-@media(min-width:901px){
- .home-utility-grid>.home-weather-widget{align-items:stretch;min-width:0}
- .home-weather-widget .home-widget-heading,
- .home-weather-widget .home-weather-controls,
- .home-weather-widget .home-weather-current,
- .home-weather-widget .home-weather-forecast,
- .home-weather-widget .home-widget-foot{width:100%;min-width:0;max-width:100%;box-sizing:border-box;align-self:stretch}
- .home-weather-widget .home-weather-current{flex:0 0 auto}
- .home-weather-widget .home-weather-forecast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;overflow:hidden}
- .home-weather-widget .home-weather-forecast>*{min-width:0;max-width:100%}
-}
