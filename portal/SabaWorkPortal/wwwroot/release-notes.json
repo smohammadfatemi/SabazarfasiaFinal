@@ -16,7 +16,7 @@
     "changed": [
       "تفکیک روشن مشاهده فایل پشتیبان از آزمون واقعی بازیابی؛ وجود فایل به‌تنهایی تأیید بازیابی نیست."
     ],
-    "status": "ready-for-deployment",
+    "status": "deployed",
     "commitSha": "16a8e6ee31c6285082a20d5ec5bf573b583617e2"
   },
   {
@@ -35,7 +35,7 @@
     "changed": [
       "هماهنگ‌سازی فاصله‌ها و جهت پنل تنظیمات با چیدمان راست‌به‌چپ صفحه اصلی."
     ],
-    "status": "ready-for-deployment",
+    "status": "deployed",
     "commitSha": "bdefa8dd3db0d70b38596272e40ab8273ade3d2f"
   },
   {
