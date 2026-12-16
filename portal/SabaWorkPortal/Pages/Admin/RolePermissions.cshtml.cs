@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +27,45 @@ public sealed class RolePermissionsModel(
 
     public IReadOnlyList<(string Key, string Title)> Roles { get; private set; } = [];
     public string? Message { get; private set; }
+    public bool IsEnglish => CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+
+    private static readonly IReadOnlyDictionary<string, string> EnglishTitles = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Dashboard"] = "Dashboard", ["KnowledgeBase"] = "Knowledge Base", ["Forms"] = "Organization Forms",
+        ["Requests"] = "Service Requests", ["Technician"] = "IT Support Desk", ["Projects"] = "Projects & Tasks",
+        ["CRM"] = "Sales & Customers", ["CrmAdmin"] = "CRM Administration", ["Correspondence"] = "Correspondence",
+        ["Equipment"] = "Equipment & Assets", ["Suggestions"] = "Suggestions & Continuous Improvement",
+        ["Payroll"] = "Payroll", ["Quotations"] = "Sales Quotations", ["QuotationTemplates"] = "Quotation Templates",
+        ["Finance"] = "Finance & Accounting", ["Procurement"] = "Procurement & Purchasing", ["Warehouse"] = "Warehouse & Inventory",
+        ["Manufacturing"] = "Manufacturing & Costing", ["Reports"] = "Management Reports", ["Updates"] = "Release Notes",
+        ["Notes"] = "Notes & Reminders", ["Notifications"] = "Notifications", ["Messages"] = "Internal Messages",
+        ["Activity"] = "Activity History", ["Memberships"] = "User Management", ["UserGroups"] = "User Groups & Teams",
+        ["Integrations"] = "Integrations Hub", ["Personnel"] = "Employee Directory", ["PersonnelIntegration"] = "HR Integration",
+        ["Branding"] = "Branding & Appearance", ["Profile"] = "My Profile", ["Roadmap"] = "Development Roadmap",
+        ["RolePermissions"] = "Role Permissions"
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> EnglishGroups = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Dashboard"] = "Workspace & Insights", ["KnowledgeBase"] = "Workspace & Insights", ["Forms"] = "Organization Forms",
+        ["Requests"] = "Operations & Support", ["Technician"] = "Operations & Support", ["Projects"] = "Projects & Tasks",
+        ["CRM"] = "Sales & Customers", ["CrmAdmin"] = "Sales & Customers", ["Quotations"] = "Sales & Customers",
+        ["QuotationTemplates"] = "Sales & Customers", ["Correspondence"] = "Administration & Correspondence",
+        ["Equipment"] = "Assets & Supply Chain", ["Warehouse"] = "Assets & Supply Chain", ["Procurement"] = "Assets & Supply Chain",
+        ["Suggestions"] = "Continuous Improvement", ["Payroll"] = "Human Resources", ["Personnel"] = "Human Resources",
+        ["PersonnelIntegration"] = "Human Resources", ["Finance"] = "Finance & Treasury",
+        ["Manufacturing"] = "Manufacturing & Operations", ["Reports"] = "Reporting & Analytics", ["Updates"] = "Reporting & Analytics",
+        ["Notes"] = "Personal Workspace", ["Notifications"] = "Personal Workspace", ["Messages"] = "Communication",
+        ["Activity"] = "System Administration", ["Memberships"] = "System Administration", ["UserGroups"] = "System Administration",
+        ["Integrations"] = "System Administration", ["Branding"] = "System Administration", ["Profile"] = "Account",
+        ["Roadmap"] = "Projects & Tasks", ["RolePermissions"] = "System Administration"
+    };
+
+    public string MenuTitle(PortalMenuDefinition menu) =>
+        IsEnglish ? EnglishTitles.GetValueOrDefault(menu.Key, menu.Key) : menu.Title;
+
+    public string MenuGroup(PortalMenuDefinition menu) =>
+        IsEnglish ? EnglishGroups.GetValueOrDefault(menu.Key, "Other") : menu.Group;
 
     [BindProperty(SupportsGet = true)]
     public string SelectedRole { get; set; } = "Employee";
@@ -54,6 +94,7 @@ public sealed class RolePermissionsModel(
             .Select(menu => menu.Key)
             .ToList();
         Message = TempData["RolePermissionsNotice"] as string;
+        if (IsEnglish && !string.IsNullOrWhiteSpace(Message)) Message = "Menu permissions were saved successfully.";
         return Page();
     }
 
@@ -111,7 +152,7 @@ public sealed class RolePermissionsModel(
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        TempData["RolePermissionsNotice"] = "دسترسی‌های نقش با موفقیت ذخیره شد.";
+        TempData["RolePermissionsNotice"] = IsEnglish ? "Menu permissions were saved successfully." : "دسترسی‌های نقش با موفقیت ذخیره شد.";
         return RedirectToPage(new { selectedRole = SelectedRole });
     }
 
@@ -119,11 +160,15 @@ public sealed class RolePermissionsModel(
     {
         var isSuperAdmin = (await permissionService.GetCurrentRoleAsync(User, cancellationToken)) == "SuperAdmin";
         Roles = isSuperAdmin
-            ? StandardRoles.Append("CompanyAdmin").Select(x => (x, RoleTitle(x))).ToArray()
-            : StandardRoles.Select(x => (x, RoleTitle(x))).ToArray();
+            ? StandardRoles.Append("CompanyAdmin").Select(x => (x, RoleTitle(x, IsEnglish))).ToArray()
+            : StandardRoles.Select(x => (x, RoleTitle(x, IsEnglish))).ToArray();
     }
 
-    private static string RoleTitle(string role) => role switch
+    private static string RoleTitle(string role, bool isEnglish) => isEnglish ? role switch
+    {
+        "Employee" => "Employee", "Technician" => "IT Technician", "WarehouseStaff" => "Warehouse Staff",
+        "WarehouseManager" => "Warehouse Manager", "CompanyAdmin" => "Company Administrator", _ => role
+    } : role switch
     {
         "Employee" => "\u06a9\u0627\u0631\u0645\u0646\u062f",
         "Technician" => "\u06a9\u0627\u0631\u0634\u0646\u0627\u0633 \u0641\u0646\u0627\u0648\u0631\u06cc \u0627\u0637\u0644\u0627\u0639\u0627\u062a",
