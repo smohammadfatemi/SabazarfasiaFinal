@@ -46,7 +46,7 @@ public sealed class FixedAssetsModel(
         [StringLength(100)] public string? Category { get; set; }
         [Required] public string AcquisitionDateJalali { get; set; } = PersianDateFormatter.Today;
         [Required] public decimal AcquisitionCost { get; set; }
-        [Range(typeof(decimal), "0", "999999999999999.9999")] public decimal ResidualValue { get; set; }
+        public decimal ResidualValue { get; set; }
         [Range(1, 1200)] public int UsefulLifeMonths { get; set; } = 60;
         public FinanceDepreciationMethod DepreciationMethod { get; set; } = FinanceDepreciationMethod.StraightLine;
         [Range(1, int.MaxValue)] public int AssetAccountId { get; set; }
