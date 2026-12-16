@@ -18,7 +18,7 @@ public sealed class RolePermissionsModel(
     MenuPermissionService permissionService) : PageModel
 {
     private static readonly string[] StandardRoles =
-        ["Employee", "Technician", "WarehouseStaff", "WarehouseManager"];
+        ["Employee", "Technician", "WarehouseStaff", "WarehouseManager", "KnowledgeReviewer", "KnowledgeApprover"];
 
     public IReadOnlyList<PortalMenuDefinition> Menus => PortalMenuCatalog.All
         .Where(x => x.Key is not ("RolePermissions" or "Memberships" or "Branding")
@@ -167,7 +167,7 @@ public sealed class RolePermissionsModel(
     private static string RoleTitle(string role, bool isEnglish) => isEnglish ? role switch
     {
         "Employee" => "Employee", "Technician" => "IT Technician", "WarehouseStaff" => "Warehouse Staff",
-        "WarehouseManager" => "Warehouse Manager", "CompanyAdmin" => "Company Administrator", _ => role
+        "WarehouseManager" => "Warehouse Manager", "KnowledgeReviewer" => "Knowledge Reviewer", "KnowledgeApprover" => "Knowledge Approver", "CompanyAdmin" => "Company Administrator", _ => role
     } : role switch
     {
         "Employee" => "\u06a9\u0627\u0631\u0645\u0646\u062f",
