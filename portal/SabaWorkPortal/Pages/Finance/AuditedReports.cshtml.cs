@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -7,7 +8,9 @@ using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Finance;
@@ -37,6 +40,20 @@ public sealed class AuditedReportsModel(
     public AuditedFinancialReconciliationResult? Reconciliation { get; private set; }
     public string? ReferenceWarning { get; private set; }
     public IReadOnlyDictionary<string, int> ReferencePages { get; private set; } = new Dictionary<string, int>();
+    public string? ReferenceReportId { get; private set; }
+    public string? LedgerFromDateQuery { get; private set; }
+    public string? LedgerToDateQuery { get; private set; }
+    public IReadOnlyDictionary<string, AuditedVarianceResolution> VarianceResolutions { get; private set; } =
+        new Dictionary<string, AuditedVarianceResolution>(StringComparer.Ordinal);
+    [BindProperty] public string? FigureKey { get; set; }
+    [BindProperty] public bool Resolved { get; set; }
+    [BindProperty] public string? ResolutionNote { get; set; }
+    [BindProperty] public string? ResolutionReference { get; set; }
+    public IReadOnlyList<UnmappedStatementAccountRow> UnmappedStatementAccounts { get; private set; } = [];
+    public IReadOnlyList<PotentialClosingEntryRow> PotentialClosingEntries { get; private set; } = [];
+    public sealed record UnmappedStatementAccountRow(int AccountId, string Code, string Name, string AccountType, decimal Debit, decimal Credit, decimal NetAmount);
+    public sealed record PotentialClosingEntryRow(int JournalId, string Number, DateOnly Date, decimal Debit, decimal Credit, decimal NetAmount);
+
 
     public sealed record ReportRow(string Id, int FiscalYear, string OriginalFileName, long SizeBytes,
         DateTime UploadedAtUtc, string Sha256, int Pages, int ExtractedCharacters, string ReadStatus);
@@ -176,6 +193,15 @@ public sealed class AuditedReportsModel(
     }
 
 
+    public async Task<IActionResult> OnGetDownloadExcelTemplateAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
+        SetFiscalYears();
+        var bytes = AuditedExcelTemplateService.CreateTemplate(FiscalYear);
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Audit-Figures-{FiscalYear}.xlsx");
+    }
     public async Task<IActionResult> OnPostUploadExcelAsync(CancellationToken ct)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
@@ -282,6 +308,54 @@ public sealed class AuditedReportsModel(
         SetFiscalYears();
         await LoadReportsAsync(companyId, ct);
         await LoadReferenceReconciliationAsync(companyId, ct);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostSetVarianceStatusAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
+        if (FiscalYear < MinArchivedFiscalYear || FiscalYear > CurrentFiscalYear()) return BadRequest();
+
+        SetFiscalYears();
+        await LoadReportsAsync(companyId, ct);
+        await LoadReferenceReconciliationAsync(companyId, ct);
+
+        if (string.IsNullOrWhiteSpace(FigureKey) ||
+            !AuditedExcelTemplateService.FigureDefinitions.Any(x => x.Key == FigureKey))
+        {
+            Error = "سرفصل مغایرت معتبر نیست.";
+            return Page();
+        }
+
+        var variance = Reconciliation?.Variances.FirstOrDefault(x => x.Key == FigureKey);
+        if (variance is null || variance.MatchesExactly)
+        {
+            Error = "فقط مغایرت باز و قابل بررسی امکان ثبت پیگیری دارد.";
+            return Page();
+        }
+
+        var note = ResolutionNote?.Trim() ?? "";
+        var reference = ResolutionReference?.Trim() ?? "";
+        if (Resolved && (string.IsNullOrWhiteSpace(note) || string.IsNullOrWhiteSpace(reference)))
+        {
+            Error = "برای ثبت رفع مغایرت، شرح اقدام و شماره سند اصلاحی یا شناسه مدرک الزامی است.";
+            return Page();
+        }
+        if (note.Length > 1000 || reference.Length > 200)
+        {
+            Error = "طول شرح اقدام یا مرجع اصلاح بیش از حد مجاز است.";
+            return Page();
+        }
+
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.Identity?.Name ?? "unknown";
+        await new AuditedVarianceResolutionService(db).SetAsync(
+            companyId, FiscalYear, FigureKey, Resolved, note, reference, userId, ct);
+
+        Notice = Resolved
+            ? "وضعیت رفع مغایرت با شرح و مرجع اصلاح ثبت شد؛ اختلاف عددی دفتر کل بدون تغییر باقی مانده است."
+            : "مغایرت برای رسیدگی مجدد باز شد.";
+        await LoadVarianceResolutionsAsync(companyId, FiscalYear, ct);
         return Page();
     }
 
@@ -428,6 +502,10 @@ public sealed class AuditedReportsModel(
 
     private async Task LoadReferenceReconciliationAsync(int companyId, CancellationToken ct)
     {
+        ReferenceReportId = null;
+        LedgerFromDateQuery = null;
+        LedgerToDateQuery = null;
+        VarianceResolutions = new Dictionary<string, AuditedVarianceResolution>(StringComparer.Ordinal);
         var path = Path.Combine(CompanyRoot(companyId), FiscalYear.ToString(), "reference", "audit-reference.json");
         if (!System.IO.File.Exists(path)) return;
 
@@ -479,6 +557,20 @@ public sealed class AuditedReportsModel(
 
             var year = root.GetProperty("fiscalYear").GetInt32();
             ReferenceFiscalYear = year;
+            if (root.TryGetProperty("source", out var sourceForDocument) &&
+                sourceForDocument.TryGetProperty("documentSha256", out var sourceHashElement))
+            {
+                var sourceHash = sourceHashElement.GetString();
+                if (!string.IsNullOrWhiteSpace(sourceHash))
+                    ReferenceReportId = Reports.FirstOrDefault(report => report.FiscalYear == year &&
+                        string.Equals(report.Sha256, sourceHash, StringComparison.OrdinalIgnoreCase))?.Id;
+            }
+
+            var linkCalendar = new PersianCalendar();
+            var ledgerFrom = DateOnly.FromDateTime(linkCalendar.ToDateTime(year, 1, 1, 0, 0, 0, 0));
+            var ledgerTo = DateOnly.FromDateTime(linkCalendar.ToDateTime(year + 1, 1, 1, 0, 0, 0, 0).AddDays(-1));
+            LedgerFromDateQuery = ledgerFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            LedgerToDateQuery = ledgerTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var hasUploadedPdf = Reports.Any(report => report.FiscalYear == year);
             if (!hasUploadedPdf || ReferencePages.Count < 11)
             {
@@ -495,11 +587,93 @@ public sealed class AuditedReportsModel(
 
             ReferenceOpinion = root.GetProperty("source").GetProperty("opinion").GetString();
             Reconciliation = AuditedFinancialReconciliation.Compare(audited, ledger);
+            await LoadVarianceResolutionsAsync(companyId, year, ct);
+
+            // Read-only diagnostic: surface active-period posting accounts that have activity
+            // but no analytical mapping, instead of silently omitting them from ratio calculations.
+            var calendar = new PersianCalendar();
+            var fromDate = DateOnly.FromDateTime(calendar.ToDateTime(year, 1, 1, 0, 0, 0, 0));
+            var toDate = DateOnly.FromDateTime(calendar.ToDateTime(year + 1, 1, 1, 0, 0, 0, 0).AddDays(-1));
+            var mappedIds = (await db.FinanceAccountAnalysisMappings.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.EffectiveFrom <= toDate &&
+                    (x.EffectiveTo == null || x.EffectiveTo >= fromDate))
+                .Select(x => x.AccountId).Distinct().ToListAsync(ct)).ToHashSet();
+            var activeMovements = await (
+                from line in db.FinanceJournalLines.AsNoTracking()
+                join journal in db.FinanceJournals.AsNoTracking()
+                    on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+                join account in db.FinanceAccounts.AsNoTracking()
+                    on new { line.CompanyId, AccountId = line.AccountId } equals new { account.CompanyId, AccountId = account.Id }
+                where line.CompanyId == companyId && journal.CompanyId == companyId && account.CompanyId == companyId
+                    && journal.Status == FinanceJournalStatus.Posted
+                    && journal.JournalDate >= fromDate && journal.JournalDate <= toDate
+                    && account.IsPosting
+                    && (account.AccountType == FinanceAccountType.Revenue ||
+                        account.AccountType == FinanceAccountType.Expense ||
+                        account.AccountType == FinanceAccountType.CostOfSales ||
+                        account.AccountType == FinanceAccountType.Equity)
+                group new { account.Id, account.Code, account.Name, account.AccountType, line.Debit, line.Credit, account.Nature }
+                    by new { account.Id, account.Code, account.Name, account.AccountType, account.Nature } into g
+                select new
+                {
+                    g.Key.Id, g.Key.Code, g.Key.Name, g.Key.AccountType, g.Key.Nature,
+                    Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit)
+                }).ToListAsync(ct);
+            UnmappedStatementAccounts = activeMovements
+                .Where(x => !mappedIds.Contains(x.Id) && (x.Debit != 0m || x.Credit != 0m))
+                .Select(x => new UnmappedStatementAccountRow(
+                    x.Id, x.Code, x.Name, x.AccountType.ToString(), x.Debit, x.Credit,
+                    x.Nature == FinanceAccountNature.Debit ? x.Debit - x.Credit : x.Credit - x.Debit))
+                .OrderByDescending(x => Math.Abs(x.NetAmount)).Take(50).ToArray();
+
+            // Potential closing/retained-earnings transfers are flagged for human review only.
+            // They are deliberately NOT excluded from the ledger automatically.
+            var retainedEarningsId = await db.FinanceAccounts.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.Code == "315")
+                .Select(x => (int?)x.Id).FirstOrDefaultAsync(ct);
+            if (retainedEarningsId.HasValue)
+            {
+                var candidates = await (
+                    from line in db.FinanceJournalLines.AsNoTracking()
+                    join journal in db.FinanceJournals.AsNoTracking()
+                        on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+                    where line.CompanyId == companyId && journal.CompanyId == companyId
+                        && line.AccountId == retainedEarningsId.Value
+                        && journal.Status == FinanceJournalStatus.Posted
+                        && journal.JournalDate >= fromDate && journal.JournalDate <= toDate
+                        && (line.Description ?? "").Contains("بستن حساب")
+                    group new { journal.Id, journal.Number, journal.JournalDate, line.Debit, line.Credit }
+                        by new { journal.Id, journal.Number, journal.JournalDate } into g
+                    select new
+                    {
+                        g.Key.Id, g.Key.Number, g.Key.JournalDate,
+                        Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit)
+                    }).ToListAsync(ct);
+                PotentialClosingEntries = candidates
+                    .Where(x => Math.Abs(x.Debit - x.Credit) >= 1_000_000_000m)
+                    .OrderByDescending(x => Math.Abs(x.Debit - x.Credit))
+                    .Select(x => new PotentialClosingEntryRow(x.Id, x.Number, x.JournalDate, x.Debit, x.Credit, x.Debit - x.Credit))
+                    .Take(20).ToArray();
+            }
         }
         catch
         {
             ReferenceWarning = "خواندن مرجع حسابرسی یا محاسبه تطبیق با دفتر کل با خطا مواجه شد؛ فایل مرجع بدون تغییر باقی مانده است.";
         }
+    }
+
+    private async Task LoadVarianceResolutionsAsync(int companyId, int fiscalYear, CancellationToken ct)
+    {
+        VarianceResolutions = await new AuditedVarianceResolutionService(db)
+            .GetLatestForYearAsync(companyId, fiscalYear, ct);
+    }
+
+    public string FormatPersianDate(DateOnly date)
+    {
+        var calendar = new PersianCalendar();
+        var value = date.ToDateTime(TimeOnly.MinValue);
+        var culture = CultureInfo.GetCultureInfo("fa-IR");
+        return $"{calendar.GetYear(value).ToString("0000", culture)}/{calendar.GetMonth(value).ToString("00", culture)}/{calendar.GetDayOfMonth(value).ToString("00", culture)}";
     }
 
     private async Task LoadReportsAsync(int companyId, CancellationToken ct)
