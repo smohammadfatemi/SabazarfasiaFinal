@@ -16,7 +16,7 @@
       "تنظیمات و فایل home-weather.js بدون تغییر باقی ماندند.",
       "نرخ‌ها مربوط به بازار آزاد و صرفاً اطلاع‌رسانی هستند، نه نرخ رسمی بانک مرکزی."
     ],
-    "status": "ready-for-deployment",
+    "status": "deployed",
     "commitSha": "bfc3172012679bb76ef76bd3d932c5877245ebb8"
   },
   {
