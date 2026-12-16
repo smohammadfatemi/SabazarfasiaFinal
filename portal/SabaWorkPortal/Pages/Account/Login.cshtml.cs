@@ -40,10 +40,10 @@ public class LoginModel(
     {
         if (!ValidateCaptcha())
         {
-            ModelState.AddModelError(nameof(CaptchaAnswer), "پاسخ پرسش امنیتی صحیح نیست یا زمان آن گذشته است.");
             CreateCaptcha();
             ModelState.Remove(nameof(CaptchaToken));
             ModelState.Remove(nameof(CaptchaAnswer));
+            ModelState.AddModelError(nameof(CaptchaAnswer), "پاسخ پرسش امنیتی صحیح نیست یا زمان آن گذشته است.");
             return Page();
         }
 
