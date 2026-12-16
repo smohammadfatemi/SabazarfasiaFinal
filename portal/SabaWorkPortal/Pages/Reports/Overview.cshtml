@@ -4,7 +4,7 @@
     ViewData["Title"] = "داشبورد مدیریتی";
 }
 <section class="page-head management-head">
-    <div><span class="management-eyebrow">مدیریت هوشمند سازمان</span><h1>داشبورد مدیریتی</h1><p>نمای یکپارچه عملیات، منابع انسانی، فناوری اطلاعات و فروش در شرکت فعال</p></div>
+    <div><span class="management-eyebrow">مدیریت هوشمند سازمان</span><h1>داشبورد مدیریتی</h1><p>نمای یکپارچه عملیات، منابع انسانی، فناوری اطلاعات و فروش در شرکت @Model.ActiveCompanyName</p></div>
     <div class="management-actions">
         <span class="management-live"><i></i> اطلاعات از پایگاه داده</span>
         <span style="font-size:.82rem;color:#64748b">آخرین دریافت: @Model.DataRefreshedAtPersian</span>
@@ -25,7 +25,185 @@
 .management-excel-import .data-table{min-width:700px}
 .management-excel-import .alert{margin:0}
 @@media(max-width:680px){.management-excel-upload{grid-template-columns:1fr}.management-excel-upload button{justify-self:start}}
+
+.management-executive-overview{margin:18px 0 24px;padding:18px;border:1px solid #ead9c5;border-radius:18px;background:linear-gradient(120deg,#fff 0%,#fffaf3 55%,#fff 100%);box-shadow:0 10px 28px #5b43200a}
+.management-executive-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.management-executive-head span{font-size:10px;font-weight:900;color:#b66a20}
+.management-executive-head h2{margin:4px 0 0;font-size:18px;color:#26364b}
+.management-executive-head p{margin:4px 0 0;color:#7b8795;font-size:11px}
+.management-executive-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.management-executive-kpi{display:grid;gap:7px;min-width:0;padding:13px;border:1px solid #e8edf1;border-radius:13px;background:#fff;text-decoration:none;color:inherit;transition:transform .18s ease,box-shadow .18s ease}
+.management-executive-kpi:hover{transform:translateY(-2px);box-shadow:0 8px 20px #33415512}
+.management-executive-kpi span{font-size:10px;color:#7c8795;font-weight:700}
+.management-executive-kpi strong{font-size:clamp(16px,1.3vw,23px);line-height:1.35;color:#29384b;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.management-executive-kpi small{font-size:9px;color:#9aa3ad}
+.management-executive-kpi.is-negative{border-color:#f1d2d2;background:#fffafa}
+.management-executive-kpi.is-negative strong{color:#b43e3e}
+.management-alert-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #f0e7dc}
+.management-alert-strip a,.management-alert-strip span{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:#fff2df;color:#8a5a18;font-size:10px;font-weight:800;text-decoration:none}
+.management-alert-strip .is-danger{background:#fff0f0;color:#a93232}
+.management-financial-insights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.management-financial-insight{padding:12px 14px;border:1px solid #e9edf1;border-radius:12px;background:#fff}
+.management-financial-insight span{display:block;color:#7d8998;font-size:10px}
+.management-financial-insight strong{display:block;margin-top:5px;color:#2d3b50;font-size:18px;font-variant-numeric:tabular-nums}
+.management-financial-insight small{color:#9aa3ad;font-size:9px}
+.management-production-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.management-production-status{display:grid;gap:11px}
+.management-production-status .management-bar-row{grid-template-columns:minmax(90px,1fr) minmax(70px,2fr) 40px}
+.management-production-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.management-production-summary>div{padding:12px;border:1px solid #e9edf1;border-radius:12px;background:#fff}
+.management-production-summary span{display:block;font-size:9px;color:#7d8998}
+.management-production-summary strong{display:block;margin-top:5px;font-size:16px;color:#2d3b50;overflow-wrap:anywhere}
+.management-opportunity-stage{display:grid;gap:10px;margin-top:12px}
+.management-opportunity-stage .management-bar-row{grid-template-columns:minmax(90px,1fr) minmax(70px,2fr) 36px}
+@@media(max-width:1250px){.management-executive-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@@media(max-width:760px){.management-executive-head{align-items:flex-start;flex-direction:column}.management-production-grid{grid-template-columns:1fr}}
+@@media(max-width:480px){.management-executive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.management-financial-insights{grid-template-columns:1fr}.management-production-summary{grid-template-columns:1fr 1fr}}
+
 </style>
+<section class="management-executive-overview" aria-label="نمای کلان مدیرعامل">
+    <div class="management-executive-head">
+        <div><span>نمای کلان مدیرعامل</span><h2>نبض سازمان در یک نگاه</h2><p>شاخص‌های عملیاتی و مالی شرکت @Model.ActiveCompanyName · آخرین دریافت: @Model.DataRefreshedAtPersian</p></div>
+        <a class="btn secondary" href="/Reports/Overview" title="خواندن دوباره شاخص‌ها از پایگاه داده">به‌روزرسانی شاخص‌ها</a>
+    </div>
+    <div class="management-executive-grid">
+        <a class="management-executive-kpi" href="/Finance/Statements"><span>فروش خالص سال مالی</span><strong>@(Model.FinancialSnapshot is null ? "—" : Model.FinancialSnapshot.NetSales.ToString("N0"))</strong><small>سال مالی @Model.FinancialFiscalYear</small></a>
+        <a class="management-executive-kpi @(Model.FinancialSnapshot?.NetProfit < 0 ? "is-negative" : "")" href="/Finance/Statements"><span>سود / زیان خالص</span><strong>@(Model.FinancialSnapshot is null ? "—" : Model.FinancialSnapshot.NetProfit.ToString("N0"))</strong><small>@(Model.FinancialSnapshot?.NetProfit < 0 ? "نیازمند توجه مدیریتی" : "نتیجه اسناد قطعی")</small></a>
+        <a class="management-executive-kpi" href="/Personnel"><span>کارکنان ثبت‌شده</span><strong>@Model.TotalPersonnel.ToString("N0")</strong><small>@Model.ActivePersonnel.ToString("N0") نفر فعال</small></a>
+        <a class="management-executive-kpi" href="/Requests"><span>درخواست‌های باز</span><strong>@Model.OpenRequests.ToString("N0")</strong><small>@Model.CriticalRequests.ToString("N0") مورد فوری</small></a>
+        <a class="management-executive-kpi" href="/Manufacturing/Orders"><span>سفارش‌های در حال تولید</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong><small>@Model.ProductionOpenOrders.ToString("N0") سفارش باز</small></a>
+        <a class="management-executive-kpi @(Model.OverdueFollowUps > 0 ? "is-negative" : "")" href="/CRM/Customers"><span>پیگیری‌های معوق مشتریان</span><strong>@Model.OverdueFollowUps.ToString("N0")</strong><small>@Model.FollowUpsToday.ToString("N0") پیگیری امروز</small></a>
+    </div>
+    <div class="management-alert-strip" aria-label="موارد نیازمند توجه">
+        @if (Model.CriticalRequests > 0) { <a class="is-danger" href="/Requests">● @Model.CriticalRequests.ToString("N0") درخواست فوری</a> }
+        @if (Model.OverdueTasks > 0) { <a href="/Projects">● @Model.OverdueTasks.ToString("N0") وظیفه عقب‌افتاده</a> }
+        @if (Model.OverdueFollowUps > 0) { <a href="/CRM/Customers">● @Model.OverdueFollowUps.ToString("N0") پیگیری معوق</a> }
+        @if (Model.ProductionQualityHoldOrders > 0) { <a class="is-danger" href="/Manufacturing/Orders">● @Model.ProductionQualityHoldOrders.ToString("N0") سفارش متوقف‌شده در کنترل کیفیت</a> }
+        @if (Model.CriticalRequests == 0 && Model.OverdueTasks == 0 && Model.OverdueFollowUps == 0 && Model.ProductionQualityHoldOrders == 0) { <span>✓ مورد فوری ثبت‌شده‌ای در شاخص‌های بررسی‌شده وجود ندارد.</span> }
+    </div>
+</section>
+
+<section class="management-section management-finance-section">
+    <div class="management-section-heading">
+        <div><span>01 · مدیریت مالی و حسابرسی</span><h2>وضعیت مالی شرکت</h2><p>سال مالی @Model.FinancialFiscalYear · @Model.FinancialSnapshotStatus</p></div>
+        <a href="/Finance/Statements">مشاهده صورت‌های مالی و جزئیات ←</a>
+    </div>
+    @if (Model.FinancialSnapshot is null)
+    {
+        <article class="management-panel management-finance-empty">
+            <strong>شاخص مالی قابل نمایش نیست</strong>
+            <p>برای جلوگیری از نمایش اعداد ساختگی، ابتدا اسناد قطعی دفتر کل و نگاشت حساب‌های تحلیلی این سال مالی باید تکمیل شود.</p>
+            <a href="/Finance/AuditedReports">ورود به تطبیق گزارش حسابرسی ←</a>
+        </article>
+    }
+    else
+    {
+        <div class="management-kpis management-finance-kpis">
+            <a class="management-kpi" href="/Finance/Statements"><span>جمع دارایی‌ها</span><strong>@Model.FinancialSnapshot.TotalAssets.ToString("N0")</strong><small>بر اساس دفتر کل قطعی</small></a>
+            <a class="management-kpi" href="/Finance/Statements"><span>جمع بدهی‌ها</span><strong>@Model.FinancialSnapshot.TotalLiabilities.ToString("N0")</strong><small>بر اساس دفتر کل قطعی</small></a>
+            <a class="management-kpi" href="/Finance/Statements"><span>حقوق مالکانه</span><strong>@Model.FinancialSnapshot.TotalEquity.ToString("N0")</strong><small>به‌همراه نتیجه انباشته محاسبه‌شده</small></a>
+            <a class="management-kpi" href="/Finance/Statements"><span>فروش خالص</span><strong>@Model.FinancialSnapshot.NetSales.ToString("N0")</strong><small>طی سال مالی</small></a>
+            <a class="management-kpi" href="/Finance/Costing"><span>بهای تمام‌شده فروش</span><strong>@Model.FinancialSnapshot.CostOfGoodsSold.ToString("N0")</strong><small>طبقه‌بندی‌شده در حسابداری</small></a>
+            <a class="management-kpi @(Model.FinancialSnapshot.NetProfit < 0 ? "kpi-review" : "")" href="/Finance/Statements"><span>سود خالص</span><strong>@Model.FinancialSnapshot.NetProfit.ToString("N0")</strong><small>نتیجه دوره از دفتر کل</small></a>
+        </div>
+        <div class="management-finance-links">
+            <a href="/Finance/Ratios">نسبت‌های مالی</a>
+            <a href="/Finance/AuditedReports">تطبیق با گزارش حسابرسی</a>
+            <a href="/Finance/Costing">بهای تمام‌شده و تحلیل تولید</a>
+            <a href="/Finance/TrialBalance">تراز آزمایشی</a>
+        </div>
+        @if (Model.GrossProfit is decimal grossProfit)
+        {
+            <div class="management-financial-insights">
+                <div class="management-financial-insight"><span>سود ناخالص محاسبه‌شده</span><strong>@grossProfit.ToString("N0")</strong><small>فروش خالص منهای بهای تمام‌شده فروش</small></div>
+                <div class="management-financial-insight"><span>حاشیه سود ناخالص</span><strong>@Model.GrossMarginPercent!.Value.ToString("N1")٪</strong><small>سود ناخالص نسبت به فروش خالص</small></div>
+            </div>
+        }
+    }
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>02 · سرمایه انسانی</span><h2>وضعیت نیروی انسانی</h2></div><a href="/Personnel">مشاهده پرونده کارکنان ←</a></div>
+    <div class="management-kpis hr-kpis">
+        <article class="management-kpi"><span>کل کارکنان</span><strong>@Model.TotalPersonnel</strong><small>پرونده‌های ثبت‌شده در پورتال</small><i class="kpi-icon">♙</i></article>
+        <article class="management-kpi"><span>همکاری فعال</span><strong>@Model.ActivePersonnel</strong><small>وضعیت فعلی تأییدشده</small><i class="kpi-icon">✓</i></article>
+        <article class="management-kpi"><span>خاتمه همکاری</span><strong>@Model.FormerPersonnel</strong><small>سوابق حفظ‌شده کارکنان</small><i class="kpi-icon">↗</i></article>
+        <article class="management-kpi kpi-review"><span>نیازمند بررسی وضعیت</span><strong>@Model.PersonnelStatusReview</strong><small>وضعیت همکاری هنوز تأیید نشده</small><i class="kpi-icon">!</i></article>
+        <article class="management-kpi"><span>شروع همکاری در ۳۰ روز اخیر</span><strong>@Model.NewHiresLast30Days</strong><small>بر اساس تاریخ شروع ثبت‌شده</small><i class="kpi-icon">＋</i></article>
+    </div>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>03 · فناوری اطلاعات</span><h2>عملکرد میز خدمات</h2></div><a href="/Requests">رفتن به درخواست‌ها ←</a></div>
+    <div class="management-kpis">
+        <article class="management-kpi"><span>کل درخواست‌ها</span><strong>@Model.TotalRequests</strong><small>تمام درخواست‌های شرکت</small></article>
+        <article class="management-kpi"><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>نیازمند پیگیری</small></article>
+        <article class="management-kpi kpi-review"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong><small>اولویت رسیدگی بالا</small></article>
+        <article class="management-kpi"><span>بدون مسئول</span><strong>@Model.UnassignedRequests</strong><small>نیازمند تخصیص کارشناس</small></article>
+    </div>
+    <div class="management-panels">
+        <article class="management-panel"><div class="management-panel-head"><div><span>Service desk</span><h3>درخواست‌ها بر اساس وضعیت</h3></div></div>
+            @if (Model.RequestStatuses.Count == 0) { <div class="management-empty">هنوز درخواستی ثبت نشده است.</div> }
+            else { <div class="management-bars">@foreach (var row in Model.RequestStatuses) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Status</span><div class="management-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
+        </article>
+        <article class="management-panel"><div class="management-panel-head"><div><span>Priority</span><h3>توزیع اولویت‌ها</h3></div></div>
+            @if (Model.RequestPriorities.Count == 0) { <div class="management-empty">داده‌ای برای نمایش وجود ندارد.</div> }
+            else { <div class="management-bars">@foreach (var row in Model.RequestPriorities) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Priority</span><div class="management-bar priority-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
+        </article>
+    </div>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>04 · تولید و کنترل کیفیت</span><h2>وضعیت عملیات تولید</h2><p>نمای سفارش‌های تولید، توقف کیفی، فرمول ساخت و خروجی واقعی ثبت‌شده</p></div><a href="/Manufacturing/Orders">مشاهده سفارش‌های تولید ←</a></div>
+    <div class="management-kpis">
+        <a class="management-kpi" href="/Manufacturing/Orders"><span>سفارش‌های باز</span><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>برنامه‌ریزی‌شده، آزادشده و در حال اجرا</small></a>
+        <a class="management-kpi" href="/Manufacturing/Orders"><span>در حال تولید</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong><small>دارای عملیات جاری</small></a>
+        <a class="management-kpi @(Model.ProductionQualityHoldOrders > 0 ? "kpi-review" : "")" href="/Manufacturing/Orders"><span>توقف کنترل کیفیت</span><strong>@Model.ProductionQualityHoldOrders.ToString("N0")</strong><small>نیازمند تعیین تکلیف کیفی</small></a>
+        <a class="management-kpi" href="/Manufacturing/Engineering"><span>فرمول ساخت تأییدشده</span><strong>@Model.ProductionApprovedBoms.ToString("N0")</strong><small>قابل استفاده در برنامه تولید</small></a>
+    </div>
+    <div class="management-production-grid">
+        <article class="management-panel"><div class="management-panel-head"><div><span>Production status</span><h3>ترکیب وضعیت سفارش‌های تولید</h3></div></div>
+            @if (Model.ProductionStatusBreakdown.Count == 0) { <div class="management-empty">سفارش تولیدی برای شرکت فعال ثبت نشده است.</div> }
+            else { <div class="management-production-status">@foreach (var row in Model.ProductionStatusBreakdown) { <div class="management-bar-row"><span>@row.Label</span><div class="management-bar"><i style="width:@row.Percent%"></i></div><strong>@row.Count.ToString("N0")</strong></div> }</div> }
+        </article>
+        <article class="management-panel"><div class="management-panel-head"><div><span>Production output</span><h3>خروجی و بازده تولید</h3></div></div>
+            <div class="management-production-summary">
+                <div><span>محصول سالم</span><strong>@Model.ProductionGoodQuantitySummary</strong></div>
+                <div><span>ضایعات ثبت‌شده</span><strong>@Model.ProductionScrapQuantitySummary</strong></div>
+                <div><span>بازده به تفکیک واحد</span><strong>@Model.ProductionYieldSummary</strong></div>
+            </div>
+            <p class="management-muted" style="margin:12px 0 0">مقادیر از خروجی‌های ثبت‌شده سفارش تولید و به تفکیک واحد اندازه‌گیری نمایش داده می‌شوند.</p>
+        </article>
+    </div>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>05 · ساختار سازمانی</span><h2>توزیع کارکنان بین واحدها</h2></div><span class="management-muted">نمایش بر اساس پرونده‌های موجود</span></div>
+    <article class="management-panel department-panel">
+        @if (Model.DepartmentBreakdown.Count == 0) { <div class="management-empty">پس از ثبت یا انتقال پرونده‌های پرسنلی، نمودار واحدها در این قسمت نمایش داده می‌شود.</div> }
+        else { <div class="department-bars">@foreach (var row in Model.DepartmentBreakdown) { <div class="department-row"><div><strong>@row.Department</strong><span>@row.Count نفر</span></div><div class="department-track"><i style="width:@row.Percent%"></i></div></div> }</div> }
+    </article>
+</section>
+<section class="management-section">
+    <div class="management-section-heading"><div><span>06 · پروژه و فروش</span><h2>عملکرد پروژه‌ها و پیگیری مشتریان</h2></div><a href="/CRM/Customers">مشاهده مشتریان و فرصت‌های فروش ←</a></div>
+    <div class="management-kpis">
+        <article class="management-kpi"><span>مشتریان ثبت‌شده</span><strong>@Model.TotalCustomers.ToString("N0")</strong><small>در شرکت فعال</small></article>
+        <article class="management-kpi"><span>مشتریان فعال</span><strong>@Model.ActiveCustomers.ToString("N0")</strong><small>در حال تعامل</small></article>
+        <article class="management-kpi"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects.ToString("N0")</strong><small>در شرکت فعال</small></article>
+        <article class="management-kpi"><span>وظایف باز</span><strong>@Model.OpenTasks</strong><small>در پروژه‌ها</small></article>
+        <article class="management-kpi kpi-review"><span>وظایف عقب‌افتاده</span><strong>@Model.OverdueTasks</strong><small>موعد انجام گذشته</small></article>
+        <article class="management-kpi"><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>اقدام‌های برنامه‌ریزی‌شده</small></article>
+        <article class="management-kpi kpi-review"><span>پیگیری‌های معوق</span><strong>@Model.OverdueFollowUps</strong><small>نیازمند اقدام</small></article>
+    </div>
+    <div class="management-panels">
+    <article class="management-panel"><div class="management-panel-head"><div><span>Sales pipeline</span><h3>توزیع فرصت‌ها در مراحل فروش</h3></div></div>
+        @if (Model.OpportunityStages.Count == 0) { <div class="management-empty">فرصت فروش بازی برای نمایش ثبت نشده است.</div> }
+        else { <div class="management-opportunity-stage">@foreach (var row in Model.OpportunityStages) { var percent = Model.OpenOpportunities == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.OpenOpportunities)); <div class="management-bar-row"><span>@row.Stage</span><div class="management-bar"><i style="width:@percent%"></i></div><strong>@row.Count.ToString("N0")</strong></div> }</div> }
+    </article>
+    <article class="management-panel pipeline-panel">
+        <div><span>Sales pipeline</span><h3>فرصت‌های فروش</h3><p>ارزش وزنی قیف فقط در صورت یکسان‌بودن واحد پول محاسبه می‌شود.</p></div>
+        <div class="pipeline-value"><small>فرصت‌های باز</small><strong>@Model.OpenOpportunities</strong></div>
+        <div class="pipeline-value"><small>ارزش وزنی قیف</small><strong>@Model.WeightedPipeline.ToString("N0")</strong><small>@Model.CurrencyCode</small></div>
+    </article>
+    </div>
+</section>
+
 <section class="management-section management-excel-import">
     <div class="management-section-heading">
         <div>
@@ -79,86 +257,4 @@
             </div>
         </article>
     }
-</section>
-<section class="management-section management-finance-section">
-    <div class="management-section-heading">
-        <div><span>01 · مدیریت مالی و حسابرسی</span><h2>وضعیت مالی شرکت</h2><p>سال مالی @Model.FinancialFiscalYear · @Model.FinancialSnapshotStatus</p></div>
-        <a href="/Finance/Statements">مشاهده صورت‌های مالی و جزئیات ←</a>
-    </div>
-    @if (Model.FinancialSnapshot is null)
-    {
-        <article class="management-panel management-finance-empty">
-            <strong>شاخص مالی قابل نمایش نیست</strong>
-            <p>برای جلوگیری از نمایش اعداد ساختگی، ابتدا اسناد قطعی دفتر کل و نگاشت حساب‌های تحلیلی این سال مالی باید تکمیل شود.</p>
-            <a href="/Finance/AuditedReports">ورود به تطبیق گزارش حسابرسی ←</a>
-        </article>
-    }
-    else
-    {
-        <div class="management-kpis management-finance-kpis">
-            <a class="management-kpi" href="/Finance/Statements"><span>جمع دارایی‌ها</span><strong>@Model.FinancialSnapshot.TotalAssets.ToString("N0")</strong><small>بر اساس دفتر کل قطعی</small></a>
-            <a class="management-kpi" href="/Finance/Statements"><span>جمع بدهی‌ها</span><strong>@Model.FinancialSnapshot.TotalLiabilities.ToString("N0")</strong><small>بر اساس دفتر کل قطعی</small></a>
-            <a class="management-kpi" href="/Finance/Statements"><span>حقوق مالکانه</span><strong>@Model.FinancialSnapshot.TotalEquity.ToString("N0")</strong><small>به‌همراه نتیجه انباشته محاسبه‌شده</small></a>
-            <a class="management-kpi" href="/Finance/Statements"><span>فروش خالص</span><strong>@Model.FinancialSnapshot.NetSales.ToString("N0")</strong><small>طی سال مالی</small></a>
-            <a class="management-kpi" href="/Finance/Costing"><span>بهای تمام‌شده فروش</span><strong>@Model.FinancialSnapshot.CostOfGoodsSold.ToString("N0")</strong><small>طبقه‌بندی‌شده در حسابداری</small></a>
-            <a class="management-kpi @(Model.FinancialSnapshot.NetProfit < 0 ? "kpi-review" : "")" href="/Finance/Statements"><span>سود خالص</span><strong>@Model.FinancialSnapshot.NetProfit.ToString("N0")</strong><small>نتیجه دوره از دفتر کل</small></a>
-        </div>
-        <div class="management-finance-links">
-            <a href="/Finance/Ratios">نسبت‌های مالی</a>
-            <a href="/Finance/AuditedReports">تطبیق با گزارش حسابرسی</a>
-            <a href="/Finance/Costing">بهای تمام‌شده و تحلیل تولید</a>
-            <a href="/Finance/TrialBalance">تراز آزمایشی</a>
-        </div>
-    }
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>02 · سرمایه انسانی</span><h2>وضعیت نیروی انسانی</h2></div><a href="/Personnel">مشاهده پرونده کارکنان ←</a></div>
-    <div class="management-kpis hr-kpis">
-        <article class="management-kpi"><span>کل کارکنان</span><strong>@Model.TotalPersonnel</strong><small>پرونده‌های ثبت‌شده در پورتال</small><i class="kpi-icon">♙</i></article>
-        <article class="management-kpi"><span>همکاری فعال</span><strong>@Model.ActivePersonnel</strong><small>وضعیت فعلی تأییدشده</small><i class="kpi-icon">✓</i></article>
-        <article class="management-kpi"><span>خاتمه همکاری</span><strong>@Model.FormerPersonnel</strong><small>سوابق حفظ‌شده کارکنان</small><i class="kpi-icon">↗</i></article>
-        <article class="management-kpi kpi-review"><span>نیازمند بررسی وضعیت</span><strong>@Model.PersonnelStatusReview</strong><small>وضعیت همکاری هنوز تأیید نشده</small><i class="kpi-icon">!</i></article>
-        <article class="management-kpi"><span>شروع همکاری در ۳۰ روز اخیر</span><strong>@Model.NewHiresLast30Days</strong><small>بر اساس تاریخ شروع ثبت‌شده</small><i class="kpi-icon">＋</i></article>
-    </div>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>03 · فناوری اطلاعات</span><h2>عملکرد میز خدمات</h2></div><a href="/Requests">رفتن به درخواست‌ها ←</a></div>
-    <div class="management-kpis">
-        <article class="management-kpi"><span>کل درخواست‌ها</span><strong>@Model.TotalRequests</strong><small>تمام درخواست‌های شرکت</small></article>
-        <article class="management-kpi"><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>نیازمند پیگیری</small></article>
-        <article class="management-kpi kpi-review"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong><small>اولویت رسیدگی بالا</small></article>
-        <article class="management-kpi"><span>بدون مسئول</span><strong>@Model.UnassignedRequests</strong><small>نیازمند تخصیص کارشناس</small></article>
-    </div>
-    <div class="management-panels">
-        <article class="management-panel"><div class="management-panel-head"><div><span>Service desk</span><h3>درخواست‌ها بر اساس وضعیت</h3></div></div>
-            @if (Model.RequestStatuses.Count == 0) { <div class="management-empty">هنوز درخواستی ثبت نشده است.</div> }
-            else { <div class="management-bars">@foreach (var row in Model.RequestStatuses) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Status</span><div class="management-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
-        </article>
-        <article class="management-panel"><div class="management-panel-head"><div><span>Priority</span><h3>توزیع اولویت‌ها</h3></div></div>
-            @if (Model.RequestPriorities.Count == 0) { <div class="management-empty">داده‌ای برای نمایش وجود ندارد.</div> }
-            else { <div class="management-bars">@foreach (var row in Model.RequestPriorities) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Priority</span><div class="management-bar priority-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
-        </article>
-    </div>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>04 · ساختار سازمانی</span><h2>توزیع کارکنان بین واحدها</h2></div><span class="management-muted">نمایش بر اساس پرونده‌های موجود</span></div>
-    <article class="management-panel department-panel">
-        @if (Model.DepartmentBreakdown.Count == 0) { <div class="management-empty">پس از ثبت یا انتقال پرونده‌های پرسنلی، نمودار واحدها در این قسمت نمایش داده می‌شود.</div> }
-        else { <div class="department-bars">@foreach (var row in Model.DepartmentBreakdown) { <div class="department-row"><div><strong>@row.Department</strong><span>@row.Count نفر</span></div><div class="department-track"><i style="width:@row.Percent%"></i></div></div> }</div> }
-    </article>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>05 · پروژه و فروش</span><h2>عملکرد پروژه‌ها و پیگیری مشتریان</h2></div></div>
-    <div class="management-kpis">
-        <article class="management-kpi"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت فعال</small></article>
-        <article class="management-kpi"><span>وظایف باز</span><strong>@Model.OpenTasks</strong><small>در پروژه‌ها</small></article>
-        <article class="management-kpi kpi-review"><span>وظایف عقب‌افتاده</span><strong>@Model.OverdueTasks</strong><small>موعد انجام گذشته</small></article>
-        <article class="management-kpi"><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>اقدام‌های برنامه‌ریزی‌شده</small></article>
-        <article class="management-kpi kpi-review"><span>پیگیری‌های معوق</span><strong>@Model.OverdueFollowUps</strong><small>نیازمند اقدام</small></article>
-    </div>
-    <article class="management-panel pipeline-panel">
-        <div><span>Sales pipeline</span><h3>فرصت‌های فروش</h3><p>ارزش وزنی قیف فقط در صورت یکسان‌بودن واحد پول محاسبه می‌شود.</p></div>
-        <div class="pipeline-value"><small>فرصت‌های باز</small><strong>@Model.OpenOpportunities</strong></div>
-        <div class="pipeline-value"><small>ارزش وزنی قیف</small><strong>@Model.WeightedPipeline.ToString("N0")</strong><small>@Model.CurrencyCode</small></div>
-    </article>
 </section>
