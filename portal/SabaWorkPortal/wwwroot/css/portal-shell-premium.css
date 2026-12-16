@@ -857,6 +857,8 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
 
 
 /* Single-line, user-adjustable sidebar navigation */
+.app-sidebar .nav-group{position:relative}
+
 .app-sidebar .nav-group>summary,
 .app-sidebar .nav-group-links>.side-link{
   position:relative;box-sizing:border-box;min-height:var(--user-menu-height,46px);
