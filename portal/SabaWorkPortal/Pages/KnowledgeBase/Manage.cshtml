@@ -1,4 +1,112 @@
 @page
 @model SabaWorkPortal.Pages.KnowledgeBase.ManageModel
-@{ViewData["Title"]="مدیریت مقاله پایگاه دانش";}
-<section class="kb-manage" dir="rtl"><a class="kb-back" href="/KnowledgeBase">← بازگشت به پایگاه دانش</a><h1>@(Model.ArticleId is null?"ثبت مقاله جدید":"ویرایش مقاله")</h1><form method="post" class="kb-form"><div asp-validation-summary="ModelOnly" class="text-danger"></div><label asp-for="Input.Title">عنوان مقاله</label><input asp-for="Input.Title" maxlength="200" required/><label asp-for="Input.Category">دسته‌بندی</label><input asp-for="Input.Category" maxlength="80" required/><label asp-for="Input.Summary">خلاصه</label><textarea asp-for="Input.Summary" rows="2"></textarea><label asp-for="Input.Content">متن راهنما</label><textarea asp-for="Input.Content" rows="14" required></textarea><label asp-for="Input.Tags">برچسب‌ها</label><input asp-for="Input.Tags" maxlength="500"/><div class="kb-checks"><label><input asp-for="Input.IsPublished"/> انتشار برای کارکنان</label><label><input asp-for="Input.IsPinned"/> سنجاق در ابتدای فهرست</label></div><div class="kb-actions"><button type="submit" class="btn primary">ذخیره مقاله</button><a href="/KnowledgeBase" class="btn secondary">انصراف</a></div></form></section>
+@using System.Globalization
+@{
+    var en = Model.IsEnglish;
+    ViewData["Title"] = en ? "Submit Knowledge" : "ثبت و ویرایش دانش";
+}
+<section class="kb-manage" dir="@(en ? "ltr" : "rtl")">
+    <a class="kb-back" href="/KnowledgeBase">← @(en ? "Back to Knowledge Base" : "بازگشت به پایگاه دانش")</a>
+    <h1>@(Model.ArticleId is null ? (en ? "Submit new knowledge" : "ثبت دانش جدید") : (en ? "Edit knowledge draft" : "ویرایش پیش‌نویس دانش"))</h1>
+    <p class="hint">@(en ? "Every submission must use an approved template and category. Saving a draft does not publish it; publication requires the configured approval route." : "هر مطلب باید از قالب و دسته‌بندی مصوب استفاده کند. ذخیره پیش‌نویس به معنی انتشار نیست و انتشار فقط پس از تکمیل گردش تأیید انجام می‌شود.")</p>
+
+    @if (Model.Categories.Count == 0)
+    {
+        <div class="kb-review-notice">
+            <strong>@(en ? "No active knowledge categories are configured." : "هنوز دسته‌بندی فعالی برای پایگاه دانش تعریف نشده است.")</strong>
+            <p>@(en ? "A company administrator must configure the category hierarchy before employees can submit knowledge." : "مدیر شرکت باید ابتدا سلسله‌مراتب دسته‌بندی‌ها را تعریف کند.")</p>
+            <a href="/KnowledgeBase/Categories">@(en ? "Open category management" : "مدیریت دسته‌بندی‌ها")</a>
+        </div>
+    }
+    else
+    {
+        <form method="post" class="kb-form">
+            <div asp-validation-summary="ModelOnly" class="validation"></div>
+            <label asp-for="Input.Title">@(en ? "Title" : "عنوان دانش")</label>
+            <input asp-for="Input.Title" maxlength="200" required />
+
+            <label asp-for="Input.CategoryId">@(en ? "Hierarchical category" : "دسته‌بندی سلسله‌مراتبی")</label>
+            <select asp-for="Input.CategoryId" required>
+                <option value="">@(en ? "Select a category" : "انتخاب دسته‌بندی")</option>
+                @foreach (var c in Model.Categories) { <option value="@c.Id" selected="@(Model.Input.CategoryId == c.Id)">@c.Path</option> }
+            </select>
+
+            <label asp-for="Input.TemplateId">@(en ? "Approved template" : "قالب مصوب")</label>
+            <select asp-for="Input.TemplateId" required>
+                <option value="">@(en ? "Select a template" : "انتخاب قالب")</option>
+                @foreach (var t in Model.Templates) { <option value="@t.Id" selected="@(Model.Input.TemplateId == t.Id)">@(en ? t.NameEn : t.NameFa) · v@t.Code</option> }
+            </select>
+
+            <div class="kb-template-guidance">
+                @foreach (var t in Model.Templates)
+                {
+                    <div data-template-guide="@t.Id" hidden="@(Model.Input.TemplateId != t.Id)">
+                        <strong>@(en ? t.NameEn : t.NameFa)</strong>
+                        <p>@(en ? t.DescriptionEn : t.DescriptionFa)</p>
+                        <span>@(en ? "Required headings:" : "سرفصل‌های الزامی:")</span>
+                        <ul>@foreach (var heading in t.Headings) { <li>@heading</li> }</ul>
+                    </div>
+                }
+            </div>
+
+            <label asp-for="Input.Summary">@(en ? "Summary" : "خلاصه")</label>
+            <textarea asp-for="Input.Summary" rows="3" maxlength="1000" required></textarea>
+
+            <label asp-for="Input.Content">@(en ? "Structured content" : "محتوای ساختاریافته")</label>
+            <textarea asp-for="Input.Content" rows="14" required placeholder="@(en ? "Use every required heading from the selected template." : "تمام سرفصل‌های الزامی قالب انتخاب‌شده را در متن درج و تکمیل کنید.")"></textarea>
+
+            <label asp-for="Input.Tags">@(en ? "Tags (comma-separated)" : "برچسب‌ها (با ویرگول جدا شوند)")</label>
+            <input asp-for="Input.Tags" maxlength="500" />
+
+            @if (Model.CanManage)
+            {
+                <div class="form-panel">
+                    <h2>@(en ? "Access policy" : "سیاست سطح دسترسی")</h2>
+                    <label asp-for="Input.AccessLevel">@(en ? "Who can read after approval?" : "پس از تأیید چه کسانی مجاز به مشاهده باشند؟")</label>
+                    <select asp-for="Input.AccessLevel">
+                        <option value="Company">@(en ? "All company employees" : "تمام کارکنان شرکت")</option>
+                        <option value="Roles">@(en ? "Selected roles only" : "فقط نقش‌های انتخاب‌شده")</option>
+                        <option value="Groups">@(en ? "Selected groups only" : "فقط گروه‌های انتخاب‌شده")</option>
+                        <option value="Restricted">@(en ? "Owner and approvers only" : "فقط ثبت‌کننده و تأییدکنندگان")</option>
+                    </select>
+                    <label asp-for="Input.AllowedRoles">@(en ? "Allowed roles" : "نقش‌های مجاز")</label>
+                    <select asp-for="Input.AllowedRoles" multiple size="5">
+                        @foreach (var role in Model.RoleOptions) { <option value="@role" selected="@Model.Input.AllowedRoles.Contains(role)">@role</option> }
+                    </select>
+                    <label asp-for="Input.AllowedGroupIds">@(en ? "Allowed groups" : "گروه‌های مجاز")</label>
+                    <select asp-for="Input.AllowedGroupIds" multiple size="5">
+                        @foreach (var group in Model.Groups) { <option value="@group.Id" selected="@Model.Input.AllowedGroupIds.Contains(group.Id)">@group.Name</option> }
+                    </select>
+                    <label class="permission-option"><input asp-for="Input.IsPinned" type="checkbox" /> @(en ? "Pin as featured knowledge" : "سنجاق به‌عنوان دانش ویژه")</label>
+                </div>
+            }
+            else
+            {
+                <p class="hint">@(en ? "The category's default access policy will be applied. Only authorized reviewers can approve publication." : "سطح دسترسی پیش‌فرض دسته‌بندی اعمال می‌شود و انتشار فقط با تأیید مسئولان مجاز خواهد بود.")</p>
+            }
+
+            <label asp-for="Input.ChangeSummary">@(en ? "Change summary / reason" : "شرح تغییر یا علت ثبت")</label>
+            <textarea asp-for="Input.ChangeSummary" rows="2" maxlength="1000"></textarea>
+
+            <div class="kb-checks">
+                <label class="permission-option"><input asp-for="Input.SubmitForApproval" type="checkbox" /> @(en ? "Submit for approval" : "ارسال برای تأیید")</label>
+            </div>
+            <div class="kb-actions">
+                <button type="submit" class="btn primary">@(en ? "Save draft / submit" : "ذخیره پیش‌نویس / ارسال برای تأیید")</button>
+                <a href="/KnowledgeBase" class="btn secondary">@(en ? "Cancel" : "انصراف")</a>
+            </div>
+        </form>
+    }
+</section>
+@section Scripts {
+<script>
+(() => {
+    const select = document.getElementById("Input_TemplateId");
+    const guides = [...document.querySelectorAll("[data-template-guide]")];
+    if (!select) return;
+    const update = () => guides.forEach(x => x.hidden = x.dataset.templateGuide !== select.value);
+    select.addEventListener("change", update);
+    update();
+})();
+</script>
+}
