@@ -6,6 +6,7 @@
     var requestTotal = Math.Max(1, Model.TotalRequests);
     var productionTotal = Math.Max(1, Model.ProductionStatusBreakdown.Sum(x => x.Count));
     var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0);
+    var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit) }).DefaultIfEmpty(1m).Max());
 }
 <style>
 /* Executive management dashboard — white canvas, restrained Saba orange, RTL */
@@ -77,6 +78,29 @@
 .ed-excel input{width:100%;min-width:0;border:1px dashed #cbd5e1;border-radius:9px;padding:10px;background:#fff}
 .ed-excel small{grid-column:1/-1;color:#8591a0;font-size:10px}
 .ed-excel .management-table-wrap{overflow:auto}.ed-excel .data-table{min-width:650px}
+
+.ed-filter{display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid var(--ed-line);border-radius:11px;background:#fff}
+.ed-filter label{font-size:10px;font-weight:850;color:#64748b}
+.ed-filter select{min-width:76px;border:1px solid #e8edf2;border-radius:8px;padding:7px 8px;background:#fff;color:#34465a;font:inherit;font-size:11px}
+.ed-trend-panel{padding:18px}
+.ed-trend-legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;color:#667487;font-size:10px;font-weight:800}
+.ed-trend-legend span{display:inline-flex;align-items:center;gap:6px}
+.ed-trend-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.ed-trend-legend i.sales{background:#e87532}.ed-trend-legend i.cogs{background:#6f9fc5}.ed-trend-legend i.profit{background:#299577}
+.ed-trend-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;min-height:210px;padding:14px 8px 0;border-bottom:1px solid #e8edf2;background:repeating-linear-gradient(to top,transparent 0,transparent 49px,#edf1f4 50px)}
+.ed-trend-month{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0;height:100%}
+.ed-trend-bars{height:170px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.ed-trend-bar{display:block;width:min(22px,28%);min-height:0;border-radius:5px 5px 0 0;transition:height .25s ease}
+.ed-trend-bar.sales{background:linear-gradient(180deg,#f6a36f,#e87532)}
+.ed-trend-bar.cogs{background:linear-gradient(180deg,#a8c6df,#6f9fc5)}
+.ed-trend-bar.profit{background:linear-gradient(180deg,#79c6aa,#299577)}
+.ed-trend-bar.profit.negative{background:linear-gradient(180deg,#e99a9a,#c84c4c)}
+.ed-trend-month-label{font-size:9px;color:#64748b;white-space:nowrap}
+.ed-trend-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:#8a96a4;font-size:9px}
+.ed-trend-foot a{color:#b85b29;font-weight:800;text-decoration:none}
+@@media(max-width:900px){.ed-trend-chart{gap:4px;overflow-x:auto;grid-template-columns:repeat(12,minmax(45px,1fr))}.ed-trend-month-label{font-size:8px}}
+@@media(max-width:600px){.ed-filter{width:100%;justify-content:space-between}.ed-trend-panel{padding:12px}}
+
 @@media(max-width:1100px){.ed-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @@media(max-width:760px){.ed-grid,.ed-grid.equal{grid-template-columns:1fr}.ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-production-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-title h1{font-size:20px}}
 @@media(max-width:480px){.ed-kpis{grid-template-columns:1fr 1fr;gap:7px}.ed-kpi{padding:11px;min-height:100px}.ed-kpi strong{font-size:17px}.ed-alerts,.ed-shortcuts{grid-template-columns:1fr 1fr}.ed-bar-row{grid-template-columns:85px 1fr 32px;gap:6px}.ed-excel form{grid-template-columns:1fr}.ed-excel form button{justify-self:start}}
@@ -90,10 +114,19 @@
         </div>
         <div class="ed-tools">
             <span class="ed-pill"><i class="ed-dot"></i> اتصال به داده‌های زنده پورتال</span>
-            <span class="ed-pill">سال مالی @Model.FinancialFiscalYear</span>
             <span class="ed-pill">آخرین به‌روزرسانی: @Model.DataRefreshedAtPersian</span>
-            <a class="ed-btn" href="/Reports/Overview">↻ تازه‌سازی</a>
-            <a class="ed-btn" href="/Reports/Overview?handler=Export">خروجی Excel</a>
+            <form method="get" class="ed-filter" aria-label="فیلتر سال مالی داشبورد">
+                <label for="SelectedFiscalYear">سال مالی</label>
+                <select id="SelectedFiscalYear" name="SelectedFiscalYear">
+                    @foreach (var year in Model.AvailableFiscalYears)
+                    {
+                        <option value="@year" selected="@(year == Model.FinancialFiscalYear)">@year</option>
+                    }
+                </select>
+                <button class="ed-btn primary" type="submit">اعمال فیلتر</button>
+            </form>
+            <a class="ed-btn" href="/Reports/Overview?SelectedFiscalYear=@Model.FinancialFiscalYear">↻ تازه‌سازی</a>
+            <a class="ed-btn" href="/Reports/Overview?handler=Export&amp;SelectedFiscalYear=@Model.FinancialFiscalYear">خروجی Excel</a>
             <a class="ed-btn primary" href="/Reports/Builder">گزارش‌ساز</a>
         </div>
     </header>
@@ -150,6 +183,47 @@
                 </article>
             </div>
         }
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head">
+            <div><span class="ed-eyebrow">روند تاریخی مالی</span><h2>فروش، بهای تمام‌شده و سود عملیاتی ماهانه</h2><p>سال مالی @Model.FinancialFiscalYear؛ فقط اسناد قطعی ثبت‌شده و حساب‌های دارای نگاشت تحلیلی. ماه‌های بدون گردش با مقدار صفر نمایش داده می‌شوند.</p></div>
+            <a class="ed-link" href="/Finance/Journals">مشاهده اسناد حسابداری ←</a>
+        </div>
+        <article class="ed-panel ed-trend-panel">
+            @if (Model.FinancialTrend.All(x => x.NetSales == 0m && x.CostOfGoodsSold == 0m && x.OperatingProfit == 0m))
+            {
+                <div class="ed-empty">برای سال انتخاب‌شده گردش قطعی با نگاشت فروش، بهای تمام‌شده و هزینه عملیاتی وجود ندارد؛ روند ساختگی نمایش داده نمی‌شود.</div>
+            }
+            else
+            {
+                <div class="ed-trend-legend">
+                    <span><i class="sales"></i> فروش خالص</span>
+                    <span><i class="cogs"></i> بهای تمام‌شده</span>
+                    <span><i class="profit"></i> سود عملیاتی</span>
+                </div>
+                <div class="ed-trend-chart" role="img" aria-label="نمودار ماهانه فروش خالص، بهای تمام‌شده و سود عملیاتی">
+                    @foreach (var item in Model.FinancialTrend)
+                    {
+                        var salesHeight = item.NetSales == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.NetSales) * 100m / trendMaximum));
+                        var cogsHeight = item.CostOfGoodsSold == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.CostOfGoodsSold) * 100m / trendMaximum));
+                        var profitHeight = item.OperatingProfit == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.OperatingProfit) * 100m / trendMaximum));
+                        <div class="ed-trend-month">
+                            <div class="ed-trend-bars">
+                                <span class="ed-trend-bar sales" style="height:@(salesHeight)%"
+                                      title="فروش خالص: @item.NetSales.ToString("N0")"></span>
+                                <span class="ed-trend-bar cogs" style="height:@(cogsHeight)%"
+                                      title="بهای تمام‌شده: @item.CostOfGoodsSold.ToString("N0")"></span>
+                                <span class="ed-trend-bar profit @(item.OperatingProfit < 0 ? "negative" : "")" style="height:@(profitHeight)%"
+                                      title="سود عملیاتی: @item.OperatingProfit.ToString("N0")"></span>
+                            </div>
+                            <span class="ed-trend-month-label">@item.MonthLabel</span>
+                        </div>
+                    }
+                </div>
+                <div class="ed-trend-foot"><span>مقیاس نسبی بر مبنای بیشترین قدرمطلق مقدار در همین سال</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
+            }
+        </article>
     </section>
 
     <section class="ed-section">

@@ -20,6 +20,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public sealed record PriorityRow(string Priority, int Count);
     public sealed record ProductionStatusSlice(string Label, int Count, int Percent);
     public sealed record DepartmentRow(string Department, int Count, int Percent);
+    public sealed record MonthlyFinancialTrend(int Month, string MonthLabel, decimal NetSales, decimal CostOfGoodsSold, decimal OperatingProfit);
+    public IReadOnlyList<MonthlyFinancialTrend> FinancialTrend { get; private set; } = [];
+    public IReadOnlyList<int> AvailableFiscalYears { get; private set; } = [];
+    [BindProperty(SupportsGet = true)] public int? SelectedFiscalYear { get; set; }
     public IReadOnlyList<DepartmentRow> DepartmentBreakdown { get; private set; } = [];
     public int TotalPersonnel { get; private set; }
     public int ActivePersonnel { get; private set; }
@@ -84,12 +88,19 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             return Forbid();
 
         var now = DateTime.UtcNow;
-        FinancialFiscalYear = new PersianCalendar().GetYear(now);
+        var currentFiscalYear = new PersianCalendar().GetYear(now);
+        AvailableFiscalYears = Enumerable.Range(Math.Max(1399, currentFiscalYear - 6),
+            currentFiscalYear - Math.Max(1399, currentFiscalYear - 6) + 1).Reverse().ToArray();
+        FinancialFiscalYear = SelectedFiscalYear ?? currentFiscalYear;
+        if (FinancialFiscalYear < 1399 || FinancialFiscalYear > currentFiscalYear)
+            return BadRequest("سال مالی انتخاب‌شده معتبر نیست.");
+        SelectedFiscalYear = FinancialFiscalYear;
         FinancialSnapshot = await AuditedReportLedgerSnapshotService.GetAsync(
             db, companyId.Value, FinancialFiscalYear, cancellationToken);
         FinancialSnapshotStatus = FinancialSnapshot is null
             ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
             : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
+        await LoadFinancialTrendAsync(companyId.Value, FinancialFiscalYear, cancellationToken);
         var offsetMinutes = TimeZoneOffsetMinutes ?? 0;
         if (offsetMinutes is < -840 or > 840) return BadRequest("اختلاف ساعت مرورگر معتبر نیست.");
         // JavaScript getTimezoneOffset is UTC minus local time. Convert the user's
@@ -221,6 +232,100 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         return Page();
     }
 
+
+    private async Task LoadFinancialTrendAsync(int companyId, int fiscalYear, CancellationToken ct)
+    {
+        var calendar = new PersianCalendar();
+        var fromDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear, 1, 1, 0, 0, 0, 0));
+        var toDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear + 1, 1, 1, 0, 0, 0, 0).AddDays(-1));
+        var roles = new[] { FinanceAnalysisRole.NetSales, FinanceAnalysisRole.CostOfGoodsSold, FinanceAnalysisRole.OperatingExpenses };
+        var mappings = await db.FinanceAccountAnalysisMappings.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && roles.Contains(x.Role)
+                && x.EffectiveFrom <= toDate && (x.EffectiveTo == null || x.EffectiveTo >= fromDate))
+            .OrderBy(x => x.AccountId).ThenByDescending(x => x.EffectiveFrom)
+            .ToListAsync(ct);
+        var activeMappings = mappings
+            .GroupBy(x => new { x.AccountId, x.Role })
+            .Select(g => g.OrderByDescending(x => x.EffectiveFrom).First())
+            .ToList();
+        var rolesByAccount = activeMappings
+            .GroupBy(x => x.AccountId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Role).Distinct().ToArray());
+        if (rolesByAccount.Count == 0)
+        {
+            FinancialTrend = [];
+            return;
+        }
+
+        var mappedAccountIds = rolesByAccount.Keys.ToArray();
+        var accounts = await db.FinanceAccounts.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && mappedAccountIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Nature })
+            .ToDictionaryAsync(x => x.Id, x => x.Nature, ct);
+        var closingJournalIds =
+            (from line in db.FinanceJournalLines.AsNoTracking()
+             join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId }
+                equals new { account.CompanyId, AccountId = account.Id }
+             where line.CompanyId == companyId && account.CompanyId == companyId
+                && account.AccountType == FinanceAccountType.Memorandum
+                && (account.Code == "712" || account.Code == "713")
+             select line.JournalId).Distinct();
+        var openingJournalIds =
+            (from line in db.FinanceJournalLines.AsNoTracking()
+             join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId }
+                equals new { account.CompanyId, AccountId = account.Id }
+             where line.CompanyId == companyId && account.CompanyId == companyId
+                && account.AccountType == FinanceAccountType.Memorandum && account.Code == "711"
+             select line.JournalId).Distinct();
+
+        var monthlyRows = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId }
+                equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && journal.JournalDate >= fromDate && journal.JournalDate <= toDate
+                && mappedAccountIds.Contains(line.AccountId)
+                && !closingJournalIds.Contains(journal.Id)
+                && !openingJournalIds.Contains(journal.Id)
+            group line by new { Month = journal.JournalDate.Month, line.AccountId } into grouped
+            select new
+            {
+                grouped.Key.Month,
+                grouped.Key.AccountId,
+                Debit = grouped.Sum(x => x.Debit),
+                Credit = grouped.Sum(x => x.Credit)
+            }).ToListAsync(ct);
+
+        var rows = new List<MonthlyFinancialTrend>(12);
+        for (var month = 1; month <= 12; month++)
+        {
+            decimal sales = 0m, cogs = 0m, operatingExpenses = 0m;
+            foreach (var item in monthlyRows.Where(x => x.Month == month))
+            {
+                if (!accounts.TryGetValue(item.AccountId, out var nature) ||
+                    !rolesByAccount.TryGetValue(item.AccountId, out var mappedRoles)) continue;
+                var signed = nature == FinanceAccountNature.Debit
+                    ? item.Debit - item.Credit
+                    : item.Credit - item.Debit;
+                foreach (var role in mappedRoles)
+                {
+                    switch (role)
+                    {
+                        case FinanceAnalysisRole.NetSales: sales += signed; break;
+                        case FinanceAnalysisRole.CostOfGoodsSold: cogs += signed; break;
+                        case FinanceAnalysisRole.OperatingExpenses: operatingExpenses += signed; break;
+                    }
+                }
+            }
+            rows.Add(new MonthlyFinancialTrend(month, new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" }[month - 1],
+                sales, cogs, sales - cogs - operatingExpenses));
+        }
+        FinancialTrend = rows;
+    }
 
     private static string DashboardExcelRoot(int companyId) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
