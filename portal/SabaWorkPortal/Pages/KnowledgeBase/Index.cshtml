@@ -62,7 +62,7 @@
                 <h2><a href="/KnowledgeBase/Details?id=@a.Id">@a.Title</a></h2>
                 <p>@a.Summary</p>
                 <div class="kb-card-foot">
-                    <span>@(en ? "Version" : "نسخه") @a.Version · @a.UpdatedAtUtc.ToLocalTime().ToString(en ? "yyyy-MM-dd" : "yyyy/MM/dd")</span>
+                    <span>@(en ? "Version" : "نسخه") @a.Version · @Model.FormatDate(a.UpdatedAtUtc)</span>
                     <a href="/KnowledgeBase/Details?id=@a.Id">@(en ? "Read guide →" : "مطالعه راهنما ←")</a>
                 </div>
             </article>
