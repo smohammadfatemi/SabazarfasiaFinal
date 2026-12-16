@@ -244,16 +244,20 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 && x.EffectiveFrom <= toDate && (x.EffectiveTo == null || x.EffectiveTo >= fromDate))
             .OrderBy(x => x.AccountId).ThenByDescending(x => x.EffectiveFrom)
             .ToListAsync(ct);
-        var roleByAccount = mappings
+        var activeMappings = mappings
+            .GroupBy(x => new { x.AccountId, x.Role })
+            .Select(g => g.OrderByDescending(x => x.EffectiveFrom).First())
+            .ToList();
+        var rolesByAccount = activeMappings
             .GroupBy(x => x.AccountId)
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.EffectiveFrom).First().Role);
-        if (roleByAccount.Count == 0)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Role).Distinct().ToArray());
+        if (rolesByAccount.Count == 0)
         {
             FinancialTrend = [];
             return;
         }
 
-        var mappedAccountIds = roleByAccount.Keys.ToArray();
+        var mappedAccountIds = rolesByAccount.Keys.ToArray();
         var accounts = await db.FinanceAccounts.AsNoTracking()
             .Where(x => x.CompanyId == companyId && mappedAccountIds.Contains(x.Id))
             .Select(x => new { x.Id, x.Nature })
@@ -303,15 +307,18 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             foreach (var item in monthlyRows.Where(x => x.Month == month))
             {
                 if (!accounts.TryGetValue(item.AccountId, out var nature) ||
-                    !roleByAccount.TryGetValue(item.AccountId, out var role)) continue;
+                    !rolesByAccount.TryGetValue(item.AccountId, out var mappedRoles)) continue;
                 var signed = nature == FinanceAccountNature.Debit
                     ? item.Debit - item.Credit
                     : item.Credit - item.Debit;
-                switch (role)
+                foreach (var role in mappedRoles)
                 {
-                    case FinanceAnalysisRole.NetSales: sales += signed; break;
-                    case FinanceAnalysisRole.CostOfGoodsSold: cogs += signed; break;
-                    case FinanceAnalysisRole.OperatingExpenses: operatingExpenses += signed; break;
+                    switch (role)
+                    {
+                        case FinanceAnalysisRole.NetSales: sales += signed; break;
+                        case FinanceAnalysisRole.CostOfGoodsSold: cogs += signed; break;
+                        case FinanceAnalysisRole.OperatingExpenses: operatingExpenses += signed; break;
+                    }
                 }
             }
             rows.Add(new MonthlyFinancialTrend(month, new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" }[month - 1],
