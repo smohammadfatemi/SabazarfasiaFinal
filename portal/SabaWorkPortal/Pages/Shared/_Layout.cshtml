@@ -8,10 +8,10 @@
 @{
     var isEnglish = CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
     Func<string, string, string> L = (fa, en) => isEnglish ? en : fa;
-    var companyName = Configuration["Portal:CompanyName"] ?? "سازمان شما";
+    var companyName = Configuration["Portal:CompanyName"] ?? (isEnglish ? "Your organization" : "سازمان شما");
     var logoPath = Configuration["Portal:LogoPath"];
-    var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
-    var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
+    var portalDisplayName = Configuration["Portal:DisplayName"] ?? (isEnglish ? "Information Technology Management Portal" : "سامانه مدیریت فناوری اطلاعات");
+    var portalTagline = Configuration["Portal:Tagline"] ?? (isEnglish ? "Integrated organizational workspace" : "فضای کاری یکپارچه سازمان");
     var developerWebsite = Configuration["Portal:DeveloperWebsite"];
     var portalVersion = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0";
     var currentReturnUrl = Context.Request.Path + Context.Request.QueryString;
@@ -76,15 +76,15 @@
     <script src="~/js/persian-dates.js" asp-append-version="true" defer></script>
 </head>
 <body data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
-<a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
+<a class="skip-to-content" href="#main-content">@(isEnglish ? "Skip to main content" : "رفتن به محتوای اصلی")</a>
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
         <a class="sidebar-brand" href="/" aria-label="@(isEnglish ? "Home" : "صفحه اصلی")">
-            <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی @companyName" /> } else { <span class="brand-mark">@(companyName.Length > 0 ? companyName[..1] : "س")</span> }</span>
+            <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="@(isEnglish ? "Official logo" : "نشان رسمی") @companyName" /> } else { <span class="brand-mark">@(companyName.Length > 0 ? companyName[..1] : (isEnglish ? "S" : "س"))</span> }</span>
             <span class="brand-copy"><strong>@companyName</strong><small>WORKSPACE · PORTAL</small></span>
         </a>
         <div class="sidebar-company">
-            <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : "ص")</span>
+            <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : (isEnglish ? "S" : "ص"))</span>
             <span><small>@L("شرکت فعال", "Active Company")</small><strong>@companyName</strong></span>
             @if (authenticated) { <a href="/Companies/Select" title="@(isEnglish ? "Switch company" : "تغییر شرکت")" aria-label="@(isEnglish ? "Switch company" : "تغییر شرکت")">⌄</a> }
         </div>
@@ -396,7 +396,7 @@
                 }
                 else
                 {
-                    <a class="btn primary topbar-login" href="/Account/Login">ورود کاربران</a>
+                    <a class="btn primary topbar-login" href="/Account/Login">@(isEnglish ? "Sign in" : "ورود کاربران")</a>
                 }
             </div>
         </header>
