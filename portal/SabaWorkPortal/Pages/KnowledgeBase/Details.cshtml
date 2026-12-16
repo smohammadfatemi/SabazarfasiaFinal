@@ -1,0 +1,4 @@
+@page
+@model SabaWorkPortal.Pages.KnowledgeBase.DetailsModel
+@{ViewData["Title"]=Model.Article?.Title??"مقاله پایگاه دانش";}
+@if(Model.Article is not null){<article class="kb-article" dir="rtl"><a class="kb-back" href="/KnowledgeBase">← بازگشت به پایگاه دانش</a><div class="kb-card-meta"><span>@Model.Article.Category</span>@if(Model.Article.IsPinned){<b>ویژه</b>}@if(!Model.Article.IsPublished){<em>پیش‌نویس</em>}</div><h1>@Model.Article.Title</h1><p class="kb-summary">@Model.Article.Summary</p><div class="kb-content">@Model.Article.Content</div><div class="kb-tags">برچسب‌ها: @Model.Article.Tags</div><footer>آخرین به‌روزرسانی: @Model.Article.UpdatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</footer>@if(Model.CanManage){<a class="btn primary" href="/KnowledgeBase/Manage?id=@Model.Article.Id">ویرایش مقاله</a>}</article>}
