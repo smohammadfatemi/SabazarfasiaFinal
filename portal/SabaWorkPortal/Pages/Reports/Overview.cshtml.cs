@@ -93,27 +93,34 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             return Forbid();
 
         var now = DateTime.UtcNow;
-        var currentFiscalYear = new PersianCalendar().GetYear(now);
+        var offsetMinutes = TimeZoneOffsetMinutes ?? 0;
+        if (offsetMinutes is < -840 or > 840) return BadRequest("اختلاف ساعت مرورگر معتبر نیست.");
+        // Apply one Persian fiscal-year window to time-based operational indicators.
+        // Browser offset converts local Jalali midnight boundaries to persisted UTC.
+        var localNow = now.AddMinutes(-offsetMinutes);
+        var persianCalendar = new PersianCalendar();
+        var currentFiscalYear = persianCalendar.GetYear(localNow);
         AvailableFiscalYears = Enumerable.Range(Math.Max(1399, currentFiscalYear - 6),
             currentFiscalYear - Math.Max(1399, currentFiscalYear - 6) + 1).Reverse().ToArray();
         FinancialFiscalYear = SelectedFiscalYear ?? currentFiscalYear;
         if (FinancialFiscalYear < 1399 || FinancialFiscalYear > currentFiscalYear)
             return BadRequest("سال مالی انتخاب‌شده معتبر نیست.");
         SelectedFiscalYear = FinancialFiscalYear;
+        var localPeriodStart = persianCalendar.ToDateTime(FinancialFiscalYear, 1, 1, 0, 0, 0, 0);
+        var localPeriodEnd = persianCalendar.ToDateTime(FinancialFiscalYear + 1, 1, 1, 0, 0, 0, 0);
+        var periodStartUtc = DateTime.SpecifyKind(localPeriodStart.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var periodEndUtc = DateTime.SpecifyKind(localPeriodEnd.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var localDayStartUtc = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var nextLocalDayStartUtc = localDayStartUtc.AddDays(1);
         FinancialSnapshot = await AuditedReportLedgerSnapshotService.GetAsync(
             db, companyId.Value, FinancialFiscalYear, cancellationToken);
         FinancialSnapshotStatus = FinancialSnapshot is null
             ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
             : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
         await LoadFinancialTrendAsync(companyId.Value, FinancialFiscalYear, cancellationToken);
-        var offsetMinutes = TimeZoneOffsetMinutes ?? 0;
-        if (offsetMinutes is < -840 or > 840) return BadRequest("اختلاف ساعت مرورگر معتبر نیست.");
-        // JavaScript getTimezoneOffset is UTC minus local time. Convert the user's
-        // local midnight boundaries back to UTC before querying persisted UTC dates.
-        var localNow = now.AddMinutes(-offsetMinutes);
-        var localDayStartUtc = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
-        var nextLocalDayStartUtc = localDayStartUtc.AddDays(1);
-        var requests = db.ServiceRequests.AsNoTracking().Where(x => x.CompanyId == companyId.Value);
+        var requests = db.ServiceRequests.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value
+                && x.CreatedAt >= periodStartUtc && x.CreatedAt < periodEndUtc);
         TotalRequests = await requests.CountAsync(cancellationToken);
         OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
         CriticalRequests = await requests.CountAsync(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
@@ -138,12 +145,18 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         RequestPriorities = requestPriorityCounts
             .Select(x => new PriorityRow(x.Priority.ToString(), x.Count)).ToList();
 
-        var tasks = db.ProjectTasks.AsNoTracking();
+        var projectsInPeriod = db.Projects.AsNoTracking()
+            .Where(x => x.DateStart < periodEndUtc && (x.DateEnd == null || x.DateEnd >= periodStartUtc));
+        var projectIdsInPeriod = projectsInPeriod.Select(x => x.Id);
+        var tasks = db.ProjectTasks.AsNoTracking()
+            .Where(x => projectIdsInPeriod.Contains(x.ProjectId));
         OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
-        OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now, cancellationToken);
-        ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
+        OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده"
+            && x.DueAt != null && x.DueAt >= periodStartUtc && x.DueAt < periodEndUtc && x.DueAt < now, cancellationToken);
+        ActiveProjects = await projectsInPeriod.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         var productionOrders = db.ProductionOrders.AsNoTracking()
-            .Where(x => x.CompanyId == companyId.Value);
+            .Where(x => x.CompanyId == companyId.Value
+                && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc);
         ProductionOpenOrders = await productionOrders.CountAsync(x =>
             x.Status == ProductionOrderStatus.Planned
             || x.Status == ProductionOrderStatus.Released
@@ -213,12 +226,17 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 largestDepartment == 0 ? 0 : Math.Max(6, (int)Math.Round(x.Count * 100d / largestDepartment))))
             .ToList();
 
-        var customers = db.CrmCustomers.AsNoTracking();
-        OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
-        FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
+        var customers = db.CrmCustomers.AsNoTracking()
+            .Where(x => x.CreatedAt >= periodStartUtc && x.CreatedAt < periodEndUtc);
+        OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null
+            && x.NextFollowUpAt >= periodStartUtc && x.NextFollowUpAt < periodEndUtc
+            && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
+        FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc
+            && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
-            .Where(x => x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
+            .Where(x => x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc
+                && x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
         OpenOpportunities = await opportunities.CountAsync(cancellationToken);
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
