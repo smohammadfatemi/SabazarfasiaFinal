@@ -1,4 +1,55 @@
 @page
 @model SabaWorkPortal.Pages.KnowledgeBase.DetailsModel
-@{ViewData["Title"]=Model.Article?.Title??"مقاله پایگاه دانش";}
-@if(Model.Article is not null){<article class="kb-article" dir="rtl"><a class="kb-back" href="/KnowledgeBase">← بازگشت به پایگاه دانش</a><div class="kb-card-meta"><span>@Model.Article.Category</span>@if(Model.Article.IsPinned){<b>ویژه</b>}@if(!Model.Article.IsPublished){<em>پیش‌نویس</em>}</div><h1>@Model.Article.Title</h1><p class="kb-summary">@Model.Article.Summary</p><div class="kb-content">@Model.Article.Content</div><div class="kb-tags">برچسب‌ها: @Model.Article.Tags</div><footer>آخرین به‌روزرسانی: @Model.Article.UpdatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</footer>@if(Model.CanManage){<a class="btn primary" href="/KnowledgeBase/Manage?id=@Model.Article.Id">ویرایش مقاله</a>}</article>}
+@using System.Globalization
+@{
+    var en = CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+    ViewData["Title"] = Model.Article?.Title ?? (en ? "Knowledge article" : "مقاله پایگاه دانش");
+}
+@if (Model.Article is not null)
+{
+    <article class="kb-article" dir="@(en ? "ltr" : "rtl")">
+        <a class="kb-back" href="/KnowledgeBase">← @(en ? "Back to Knowledge Base" : "بازگشت به پایگاه دانش")</a>
+        <div class="kb-card-meta">
+            <span>@(Model.Article.CategoryNode?.Name ?? Model.Article.Category)</span>
+            <b>@Model.Article.Status</b>
+            @if (Model.Article.IsPinned) { <b>@(en ? "Featured" : "ویژه")</b> }
+        </div>
+        <h1>@Model.Article.Title</h1>
+        <p class="kb-summary">@Model.Article.Summary</p>
+        @if (Model.Article.Template is not null)
+        {
+            <p class="kb-template-label">@(en ? "Template" : "قالب"): @(en ? Model.Article.Template.NameEn : Model.Article.Template.NameFa)</p>
+        }
+        <div class="kb-content">@Model.Article.Content</div>
+        <div class="kb-tags">@(en ? "Tags" : "برچسب‌ها"): @Model.Article.Tags</div>
+        <footer>@(en ? "Last updated" : "آخرین به‌روزرسانی"): @Model.Article.UpdatedAtUtc.ToLocalTime().ToString(en ? "yyyy-MM-dd HH:mm" : "yyyy/MM/dd HH:mm") · @(en ? "Version" : "نسخه") @Model.Article.Version</footer>
+
+        @if (Model.CanEdit) { <a class="btn primary" href="/KnowledgeBase/Manage?id=@Model.Article.Id">@(en ? "Edit draft" : "ویرایش پیش‌نویس")</a> }
+        @if (Model.CanReview) { <a class="btn secondary" href="/KnowledgeBase/Approvals">@(en ? "Approval queue" : "صف تأیید")</a> }
+
+        @if (Model.Versions.Count > 0)
+        {
+            <section class="kb-version-history">
+                <h2>@(en ? "Version history" : "سوابق نسخه‌ها")</h2>
+                <ul>
+                    @foreach (var version in Model.Versions)
+                    {
+                        <li><strong>@(en ? "Version" : "نسخه") @version.VersionNumber</strong> · @version.CreatedAtUtc.ToLocalTime().ToString(en ? "yyyy-MM-dd HH:mm" : "yyyy/MM/dd HH:mm") · @version.ChangeSummary</li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (Model.ApprovalHistory.Count > 0)
+        {
+            <section class="kb-version-history">
+                <h2>@(en ? "Approval history" : "سوابق تأیید")</h2>
+                <ul>
+                    @foreach (var approval in Model.ApprovalHistory)
+                    {
+                        <li>@(en ? "Step" : "مرحله") @approval.StepOrder · @approval.ApproverRole · @approval.Decision · @approval.Comments</li>
+                    }
+                </ul>
+            </section>
+        }
+    </article>
+}
