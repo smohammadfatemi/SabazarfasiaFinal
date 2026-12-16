@@ -41,6 +41,7 @@ public class LoginModel(
         if (!ValidateCaptcha())
         {
             CreateCaptcha();
+            CaptchaAnswer = string.Empty;
             ModelState.Remove(nameof(CaptchaToken));
             ModelState.Remove(nameof(CaptchaAnswer));
             ModelState.AddModelError(nameof(CaptchaAnswer), "پاسخ پرسش امنیتی صحیح نیست یا زمان آن گذشته است.");
@@ -49,6 +50,7 @@ public class LoginModel(
 
         // Rotate the challenge before any later validation or authentication failure is rendered.
         CreateCaptcha();
+        CaptchaAnswer = string.Empty;
         ModelState.Remove(nameof(CaptchaToken));
         ModelState.Remove(nameof(CaptchaAnswer));
         Username = (Username ?? "").Trim();
