@@ -45,7 +45,7 @@ public sealed class FixedAssetsModel(
         [Range(1, int.MaxValue)] public int CostCenterId { get; set; }
         [StringLength(100)] public string? Category { get; set; }
         [Required] public string AcquisitionDateJalali { get; set; } = PersianDateFormatter.Today;
-        [Range(typeof(decimal), "0.01", "999999999999999.9999")] public decimal AcquisitionCost { get; set; }
+        [Required] public decimal AcquisitionCost { get; set; }
         [Range(typeof(decimal), "0", "999999999999999.9999")] public decimal ResidualValue { get; set; }
         [Range(1, 1200)] public int UsefulLifeMonths { get; set; } = 60;
         public FinanceDepreciationMethod DepreciationMethod { get; set; } = FinanceDepreciationMethod.StraightLine;
@@ -163,6 +163,10 @@ public sealed class FixedAssetsModel(
         Input.SupplierName = string.IsNullOrWhiteSpace(Input.SupplierName) ? null : Input.SupplierName.Trim();
         Input.Category = string.IsNullOrWhiteSpace(Input.Category) ? null : Input.Category.Trim();
 
+        if (Input.AcquisitionCost <= 0m || Input.AcquisitionCost > 999999999999999.9999m)
+            ModelState.AddModelError("Input.AcquisitionCost", "بهای تحصیل باید بیشتر از صفر و در محدوده مجاز باشد.");
+        if (Input.ResidualValue < 0m || Input.ResidualValue > 999999999999999.9999m)
+            ModelState.AddModelError("Input.ResidualValue", "ارزش اسقاط نمی‌تواند منفی یا خارج از محدوده مجاز باشد.");
         var hasDate = TryParseJalali(Input.AcquisitionDateJalali, out var acquisitionDate);
         if (!hasDate) ModelState.AddModelError("Input.AcquisitionDateJalali", "تاریخ خرید را شمسی و با قالب ۱۴۰۵/۰۹/۲۴ وارد کنید.");
         if (Input.ResidualValue >= Input.AcquisitionCost)
