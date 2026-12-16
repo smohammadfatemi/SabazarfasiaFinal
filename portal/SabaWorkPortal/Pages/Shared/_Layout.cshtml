@@ -16,6 +16,7 @@
     var portalVersion = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0";
     var currentReturnUrl = Context.Request.Path + Context.Request.QueryString;
     var path = Context.Request.Path.Value ?? "/";
+    var currentPageTitle = ViewData["Title"]?.ToString();
     var authenticated = User.Identity?.IsAuthenticated == true;
     var profilePhotoPath = authenticated ? await PortalDb.Users.AsNoTracking().Where(u => u.Id == User.FindFirstValue(ClaimTypes.NameIdentifier)).Select(u => u.ProfilePhotoPath).FirstOrDefaultAsync() : null;
     if (authenticated && CompanyScope.CompanyId is int tenantCompanyId)
@@ -350,6 +351,7 @@
                     }
                 </a>
                 <div class="topbar-brand-copy"><span class="topbar-kicker">@L("فضای کاری سازمان", "Organization Workspace")</span><strong>@portalDisplayName</strong></div>
+                @if (!path.Equals("/", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(currentPageTitle)) { <div class="topbar-page-context" aria-current="page"><span>@L("صفحه فعال", "CURRENT PAGE")</span><strong>@currentPageTitle</strong></div> }
             </div>
             <div class="topbar-tools">
                 <div class="live-clock"><span class="clock-dot"></span><time data-live-clock>--:--</time><small class="clock-date" data-live-date>----</small></div>
@@ -375,7 +377,8 @@
 </div>
 <div class="sidebar-scrim" data-sidebar-toggle></div>
 <script src="/js/home-weather.js" asp-append-version="true"></script>
-<script src="/js/home-fx.js" asp-append-version="true"></script>
+<script src="/js/home-fx.js" asp-append-version="true" defer></script>
+<script src="/js/home-widgets.js" asp-append-version="true" defer></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
