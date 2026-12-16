@@ -381,17 +381,26 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
     # IIS requestFiltering defaults lower and can reject the upload before ASP.NET Core.
     $releaseWebConfigPath = Join-Path $releasePath 'web.config'
     [xml]$releaseWebConfig = Get-Content -LiteralPath $releaseWebConfigPath -Raw
-    $systemWebServer = $releaseWebConfig.configuration.location.'system.webServer'
-    if ($null -eq $systemWebServer.security) {
-        [void]$systemWebServer.AppendChild($releaseWebConfig.CreateElement('security'))
+    $systemWebServer = $releaseWebConfig.SelectSingleNode('/configuration/location/system.webServer')
+    if ($null -eq $systemWebServer) {
+        throw 'The preserved production web.config has no system.webServer node.'
     }
-    if ($null -eq $systemWebServer.security.requestFiltering) {
-        [void]$systemWebServer.security.AppendChild($releaseWebConfig.CreateElement('requestFiltering'))
+    $securityNode = $systemWebServer.SelectSingleNode('security')
+    if ($null -eq $securityNode) {
+        $securityNode = $releaseWebConfig.CreateElement('security')
+        [void]$systemWebServer.AppendChild($securityNode)
     }
-    if ($null -eq $systemWebServer.security.requestFiltering.requestLimits) {
-        [void]$systemWebServer.security.requestFiltering.AppendChild($releaseWebConfig.CreateElement('requestLimits'))
+    $filteringNode = $securityNode.SelectSingleNode('requestFiltering')
+    if ($null -eq $filteringNode) {
+        $filteringNode = $releaseWebConfig.CreateElement('requestFiltering')
+        [void]$securityNode.AppendChild($filteringNode)
     }
-    $systemWebServer.security.requestFiltering.requestLimits.SetAttribute('maxAllowedContentLength', '62914560')
+    $limitsNode = $filteringNode.SelectSingleNode('requestLimits')
+    if ($null -eq $limitsNode) {
+        $limitsNode = $releaseWebConfig.CreateElement('requestLimits')
+        [void]$filteringNode.AppendChild($limitsNode)
+    }
+    $limitsNode.SetAttribute('maxAllowedContentLength', '62914560')
     $releaseWebConfig.Save($releaseWebConfigPath)
 
     $poolIdentity = "IIS AppPool\$appPoolName"
