@@ -853,3 +853,5 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 .finance-balance-bar__track i.is-credit{background:linear-gradient(90deg,#59a7a0,#247c79)}
 .finance-balance-bar small{color:var(--muted);font-size:11px}
 @media(max-width:650px){.finance-balance-visual{padding:12px}.finance-balance-visual__heading{align-items:flex-start;flex-direction:column}.finance-balance-bar__label{flex-direction:column;gap:3px}}
+
+.login-panel .login-captcha strong{display:inline-flex;align-items:center;margin-inline-start:9px;padding:4px 11px;border:1px solid #f1d2b8;border-radius:8px;background:#fff7ed;color:#9a4d16;font-size:15px;letter-spacing:1px;direction:ltr}.login-panel .login-captcha input{max-width:180px}.login-panel .login-captcha .validation{display:block;color:#b91c1c;font-size:11px;margin-top:4px}
