@@ -1,4 +1,7 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using System.Globalization;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
@@ -14,18 +17,40 @@ public class LoginModel(
     SignInManager<PortalUser> signIn,
     UserManager<PortalUser> users,
     IActiveDirectoryAuthenticator ad,
-    PortalDbContext db) : PageModel
+    PortalDbContext db,
+    IDataProtectionProvider dataProtectionProvider) : PageModel
 {
     [BindProperty] public string Username { get; set; } = "";
     [BindProperty] public string Password { get; set; } = "";
     [BindProperty] public bool RememberMe { get; set; }
+    [BindProperty] public string CaptchaAnswer { get; set; } = "";
+    [BindProperty] public string CaptchaToken { get; set; } = "";
+    public string CaptchaQuestion { get; private set; } = "";
+    private readonly IDataProtector captchaProtector = dataProtectionProvider.CreateProtector("SabaWorkPortal.LoginCaptcha.v1");
     public bool ActiveDirectoryEnabled => ad.Enabled;
 
     public bool PasswordUpdated { get; private set; }
-    public void OnGet(bool passwordUpdated = false) => PasswordUpdated = passwordUpdated;
+    public void OnGet(bool passwordUpdated = false)
+    {
+        PasswordUpdated = passwordUpdated;
+        CreateCaptcha();
+    }
 
     public async Task<IActionResult> OnPostAsync()
     {
+        if (!ValidateCaptcha())
+        {
+            ModelState.AddModelError(nameof(CaptchaAnswer), "پاسخ پرسش امنیتی صحیح نیست یا زمان آن گذشته است.");
+            CreateCaptcha();
+            ModelState.Remove(nameof(CaptchaToken));
+            ModelState.Remove(nameof(CaptchaAnswer));
+            return Page();
+        }
+
+        // Rotate the challenge before any later validation or authentication failure is rendered.
+        CreateCaptcha();
+        ModelState.Remove(nameof(CaptchaToken));
+        ModelState.Remove(nameof(CaptchaAnswer));
         Username = (Username ?? "").Trim();
         if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrEmpty(Password))
         {
@@ -152,6 +177,51 @@ public class LoginModel(
             await LogAuthenticationEventAsync(localAccount, "security.authentication.login.failed");
         ModelState.AddModelError(string.Empty, "نام کاربری یا گذرواژه نادرست است، یا حساب موقتاً قفل شده.");
         return Page();
+    }
+
+
+    private void CreateCaptcha()
+    {
+        var first = RandomNumberGenerator.GetInt32(2, 10);
+        var second = RandomNumberGenerator.GetInt32(2, 10);
+        CaptchaQuestion = $"{first} + {second} = ؟";
+        CaptchaToken = captchaProtector.Protect($"{first}:{second}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
+    }
+
+    private bool ValidateCaptcha()
+    {
+        try
+        {
+            var values = captchaProtector.Unprotect(CaptchaToken).Split(':');
+            if (values.Length != 3
+                || !int.TryParse(values[0], NumberStyles.None, CultureInfo.InvariantCulture, out var first)
+                || !int.TryParse(values[1], NumberStyles.None, CultureInfo.InvariantCulture, out var second)
+                || !long.TryParse(values[2], NumberStyles.None, CultureInfo.InvariantCulture, out var issuedAt))
+                return false;
+
+            var age = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - issuedAt;
+            if (age < 0 || age > 300) return false;
+
+            var normalized = NormalizeCaptchaDigits(CaptchaAnswer);
+            return int.TryParse(normalized, NumberStyles.None, CultureInfo.InvariantCulture, out var answer)
+                && answer == first + second;
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
+    }
+
+    private static string NormalizeCaptchaDigits(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+        var chars = value.Trim().ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            if (chars[i] is >= '۰' and <= '۹') chars[i] = (char)('0' + chars[i] - '۰');
+            else if (chars[i] is >= '٠' and <= '٩') chars[i] = (char)('0' + chars[i] - '٠');
+        }
+        return new string(chars);
     }
 
     private async Task LogAuthenticationEventAsync(PortalUser account, string actionKey)
