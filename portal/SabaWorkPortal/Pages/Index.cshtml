@@ -99,6 +99,16 @@
             <div class="home-widget-foot"><span id="homeWeatherUpdated">به‌روزرسانی خودکار هر ۳۰ دقیقه</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">منبع داده: Open-Meteo</a></div>
         </section>
 
+        <section class="home-fx-widget" aria-labelledby="homeFxTitle">
+  <div class="home-widget-heading">
+    <span class="home-widget-icon fx-icon" aria-hidden="true">€</span>
+    <div><span class="home-widget-kicker">بازار آزاد تهران</span><h2 id="homeFxTitle">نرخ لحظه‌ای ارز</h2><p>قیمت‌ها به تومان؛ به‌روزرسانی خودکار هر ۱۰ دقیقه</p></div>
+    <button type="button" class="home-fx-refresh" id="homeFxRefresh" aria-label="به‌روزرسانی نرخ ارز">↻</button>
+  </div>
+  <div class="home-fx-rates" id="homeFxRates" aria-live="polite" aria-busy="true"><span class="home-fx-loading">در حال دریافت نرخ ارز…</span></div>
+  <div class="home-widget-foot"><span id="homeFxStatus">در حال دریافت اطلاعات بازار…</span><a href="https://nerkhara.com/en/api/" target="_blank" rel="noopener noreferrer">منبع داده: NerkhAra</a></div>
+  <p class="home-fx-disclaimer">نرخ بازار آزاد و صرفاً جهت اطلاع؛ نرخ رسمی بانک مرکزی یا پیشنهاد معامله نیست.</p>
+</section>
         <section class="portal-promo-slot" aria-labelledby="portalPromoTitle">
             @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage) || !string.IsNullOrWhiteSpace(Model.PromotionImageUrl) || !string.IsNullOrWhiteSpace(Model.PromotionProductUrl)))
             {
