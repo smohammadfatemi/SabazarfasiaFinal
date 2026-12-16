@@ -16,7 +16,8 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Finance;
 
 [Authorize]
-[RequestSizeLimit(52_428_800)]
+[RequestSizeLimit(62_914_560)]
+[RequestFormLimits(MultipartBodyLengthLimit = 62_914_560)]
 public sealed class AuditedReportsModel(
     PortalDbContext db,
     ICompanyScope companyScope,
