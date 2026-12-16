@@ -360,3 +360,13 @@ body[data-theme="green"]{--brand:#19866c;--brand-dark:#116b56;--brand-soft:#e5f6
 .home-weather-widget:hover .home-widget-hide,.home-fx-widget:hover .home-widget-hide,.portal-promo-slot:hover .home-widget-hide{opacity:1}
 .home-widget-hide:hover{background:#fff1e2;color:#a95712}
 @media(max-width:800px){.topbar-page-context{display:none}.home-widget-manager{justify-content:flex-start}.home-widget-manager-panel{gap:6px}}
+
+/* Keep the widget manager inside the existing workspace strip so it never creates
+   implicit CSS-grid rows or pushes the cards below the first viewport. */
+.portal-home-public{position:relative}
+.home-widget-manager-wrap{position:relative;display:flex;align-items:center;justify-content:flex-start;flex:none;margin-inline-start:auto;z-index:20}
+.home-widget-manager{display:flex;align-items:center;justify-content:flex-start;gap:6px;margin:0}
+.home-widget-manager>button{padding:5px 9px;font-size:10px;box-shadow:none}
+.home-widget-manager-panel{position:absolute;bottom:calc(100% + 7px);left:0;min-width:250px;max-width:min(620px,80vw);margin:0;z-index:80;box-shadow:0 12px 32px rgba(24,42,61,.16)}
+.home-widget-manager-panel label{white-space:nowrap}
+@media(max-width:900px){.home-widget-manager-wrap{margin-inline-start:0}.home-widget-manager-panel{position:absolute;top:calc(100% + 7px);bottom:auto;left:0}}
