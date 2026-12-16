@@ -50,7 +50,7 @@
     </section>
 
     <section class="home-utility-grid" aria-label="ابزارهای کاربردی سازمان">
-        <section class="home-weather-widget" aria-labelledby="homeWeatherTitle">
+        <section class="home-weather-widget" aria-labelledby="homeWeatherTitle" data-home-widget="weather">
             <div class="home-widget-heading">
                 <span class="home-widget-icon weather-icon" aria-hidden="true">🌤️</span>
                 <div><span class="home-widget-kicker">اطلاعات زنده</span><h2 id="homeWeatherTitle">آب‌وهوای استان</h2><p>وضعیت فعلی و پیش‌بینی چهار روز آینده</p></div>
@@ -99,17 +99,17 @@
             <div class="home-widget-foot"><span id="homeWeatherUpdated">به‌روزرسانی خودکار هر ۳۰ دقیقه</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">منبع داده: Open-Meteo</a></div>
         </section>
 
-        <section class="home-fx-widget" aria-labelledby="homeFxTitle">
+        <section class="home-fx-widget" aria-labelledby="homeFxTitle" data-home-widget="fx">
   <div class="home-widget-heading">
     <span class="home-widget-icon fx-icon" aria-hidden="true">€</span>
-    <div><span class="home-widget-kicker">بازار آزاد تهران</span><h2 id="homeFxTitle">نرخ لحظه‌ای ارز</h2><p>قیمت‌ها به تومان؛ به‌روزرسانی خودکار هر ۱۰ دقیقه</p></div>
+    <div><span class="home-widget-kicker">بازار آزاد تهران</span><h2 id="homeFxTitle">نرخ لحظه‌ای ارز</h2><p>قیمت‌ها به تومان · به‌روزرسانی خودکار هر ۱۰ دقیقه</p></div>
     <button type="button" class="home-fx-refresh" id="homeFxRefresh" aria-label="به‌روزرسانی نرخ ارز">↻</button>
   </div>
   <div class="home-fx-rates" id="homeFxRates" aria-live="polite" aria-busy="true"><span class="home-fx-loading">در حال دریافت نرخ ارز…</span></div>
   <div class="home-widget-foot"><span id="homeFxStatus">در حال دریافت اطلاعات بازار…</span><a href="https://nerkhara.com/en/api/" target="_blank" rel="noopener noreferrer">منبع داده: NerkhAra</a></div>
   <p class="home-fx-disclaimer">نرخ بازار آزاد و صرفاً جهت اطلاع؛ نرخ رسمی بانک مرکزی یا پیشنهاد معامله نیست.</p>
 </section>
-        <section class="portal-promo-slot" aria-labelledby="portalPromoTitle">
+        <section class="portal-promo-slot" aria-labelledby="portalPromoTitle" data-home-widget="promotion">
             @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage) || !string.IsNullOrWhiteSpace(Model.PromotionImageUrl) || !string.IsNullOrWhiteSpace(Model.PromotionProductUrl)))
             {
                 var promoLink = Model.Promotion.PromotionLink;
@@ -178,7 +178,7 @@ else
         </section>
     }
 
-    <section class="home-motivation" aria-live="polite" aria-label="جمله روز">
+    <section class="home-motivation" aria-live="polite" aria-label="جمله روز" data-home-widget="motivation">
         <span class="home-motivation-mark" aria-hidden="true">❝</span>
         <div class="home-motivation-copy">
             <strong id="homeMotivationText">توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود</strong>
@@ -205,12 +205,20 @@ else
     <script>
     (() => {
         const quotes = [
-            { text: "توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود", author: "فردوسی · شاهنامه" },
-            { text: "خرد رهنمای و خرد دلگشای؛ خرد دست گیرد به هر دو سرای", author: "فردوسی · شاهنامه" },
-            { text: "به نام خداوند جان و خرد؛ کزین برتر اندیشه برنگذرد", author: "فردوسی · شاهنامه" },
-            { text: "ز نیرو بود مرد را راستی؛ ز سستی کژی زاید و کاستی", author: "فردوسی · شاهنامه" }
+            { text: "هر روز، فرصتی تازه برای ساختن چیزی بهتر است.", author: "پیام روز" },
+            { text: "پیشرفت بزرگ، از قدم‌های کوچک و پیوسته ساخته می‌شود.", author: "پیام روز" },
+            { text: "کیفیت، حاصل توجه به جزئیاتی است که دیگران نادیده می‌گیرند.", author: "پیام روز" },
+            { text: "همکاری هوشمندانه، مسیر دشوار را کوتاه‌تر می‌کند.", author: "پیام روز" },
+            { text: "ایده‌ای که اجرا شود، از صدها ایده در ذهن ارزشمندتر است.", author: "پیام روز" },
+            { text: "امروز را بهتر از دیروز بساز؛ فردا از همین‌جا آغاز می‌شود.", author: "پیام روز" },
+            { text: "اعتماد با صداقت ساخته می‌شود و با عمل پایدار می‌ماند.", author: "پیام روز" },
+            { text: "موفقیت سازمانی، نتیجه رشد و همراهی تک‌تک همکاران است.", author: "پیام روز" },
+            { text: "مسئله را دقیق ببین، راه‌حل را ساده طراحی کن و پیگیر اجرا باش.", author: "پیام روز" },
+            { text: "یادگیری متوقف نشود؛ کیفیت و نوآوری از آن جان می‌گیرند.", author: "پیام روز" },
+            { text: "بهترین زمان برای بهتر کردن فرایندها، همین امروز است.", author: "پیام روز" },
+            { text: "با مسئولیت‌پذیری، حتی کارهای کوچک به نتیجه‌های بزرگ می‌رسند.", author: "پیام روز" }
         ];
-        let index = 0;
+        let index = Math.floor(Math.random() * quotes.length);
         const textNode = document.getElementById("homeMotivationText");
         const authorNode = document.getElementById("homeMotivationAuthor");
         if (!textNode || !authorNode) return;
@@ -222,7 +230,7 @@ else
                 authorNode.textContent = quotes[index].author;
                 textNode.classList.remove("is-changing");
             }, 350);
-        }, 12000);
+        }, 8000);
     })();
     </script>
 
