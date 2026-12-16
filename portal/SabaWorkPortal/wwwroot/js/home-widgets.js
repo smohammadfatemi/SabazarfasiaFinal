@@ -39,16 +39,14 @@
   manager.append(toggle);
   wrap.append(manager, panel);
 
-  // Widget preferences belong to the global toolbar, not to the fixed-height
-  // homepage grid. Inserting a fifth grid child shifts every row and clips the
-  // homepage footer/widgets at common desktop viewport heights.
-  const toolbar = document.querySelector(".topbar-tools");
-  if (toolbar) {
-    toolbar.append(wrap);
+  // Keep widget preferences within the homepage content, directly below
+  // the welcome/brand hero and before the widget cards. Never place this
+  // page-specific control in the global application toolbar.
+  const hero = root.querySelector(".portal-home-hero");
+  if (hero) {
+    hero.insertAdjacentElement("afterend", wrap);
   } else {
-    const hero = root.querySelector(".portal-home-hero");
-    if (hero) hero.append(wrap);
-    else root.prepend(wrap);
+    root.prepend(wrap);
   }
 
   toggle.addEventListener("click", () => {
