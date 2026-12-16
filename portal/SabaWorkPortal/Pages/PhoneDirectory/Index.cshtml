@@ -9,27 +9,67 @@
 </section>
 @if (TempData["DirectoryMessage"] is string message) { <div class="alert success">@message</div> }
 <section class="form-panel personal-directory-form">
-    <div class="personal-directory-form-title"><strong>@(Model.ContactId is null ? "افزودن مخاطب" : "ویرایش مخاطب")</strong><span>اطلاعات این بخش فقط در دفتر تلفن حساب کاربری شما ذخیره می‌شود.</span></div>
-    <form method="post" asp-page-handler="Save" class="personal-directory-fields">
+    <div class="personal-directory-form-title"><strong>@(Model.ContactId is null ? "افزودن مخاطب" : "ویرایش مخاطب")</strong><span>این دفترچه فقط متعلق به حساب کاربری شماست.</span></div>
+    <form method="post" asp-page-handler="Save" class="personal-directory-form-body">
         <input type="hidden" asp-for="ContactId" />
-        <label><span>نام و نام خانوادگی *</span><input asp-for="FullName" maxlength="160" required placeholder="نام مخاطب" /></label>
-        <label><span>شرکت / سازمان</span><input asp-for="Organization" maxlength="160" placeholder="نام شرکت" /></label>
-        <label><span>واحد</span><input asp-for="Department" maxlength="120" /></label>
-        <label><span>سمت</span><input asp-for="Position" maxlength="120" /></label>
-        <label><span>تلفن ثابت / داخلی</span><input asp-for="WorkPhone" maxlength="40" dir="ltr" /></label>
-        <label><span>تلفن همراه</span><input asp-for="MobilePhone" maxlength="40" dir="ltr" /></label>
-        <label><span>ایمیل</span><input asp-for="Email" maxlength="254" type="email" dir="ltr" /></label>
-        <label class="personal-directory-notes"><span>یادداشت</span><input asp-for="Notes" maxlength="2000" /></label>
-        <div class="personal-directory-actions"><button class="btn primary" type="submit">@(Model.ContactId is null ? "ذخیره مخاطب" : "ذخیره تغییرات")</button>@if(Model.ContactId is not null){<a class="btn secondary" asp-page="/Directory/Index">انصراف</a>}</div>
+        <div class="personal-directory-fields">
+            <label><span>نام و نام خانوادگی *</span><input asp-for="FullName" maxlength="160" required placeholder="نام مخاطب" /></label>
+            <label><span>شرکت / سازمان</span><input asp-for="Organization" maxlength="160" placeholder="نام شرکت" /></label>
+            <label><span>واحد</span><input asp-for="Department" maxlength="120" /></label>
+            <label><span>سمت</span><input asp-for="Position" maxlength="120" /></label>
+            <label><span>تلفن ثابت / داخلی</span><input asp-for="WorkPhone" maxlength="40" dir="ltr" /></label>
+            <label><span>تلفن همراه</span><input asp-for="MobilePhone" maxlength="40" dir="ltr" /></label>
+            <label><span>ایمیل</span><input asp-for="Email" maxlength="254" type="email" dir="ltr" /></label>
+            <div class="personal-directory-actions">
+                <button class="btn primary" type="submit">@(Model.ContactId is null ? "ذخیره مخاطب" : "ذخیره تغییرات")</button>
+                @if(Model.ContactId is not null){<a class="btn secondary" asp-page="/Directory/Index">انصراف</a>}
+            </div>
+        </div>
+        <details class="personal-directory-extra">
+            <summary>یادداشت تکمیلی (اختیاری)</summary>
+            <textarea asp-for="Notes" maxlength="2000" rows="2" placeholder="یادداشت خصوصی درباره این مخاطب"></textarea>
+        </details>
     </form>
     <div asp-validation-summary="All" class="text-danger"></div>
 </section>
 <section class="form-panel personal-directory-list">
-    <div class="personal-directory-list-head"><strong>مخاطبان من</strong><form method="get" class="personal-directory-search"><input type="search" name="q" value="@Model.SearchTerm" placeholder="جست‌وجوی نام، شرکت، تلفن یا ایمیل" /><button class="btn secondary" type="submit">جست‌وجو</button>@if(!string.IsNullOrWhiteSpace(Model.SearchTerm)){<a asp-page="/Directory/Index" class="btn secondary">پاک‌کردن</a>}</form></div>
-    @if(Model.Contacts.Count == 0){<div class="personal-directory-empty"><strong>هنوز مخاطبی ثبت نکرده‌اید</strong><span>از فرم بالا مخاطبان خود را اضافه کنید.</span></div>}
+    <div class="personal-directory-list-head">
+        <strong>مخاطبان من <span class="personal-directory-inline-count">@Model.TotalCount.ToString("N0")</span></strong>
+        <form method="get" class="personal-directory-search">
+            <input type="search" name="q" value="@Model.SearchTerm" placeholder="جست‌وجوی نام، شرکت، تلفن یا ایمیل" />
+            <button class="btn secondary" type="submit">جست‌وجو</button>
+            @if(!string.IsNullOrWhiteSpace(Model.SearchTerm)){<a asp-page="/Directory/Index" class="btn secondary">پاک‌کردن</a>}
+        </form>
+    </div>
+    @if(Model.Contacts.Count == 0){
+        <div class="personal-directory-empty"><strong>هنوز مخاطبی ثبت نکرده‌اید</strong><span>مخاطبان همکار، مشتری، تأمین‌کننده یا سایر اشخاص را از فرم بالا اضافه کنید.</span></div>
+    }
     else{
-        <div class="personal-directory-table-wrap"><table class="data-table personal-directory-table"><thead><tr><th>نام مخاطب</th><th>شرکت / واحد</th><th>تلفن‌ها</th><th>ایمیل</th><th>عملیات</th></tr></thead><tbody>
-        @foreach(var c in Model.Contacts){<tr><td><strong>@c.FullName</strong>@if(!string.IsNullOrWhiteSpace(c.Position)){<small>@c.Position</small>}</td><td>@c.Organization<small>@c.Department</small></td><td><span dir="ltr">@c.WorkPhone</span><small dir="ltr">@c.MobilePhone</small></td><td><span dir="ltr">@c.Email</span></td><td class="personal-directory-row-actions"><a class="btn secondary" asp-page="/Directory/Index" asp-route-editId="@c.Id">ویرایش</a><form method="post" asp-page-handler="Delete" onsubmit="return confirm('این مخاطب از دفتر تلفن شخصی شما حذف شود؟');"><input type="hidden" name="ContactId" value="@c.Id" /><button type="submit" class="btn danger">حذف</button></form></td></tr>}
-        </tbody></table></div>
+        <div class="personal-directory-table-wrap">
+            <table class="data-table personal-directory-table">
+                <thead><tr><th>نام مخاطب</th><th>شرکت / واحد</th><th>تلفن‌ها</th><th>ایمیل</th><th>عملیات</th></tr></thead>
+                <tbody>
+                @foreach(var c in Model.Contacts){
+                    <tr>
+                        <td><strong>@c.FullName</strong>@if(!string.IsNullOrWhiteSpace(c.Position)){<small>@c.Position</small>}</td>
+                        <td>@c.Organization<small>@c.Department</small></td>
+                        <td>
+                            @if(!string.IsNullOrWhiteSpace(c.WorkPhone)){<a class="directory-contact-link" dir="ltr" href="tel:@c.WorkPhone">@c.WorkPhone</a>}
+                            @if(!string.IsNullOrWhiteSpace(c.MobilePhone)){<a class="directory-contact-link" dir="ltr" href="tel:@c.MobilePhone">@c.MobilePhone</a>}
+                        </td>
+                        <td>@if(!string.IsNullOrWhiteSpace(c.Email)){<a class="directory-contact-link" dir="ltr" href="mailto:@c.Email">@c.Email</a>}</td>
+                        <td class="personal-directory-row-actions">
+                            <button type="button" class="btn secondary" data-copy-contact="@c.FullName | @c.Organization | @c.WorkPhone | @c.MobilePhone | @c.Email">کپی</button>
+                            <a class="btn secondary" asp-page="/Directory/Index" asp-route-editId="@c.Id">ویرایش</a>
+                            <form method="post" asp-page-handler="Delete" onsubmit="return confirm('این مخاطب از دفتر تلفن شخصی شما حذف شود؟');"><input type="hidden" name="ContactId" value="@c.Id" /><button type="submit" class="btn danger">حذف</button></form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
     }
 </section>
+@section Scripts {
+    <script src="~/js/phone-directory.js" asp-append-version="true"></script>
+}
