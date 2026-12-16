@@ -105,38 +105,6 @@
             {
                 <p class="audited-note">مغایرت‌ها باید با گردش حساب‌ها، سند افتتاحیه، اسناد اختتامیه و تعدیلات حسابرسی بررسی شوند. هیچ رقم اصلاحی به‌صورت خودکار به دفتر کل اعمال نمی‌شود.</p>
             }
-            @if (Model.UnmappedStatementAccounts.Count > 0)
-            {
-                <h3>حساب‌های دارای گردش بدون نگاشت تحلیلی</h3>
-                <p class="audited-muted">این فهرست فقط حساب‌های دارای گردش در سال انتخاب‌شده را نشان می‌دهد که برای تحلیل نسبت‌ها و سرفصل‌های مالی نگاشت نشده‌اند. این موارد به‌صورت خودکار به هیچ سرفصلی منتقل نمی‌شوند.</p>
-                <div style="overflow-x:auto">
-                    <table class="audited-table">
-                        <thead><tr><th>کد حساب</th><th>عنوان حساب</th><th>نوع حساب</th><th>بدهکار دوره</th><th>بستانکار دوره</th><th>مانده طبیعی دوره</th></tr></thead>
-                        <tbody>
-                        @foreach (var account in Model.UnmappedStatementAccounts)
-                        {
-                            <tr><td>@account.Code</td><td>@account.Name</td><td>@account.AccountType</td><td>@account.Debit.ToString("N0", fa)</td><td>@account.Credit.ToString("N0", fa)</td><td>@account.NetAmount.ToString("N0", fa)</td></tr>
-                        }
-                        </tbody>
-                    </table>
-                </div>
-            }
-            @if (Model.PotentialClosingEntries.Count > 0)
-            {
-                <h3>اسناد احتمالی بستن حساب در سود و زیان انباشته</h3>
-                <p class="audited-note">این اسناد فقط برای بررسی کارشناسی علامت‌گذاری شده‌اند؛ هیچ‌کدام از دفتر کل حذف یا مستثنا نشده‌اند.</p>
-                <div style="overflow-x:auto">
-                    <table class="audited-table">
-                        <thead><tr><th>شماره سند</th><th>تاریخ</th><th>بدهکار حساب ۳۱۵</th><th>بستانکار حساب ۳۱۵</th><th>خالص گردش</th></tr></thead>
-                        <tbody>
-                        @foreach (var entry in Model.PotentialClosingEntries)
-                        {
-                            <tr><td>@entry.Number</td><td>@entry.Date.ToString("yyyy/MM/dd", fa)</td><td>@entry.Debit.ToString("N0", fa)</td><td>@entry.Credit.ToString("N0", fa)</td><td>@entry.NetAmount.ToString("N0", fa)</td></tr>
-                        }
-                        </tbody>
-                    </table>
-                </div>
-            }
         </section>
     }
     @if (!string.IsNullOrWhiteSpace(Model.ReferenceWarning))
