@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -50,6 +52,15 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int FinancialFiscalYear { get; private set; }
     public string FinancialSnapshotStatus { get; private set; } = "اطلاعات دفتر کل برای این سال در دسترس نیست";
     public string DataRefreshedAtPersian { get; private set; } = "-";
+    private const long MaxDashboardExcelBytes = 10 * 1024 * 1024;
+    private static readonly JsonSerializerOptions DashboardExcelJsonOptions = new(JsonSerializerDefaults.Web);
+    public sealed record DashboardExcelImport(string Id, string OriginalFileName, long SizeBytes,
+        DateTime UploadedAtUtc, string Sha256, string UploadedByUserId,
+        IReadOnlyList<ManagementDashboardMetric> Metrics);
+    public DashboardExcelImport? LatestDashboardImport { get; private set; }
+    public string? DashboardExcelNotice { get; private set; }
+    public string? DashboardExcelError { get; private set; }
+    [BindProperty] public IFormFile? DashboardExcelFile { get; set; }
 
     [BindProperty(SupportsGet = true)] public int? TimeZoneOffsetMinutes { get; set; }
 
@@ -206,7 +217,143 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         }
 
         DataRefreshedAtPersian = FormatPersianDateTime(DateTime.UtcNow);
+        await LoadLatestDashboardImportAsync(companyId.Value, cancellationToken);
         return Page();
+    }
+
+
+    private static string DashboardExcelRoot(int companyId) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        "SabaWorkPortal", "ManagementDashboard", companyId.ToString(CultureInfo.InvariantCulture));
+
+    private async Task LoadLatestDashboardImportAsync(int companyId, CancellationToken cancellationToken)
+    {
+        LatestDashboardImport = null;
+        var root = DashboardExcelRoot(companyId);
+        if (!Directory.Exists(root)) return;
+        var records = new List<DashboardExcelImport>();
+        foreach (var path in Directory.GetFiles(root, "*.dashboard.json", SearchOption.TopDirectoryOnly))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var record = JsonSerializer.Deserialize<DashboardExcelImport>(
+                    await System.IO.File.ReadAllTextAsync(path, cancellationToken), DashboardExcelJsonOptions);
+                if (record is not null && Guid.TryParseExact(record.Id, "N", out _) &&
+                    System.IO.File.Exists(Path.Combine(root, record.Id + ".xlsx")))
+                    records.Add(record);
+            }
+            catch (JsonException) { }
+        }
+        LatestDashboardImport = records.OrderByDescending(x => x.UploadedAtUtc).FirstOrDefault();
+    }
+
+    public async Task<IActionResult> OnGetDownloadExcelTemplateAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        return File(ManagementDashboardExcelService.CreateTemplate(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "Management-Dashboard-Template.xlsx");
+    }
+
+    public async Task<IActionResult> OnPostUploadExcelAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+
+        var file = DashboardExcelFile;
+        if (file is null || file.Length == 0)
+        {
+            DashboardExcelError = "فایل Excel را انتخاب کنید.";
+            return Page();
+        }
+        if (file.Length > MaxDashboardExcelBytes)
+        {
+            DashboardExcelError = "حداکثر حجم فایل Excel ده مگابایت است.";
+            return Page();
+        }
+        if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            DashboardExcelError = "فقط فایل استاندارد .xlsx پذیرفته می‌شود.";
+            return Page();
+        }
+
+        await using (var signatureStream = file.OpenReadStream())
+        {
+            var signature = new byte[2];
+            if (await signatureStream.ReadAsync(signature, cancellationToken) != 2 ||
+                signature[0] != 0x50 || signature[1] != 0x4B)
+            {
+                DashboardExcelError = "ساختار فایل XLSX معتبر نیست.";
+                return Page();
+            }
+        }
+
+        IReadOnlyList<ManagementDashboardMetric> metrics;
+        try
+        {
+            await using var input = file.OpenReadStream();
+            metrics = ManagementDashboardExcelService.Read(input);
+        }
+        catch (InvalidDataException ex)
+        {
+            DashboardExcelError = ex.Message;
+            return Page();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DashboardExcelError = "خواندن فایل Excel ناموفق بود؛ قالب نمونه را دریافت و دوباره تکمیل کنید.";
+            return Page();
+        }
+
+        var root = DashboardExcelRoot(companyId);
+        Directory.CreateDirectory(root);
+        var id = Guid.NewGuid().ToString("N");
+        var workbookPath = Path.Combine(root, id + ".xlsx");
+        var metadataPath = Path.Combine(root, id + ".dashboard.json");
+        try
+        {
+            await using (var output = new FileStream(workbookPath, FileMode.CreateNew, FileAccess.Write,
+                FileShare.None, 81920, FileOptions.Asynchronous))
+                await file.CopyToAsync(output, cancellationToken);
+
+            await using var hashStream = System.IO.File.OpenRead(workbookPath);
+            var sha = Convert.ToHexString(await SHA256.HashDataAsync(hashStream, cancellationToken));
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "unknown";
+            var originalName = Path.GetFileName(file.FileName);
+            if (originalName.Length > 180) originalName = originalName[..180];
+            var record = new DashboardExcelImport(id, originalName, file.Length, DateTime.UtcNow,
+                sha, userId, metrics);
+            await System.IO.File.WriteAllTextAsync(metadataPath,
+                JsonSerializer.Serialize(record, DashboardExcelJsonOptions), cancellationToken);
+            LatestDashboardImport = record;
+            DashboardExcelNotice = $"فایل با موفقیت اعتبارسنجی و ثبت شد؛ {metrics.Count:N0} شاخص تکمیلی بارگذاری شد.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            foreach (var item in new[] { workbookPath, metadataPath })
+                if (System.IO.File.Exists(item)) System.IO.File.Delete(item);
+            DashboardExcelError = "ذخیره فایل انجام نشد؛ داده‌های زنده پایگاه داده بدون تغییر باقی ماند.";
+        }
+
+        return Page();
+    }
+
+    public async Task<IActionResult> OnGetDownloadExcelAsync(string id, CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0 ||
+            !Guid.TryParseExact(id, "N", out _)) return NotFound();
+
+        var path = Path.Combine(DashboardExcelRoot(companyId), id + ".xlsx");
+        if (!System.IO.File.Exists(path)) return NotFound();
+        var record = LatestDashboardImport?.Id == id ? LatestDashboardImport : null;
+        var name = record?.OriginalFileName ?? "Management-Dashboard.xlsx";
+        return PhysicalFile(path,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
     }
 
     public async Task<IActionResult> OnGetExportAsync(CancellationToken cancellationToken)
