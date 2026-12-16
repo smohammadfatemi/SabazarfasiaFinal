@@ -63,6 +63,10 @@
             </div>
             @Html.AntiForgeryToken()
         </form>
+        <div class="audited-muted" style="margin-top:14px">
+            <a class="audited-btn" asp-page-handler="DownloadExcelTemplate" asp-route-FiscalYear="@Model.FiscalYear">دانلود قالب پیشنهادی Excel برای ارقام حسابرسی</a>
+            <p>قالب شامل ۱۱ سرفصل اصلی، مبلغ به ریال و شماره صفحه مرجع است. پس از دریافت، آن را در صفحه بازبینی PDF وارد کنید؛ شاخص‌های زنده دفتر کل با فایل Excel جایگزین نمی‌شوند.</p>
+        </div>
     </section>
 
     <section class="audited-card">
