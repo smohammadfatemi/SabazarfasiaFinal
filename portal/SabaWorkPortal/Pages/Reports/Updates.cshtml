@@ -74,17 +74,17 @@ else
                     </div>
                     <time class="release-change-time" datetime="@((release.LastCommitAtUtc ?? release.ReleasedAtUtc).ToString("O"))">@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(release.LastCommitAtUtc ?? release.ReleasedAtUtc), includeTime: true)</time>
                 </header>
-                @if (release.Added.Count > 0)
+                @if ((release.Added?.Count ?? 0) > 0)
                 {
-                    <section class="release-change-group"><h3><span class="release-dot added"></span> امکانات و قابلیت‌های افزوده‌شده</h3><ul>@foreach (var item in release.Added) { <li>@item</li> }</ul></section>
+                    <section class="release-change-group"><h3><span class="release-dot added"></span> امکانات و قابلیت‌های افزوده‌شده</h3><ul>@foreach (var item in (release.Added ?? Array.Empty<string>())) { <li>@item</li> }</ul></section>
                 }
-                @if (release.Fixed.Count > 0)
+                @if ((release.Fixed?.Count ?? 0) > 0)
                 {
-                    <section class="release-change-group"><h3><span class="release-dot fixed"></span> اصلاحات و رفع اشکال</h3><ul>@foreach (var item in release.Fixed) { <li>@item</li> }</ul></section>
+                    <section class="release-change-group"><h3><span class="release-dot fixed"></span> اصلاحات و رفع اشکال</h3><ul>@foreach (var item in (release.Fixed ?? Array.Empty<string>())) { <li>@item</li> }</ul></section>
                 }
-                @if (release.Changed.Count > 0)
+                @if ((release.Changed?.Count ?? 0) > 0)
                 {
-                    <section class="release-change-group"><h3><span class="release-dot changed"></span> تغییرات ساختاری و بهبودها</h3><ul>@foreach (var item in release.Changed) { <li>@item</li> }</ul></section>
+                    <section class="release-change-group"><h3><span class="release-dot changed"></span> تغییرات ساختاری و بهبودها</h3><ul>@foreach (var item in (release.Changed ?? Array.Empty<string>())) { <li>@item</li> }</ul></section>
                 }
             </article>
         }
