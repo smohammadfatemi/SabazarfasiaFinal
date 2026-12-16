@@ -148,13 +148,47 @@
         row.hasAttribute("data-sort-ignore") ? row : sorted[offset++]);
       replacement.forEach(row => body.appendChild(row));
     }
+    updateRowNumbers(table);
 
     table.querySelectorAll("thead th[aria-sort]").forEach(th => th.setAttribute("aria-sort", "none"));
     header.setAttribute("aria-sort", next);
   };
 
+  const updateRowNumbers = table => {
+    table.querySelectorAll("tbody").forEach(body => {
+      [...body.rows].forEach((row, index) => {
+        const cell = row.cells[0];
+        if (cell?.classList.contains("row-number-cell")) cell.textContent = String(index + 1);
+      });
+    });
+  };
+
+  const ensureRowNumbers = table => {
+    if (table.dataset.rowNumbersReady === "true" || table.matches("[data-no-row-numbers]")) return;
+    if (!table.matches(".data-table,.table")) return;
+    const headerRows = table.tHead ? [...table.tHead.rows] : [];
+    if (!headerRows.length) return;
+    const header = headerRows[headerRows.length - 1];
+    if ([...header.cells].some(cell => /^(ردیف|شماره ردیف|#)$/i.test((cell.textContent || "").trim()))) {
+      table.dataset.rowNumbersReady = "true"; return;
+    }
+    if ([...header.cells].some(cell => cell.colSpan > 1 || cell.rowSpan > 1)) return;
+    const th = document.createElement("th");
+    th.textContent = "ردیف"; th.scope = "col"; th.dataset.sortIgnore = "";
+    th.className = "row-number-cell"; th.setAttribute("aria-label", "شماره ردیف");
+    header.insertBefore(th, header.firstChild);
+    [...table.tBodies].forEach(body => [...body.rows].forEach((row, index) => {
+      const td = document.createElement("td");
+      td.textContent = String(index + 1); td.dataset.sortIgnore = ""; td.className = "row-number-cell";
+      row.insertBefore(td, row.firstChild);
+    }));
+    table.dataset.rowNumbersReady = "true";
+  };
+
   const initializeTable = table => {
     if (table.matches?.("[data-no-sort]")) return;
+    ensureRowNumbers(table);
+    updateRowNumbers(table);
     const headerRows = table.tHead ? [...table.tHead.rows] : [];
     if (!headerRows.length) return;
     const headerRow = headerRows[headerRows.length - 1];
