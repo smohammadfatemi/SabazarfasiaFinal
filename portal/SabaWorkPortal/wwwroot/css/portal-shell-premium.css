@@ -854,3 +854,109 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
     .app-content .ticket-board-filters button,
     .app-content .ticket-board-filters a { justify-self:stretch; }
 }
+
+
+/* Single-line, user-adjustable sidebar navigation */
+.app-sidebar .nav-group{position:relative}.app-sidebar .nav-group>summary{position:relative}
+
+.app-sidebar .nav-group>summary,
+.app-sidebar .nav-group-links>.side-link{
+  position:relative;box-sizing:border-box;min-height:var(--user-menu-height,46px);
+  height:auto;display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap;
+  overflow:visible;padding-block:10px;padding-inline-end:30px;
+}
+.app-sidebar .nav-group>summary>span:not(.group-icon):not(.group-chevron),
+.app-sidebar .nav-group-links>.side-link>span:not(.side-icon){
+  display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  line-height:1.45;flex:1 1 auto;
+}
+.app-sidebar .nav-group>summary .group-icon,.app-sidebar .side-link .side-icon{flex:0 0 24px}
+.app-sidebar .nav-layout-grip{
+ position:absolute;inset-inline-end:5px;top:50%;transform:translateY(-50%);
+ width:20px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;
+ color:#94a3b8;font:inherit;font-size:16px;line-height:1;cursor:grab;opacity:.38;
+}
+.app-sidebar .nav-group:hover .nav-layout-grip,.app-sidebar .side-link:hover>.nav-layout-grip,
+.app-sidebar .nav-layout-grip:focus-visible{opacity:1;background:#fff3e5;color:#a95712}
+.app-sidebar .nav-layout-grip:active{cursor:grabbing}
+.app-sidebar .nav-height-grip{
+ position:absolute;bottom:0;inset-inline:34px 8px;height:5px;cursor:ns-resize;
+ border-radius:8px;opacity:0;touch-action:none;z-index:5;
+}
+.app-sidebar .nav-group:hover .nav-height-grip,.app-sidebar .side-link:hover>.nav-height-grip,
+.app-sidebar .nav-resizing>.nav-height-grip{opacity:.7;background:linear-gradient(90deg,transparent,#d88a42,transparent)}
+.app-sidebar .nav-resizing,.app-sidebar .nav-drop-target{outline:1px dashed #d88a42;outline-offset:-2px}
+.app-sidebar .nav-dragging{opacity:.45}
+html[lang="en"] .app-sidebar .nav-group>summary,html[lang="en"] .app-sidebar .nav-group-links>.side-link{padding-inline:10px 30px}
+@media(max-width:900px){.app-sidebar .nav-layout-grip{opacity:.7}.app-sidebar .nav-height-grip{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.app-sidebar .nav-layout-grip,.app-sidebar .nav-height-grip{transition:none}}
+
+
+/* Readable, consistent typography across every data-entry and data-display page. */
+html[lang="fa"] body,
+html[lang="fa"] body button,
+html[lang="fa"] body input,
+html[lang="fa"] body select,
+html[lang="fa"] body textarea,
+html[lang="fa"] body table,
+html[lang="fa"] .app-sidebar,
+html[lang="fa"] .app-content,
+html[lang="fa"] .app-content * {
+  font-family:"Vazirmatn",Tahoma,Arial,sans-serif;
+}
+:root { --sidebar-width:286px; }
+.app-sidebar .nav-group>summary,
+.app-sidebar .nav-group-links>.side-link,
+.app-sidebar>.sidebar-nav>.side-link {
+  min-height:48px;
+  height:auto;
+  flex-wrap:nowrap;
+  white-space:nowrap;
+  font-size:14px!important;
+  line-height:1.55;
+  font-weight:650;
+}
+.app-sidebar .nav-group>summary>span:not(.group-icon):not(.group-chevron),
+.app-sidebar .nav-group-links>.side-link>span:not(.side-icon),
+.app-sidebar>.sidebar-nav>.side-link>span:not(.side-icon) {
+  min-width:0;
+  flex:1 1 auto;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-size:14px!important;
+}
+.app-sidebar .nav-group-links>.side-link { min-height:44px; }
+.app-content { font-size:15px; line-height:1.8; }
+.app-content :is(label,.form-label,.control-label,legend) {
+  font-size:14px!important;
+  line-height:1.8;
+  font-weight:650;
+}
+.app-content :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.app-content .form-control,
+.app-content .form-select {
+  min-height:42px;
+  font-size:14px!important;
+  line-height:1.7;
+  font-family:"Vazirmatn",Tahoma,Arial,sans-serif!important;
+}
+.app-content textarea { min-height:110px; }
+.app-content :is(input,textarea,select)::placeholder { font-size:13px; opacity:.82; }
+.app-content :is(table,.data-table,.table) {
+  font-size:13.5px!important;
+  line-height:1.75;
+}
+.app-content :is(th,td,.data-table th,.data-table td) {
+  font-size:13.5px!important;
+  line-height:1.75;
+  padding-block:10px;
+}
+.app-content :is(button,.btn) { font-size:14px; min-height:38px; }
+.app-content :is(.hint,.help-text,.form-text,.validation-message) {
+  font-size:12.5px!important;
+  line-height:1.8;
+}
+@media(max-width:1100px) {
+  :root { --sidebar-width:270px; }
+}

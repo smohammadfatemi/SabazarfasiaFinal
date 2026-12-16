@@ -104,60 +104,33 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
-    // Exclusive sidebar accordion: one open category at a time, including
-    // native toggle changes and clicks initiated by keyboard or assistive tech.
+    // Keep the module containing the current page open after every full navigation.
+    // This is route-derived (not a one-shot click flag), so nested pages and refreshes
+    // preserve the same parent menu; navigating to another module closes the old one.
     const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
-    const pendingOpenGroupKey = (() => {
-      try {
-        const key = sessionStorage.getItem("saba-sidebar-open-after-navigation");
-        sessionStorage.removeItem("saba-sidebar-open-after-navigation");
-        return key;
-      } catch { return null; }
-    })();
-    // A group opens after navigating through one of its links. The one-shot
-    // session marker is consumed immediately, so a manual refresh starts closed.
     const closeOtherGroups = (selected) => domainGroups.forEach(other => {
       if (other !== selected && other.open) other.open = false;
     });
-    domainGroups.forEach((group, index) => {
-      const groupKey = String(index);
-      group.dataset.navGroupKey = groupKey;
+    domainGroups.forEach(group => {
       group.open = false;
       group.addEventListener("toggle", () => {
         if (group.open) closeOtherGroups(group);
       });
       const summary = group.querySelector(":scope > summary");
-      if (!summary) return;
-      summary.addEventListener("click", event => {
-        event.preventDefault();
-        const shouldOpen = !group.open;
-        closeOtherGroups(null);
-        group.open = shouldOpen;
-      });
-      summary.addEventListener("keydown", event => {
+      summary?.addEventListener("keydown", event => {
         if (event.key === "Escape" && group.open) {
           group.open = false;
           summary.focus();
         }
       });
-      group.querySelectorAll(":scope > .nav-group-links a.side-link").forEach(link => {
-        link.addEventListener("click", () => {
-          try { sessionStorage.setItem("saba-sidebar-open-after-navigation", groupKey); } catch {}
-        });
-      });
     });
-    if (pendingOpenGroupKey !== null) {
-      const pendingGroup = domainGroups.find(group => group.dataset.navGroupKey === pendingOpenGroupKey);
-      if (pendingGroup) {
-        closeOtherGroups(pendingGroup);
-        pendingGroup.open = true;
-      }
+    const activeModuleGroup = domainGroups.find(group =>
+      group.querySelector(":scope > .nav-group-links .side-link.active")
+    );
+    if (activeModuleGroup) {
+      closeOtherGroups(activeModuleGroup);
+      activeModuleGroup.open = true;
     }
-    document.querySelectorAll(".sidebar-nav > a.side-link").forEach(link => {
-      link.addEventListener("click", () => {
-        try { sessionStorage.removeItem("saba-sidebar-open-after-navigation"); } catch {}
-      });
-    });
     // Desktop context shortcuts on navigation links and workspace tiles.
     const contextTargets = [...document.querySelectorAll(
       ".sidebar-nav a[href],.portal-module-card[href],.portal-promo-tag[href]"
