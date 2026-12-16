@@ -250,7 +250,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
 
     private void LoadBackupStatus()
     {
-        var backupDirectory = configuration["Portal:BackupDirectory"] ?? @"E:\\SabaWorkPortal_Backups";
+        var backupDirectory = configuration["Portal:BackupDirectory"] ?? @"E:\SabaWorkPortal_Backups";
         try
         {
             if (!Directory.Exists(backupDirectory)) return;
