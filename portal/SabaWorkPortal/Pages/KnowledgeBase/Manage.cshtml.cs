@@ -109,6 +109,7 @@ public sealed class ManageModel(PortalDbContext db) : PageModel
         if (article is null) return NotFound();
         var isOwner = article.OwnerUserId == member.Value.UserId || article.CreatedByUserId == member.Value.UserId;
         if (!CanManage && !isOwner) return Forbid();
+        if (article.Status is KnowledgeArticleStates.Submitted or KnowledgeArticleStates.InReview) return Forbid();
         if (!CanManage && article.Status is not (KnowledgeArticleStates.Draft or KnowledgeArticleStates.NeedsRevision or KnowledgeArticleStates.Rejected))
             return Forbid();
 
@@ -147,7 +148,7 @@ public sealed class ManageModel(PortalDbContext db) : PageModel
             if (!CanManage && !isOwner) return Forbid();
             if (!CanManage && article.Status is not (KnowledgeArticleStates.Draft or KnowledgeArticleStates.NeedsRevision or KnowledgeArticleStates.Rejected))
                 return Forbid();
-            if ((article.Status is KnowledgeArticleStates.Submitted or KnowledgeArticleStates.InReview) && !CanManage)
+            if (article.Status is KnowledgeArticleStates.Submitted or KnowledgeArticleStates.InReview)
                 return Forbid();
         }
 
