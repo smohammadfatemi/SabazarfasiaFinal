@@ -26,6 +26,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CompanyIntegrationConnection> CompanyIntegrationConnections => Set<CompanyIntegrationConnection>();
     public DbSet<PortalNotification> Notifications => Set<PortalNotification>();
     public DbSet<PortalNote> Notes => Set<PortalNote>();
+    public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
     public DbSet<PortalDirectMessage> DirectMessages => Set<PortalDirectMessage>();
     public DbSet<PortalMessageAttachment> MessageAttachments => Set<PortalMessageAttachment>();
     public DbSet<PortalActivityLog> ActivityLogs => Set<PortalActivityLog>();
@@ -141,6 +142,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
 
         builder.Entity<Company>().Property<DateTime>("SupportStartedAtUtc").HasColumnType("datetime2");
         builder.Entity<Company>().Property<DateTime>("SupportEndsAtUtc").HasColumnType("datetime2");
+
+        builder.Entity<KnowledgeArticle>().HasIndex(x => new { x.CompanyId, x.IsPublished, x.Category });
+        builder.Entity<KnowledgeArticle>().HasIndex(x => new { x.CompanyId, x.IsPinned, x.UpdatedAtUtc });
+        builder.Entity<KnowledgeArticle>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         // Keep tenant query filters and the generated EF model snapshot synchronized across releases.
 
