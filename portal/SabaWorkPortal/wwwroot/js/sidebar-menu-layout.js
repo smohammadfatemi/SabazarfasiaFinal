@@ -38,22 +38,5 @@
   for(const group of nav.querySelectorAll(".nav-group")){const order=saved["__links:"+idOf(group)];if(!Array.isArray(order))continue;const holder=group.querySelector(":scope > .nav-group-links");if(!holder)continue;const links=[...holder.querySelectorAll(":scope > .side-link")];for(const id of order){const el=links.find(x=>idOf(x)===id);if(el)holder.append(el);}}
  };
  restoreOrder();
- const groups=[...nav.querySelectorAll(":scope > .nav-group")];
- const currentPath=(location.pathname||"/").replace(/\/+$/,"")||"/";
- const activeLink=nav.querySelector(".side-link.active");
- const activeGroup=activeLink?.closest(".nav-group")||null;
- // On the portal home page, never auto-expand the first group.
- // On a nested page, keep only the owning parent group expanded.
- groups.forEach(group=>{group.open=currentPath!=="/" && group===activeGroup;});
- groups.forEach(group=>{
-  group.addEventListener("toggle",()=>{
-   if(!group.open)return;
-   groups.forEach(other=>{if(other!==group)other.open=false;});
-  });
-  const summary=group.querySelector(":scope > summary");
-  summary?.addEventListener("click",()=>{
-   requestAnimationFrame(()=>{if(group.open)groups.forEach(other=>{if(other!==group)other.open=false;});});
-  });
- });
  nav.querySelectorAll(":scope > .nav-group").forEach(g=>{attach(g,"group");g.querySelectorAll(":scope > .nav-group-links > .side-link").forEach(a=>attach(a,"link"));});
 })();
