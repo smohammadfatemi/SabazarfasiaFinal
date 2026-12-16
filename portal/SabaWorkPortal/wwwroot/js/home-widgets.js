@@ -78,13 +78,25 @@
     item.append(checkbox, document.createTextNode(labelText));
     panel.append(item);
 
+    const syncVisibility = () => {
+      widget.hidden = !checkbox.checked;
+      if (id === "workspace") {
+        const section = widget.closest(".portal-home-public");
+        if (section) {
+          // Keep the sign-in action available on the public landing page, but
+          // collapse the otherwise-empty workspace band for signed-in users.
+          const hasCompanionAction = !!section.querySelector(":scope > a, :scope > button");
+          section.hidden = !checkbox.checked && !hasCompanionAction;
+        }
+      }
+    };
     const applyVisibility = () => {
       preferences[id] = checkbox.checked;
-      widget.hidden = !checkbox.checked;
+      syncVisibility();
       persist();
     };
     checkbox.addEventListener("change", applyVisibility);
-    widget.hidden = !checkbox.checked;
+    syncVisibility();
 
     if (id !== "motivation" && id !== "workspace") {
       const hide = document.createElement("button");
