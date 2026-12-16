@@ -38,7 +38,18 @@
 
   manager.append(toggle);
   wrap.append(manager, panel);
-  grid.before(wrap);
+
+  // Widget preferences belong to the global toolbar, not to the fixed-height
+  // homepage grid. Inserting a fifth grid child shifts every row and clips the
+  // homepage footer/widgets at common desktop viewport heights.
+  const toolbar = document.querySelector(".topbar-tools");
+  if (toolbar) {
+    toolbar.append(wrap);
+  } else {
+    const hero = root.querySelector(".portal-home-hero");
+    if (hero) hero.append(wrap);
+    else root.prepend(wrap);
+  }
 
   toggle.addEventListener("click", () => {
     panel.hidden = !panel.hidden;
