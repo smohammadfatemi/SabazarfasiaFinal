@@ -14,9 +14,10 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Reports;
 
 [Authorize]
-public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menuPermissions) : PageModel
+public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menuPermissions, IConfiguration configuration) : PageModel
 {
     public sealed record RequestStatusRow(string Status, int Count);
+    public sealed record RecentRequestRow(string Code, string Subject, string Department, string Status, string Priority, string CreatedAtPersian);
     public sealed record PriorityRow(string Priority, int Count);
     public sealed record ProductionStatusSlice(string Label, int Count, int Percent);
     public sealed record DepartmentRow(string Department, int Count, int Percent);
@@ -31,6 +32,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int PersonnelStatusReview { get; private set; }
     public int NewHiresLast30Days { get; private set; }
     public IReadOnlyList<RequestStatusRow> RequestStatuses { get; private set; } = [];
+    public IReadOnlyList<RecentRequestRow> RecentRequests { get; private set; } = [];
+    public bool BackupStatusAvailable { get; private set; }
+    public string BackupLastCreatedAtPersian { get; private set; } = "وضعیت در دسترس نیست";
+    public string BackupSizeLabel { get; private set; } = "—";
     public IReadOnlyList<PriorityRow> RequestPriorities { get; private set; } = [];
     public int TotalRequests { get; private set; }
     public int OpenRequests { get; private set; }
@@ -108,7 +113,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var localNow = now.AddMinutes(-offsetMinutes);
         var localDayStartUtc = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
         var nextLocalDayStartUtc = localDayStartUtc.AddDays(1);
-        var requests = db.ServiceRequests.AsNoTracking();
+        var requests = db.ServiceRequests.AsNoTracking().Where(x => x.CompanyId == companyId.Value);
         TotalRequests = await requests.CountAsync(cancellationToken);
         OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
         CriticalRequests = await requests.CountAsync(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
@@ -118,6 +123,15 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
         RequestStatuses = requestStatusCounts
             .Select(x => new RequestStatusRow(x.Status.ToString(), x.Count)).ToList();
+        var recentRequestRows = await requests
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Take(8)
+            .Select(x => new { x.TicketCode, x.Subject, x.Department, x.Status, x.Priority, x.CreatedAt })
+            .ToListAsync(cancellationToken);
+        RecentRequests = recentRequestRows.Select(x => new RecentRequestRow(
+            x.TicketCode, x.Subject, x.Department, x.Status.ToString(), x.Priority.ToString(),
+            FormatPersianDateTime(DateTime.SpecifyKind(x.CreatedAt, DateTimeKind.Utc)))).ToList();
         var requestPriorityCounts = await requests.GroupBy(x => x.Priority)
             .Select(g => new { Priority = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
@@ -228,10 +242,39 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         }
 
         DataRefreshedAtPersian = FormatPersianDateTime(DateTime.UtcNow);
+        LoadBackupStatus();
         await LoadLatestDashboardImportAsync(companyId.Value, cancellationToken);
         return Page();
     }
 
+
+    private void LoadBackupStatus()
+    {
+        var backupDirectory = configuration["Portal:BackupDirectory"] ?? @"E:\SabaWorkPortal_Backups";
+        try
+        {
+            if (!Directory.Exists(backupDirectory)) return;
+            var latest = Directory.EnumerateFiles(backupDirectory, "*.bak", SearchOption.TopDirectoryOnly)
+                .Select(path => new FileInfo(path))
+                .Where(file => file.Exists && file.Length > 0)
+                .OrderByDescending(file => file.LastWriteTimeUtc)
+                .FirstOrDefault();
+            if (latest is null) return;
+            BackupStatusAvailable = true;
+            BackupLastCreatedAtPersian = FormatPersianDateTime(latest.LastWriteTimeUtc);
+            BackupSizeLabel = latest.Length >= 1024L * 1024 * 1024
+                ? $"{latest.Length / (1024d * 1024 * 1024):N2} گیگابایت"
+                : $"{latest.Length / (1024d * 1024):N0} مگابایت";
+        }
+        catch (IOException)
+        {
+            BackupStatusAvailable = false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            BackupStatusAvailable = false;
+        }
+    }
 
     private async Task LoadFinancialTrendAsync(int companyId, int fiscalYear, CancellationToken ct)
     {
