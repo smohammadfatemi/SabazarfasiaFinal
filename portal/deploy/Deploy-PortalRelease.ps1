@@ -377,6 +377,37 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
         }
     }
 
+    # The audited-report page accepts a 50 MiB PDF plus multipart overhead.
+    # Preserve the production web.config copied above, but raise IIS requestFiltering
+    # so the request reaches ASP.NET Core's own upload-size validation.
+    $releaseWebConfigPath = Join-Path $releasePath 'web.config'
+    [xml]$releaseWebConfig = Get-Content -LiteralPath $releaseWebConfigPath -Raw
+    $systemWebServer = $releaseWebConfig.SelectSingleNode('/configuration/location/system.webServer')
+    if ($null -eq $systemWebServer) {
+        $systemWebServer = $releaseWebConfig.SelectSingleNode('/configuration/system.webServer')
+    }
+    if ($null -eq $systemWebServer) {
+        throw 'The preserved production web.config has no system.webServer node.'
+    }
+    $securityNode = $systemWebServer.SelectSingleNode('security')
+    if ($null -eq $securityNode) {
+        $securityNode = $releaseWebConfig.CreateElement('security')
+        [void]$systemWebServer.AppendChild($securityNode)
+    }
+    $filteringNode = $securityNode.SelectSingleNode('requestFiltering')
+    if ($null -eq $filteringNode) {
+        $filteringNode = $releaseWebConfig.CreateElement('requestFiltering')
+        [void]$securityNode.AppendChild($filteringNode)
+    }
+    $limitsNode = $filteringNode.SelectSingleNode('requestLimits')
+    if ($null -eq $limitsNode) {
+        $limitsNode = $releaseWebConfig.CreateElement('requestLimits')
+        [void]$filteringNode.AppendChild($limitsNode)
+    }
+    $limitsNode.SetAttribute('maxAllowedContentLength', '62914560')
+    $releaseWebConfig.Save($releaseWebConfigPath)
+    Write-Host 'IIS_REQUEST_MAX_BYTES=62914560'
+
     $poolIdentity = "IIS AppPool\$appPoolName"
     $persistentRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
     foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys', 'MessageFiles', 'ProfilePhotos')) {
