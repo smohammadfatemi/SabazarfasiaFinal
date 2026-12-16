@@ -1,18 +1,26 @@
 @page
 @model SabaWorkPortal.Pages.Forms.IndexModel
+@using System.Globalization
 @{
-    ViewData["Title"] = "فرم‌های سازمانی";
+    var isEnglish = CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+    ViewData["Title"] = isEnglish ? "Organization Forms" : "فرم‌های سازمانی";
 }
-<section class="organization-forms-page" dir="rtl">
+<section class="organization-forms-page" dir="@(isEnglish ? "ltr" : "rtl")">
     <header class="organization-forms-header">
-        <span class="organization-forms-eyebrow">FORM CENTER · سازمانی</span>
-        <h1>فرم‌های سازمانی</h1>
-        <p>مخزن مستقل فرم‌ها و قالب‌های رسمی شرکت؛ جدا از گردش درخواست‌ها و فرایندهای خرید.</p>
+        <span class="organization-forms-eyebrow">FORM CENTER · @(isEnglish ? "ORGANIZATION" : "سازمانی")</span>
+        <h1>@(isEnglish ? "Organization Forms" : "فرم‌های سازمانی")</h1>
+        <p>@(isEnglish
+            ? "A dedicated, version-controlled library for official company forms. It is separate from service requests and purchasing workflows."
+            : "مخزن مستقل و نسخه‌بندی‌شده فرم‌ها و قالب‌های رسمی شرکت؛ جدا از درخواست‌های خدماتی و فرایندهای خرید.")</p>
     </header>
     <div class="organization-forms-empty">
         <div class="organization-forms-icon" aria-hidden="true">▤</div>
-        <h2>قالب‌های مصوب سازمان هنوز بارگذاری نشده‌اند</h2>
-        <p>فرم‌های این بخش پس از دریافت نسخه‌های رسمی و تأییدشده سازمان، با ساختار ورودی اطلاعات، فیلدهای الزامی، راهنمای تکمیل و سطح دسترسی مربوط ثبت خواهند شد.</p>
-        <small>در حال حاضر هیچ فرم آزمایشی یا ناقصی برای کارکنان منتشر نمی‌شود.</small>
+        <h2>@(isEnglish ? "Approved company templates have not been supplied yet" : "قالب‌های مصوب سازمان هنوز بارگذاری نشده‌اند")</h2>
+        <p>@(isEnglish
+            ? "Once the official forms are provided, each form will be configured independently with its own fields, required validations, instructions, access rules, approval route, and version history."
+            : "پس از دریافت نسخه‌های رسمی فرم‌ها، هر فرم به‌صورت مستقل با فیلدهای اطلاعاتی، اعتبارسنجی‌های الزامی، راهنمای تکمیل، سطح دسترسی، گردش تأیید و سوابق نسخه پیکربندی خواهد شد.")</p>
+        <small>@(isEnglish
+            ? "No sample, invented, or unapproved form is published for employees."
+            : "در حال حاضر هیچ فرم نمونه، ساختگی یا تأییدنشده‌ای برای کارکنان منتشر نمی‌شود.")</small>
     </div>
 </section>
