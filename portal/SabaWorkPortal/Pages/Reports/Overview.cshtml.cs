@@ -138,10 +138,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         RequestPriorities = requestPriorityCounts
             .Select(x => new PriorityRow(x.Priority.ToString(), x.Count)).ToList();
 
-        var tasks = db.ProjectTasks.AsNoTracking();
+        var tasks = db.ProjectTasks.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
         OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now, cancellationToken);
-        ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
+        ActiveProjects = await db.Projects.CountAsync(x => x.CompanyId == companyId.Value && x.Status != "تکمیل‌شده", cancellationToken);
         var productionOrders = db.ProductionOrders.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value);
         ProductionOpenOrders = await productionOrders.CountAsync(x =>
@@ -195,7 +196,8 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 && x.Status == ManufacturingBomStatus.Approved, cancellationToken);
         // HR indicators are read from the portal's own tenant-scoped personnel records.
         // Tadbir remains an external finance source and is not a dependency for HR reporting.
-        var personnel = db.Personnel.AsNoTracking();
+        var personnel = db.Personnel.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
         TotalPersonnel = await personnel.CountAsync(cancellationToken);
         ActivePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active, cancellationToken);
         FormerPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated, cancellationToken);
@@ -213,12 +215,14 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 largestDepartment == 0 ? 0 : Math.Max(6, (int)Math.Round(x.Count * 100d / largestDepartment))))
             .ToList();
 
-        var customers = db.CrmCustomers.AsNoTracking();
+        var customers = db.CrmCustomers.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
         OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
         FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
-            .Where(x => x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
+            .Where(x => x.CompanyId == companyId.Value
+                && x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
         OpenOpportunities = await opportunities.CountAsync(cancellationToken);
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
