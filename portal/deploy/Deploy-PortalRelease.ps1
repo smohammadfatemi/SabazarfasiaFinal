@@ -377,6 +377,23 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
         }
     }
 
+    # The audited-report page accepts a 50 MiB PDF plus multipart overhead.
+    # IIS requestFiltering defaults lower and can reject the upload before ASP.NET Core.
+    $releaseWebConfigPath = Join-Path $releasePath 'web.config'
+    [xml]$releaseWebConfig = Get-Content -LiteralPath $releaseWebConfigPath -Raw
+    $systemWebServer = $releaseWebConfig.configuration.location.'system.webServer'
+    if ($null -eq $systemWebServer.security) {
+        [void]$systemWebServer.AppendChild($releaseWebConfig.CreateElement('security'))
+    }
+    if ($null -eq $systemWebServer.security.requestFiltering) {
+        [void]$systemWebServer.security.AppendChild($releaseWebConfig.CreateElement('requestFiltering'))
+    }
+    if ($null -eq $systemWebServer.security.requestFiltering.requestLimits) {
+        [void]$systemWebServer.security.requestFiltering.AppendChild($releaseWebConfig.CreateElement('requestLimits'))
+    }
+    $systemWebServer.security.requestFiltering.requestLimits.SetAttribute('maxAllowedContentLength', '62914560')
+    $releaseWebConfig.Save($releaseWebConfigPath)
+
     $poolIdentity = "IIS AppPool\$appPoolName"
     $persistentRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
     foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys', 'MessageFiles', 'ProfilePhotos')) {
