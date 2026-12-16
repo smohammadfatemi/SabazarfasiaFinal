@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Claims;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
@@ -46,10 +45,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int OpenOpportunities { get; private set; }
     public decimal WeightedPipeline { get; private set; }
     public string CurrencyCode { get; private set; } = "واحد پول ثبت‌شده در فرصت‌ها";
-    public AuditedFinancialFigureSet? FinancialSnapshot { get; private set; }
-    public int FinancialFiscalYear { get; private set; }
-    public string FinancialSnapshotStatus { get; private set; } = "اطلاعات دفتر کل برای این سال در دسترس نیست";
-
     [BindProperty(SupportsGet = true)] public int? TimeZoneOffsetMinutes { get; set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
@@ -79,7 +74,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var localNow = now.AddMinutes(-offsetMinutes);
         var localDayStartUtc = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
         var nextLocalDayStartUtc = localDayStartUtc.AddDays(1);
-        var requests = db.ServiceRequests.AsNoTracking().Where(x => x.CompanyId == companyId.Value);
+        var requests = db.ServiceRequests.AsNoTracking();
         TotalRequests = await requests.CountAsync(cancellationToken);
         OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
         CriticalRequests = await requests.CountAsync(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
@@ -95,10 +90,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         RequestPriorities = requestPriorityCounts
             .Select(x => new PriorityRow(x.Priority.ToString(), x.Count)).ToList();
 
-        var tasks = db.ProjectTasks.AsNoTracking().Where(x => x.CompanyId == companyId.Value);
+        var tasks = db.ProjectTasks.AsNoTracking();
         OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now, cancellationToken);
-        ActiveProjects = await db.Projects.CountAsync(x => x.CompanyId == companyId.Value && x.Status != "تکمیل‌شده", cancellationToken);
+        ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         var productionOrders = db.ProductionOrders.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value);
         ProductionOpenOrders = await productionOrders.CountAsync(x =>
@@ -152,7 +147,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 && x.Status == ManufacturingBomStatus.Approved, cancellationToken);
         // HR indicators are read from the portal's own tenant-scoped personnel records.
         // Tadbir remains an external finance source and is not a dependency for HR reporting.
-        var personnel = db.Personnel.AsNoTracking().Where(x => x.CompanyId == companyId.Value);
+        var personnel = db.Personnel.AsNoTracking();
         TotalPersonnel = await personnel.CountAsync(cancellationToken);
         ActivePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active, cancellationToken);
         FormerPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated, cancellationToken);
@@ -170,13 +165,12 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 largestDepartment == 0 ? 0 : Math.Max(6, (int)Math.Round(x.Count * 100d / largestDepartment))))
             .ToList();
 
-        var customers = db.CrmCustomers.AsNoTracking().Where(x => x.CompanyId == companyId.Value);
+        var customers = db.CrmCustomers.AsNoTracking();
         OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
         FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
-            .Where(x => x.CompanyId == companyId.Value
-                && x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
+            .Where(x => x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
         OpenOpportunities = await opportunities.CountAsync(cancellationToken);
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
@@ -199,22 +193,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             WeightedPipeline = 0;
         }
 
-        // Financial executive indicators are computed from this company's posted general ledger.
-        // If the ledger/account analysis mappings are incomplete, show "not available" rather than fabricated zeros.
-        var latestClosedPeriodEnd = await db.FinanceFiscalPeriods.AsNoTracking()
-            .Where(period => period.CompanyId == companyId.Value && period.Status == FinancePeriodStatus.Closed)
-            .OrderByDescending(period => period.EndDate)
-            .Select(period => (DateOnly?)period.EndDate)
-            .FirstOrDefaultAsync(cancellationToken);
-        FinancialFiscalYear = latestClosedPeriodEnd is DateOnly closedPeriodEnd
-            ? new PersianCalendar().GetYear(closedPeriodEnd.ToDateTime(TimeOnly.MinValue))
-            : new PersianCalendar().GetYear(now);
-        FinancialSnapshot = await AuditedReportLedgerSnapshotService.GetAsync(
-            db, companyId.Value, FinancialFiscalYear, cancellationToken);
-        FinancialSnapshotStatus = FinancialSnapshot is null
-            ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
-            : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
-
         return Page();
     }
 
@@ -231,14 +209,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         summary.Cell(1, 2).Value = "مقدار";
         var metrics = new (string Name, string Value, decimal? Numeric)[]
         {
-            ("سال مالی داشبورد", FinancialFiscalYear.ToString(System.Globalization.CultureInfo.InvariantCulture), FinancialFiscalYear),
-            ("وضعیت محاسبه مالی", FinancialSnapshotStatus, null),
-            ("جمع دارایی‌ها", FinancialSnapshot?.TotalAssets.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.TotalAssets),
-            ("جمع بدهی‌ها", FinancialSnapshot?.TotalLiabilities.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.TotalLiabilities),
-            ("حقوق مالکانه", FinancialSnapshot?.TotalEquity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.TotalEquity),
-            ("فروش خالص", FinancialSnapshot?.NetSales.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.NetSales),
-            ("بهای تمام‌شده کالای فروش‌رفته", FinancialSnapshot?.CostOfGoodsSold.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.CostOfGoodsSold),
-            ("سود خالص", FinancialSnapshot?.NetProfit.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.NetProfit),
             ("کل درخواست‌ها", TotalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), TotalRequests),
             ("درخواست‌های باز", OpenRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), OpenRequests),
             ("درخواست‌های فوری", CriticalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), CriticalRequests),
