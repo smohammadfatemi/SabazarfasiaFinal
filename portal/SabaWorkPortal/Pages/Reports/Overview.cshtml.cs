@@ -313,7 +313,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                     case FinanceAnalysisRole.OperatingExpenses: operatingExpenses += signed; break;
                 }
             }
-            rows.Add(new MonthlyFinancialTrend(month, calendar.GetMonthName(month),
+            rows.Add(new MonthlyFinancialTrend(month, new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" }[month - 1],
                 sales, cogs, sales - cogs - operatingExpenses));
         }
         FinancialTrend = rows;
