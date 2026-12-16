@@ -162,6 +162,14 @@ public sealed class ManageModel(PortalDbContext db) : PageModel
             ModelState.AddModelError(nameof(Input.CategoryId), IsEnglish ? "Select an active category." : "یک دسته‌بندی فعال انتخاب کنید.");
             ArticleId = id; return Page();
         }
+        if (!CanManage && !string.IsNullOrWhiteSpace(category.OwnerRole)
+            && !string.Equals(category.OwnerRole, member.Value.Role, StringComparison.Ordinal))
+        {
+            ModelState.AddModelError(nameof(Input.CategoryId), IsEnglish
+                ? "Only the category's responsible role may submit knowledge here."
+                : "فقط نقش مسئول تعیین‌شده برای این دسته مجاز به ثبت دانش در این بخش است.");
+            ArticleId = id; return Page();
+        }
 
         var template = await db.KnowledgeTemplates.SingleOrDefaultAsync(x => x.Id == Input.TemplateId && x.IsActive, ct);
         if (template is null || (category.RequiredTemplateId is not null && category.RequiredTemplateId != template.Id))
