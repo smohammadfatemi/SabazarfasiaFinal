@@ -1,164 +1,257 @@
 @page
 @model SabaWorkPortal.Pages.Reports.OverviewModel
 @{
-    ViewData["Title"] = "داشبورد مدیریتی";
+    ViewData["Title"] = "داشبورد مدیریت ارشد";
+    var finance = Model.FinancialSnapshot;
+    var requestTotal = Math.Max(1, Model.TotalRequests);
+    var productionTotal = Math.Max(1, Model.ProductionStatusBreakdown.Sum(x => x.Count));
+    var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0);
 }
-<section class="page-head management-head">
-    <div><span class="management-eyebrow">مدیریت هوشمند سازمان</span><h1>داشبورد مدیریتی</h1><p>نمای یکپارچه عملیات، منابع انسانی، فناوری اطلاعات و فروش در شرکت فعال</p></div>
-    <div class="management-actions">
-        <span class="management-live"><i></i> اطلاعات از پایگاه داده</span>
-        <span style="font-size:.82rem;color:#64748b">آخرین دریافت: @Model.DataRefreshedAtPersian</span>
-        <a class="btn secondary" href="/Reports/Overview" title="دریافت دوباره اطلاعات از پایگاه داده">تازه‌سازی</a>
-        <a class="btn secondary" href="/Reports/Builder">گزارش‌ساز</a>
-        <a class="btn primary" href="/Reports/Overview?handler=Export" data-local-day-report>خروجی Excel</a>
-    </div>
-</section>
 <style>
-.management-excel-import{display:grid;gap:14px}
-.management-excel-import .management-section-heading{align-items:flex-start}
-.management-excel-upload{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding:16px;border:1px solid #e7edf2;border-radius:14px;background:linear-gradient(135deg,#fff,#fffaf4)}
-.management-excel-upload label{grid-column:1/-1;font-weight:800;color:#334155}
-.management-excel-upload input[type=file]{min-width:0;width:100%;padding:10px;border:1px dashed #cbd5e1;border-radius:10px;background:#fff;color:#475569}
-.management-excel-upload small{grid-column:1/-1;color:#64748b;font-size:11px}
-.management-excel-import .management-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.management-excel-import .management-table-wrap{overflow:auto;max-width:100%}
-.management-excel-import .data-table{min-width:700px}
-.management-excel-import .alert{margin:0}
-@@media(max-width:680px){.management-excel-upload{grid-template-columns:1fr}.management-excel-upload button{justify-self:start}}
+/* Executive management dashboard — white canvas, restrained Saba orange, RTL */
+.exec-dashboard{--ed-ink:#243247;--ed-muted:#788596;--ed-line:#e8edf2;--ed-orange:#e87532;--ed-orange-dark:#bd5721;--ed-soft:#fff5ed;--ed-green:#23866a;--ed-red:#c84c4c;--ed-blue:#497ba8;color:var(--ed-ink);display:grid;gap:18px;padding:4px 2px 30px}
+.exec-dashboard *{box-sizing:border-box}
+.ed-top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;padding:6px 4px 2px}
+.ed-title{display:flex;align-items:center;gap:13px}
+.ed-mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#fff1e5,#ffe1c9);display:grid;place-items:center;color:var(--ed-orange-dark);font-size:23px}
+.ed-title h1{font-size:25px;margin:0 0 5px;font-weight:900;color:#26364b}
+.ed-title p{margin:0;color:var(--ed-muted);font-size:12px}
+.ed-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ed-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--ed-line);background:#fff;border-radius:10px;padding:9px 12px;color:#586779;font-size:11px;font-weight:750}
+.ed-dot{width:8px;height:8px;border-radius:50%;background:#20a477;box-shadow:0 0 0 3px #20a47718}
+.ed-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #e8a16f;background:#fff8f2;color:#a94e1c;padding:9px 13px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:850}
+.ed-btn.primary{background:var(--ed-orange);border-color:var(--ed-orange);color:#fff}
+.ed-section{display:grid;gap:12px}
+.ed-section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;padding:0 3px}
+.ed-section-head h2{margin:0;font-size:16px;font-weight:900;color:#29394d}
+.ed-section-head p{margin:4px 0 0;color:var(--ed-muted);font-size:11px}
+.ed-eyebrow{display:block;color:var(--ed-orange-dark);font-size:10px;font-weight:900;margin-bottom:4px}
+.ed-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}
+.ed-kpi{position:relative;overflow:hidden;background:#fff;border:1px solid var(--ed-line);border-radius:15px;padding:15px 15px 13px;min-height:112px;box-shadow:0 4px 16px #24324708}
+.ed-kpi:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--ed-orange)}
+.ed-kpi:nth-child(2):before{background:#239778}.ed-kpi:nth-child(3):before{background:#5b8fba}.ed-kpi:nth-child(4):before{background:#d59a3d}.ed-kpi:nth-child(5):before{background:#8b7ab8}
+.ed-kpi-label{display:flex;align-items:center;justify-content:space-between;color:#697789;font-size:11px;font-weight:800}
+.ed-kpi-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#fff3e9;color:#bc5b25;font-size:13px}
+.ed-kpi strong{display:block;margin:10px 0 4px;font-size:22px;line-height:1.2;font-weight:900;letter-spacing:-.4px;color:#26364b;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.ed-kpi small{display:block;color:#8b96a3;font-size:10px}
+.ed-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:13px}
+.ed-grid.equal{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ed-panel{background:#fff;border:1px solid var(--ed-line);border-radius:15px;padding:16px;min-width:0;box-shadow:0 4px 18px #24324707}
+.ed-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+.ed-panel-head h3{margin:0;font-size:13px;font-weight:900;color:#304157}
+.ed-panel-head p{margin:4px 0 0;font-size:10px;color:var(--ed-muted)}
+.ed-link{font-size:10px;font-weight:850;color:#b85b29;text-decoration:none;white-space:nowrap}
+.ed-bars{display:grid;gap:12px}
+.ed-bar-row{display:grid;grid-template-columns:minmax(90px,130px) 1fr 44px;gap:10px;align-items:center;font-size:10px}
+.ed-bar-label{color:#5d6b7c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-track{height:10px;background:#f0f3f6;border-radius:20px;overflow:hidden}
+.ed-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#f3a16b,#e87532)}
+.ed-fill.green{background:linear-gradient(90deg,#7cc5a9,#23866a)}
+.ed-fill.blue{background:linear-gradient(90deg,#9abbd8,#497ba8)}
+.ed-bar-value{text-align:left;color:#34465a;font-weight:900;font-variant-numeric:tabular-nums}
+.ed-empty{padding:18px;border:1px dashed #e2e8ee;border-radius:10px;text-align:center;color:#8b96a3;font-size:11px;background:#fbfcfd}
+.ed-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ed-stat{padding:12px;border:1px solid #edf0f3;border-radius:11px;background:#fcfdfe}
+.ed-stat span{display:block;color:#7a8796;font-size:10px;font-weight:750}
+.ed-stat strong{display:block;margin-top:6px;font-size:20px;font-weight:900;color:#2d3e53;font-variant-numeric:tabular-nums}
+.ed-stat.warn strong{color:var(--ed-red)}
+.ed-alerts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.ed-alert{display:flex;gap:9px;align-items:flex-start;border:1px solid #f1e4d8;background:#fffaf6;border-radius:12px;padding:11px;min-height:68px}
+.ed-alert .symbol{width:25px;height:25px;flex:none;border-radius:8px;background:#ffeadb;color:#b65b2b;display:grid;place-items:center;font-weight:900}
+.ed-alert strong{display:block;font-size:11px;color:#68442e}
+.ed-alert small{display:block;margin-top:4px;font-size:10px;color:#967d6b}
+.ed-alert.ok{background:#f4faf7;border-color:#e0eee7}.ed-alert.ok .symbol{background:#e2f3e9;color:#27815e}.ed-alert.ok strong{color:#28684f}
+.ed-shortcuts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.ed-shortcut{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--ed-line);border-radius:12px;background:#fff;text-decoration:none;color:#405168;min-width:0;transition:.18s}
+.ed-shortcut:hover{border-color:#edb18a;background:#fffaf6;transform:translateY(-1px)}
+.ed-shortcut i{width:30px;height:30px;flex:none;border-radius:9px;background:#fff1e6;color:#b85b29;display:grid;place-items:center;font-style:normal;font-weight:900}
+.ed-shortcut span{font-size:10px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-production-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.ed-mini{padding:11px;border-radius:10px;background:#f8fafc;border:1px solid #edf0f3}
+.ed-mini span{display:block;color:#7b8795;font-size:10px}
+.ed-mini strong{display:block;margin-top:5px;font-size:17px;font-weight:900}
+.ed-excel{background:#fff;border:1px solid var(--ed-line);border-radius:15px;padding:15px}
+.ed-excel summary{cursor:pointer;font-size:12px;font-weight:900;color:#4b5c70}
+.ed-excel form{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:13px}
+.ed-excel label{grid-column:1/-1;font-size:11px;font-weight:800}
+.ed-excel input{width:100%;min-width:0;border:1px dashed #cbd5e1;border-radius:9px;padding:10px;background:#fff}
+.ed-excel small{grid-column:1/-1;color:#8591a0;font-size:10px}
+.ed-excel .management-table-wrap{overflow:auto}.ed-excel .data-table{min-width:650px}
+@media(max-width:1100px){.ed-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.ed-grid,.ed-grid.equal{grid-template-columns:1fr}.ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-production-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-title h1{font-size:20px}}
+@media(max-width:480px){.ed-kpis{grid-template-columns:1fr 1fr;gap:7px}.ed-kpi{padding:11px;min-height:100px}.ed-kpi strong{font-size:17px}.ed-alerts,.ed-shortcuts{grid-template-columns:1fr 1fr}.ed-bar-row{grid-template-columns:85px 1fr 32px;gap:6px}.ed-excel form{grid-template-columns:1fr}.ed-excel form button{justify-self:start}}
 </style>
-<section class="management-section management-excel-import">
-    <div class="management-section-heading">
-        <div>
-            <span>داده‌های تکمیلی مدیریت</span>
-            <h2>بارگذاری اطلاعات از Excel</h2>
-            <p>اطلاعات زنده داشبورد همچنان مستقیماً از پایگاه داده خوانده می‌شود؛ فایل Excel در بخش مستقل نگهداری و نمایش داده می‌شود و ارقام زنده را جایگزین نمی‌کند.</p>
+
+<div class="exec-dashboard" dir="rtl">
+    <header class="ed-top">
+        <div class="ed-title">
+            <div class="ed-mark" aria-hidden="true">▥</div>
+            <div><span class="ed-eyebrow">مرکز فرماندهی و پایش سازمان</span><h1>داشبورد مدیریت ارشد</h1><p>نمای یکپارچه و داده‌محور عملکرد شرکت صبا ظرف آسیا</p></div>
         </div>
-        <a class="btn secondary" href="/Reports/Overview?handler=DownloadExcelTemplate">دریافت قالب پیشنهادی Excel</a>
-    </div>
-    @if (!string.IsNullOrWhiteSpace(Model.DashboardExcelNotice))
-    {
-        <div class="alert success">@Model.DashboardExcelNotice</div>
-    }
-    @if (!string.IsNullOrWhiteSpace(Model.DashboardExcelError))
-    {
-        <div class="alert error">@Model.DashboardExcelError</div>
-    }
-    <form method="post" asp-page-handler="UploadExcel" enctype="multipart/form-data" class="management-excel-upload">
-        <label asp-for="DashboardExcelFile">انتخاب فایل تکمیل‌شده (.xlsx)</label>
-        <input asp-for="DashboardExcelFile" type="file" accept=".xlsx" required />
-        <button class="btn primary" type="submit">بارگذاری و اعتبارسنجی فایل</button>
-        <small>حداکثر حجم ۱۰ مگابایت؛ هر فایل تا ۱۰۰ شاخص تکمیلی می‌تواند داشته باشد.</small>
-    </form>
-    @if (Model.LatestDashboardImport is not null)
-    {
-        <article class="management-panel">
-            <div class="management-panel-head">
-                <div>
-                    <span>آخرین بارگذاری معتبر</span>
-                    <h3>@Model.LatestDashboardImport.OriginalFileName</h3>
-                    <small>@Model.LatestDashboardImport.Metrics.Count.ToString("N0") شاخص ثبت‌شده</small>
+        <div class="ed-tools">
+            <span class="ed-pill"><i class="ed-dot"></i> اتصال به داده‌های زنده پورتال</span>
+            <span class="ed-pill">سال مالی @Model.FinancialFiscalYear</span>
+            <span class="ed-pill">آخرین به‌روزرسانی: @Model.DataRefreshedAtPersian</span>
+            <a class="ed-btn" href="/Reports/Overview">↻ تازه‌سازی</a>
+            <a class="ed-btn" href="/Reports/Overview?handler=Export">خروجی Excel</a>
+            <a class="ed-btn primary" href="/Reports/Builder">گزارش‌ساز</a>
+        </div>
+    </header>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">نمای کلان عملکرد</span><h2>پنج شاخص اصلی مدیریت</h2><p>مقادیر مالی از دفتر کل قطعی؛ شاخص‌های عملیاتی از اطلاعات ثبت‌شده در پورتال</p></div><a class="ed-link" href="/Finance/Statements">جزئیات مالی ←</a></div>
+        <div class="ed-kpis">
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>فروش خالص</span><i class="ed-kpi-icon">↗</i></div><strong>@(finance?.NetSales.ToString("N0") ?? "—")</strong><small>@(finance is null ? "اطلاعات قطعی مالی موجود نیست" : "مبنای دفتر کل قطعی")</small></article>
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>سود خالص</span><i class="ed-kpi-icon">٪</i></div><strong>@(finance?.NetProfit.ToString("N0") ?? "—")</strong><small>@(finance is null ? "نیازمند تکمیل اطلاعات مالی" : finance.NetProfit < 0 ? "هشدار: نتیجه مالی منفی" : "نتیجه دوره مالی")</small></article>
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>جمع دارایی‌ها</span><i class="ed-kpi-icon">▣</i></div><strong>@(finance?.TotalAssets.ToString("N0") ?? "—")</strong><small>صورت وضعیت مالی</small></article>
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>سفارش‌های باز تولید</span><i class="ed-kpi-icon">⚙</i></div><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>@Model.ProductionInProgressOrders.ToString("N0") در حال اجرا</small></article>
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>درخواست‌های باز</span><i class="ed-kpi-icon">▤</i></div><strong>@Model.OpenRequests.ToString("N0")</strong><small>از مجموع @Model.TotalRequests.ToString("N0") درخواست</small></article>
+        </div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">هشدارهای تصمیم‌ساز</span><h2>موارد نیازمند توجه مدیریت</h2></div><span class="ed-pill">@alertCount مورد دارای هشدار</span></div>
+        <div class="ed-alerts">
+            @if (Model.CriticalRequests > 0) { <a class="ed-alert" href="/Requests"><i class="symbol">!</i><span><strong>@Model.CriticalRequests درخواست فوری</strong><small>نیازمند رسیدگی در میز خدمت</small></span></a> }
+            @if (Model.ProductionQualityHoldOrders > 0) { <a class="ed-alert" href="/Production/Orders"><i class="symbol">!</i><span><strong>@Model.ProductionQualityHoldOrders سفارش در توقف کیفی</strong><small>بررسی وضعیت کیفیت و تعیین تکلیف</small></span></a> }
+            @if (Model.OverdueTasks > 0) { <a class="ed-alert" href="/Projects"><i class="symbol">!</i><span><strong>@Model.OverdueTasks وظیفه عقب‌افتاده</strong><small>پیگیری برنامه و مسئول اجرا</small></span></a> }
+            @if (Model.OverdueFollowUps > 0) { <a class="ed-alert" href="/CRM/Customers"><i class="symbol">!</i><span><strong>@Model.OverdueFollowUps پیگیری مشتری معوق</strong><small>اقدام بعدی فروش مشخص شود</small></span></a> }
+            @if (finance?.NetProfit < 0) { <a class="ed-alert" href="/Finance/Statements"><i class="symbol">!</i><span><strong>سود خالص منفی</strong><small>بررسی درآمد، هزینه و بهای تمام‌شده</small></span></a> }
+            @if (alertCount == 0) { <div class="ed-alert ok"><i class="symbol">✓</i><span><strong>هشدار بحرانی ثبت‌شده‌ای نیست</strong><small>وضعیت شاخص‌های پایش‌شده عادی است.</small></span></div> }
+        </div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">تحلیل عملکرد</span><h2>وضعیت مالی و ساختار سرمایه</h2><p>@Model.FinancialSnapshotStatus</p></div><a class="ed-link" href="/Finance/AuditedReports">تطبیق گزارش حسابرسی ←</a></div>
+        @if (finance is null)
+        {
+            <div class="ed-panel ed-empty">برای جلوگیری از نمایش ارقام غیرواقعی، شاخص‌های مالی پس از تأیید اطلاعات دفتر کل و تطبیق گزارش حسابرسی نمایش داده می‌شوند.</div>
+        }
+        else
+        {
+            <div class="ed-grid">
+                <article class="ed-panel">
+                    <div class="ed-panel-head"><div><h3>ترکیب وضعیت مالی</h3><p>مبالغ ثبت‌شده در دفتر کل قطعی</p></div><a class="ed-link" href="/Finance/Statements">صورت‌های مالی ←</a></div>
+                    <div class="ed-stat-grid">
+                        <div class="ed-stat"><span>دارایی‌ها</span><strong>@finance.TotalAssets.ToString("N0")</strong></div>
+                        <div class="ed-stat"><span>بدهی‌ها</span><strong>@finance.TotalLiabilities.ToString("N0")</strong></div>
+                        <div class="ed-stat"><span>حقوق مالکانه</span><strong>@finance.TotalEquity.ToString("N0")</strong></div>
+                        <div class="ed-stat @(finance.NetProfit < 0 ? "warn" : "")"><span>سود / زیان خالص</span><strong>@finance.NetProfit.ToString("N0")</strong></div>
+                    </div>
+                </article>
+                <article class="ed-panel">
+                    <div class="ed-panel-head"><div><h3>عملکرد فروش و بهای تمام‌شده</h3><p>ارقام تجمعی سال مالی جاری</p></div><a class="ed-link" href="/Finance/Costing">تحلیل بهای تمام‌شده ←</a></div>
+                    <div class="ed-bars">
+                        <div class="ed-bar-row"><span class="ed-bar-label">فروش خالص</span><div class="ed-track"><div class="ed-fill green" style="width:100%"></div></div><b class="ed-bar-value">@finance.NetSales.ToString("N0")</b></div>
+                        <div class="ed-bar-row"><span class="ed-bar-label">بهای تمام‌شده</span><div class="ed-track"><div class="ed-fill" style="width:@(finance.NetSales == 0 ? 0 : Math.Clamp((double)(finance.CostOfGoodsSold / Math.Abs(finance.NetSales) * 100m),0,100))%"></div></div><b class="ed-bar-value">@finance.CostOfGoodsSold.ToString("N0")</b></div>
+                        <div class="ed-bar-row"><span class="ed-bar-label">سود خالص</span><div class="ed-track"><div class="ed-fill blue" style="width:@(finance.NetSales == 0 ? 0 : Math.Clamp((double)(Math.Abs(finance.NetProfit / Math.Abs(finance.NetSales) * 100m)),0,100))%"></div></div><b class="ed-bar-value">@finance.NetProfit.ToString("N0")</b></div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><a class="ed-btn" href="/Finance/Ratios">نسبت‌های مالی</a><a class="ed-btn" href="/Finance/TrialBalance">تراز آزمایشی</a><a class="ed-btn" href="/Finance/AuditedReports">گزارش حسابرسی</a></div>
+                </article>
+            </div>
+        }
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">سرمایه انسانی</span><h2>وضعیت و توزیع کارکنان</h2></div><a class="ed-link" href="/Personnel">پرونده‌های پرسنلی ←</a></div>
+        <div class="ed-grid">
+            <article class="ed-panel">
+                <div class="ed-panel-head"><div><h3>نمای کلی منابع انسانی</h3><p>بر اساس پرونده‌های ثبت‌شده در شرکت</p></div></div>
+                <div class="ed-stat-grid">
+                    <div class="ed-stat"><span>کل کارکنان</span><strong>@Model.TotalPersonnel.ToString("N0")</strong></div>
+                    <div class="ed-stat"><span>همکاری فعال</span><strong>@Model.ActivePersonnel.ToString("N0")</strong></div>
+                    <div class="ed-stat"><span>خاتمه همکاری</span><strong>@Model.FormerPersonnel.ToString("N0")</strong></div>
+                    <div class="ed-stat @(Model.PersonnelStatusReview > 0 ? "warn" : "")"><span>نیازمند بررسی وضعیت</span><strong>@Model.PersonnelStatusReview.ToString("N0")</strong></div>
                 </div>
-                <a class="btn secondary" href="/Reports/Overview?handler=DownloadExcel&amp;id=@Model.LatestDashboardImport.Id">دریافت فایل اصلی</a>
-            </div>
-            <div class="management-table-wrap">
-                <table class="data-table">
-                    <thead><tr><th>شاخص</th><th>مقدار</th><th>واحد</th><th>دوره</th><th>توضیحات</th></tr></thead>
-                    <tbody>
-                    @foreach (var metric in Model.LatestDashboardImport.Metrics)
+                <p style="font-size:10px;color:#7b8795;margin:12px 0 0">شروع همکاری در ۳۰ روز اخیر: <b>@Model.NewHiresLast30Days.ToString("N0") نفر</b></p>
+            </article>
+            <article class="ed-panel">
+                <div class="ed-panel-head"><div><h3>توزیع کارکنان در واحدها</h3><p>هفت واحد دارای بیشترین تعداد پرونده</p></div></div>
+                @if (Model.DepartmentBreakdown.Count == 0) { <div class="ed-empty">اطلاعات واحد سازمانی برای نمایش موجود نیست.</div> }
+                else
+                {
+                    <div class="ed-bars">
+                    @foreach (var row in Model.DepartmentBreakdown)
                     {
-                        <tr>
-                            <td>@metric.Name</td>
-                            <td>@metric.Value.ToString("N2")</td>
-                            <td>@metric.Unit</td>
-                            <td>@metric.Period</td>
-                            <td>@metric.Note</td>
-                        </tr>
+                        <div class="ed-bar-row"><span class="ed-bar-label" title="@row.Department">@row.Department</span><div class="ed-track"><div class="ed-fill blue" style="width:@row.Percent%"></div></div><b class="ed-bar-value">@row.Count</b></div>
                     }
-                    </tbody>
-                </table>
+                    </div>
+                }
+            </article>
+        </div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">عملیات و تولید</span><h2>پایش تولید و کیفیت</h2></div><a class="ed-link" href="/Production/Orders">سفارش‌های تولید ←</a></div>
+        <div class="ed-panel">
+            <div class="ed-production-summary">
+                <div class="ed-mini"><span>سفارش‌های باز</span><strong>@Model.ProductionOpenOrders.ToString("N0")</strong></div>
+                <div class="ed-mini"><span>در حال تولید</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong></div>
+                <div class="ed-mini"><span>توقف کنترل کیفیت</span><strong style="color:@(Model.ProductionQualityHoldOrders > 0 ? "#c84c4c" : "#26364b")">@Model.ProductionQualityHoldOrders.ToString("N0")</strong></div>
+                <div class="ed-mini"><span>BOM تأییدشده</span><strong>@Model.ProductionApprovedBoms.ToString("N0")</strong></div>
             </div>
-        </article>
-    }
-</section>
-<section class="management-section management-finance-section">
-    <div class="management-section-heading">
-        <div><span>01 · مدیریت مالی و حسابرسی</span><h2>وضعیت مالی شرکت</h2><p>سال مالی @Model.FinancialFiscalYear · @Model.FinancialSnapshotStatus</p></div>
-        <a href="/Finance/Statements">مشاهده صورت‌های مالی و جزئیات ←</a>
-    </div>
-    @if (Model.FinancialSnapshot is null)
-    {
-        <article class="management-panel management-finance-empty">
-            <strong>شاخص مالی قابل نمایش نیست</strong>
-            <p>برای جلوگیری از نمایش اعداد ساختگی، ابتدا اسناد قطعی دفتر کل و نگاشت حساب‌های تحلیلی این سال مالی باید تکمیل شود.</p>
-            <a href="/Finance/AuditedReports">ورود به تطبیق گزارش حسابرسی ←</a>
-        </article>
-    }
-    else
-    {
-        <div class="management-kpis management-finance-kpis">
-            <a class="management-kpi" href="/Finance/Statements"><span>جمع دارایی‌ها</span><strong>@Model.FinancialSnapshot.TotalAssets.ToString("N0")</strong><small>بر اساس دفتر کل قطعی</small></a>
-            <a class="management-kpi" href="/Finance/Statements"><span>جمع بدهی‌ها</span><strong>@Model.FinancialSnapshot.TotalLiabilities.ToString("N0")</strong><small>بر اساس دفتر کل قطعی</small></a>
-            <a class="management-kpi" href="/Finance/Statements"><span>حقوق مالکانه</span><strong>@Model.FinancialSnapshot.TotalEquity.ToString("N0")</strong><small>به‌همراه نتیجه انباشته محاسبه‌شده</small></a>
-            <a class="management-kpi" href="/Finance/Statements"><span>فروش خالص</span><strong>@Model.FinancialSnapshot.NetSales.ToString("N0")</strong><small>طی سال مالی</small></a>
-            <a class="management-kpi" href="/Finance/Costing"><span>بهای تمام‌شده فروش</span><strong>@Model.FinancialSnapshot.CostOfGoodsSold.ToString("N0")</strong><small>طبقه‌بندی‌شده در حسابداری</small></a>
-            <a class="management-kpi @(Model.FinancialSnapshot.NetProfit < 0 ? "kpi-review" : "")" href="/Finance/Statements"><span>سود خالص</span><strong>@Model.FinancialSnapshot.NetProfit.ToString("N0")</strong><small>نتیجه دوره از دفتر کل</small></a>
+            <div class="ed-grid equal">
+                <div><div class="ed-panel-head"><div><h3>توزیع وضعیت سفارش‌های تولید</h3><p>تعداد سفارش‌ها به تفکیک وضعیت</p></div></div>
+                    @if (Model.ProductionStatusBreakdown.Count == 0) { <div class="ed-empty">سفارشی برای نمایش ثبت نشده است.</div> }
+                    else { <div class="ed-bars">@foreach (var row in Model.ProductionStatusBreakdown) { <div class="ed-bar-row"><span class="ed-bar-label">@row.Label</span><div class="ed-track"><div class="ed-fill green" style="width:@row.Percent%"></div></div><b class="ed-bar-value">@row.Count</b></div> }</div> }
+                </div>
+                <div><div class="ed-panel-head"><div><h3>خروجی تولید و کیفیت</h3><p>مقادیر تجمیعی به تفکیک واحد محصول</p></div></div>
+                    <div class="ed-stat-grid"><div class="ed-stat"><span>محصول سالم</span><strong style="font-size:14px">@Model.ProductionGoodQuantitySummary</strong></div><div class="ed-stat"><span>ضایعات</span><strong style="font-size:14px">@Model.ProductionScrapQuantitySummary</strong></div><div class="ed-stat"><span>بازده تولید</span><strong style="font-size:14px">@Model.ProductionYieldSummary</strong></div><div class="ed-stat"><span>توقف کیفی</span><strong>@Model.ProductionQualityHoldOrders.ToString("N0")</strong></div></div>
+                </div>
+            </div>
         </div>
-        <div class="management-finance-links">
-            <a href="/Finance/Ratios">نسبت‌های مالی</a>
-            <a href="/Finance/AuditedReports">تطبیق با گزارش حسابرسی</a>
-            <a href="/Finance/Costing">بهای تمام‌شده و تحلیل تولید</a>
-            <a href="/Finance/TrialBalance">تراز آزمایشی</a>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">میز خدمت و تجربه مشتری</span><h2>درخواست‌ها، پروژه‌ها و فروش</h2></div><a class="ed-link" href="/Requests">مرکز درخواست‌ها ←</a></div>
+        <div class="ed-grid">
+            <article class="ed-panel">
+                <div class="ed-panel-head"><div><h3>درخواست‌ها بر اساس وضعیت</h3><p>@Model.TotalRequests.ToString("N0") درخواست ثبت‌شده</p></div></div>
+                @if (Model.RequestStatuses.Count == 0) { <div class="ed-empty">درخواستی برای نمایش وجود ندارد.</div> }
+                else { <div class="ed-bars">@foreach (var row in Model.RequestStatuses) { var pct = (int)Math.Round(row.Count * 100d / requestTotal); <div class="ed-bar-row"><span class="ed-bar-label">@row.Status</span><div class="ed-track"><div class="ed-fill" style="width:@pct%"></div></div><b class="ed-bar-value">@row.Count</b></div> }</div> }
+                <div class="ed-stat-grid" style="margin-top:15px"><div class="ed-stat"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong></div><div class="ed-stat @(Model.UnassignedRequests > 0 ? "warn" : "")"><span>بدون مسئول</span><strong>@Model.UnassignedRequests</strong></div></div>
+            </article>
+            <article class="ed-panel">
+                <div class="ed-panel-head"><div><h3>پروژه‌ها و پیگیری مشتریان</h3><p>وضعیت جاری وظایف و فرصت‌های فروش</p></div></div>
+                <div class="ed-stat-grid">
+                    <div class="ed-stat"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong></div>
+                    <div class="ed-stat"><span>وظایف باز</span><strong>@Model.OpenTasks</strong></div>
+                    <div class="ed-stat @(Model.OverdueTasks > 0 ? "warn" : "")"><span>وظایف عقب‌افتاده</span><strong>@Model.OverdueTasks</strong></div>
+                    <div class="ed-stat"><span>پیگیری امروز</span><strong>@Model.FollowUpsToday</strong></div>
+                    <div class="ed-stat @(Model.OverdueFollowUps > 0 ? "warn" : "")"><span>پیگیری معوق مشتری</span><strong>@Model.OverdueFollowUps</strong></div>
+                    <div class="ed-stat"><span>فرصت‌های باز فروش</span><strong>@Model.OpenOpportunities</strong></div>
+                </div>
+                <p style="font-size:10px;color:#7b8795;margin:12px 0 0">ارزش وزنی قیف: <b>@Model.WeightedPipeline.ToString("N0") @Model.CurrencyCode</b></p>
+            </article>
         </div>
-    }
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>02 · سرمایه انسانی</span><h2>وضعیت نیروی انسانی</h2></div><a href="/Personnel">مشاهده پرونده کارکنان ←</a></div>
-    <div class="management-kpis hr-kpis">
-        <article class="management-kpi"><span>کل کارکنان</span><strong>@Model.TotalPersonnel</strong><small>پرونده‌های ثبت‌شده در پورتال</small><i class="kpi-icon">♙</i></article>
-        <article class="management-kpi"><span>همکاری فعال</span><strong>@Model.ActivePersonnel</strong><small>وضعیت فعلی تأییدشده</small><i class="kpi-icon">✓</i></article>
-        <article class="management-kpi"><span>خاتمه همکاری</span><strong>@Model.FormerPersonnel</strong><small>سوابق حفظ‌شده کارکنان</small><i class="kpi-icon">↗</i></article>
-        <article class="management-kpi kpi-review"><span>نیازمند بررسی وضعیت</span><strong>@Model.PersonnelStatusReview</strong><small>وضعیت همکاری هنوز تأیید نشده</small><i class="kpi-icon">!</i></article>
-        <article class="management-kpi"><span>شروع همکاری در ۳۰ روز اخیر</span><strong>@Model.NewHiresLast30Days</strong><small>بر اساس تاریخ شروع ثبت‌شده</small><i class="kpi-icon">＋</i></article>
-    </div>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>03 · فناوری اطلاعات</span><h2>عملکرد میز خدمات</h2></div><a href="/Requests">رفتن به درخواست‌ها ←</a></div>
-    <div class="management-kpis">
-        <article class="management-kpi"><span>کل درخواست‌ها</span><strong>@Model.TotalRequests</strong><small>تمام درخواست‌های شرکت</small></article>
-        <article class="management-kpi"><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>نیازمند پیگیری</small></article>
-        <article class="management-kpi kpi-review"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong><small>اولویت رسیدگی بالا</small></article>
-        <article class="management-kpi"><span>بدون مسئول</span><strong>@Model.UnassignedRequests</strong><small>نیازمند تخصیص کارشناس</small></article>
-    </div>
-    <div class="management-panels">
-        <article class="management-panel"><div class="management-panel-head"><div><span>Service desk</span><h3>درخواست‌ها بر اساس وضعیت</h3></div></div>
-            @if (Model.RequestStatuses.Count == 0) { <div class="management-empty">هنوز درخواستی ثبت نشده است.</div> }
-            else { <div class="management-bars">@foreach (var row in Model.RequestStatuses) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Status</span><div class="management-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
-        </article>
-        <article class="management-panel"><div class="management-panel-head"><div><span>Priority</span><h3>توزیع اولویت‌ها</h3></div></div>
-            @if (Model.RequestPriorities.Count == 0) { <div class="management-empty">داده‌ای برای نمایش وجود ندارد.</div> }
-            else { <div class="management-bars">@foreach (var row in Model.RequestPriorities) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Priority</span><div class="management-bar priority-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
-        </article>
-    </div>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>04 · ساختار سازمانی</span><h2>توزیع کارکنان بین واحدها</h2></div><span class="management-muted">نمایش بر اساس پرونده‌های موجود</span></div>
-    <article class="management-panel department-panel">
-        @if (Model.DepartmentBreakdown.Count == 0) { <div class="management-empty">پس از ثبت یا انتقال پرونده‌های پرسنلی، نمودار واحدها در این قسمت نمایش داده می‌شود.</div> }
-        else { <div class="department-bars">@foreach (var row in Model.DepartmentBreakdown) { <div class="department-row"><div><strong>@row.Department</strong><span>@row.Count نفر</span></div><div class="department-track"><i style="width:@row.Percent%"></i></div></div> }</div> }
-    </article>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>05 · پروژه و فروش</span><h2>عملکرد پروژه‌ها و پیگیری مشتریان</h2></div></div>
-    <div class="management-kpis">
-        <article class="management-kpi"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت فعال</small></article>
-        <article class="management-kpi"><span>وظایف باز</span><strong>@Model.OpenTasks</strong><small>در پروژه‌ها</small></article>
-        <article class="management-kpi kpi-review"><span>وظایف عقب‌افتاده</span><strong>@Model.OverdueTasks</strong><small>موعد انجام گذشته</small></article>
-        <article class="management-kpi"><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>اقدام‌های برنامه‌ریزی‌شده</small></article>
-        <article class="management-kpi kpi-review"><span>پیگیری‌های معوق</span><strong>@Model.OverdueFollowUps</strong><small>نیازمند اقدام</small></article>
-    </div>
-    <article class="management-panel pipeline-panel">
-        <div><span>Sales pipeline</span><h3>فرصت‌های فروش</h3><p>ارزش وزنی قیف فقط در صورت یکسان‌بودن واحد پول محاسبه می‌شود.</p></div>
-        <div class="pipeline-value"><small>فرصت‌های باز</small><strong>@Model.OpenOpportunities</strong></div>
-        <div class="pipeline-value"><small>ارزش وزنی قیف</small><strong>@Model.WeightedPipeline.ToString("N0")</strong><small>@Model.CurrencyCode</small></div>
-    </article>
-</section>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">دسترسی سریع</span><h2>ورود مستقیم به حوزه‌های مدیریتی</h2></div></div>
+        <nav class="ed-shortcuts" aria-label="دسترسی سریع داشبورد">
+            <a class="ed-shortcut" href="/Finance/Statements"><i>٪</i><span>مالی و حسابداری</span></a>
+            <a class="ed-shortcut" href="/Finance/AuditedReports"><i>✓</i><span>گزارش حسابرسی</span></a>
+            <a class="ed-shortcut" href="/Production/Orders"><i>⚙</i><span>تولید و کیفیت</span></a>
+            <a class="ed-shortcut" href="/Personnel"><i>♙</i><span>منابع انسانی</span></a>
+            <a class="ed-shortcut" href="/CRM/Customers"><i>◎</i><span>فروش و مشتریان</span></a>
+            <a class="ed-shortcut" href="/Projects"><i>▦</i><span>پروژه‌ها و وظایف</span></a>
+        </nav>
+    </section>
+
+    <details class="ed-excel">
+        <summary>داده‌های تکمیلی مدیریت از Excel (مستقل از اطلاعات زنده سامانه)</summary>
+        @if (!string.IsNullOrWhiteSpace(Model.DashboardExcelNotice)) { <div class="alert success" style="margin-top:10px">@Model.DashboardExcelNotice</div> }
+        @if (!string.IsNullOrWhiteSpace(Model.DashboardExcelError)) { <div class="alert error" style="margin-top:10px">@Model.DashboardExcelError</div> }
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="ed-btn" href="/Reports/Overview?handler=DownloadExcelTemplate">دریافت قالب Excel</a>@if (Model.LatestDashboardImport is not null) { <a class="ed-btn" href="/Reports/Overview?handler=DownloadExcel&amp;id=@Model.LatestDashboardImport.Id">دریافت آخرین فایل بارگذاری‌شده</a> }</div>
+        <form method="post" asp-page-handler="UploadExcel" enctype="multipart/form-data">
+            <label asp-for="DashboardExcelFile">انتخاب فایل تکمیل‌شده (.xlsx)</label>
+            <input asp-for="DashboardExcelFile" type="file" accept=".xlsx" required />
+            <button class="ed-btn primary" type="submit">بارگذاری و اعتبارسنجی</button>
+            <small>حداکثر حجم ۱۰ مگابایت؛ حداکثر ۱۰۰ شاخص. این اطلاعات جایگزین مقادیر زنده پایگاه داده نمی‌شوند.</small>
+        </form>
+        @if (Model.LatestDashboardImport is not null)
+        {
+            <div style="margin-top:14px"><b style="font-size:11px">@Model.LatestDashboardImport.OriginalFileName</b><div class="management-table-wrap"><table class="data-table"><thead><tr><th>شاخص</th><th>مقدار</th><th>واحد</th><th>دوره</th><th>توضیحات</th></tr></thead><tbody>@foreach (var metric in Model.LatestDashboardImport.Metrics) { <tr><td>@metric.Name</td><td>@metric.Value.ToString("N2")</td><td>@metric.Unit</td><td>@metric.Period</td><td>@metric.Note</td></tr> }</tbody></table></div></div>
+        }
+    </details>
+</div>
