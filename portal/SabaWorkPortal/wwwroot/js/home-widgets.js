@@ -1,1 +1,93 @@
-(()=>{"use strict";const root=document.querySelector(".portal-home");if(!root)return;const grid=root.querySelector(".home-utility-grid");if(!grid)return;const labels={weather:"آب‌وهوا",fx:"نرخ ارز",promotion:"تبلیغات",motivation:"جمله روز",workspace:"معرفی محیط کاری"};const storageKey="saba-home-widgets-v1";let prefs={};try{prefs=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch{}const manager=document.createElement("div");manager.className="home-widget-manager";const toggle=document.createElement("button");toggle.type="button";toggle.textContent="⚙ مدیریت ابزارک‌ها";toggle.setAttribute("aria-expanded","false");const panel=document.createElement("div");panel.className="home-widget-manager-panel";panel.hidden=true;manager.append(toggle);const wrap=document.createElement("div");wrap.className="home-widget-manager-wrap";wrap.append(manager,panel);const workspace=root.querySelector(".portal-home-public");if(workspace){workspace.append(wrap);}else{root.querySelector(".portal-home-hero")?.append(wrap);}toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});const widgets=[...root.querySelectorAll("[data-home-widget]")];function persist(){try{localStorage.setItem(storageKey,JSON.stringify(prefs));}catch{}}for(const widget of widgets){const id=widget.dataset.homeWidget,label=labels[id]||id;const check=document.createElement("input");check.type="checkbox";check.checked=prefs[id]!==false;check.addEventListener("change",()=>{prefs[id]=check.checked;widget.hidden=!check.checked;persist();});const item=document.createElement("label");item.append(check,document.createTextNode(label));panel.append(item);widget.hidden=!check.checked;if(id!=="motivation"&&id!=="workspace"){const hide=document.createElement("button");hide.type="button";hide.className="home-widget-hide";hide.textContent="×";hide.title="پنهان‌کردن ابزارک";hide.setAttribute("aria-label","پنهان‌کردن "+label);hide.addEventListener("click",()=>{check.checked=false;check.dispatchEvent(new Event("change"));});const heading=widget.querySelector(".home-widget-heading,.promo-showcase-heading,.promo-empty-state");(heading||widget).append(hide);}}})();
+(()=> {
+  "use strict";
+  const root = document.querySelector(".portal-home");
+  if (!root) return;
+  const grid = root.querySelector(".home-utility-grid");
+  if (!grid) return;
+
+  const isEnglish = (document.documentElement.lang || "").toLowerCase().startsWith("en");
+  const labels = isEnglish
+    ? { weather: "Weather", fx: "Exchange rates", promotion: "Promotions", motivation: "Daily quote", workspace: "Workspace overview" }
+    : { weather: "آب‌وهوا", fx: "نرخ ارز", promotion: "تبلیغات", motivation: "جمله روز", workspace: "معرفی محیط کاری" };
+  const hideText = isEnglish ? "Hide widget" : "پنهان‌کردن ابزارک";
+  const storageKey = "saba-home-widgets-v1";
+
+  let preferences = {};
+  try {
+    preferences = JSON.parse(localStorage.getItem(storageKey) || "{}") || {};
+  } catch {
+    preferences = {};
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "home-widget-manager-wrap";
+
+  const manager = document.createElement("div");
+  manager.className = "home-widget-manager";
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.textContent = isEnglish ? "⚙ Manage widgets" : "⚙ مدیریت ابزارک‌ها";
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", "home-widget-manager-panel");
+
+  const panel = document.createElement("div");
+  panel.className = "home-widget-manager-panel";
+  panel.id = "home-widget-manager-panel";
+  panel.hidden = true;
+
+  manager.append(toggle);
+  wrap.append(manager, panel);
+  grid.before(wrap);
+
+  toggle.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  });
+
+  const widgets = [...root.querySelectorAll("[data-home-widget]")];
+  const persist = () => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(preferences));
+    } catch {
+      // The control remains functional for this page view if storage is unavailable.
+    }
+  };
+
+  for (const widget of widgets) {
+    const id = widget.dataset.homeWidget;
+    if (!id) continue;
+
+    const labelText = labels[id] || id;
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = preferences[id] !== false;
+
+    const item = document.createElement("label");
+    item.append(checkbox, document.createTextNode(labelText));
+    panel.append(item);
+
+    const applyVisibility = () => {
+      preferences[id] = checkbox.checked;
+      widget.hidden = !checkbox.checked;
+      persist();
+    };
+    checkbox.addEventListener("change", applyVisibility);
+    widget.hidden = !checkbox.checked;
+
+    if (id !== "motivation" && id !== "workspace") {
+      const hide = document.createElement("button");
+      hide.type = "button";
+      hide.className = "home-widget-hide";
+      hide.textContent = "×";
+      hide.title = hideText;
+      hide.setAttribute("aria-label", hideText + ": " + labelText);
+      hide.addEventListener("click", () => {
+        checkbox.checked = false;
+        applyVisibility();
+      });
+      const heading = widget.querySelector(".home-widget-heading,.promo-showcase-heading,.promo-empty-state");
+      (heading || widget).append(hide);
+    }
+  }
+})();
