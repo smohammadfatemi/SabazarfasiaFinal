@@ -38,7 +38,7 @@
 
   manager.append(toggle);
   wrap.append(manager, panel);
-  grid.before(wrap);
+  grid.append(wrap);
 
   toggle.addEventListener("click", () => {
     panel.hidden = !panel.hidden;
