@@ -4,8 +4,10 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     Layout = null;
-    var isEnglish = string.Equals(Request.Query["lang"], "en", StringComparison.OrdinalIgnoreCase)
-        || CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+    var requestedLanguage = Request.Query["lang"].ToString();
+    var isEnglish = requestedLanguage.Equals("en", StringComparison.OrdinalIgnoreCase)
+        || (!requestedLanguage.Equals("fa", StringComparison.OrdinalIgnoreCase)
+            && CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase));
     var companyName = Configuration["Portal:CompanyName"] ?? (isEnglish ? "Saba Zarf Asia" : "صبا ظرف آسیا");
 }
 <!doctype html>
