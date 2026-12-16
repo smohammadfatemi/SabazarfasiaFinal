@@ -58,8 +58,16 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
         return Page();
     }
 
+    public string FormatDateTime(DateTime value)
+    {
+        var local = value.ToLocalTime();
+        if (CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase)) return local.ToString("yyyy-MM-dd HH:mm");
+        var pc = new PersianCalendar();
+        return $"{pc.GetYear(local):0000}/{pc.GetMonth(local):00}/{pc.GetDayOfMonth(local):00} {local:HH:mm}";
+    }
+
     private static bool CanReadArticle(KnowledgeArticle article, string userId, string role, IReadOnlyCollection<int> groups, bool canManage) =>
-        canManage || article.AccessLevel switch
+        canManage || (article.AccessLevel switch
         {
             KnowledgeAccessLevels.Company => true,
             KnowledgeAccessLevels.Roles => (article.AllowedRolesCsv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(role, StringComparer.Ordinal),
@@ -67,5 +75,5 @@ public sealed class DetailsModel(PortalDbContext db) : PageModel
                 .Select(x => int.TryParse(x, out var id) ? id : -1).Any(groups.Contains),
             KnowledgeAccessLevels.Restricted => article.OwnerUserId == userId || article.CreatedByUserId == userId,
             _ => false
-        };
+        });
 }
