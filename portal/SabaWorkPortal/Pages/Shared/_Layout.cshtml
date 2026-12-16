@@ -131,12 +131,6 @@
                     </div>
                 </details>
                 }
-                @if (visibleMenuKeys.Contains("CRM")) { <a class="side-link @(path.Contains("PriceRequests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/PriceRequests"><span class="side-icon">â–¤</span><span>@L("درخواست‌های قیمت فروش", "Sales Price Requests")</span></a> }
-                        @if (visibleMenuKeys.Contains("Quotations")) { <a class="side-link @(path.Contains("Quotation", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Quotations"><span class="side-icon">â–§</span><span>@L("پیش‌فاکتورهای فروش", "Sales Quotations")</span></a> }
-                        @if (visibleMenuKeys.Contains("Equipment")) { <a class="side-link @(path.StartsWith("/Maintenance/WorkOrders", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Maintenance/WorkOrders"><span class="side-icon">W</span><span>@L("\u062f\u0631\u062e\u0648\u0627\u0633\u062a \u062e\u0631Ø§Ø¨ÛŒ \u0648 \u062fØ³ØªÙˆØ±Ú©Ø§Ø±", "Maintenance Work Orders")</span></a> }
-                    </div>
-                </details>
-                }
                 @if (visibleMenuKeys.Contains("CRM"))
                 {
                 <details class="nav-group">
