@@ -6,6 +6,7 @@
 <section class="page-head directory-head">
     <div><span class="management-eyebrow">ORGANIZATION DIRECTORY</span><h1>دفتر تلفن سازمان</h1><p>جست‌وجوی سریع همکاران بر اساس نام، واحد، سمت، شماره تماس یا ایمیل</p></div>
     <div class="directory-count"><strong>@Model.TotalCount.ToString("N0")</strong><span>همکار در فهرست</span></div>
+    @if (Model.CanManage) { <a class="btn primary" asp-page="/Personnel/Index">+ ثبت همکار / اطلاعات تماس</a> }
 </section>
 <section class="form-panel directory-panel">
     <form method="get" class="directory-search">
