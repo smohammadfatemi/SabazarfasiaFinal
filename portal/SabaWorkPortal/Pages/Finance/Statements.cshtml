@@ -2,6 +2,8 @@
 @model SabaWorkPortal.Pages.Finance.StatementsModel
 @{
     ViewData["Title"] = "صورت‌های مالی";
+    var fromDateIso = Model.FromDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    var toDateIso = Model.ToDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }
 <section class="page-header">
     <div>
@@ -39,7 +41,7 @@
                 <tbody>
                 @foreach (var row in Model.BalanceSheetRows)
                 {
-                    <tr><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate" title="مشاهده گردش حساب">@row.Code</a></td><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate">@row.Name</a></td><td>@(row.AccountType switch { FinanceAccountType.Asset => "دارایی", FinanceAccountType.Liability => "بدهی", FinanceAccountType.Equity => "حقوق مالکانه", _ => "سایر" })</td><td>@row.DebitBalance.ToString("N0")</td><td>@row.CreditBalance.ToString("N0")</td></tr>
+                    <tr><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@fromDateIso" asp-route-ToDate="@toDateIso" title="مشاهده گردش حساب">@row.Code</a></td><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@fromDateIso" asp-route-ToDate="@toDateIso">@row.Name</a></td><td>@(row.AccountType switch { FinanceAccountType.Asset => "دارایی", FinanceAccountType.Liability => "بدهی", FinanceAccountType.Equity => "حقوق مالکانه", _ => "سایر" })</td><td>@row.DebitBalance.ToString("N0")</td><td>@row.CreditBalance.ToString("N0")</td></tr>
                 }
                 </tbody>
             </table>
@@ -74,7 +76,7 @@
                 <tbody>
                 @foreach (var row in Model.IncomeRows)
                 {
-                    <tr><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate" title="مشاهده گردش حساب">@row.Code</a></td><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate">@row.Name</a></td><td>@(row.AccountType switch { FinanceAccountType.Revenue => "درآمد", FinanceAccountType.Expense => "هزینه", FinanceAccountType.CostOfSales => "بهای تمام‌شده", _ => "سایر" })</td><td>@row.DebitBalance.ToString("N0")</td><td>@row.CreditBalance.ToString("N0")</td><td>@row.Amount.ToString("N0")</td></tr>
+                    <tr><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@fromDateIso" asp-route-ToDate="@toDateIso" title="مشاهده گردش حساب">@row.Code</a></td><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@fromDateIso" asp-route-ToDate="@toDateIso">@row.Name</a></td><td>@(row.AccountType switch { FinanceAccountType.Revenue => "درآمد", FinanceAccountType.Expense => "هزینه", FinanceAccountType.CostOfSales => "بهای تمام‌شده", _ => "سایر" })</td><td>@row.DebitBalance.ToString("N0")</td><td>@row.CreditBalance.ToString("N0")</td><td>@row.Amount.ToString("N0")</td></tr>
                 }
                 </tbody>
             </table>
