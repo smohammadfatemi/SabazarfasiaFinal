@@ -124,7 +124,9 @@
         }
       });
     });
-    const activeModuleGroup = domainGroups.find(group =>
+    const normalizedPath = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
+    const isPortalHome = normalizedPath === "/" || normalizedPath === "/Index" || normalizedPath === "/Home";
+    const activeModuleGroup = isPortalHome ? null : domainGroups.find(group =>
       group.querySelector(":scope > .nav-group-links .side-link.active")
     );
     if (activeModuleGroup) {
