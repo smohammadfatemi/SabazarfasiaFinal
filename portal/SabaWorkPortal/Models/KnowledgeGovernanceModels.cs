@@ -31,7 +31,7 @@ public sealed class KnowledgeCategory
     [MaxLength(1000)] public string Description { get; set; } = "";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
-    public string DefaultAccessLevel { get; set; } = KnowledgeAccessLevels.Company;
+    [Required, MaxLength(24)] public string DefaultAccessLevel { get; set; } = KnowledgeAccessLevels.Company;
     public int? RequiredTemplateId { get; set; }
     public bool RequiresApproval { get; set; } = true;
     public int ReviewCycleDays { get; set; } = 365;
