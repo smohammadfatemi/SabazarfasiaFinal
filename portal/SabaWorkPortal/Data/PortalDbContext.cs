@@ -173,6 +173,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<KnowledgeArticle>().HasIndex(x => new { x.CompanyId, x.Status, x.CategoryId });
         builder.Entity<KnowledgeArticle>().Property(x => x.Status).HasMaxLength(24).HasDefaultValue(KnowledgeArticleStates.Draft);
         builder.Entity<KnowledgeArticle>().Property(x => x.AccessLevel).HasMaxLength(24).HasDefaultValue(KnowledgeAccessLevels.Company);
+        builder.Entity<KnowledgeArticle>().Property(x => x.Version).HasDefaultValue(1);
         builder.Entity<KnowledgeArticle>().HasOne(x => x.CategoryNode).WithMany(x => x.Articles)
             .HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.SetNull);
         builder.Entity<KnowledgeArticle>().HasOne(x => x.Template).WithMany(x => x.Articles)
@@ -182,6 +183,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<KnowledgeCategory>(entity =>
         {
             entity.HasIndex(x => new { x.CompanyId, x.ParentCategoryId, x.Code }).IsUnique();
+            entity.Property(x => x.DefaultAccessLevel).HasMaxLength(24).HasDefaultValue(KnowledgeAccessLevels.Company);
+            entity.Property(x => x.ReviewCycleDays).HasDefaultValue(365);
             entity.HasOne(x => x.Parent).WithMany(x => x.Children)
                 .HasForeignKey(x => x.ParentCategoryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<KnowledgeTemplate>().WithMany()
@@ -192,6 +195,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<KnowledgeTemplate>(entity =>
         {
             entity.HasIndex(x => new { x.CompanyId, x.Code, x.Version }).IsUnique();
+            entity.Property(x => x.Version).HasDefaultValue(1);
             entity.HasQueryFilter(x => x.CompanyId == null || (CurrentCompanyId != null && x.CompanyId == CurrentCompanyId));
             entity.HasData(
                 new KnowledgeTemplate { Id = 1, CompanyId = null, Code = "SOP", NameFa = "دستورالعمل اجرایی", NameEn = "Standard Operating Procedure", DescriptionFa = "برای دستورالعمل‌های رسمی و مراحل تکرارشونده.", DescriptionEn = "For controlled procedures and repeatable work instructions.", RequiredHeadingsFaJson = "[\"هدف\",\"دامنه کاربرد\",\"مسئولیت‌ها\",\"پیش‌نیازها\",\"مراحل اجرا\",\"ملاحظات ایمنی و ریسک\",\"سوابق و مستندات\",\"مراجع\"]", RequiredHeadingsEnJson = "[\"Purpose\",\"Scope\",\"Responsibilities\",\"Prerequisites\",\"Procedure steps\",\"Safety and risks\",\"Records and documents\",\"References\"]", Version = 1, IsSystemTemplate = true, IsActive = true, CreatedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc) },
@@ -211,6 +215,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<KnowledgeApprovalRecord>(entity =>
         {
             entity.HasIndex(x => new { x.CompanyId, x.ArticleId, x.StepOrder });
+            entity.Property(x => x.Decision).HasMaxLength(24).HasDefaultValue("Pending");
             entity.HasOne(x => x.Article).WithMany(x => x.ApprovalRecords)
                 .HasForeignKey(x => x.ArticleId).OnDelete(DeleteBehavior.Cascade);
             entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
