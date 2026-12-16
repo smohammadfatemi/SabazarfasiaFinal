@@ -40,7 +40,7 @@
  };
  restoreOrder();
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
- const currentPath=(location.pathname||"/").replace(/\\/+$/,"")||"/";
+ const currentPath=(location.pathname||"/").replace(/\/+$/,"")||"/";
  const activeLink=nav.querySelector(".side-link.active");
  const activeGroup=activeLink?.closest(".nav-group")||null;
  // The home/workspace group contains the root link; that must not make it open on sign-in.
