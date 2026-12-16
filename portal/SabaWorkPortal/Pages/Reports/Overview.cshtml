@@ -192,7 +192,7 @@
     </header>
 
     <section class="ed-section">
-        <div class="ed-section-head"><div><span class="ed-eyebrow">نمای کلان عملکرد</span><h2>پنج شاخص اصلی مدیریت</h2><p>مقادیر مالی از دفتر کل قطعی؛ شاخص‌های عملیاتی از اطلاعات ثبت‌شده در پورتال</p></div><a class="ed-link" href="/Finance/Statements">جزئیات مالی ←</a></div>
+        <div class="ed-section-head"><div><span class="ed-eyebrow">نمای کلان عملکرد</span><h2>پنج شاخص اصلی مدیریت</h2><p>مقادیر مالی از دفتر کل قطعی؛ شاخص‌های عملیاتی در بازه سال انتخابی؛ وضعیت نیروی انسانی به‌صورت تصویر جاری سازمان</p></div><a class="ed-link" href="/Finance/Statements">جزئیات مالی ←</a></div>
         <div class="ed-kpis">
             <article class="ed-kpi"><div class="ed-kpi-label"><span>فروش خالص</span><i class="ed-kpi-icon">↗</i></div><strong>@(finance?.NetSales.ToString("N0") ?? "—")</strong><small>@(finance is null ? "اطلاعات قطعی مالی موجود نیست" : "مبنای دفتر کل قطعی")</small></article>
             <article class="ed-kpi"><div class="ed-kpi-label"><span>سود خالص</span><i class="ed-kpi-icon">٪</i></div><strong>@(finance?.NetProfit.ToString("N0") ?? "—")</strong><small>@(finance is null ? "نیازمند تکمیل اطلاعات مالی" : finance.NetProfit < 0 ? "هشدار: نتیجه مالی منفی" : "نتیجه دوره مالی")</small></article>
