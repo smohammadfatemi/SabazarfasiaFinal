@@ -16,15 +16,3 @@
 .footer-contact{white-space:nowrap;text-decoration:none;color:#c2410c;font-size:.85em}
 .footer-contact:hover{text-decoration:underline}
 @media(max-width:640px){.portal-home-actions{align-items:flex-start}.dashboard-layout-actions>*{flex:1 1 auto}.footer-contact{white-space:normal}}
-
-
-.management-finance-section{border:1px solid #fed7aa;border-radius:20px;padding:1rem;background:linear-gradient(145deg,#fff 0%,#fffaf5 100%)}
-.management-finance-section .management-section-heading p{margin:.35rem 0 0;color:#78716c;font-size:.82rem}
-.management-finance-kpis .management-kpi{display:flex;flex-direction:column;gap:.45rem;min-width:0;text-decoration:none;color:inherit;transition:transform .16s ease,border-color .16s ease}
-.management-finance-kpis .management-kpi:hover{transform:translateY(-2px);border-color:#fdba74}
-.management-finance-kpis .management-kpi strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:clamp(1rem,1.35vw,1.45rem)}
-.management-finance-links{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.85rem}
-.management-finance-links a,.management-finance-empty a{display:inline-flex;align-items:center;padding:.55rem .8rem;border:1px solid #fed7aa;border-radius:10px;background:#fff;color:#9a3412;text-decoration:none;font-size:.82rem;font-weight:700}
-.management-finance-empty{display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}
-.management-finance-empty p{margin:0;color:#78716c;line-height:1.9}
-@media(max-width:720px){.management-finance-section{padding:.75rem}.management-finance-links a{flex:1 1 45%;justify-content:center}}
