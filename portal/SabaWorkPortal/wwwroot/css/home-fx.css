@@ -37,3 +37,7 @@ html[lang=fa] .app-sidebar .nav-group>summary,html[lang=fa] .app-sidebar .side-l
 @media(max-width:1200px){.home-utility-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.home-utility-grid>.home-weather-widget,.home-utility-grid>.home-fx-widget{height:auto;min-height:300px}.home-utility-grid>.portal-promo-slot{grid-column:1/-1;min-height:190px}}
 @media(max-width:900px){.home-utility-grid{grid-template-columns:1fr!important}.home-utility-grid>.home-weather-widget,.home-utility-grid>.home-fx-widget,.home-utility-grid>.portal-promo-slot{height:auto;min-height:unset;max-height:none}.home-utility-grid>.portal-promo-slot{grid-column:auto}.promo-showcase-body{grid-template-columns:1fr 1fr;grid-template-rows:1fr}}
 @media(prefers-reduced-motion:reduce){.home-fx-row{transition:none}}
+
+.home-weather-widget{border-top:3px solid #5b9bc0!important}
+.home-fx-widget{border-top:3px solid #218a78!important}
+.portal-promo-slot{border-top:3px solid #d88a42!important}
