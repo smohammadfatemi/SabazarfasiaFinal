@@ -1,0 +1,35 @@
+@page
+@model SabaWorkPortal.Pages.KnowledgeBase.ApprovalsModel
+@{
+    var en = Model.IsEnglish;
+    ViewData["Title"] = en ? "Knowledge Approval Queue" : "صف تأیید دانش";
+}
+<section class="kb-page" dir="@(en ? "ltr" : "rtl")">
+    <a class="kb-back" href="/KnowledgeBase">← @(en ? "Back to Knowledge Base" : "بازگشت به پایگاه دانش")</a>
+    <h1>@(en ? "Knowledge approval queue" : "صف تأیید دانش")</h1>
+    <p class="hint">@(en ? "Each approval step is assigned to a role. Articles are published only after all configured steps are approved." : "هر مرحله تأیید به یک نقش مشخص واگذار می‌شود. مقاله فقط پس از تأیید تمام مراحل تعریف‌شده منتشر خواهد شد.")</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Message)) { <div class="kb-review-notice">@Model.Message</div> }
+    @if (Model.Items.Count == 0)
+    {
+        <div class="kb-empty"><strong>@(en ? "There are no approvals assigned to your role." : "در حال حاضر موردی برای تأیید به نقش شما ارجاع نشده است.")</strong></div>
+    }
+    else
+    {
+        @foreach (var item in Model.Items)
+        {
+            <article class="kb-card kb-approval-card">
+                <div class="kb-card-meta"><span>@item.CategoryName</span><b>@(en ? "Step" : "مرحله") @item.Pending.StepOrder</b></div>
+                <h2><a href="/KnowledgeBase/Details?id=@item.Article.Id">@item.Article.Title</a></h2>
+                <p>@item.Article.Summary</p>
+                <p class="hint">@(en ? "Required approver role" : "نقش تأییدکننده"): @item.Pending.ApproverRole · @(en ? "Template" : "قالب"): @item.TemplateName</p>
+                <form method="post" class="kb-approval-actions">
+                    <input type="hidden" name="articleId" value="@item.Article.Id" />
+                    <label>@(en ? "Review notes" : "توضیحات بررسی")<textarea name="Comments" rows="2" maxlength="2000"></textarea></label>
+                    <button class="btn primary" type="submit" formaction="?handler=Approve">@(en ? "Approve step" : "تأیید این مرحله")</button>
+                    <button class="btn secondary" type="submit" formaction="?handler=Return">@(en ? "Return for revision" : "بازگشت برای اصلاح")</button>
+                    <button class="btn" type="submit" formaction="?handler=Reject">@(en ? "Reject" : "رد مقاله")</button>
+                </form>
+            </article>
+        }
+    }
+</section>
