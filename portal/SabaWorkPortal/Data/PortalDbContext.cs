@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
@@ -5,10 +6,11 @@ using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Data;
 
-public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompanyScope scope)
+public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompanyScope scope, IHttpContextAccessor? httpContextAccessor = null)
     : IdentityDbContext<PortalUser>(options)
 {
     public int? CurrentCompanyId => scope.CompanyId;
+    public string? CurrentUserId => httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
     public DbSet<WorkProject> Projects => Set<WorkProject>();
@@ -155,7 +157,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             entity.Property(x => x.Email).HasMaxLength(254);
             entity.Property(x => x.Notes).HasMaxLength(2000);
             entity.HasIndex(x => new { x.CompanyId, x.OwnerUserId, x.FullName });
-            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId && CurrentUserId != null && x.OwnerUserId == CurrentUserId);
         });
 
         builder.Entity<Company>().Property<DateTime>("SupportStartedAtUtc").HasColumnType("datetime2");
