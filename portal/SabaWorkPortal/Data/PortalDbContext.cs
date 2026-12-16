@@ -96,6 +96,10 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CompanyUserGroupMember> CompanyUserGroupMembers => Set<CompanyUserGroupMember>();
     public DbSet<PersonnelRecord> Personnel => Set<PersonnelRecord>();
     public DbSet<PersonalDirectoryContact> PersonalDirectoryContacts => Set<PersonalDirectoryContact>();
+    public DbSet<ControlledDocument> ControlledDocuments => Set<ControlledDocument>();
+    public DbSet<ControlledDocumentRevision> ControlledDocumentRevisions => Set<ControlledDocumentRevision>();
+    public DbSet<DocumentChangeRequest> DocumentChangeRequests => Set<DocumentChangeRequest>();
+    public DbSet<DocumentControlAuditEvent> DocumentControlAuditEvents => Set<DocumentControlAuditEvent>();
     public DbSet<PersonnelEmploymentOrder> PersonnelEmploymentOrders => Set<PersonnelEmploymentOrder>();
     public DbSet<PersonnelLeaveRequest> PersonnelLeaveRequests => Set<PersonnelLeaveRequest>();
     public DbSet<EmployeeSuggestion> EmployeeSuggestions => Set<EmployeeSuggestion>();
@@ -155,9 +159,81 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             entity.Property(x => x.WorkPhone).HasMaxLength(40);
             entity.Property(x => x.MobilePhone).HasMaxLength(40);
             entity.Property(x => x.Email).HasMaxLength(254);
+            entity.Property(x => x.WebsiteUrl).HasMaxLength(300);
+            entity.Property(x => x.PhotoStoragePath).HasMaxLength(600);
             entity.Property(x => x.Notes).HasMaxLength(2000);
             entity.HasIndex(x => new { x.CompanyId, x.OwnerUserId, x.FullName });
             entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId && CurrentUserId != null && x.OwnerUserId == CurrentUserId);
+        });
+
+        builder.Entity<ControlledDocument>(entity =>
+        {
+            entity.ToTable("ControlledDocuments");
+            entity.HasKey(x => x.Id);
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.Property(x => x.Code).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Title).HasMaxLength(240).IsRequired();
+            entity.Property(x => x.DocumentType).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Department).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.ManagerUserId).HasMaxLength(450).IsRequired();
+            entity.Property(x => x.CreatedByUserId).HasMaxLength(450);
+            entity.Property(x => x.AllowedRoles).HasMaxLength(500);
+            entity.Property(x => x.Status).HasMaxLength(32).IsRequired();
+            entity.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.Department, x.Status });
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<ControlledDocumentRevision>(entity =>
+        {
+            entity.ToTable("ControlledDocumentRevisions");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.OriginalFileName).HasMaxLength(260).IsRequired();
+            entity.Property(x => x.WordStoragePath).HasMaxLength(600).IsRequired();
+            entity.Property(x => x.PdfStoragePath).HasMaxLength(600);
+            entity.Property(x => x.ContentSha256).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.ChangeSummary).HasMaxLength(2000);
+            entity.Property(x => x.Status).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.UploadedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(x => x.ApprovedByUserId).HasMaxLength(450);
+            entity.HasIndex(x => new { x.CompanyId, x.DocumentId, x.RevisionNumber }).IsUnique();
+            entity.HasOne<ControlledDocument>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DocumentId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<DocumentChangeRequest>(entity =>
+        {
+            entity.ToTable("DocumentChangeRequests");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.RequestedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(x => x.Reason).HasMaxLength(2000).IsRequired();
+            entity.Property(x => x.ProposedChanges).HasMaxLength(4000).IsRequired();
+            entity.Property(x => x.AssignedEditorUserId).HasMaxLength(450);
+            entity.Property(x => x.ManagerUserId).HasMaxLength(450).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.DecisionNote).HasMaxLength(2000);
+            entity.Property(x => x.DecidedByUserId).HasMaxLength(450);
+            entity.HasIndex(x => new { x.CompanyId, x.DocumentId, x.Status, x.RequestedAtUtc });
+            entity.HasOne<ControlledDocument>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DocumentId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<DocumentControlAuditEvent>(entity =>
+        {
+            entity.ToTable("DocumentControlAuditEvents");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.EventType).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Details).HasMaxLength(2000);
+            entity.Property(x => x.ActorUserId).HasMaxLength(450).IsRequired();
+            entity.HasIndex(x => new { x.CompanyId, x.DocumentId, x.OccurredAtUtc });
+            entity.HasOne<ControlledDocument>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DocumentId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         });
 
         builder.Entity<Company>().Property<DateTime>("SupportStartedAtUtc").HasColumnType("datetime2");

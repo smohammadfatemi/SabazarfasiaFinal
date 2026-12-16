@@ -10,7 +10,7 @@
 @if (TempData["DirectoryMessage"] is string message) { <div class="alert success">@message</div> }
 <section class="form-panel personal-directory-form">
     <div class="personal-directory-form-title"><strong>@(Model.ContactId is null ? "افزودن مخاطب" : "ویرایش مخاطب")</strong><span>این دفترچه فقط متعلق به حساب کاربری شماست.</span></div>
-    <form method="post" asp-page-handler="Save" class="personal-directory-form-body">
+    <form method="post" asp-page-handler="Save" enctype="multipart/form-data" class="personal-directory-form-body">
         <input type="hidden" asp-for="ContactId" />
         <div class="personal-directory-fields">
             <label><span>نام و نام خانوادگی *</span><input asp-for="FullName" maxlength="160" required placeholder="نام مخاطب" /></label>
@@ -20,11 +20,16 @@
             <label><span>تلفن ثابت / داخلی</span><input asp-for="WorkPhone" maxlength="40" dir="ltr" /></label>
             <label><span>تلفن همراه</span><input asp-for="MobilePhone" maxlength="40" dir="ltr" /></label>
             <label><span>ایمیل</span><input asp-for="Email" maxlength="254" type="email" dir="ltr" /></label>
+            <label><span>آدرس وب‌سایت</span><input asp-for="WebsiteUrl" maxlength="300" type="url" dir="ltr" placeholder="https://example.com" /></label>
+            <label class="personal-directory-photo-field"><span>تصویر یا لوگو (حداکثر ۱ مگابایت)</span><input asp-for="PhotoFile" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
             <div class="personal-directory-actions">
                 <button class="btn primary" type="submit">@(Model.ContactId is null ? "ذخیره مخاطب" : "ذخیره تغییرات")</button>
-                @if(Model.ContactId is not null){<a class="btn secondary" asp-page="/Directory/Index">انصراف</a>}
+                @if(Model.ContactId is not null){<a class="btn secondary" asp-page="/Directory">انصراف</a>}
             </div>
         </div>
+        @if(Model.Editing?.PhotoStoragePath is not null) {
+            <div class="personal-directory-current-photo"><img src="/Directory?handler=Photo&amp;id=@Model.Editing.Id" alt="تصویر @Model.Editing.FullName" /><span>تصویر فعلی مخاطب</span></div>
+        }
         <details class="personal-directory-extra">
             <summary>یادداشت تکمیلی (اختیاری)</summary>
             <textarea asp-for="Notes" maxlength="2000" rows="2" placeholder="یادداشت خصوصی درباره این مخاطب"></textarea>
@@ -38,7 +43,7 @@
         <form method="get" class="personal-directory-search">
             <input type="search" name="q" value="@Model.SearchTerm" placeholder="جست‌وجوی نام، شرکت، تلفن یا ایمیل" />
             <button class="btn secondary" type="submit">جست‌وجو</button>
-            @if(!string.IsNullOrWhiteSpace(Model.SearchTerm)){<a asp-page="/Directory/Index" class="btn secondary">پاک‌کردن</a>}
+            @if(!string.IsNullOrWhiteSpace(Model.SearchTerm)){<a asp-page="/Directory" class="btn secondary">پاک‌کردن</a>}
         </form>
     </div>
     @if(Model.Contacts.Count == 0){
@@ -47,10 +52,13 @@
     else{
         <div class="personal-directory-table-wrap">
             <table class="data-table personal-directory-table">
-                <thead><tr><th>نام مخاطب</th><th>شرکت / واحد</th><th>تلفن‌ها</th><th>ایمیل</th><th>عملیات</th></tr></thead>
+                <thead><tr><th>ردیف</th><th>تصویر</th><th>نام مخاطب</th><th>شرکت / واحد</th><th>تلفن‌ها</th><th>ایمیل</th><th>وب‌سایت</th><th>عملیات</th></tr></thead>
                 <tbody>
-                @foreach(var c in Model.Contacts){
-                    <tr>
+                @for(var i=0;i<Model.Contacts.Count;i++){var c=Model.Contacts[i];
+                    var details=$"{c.FullName} | {c.Organization} | {c.Department} | {c.Position} | {c.WorkPhone} | {c.MobilePhone} | {c.Email} | {c.WebsiteUrl} | {c.Notes}";
+                    <tr title="@details">
+                        <td class="row-number-cell">@(i+1)</td>
+                        <td>@if(c.PhotoStoragePath is not null){<img class="personal-directory-avatar" src="/Directory?handler=Photo&amp;id=@c.Id" alt="تصویر @c.FullName" />}else{<span class="personal-directory-avatar-placeholder">@(c.FullName.Length>0?c.FullName[..1]:"؟")</span>}</td>
                         <td><strong>@c.FullName</strong>@if(!string.IsNullOrWhiteSpace(c.Position)){<small>@c.Position</small>}</td>
                         <td>@c.Organization<small>@c.Department</small></td>
                         <td>
@@ -58,9 +66,10 @@
                             @if(!string.IsNullOrWhiteSpace(c.MobilePhone)){<a class="directory-contact-link" dir="ltr" href="tel:@c.MobilePhone">@c.MobilePhone</a>}
                         </td>
                         <td>@if(!string.IsNullOrWhiteSpace(c.Email)){<a class="directory-contact-link" dir="ltr" href="mailto:@c.Email">@c.Email</a>}</td>
+                        <td>@if(!string.IsNullOrWhiteSpace(c.WebsiteUrl)){<a class="directory-contact-link" href="@c.WebsiteUrl" target="_blank" rel="noopener noreferrer">مشاهده سایت</a>}</td>
                         <td class="personal-directory-row-actions">
-                            <button type="button" class="btn secondary" data-copy-contact="@c.FullName | @c.Organization | @c.WorkPhone | @c.MobilePhone | @c.Email">کپی</button>
-                            <a class="btn secondary" asp-page="/Directory/Index" asp-route-editId="@c.Id">ویرایش</a>
+                            <button type="button" class="btn secondary" data-copy-contact="@details">کپی</button>
+                            <a class="btn secondary" asp-page="/Directory" asp-route-editId="@c.Id">ویرایش</a>
                             <form method="post" asp-page-handler="Delete" onsubmit="return confirm('این مخاطب از دفتر تلفن شخصی شما حذف شود؟');"><input type="hidden" name="ContactId" value="@c.Id" /><button type="submit" class="btn danger">حذف</button></form>
                         </td>
                     </tr>

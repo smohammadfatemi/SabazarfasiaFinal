@@ -16,6 +16,8 @@ public sealed class PersonalDirectoryContact
     public string? WorkPhone { get; set; }
     public string? MobilePhone { get; set; }
     public string? Email { get; set; }
+    public string? WebsiteUrl { get; set; }
+    public string? PhotoStoragePath { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
