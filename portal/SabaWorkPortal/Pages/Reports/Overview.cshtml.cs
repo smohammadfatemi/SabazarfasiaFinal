@@ -226,8 +226,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 largestDepartment == 0 ? 0 : Math.Max(6, (int)Math.Round(x.Count * 100d / largestDepartment))))
             .ToList();
 
-        var customers = db.CrmCustomers.AsNoTracking()
-            .Where(x => x.CreatedAt >= periodStartUtc && x.CreatedAt < periodEndUtc);
+        var customers = db.CrmCustomers.AsNoTracking();
         OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null
             && x.NextFollowUpAt >= periodStartUtc && x.NextFollowUpAt < periodEndUtc
             && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
