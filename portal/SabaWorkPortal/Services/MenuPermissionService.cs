@@ -14,6 +14,7 @@ public static class PortalMenuCatalog
     [
         ("/Finance", "Finance"),
         ("/Procurement", "Procurement"),
+        ("/Forms", "Forms"),
         ("/Maintenance", "Equipment"),
         ("/Personnel/Integration", "PersonnelIntegration"),
         ("/Personnel/Payroll", "Payroll"),
@@ -41,6 +42,7 @@ public static class PortalMenuCatalog
     [
         new("Dashboard", "داشبورد", "فضای کاری", "/"),
         new("KnowledgeBase", "\u067e\u0627\u06cc\u06af\u0627\u0647 \u062f\u0627\u0646\u0634", "\u0641\u0636\u0627\u06cc \u06a9\u0627\u0631\u06cc", "/KnowledgeBase"),
+        new("Forms", "فرم‌های سازمانی", "مدیریت سازمانی", "/Forms"),
         new("Requests", "درخواست‌های IT", "عملیات و پشتیبانی", "/Requests"),
         new("Technician", "میز کارشناسان", "عملیات و پشتیبانی", "/Technician"),
         new("Projects", "پروژه‌ها و وظایف", "عملیات و پشتیبانی", "/Projects"),

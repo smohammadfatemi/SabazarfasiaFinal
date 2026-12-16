@@ -3,6 +3,7 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Services;
 
 public sealed record FinanceStatementAccountRow(
+    int AccountId,
     string Code,
     string Name,
     FinanceAccountType AccountType,
@@ -59,6 +60,7 @@ public static class FinanceStatementCalculator
                         ? FinanceAccountType.Liability
                         : FinanceAccountType.Asset;
                 balanceRows.Add(new FinanceStatementAccountRow(
+                    account.Id,
                     account.Code,
                     account.Name,
                     presentationType,
@@ -70,7 +72,7 @@ public static class FinanceStatementCalculator
             {
                 var equityBalance = account.Nature == FinanceAccountNature.Debit ? cumulativeNet : -cumulativeNet;
                 balanceRows.Add(new FinanceStatementAccountRow(
-                    account.Code, account.Name, FinanceAccountType.Equity,
+                    account.Id, account.Code, account.Name, FinanceAccountType.Equity,
                     Math.Max(0m, cumulativeNet), Math.Max(0m, -cumulativeNet), equityBalance));
             }
             else if (account.AccountType is FinanceAccountType.Revenue or FinanceAccountType.Expense or FinanceAccountType.CostOfSales)

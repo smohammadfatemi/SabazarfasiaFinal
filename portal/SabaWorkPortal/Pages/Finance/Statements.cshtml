@@ -39,7 +39,7 @@
                 <tbody>
                 @foreach (var row in Model.BalanceSheetRows)
                 {
-                    <tr><td>@row.Code</td><td>@row.Name</td><td>@(row.AccountType switch { FinanceAccountType.Asset => "دارایی", FinanceAccountType.Liability => "بدهی", FinanceAccountType.Equity => "حقوق مالکانه", _ => "سایر" })</td><td>@row.DebitBalance.ToString("N0")</td><td>@row.CreditBalance.ToString("N0")</td></tr>
+                    <tr><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate" title="مشاهده گردش حساب">@row.Code</a></td><td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate">@row.Name</a></td><td>@(row.AccountType switch { FinanceAccountType.Asset => "دارایی", FinanceAccountType.Liability => "بدهی", FinanceAccountType.Equity => "حقوق مالکانه", _ => "سایر" })</td><td>@row.DebitBalance.ToString("N0")</td><td>@row.CreditBalance.ToString("N0")</td></tr>
                 }
                 </tbody>
             </table>
