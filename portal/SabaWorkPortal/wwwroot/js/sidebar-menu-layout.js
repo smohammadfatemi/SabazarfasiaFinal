@@ -2,6 +2,7 @@
  "use strict";
  const nav=document.querySelector(".sidebar-nav");
  if(!nav)return;
+ nav.querySelectorAll(".nav-group>summary,.nav-group-links>.side-link,>.side-link").forEach(el=>{const label=el.querySelector("span:not(.group-icon):not(.group-chevron):not(.side-icon)");if(label&&!el.hasAttribute("title"))el.title=label.textContent.trim();});
  const user=document.body.dataset.dashboardUser||"anonymous";
  const key="saba-sidebar-layout-v1:"+user;
  const min=40,max=96;
