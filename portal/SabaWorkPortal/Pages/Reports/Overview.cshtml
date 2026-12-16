@@ -13,6 +13,73 @@
         <a class="btn primary" href="/Reports/Overview?handler=Export" data-local-day-report>خروجی Excel</a>
     </div>
 </section>
+<style>
+.management-excel-import{display:grid;gap:14px}
+.management-excel-import .management-section-heading{align-items:flex-start}
+.management-excel-upload{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding:16px;border:1px solid #e7edf2;border-radius:14px;background:linear-gradient(135deg,#fff,#fffaf4)}
+.management-excel-upload label{grid-column:1/-1;font-weight:800;color:#334155}
+.management-excel-upload input[type=file]{min-width:0;width:100%;padding:10px;border:1px dashed #cbd5e1;border-radius:10px;background:#fff;color:#475569}
+.management-excel-upload small{grid-column:1/-1;color:#64748b;font-size:11px}
+.management-excel-import .management-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.management-excel-import .management-table-wrap{overflow:auto;max-width:100%}
+.management-excel-import .data-table{min-width:700px}
+.management-excel-import .alert{margin:0}
+@@media(max-width:680px){.management-excel-upload{grid-template-columns:1fr}.management-excel-upload button{justify-self:start}}
+</style>
+<section class="management-section management-excel-import">
+    <div class="management-section-heading">
+        <div>
+            <span>داده‌های تکمیلی مدیریت</span>
+            <h2>بارگذاری اطلاعات از Excel</h2>
+            <p>اطلاعات زنده داشبورد همچنان مستقیماً از پایگاه داده خوانده می‌شود؛ فایل Excel در بخش مستقل نگهداری و نمایش داده می‌شود و ارقام زنده را جایگزین نمی‌کند.</p>
+        </div>
+        <a class="btn secondary" href="/Reports/Overview?handler=DownloadExcelTemplate">دریافت قالب پیشنهادی Excel</a>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.DashboardExcelNotice))
+    {
+        <div class="alert success">@Model.DashboardExcelNotice</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.DashboardExcelError))
+    {
+        <div class="alert error">@Model.DashboardExcelError</div>
+    }
+    <form method="post" asp-page-handler="UploadExcel" enctype="multipart/form-data" class="management-excel-upload">
+        <label asp-for="DashboardExcelFile">انتخاب فایل تکمیل‌شده (.xlsx)</label>
+        <input asp-for="DashboardExcelFile" type="file" accept=".xlsx" required />
+        <button class="btn primary" type="submit">بارگذاری و اعتبارسنجی فایل</button>
+        <small>حداکثر حجم ۱۰ مگابایت؛ هر فایل تا ۱۰۰ شاخص تکمیلی می‌تواند داشته باشد.</small>
+    </form>
+    @if (Model.LatestDashboardImport is not null)
+    {
+        <article class="management-panel">
+            <div class="management-panel-head">
+                <div>
+                    <span>آخرین بارگذاری معتبر</span>
+                    <h3>@Model.LatestDashboardImport.OriginalFileName</h3>
+                    <small>@Model.LatestDashboardImport.Metrics.Count.ToString("N0") شاخص ثبت‌شده</small>
+                </div>
+                <a class="btn secondary" href="/Reports/Overview?handler=DownloadExcel&amp;id=@Model.LatestDashboardImport.Id">دریافت فایل اصلی</a>
+            </div>
+            <div class="management-table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>شاخص</th><th>مقدار</th><th>واحد</th><th>دوره</th><th>توضیحات</th></tr></thead>
+                    <tbody>
+                    @foreach (var metric in Model.LatestDashboardImport.Metrics)
+                    {
+                        <tr>
+                            <td>@metric.Name</td>
+                            <td>@metric.Value.ToString("N2")</td>
+                            <td>@metric.Unit</td>
+                            <td>@metric.Period</td>
+                            <td>@metric.Note</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    }
+</section>
 <section class="management-section management-finance-section">
     <div class="management-section-heading">
         <div><span>01 · مدیریت مالی و حسابرسی</span><h2>وضعیت مالی شرکت</h2><p>سال مالی @Model.FinancialFiscalYear · @Model.FinancialSnapshotStatus</p></div>
@@ -74,14 +141,14 @@
     </div>
 </section>
 <section class="management-section">
-    <div class="management-section-heading"><div><span>03 · ساختار سازمانی</span><h2>توزیع کارکنان بین واحدها</h2></div><span class="management-muted">نمایش بر اساس پرونده‌های موجود</span></div>
+    <div class="management-section-heading"><div><span>04 · ساختار سازمانی</span><h2>توزیع کارکنان بین واحدها</h2></div><span class="management-muted">نمایش بر اساس پرونده‌های موجود</span></div>
     <article class="management-panel department-panel">
         @if (Model.DepartmentBreakdown.Count == 0) { <div class="management-empty">پس از ثبت یا انتقال پرونده‌های پرسنلی، نمودار واحدها در این قسمت نمایش داده می‌شود.</div> }
         else { <div class="department-bars">@foreach (var row in Model.DepartmentBreakdown) { <div class="department-row"><div><strong>@row.Department</strong><span>@row.Count نفر</span></div><div class="department-track"><i style="width:@row.Percent%"></i></div></div> }</div> }
     </article>
 </section>
 <section class="management-section">
-    <div class="management-section-heading"><div><span>04 · پروژه و فروش</span><h2>عملکرد پروژه‌ها و پیگیری مشتریان</h2></div></div>
+    <div class="management-section-heading"><div><span>05 · پروژه و فروش</span><h2>عملکرد پروژه‌ها و پیگیری مشتریان</h2></div></div>
     <div class="management-kpis">
         <article class="management-kpi"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت فعال</small></article>
         <article class="management-kpi"><span>وظایف باز</span><strong>@Model.OpenTasks</strong><small>در پروژه‌ها</small></article>

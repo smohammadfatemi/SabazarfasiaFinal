@@ -104,9 +104,9 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
-    // Keep the module containing the current page open after every full navigation.
-    // This is route-derived (not a one-shot click flag), so nested pages and refreshes
-    // preserve the same parent menu; navigating to another module closes the old one.
+    // Start with every navigation group collapsed. The user explicitly opens a
+    // group; opening another group closes the previous one. Active links remain
+    // highlighted without expanding their parent automatically on page load.
     const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
     const closeOtherGroups = (selected) => domainGroups.forEach(other => {
       if (other !== selected && other.open) other.open = false;
@@ -124,15 +124,6 @@
         }
       });
     });
-    const normalizedPath = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
-    const isPortalHome = normalizedPath === "/" || normalizedPath === "/Index" || normalizedPath === "/Home";
-    const activeModuleGroup = isPortalHome ? null : domainGroups.find(group =>
-      group.querySelector(":scope > .nav-group-links .side-link.active")
-    );
-    if (activeModuleGroup) {
-      closeOtherGroups(activeModuleGroup);
-      activeModuleGroup.open = true;
-    }
     // Desktop context shortcuts on navigation links and workspace tiles.
     const contextTargets = [...document.querySelectorAll(
       ".sidebar-nav a[href],.portal-module-card[href],.portal-promo-tag[href]"
