@@ -377,6 +377,34 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
         }
     }
 
+    # Keep IIS request filtering above the audited-report multipart limit.
+    # The PDF itself remains capped at 50 MiB by the page model.
+    $releaseWebConfigPath = Join-Path $releasePath 'web.config'
+    if (Test-Path -LiteralPath $releaseWebConfigPath -PathType Leaf) {
+        [xml]$releaseWebConfig = Get-Content -LiteralPath $releaseWebConfigPath -Raw
+        $locationNode = $releaseWebConfig.SelectSingleNode('/configuration/location[@path="."]')
+        if ($null -eq $locationNode) { throw 'The IIS web.config location node is missing.' }
+        $systemWebServerNode = $locationNode.SelectSingleNode('system.webServer')
+        if ($null -eq $systemWebServerNode) { throw 'The IIS system.webServer node is missing.' }
+        $securityNode = $systemWebServerNode.SelectSingleNode('security')
+        if ($null -eq $securityNode) {
+            $securityNode = $releaseWebConfig.CreateElement('security')
+            [void]$systemWebServerNode.PrependChild($securityNode)
+        }
+        $requestFilteringNode = $securityNode.SelectSingleNode('requestFiltering')
+        if ($null -eq $requestFilteringNode) {
+            $requestFilteringNode = $releaseWebConfig.CreateElement('requestFiltering')
+            [void]$securityNode.AppendChild($requestFilteringNode)
+        }
+        $requestLimitsNode = $requestFilteringNode.SelectSingleNode('requestLimits')
+        if ($null -eq $requestLimitsNode) {
+            $requestLimitsNode = $releaseWebConfig.CreateElement('requestLimits')
+            [void]$requestFilteringNode.AppendChild($requestLimitsNode)
+        }
+        $requestLimitsNode.SetAttribute('maxAllowedContentLength', '62914560')
+        $releaseWebConfig.Save($releaseWebConfigPath)
+    }
+
     $poolIdentity = "IIS AppPool\$appPoolName"
     $persistentRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
     foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys', 'MessageFiles', 'ProfilePhotos')) {
