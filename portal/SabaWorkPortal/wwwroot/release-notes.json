@@ -16,8 +16,8 @@
     "changed": [
       "طراحی راست‌به‌چپ واکنش‌گرا با زمینه روشن و تأکید رنگ نارنجی؛ از نمایش روند تاریخی ساختگی خودداری می‌شود."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "d7db39847c74fa264744a5f2ab19ea67d6e42215"
+    "status": "deployed",
+    "commitSha": "8efe5e7b0695633c72ab6794bf0e83502429c1fd"
   },
   {
     "version": "2026.12.16.43",
