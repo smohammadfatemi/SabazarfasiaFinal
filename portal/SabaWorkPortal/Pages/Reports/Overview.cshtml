@@ -71,14 +71,14 @@
         <a class="management-executive-kpi @(Model.FinancialSnapshot?.NetProfit < 0 ? "is-negative" : "")" href="/Finance/Statements"><span>سود / زیان خالص</span><strong>@(Model.FinancialSnapshot is null ? "—" : Model.FinancialSnapshot.NetProfit.ToString("N0"))</strong><small>@(Model.FinancialSnapshot?.NetProfit < 0 ? "نیازمند توجه مدیریتی" : "نتیجه اسناد قطعی")</small></a>
         <a class="management-executive-kpi" href="/Personnel"><span>کارکنان ثبت‌شده</span><strong>@Model.TotalPersonnel.ToString("N0")</strong><small>@Model.ActivePersonnel.ToString("N0") نفر فعال</small></a>
         <a class="management-executive-kpi" href="/Requests"><span>درخواست‌های باز</span><strong>@Model.OpenRequests.ToString("N0")</strong><small>@Model.CriticalRequests.ToString("N0") مورد فوری</small></a>
-        <a class="management-executive-kpi" href="/Production/Orders"><span>سفارش‌های در حال تولید</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong><small>@Model.ProductionOpenOrders.ToString("N0") سفارش باز</small></a>
+        <a class="management-executive-kpi" href="/Manufacturing/Orders"><span>سفارش‌های در حال تولید</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong><small>@Model.ProductionOpenOrders.ToString("N0") سفارش باز</small></a>
         <a class="management-executive-kpi @(Model.OverdueFollowUps > 0 ? "is-negative" : "")" href="/CRM/Customers"><span>پیگیری‌های معوق مشتریان</span><strong>@Model.OverdueFollowUps.ToString("N0")</strong><small>@Model.FollowUpsToday.ToString("N0") پیگیری امروز</small></a>
     </div>
     <div class="management-alert-strip" aria-label="موارد نیازمند توجه">
         @if (Model.CriticalRequests > 0) { <a class="is-danger" href="/Requests">● @Model.CriticalRequests.ToString("N0") درخواست فوری</a> }
         @if (Model.OverdueTasks > 0) { <a href="/Projects">● @Model.OverdueTasks.ToString("N0") وظیفه عقب‌افتاده</a> }
         @if (Model.OverdueFollowUps > 0) { <a href="/CRM/Customers">● @Model.OverdueFollowUps.ToString("N0") پیگیری معوق</a> }
-        @if (Model.ProductionQualityHoldOrders > 0) { <a class="is-danger" href="/Production/Orders">● @Model.ProductionQualityHoldOrders.ToString("N0") سفارش متوقف‌شده در کنترل کیفیت</a> }
+        @if (Model.ProductionQualityHoldOrders > 0) { <a class="is-danger" href="/Manufacturing/Orders">● @Model.ProductionQualityHoldOrders.ToString("N0") سفارش متوقف‌شده در کنترل کیفیت</a> }
         @if (Model.CriticalRequests == 0 && Model.OverdueTasks == 0 && Model.OverdueFollowUps == 0 && Model.ProductionQualityHoldOrders == 0) { <span>✓ مورد فوری ثبت‌شده‌ای در شاخص‌های بررسی‌شده وجود ندارد.</span> }
     </div>
 </section>
@@ -151,12 +151,12 @@
     </div>
 </section>
 <section class="management-section">
-    <div class="management-section-heading"><div><span>04 · تولید و کنترل کیفیت</span><h2>وضعیت عملیات تولید</h2><p>نمای سفارش‌های تولید، توقف کیفی، فرمول ساخت و خروجی واقعی ثبت‌شده</p></div><a href="/Production/Orders">مشاهده سفارش‌های تولید ←</a></div>
+    <div class="management-section-heading"><div><span>04 · تولید و کنترل کیفیت</span><h2>وضعیت عملیات تولید</h2><p>نمای سفارش‌های تولید، توقف کیفی، فرمول ساخت و خروجی واقعی ثبت‌شده</p></div><a href="/Manufacturing/Orders">مشاهده سفارش‌های تولید ←</a></div>
     <div class="management-kpis">
-        <a class="management-kpi" href="/Production/Orders"><span>سفارش‌های باز</span><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>برنامه‌ریزی‌شده، آزادشده و در حال اجرا</small></a>
-        <a class="management-kpi" href="/Production/Orders"><span>در حال تولید</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong><small>دارای عملیات جاری</small></a>
-        <a class="management-kpi @(Model.ProductionQualityHoldOrders > 0 ? "kpi-review" : "")" href="/Production/Orders"><span>توقف کنترل کیفیت</span><strong>@Model.ProductionQualityHoldOrders.ToString("N0")</strong><small>نیازمند تعیین تکلیف کیفی</small></a>
-        <a class="management-kpi" href="/Production/Boms"><span>فرمول ساخت تأییدشده</span><strong>@Model.ProductionApprovedBoms.ToString("N0")</strong><small>قابل استفاده در برنامه تولید</small></a>
+        <a class="management-kpi" href="/Manufacturing/Orders"><span>سفارش‌های باز</span><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>برنامه‌ریزی‌شده، آزادشده و در حال اجرا</small></a>
+        <a class="management-kpi" href="/Manufacturing/Orders"><span>در حال تولید</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong><small>دارای عملیات جاری</small></a>
+        <a class="management-kpi @(Model.ProductionQualityHoldOrders > 0 ? "kpi-review" : "")" href="/Manufacturing/Orders"><span>توقف کنترل کیفیت</span><strong>@Model.ProductionQualityHoldOrders.ToString("N0")</strong><small>نیازمند تعیین تکلیف کیفی</small></a>
+        <a class="management-kpi" href="/Manufacturing/Engineering"><span>فرمول ساخت تأییدشده</span><strong>@Model.ProductionApprovedBoms.ToString("N0")</strong><small>قابل استفاده در برنامه تولید</small></a>
     </div>
     <div class="management-production-grid">
         <article class="management-panel"><div class="management-panel-head"><div><span>Production status</span><h3>ترکیب وضعیت سفارش‌های تولید</h3></div></div>
