@@ -343,3 +343,20 @@ body[data-theme="green"]{--brand:#19866c;--brand-dark:#116b56;--brand-soft:#e5f6
 .home-motivation{border-color:color-mix(in srgb,var(--brand) 18%,#fff)!important}
 .home-motivation-mark{color:var(--brand)!important}
 .portal-home-public{border-color:color-mix(in srgb,var(--brand) 15%,#fff)!important}
+
+/* Page identity, consistent Persian typography and widget preferences. */
+.topbar-page-context{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:120px;max-width:240px;padding-inline-start:14px;border-inline-start:1px solid var(--border,#e8edf2)}
+.topbar-page-context>span{font-size:9px;font-weight:800;letter-spacing:.5px;color:#8b96a5}
+.topbar-page-context>strong{font-size:12px;font-weight:800;color:#34445a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-widget-manager{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 8px}
+.home-widget-manager>button{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid #dfe7ef;border-radius:10px;background:#fff;color:#40536a;font:inherit;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 3px 12px #20334a08}
+.home-widget-manager>button:hover{border-color:var(--brand);color:var(--brand-dark);transform:translateY(-1px)}
+.home-widget-manager-panel{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;margin:0 0 12px;border:1px solid #e6ebf1;border-radius:13px;background:#fff;box-shadow:0 7px 20px #20334a0a}
+.home-widget-manager-panel[hidden]{display:none}
+.home-widget-manager-panel label{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:9px;background:#f7f9fb;color:#40536a;font-size:10px;font-weight:700;cursor:pointer}
+.home-widget-manager-panel input{accent-color:var(--brand)}
+.home-widget-hide{position:absolute;z-index:3;top:10px;inset-inline-start:10px;width:26px;height:26px;border:1px solid #e5eaf0;border-radius:8px;background:#ffffffdf;color:#7c8795;font-size:15px;cursor:pointer;opacity:.65;transition:opacity .2s,background .2s}
+.home-weather-widget,.home-fx-widget,.portal-promo-slot{position:relative}
+.home-weather-widget:hover .home-widget-hide,.home-fx-widget:hover .home-widget-hide,.portal-promo-slot:hover .home-widget-hide{opacity:1}
+.home-widget-hide:hover{background:#fff1e2;color:#a95712}
+@media(max-width:800px){.topbar-page-context{display:none}.home-widget-manager{justify-content:flex-start}.home-widget-manager-panel{gap:6px}}

@@ -1,0 +1,45 @@
+@page "/Directory"
+@model SabaWorkPortal.Pages.PhoneDirectory.IndexModel
+@{
+    ViewData["Title"] = "دفتر تلفن سازمان";
+}
+<section class="page-head directory-head">
+    <div><span class="management-eyebrow">ORGANIZATION DIRECTORY</span><h1>دفتر تلفن سازمان</h1><p>جست‌وجوی سریع همکاران بر اساس نام، واحد، سمت، شماره تماس یا ایمیل</p></div>
+    <div class="directory-count"><strong>@Model.TotalCount.ToString("N0")</strong><span>همکار در فهرست</span></div>
+    @if (Model.CanManage) { <a class="btn primary" asp-page="/Personnel/Index">+ ثبت همکار / اطلاعات تماس</a> }
+</section>
+<section class="form-panel directory-panel">
+    <form method="get" class="directory-search">
+        <label class="directory-query"><span>جست‌وجو</span><input type="search" name="q" value="@Model.SearchTerm" placeholder="نام، نام خانوادگی، داخلی، موبایل، واحد یا ایمیل…" autocomplete="off" /></label>
+        <label><span>واحد سازمانی</span><select name="department"><option value="">همه واحدها</option>@foreach(var d in Model.Departments){<option value="@d" selected="@(Model.DepartmentFilter == d)">@d</option>}</select></label>
+        <button class="btn primary" type="submit">جست‌وجو</button>
+        <a class="btn secondary" asp-page="/Directory/Index">پاک‌کردن</a>
+    </form>
+</section>
+<section class="directory-grid" aria-label="فهرست تماس‌ها">
+@if(Model.Contacts.Count == 0)
+{
+    <div class="directory-empty"><span>⌕</span><strong>موردی پیدا نشد</strong><p>عبارت جست‌وجو یا فیلتر واحد سازمانی را تغییر دهید.</p></div>
+}
+else
+{
+    @foreach(var contact in Model.Contacts)
+    {
+        <article class="directory-card">
+            <div class="directory-card-top"><span class="directory-avatar">@contact.FullName.Trim().FirstOrDefault()</span><span class="directory-status @(contact.IsActive ? "is-active" : "is-other")">@(contact.IsActive ? "فعال" : "غیرفعال / مرخصی")</span></div>
+            <h2>@contact.FullName</h2><p class="directory-role">@contact.Position</p><span class="directory-department">@contact.Department</span>
+            <div class="directory-contact-list">
+                @if(!string.IsNullOrWhiteSpace(contact.WorkPhone)){<a href="tel:@contact.WorkPhone" dir="ltr"><span>☎</span><b>@contact.WorkPhone</b><small>تلفن محل کار</small></a>}
+                @if(!string.IsNullOrWhiteSpace(contact.MobilePhone)){<a href="tel:@contact.MobilePhone" dir="ltr"><span>▣</span><b>@contact.MobilePhone</b><small>همراه</small></a>}
+                @if(!string.IsNullOrWhiteSpace(contact.WorkEmail)){<a href="mailto:@contact.WorkEmail" dir="ltr"><span>✉</span><b>@contact.WorkEmail</b><small>ایمیل سازمانی</small></a>}
+            </div>
+            <footer><span>@contact.EmployeeNumber</span><button type="button" class="directory-copy" data-copy-contact="@contact.FullName|@contact.Department|@contact.Position|@contact.WorkPhone|@contact.MobilePhone|@contact.WorkEmail">کپی اطلاعات تماس</button>@if(Model.CanManage){<a asp-page="/Personnel/Index" asp-route-edit="@contact.Id">ویرایش پرونده</a>}</footer>
+        </article>
+    }
+}
+</section>
+@section Scripts{
+<script>
+document.querySelectorAll("[data-copy-contact]").forEach(button=>button.addEventListener("click",async()=>{const text=button.dataset.copyContact.split("|").filter(Boolean).join("\n");try{await navigator.clipboard.writeText(text);button.textContent="کپی شد ✓";}catch{button.textContent="کپی در مرورگر مجاز نیست";}setTimeout(()=>button.textContent="کپی اطلاعات تماس",1800);}));
+</script>
+}
