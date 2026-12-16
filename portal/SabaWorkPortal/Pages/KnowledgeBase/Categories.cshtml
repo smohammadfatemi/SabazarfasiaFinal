@@ -1,0 +1,48 @@
+@page
+@model SabaWorkPortal.Pages.KnowledgeBase.CategoriesModel
+@{
+    var en = Model.IsEnglish;
+    ViewData["Title"] = en ? "Knowledge Categories" : "سلسله‌مراتب دانش";
+}
+<section class="kb-manage" dir="@(en ? "ltr" : "rtl")">
+    <a class="kb-back" href="/KnowledgeBase">← @(en ? "Back to Knowledge Base" : "بازگشت به پایگاه دانش")</a>
+    <h1>@(en ? "Knowledge category hierarchy" : "سلسله‌مراتب دسته‌بندی دانش")</h1>
+    <p class="hint">@(en ? "Categories control the taxonomy, required template, default visibility, review cycle, and multi-step approval route." : "دسته‌بندی‌ها ساختار دانش، قالب الزامی، سطح مشاهده پیش‌فرض، دوره بازبینی و مسیر چندمرحله‌ای تأیید را کنترل می‌کنند.")</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Message)) { <div class="kb-review-notice">@Model.Message</div> }
+
+    <div class="form-panel">
+        <h2>@(en ? "Create category or subcategory" : "ایجاد دسته یا زیردسته")</h2>
+        <form method="post" class="kb-form">
+            <div asp-validation-summary="All" class="validation"></div>
+            <label asp-for="Input.Code">@(en ? "Unique code" : "کد یکتا")</label><input asp-for="Input.Code" maxlength="40" required />
+            <label asp-for="Input.Name">@(en ? "Category name" : "نام دسته")</label><input asp-for="Input.Name" maxlength="120" required />
+            <label asp-for="Input.ParentCategoryId">@(en ? "Parent category (blank for top level)" : "دسته والد (برای سطح اصلی خالی بماند)")</label>
+            <select asp-for="Input.ParentCategoryId"><option value="">@(en ? "Top level" : "دسته اصلی")</option>@foreach (var c in Model.Categories) { <option value="@c.Id">@c.Path</option> }</select>
+            <label asp-for="Input.Description">@(en ? "Description and scope" : "شرح و دامنه دسته")</label><textarea asp-for="Input.Description" rows="2" maxlength="1000"></textarea>
+            <label asp-for="Input.RequiredTemplateId">@(en ? "Required template (optional)" : "قالب الزامی (اختیاری)")</label>
+            <select asp-for="Input.RequiredTemplateId"><option value="">@(en ? "Any active template" : "هر قالب فعال")</option>@foreach (var t in Model.Templates) { <option value="@t.Id">@(en ? t.NameEn : t.NameFa)</option> }</select>
+            <label asp-for="Input.DefaultAccessLevel">@(en ? "Default access" : "سطح دسترسی پیش‌فرض")</label>
+            <select asp-for="Input.DefaultAccessLevel"><option value="Company">@(en ? "All company employees" : "تمام کارکنان شرکت")</option><option value="Restricted">@(en ? "Owner and approvers only" : "ثبت‌کننده و تأییدکنندگان")</option></select>
+            <label asp-for="Input.ReviewCycleDays">@(en ? "Review cycle (days)" : "دوره بازبینی (روز)")</label><input asp-for="Input.ReviewCycleDays" type="number" min="1" max="3650" />
+            <label asp-for="Input.OwnerRole">@(en ? "Responsible role (optional)" : "نقش مسئول (اختیاری)")</label><input asp-for="Input.OwnerRole" maxlength="80" />
+            <h3>@(en ? "Approval steps" : "مراحل تأیید")</h3>
+            <label asp-for="Input.FirstApproverRole">@(en ? "Step 1 approver" : "تأییدکننده مرحله اول")</label>
+            <select asp-for="Input.FirstApproverRole">@foreach (var role in Model.ApproverRoles) { <option value="@role">@role</option> }</select>
+            <label asp-for="Input.SecondApproverRole">@(en ? "Step 2 approver (optional)" : "تأییدکننده مرحله دوم (اختیاری)")</label>
+            <select asp-for="Input.SecondApproverRole"><option value="">@(en ? "No second step" : "بدون مرحله دوم")</option>@foreach (var role in Model.ApproverRoles) { <option value="@role">@role</option> }</select>
+            <button type="submit" class="btn primary">@(en ? "Create category and workflow" : "ایجاد دسته و گردش تأیید")</button>
+        </form>
+    </div>
+
+    <div class="form-panel">
+        <h2>@(en ? "Current hierarchy and policies" : "ساختار و سیاست‌های فعلی")</h2>
+        @if (Model.Categories.Count == 0) { <p>@(en ? "No categories have been configured." : "هنوز دسته‌ای تعریف نشده است.")</p> }
+        else
+        {
+            <div class="table-wrap"><table>
+                <thead><tr><th>@(en ? "Hierarchy" : "سلسله‌مراتب")</th><th>@(en ? "Code" : "کد")</th><th>@(en ? "Template" : "قالب")</th><th>@(en ? "Default access" : "دسترسی")</th><th>@(en ? "Review cycle" : "دوره بازبینی")</th><th>@(en ? "Approval route" : "مسیر تأیید")</th></tr></thead>
+                <tbody>@foreach (var c in Model.Categories) { <tr><td>@c.Path</td><td>@c.Code</td><td>@c.TemplateName</td><td>@c.AccessLevel</td><td>@c.ReviewCycleDays</td><td>@c.ApproverPath</td></tr> }</tbody>
+            </table></div>
+        }
+    </div>
+</section>
