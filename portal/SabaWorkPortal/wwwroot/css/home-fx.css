@@ -88,8 +88,13 @@ html[lang=fa] .app-sidebar .nav-group>summary,html[lang=fa] .app-sidebar .side-l
   .topbar-tools .home-widget-manager-panel{max-width:90vw}
 }
 
-/* Homepage-only placement for widget preferences: below the hero, above the widget grid. */
-.portal-home>.home-widget-manager-wrap{display:flex;justify-content:flex-start;align-items:center;margin:0 0 10px;z-index:30}
-.portal-home>.home-widget-manager-wrap .home-widget-manager{justify-content:flex-start;margin:0}
-.portal-home>.home-widget-manager-wrap .home-widget-manager-panel{top:calc(100% + 7px);bottom:auto;left:0;right:auto}
-@media(max-width:900px){.portal-home>.home-widget-manager-wrap{margin:0 0 9px}.portal-home>.home-widget-manager-wrap .home-widget-manager-panel{top:calc(100% + 7px);bottom:auto;left:0;right:auto;max-width:90vw}}
+/* Homepage-only widget settings: compact RTL popover in the hero eyebrow. */
+.portal-home-hero .portal-home-eyebrow .home-widget-manager-wrap{position:relative;display:inline-flex;align-items:center;margin-inline-start:10px;z-index:40}
+.portal-home-hero .portal-home-eyebrow .home-widget-manager{display:inline-flex;align-items:center;justify-content:flex-start;margin:0}
+.portal-home-hero .portal-home-eyebrow .home-widget-manager>button{display:inline-flex;align-items:center;gap:6px;min-height:27px;padding:4px 9px;border:1px solid #ead8ca;border-radius:9px;background:#fff8f2;color:#99501f;font:inherit;font-size:10px;font-weight:850;white-space:nowrap;box-shadow:0 2px 8px #8a4b2010;cursor:pointer}
+.portal-home-hero .portal-home-eyebrow .home-widget-manager>button:hover{border-color:#e87532;color:#8f4517}
+.portal-home-hero .portal-home-eyebrow .home-widget-manager-panel{position:absolute;top:calc(100% + 8px);bottom:auto;inset-inline-start:0;inset-inline-end:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:280px;max-width:min(620px,90vw);padding:12px;background:#fff;border:1px solid #e8edf2;border-radius:12px;box-shadow:0 14px 36px #24324724;z-index:200}
+.portal-home-hero .portal-home-eyebrow .home-widget-manager-panel[hidden]{display:none!important}
+.portal-home-hero .portal-home-eyebrow .home-widget-manager-panel label{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 9px;border:1px solid #eef1f4;border-radius:9px;background:#fafbfc;color:#526174;font-size:10px;font-weight:750;cursor:pointer;white-space:nowrap}
+.portal-home-hero .portal-home-eyebrow .home-widget-manager-panel input[type=checkbox]{accent-color:#e87532;width:15px;height:15px;flex:none}
+@media(max-width:650px){.portal-home-hero .portal-home-eyebrow{flex-wrap:wrap}.portal-home-hero .portal-home-eyebrow .home-widget-manager-wrap{margin-inline-start:4px}.portal-home-hero .portal-home-eyebrow .home-widget-manager-panel{grid-template-columns:1fr;min-width:250px;max-width:calc(100vw - 42px)}}
