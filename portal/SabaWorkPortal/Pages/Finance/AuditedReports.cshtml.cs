@@ -555,7 +555,7 @@ public sealed class AuditedReportsModel(
                         && line.AccountId == retainedEarningsId.Value
                         && journal.Status == FinanceJournalStatus.Posted
                         && journal.JournalDate >= fromDate && journal.JournalDate <= toDate
-                        && line.Description.Contains("بستن حساب")
+                        && (line.Description ?? "").Contains("بستن حساب")
                     group new { journal.Number, journal.JournalDate, line.Debit, line.Credit }
                         by new { journal.Number, journal.JournalDate } into g
                     select new
