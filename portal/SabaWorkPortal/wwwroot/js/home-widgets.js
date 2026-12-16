@@ -39,10 +39,10 @@
   manager.append(toggle);
   wrap.append(manager, panel);
 
-  // Widget preferences are homepage presentation controls. Keep them directly
-  // below the hero and outside the utility grid so they never alter its columns
-  // or pollute the application-wide user toolbar.
-  root.insertBefore(wrap, grid);
+  // Anchor the manager to the widget grid as an absolutely positioned
+  // control. It stays in the homepage content without becoming an extra grid
+  // row in the fixed-height first-page layout.
+  grid.append(wrap);
 
   toggle.addEventListener("click", () => {
     panel.hidden = !panel.hidden;
