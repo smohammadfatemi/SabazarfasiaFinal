@@ -209,7 +209,8 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 && x.Status == ManufacturingBomStatus.Approved, cancellationToken);
         // HR indicators are read from the portal's own tenant-scoped personnel records.
         // Tadbir remains an external finance source and is not a dependency for HR reporting.
-        var personnel = db.Personnel.AsNoTracking();
+        var personnel = db.Personnel.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
         TotalPersonnel = await personnel.CountAsync(cancellationToken);
         ActivePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active, cancellationToken);
         FormerPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated, cancellationToken);
