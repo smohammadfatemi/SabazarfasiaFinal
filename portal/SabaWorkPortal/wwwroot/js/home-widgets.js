@@ -39,10 +39,12 @@
   manager.append(toggle);
   wrap.append(manager, panel);
 
-  // Widget preferences are homepage presentation controls. Keep them directly
-  // below the hero and outside the utility grid so they never alter its columns
-  // or pollute the application-wide user toolbar.
-  root.insertBefore(wrap, grid);
+  // Keep the control inside the homepage eyebrow. The home shell uses fixed
+  // CSS grid rows; adding another direct child would create an implicit row and
+  // push the utility widgets below the visible viewport.
+  const homeEyebrow = root.querySelector(".portal-home-hero .portal-home-eyebrow");
+  if (homeEyebrow) homeEyebrow.append(wrap);
+  else root.insertBefore(wrap, grid);
 
   toggle.addEventListener("click", () => {
     panel.hidden = !panel.hidden;
