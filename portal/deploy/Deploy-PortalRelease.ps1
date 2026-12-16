@@ -377,6 +377,29 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
         }
     }
 
+    # The audited-report page accepts a 50 MiB PDF (plus multipart overhead).
+    # IIS requestFiltering defaults to roughly 28.6 MiB and silently rejects
+    # larger uploads before ASP.NET Core can apply its RequestSizeLimit.
+    # Preserve the existing production web.config but raise its IIS ceiling
+    # above the application-level 50 MiB limit.
+    $releaseWebConfigPath = Join-Path $releasePath 'web.config'
+    [xml]$releaseWebConfig = Get-Content -LiteralPath $releaseWebConfigPath -Raw
+    $systemWebServer = $releaseWebConfig.configuration.location.'system.webServer'
+    if ($null -eq $systemWebServer.security) {
+        $securityNode = $releaseWebConfig.CreateElement('security')
+        [void]$systemWebServer.AppendChild($securityNode)
+    }
+    if ($null -eq $systemWebServer.security.requestFiltering) {
+        $filteringNode = $releaseWebConfig.CreateElement('requestFiltering')
+        [void]$systemWebServer.security.AppendChild($filteringNode)
+    }
+    if ($null -eq $systemWebServer.security.requestFiltering.requestLimits) {
+        $limitsNode = $releaseWebConfig.CreateElement('requestLimits')
+        [void]$systemWebServer.security.requestFiltering.AppendChild($limitsNode)
+    }
+    $systemWebServer.security.requestFiltering.requestLimits.SetAttribute('maxAllowedContentLength', '62914560')
+    $releaseWebConfig.Save($releaseWebConfigPath)
+
     $poolIdentity = "IIS AppPool\$appPoolName"
     $persistentRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'
     foreach ($folderName in @('Branding', 'CrmQuotationTemplates', 'DataProtectionKeys', 'MessageFiles', 'ProfilePhotos')) {
