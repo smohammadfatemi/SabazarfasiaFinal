@@ -960,3 +960,30 @@ html[lang="fa"] .app-content * {
 @media(max-width:1100px) {
   :root { --sidebar-width:300px; }
 }
+
+
+/* Enterprise data grids: improve readability in dense database views. */
+html[lang="fa"] .app-content table.data-table,
+html[lang="fa"] .app-content table.table,
+html[lang="fa"] .app-content .table-wrap table {
+  font-family:"Vazirmatn",Tahoma,Arial,sans-serif!important;
+  font-size:14px!important;
+  line-height:1.9!important;
+}
+html[lang="fa"] .app-content table.data-table thead th,
+html[lang="fa"] .app-content table.table thead th,
+html[lang="fa"] .app-content .table-wrap table thead th {
+  font-size:14px!important;font-weight:800!important;line-height:1.8!important;
+  padding:12px 11px!important;white-space:normal;
+}
+html[lang="fa"] .app-content table.data-table tbody td,
+html[lang="fa"] .app-content table.table tbody td,
+html[lang="fa"] .app-content .table-wrap table tbody td {
+  font-size:14px!important;line-height:1.9!important;padding:11px!important;
+}
+html[lang="fa"] .app-content table.data-table :is(input,select,button,a),
+html[lang="fa"] .app-content table.table :is(input,select,button,a) {
+  font-size:13px!important;
+}
+.app-content .table-wrap,.app-content .table-responsive {max-width:100%;overflow:auto}
+.app-content table.data-table .row-number-cell {width:56px;min-width:56px;text-align:center;color:#8a5a32;font-weight:800;background:#fffaf4;font-variant-numeric:tabular-nums}
