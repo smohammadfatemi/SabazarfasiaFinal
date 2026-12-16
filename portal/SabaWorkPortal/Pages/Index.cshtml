@@ -102,7 +102,7 @@
         <section class="home-fx-widget" aria-labelledby="homeFxTitle" data-home-widget="fx">
   <div class="home-widget-heading">
     <span class="home-widget-icon fx-icon" aria-hidden="true">€</span>
-    <div><span class="home-widget-kicker">بازار آزاد تهران</span><h2 id="homeFxTitle">نرخ لحظه‌ای ارز</h2><p>قیمت‌ها به تومان · به‌روزرسانی خودکار هر ۱۰ دقیقه</p></div>
+    <div><span class="home-widget-kicker">بازار آزاد تهران</span><h2 id="homeFxTitle">نرخ لحظه‌ای ارز</h2><p>قیمت‌ها به تومان · به‌روزرسانی خودکار هر ۵ دقیقه</p></div>
     <button type="button" class="home-fx-refresh" id="homeFxRefresh" aria-label="به‌روزرسانی نرخ ارز">↻</button>
   </div>
   <div class="home-fx-rates" id="homeFxRates" aria-live="polite" aria-busy="true"><span class="home-fx-loading">در حال دریافت نرخ ارز…</span></div>
@@ -166,7 +166,7 @@
         </section></section>
 @if (authenticated)
 {
-    <section class="portal-home-public">
+    <section class="portal-home-public" data-home-widget="workspace">
         <div><span>@T("سامانه سازمانی صبا ظرف آسیا", "Saba Zarf Asia Portal")</span><h2>@T("محیط کاری شما", "Your workspace")</h2><p>@T("از منوی اختصاصی سمت راست، فقط بخش‌های مجاز متناسب با نقش خود را باز کنید.", "Use the dedicated navigation menu to access the areas enabled for your role.")</p></div>
     </section>
 }
