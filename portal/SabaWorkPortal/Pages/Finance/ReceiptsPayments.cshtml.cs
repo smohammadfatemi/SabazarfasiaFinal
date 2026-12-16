@@ -32,7 +32,7 @@ public sealed class ReceiptsPaymentsModel(
         [Required, StringLength(40)] public string DocumentNumber { get; set; } = "";
         public bool IsReceipt { get; set; }
         public FinancePaymentMethod Method { get; set; } = FinancePaymentMethod.BankTransfer;
-        [Range(typeof(decimal), "0.01", "999999999999999.9999")] public decimal Amount { get; set; }
+        public decimal Amount { get; set; }
         [Required, StringLength(3, MinimumLength = 3)] public string CurrencyCode { get; set; } = "IRR";
         [Required] public string DocumentDateJalali { get; set; } = PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(DateTime.UtcNow));
         public string? DueDateJalali { get; set; }
@@ -113,6 +113,9 @@ public sealed class ReceiptsPaymentsModel(
         Input.InstrumentNumber = string.IsNullOrWhiteSpace(Input.InstrumentNumber) ? null : Input.InstrumentNumber.Trim();
         Input.CounterpartyCode = string.IsNullOrWhiteSpace(Input.CounterpartyCode) ? null : Input.CounterpartyCode.Trim();
         Input.Description = string.IsNullOrWhiteSpace(Input.Description) ? null : Input.Description.Trim();
+
+        if (Input.Amount <= 0m || Input.Amount > 999999999999999.9999m)
+            ModelState.AddModelError("Input.Amount", "مبلغ باید بیشتر از صفر و در محدوده مجاز باشد.");
 
         var hasDocumentDate = TryParseJalali(Input.DocumentDateJalali, out var documentDate);
         DateOnly? dueDate = null;
