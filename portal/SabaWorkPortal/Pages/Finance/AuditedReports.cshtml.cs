@@ -183,6 +183,16 @@ public sealed class AuditedReportsModel(
     }
 
 
+    public async Task<IActionResult> OnGetDownloadExcelTemplateAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
+        SetFiscalYears();
+        var bytes = AuditedExcelTemplateService.CreateTemplate(FiscalYear);
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Audit-Figures-{FiscalYear}.xlsx");
+    }
     public async Task<IActionResult> OnPostUploadExcelAsync(CancellationToken ct)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
