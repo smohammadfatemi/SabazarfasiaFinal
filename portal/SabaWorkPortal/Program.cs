@@ -183,6 +183,7 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/uploads/profiles"
 });
 app.UseRouting();
+app.UseMiddleware<SabaWorkPortal.Services.CloudflareClientIpMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<SabaWorkPortal.Services.CompanyContextMiddleware>();
