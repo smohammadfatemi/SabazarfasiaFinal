@@ -4128,6 +4128,27 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("ManufacturingCostRates");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.PersonalDirectoryContact", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("Department").HasMaxLength(120).HasColumnType("nvarchar(120)");
+                    b.Property<string>("Email").HasMaxLength(254).HasColumnType("nvarchar(254)");
+                    b.Property<string>("FullName").IsRequired().HasMaxLength(160).HasColumnType("nvarchar(160)");
+                    b.Property<string>("MobilePhone").HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.Property<string>("Notes").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<string>("Organization").HasMaxLength(160).HasColumnType("nvarchar(160)");
+                    b.Property<string>("OwnerUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<string>("Position").HasMaxLength(120).HasColumnType("nvarchar(120)");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("WorkPhone").HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.HasKey("Id");
+                    b.HasIndex("CompanyId", "OwnerUserId", "FullName");
+                    b.ToTable("PersonalDirectoryContacts");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.PersonnelEmploymentOrder", b =>
                 {
                     b.Property<int>("Id")
