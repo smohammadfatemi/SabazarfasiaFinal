@@ -1,0 +1,84 @@
+@page "/Guest"
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+@using System.Globalization
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    Layout = null;
+    var isEnglish = string.Equals(Request.Query["lang"], "en", StringComparison.OrdinalIgnoreCase)
+        || CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+    var companyName = Configuration["Portal:CompanyName"] ?? (isEnglish ? "Saba Zarf Asia" : "صبا ظرف آسیا");
+}
+<!doctype html>
+<html lang="@(isEnglish ? "en" : "fa")" dir="@(isEnglish ? "ltr" : "rtl")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(isEnglish ? "Guest Portal" : "پورتال مهمان") · @companyName</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <style>
+        :root{color-scheme:light;--ink:#172b3e;--muted:#607387;--line:#e4eaf0;--brand:#ef7d22;--soft:#fff6ed}
+        *{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:var(--ink);font-family:Tahoma,"B Nazanin",sans-serif;line-height:1.8}
+        a{color:inherit;text-decoration:none}.shell{max-width:1180px;margin:auto;padding:0 24px}
+        header{background:#fff;border-bottom:1px solid var(--line)}.bar{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+        .brand{display:flex;align-items:center;gap:12px;font-weight:900}.brand img{width:54px;height:54px;object-fit:contain}
+        nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px;font-weight:700}
+        .actions{display:flex;align-items:center;gap:8px}.lang{padding:5px 9px;border:1px solid var(--line);border-radius:8px;font-size:12px}
+        .login{background:var(--brand);color:white;padding:9px 16px;border-radius:10px;font-weight:800}
+        .hero{margin:34px 0 24px;padding:48px;border-radius:24px;background:linear-gradient(120deg,#fff 0%,#fff8f1 100%);border:1px solid #f1dfcf}
+        .eyebrow{display:inline-flex;padding:5px 11px;border-radius:999px;background:var(--soft);color:#a64d0c;font-size:11px;font-weight:900;letter-spacing:.04em}
+        h1{font-size:clamp(28px,4vw,44px);line-height:1.35;margin:16px 0 10px}p{color:var(--muted);margin:8px 0}
+        .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:22px 0}
+        .tile,.notice{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+        .tile strong{display:block;font-size:16px;margin-bottom:6px}.tile span{color:var(--muted);font-size:12px}
+        .notice{border-inline-start:4px solid var(--brand);margin:24px 0 40px}.notice strong{display:block;margin-bottom:4px}
+        footer{border-top:1px solid var(--line);padding:20px 0;color:var(--muted);font-size:12px}
+        @media(max-width:800px){.bar{padding:14px 0;align-items:flex-start;flex-direction:column}.hero{padding:28px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:460px){.grid{grid-template-columns:1fr}.shell{padding:0 16px}}
+    </style>
+</head>
+<body>
+<header>
+    <div class="shell bar">
+        <a class="brand" href="/Guest">
+            <img src="/images/saba-zarf-asia-logo.svg" alt="Saba Zarf Asia" />
+            <span>@companyName</span>
+        </a>
+        <nav aria-label="@(isEnglish ? "Guest navigation" : "منوی مهمان")">
+            <a href="#overview">@(isEnglish ? "Overview" : "معرفی")</a>
+            <a href="#products">@(isEnglish ? "Product families" : "گروه محصولات")</a>
+            <a href="#privacy">@(isEnglish ? "Guest access" : "دسترسی مهمان")</a>
+        </nav>
+        <div class="actions">
+            <a class="lang" href="/Guest?lang=fa">FA</a>
+            <a class="lang" href="/Guest?lang=en">EN</a>
+            <a class="login" href="/Account/Login">@(isEnglish ? "Sign in" : "ورود کاربران")</a>
+        </div>
+    </div>
+</header>
+<main class="shell">
+    <section class="hero" id="overview">
+        <span class="eyebrow">@(isEnglish ? "GUEST VIEW · READ ONLY" : "نمای مهمان · فقط مشاهده")</span>
+        <h1>@(isEnglish ? "Welcome to the public portal preview" : "به پیش‌نمایش عمومی پورتال خوش آمدید")</h1>
+        <p>@(isEnglish
+            ? "This independent guest area presents public-facing information only. Internal workflows and organizational records are not available here."
+            : "این محیط مستقل مهمان فقط اطلاعات عمومی را نمایش می‌دهد و هیچ‌یک از گردش‌کارها یا سوابق داخلی سازمان در آن قابل دسترسی نیست.")</p>
+    </section>
+    <section id="products">
+        <h2>@(isEnglish ? "Product families" : "گروه محصولات")</h2>
+        <div class="grid">
+            <article class="tile"><strong>@(isEnglish ? "Non-stick cookware" : "ظروف نچسب")</strong><span>@(isEnglish ? "Public product overview" : "معرفی عمومی محصولات")</span></article>
+            <article class="tile"><strong>@(isEnglish ? "Cast iron" : "ظروف چدن")</strong><span>@(isEnglish ? "Public product overview" : "معرفی عمومی محصولات")</span></article>
+            <article class="tile"><strong>@(isEnglish ? "Stainless steel" : "ظروف استیل")</strong><span>@(isEnglish ? "Public product overview" : "معرفی عمومی محصولات")</span></article>
+            <article class="tile"><strong>@(isEnglish ? "Glass products" : "محصولات شیشه‌ای")</strong><span>@(isEnglish ? "Public product overview" : "معرفی عمومی محصولات")</span></article>
+        </div>
+    </section>
+    <section class="notice" id="privacy">
+        <strong>@(isEnglish ? "Isolated guest access" : "دسترسی مستقل مهمان")</strong>
+        <p>@(isEnglish
+            ? "This page is static and read-only. It does not query or display employee, customer, supplier, finance, inventory, production, or other internal database records."
+            : "این صفحه ایستا و فقط خواندنی است؛ هیچ اطلاعات پرسنلی، مشتری، تأمین‌کننده، مالی، انبار، تولید یا سایر سوابق داخلی پایگاه داده را دریافت یا نمایش نمی‌دهد.")</p>
+    </section>
+</main>
+<footer><div class="shell">© @DateTime.UtcNow.Year · @companyName · @(isEnglish ? "Public guest portal" : "پورتال عمومی مهمان")</div></footer>
+</body>
+</html>
