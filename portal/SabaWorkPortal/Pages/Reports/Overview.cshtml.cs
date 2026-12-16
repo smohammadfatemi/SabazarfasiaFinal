@@ -18,6 +18,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
 {
     public sealed record RequestStatusRow(string Status, int Count);
     public sealed record PriorityRow(string Priority, int Count);
+    public sealed record OpportunityStageRow(string Stage, int Count);
     public sealed record ProductionStatusSlice(string Label, int Count, int Percent);
     public sealed record DepartmentRow(string Department, int Count, int Percent);
     public IReadOnlyList<DepartmentRow> DepartmentBreakdown { get; private set; } = [];
@@ -33,6 +34,13 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int CriticalRequests { get; private set; }
     public int UnassignedRequests { get; private set; }
     public int ActiveProjects { get; private set; }
+    public int TotalCustomers { get; private set; }
+    public int ActiveCustomers { get; private set; }
+    public IReadOnlyList<OpportunityStageRow> OpportunityStages { get; private set; } = [];
+    public string ActiveCompanyName { get; private set; } = "شرکت فعال";
+    public decimal? GrossProfit { get; private set; }
+    public decimal? GrossMarginPercent { get; private set; }
+    public decimal? NetProfitMarginPercent { get; private set; }
     public int ProductionOpenOrders { get; private set; }
     public int ProductionInProgressOrders { get; private set; }
     public int ProductionQualityHoldOrders { get; private set; }
@@ -83,10 +91,21 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         if (!isSuperAdmin && role != "CompanyAdmin" && !allowedMenus.Contains("Reports"))
             return Forbid();
 
+        ActiveCompanyName = await db.Companies.AsNoTracking()
+            .Where(x => x.Id == companyId.Value)
+            .Select(x => x.Name)
+            .FirstOrDefaultAsync(cancellationToken) ?? "شرکت فعال";
+
         var now = DateTime.UtcNow;
         FinancialFiscalYear = new PersianCalendar().GetYear(now);
         FinancialSnapshot = await AuditedReportLedgerSnapshotService.GetAsync(
             db, companyId.Value, FinancialFiscalYear, cancellationToken);
+        if (FinancialSnapshot is not null && FinancialSnapshot.NetSales != 0m)
+        {
+            GrossProfit = FinancialSnapshot.NetSales - FinancialSnapshot.CostOfGoodsSold;
+            GrossMarginPercent = GrossProfit.Value * 100m / FinancialSnapshot.NetSales;
+            NetProfitMarginPercent = FinancialSnapshot.NetProfit * 100m / FinancialSnapshot.NetSales;
+        }
         FinancialSnapshotStatus = FinancialSnapshot is null
             ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
             : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
@@ -97,7 +116,8 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var localNow = now.AddMinutes(-offsetMinutes);
         var localDayStartUtc = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
         var nextLocalDayStartUtc = localDayStartUtc.AddDays(1);
-        var requests = db.ServiceRequests.AsNoTracking();
+        var requests = db.ServiceRequests.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
         TotalRequests = await requests.CountAsync(cancellationToken);
         OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
         CriticalRequests = await requests.CountAsync(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
@@ -113,10 +133,12 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         RequestPriorities = requestPriorityCounts
             .Select(x => new PriorityRow(x.Priority.ToString(), x.Count)).ToList();
 
-        var tasks = db.ProjectTasks.AsNoTracking();
+        var tasks = db.ProjectTasks.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
         OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now, cancellationToken);
-        ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
+        ActiveProjects = await db.Projects.AsNoTracking()
+            .CountAsync(x => x.CompanyId == companyId.Value && x.Status != "تکمیل‌شده", cancellationToken);
         var productionOrders = db.ProductionOrders.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value);
         ProductionOpenOrders = await productionOrders.CountAsync(x =>
@@ -188,12 +210,25 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 largestDepartment == 0 ? 0 : Math.Max(6, (int)Math.Round(x.Count * 100d / largestDepartment))))
             .ToList();
 
-        var customers = db.CrmCustomers.AsNoTracking();
+        var customers = db.CrmCustomers.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
+        TotalCustomers = await customers.CountAsync(cancellationToken);
+        ActiveCustomers = await customers.CountAsync(x => x.Status != CrmCustomerStatus.Inactive, cancellationToken);
         OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
         FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
-            .Where(x => x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
+            .Where(x => x.CompanyId == companyId.Value
+                && x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
+        var opportunityStageCounts = await opportunities
+            .GroupBy(x => x.Stage)
+            .Select(group => new { Stage = group.Key, Count = group.Count() })
+            .OrderByDescending(x => x.Count)
+            .ToListAsync(cancellationToken);
+        var totalOpenOpportunities = opportunityStageCounts.Sum(x => x.Count);
+        OpportunityStages = opportunityStageCounts
+            .Select(x => new OpportunityStageRow(OpportunityStageLabel(x.Stage), x.Count))
+            .ToList();
         OpenOpportunities = await opportunities.CountAsync(cancellationToken);
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
@@ -393,6 +428,8 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             ("وظایف عقب‌افتاده", OverdueTasks.ToString(System.Globalization.CultureInfo.InvariantCulture), OverdueTasks),
             ("پیگیری‌های معوق", OverdueFollowUps.ToString(System.Globalization.CultureInfo.InvariantCulture), OverdueFollowUps),
             ("پیگیری‌های امروز", FollowUpsToday.ToString(System.Globalization.CultureInfo.InvariantCulture), FollowUpsToday),
+            ("مشتریان ثبت‌شده", TotalCustomers.ToString(System.Globalization.CultureInfo.InvariantCulture), TotalCustomers),
+            ("مشتریان فعال", ActiveCustomers.ToString(System.Globalization.CultureInfo.InvariantCulture), ActiveCustomers),
             ("فرصت‌های فروش باز", OpenOpportunities.ToString(System.Globalization.CultureInfo.InvariantCulture), OpenOpportunities),
             ("ارزش وزنی قیف فروش", WeightedPipeline.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), WeightedPipeline),
             ("واحد پول قیف", CurrencyCode, null),
@@ -425,6 +462,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         AddBreakdownSheet(workbook, "وضعیت درخواست‌ها", "وضعیت", RequestStatuses.Select(x => (x.Status, x.Count)));
         AddBreakdownSheet(workbook, "اولویت درخواست‌ها", "اولویت", RequestPriorities.Select(x => (x.Priority, x.Count)));
         AddBreakdownSheet(workbook, "وضعیت سفارش تولید", "وضعیت", ProductionStatusBreakdown.Select(x => (x.Label, x.Count)));
+        AddBreakdownSheet(workbook, "قیف فروش", "مرحله", OpportunityStages.Select(x => (x.Stage, x.Count)));
         AddBreakdownSheet(workbook, "\u0648\u0627\u062d\u062f\u0647\u0627\u06cc \u0633\u0627\u0632\u0645\u0627\u0646\u06cc", "\u0648\u0627\u062d\u062f", DepartmentBreakdown.Select(x => (x.Department, x.Count)));
 
         using var output = new MemoryStream();
@@ -456,6 +494,17 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         ProductionOrderStatus.Cancelled => "لغوشده",
         _ => status.ToString()
     };
+    private static string OpportunityStageLabel(CrmOpportunityStage stage) => stage switch
+    {
+        CrmOpportunityStage.Qualification => "ارزیابی اولیه",
+        CrmOpportunityStage.NeedsAnalysis => "نیازسنجی",
+        CrmOpportunityStage.Proposal => "ارائه پیشنهاد",
+        CrmOpportunityStage.Negotiation => "مذاکره",
+        CrmOpportunityStage.Won => "موفق",
+        CrmOpportunityStage.Lost => "ناموفق",
+        _ => stage.ToString()
+    };
+
     private static void AddBreakdownSheet(XLWorkbook workbook, string sheetName, string firstColumn,
         IEnumerable<(string Label, int Count)> rows)
     {
