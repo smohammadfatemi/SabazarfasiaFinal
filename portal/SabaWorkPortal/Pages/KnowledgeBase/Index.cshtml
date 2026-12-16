@@ -1,7 +1,78 @@
 @page
 @model SabaWorkPortal.Pages.KnowledgeBase.IndexModel
-@{ViewData["Title"]="پایگاه دانش";}
-<section class="kb-page" dir="rtl"><header class="kb-header"><div><span class="kb-eyebrow">دانش و تجربه سازمانی</span><h1>پایگاه دانش</h1><p>دستورالعمل‌ها، راهنماها و تجربه‌های ثبت‌شده برای دسترسی سریع کارکنان</p></div>@if(Model.CanManage){<a class="btn primary" href="/KnowledgeBase/Manage">＋ ثبت مقاله جدید</a>}</header>
-@if(Model.CanManage && Model.DraftArticles.Count>0){<section class="kb-review-notice" aria-label="پیش‌نویس‌های نیازمند بازبینی"><strong>پیش‌نویس‌های نیازمند بازبینی (@Model.DraftArticles.Count)</strong><p>این موارد منتشر نشده‌اند و تا زمان اصلاح محتوا و تأیید مسئول مربوطه برای کارکنان نمایش داده نمی‌شوند.</p><ul>@foreach(var draft in Model.DraftArticles){<li><span>پیش‌نویس شماره @draft.Id</span><a href="/KnowledgeBase/Manage?id=@draft.Id">بازبینی و اصلاح</a></li>}</ul></section>}
-<form method="get" class="kb-search"><input name="Search" value="@Model.Search" placeholder="جست‌وجو در عنوان، متن و برچسب‌ها..."/><select name="Category"><option value="">همه دسته‌بندی‌ها</option>@foreach(var c in Model.Categories){<option value="@c" selected="@(Model.Category==c)">@c</option>}</select><button class="btn primary">جست‌وجو</button><a class="btn secondary" href="/KnowledgeBase">پاک‌کردن</a></form>
-<div class="kb-grid">@foreach(var a in Model.Articles){<article class="kb-card"><div class="kb-card-meta"><span>@a.Category</span>@if(a.IsPinned){<b>ویژه</b>}@if(!a.IsPublished){<em>پیش‌نویس</em>}</div><h2><a href="/KnowledgeBase/Details?id=@a.Id">@a.Title</a></h2><p>@a.Summary</p><div class="kb-card-foot"><span>آخرین ویرایش: @a.UpdatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</span><a href="/KnowledgeBase/Details?id=@a.Id">مطالعه راهنما ←</a></div></article>}@if(Model.Articles.Count==0){<div class="kb-empty"><strong>مقاله‌ای مطابق جست‌وجوی شما پیدا نشد.</strong><p>عبارت جست‌وجو یا دسته‌بندی را تغییر دهید.</p>@if(Model.CanManage){<a class="btn primary" href="/KnowledgeBase/Manage">ثبت اولین مقاله</a>}</div>}</div></section>
+@using System.Globalization
+@{
+    var en = CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+    ViewData["Title"] = en ? "Knowledge Base" : "پایگاه دانش";
+}
+<section class="kb-page" dir="@(en ? "ltr" : "rtl")">
+    <header class="kb-header">
+        <div>
+            <span class="kb-eyebrow">@(en ? "ORGANIZATIONAL KNOWLEDGE" : "دانش و تجربه سازمانی")</span>
+            <h1>@(en ? "Knowledge Base" : "پایگاه دانش")</h1>
+            <p>@(en ? "Approved procedures, guides, and lessons learned, governed by category, access policy, and review." : "دستورالعمل‌ها، راهنماها و تجربه‌های تأییدشده با دسته‌بندی، سطح دسترسی و گردش بازبینی مشخص.")</p>
+        </div>
+        @if (Model.CanContribute) { <a class="btn primary" href="/KnowledgeBase/Manage">＋ @(en ? "Submit knowledge" : "ثبت دانش")</a> }
+    </header>
+
+    @if (Model.CanReview)
+    {
+        <div class="kb-review-notice">
+            <strong>@(en ? "Knowledge governance" : "راه‌بری و کنترل دانش")</strong>
+            <p>@(en ? "Submitted articles are not visible to employees until the required approval steps are completed." : "مقالات ارسالی تا تکمیل مراحل تأیید برای کارکنان منتشر نمی‌شوند.")</p>
+            <a href="/KnowledgeBase/Approvals">@(en ? "Open approval queue" : "مشاهده صف تأیید")</a>
+            @if (Model.CanManage) { <span> · </span><a href="/KnowledgeBase/Categories">@(en ? "Manage category hierarchy" : "مدیریت سلسله‌مراتب دسته‌ها")</a><span> · </span><a href="/KnowledgeBase/Templates">@(en ? "View templates" : "مشاهده قالب‌ها")</a> }
+        </div>
+    }
+
+    @if (Model.DraftArticles.Count > 0)
+    {
+        <section class="kb-review-notice">
+            <strong>@(en ? "Your drafts and items awaiting review" : "پیش‌نویس‌ها و موارد در انتظار بررسی") (@Model.DraftArticles.Count)</strong>
+            <ul>
+                @foreach (var draft in Model.DraftArticles)
+                {
+                    <li>
+                        <span>@draft.Title · @draft.Status</span>
+                        @if (draft.Status is KnowledgeArticleStates.Draft or KnowledgeArticleStates.NeedsRevision)
+                        { <a href="/KnowledgeBase/Manage?id=@draft.Id">@(en ? "Edit" : "ویرایش")</a> }
+                        else
+                        { <a href="/KnowledgeBase/Details?id=@draft.Id">@(en ? "View status" : "مشاهده وضعیت")</a> }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <form method="get" class="kb-search">
+        <input name="Search" value="@Model.Search" placeholder="@(en ? "Search title, content, and tags..." : "جست‌وجو در عنوان، متن و برچسب‌ها...")" />
+        <select name="Category">
+            <option value="">@(en ? "All categories" : "همه دسته‌بندی‌ها")</option>
+            @foreach (var c in Model.Categories) { <option value="@c" selected="@(Model.Category == c)">@c</option> }
+        </select>
+        <button class="btn primary" type="submit">@(en ? "Search" : "جست‌وجو")</button>
+        <a class="btn secondary" href="/KnowledgeBase">@(en ? "Clear" : "پاک‌کردن")</a>
+    </form>
+
+    <div class="kb-grid">
+        @foreach (var a in Model.Articles)
+        {
+            <article class="kb-card">
+                <div class="kb-card-meta"><span>@(a.CategoryNode?.Name ?? a.Category)</span>@if (a.IsPinned) { <b>@(en ? "Featured" : "ویژه")</b> }</div>
+                <h2><a href="/KnowledgeBase/Details?id=@a.Id">@a.Title</a></h2>
+                <p>@a.Summary</p>
+                <div class="kb-card-foot">
+                    <span>@(en ? "Version" : "نسخه") @a.Version · @a.UpdatedAtUtc.ToLocalTime().ToString(en ? "yyyy-MM-dd" : "yyyy/MM/dd")</span>
+                    <a href="/KnowledgeBase/Details?id=@a.Id">@(en ? "Read guide →" : "مطالعه راهنما ←")</a>
+                </div>
+            </article>
+        }
+        @if (Model.Articles.Count == 0)
+        {
+            <div class="kb-empty">
+                <strong>@(en ? "No approved article matches this search." : "مقاله تأییدشده‌ای مطابق جست‌وجوی شما پیدا نشد.")</strong>
+                <p>@(en ? "Try another search term or category. New submissions remain private until approved." : "عبارت جست‌وجو یا دسته‌بندی را تغییر دهید. مطالب جدید تا زمان تأیید محرمانه می‌مانند.")</p>
+            </div>
+        }
+    </div>
+</section>
