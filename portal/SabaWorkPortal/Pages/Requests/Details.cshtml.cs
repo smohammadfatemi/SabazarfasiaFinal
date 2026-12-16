@@ -90,8 +90,21 @@ public class DetailsModel(PortalDbContext db) : PageModel
 
     private async Task LoadTicketAsync(string code, string userId)
     {
-        Ticket = await db.ServiceRequests.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.TicketCode == code && t.RequesterId == userId);
+        var companyId = db.CurrentCompanyId;
+        if (companyId is null) return;
+
+        var membershipRole = await db.CompanyMemberships.AsNoTracking()
+            .Where(m => m.CompanyId == companyId.Value && m.UserId == userId && m.IsActive)
+            .Select(m => m.Role)
+            .FirstOrDefaultAsync();
+        var canViewCompanyRequests = User.IsInRole("SuperAdmin") || membershipRole == "CompanyAdmin";
+
+        var requestQuery = db.ServiceRequests.AsNoTracking()
+            .Where(t => t.CompanyId == companyId.Value && t.TicketCode == code);
+        if (!canViewCompanyRequests)
+            requestQuery = requestQuery.Where(t => t.RequesterId == userId || t.AssignedTechnicianId == userId);
+
+        Ticket = await requestQuery.FirstOrDefaultAsync();
         if (Ticket is null) return;
         if (!string.IsNullOrWhiteSpace(Ticket.AssignedTechnicianId))
             TechnicianName = await db.Users.AsNoTracking()
