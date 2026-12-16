@@ -1,9 +1,15 @@
 @page
 @model SabaWorkPortal.Pages.Admin.RolePermissionsModel
-<section class="page-head">
-    <p class="eyebrow">&#x627;&#x645;&#x646;&#x6cc;&#x62a; &#x648; &#x631;&#x627;&#x647;&#x628;&#x631;&#x6cc; &#x633;&#x627;&#x645;&#x627;&#x646;&#x647;</p>
-    <h1>&#x646;&#x642;&#x634;&#x200c;&#x647;&#x627; &#x648; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc; &#x645;&#x646;&#x648;&#x647;&#x627;</h1>
-    <p>&#x628;&#x631;&#x627;&#x6cc; &#x647;&#x631; &#x646;&#x642;&#x634; &#x645;&#x634;&#x62e;&#x635; &#x6a9;&#x646;&#x6cc;&#x62f; &#x6a9;&#x62f;&#x627;&#x645; &#x628;&#x62e;&#x634;&#x200c;&#x647;&#x627;&#x6cc; &#x67e;&#x648;&#x631;&#x62a;&#x627;&#x644; &#x642;&#x627;&#x628;&#x644; &#x645;&#x634;&#x627;&#x647;&#x62f;&#x647; &#x648; &#x627;&#x633;&#x62a;&#x641;&#x627;&#x62f;&#x647; &#x628;&#x627;&#x634;&#x62f;. &#x645;&#x62d;&#x62f;&#x648;&#x62f;&#x6cc;&#x62a;&#x200c;&#x647;&#x627; &#x62f;&#x631; &#x633;&#x645;&#x62a; &#x633;&#x631;&#x648;&#x631; &#x646;&#x6cc;&#x632; &#x627;&#x639;&#x645;&#x627;&#x644; &#x645;&#x6cc;&#x200c;&#x634;&#x648;&#x646;&#x62f;.</p>
+@{
+    var isEnglish = Model.IsEnglish;
+    var direction = isEnglish ? "ltr" : "rtl";
+}
+<section class="page-head" dir="@direction">
+    <p class="eyebrow">@(isEnglish ? "SECURITY & GOVERNANCE" : "امنیت و راهبری سامانه")</p>
+    <h1>@(isEnglish ? "Roles & Menu Access" : "نقش‌ها و دسترسی منوها")</h1>
+    <p>@(isEnglish
+        ? "Choose which portal areas each role can view and use. These restrictions are enforced on the server as well as in navigation."
+        : "برای هر نقش مشخص کنید کدام بخش‌های پورتال قابل مشاهده و استفاده باشد. محدودیت‌ها در سمت سرور نیز اعمال می‌شوند.")</p>
 </section>
 
 @if (!string.IsNullOrWhiteSpace(Model.Message))
@@ -11,9 +17,10 @@
     <div class="form-panel"><p>@Model.Message</p></div>
 }
 
-<div class="form-panel">
+<div class="form-panel" dir="@direction">
     <form method="get" class="crm-register-grid">
-        <label>&#x627;&#x646;&#x62a;&#x62e;&#x627;&#x628; &#x646;&#x642;&#x634;
+        <label>
+            @(isEnglish ? "Select role" : "انتخاب نقش")
             <select name="SelectedRole">
                 @foreach (var role in Model.Roles)
                 {
@@ -21,23 +28,23 @@
                 }
             </select>
         </label>
-        <button class="btn secondary" type="submit">&#x646;&#x645;&#x627;&#x6cc;&#x634; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc;&#x200c;&#x647;&#x627;</button>
+        <button class="btn secondary" type="submit">@(isEnglish ? "Load permissions" : "نمایش دسترسی‌ها")</button>
     </form>
 </div>
 
-<form method="post" asp-page-handler="Save">
+<form method="post" asp-page-handler="Save" dir="@direction">
     <input type="hidden" asp-for="SelectedRole" />
     <div class="form-panel">
         <div class="section-heading">
             <div>
-                <h2>&#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc;&#x200c;&#x647;&#x627;&#x6cc; &#x646;&#x642;&#x634;: @Model.Roles.FirstOrDefault(x => x.Key == Model.SelectedRole).Title</h2>
-                <p class="hint">&#x639;&#x644;&#x627;&#x645;&#x62a;&#x200c;&#x632;&#x62f;&#x646; &#x647;&#x631; &#x6af;&#x632;&#x6cc;&#x646;&#x647; &#x6cc;&#x639;&#x646;&#x6cc; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc; &#x628;&#x647; &#x622;&#x646; &#x645;&#x646;&#x648; &#x641;&#x639;&#x627;&#x644; &#x628;&#x627;&#x634;&#x62f;.</p>
-                <p class="hint">&#x645;&#x646;&#x648;&#x647;&#x627;&#x6cc; &#x645;&#x62f;&#x6cc;&#x631;&#x6cc;&#x62a; &#x6a9;&#x627;&#x631;&#x628;&#x631;&#x627;&#x646;&#x60c; &#x62a;&#x646;&#x638;&#x6cc;&#x645;&#x627;&#x62a; &#x644;&#x648;&#x6af;&#x648; &#x648; &#x645;&#x62f;&#x6cc;&#x631;&#x6cc;&#x62a; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc;&#x200c;&#x647;&#x627; &#x641;&#x642;&#x637; &#x628;&#x631;&#x627;&#x6cc; &#x645;&#x62f;&#x6cc;&#x631;&#x627;&#x646; &#x634;&#x631;&#x6a9;&#x62a; &#x648; &#x645;&#x62f;&#x6cc;&#x631;&#x6a9;&#x644; &#x633;&#x627;&#x645;&#x627;&#x646;&#x647; &#x645;&#x62d;&#x641;&#x648;&#x638; &#x647;&#x633;&#x62a;&#x646;&#x62f;.</p>
+                <h2>@(isEnglish ? "Access for role:" : "دسترسی‌های نقش:") @Model.Roles.FirstOrDefault(x => x.Key == Model.SelectedRole).Title</h2>
+                <p class="hint">@(isEnglish ? "A checked item grants access to that portal area." : "علامت‌زدن هر گزینه یعنی دسترسی به آن بخش فعال باشد.")</p>
+                <p class="hint">@(isEnglish ? "User, logo, and access-management settings remain restricted to company administrators." : "منوهای مدیریت کاربران، تنظیمات لوگو و مدیریت دسترسی‌ها فقط برای مدیران شرکت محفوظ هستند.")</p>
             </div>
-            <span class="badge">@(Model.AllowedMenuKeys.Count) &#x627;&#x632; @(Model.Menus.Count) &#x645;&#x646;&#x648; &#x641;&#x639;&#x627;&#x644;</span>
+            <span class="badge">@(Model.AllowedMenuKeys.Count) @(isEnglish ? "of" : "از") @(Model.Menus.Count) @(isEnglish ? "menus enabled" : "منو فعال")</span>
         </div>
         <div class="crm-register-grid">
-            @foreach (var group in Model.Menus.GroupBy(x => x.Group))
+            @foreach (var group in Model.Menus.GroupBy(x => Model.MenuGroup(x)))
             {
                 <section class="form-panel">
                     <h3>@group.Key</h3>
@@ -46,14 +53,16 @@
                         {
                             <label class="permission-option">
                                 <input type="checkbox" name="AllowedMenuKeys" value="@menu.Key" checked="@Model.AllowedMenuKeys.Contains(menu.Key)" />
-                                <span>@menu.Title</span>
+                                <span>@Model.MenuTitle(menu)</span>
                             </label>
                         }
                     </div>
                 </section>
             }
         </div>
-        <p class="hint">&#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc; &#x645;&#x631;&#x6a9;&#x632; &#x62a;&#x645;&#x627;&#x633;&#x60c; &#x648;&#x631;&#x648;&#x62f; &#x62a;&#x645;&#x627;&#x633;&#x200c;&#x647;&#x627; &#x648; &#x6af;&#x632;&#x627;&#x631;&#x634; &#x641;&#x631;&#x648;&#x634; &#x641;&#x642;&#x637; &#x628;&#x631;&#x627;&#x6cc; &#x646;&#x642;&#x634; &#x645;&#x62f;&#x6cc;&#x631; &#x634;&#x631;&#x6a9;&#x62a; &#x642;&#x627;&#x628;&#x644; &#x62a;&#x646;&#x638;&#x6cc;&#x645; &#x627;&#x633;&#x62a;.</p>
-        <button class="btn primary" type="submit">&#x630;&#x62e;&#x6cc;&#x631;&#x647; &#x62f;&#x633;&#x62a;&#x631;&#x633;&#x6cc;&#x200c;&#x647;&#x627;&#x6cc; &#x627;&#x6cc;&#x646; &#x646;&#x642;&#x634;</button>
+        <p class="hint">@(isEnglish
+            ? "Phone directory, call records, and sales reports have separate role restrictions."
+            : "دسترسی دفتر تلفن، سوابق تماس و گزارش فروش محدودیت‌های نقش مستقل دارند.")</p>
+        <button class="btn primary" type="submit">@(isEnglish ? "Save role permissions" : "ذخیره دسترسی‌های این نقش")</button>
     </div>
 </form>
