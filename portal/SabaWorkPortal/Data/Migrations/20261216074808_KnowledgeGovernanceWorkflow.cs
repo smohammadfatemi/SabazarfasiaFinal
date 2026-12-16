@@ -178,13 +178,13 @@ public partial class KnowledgeGovernanceWorkflow : Migration
             });
 
         migrationBuilder.Sql("""
-            UPDATE [dbo].[KnowledgeArticles]
-            SET [IsPublished] = 0,
-                [Status] = N'Draft',
-                [CurrentApprovalStep] = 0,
-                [Version] = 1,
-                [OwnerUserId] = COALESCE([OwnerUserId], [CreatedByUserId])
-            WHERE [IsPublished] = 1;
+            EXEC(N'UPDATE [dbo].[KnowledgeArticles]
+                SET [IsPublished] = 0,
+                    [Status] = N''Draft'',
+                    [CurrentApprovalStep] = 0,
+                    [Version] = 1,
+                    [OwnerUserId] = COALESCE([OwnerUserId], [CreatedByUserId])
+                WHERE [IsPublished] = 1;');
             """);
     }
 
