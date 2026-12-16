@@ -370,3 +370,22 @@ body[data-theme="green"]{--brand:#19866c;--brand-dark:#116b56;--brand-soft:#e5f6
 .home-widget-manager-panel{position:absolute;bottom:calc(100% + 7px);left:0;min-width:250px;max-width:min(620px,80vw);margin:0;z-index:80;box-shadow:0 12px 32px rgba(24,42,61,.16)}
 .home-widget-manager-panel label{white-space:nowrap}
 @media(max-width:900px){.home-widget-manager-wrap{margin-inline-start:0}.home-widget-manager-panel{position:absolute;top:calc(100% + 7px);bottom:auto;left:0}}
+
+/* Hidden state must win over component display declarations (weather/FX cards use flex). */
+[data-home-widget][hidden]{display:none!important}
+/* Premium corporate palette: cool navy/teal surfaces with a restrained copper accent. */
+.app-content:has(.portal-home){background:radial-gradient(circle at 12% 18%,rgba(27,128,119,.075),transparent 30%),radial-gradient(circle at 86% 8%,rgba(224,147,69,.09),transparent 28%),linear-gradient(135deg,#f3f7fb 0%,#f8fafc 55%,#f2f7f8 100%)!important}
+.portal-home-hero{background:linear-gradient(110deg,#fff 0%,#fff 58%,#f0f7fa 100%)!important;border-color:#e0e9ef!important}
+.portal-home-copy h1{color:#1f344b!important}
+.portal-home-copy h1 strong{color:#b86b32!important}
+.portal-home-eyebrow{color:#167d75!important}
+.home-weather-widget{border-top:3px solid #5b9bc0!important;background:linear-gradient(145deg,#fff,#f1f8fd)!important}
+.home-fx-widget{border-top:3px solid #218a78!important;background:linear-gradient(145deg,#fff,#f2faf7)!important}
+.portal-promo-slot{border-top:3px solid #d88a42!important;background:linear-gradient(145deg,#fff9ee,#fff 56%,#fff2e9)!important}
+.home-weather-widget,.home-fx-widget,.portal-promo-slot{transition:transform .22s ease,box-shadow .22s ease}
+.home-weather-widget:hover,.home-fx-widget:hover,.portal-promo-slot:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(27,49,71,.12)!important}
+.home-motivation{background:linear-gradient(90deg,#eff8f6,#fff 55%,#fbf5ed)!important;border-color:#dbeae6!important}
+.home-motivation-mark{color:#188271!important}
+@keyframes homeCardEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:901px){.home-weather-widget{animation:homeCardEnter .42s ease both;animation-delay:.04s}.home-fx-widget{animation:homeCardEnter .42s ease both;animation-delay:.10s}.portal-promo-slot{animation:homeCardEnter .42s ease both;animation-delay:.16s}}
+@media(prefers-reduced-motion:reduce){.home-weather-widget,.home-fx-widget,.portal-promo-slot{animation:none!important;transition:none!important}}
