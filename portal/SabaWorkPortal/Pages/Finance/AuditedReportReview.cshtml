@@ -24,6 +24,40 @@
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="notice">@Model.Notice</div> }
     @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="error">@Model.Error</div> }
     <section>
+        <h2>ورود ارقام از قالب پیشنهادی Excel</h2>
+        <p class="muted">قالب استاندارد را از صفحه گزارش‌های حسابرسی دریافت کنید. پس از بارگذاری، ۱۱ مبلغ و شماره صفحه در فرم زیر قرار می‌گیرد؛ هیچ عددی بدون بازبینی و ذخیره مسئول مالی وارد مرجع نهایی نمی‌شود.</p>
+        <form method="post" enctype="multipart/form-data" asp-page-handler="ImportExcel">
+            <input type="hidden" asp-for="FiscalYear" />
+            <input type="hidden" asp-for="ReportId" />
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+                <div>
+                    <label asp-for="ExcelReferenceFile">فایل Excel تکمیل‌شده (.xlsx)</label>
+                    <input asp-for="ExcelReferenceFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+                    <small class="muted">حداکثر ۵ مگابایت؛ شیت AuditFigures و هر ۱۱ سرفصل الزامی است.</small>
+                </div>
+                <div>
+                    <label asp-for="Opinion">نوع اظهارنظر حسابرس</label>
+                    <select asp-for="Opinion" required>
+                        <option value="">انتخاب کنید</option>
+                        <option value="unqualified">مقبول</option>
+                        <option value="qualified">مشروط</option>
+                        <option value="adverse">مردود</option>
+                        <option value="disclaimer">عدم اظهارنظر</option>
+                        <option value="not_included_in_this_file">در فایل فعلی ارائه نشده</option>
+                    </select>
+                </div>
+                <div>
+                    <label asp-for="ReviewerNote">توضیحات بازبین</label>
+                    <textarea asp-for="ReviewerNote" rows="3" maxlength="2000"></textarea>
+                </div>
+            </div>
+            <div class="actions" style="margin-top:14px">
+                <button class="btn" type="submit">خواندن Excel و انتقال به فرم بازبینی</button>
+            </div>
+            @Html.AntiForgeryToken()
+        </form>
+    </section>
+    <section>
         <h2>ثبت ارقام اصلی صورت‌های مالی</h2>
         <p class="muted">تمام ۱۱ سرفصل و شماره صفحه الزامی است. ارقام منفی را با علامت منفی یا پرانتز وارد کنید. جداکننده هزارگان فارسی و انگلیسی پذیرفته می‌شود.</p>
         <form method="post" asp-page-handler="Save">
