@@ -93,6 +93,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CompanyUserGroup> CompanyUserGroups => Set<CompanyUserGroup>();
     public DbSet<CompanyUserGroupMember> CompanyUserGroupMembers => Set<CompanyUserGroupMember>();
     public DbSet<PersonnelRecord> Personnel => Set<PersonnelRecord>();
+    public DbSet<PersonalDirectoryContact> PersonalDirectoryContacts => Set<PersonalDirectoryContact>();
     public DbSet<PersonnelEmploymentOrder> PersonnelEmploymentOrders => Set<PersonnelEmploymentOrder>();
     public DbSet<PersonnelLeaveRequest> PersonnelLeaveRequests => Set<PersonnelLeaveRequest>();
     public DbSet<EmployeeSuggestion> EmployeeSuggestions => Set<EmployeeSuggestion>();
@@ -139,6 +140,23 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<PersonalDirectoryContact>(entity =>
+        {
+            entity.ToTable("PersonalDirectoryContacts");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.OwnerUserId).HasMaxLength(450).IsRequired();
+            entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.Organization).HasMaxLength(160);
+            entity.Property(x => x.Department).HasMaxLength(120);
+            entity.Property(x => x.Position).HasMaxLength(120);
+            entity.Property(x => x.WorkPhone).HasMaxLength(40);
+            entity.Property(x => x.MobilePhone).HasMaxLength(40);
+            entity.Property(x => x.Email).HasMaxLength(254);
+            entity.Property(x => x.Notes).HasMaxLength(2000);
+            entity.HasIndex(x => new { x.CompanyId, x.OwnerUserId, x.FullName });
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
 
         builder.Entity<Company>().Property<DateTime>("SupportStartedAtUtc").HasColumnType("datetime2");
         builder.Entity<Company>().Property<DateTime>("SupportEndsAtUtc").HasColumnType("datetime2");
