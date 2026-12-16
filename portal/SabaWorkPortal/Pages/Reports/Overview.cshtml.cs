@@ -253,8 +253,9 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             return;
         }
 
+        var mappedAccountIds = roleByAccount.Keys.ToArray();
         var accounts = await db.FinanceAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && roleByAccount.Keys.Contains(x.Id))
+            .Where(x => x.CompanyId == companyId && mappedAccountIds.Contains(x.Id))
             .Select(x => new { x.Id, x.Nature })
             .ToDictionaryAsync(x => x.Id, x => x.Nature, ct);
         var closingJournalIds =
@@ -283,7 +284,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate >= fromDate && journal.JournalDate <= toDate
-                && roleByAccount.Keys.Contains(line.AccountId)
+                && mappedAccountIds.Contains(line.AccountId)
                 && !closingJournalIds.Contains(journal.Id)
                 && !openingJournalIds.Contains(journal.Id)
             group line by new { Month = journal.JournalDate.Month, line.AccountId } into grouped
