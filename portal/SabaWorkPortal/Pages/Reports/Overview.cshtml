@@ -108,6 +108,24 @@
 .ed-filter{display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid var(--ed-line);border-radius:11px;background:#fff}
 .ed-filter label{font-size:10px;font-weight:850;color:#64748b}
 .ed-filter select{min-width:76px;border:1px solid #e8edf2;border-radius:8px;padding:7px 8px;background:#fff;color:#34465a;font:inherit;font-size:11px}
+.ed-activity-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.75fr);gap:13px}
+.ed-recent-list{display:grid;gap:6px}
+.ed-recent-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid #edf0f3;border-radius:10px;background:#fff;text-decoration:none;color:#405168;transition:.15s}
+.ed-recent-row:hover{border-color:#edb18a;background:#fffaf6}
+.ed-recent-code{font-size:10px;font-weight:900;color:#b85b29;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.ed-recent-main{min-width:0;display:grid;gap:4px}
+.ed-recent-main strong{font-size:11px;color:#33465c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-recent-main small{font-size:9px;color:#8995a3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-recent-state,.ed-recent-priority{font-size:9px;color:#687789;background:#f5f7f9;border-radius:7px;padding:5px 7px;white-space:nowrap}
+.ed-recent-priority{background:#fff3e9;color:#a95a2b}
+.ed-backup-panel{display:flex;flex-direction:column;gap:13px}
+.ed-backup-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#eef8f3;color:#258362;font-size:17px}
+.ed-backup-status{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #dcefe5;background:#f4faf6;border-radius:10px;color:#247451;font-size:11px}
+.ed-backup-status i{width:8px;height:8px;border-radius:50%;background:#2f9b7b;box-shadow:0 0 0 4px #2f9b7b18}
+.ed-backup-metric{display:flex;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid #eef1f4;font-size:10px;color:#7a8796}
+.ed-backup-metric strong{color:#34465a;text-align:left;font-size:10px}
+@media(max-width:900px){.ed-activity-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.ed-recent-row{grid-template-columns:1fr auto;gap:6px}.ed-recent-code{grid-column:1}.ed-recent-main{grid-column:1/-1;grid-row:2}.ed-recent-state,.ed-recent-priority{grid-row:1}}
 .ed-visual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .ed-donut-panel{min-height:235px}
 .ed-donut-layout{display:grid;grid-template-columns:minmax(108px,.75fr) minmax(0,1.25fr);align-items:center;gap:14px;min-height:155px}
@@ -403,6 +421,47 @@
                     <div class="ed-stat"><span>فرصت‌های باز فروش</span><strong>@Model.OpenOpportunities</strong></div>
                 </div>
                 <p style="font-size:10px;color:#7b8795;margin:12px 0 0">ارزش وزنی قیف: <b>@Model.WeightedPipeline.ToString("N0") @Model.CurrencyCode</b></p>
+            </article>
+        </div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">پیگیری روزانه و تداوم خدمت</span><h2>آخرین درخواست‌ها و وضعیت پشتیبان‌گیری</h2><p>آخرین فعالیت‌های ثبت‌شده در شرکت فعال و وضعیت فایل پشتیبان پایگاه داده روی سرور.</p></div></div>
+        <div class="ed-activity-grid">
+            <article class="ed-panel">
+                <div class="ed-panel-head"><div><h3>آخرین درخواست‌های سازمان</h3><p>۸ درخواست جدیدتر ثبت‌شده در سامانه</p></div><a class="ed-link" href="/Requests">همه درخواست‌ها ←</a></div>
+                @if (Model.RecentRequests.Count == 0)
+                {
+                    <div class="ed-empty">درخواستی برای نمایش وجود ندارد.</div>
+                }
+                else
+                {
+                    <div class="ed-recent-list">
+                        @foreach (var item in Model.RecentRequests)
+                        {
+                            <a class="ed-recent-row" href="/Requests/Details?code=@Uri.EscapeDataString(item.Code)">
+                                <span class="ed-recent-code">@item.Code</span>
+                                <span class="ed-recent-main"><strong>@item.Subject</strong><small>@(string.IsNullOrWhiteSpace(item.Department) ? "بدون واحد سازمانی" : item.Department) · @item.CreatedAtPersian</small></span>
+                                <span class="ed-recent-state">@item.Status</span>
+                                <span class="ed-recent-priority">@item.Priority</span>
+                            </a>
+                        }
+                    </div>
+                }
+            </article>
+            <article class="ed-panel ed-backup-panel">
+                <div class="ed-panel-head"><div><h3>پشتیبان‌گیری پایگاه داده</h3><p>آخرین فایل کامل پشتیبان در مخزن سرور</p></div><span class="ed-backup-icon">▣</span></div>
+                @if (Model.BackupStatusAvailable)
+                {
+                    <div class="ed-backup-status"><i></i><strong>فایل پشتیبان موجود است</strong></div>
+                    <div class="ed-backup-metric"><span>آخرین زمان ثبت فایل</span><strong>@Model.BackupLastCreatedAtPersian</strong></div>
+                    <div class="ed-backup-metric"><span>حجم فایل آخر</span><strong>@Model.BackupSizeLabel</strong></div>
+                    <a class="ed-link" href="/Admin/SystemHealth">مشاهده سلامت سامانه و زیرساخت ←</a>
+                }
+                else
+                {
+                    <div class="ed-empty">وضعیت فایل پشتیبان از مسیر تنظیم‌شده قابل خواندن نیست؛ صحت پشتیبان‌گیری تأیید نشده است.</div>
+                }
             </article>
         </div>
     </section>
