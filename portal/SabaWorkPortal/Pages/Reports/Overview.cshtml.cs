@@ -225,7 +225,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             .Select(group => new { Stage = group.Key, Count = group.Count() })
             .OrderByDescending(x => x.Count)
             .ToListAsync(cancellationToken);
-        var totalOpenOpportunities = opportunityStageCounts.Sum(x => x.Count);
         OpportunityStages = opportunityStageCounts
             .Select(x => new OpportunityStageRow(OpportunityStageLabel(x.Stage), x.Count))
             .ToList();
