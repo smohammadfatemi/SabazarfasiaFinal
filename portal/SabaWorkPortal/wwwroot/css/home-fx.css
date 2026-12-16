@@ -46,44 +46,23 @@ html[lang=fa] .app-sidebar .nav-group>summary,html[lang=fa] .app-sidebar .side-l
 .home-utility-grid>[data-home-widget][hidden]{display:none!important;visibility:hidden!important;}
 
 
-/* Widget settings live in the global toolbar; never add a fifth row to the
-   fixed-height homepage grid. Keep the menu anchored to its control. */
-.topbar-tools .home-widget-manager-wrap{
-  position:relative;
-  display:flex;
-  align-items:center;
-  justify-content:flex-start;
-  flex:0 0 auto;
-  margin:0!important;
-  z-index:120;
+/* Widget settings sit between the welcome banner and the widget cards,
+   keeping the global toolbar uncluttered and the fixed-height cards intact. */
+.portal-home>.home-widget-manager-wrap{
+  position:relative;display:flex;align-items:center;justify-content:flex-start;
+  width:100%;margin:0 0 10px;z-index:30;
 }
-.topbar-tools .home-widget-manager{
-  margin:0;
+.portal-home>.home-widget-manager-wrap .home-widget-manager{margin:0}
+.portal-home>.home-widget-manager-wrap .home-widget-manager>button{
+  min-height:34px;padding:7px 12px;border:1px solid #ead8c8;border-radius:10px;
+  background:#fff;color:#96501f;font-size:11px;font-weight:800;white-space:nowrap;
+  box-shadow:0 3px 10px rgba(48,58,70,.04);
 }
-.topbar-tools .home-widget-manager>button{
-  min-height:32px;
-  padding:6px 10px;
-  border:1px solid #e8e2dc;
-  border-radius:10px;
-  background:#fff;
-  color:#8a4b20;
-  font-size:10px;
-  font-weight:800;
-  white-space:nowrap;
-}
-.topbar-tools .home-widget-manager-panel{
-  position:absolute;
-  top:calc(100% + 8px);
-  bottom:auto;
-  inset-inline-end:0;
-  inset-inline-start:auto;
-  min-width:250px;
-  max-width:min(620px,80vw);
-  margin:0;
-  z-index:200;
+.portal-home>.home-widget-manager-wrap .home-widget-manager-panel{
+  position:absolute;top:calc(100% + 7px);bottom:auto;inset-inline-start:0;inset-inline-end:auto;
+  min-width:270px;max-width:min(620px,90vw);margin:0;z-index:200;
 }
 @media(max-width:800px){
-  .topbar-tools{gap:7px}
-  .topbar-tools .home-widget-manager>button{padding:5px 8px;font-size:9px}
-  .topbar-tools .home-widget-manager-panel{max-width:90vw}
+  .portal-home>.home-widget-manager-wrap{margin-bottom:8px}
+  .portal-home>.home-widget-manager-wrap .home-widget-manager-panel{max-width:90vw}
 }
