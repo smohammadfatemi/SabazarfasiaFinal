@@ -4573,6 +4573,29 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("PortalModules");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.KnowledgeArticle", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Category").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<string>("Content").IsRequired().HasColumnType("nvarchar(max)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("CreatedByUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<bool>("IsPinned").HasColumnType("bit");
+                    b.Property<bool>("IsPublished").HasColumnType("bit");
+                    b.Property<DateTime?>("PublishedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("Summary").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("Tags").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("UpdatedByUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.HasKey("Id");
+                    b.HasIndex("CompanyId", "IsPinned", "UpdatedAtUtc");
+                    b.HasIndex("CompanyId", "IsPublished", "Category");
+                    b.ToTable("KnowledgeArticles");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.PortalNote", b =>
                 {
                     b.Property<int>("Id")

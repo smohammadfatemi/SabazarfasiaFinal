@@ -40,6 +40,7 @@ public static class PortalMenuCatalog
     public static readonly IReadOnlyList<PortalMenuDefinition> All =
     [
         new("Dashboard", "داشبورد", "فضای کاری", "/"),
+        new("KnowledgeBase", "\u067e\u0627\u06cc\u06af\u0627\u0647 \u062f\u0627\u0646\u0634", "\u0641\u0636\u0627\u06cc \u06a9\u0627\u0631\u06cc", "/KnowledgeBase"),
         new("Requests", "درخواست‌های IT", "عملیات و پشتیبانی", "/Requests"),
         new("Technician", "میز کارشناسان", "عملیات و پشتیبانی", "/Technician"),
         new("Projects", "پروژه‌ها و وظایف", "عملیات و پشتیبانی", "/Projects"),
@@ -158,6 +159,7 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
         if (role is null) return false;
 
         if (menuKey == "Updates") return true;
+        if (menuKey == "KnowledgeBase") return true;
         if (menuKey == "Personnel")
             return role is "CompanyAdmin" or "HRManager";
         if (menuKey == "PersonnelIntegration")
