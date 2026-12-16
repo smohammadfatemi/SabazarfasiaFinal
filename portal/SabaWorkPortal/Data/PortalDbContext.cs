@@ -159,6 +159,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             entity.Property(x => x.WorkPhone).HasMaxLength(40);
             entity.Property(x => x.MobilePhone).HasMaxLength(40);
             entity.Property(x => x.Email).HasMaxLength(254);
+            entity.Property(x => x.WebsiteUrl).HasMaxLength(300);
+            entity.Property(x => x.PhotoStoragePath).HasMaxLength(600);
             entity.Property(x => x.Notes).HasMaxLength(2000);
             entity.HasIndex(x => new { x.CompanyId, x.OwnerUserId, x.FullName });
             entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId && CurrentUserId != null && x.OwnerUserId == CurrentUserId);
