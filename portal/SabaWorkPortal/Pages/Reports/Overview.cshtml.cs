@@ -29,6 +29,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         int PurchaseCurrent, int PurchasePrevious,
         int SalesCurrent, int SalesPrevious,
         int RequestsCurrent, int RequestsPrevious);
+    public sealed record MonthlyComparison(string CurrentMonthLabel, string PreviousMonthLabel,
+        int ProductionCurrent, int ProductionPrevious, int PurchaseCurrent, int PurchasePrevious,
+        int SalesCurrent, int SalesPrevious, int RequestsCurrent, int RequestsPrevious);
+    public MonthlyComparison? MonthComparison { get; private set; }
     public IReadOnlyList<OperationalMonthlyTrend> OperationalTrend { get; private set; } = [];
     public int TrendThroughMonth { get; private set; }
     public IReadOnlyList<MonthlyFinancialTrend> FinancialTrend { get; private set; } = [];
@@ -515,6 +519,16 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 Count(requests, selectedYear), Count(requests, selectedYear - 1)));
         }
         OperationalTrend = result;
+        var previousMonth = TrendThroughMonth == 1 ? 12 : TrendThroughMonth - 1;
+        var previousMonthYear = TrendThroughMonth == 1 ? selectedYear - 1 : selectedYear;
+        int CurrentCount(DateTime[] values) => values.Count(x => JalaliYear(x) == selectedYear && JalaliMonth(x) == TrendThroughMonth);
+        int PreviousCount(DateTime[] values) => values.Count(x => JalaliYear(x) == previousMonthYear && JalaliMonth(x) == previousMonth);
+        var labelsForComparison = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        MonthComparison = new MonthlyComparison(labelsForComparison[TrendThroughMonth - 1], labelsForComparison[previousMonth - 1],
+            CurrentCount(production), PreviousCount(production),
+            CurrentCount(purchases), PreviousCount(purchases),
+            CurrentCount(sales), PreviousCount(sales),
+            CurrentCount(requests), PreviousCount(requests));
     }
 
     private static string DashboardExcelRoot(int companyId) => Path.Combine(
