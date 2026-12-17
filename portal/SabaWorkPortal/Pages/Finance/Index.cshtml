@@ -1,6 +1,7 @@
 @page
 @model SabaWorkPortal.Pages.Finance.IndexModel
 @using System.Globalization
+@using System.Text.Json
 @{
     ViewData["Title"] = "مرکز مدیریت مالی";
     var fa = CultureInfo.GetCultureInfo("fa-IR");
@@ -23,6 +24,17 @@
     <article class="stat-card"><span>اسناد قطعی این دوره</span><strong>@Model.PostedJournalsThisPeriod.ToString("N0", fa)</strong><small>ثبت‌شده در دفتر مالی پورتال</small></article>
 </section>
 <section class="content-card finance-analytics-card">
+        <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
+            page = "finance-journals",
+            postedJournalsThisPeriod = Model.PostedJournalsThisPeriod,
+            monthlyJournalCounts = Model.MonthlyJournalCounts,
+            monthlyJournalMaximum = Model.MonthlyJournalMaximum,
+            refreshedAt = DateTime.UtcNow.ToString("o")
+        }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+        <app-root data-page="finance-journals"></app-root>
+        <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
+        <script src="~/analytics/main.js" asp-append-version="true"></script>
+
     <div class="section-heading">
         <div><h2>روند ثبت اسناد در سال مالی</h2><p>توزیع ماهانه اسناد قطعی‌شده در دوره جاری.</p></div>
         <span class="status-pill status-info">تحلیل عملکرد</span>
