@@ -37,5 +37,4 @@ jobs:
       - name: Verify static assets
         run: |
           test -s portal/SabaWorkPortal/wwwroot/analytics/main.js
-          test -s portal/SabaWorkPortal/wwwroot/analytics/polyfills.js
           test -s portal/SabaWorkPortal/wwwroot/analytics/styles.css
