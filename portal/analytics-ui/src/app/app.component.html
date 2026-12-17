@@ -26,6 +26,26 @@
         }
       </div>
     </div>
+  } @else if (page === 'personnel') {
+    <div class="analytics-heading"><div><span class="eyebrow">ANGULAR PEOPLE ANALYTICS</span><h2>تحلیل سرمایه‌های انسانی</h2><p>وضعیت پرونده‌ها، توزیع واحدها و روند جذب ۱۲ ماه اخیر</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
+    <div class="metric-strip personnel-metrics">
+      <div class="metric-card"><span>کل پرونده‌ها</span><strong>{{ format(payload.totalCount ?? 0) }}</strong><small>شرکت فعال</small></div>
+      <div class="metric-card"><span>فعال</span><strong>{{ format(payload.activeCount ?? 0) }}</strong><small>وضعیت تأییدشده</small></div>
+      <div class="metric-card"><span>در مرخصی</span><strong>{{ format(payload.onLeaveCount ?? 0) }}</strong><small>وضعیت فعلی</small></div>
+      <div class="metric-card"><span>نیازمند بازبینی</span><strong>{{ format(payload.pendingReviewCount ?? 0) }}</strong><small>پرونده تأییدنشده</small></div>
+    </div>
+    <div class="chart-grid personnel-grid">
+      <article class="chart-card"><header><div><h3>ترکیب وضعیت استخدامی</h3><p>توزیع واقعی پرونده‌ها</p></div></header><div class="personnel-donut-area"><canvas baseChart [type]="'doughnut'" [data]="personnelStatusData" [options]="requestDoughnutOptions"></canvas></div></article>
+      <article class="chart-card"><header><div><h3>توزیع کارکنان در واحدها</h3><p>۱۰ واحد دارای بیشترین پرونده</p></div></header><div class="personnel-dept-area"><canvas baseChart [type]="'bar'" [data]="departmentData" [options]="ratioChartOptions"></canvas></div></article>
+    </div>
+    <article class="chart-card"><header><div><h3>روند جذب و استخدام</h3><p>۱۲ ماه اخیر · برچسب‌های ماه شمسی</p></div></header><div class="personnel-hiring-area"><canvas baseChart [type]="'line'" [data]="hiringData" [options]="chartOptions"></canvas></div></article>
+  } @else if (page === 'trial-balance') {
+    <div class="analytics-heading"><div><span class="eyebrow">ANGULAR LEDGER ANALYTICS</span><h2>تحلیل مانده حساب‌های تراز آزمایشی</h2><p>۱۰ حساب با بیشترین مانده در بازه انتخاب‌شده</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
+    <article class="chart-card trial-balance-chart"><header><div><h3>مقایسه مانده بدهکار و بستانکار</h3><p>مبالغ به ریال · مقایسه بر مبنای حساب</p></div></header>
+      @if ((payload.rows?.length ?? 0) > 0) { <div class="trial-balance-area"><canvas baseChart [type]="'bar'" [data]="trialBalanceData" [options]="ratioChartOptions"></canvas></div>
+        <div class="trial-balance-links">@for (row of (payload.rows ?? []); track row.accountId) { <a [href]="'/Finance/Ledger?AccountId=' + row.accountId + '&FromDate=' + payload.fromDate + '&ToDate=' + payload.toDate">{{ row.code }} · {{ row.name }} <span>مشاهده دفتر کل ←</span></a> }</div>
+      } @else { <div class="chart-empty">برای بازه انتخاب‌شده حساب دارای مانده‌ای وجود ندارد.</div> }
+    </article>
   } @else if (page === 'finance-journals') {
     <div class="analytics-heading">
       <div><span class="eyebrow">ANGULAR FINANCIAL ACTIVITY</span><h2>روند ماهانه اسناد حسابداری</h2><p>تعداد اسناد قطعی در ماه‌های سال مالی جاری</p></div>
