@@ -132,7 +132,7 @@
 .ed-filter{display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid var(--ed-line);border-radius:11px;background:#fff}
 .ed-filter label{font-size:10px;font-weight:850;color:#64748b}
 .ed-filter select{min-width:76px;border:1px solid #e8edf2;border-radius:8px;padding:7px 8px;background:#fff;color:#34465a;font:inherit;font-size:11px}
-.ed-activity-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.75fr);gap:13px}
+.ed-activity-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.75fr);gap:13px}.ed-activity-grid--single{grid-template-columns:minmax(0,1fr)}
 .ed-recent-list{display:grid;gap:6px}
 .ed-recent-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid #edf0f3;border-radius:10px;background:#fff;text-decoration:none;color:#405168;transition:.15s}
 .ed-recent-row:hover{border-color:#edb18a;background:#fffaf6}
@@ -142,12 +142,7 @@
 .ed-recent-main small{font-size:9px;color:#8995a3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed-recent-state,.ed-recent-priority{font-size:9px;color:#687789;background:#f5f7f9;border-radius:7px;padding:5px 7px;white-space:nowrap}
 .ed-recent-priority{background:#fff3e9;color:#a95a2b}
-.ed-backup-panel{display:flex;flex-direction:column;gap:13px}
-.ed-backup-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#eef8f3;color:#258362;font-size:17px}
-.ed-backup-note{font-size:9px;color:#8995a3;line-height:1.6}.ed-backup-status{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #dcefe5;background:#f4faf6;border-radius:10px;color:#247451;font-size:11px}
-.ed-backup-status i{width:8px;height:8px;border-radius:50%;background:#2f9b7b;box-shadow:0 0 0 4px #2f9b7b18}
-.ed-backup-metric{display:flex;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid #eef1f4;font-size:10px;color:#7a8796}
-.ed-backup-metric strong{color:#34465a;text-align:left;font-size:10px}
+
 
 /* Executive BI visual system: calm white canvas, strong hierarchy, zero page overflow */
 .exec-dashboard{width:100%;max-width:100%;min-width:0;overflow-x:clip;background:#fff;border:1px solid #e7edf3;border-radius:22px;padding:22px;box-shadow:0 12px 38px rgba(27,45,68,.055);--ed-ink:#1d2d42;--ed-muted:#748397;--ed-line:#e6ecf2;--ed-orange:#d96e2b;--ed-orange-dark:#a94c19}
@@ -625,8 +620,8 @@
     </section>
 
     <section class="ed-section">
-        <div class="ed-section-head"><div><span class="ed-eyebrow">پیگیری روزانه و تداوم خدمت</span><h2>آخرین درخواست‌ها و وضعیت پشتیبان‌گیری</h2><p>آخرین فعالیت‌های ثبت‌شده در شرکت فعال و وضعیت فایل پشتیبان پایگاه داده روی سرور.</p></div></div>
-        <div class="ed-activity-grid">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">پیگیری روزانه و تداوم خدمت</span><h2>آخرین درخواست‌های سازمان</h2><p>درخواست‌های تازه ثبت‌شده و وضعیت پیگیری آن‌ها در شرکت فعال.</p></div></div>
+        <div class="ed-activity-grid ed-activity-grid--single">
             <article class="ed-panel">
                 <div class="ed-panel-head"><div><h3>آخرین درخواست‌های سازمان</h3><p>۸ درخواست جدیدتر ثبت‌شده در سامانه</p></div><a class="ed-link" href="/Requests">همه درخواست‌ها ←</a></div>
                 @if (Model.RecentRequests.Count == 0)
@@ -648,20 +643,7 @@
                     </div>
                 }
             </article>
-            <article class="ed-panel ed-backup-panel">
-                <div class="ed-panel-head"><div><h3>پشتیبان‌گیری پایگاه داده</h3><p>آخرین فایل کامل پشتیبان در مخزن سرور</p></div><span class="ed-backup-icon">▣</span></div>
-                @if (Model.BackupStatusAvailable)
-                {
-                    <div class="ed-backup-status"><i></i><strong>فایل پشتیبان موجود است</strong></div>
-                    <div class="ed-backup-metric"><span>آخرین زمان ثبت فایل</span><strong>@Model.BackupLastCreatedAtPersian</strong></div>
-                    <div class="ed-backup-metric"><span>حجم فایل آخر</span><strong>@Model.BackupSizeLabel</strong></div>
-                    <small class="ed-backup-note">این شاخص زمان و حجم فایل را نشان می‌دهد و جایگزین آزمون بازیابی نسخه پشتیبان نیست.</small>
-                }
-                else
-                {
-                    <div class="ed-empty">وضعیت فایل پشتیبان از مسیر تنظیم‌شده قابل خواندن نیست؛ صحت پشتیبان‌گیری تأیید نشده است.</div>
-                }
-            </article>
+            
         </div>
     </section>
 
