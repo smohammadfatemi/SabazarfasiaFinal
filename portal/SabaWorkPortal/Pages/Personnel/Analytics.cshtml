@@ -1,5 +1,6 @@
 @page
 @model SabaWorkPortal.Pages.Personnel.AnalyticsModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "تحلیل سرمایه‌های انسانی";
     var denominator = Math.Max(1, Model.TotalCount);
@@ -40,6 +41,8 @@
 .hr-note{padding:12px 14px;border-radius:12px;background:#f8fafc;color:#758195;font-size:11px;line-height:1.9}
 @@media(max-width:1000px){.hr-analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-analytics-grid{grid-template-columns:1fr}}
 @@media(max-width:700px){.hr-analytics-hero{padding:16px}.hr-month-chart{gap:3px}.hr-month small{font-size:8px;writing-mode:vertical-rl;justify-self:center}.hr-month{grid-template-rows:110px auto 34px}.hr-month-track{height:110px}.hr-analytics-kpis{gap:8px}.hr-kpi{padding:12px}.hr-kpi strong{font-size:24px}.hr-status-legend{grid-template-columns:1fr}}
+
+.hr-analytics:has(app-root.analytics-ready) .hr-analytics-kpis,.hr-analytics:has(app-root.analytics-ready) .hr-analytics-grid,.hr-analytics:has(app-root.analytics-ready)>.hr-chart-panel{display:none}
 </style>
 <main class="hr-analytics">
     <header class="hr-analytics-hero">
@@ -61,6 +64,23 @@
         <article class="hr-kpi leave"><span>در مرخصی</span><strong>@Model.OnLeaveCount</strong><small>وضعیت ثبت‌شده فعلی</small></article>
         <article class="hr-kpi review"><span>نیازمند بازبینی وضعیت</span><strong>@Model.PendingReviewCount</strong><small>پرونده‌های تأییدنشده</small></article>
     </section>
+
+    <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
+        page = "personnel",
+        totalCount = Model.TotalCount,
+        activeCount = Model.ActiveCount,
+        onLeaveCount = Model.OnLeaveCount,
+        suspendedCount = Model.SuspendedCount,
+        inactiveCount = Model.InactiveCount,
+        terminatedCount = Model.TerminatedCount,
+        pendingReviewCount = Model.PendingReviewCount,
+        departments = Model.Departments,
+        hiringTrend = Model.HiringTrend,
+        refreshedAt = DateTime.UtcNow.ToString("o")
+    }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+    <app-root data-page="personnel"></app-root>
+    <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
+    <script src="~/analytics/main.js" asp-append-version="true"></script>
 
     <section class="hr-analytics-grid">
         <article class="hr-chart-panel">
