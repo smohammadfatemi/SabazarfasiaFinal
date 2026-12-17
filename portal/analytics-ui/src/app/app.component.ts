@@ -5,11 +5,11 @@ import { ChartData, ChartOptions } from 'chart.js';
 type Metric = { label: string; value: number | null; unit?: string; href?: string; tone?: string };
 type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
 type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
-type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string };
+type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string };\ntype RequestStats = { total: number; completed: number; inProgress: number; overdue: number; blocked: number; pending: number; completedPercent: number; pendingPercent: number; overduePercent: number; refreshedAt?: string };
 type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
   metrics?: Metric[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
-  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number;
+  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number;\n  total?: number; completed?: number; inProgress?: number; overdue?: number; blocked?: number; pending?: number; completedPercent?: number; pendingPercent?: number; overduePercent?: number;
 };
 
 @Component({
@@ -34,9 +34,9 @@ export class AppComponent implements OnInit {
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
-  ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
+  ratioData: ChartData<'bar'> = { labels: [], datasets: [] };\n  requestData: ChartData<'doughnut'> = { labels: [], datasets: [] };\n  requestStatusData: ChartData<'bar'> = { labels: [], datasets: [] };
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
-  readonly ratioChartOptions: ChartOptions<'bar'> = {
+  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } } };\n  readonly ratioChartOptions: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',
     plugins: { legend: { display: false }, tooltip: { rtl: true } },
     scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 } } },
@@ -49,7 +49,7 @@ export class AppComponent implements OnInit {
     const raw = document.getElementById('portal-analytics-data')?.textContent ?? '{}';
     try { this.payload = JSON.parse(raw) as AnalyticsPayload; }
     catch { this.payload = { page: this.page }; }
-    if (this.page === 'ratios') this.prepareRatios(); else this.prepareDashboard();
+    if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else this.prepareDashboard();
     host?.classList.add('analytics-ready');
     window.setInterval(() => void this.refreshLiveData(), 60_000);
   }
@@ -81,6 +81,13 @@ export class AppComponent implements OnInit {
     }));
   }
 
+  private prepareRequests(): void {
+    const s = this.payload;
+    const values = [s.completed ?? 0, s.inProgress ?? 0, s.blocked ?? 0, s.overdue ?? 0];
+    this.requestData = { labels: ['تکمیل‌شده', 'در حال اجرا', 'متوقف', 'معوق'], datasets: [{ data: values, backgroundColor: ['#27866d', '#e87532', '#718096', '#c84c4c'], borderWidth: 0, hoverOffset: 5 }] };
+    this.requestStatusData = { labels: ['تکمیل‌شده', 'در حال اجرا', 'متوقف', 'معوق'], datasets: [{ label: 'تعداد درخواست', data: values, backgroundColor: ['#27866d', '#e87532', '#718096', '#c84c4c'], borderRadius: 5, barThickness: 15 }] };
+  }
+
   private prepareRatios(): void {
     const ratios = (this.payload.ratios ?? []).filter(x => x.isAvailable && x.value !== null).slice(0, 10);
     this.ratioData = {
@@ -97,7 +104,7 @@ export class AppComponent implements OnInit {
       if (!response.ok) return;
       const next = await response.json() as AnalyticsPayload;
       this.payload = next;
-      if (this.page === 'ratios') this.prepareRatios(); else this.prepareDashboard();
+      if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else this.prepareDashboard();
       this.changeDetector.detectChanges();
     } catch { /* Keep the last verified server snapshot visible during transient outages. */ }
   }
