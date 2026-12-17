@@ -110,9 +110,13 @@
 
         <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
             page = "ratios",
+            overview = Model.Category == "overview",
+            selectedCategoryLabel = Model.SelectedCategoryLabel,
+            previousPeriodLabel = Model.PreviousPeriodLabel,
+            mappingFiscalPeriodId = Model.MappingFiscalPeriodId,
             availableRatioCount = Model.AvailableRatioCount,
             unavailableRatioCount = Model.UnavailableRatioCount,
-            ratios = (Model.Category == "overview" ? Model.SummaryRatios : Model.VisibleRatios).Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable })
+            ratios = (Model.Category == "overview" ? Model.SummaryRatios : Model.VisibleRatios).Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable, x.Interpretation, x.UnavailableReason, x.Formula })
         }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
         <app-root data-page="ratios"></app-root>
         <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
