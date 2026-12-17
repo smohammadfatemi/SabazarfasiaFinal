@@ -54,8 +54,12 @@ public sealed class TadbirSalesBridgeClient(
         if (healthUri.Scheme != Uri.UriSchemeHttps)
             return null;
 
+        var configuredPath = healthUri.AbsolutePath.TrimEnd('/');
+        var apiRootPath = configuredPath.EndsWith("/health", StringComparison.OrdinalIgnoreCase)
+            ? configuredPath[..^"/health".Length]
+            : configuredPath;
         var apiBase = new UriBuilder(healthUri.Scheme, healthUri.Host, healthUri.Port,
-            healthUri.AbsolutePath.TrimEnd('/') + "/").Uri;
+            apiRootPath.TrimEnd('/') + "/").Uri;
         var uri = new UriBuilder(new Uri(apiBase, "api/v1/sales/" + resource))
         {
             Query = $"fiscalPeriodId={Math.Clamp(fiscalPeriodId, 1, short.MaxValue)}&page={Math.Max(1, page)}&pageSize={Math.Clamp(pageSize, 1, 200)}"
