@@ -163,6 +163,12 @@ export class AppComponent implements OnInit {
     } catch { /* Keep the last verified server snapshot visible during transient outages. */ }
   }
 
+  ratioMeterWidth(ratio: Ratio): number {
+    if (ratio.value === null) return 0;
+    const scale = ratio.unit === '%' ? 100 : ratio.unit === 'برابر' ? 5 : ratio.unit === 'بار در دوره' ? 12 : 0;
+    return scale > 0 ? Math.min(100, Math.abs(ratio.value) / scale * 100) : 0;
+  }
+
   format(value: number | null): string { return value === null ? '—' : this.numberFormat.format(value); }
   trackByLabel(_index: number, item: Metric): string { return item.label; }
 }
