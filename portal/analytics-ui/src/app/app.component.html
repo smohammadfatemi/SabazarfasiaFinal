@@ -42,7 +42,7 @@
   } @else if (page === 'project-gantt') {
     <div class="analytics-heading"><div><span class="eyebrow">ANGULAR PROJECT CONTROL</span><h2>زمان‌بندی و پیشرفت فازهای پروژه</h2><p>نمودار گانت تعاملی بر پایه برنامه و پیشرفت ثبت‌شده فازها · محور افقی روز از شروع پروژه</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
     <article class="chart-card project-gantt-chart"><header><div><h3>مقایسه برنامه و پیشرفت واقعی</h3><p>سبز: بخش تکمیل‌شده · نارنجی: مانده برنامه</p></div></header>
-      @if ((payload.ganttPhases?.length ?? 0) > 0) { <div class="project-gantt-area"><canvas baseChart [type]="'bar'" [data]="ganttData" [options]="ratioChartOptions"></canvas></div> }
+      @if ((payload.ganttPhases?.length ?? 0) > 0) { <div class="project-gantt-area"><canvas baseChart [type]="'bar'" [data]="ganttData" [options]="ganttOptions"></canvas></div> }
       @else { <div class="chart-empty">برای این پروژه فاز زمان‌بندی‌شده‌ای ثبت نشده است.</div> }
     </article>
   } @else if (page === 'trial-balance') {
