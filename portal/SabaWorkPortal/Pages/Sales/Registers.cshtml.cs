@@ -23,6 +23,18 @@ public sealed class RegistersModel(PortalDbContext db) : PageModel
         new("invoices", "دفتر اسناد فاکتور", "__SPFactor__"),
         new("shipments", "ارسال و تحویل", "__Shipment__"),
         new("settlements", "تسویه اسناد", "__SPTasvie__"),
+        new("balances", "مانده و وضعیت تسویه فاکتورها", "__SPBalance__"),
+        new("checks", "چک‌های مرتبط با فروش", "__SPCHK__"),
+        new("receipts", "دریافت‌های مشتریان", "__PayRcv__"),
+        new("receipt-lines", "ردیف‌های دریافت و تخصیص", "__PayRcvArticle__"),
+        new("discounts", "تخفیف‌های فروش", "__SalesDiscount__"),
+        new("customer-discounts", "تخفیف مشتری و کالا", "__MerchCustDiscount__"),
+        new("tax", "مالیات و عوارض فاکتورها", "__SPTaxExtraInfo__"),
+        new("costs", "هزینه‌های جانبی اسناد", "__SPCost__"),
+        new("stock-orders", "درخواست‌های خروج/تحویل انبار", "__StRcptOrder__"),
+        new("return-links", "ارتباط ردیف‌های برگشت", "__SPRetArticleLink__"),
+        new("installments", "اقساط قرارداد و فروش", "__Installment__"),
+        new("contract-lines", "اقلام قراردادهای فروش", "__ContractArticle__"),
         new("prices", "لیست قیمت", "__SalesPrice__"),
         new("contracts", "قراردادهای فروش", "__Contract__")
     ];
@@ -131,7 +143,12 @@ public sealed class RegistersModel(PortalDbContext db) : PageModel
                     "—", $"{D("Val1"):N0} · {D("Val2"):N0}", "نوع قیمت: " + (S("Type") ?? "—"), "", "دوره: " + (S("FPId") ?? "—")),
                 "contracts" => new(S("Id") ?? "—", S("ContractNo") ?? "قرارداد فروش",
                     Date("ContractDate"), D("Total").ToString("N0"), "—", S("Description") ?? "", ""),
-                _ => null
+                _ => new(S("Id") ?? S("SPId") ?? S("MerchId") ?? S("CustomerId") ?? "—",
+                    S("Name") ?? S("CustomerName") ?? S("Description") ?? S("VDesc") ?? "رکورد مبدأ",
+                    Date("SPDate") == "—" ? Date("VDate") : Date("SPDate"),
+                    D("VAmount") != 0 ? D("VAmount").ToString("N0") : D("Amount") != 0 ? D("Amount").ToString("N0") : "—",
+                    S("Status") ?? "اطلاعات خام مبدأ", S("SPDesc") ?? S("VDesc") ?? S("Description") ?? "",
+                    string.Join(" · ", new[] { S("RefId"), S("FPId"), S("Type") }.Where(x => !string.IsNullOrWhiteSpace(x))))
             };
         }
         catch (JsonException) { return null; }
