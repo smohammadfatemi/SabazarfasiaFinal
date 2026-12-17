@@ -397,7 +397,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                     summary = "تعداد اقلام شناسنامه‌دار انبار در شرکت فعال؛ موجودی مقداری و ارزش ریالی باید از گردش‌های انبار و روش قیمت‌گذاری استخراج شود.",
                     metrics = new[] {
                         new { label = "اقلام ثبت‌شده", value = (decimal?)InventoryItemCount, unit = "قلم", href = "/Warehouse", tone = "inventory" },
-                        new { label = "گردش انبار", value = (decimal?)InventoryMovementCount, unit = "سند گردش · سال جاری", href = "/Warehouse/Movements", tone = "inventory" }
+                        new { label = "گردش انبار", value = (decimal?)InventoryMovementCount, unit = "سند گردش · سال جاری", href = "/Warehouse/Lots", tone = "inventory" }
                     }
                 },
                 new {
