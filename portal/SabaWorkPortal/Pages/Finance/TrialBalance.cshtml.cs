@@ -42,14 +42,68 @@ public sealed class TrialBalanceModel(
             return Page();
         }
 
+        var usedAccountIds = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId }
+                equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId
+                && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && journal.JournalDate <= ToDate
+            select line.AccountId)
+            .Distinct().ToArrayAsync(cancellationToken);
+
         var accounts = await db.FinanceAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsActive && x.IsPosting)
+            .Where(x => x.CompanyId == companyId && x.IsPosting
+                && (x.IsActive || usedAccountIds.Contains(x.Id)))
             .OrderBy(x => x.Code)
             .ToListAsync(cancellationToken);
 
-        // Aggregate in SQL first. Loading hundreds of thousands of journal lines into
-        // the web process for a trial balance is unnecessary; only account-level totals
-        // are required for the report.
+        // Use the same audited-ledger basis as the executive dashboard and
+        // financial statements: ignore technical closing vouchers (712/713)
+        // and repeated annual opening vouchers (711).
+        var openingJournalRows =
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId }
+                equals new { journal.CompanyId, JournalId = journal.Id }
+            join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId }
+                equals new { account.CompanyId, AccountId = account.Id }
+            where line.CompanyId == companyId
+                && journal.CompanyId == companyId
+                && account.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && account.AccountType == FinanceAccountType.Memorandum
+                && account.Code == "711"
+            select new { JournalId = journal.Id, journal.JournalDate };
+
+        var firstOpeningDate = await openingJournalRows
+            .Select(x => x.JournalDate)
+            .OrderBy(x => x)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var subsequentOpeningJournalIds = openingJournalRows
+            .Where(x => x.JournalDate > firstOpeningDate)
+            .Select(x => x.JournalId)
+            .Distinct();
+
+        var openingJournalIds = openingJournalRows
+            .Select(x => x.JournalId)
+            .Distinct();
+
+        var closingJournalIds =
+            (from line in db.FinanceJournalLines.AsNoTracking()
+             join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId }
+                equals new { account.CompanyId, AccountId = account.Id }
+             where line.CompanyId == companyId
+                && account.CompanyId == companyId
+                && account.AccountType == FinanceAccountType.Memorandum
+                && (account.Code == "712" || account.Code == "713")
+             select line.JournalId).Distinct();
+
         var movementTotals =
             await (from line in db.FinanceJournalLines.AsNoTracking()
                    join journal in db.FinanceJournals.AsNoTracking()
@@ -59,6 +113,9 @@ public sealed class TrialBalanceModel(
                        && journal.CompanyId == companyId
                        && journal.Status == FinanceJournalStatus.Posted
                        && journal.JournalDate <= ToDate
+                       && usedAccountIds.Contains(line.AccountId)
+                       && !closingJournalIds.Contains(journal.Id)
+                       && !subsequentOpeningJournalIds.Contains(journal.Id)
                    group line by new { line.AccountId, IsOpening = journal.JournalDate < FromDate } into grouped
                    select new
                    {
@@ -68,11 +125,16 @@ public sealed class TrialBalanceModel(
                        Credit = grouped.Sum(x => x.Credit)
                    }).ToListAsync(cancellationToken);
 
-        var openingMovements = movementTotals.Where(x => x.IsOpening)
+        // Annual opening entries are brought forward only once and never
+        // counted as period activity; period movement starts after the opening.
+        var openingMovementTotals = movementTotals.Where(x => x.IsOpening)
             .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
-        var periodMovements = movementTotals.Where(x => !x.IsOpening)
+        var periodMovementTotals = movementTotals.Where(x => !x.IsOpening)
             .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
 
+        // The calculator receives opening balances and period movements separately.
+        var openingMovements = openingMovementTotals;
+        var periodMovements = periodMovementTotals;
         Rows = FinanceTrialBalanceCalculator.Calculate(accounts, openingMovements, periodMovements)
             .Where(x => x.OpeningDebitBalance != 0m || x.OpeningCreditBalance != 0m
                 || x.PeriodDebit != 0m || x.PeriodCredit != 0m
