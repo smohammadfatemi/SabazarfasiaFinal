@@ -112,51 +112,6 @@ public sealed class IntegrationsModel(
             .ToListAsync(cancellationToken);
     }
 
-    private async Task EnsureTadbirBridgeConnectionAsync(CancellationToken cancellationToken)
-    {
-        if (!User.IsInRole("SuperAdmin") || CompanyId is not int companyId)
-            return;
-
-        const string host = "192.168.10.18";
-        var connection = await db.CompanyIntegrationConnections
-            .SingleOrDefaultAsync(x => x.CompanyId == companyId
-                && x.Kind == CompanyIntegrationKind.RestApi
-                && x.Host == host && x.Port == 8085, cancellationToken);
-
-        connection ??= new CompanyIntegrationConnection
-        {
-            CompanyId = companyId,
-            Name = "وب‌سرویس زنده فروش تدبیر",
-            CreatedByUserId = UserId,
-            CreatedAtUtc = DateTime.UtcNow
-        };
-
-        connection.Name = "وب‌سرویس زنده فروش تدبیر";
-        connection.Kind = CompanyIntegrationKind.RestApi;
-        connection.Host = host;
-        connection.Port = 8085;
-        connection.UseTls = false;
-        connection.EndpointUrl = "http://192.168.10.18:8085/health";
-        connection.AuthMode = CompanyIntegrationAuthMode.None;
-        connection.BaseDistinguishedName = null;
-        connection.UserPrincipalSuffix = null;
-        connection.ProtectedSecret = null;
-        connection.UpdatedAtUtc = DateTime.UtcNow;
-
-        if (connection.LastTestSucceeded != true || !connection.IsEnabled)
-        {
-            var result = await tester.TestAsync(connection, null, cancellationToken);
-            connection.LastTestedAtUtc = DateTime.UtcNow;
-            connection.LastTestSucceeded = result.Succeeded;
-            connection.LastTestSummary = result.Summary;
-            connection.IsEnabled = result.Succeeded;
-        }
-
-        if (db.Entry(connection).State == EntityState.Detached)
-            db.CompanyIntegrationConnections.Add(connection);
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
     public async Task<IActionResult> OnGetAsync(int? editId, CancellationToken cancellationToken)
     {
         if (!await IsCompanyAdminAsync(cancellationToken))
@@ -185,7 +140,6 @@ public sealed class IntegrationsModel(
             }
         }
 
-        await EnsureTadbirBridgeConnectionAsync(cancellationToken);
         await LoadConnectionsAsync(cancellationToken);
         return Page();
     }
@@ -240,16 +194,11 @@ public sealed class IntegrationsModel(
                 ModelState.AddModelError("Input.EndpointUrl", "نشانی وب‌سرویس معتبر نیست و اطلاعات ورود نباید داخل URL قرار گیرد.");
             else
             {
-                var temporaryTadbirHttp = endpoint.Scheme == Uri.UriSchemeHttp
-                    && endpoint.Host == "192.168.10.18" && endpoint.Port == 8085
-                    && endpoint.AbsolutePath == "/health" && string.IsNullOrEmpty(endpoint.Query);
-                if (endpoint.Scheme != Uri.UriSchemeHttps && !temporaryTadbirHttp)
-                    ModelState.AddModelError("Input.EndpointUrl", "HTTP فقط برای وب‌سرویس موقت تدبیر در 192.168.10.18:8085 مجاز است؛ سایر وب‌سرویس‌ها باید HTTPS باشند.");
+                if (endpoint.Scheme != Uri.UriSchemeHttps)
+                    ModelState.AddModelError("Input.EndpointUrl", "برای حفاظت از کلید دسترسی و داده‌های مالی، وب‌سرویس تدبیر باید با HTTPS معتبر ارائه شود.");
                 Input.Host = endpoint.DnsSafeHost;
                 Input.Port = endpoint.IsDefaultPort ? 80 : endpoint.Port;
                 Input.UseTls = endpoint.Scheme == Uri.UriSchemeHttps;
-                if (temporaryTadbirHttp && Input.AuthMode != CompanyIntegrationAuthMode.Bearer)
-                    ModelState.AddModelError("Input.AuthMode", "برای اتصال موقت تدبیر فقط احراز هویت Bearer مجاز است.");
             }
 
             if (Input.AuthMode == CompanyIntegrationAuthMode.UserCredentials)
