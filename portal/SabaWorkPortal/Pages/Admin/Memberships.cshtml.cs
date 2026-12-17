@@ -534,7 +534,7 @@ public sealed class MembershipsModel(
 
         var allowedRoles = CanAssignCompanyAdmin
             ? new[] { "Employee", "Technician", "HRManager", "CompanyAdmin" }
-            : new[] { "Employee", "Technician" };
+            : new[] { "Employee", "Technician", "DocumentController" };
         var created = 0; var updated = 0; var invalid = 0; var missing = 0; var duplicates = 0;
         try
         {
