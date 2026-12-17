@@ -273,6 +273,9 @@
 .ed-month-percent{display:block;margin-top:5px;color:#748397;font-size:9px}
 @@media(max-width:850px){.ed-month-comparison{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @@media(max-width:480px){.ed-month-comparison{grid-template-columns:1fr}}
+
+.ed-chart-labels{display:flex;justify-content:space-between;gap:3px;overflow:hidden;padding:5px 3px 0}
+.ed-chart-labels span{flex:1;min-width:0;text-align:center;color:#7b8999;font-size:9px;white-space:nowrap}
 </style>
 
 <div class="exec-dashboard" dir="rtl">
@@ -481,7 +484,6 @@
                         <polyline points="@Points(x => x.PreviousYearOperatingProfit, true)" class="ed-line profit previous" /><polyline points="@Points(x => x.OperatingProfit, true)" class="ed-line profit" />
                     </svg>
                     <div class="ed-chart-labels">@foreach (var item in Model.FinancialTrend) { <span>@item.MonthLabel</span> }</div>
-                    </svg>
                 </div>
                 <div class="ed-trend-foot"><span>خط پیوسته: سال انتخابی؛ خط‌چین: سال قبل؛ فقط تا ماه @Model.TrendThroughMonth</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
             }
@@ -526,7 +528,6 @@
                             <polyline points="@OpPoints(chart.Previous)" class="ed-line op-previous" /><polyline points="@OpPoints(chart.Current)" class="ed-line op-current" />
                         </svg>
                         <div class="ed-chart-labels">@foreach (var item in Model.OperationalTrend) { <span>@item.MonthLabel</span> }</div>
-                        </svg>
                     }
                 </article>
             }
