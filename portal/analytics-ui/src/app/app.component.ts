@@ -5,11 +5,13 @@ import { ChartData, ChartOptions } from 'chart.js';
 type Metric = { label: string; value: number | null; unit?: string; href?: string; tone?: string };
 type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
 type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
-type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string };\ntype RequestStats = { total: number; completed: number; inProgress: number; overdue: number; blocked: number; pending: number; completedPercent: number; pendingPercent: number; overduePercent: number; refreshedAt?: string };
+type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string };
+type RequestStats = { total: number; completed: number; inProgress: number; overdue: number; blocked: number; pending: number; completedPercent: number; pendingPercent: number; overduePercent: number; refreshedAt?: string };
 type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
   metrics?: Metric[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
-  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number;\n  total?: number; completed?: number; inProgress?: number; overdue?: number; blocked?: number; pending?: number; completedPercent?: number; pendingPercent?: number; overduePercent?: number;
+  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number;
+  total?: number; completed?: number; inProgress?: number; overdue?: number; blocked?: number; pending?: number; completedPercent?: number; pendingPercent?: number; overduePercent?: number;
 };
 
 @Component({
@@ -34,9 +36,12 @@ export class AppComponent implements OnInit {
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
-  ratioData: ChartData<'bar'> = { labels: [], datasets: [] };\n  requestData: ChartData<'doughnut'> = { labels: [], datasets: [] };\n  requestStatusData: ChartData<'bar'> = { labels: [], datasets: [] };
+  ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
+  requestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
+  requestStatusData: ChartData<'bar'> = { labels: [], datasets: [] };
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
-  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } } };\n  readonly ratioChartOptions: ChartOptions<'bar'> = {
+  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
+  readonly ratioChartOptions: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',
     plugins: { legend: { display: false }, tooltip: { rtl: true } },
     scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 } } },
