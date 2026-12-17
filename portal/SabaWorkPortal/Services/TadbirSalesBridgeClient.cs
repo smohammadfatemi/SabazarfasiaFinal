@@ -19,7 +19,8 @@ public sealed class TadbirSalesBridgeClient(
         int page,
         int pageSize,
         CancellationToken cancellationToken,
-        int? throughMonth = null)
+        int? throughMonth = null,
+        int? fiscalYear = null)
     {
         if (db.CurrentCompanyId is not int companyId || companyId <= 0)
             return null;
@@ -71,6 +72,7 @@ public sealed class TadbirSalesBridgeClient(
             Query = $"fiscalPeriodId={Math.Clamp(fiscalPeriodId, 1, short.MaxValue)}&page={Math.Max(1, page)}&pageSize={Math.Clamp(pageSize, 1, 200)}"
                 + (string.IsNullOrWhiteSpace(search) ? "" : "&q=" + Uri.EscapeDataString(search.Trim()[..Math.Min(search.Trim().Length, 80)]))
                 + (resource == "management" && throughMonth is int month ? "&throughMonth=" + Math.Clamp(month, 1, 12) : "")
+                + (resource == "management" && fiscalYear is int year ? "&fiscalYear=" + Math.Clamp(year, 1300, 1600) : "")
         }.Uri;
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
