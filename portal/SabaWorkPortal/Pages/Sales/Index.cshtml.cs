@@ -46,7 +46,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         }
 
         HasSnapshot = true;
-        SnapshotLabel = $"نسخه آرشیوی تدبیر · {batch.ImportedAtUtc.ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture)} · {batch.ImportedRowCount:N0} ردیف از {batch.ImportedTableCount:N0} جدول";
+        SnapshotLabel = $"نسخه آرشیوی تدبیر · {ToPersianDate(batch.ImportedAtUtc)} {batch.ImportedAtUtc:HH:mm} · {batch.ImportedRowCount:N0} ردیف از {batch.ImportedTableCount:N0} جدول";
 
         var rows = db.FinanceTadbirImportRows.AsNoTracking().Where(x => x.CompanyId == companyId && x.BatchId == batch.Id);
         CustomerCount = await rows.CountAsync(x => x.SourceTable == "__Customer__" && x.SourceFiscalPeriodId == FiscalPeriodId, ct);
