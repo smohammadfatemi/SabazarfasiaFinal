@@ -63,6 +63,12 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int FinancialFiscalYear { get; private set; }
     public string FinancialSnapshotStatus { get; private set; } = "اطلاعات دفتر کل برای این سال در دسترس نیست";
     public string DataRefreshedAtPersian { get; private set; } = "-";
+    public sealed record HeavyTransactionRow(int Id, string Number, DateOnly JournalDate, decimal Amount, DateTime? PostedAtUtc, string Description);
+    public HeavyTransactionRow? HeavyTransactionToday { get; private set; }
+    public HeavyTransactionRow? HeavyTransactionMonth { get; private set; }
+    public HeavyTransactionRow? HeavyTransactionYear { get; private set; }
+    public decimal HeavyTransactionThresholdRial { get; private set; }
+
     private const long MaxDashboardExcelBytes = 10 * 1024 * 1024;
     private static readonly JsonSerializerOptions DashboardExcelJsonOptions = new(JsonSerializerDefaults.Web);
     public sealed record DashboardExcelImport(string Id, string OriginalFileName, long SizeBytes,
@@ -114,6 +120,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var periodEndUtc = DateTime.SpecifyKind(localPeriodEnd.AddMinutes(offsetMinutes), DateTimeKind.Utc);
         var localDayStartUtc = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
         var nextLocalDayStartUtc = localDayStartUtc.AddDays(1);
+        await LoadHeavyTransactionsAsync(companyId.Value, localNow, offsetMinutes, cancellationToken);
         FinancialSnapshot = await AuditedReportLedgerSnapshotService.GetAsync(
             db, companyId.Value, FinancialFiscalYear, cancellationToken);
         FinancialSnapshotStatus = FinancialSnapshot is null
@@ -313,6 +320,41 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         {
             BackupStatusAvailable = false;
         }
+    }
+
+
+    private async Task LoadHeavyTransactionsAsync(int companyId, DateTime localNow, int offsetMinutes, CancellationToken ct)
+    {
+        // آستانه از پیکربندی قابل تغییر است؛ هیچ مبلغی در نما به‌صورت ساختگی تولید نمی‌شود.
+        HeavyTransactionThresholdRial = Math.Max(0m,
+            configuration.GetValue<decimal>("Dashboard:HeavyTransactionThresholdRial", 1_000_000_000m));
+        var localDayStart = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var localMonthStart = new PersianCalendar().ToDateTime(
+            new PersianCalendar().GetYear(localNow), new PersianCalendar().GetMonth(localNow), 1, 0, 0, 0, 0)
+            .AddMinutes(offsetMinutes);
+        var localYearStart = new PersianCalendar().ToDateTime(
+            new PersianCalendar().GetYear(localNow), 1, 1, 0, 0, 0, 0).AddMinutes(offsetMinutes);
+        var dayStartUtc = DateTime.SpecifyKind(localDayStart, DateTimeKind.Utc);
+        var monthStartUtc = DateTime.SpecifyKind(localMonthStart, DateTimeKind.Utc);
+        var yearStartUtc = DateTime.SpecifyKind(localYearStart, DateTimeKind.Utc);
+        var tomorrowUtc = dayStartUtc.AddDays(1);
+        var nextMonthUtc = DateTime.SpecifyKind(localMonthStart.AddMonths(1), DateTimeKind.Utc);
+        var nextYearUtc = DateTime.SpecifyKind(localYearStart.AddYears(1), DateTimeKind.Utc);
+
+        IQueryable<FinanceJournal> posted = db.FinanceJournals.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.Status == FinanceJournalStatus.Posted
+                && x.TotalDebit >= HeavyTransactionThresholdRial && x.PostedAtUtc != null);
+
+        async Task<HeavyTransactionRow?> LatestAsync(DateTime fromUtc, DateTime toUtc) =>
+            await posted.Where(x => x.PostedAtUtc >= fromUtc && x.PostedAtUtc < toUtc)
+                .OrderByDescending(x => x.PostedAtUtc).ThenByDescending(x => x.Id)
+                .Select(x => new HeavyTransactionRow(x.Id, x.Number, x.JournalDate, x.TotalDebit,
+                    x.PostedAtUtc, x.Description))
+                .FirstOrDefaultAsync(ct);
+
+        HeavyTransactionToday = await LatestAsync(dayStartUtc, tomorrowUtc);
+        HeavyTransactionMonth = await LatestAsync(monthStartUtc, nextMonthUtc);
+        HeavyTransactionYear = await LatestAsync(yearStartUtc, nextYearUtc);
     }
 
     private async Task LoadFinancialTrendAsync(int companyId, int fiscalYear, CancellationToken ct)
