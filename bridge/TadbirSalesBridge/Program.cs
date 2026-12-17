@@ -29,6 +29,9 @@ app.Use(async (context, next) =>
         return;
     }
     var supplied = context.Request.Headers["X-Saba-Bridge-Key"].ToString();
+    if (string.IsNullOrWhiteSpace(supplied) &&
+        context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        supplied = context.Request.Headers.Authorization.ToString()["Bearer ".Length..].Trim();
     var expectedBytes = Encoding.UTF8.GetBytes(apiKey);
     var suppliedBytes = Encoding.UTF8.GetBytes(supplied);
     if (suppliedBytes.Length != expectedBytes.Length ||
