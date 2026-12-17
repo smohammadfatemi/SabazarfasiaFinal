@@ -39,9 +39,19 @@
   manager.append(toggle);
   wrap.append(manager);
 
-  // Render the settings panel at the document layer so animated homepage cards
-  // cannot cover it. Keep the launcher in the page content above the cards.
-  root.insertBefore(wrap, grid);
+  // Put the launcher in the existing global toolbar, not between the welcome
+  // banner and the home cards. This keeps widget administration out of the
+  // page content and prevents it from shifting the first-screen layout.
+  const toolbar = document.querySelector(".topbar-tools");
+  const homeCopy = root.querySelector(".portal-home-copy");
+  if (toolbar) {
+    toolbar.append(wrap);
+  } else if (homeCopy) {
+    homeCopy.append(wrap);
+  } else {
+    root.insertBefore(wrap, grid);
+  }
+  // The panel is viewport-anchored and positioned against the toolbar button.
   document.body.append(panel);
 
   toggle.addEventListener("click", () => {
@@ -57,6 +67,7 @@
         : window.innerWidth - margin;
       const availableWidth = Math.max(250, contentRight - margin);
       const panelWidth = Math.min(620, availableWidth);
+      panel.style.position = "fixed";
       panel.style.width = `${panelWidth}px`;
       const panelHeight = Math.min(panel.scrollHeight, window.innerHeight - margin * 2);
       // Keep the entire settings panel inside the page content, never over the
