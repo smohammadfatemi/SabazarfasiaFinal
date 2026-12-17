@@ -405,7 +405,7 @@
  const activateCurrentMenu=()=>{
   const nav=document.querySelector(".sidebar-nav");
   if(!nav)return;
-  const normalize=value=>(value||"/").replace(/\\/+$/,"").toLowerCase()||"/";
+  const normalize=value=>(value||"/").replace(/\/+$/,"").toLowerCase()||"/";
   const current=normalize(window.location.pathname);
   let winner=null,winnerLength=-1;
   nav.querySelectorAll(".nav-group-links a.side-link").forEach(link=>{
