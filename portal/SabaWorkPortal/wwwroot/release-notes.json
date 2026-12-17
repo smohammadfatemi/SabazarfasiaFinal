@@ -13,8 +13,10 @@
     "changed": [
       "افزودن حالت Hover و Focus برای تشخیص‌پذیری ماه‌های قابل کلیک."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "7ea8dac33b7e950d0bd0c5abd315532a64246e94"
+    "status": "deployed",
+    "commitSha": "7ea8dac33b7e950d0bd0c5abd315532a64246e94",
+    "deployedCommitSha": "7ea8dac33b7e950d0bd0c5abd315532a64246e94",
+    "deployedAtUtc": "2026-12-17T07:10:00Z"
   },
   {
     "version": "2026.12.17.62",
