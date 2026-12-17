@@ -2,7 +2,7 @@
  "use strict";
  const nav=document.querySelector(".sidebar-nav");
  if(!nav)return;
- nav.querySelectorAll(".nav-group>summary,.nav-group-links>.side-link,>.side-link").forEach(el=>{const label=el.querySelector("span:not(.group-icon):not(.group-chevron):not(.side-icon)");if(label&&!el.hasAttribute("title"))el.title=label.textContent.trim();});
+ nav.querySelectorAll(".nav-group > summary, .nav-group-links > .side-link, .sidebar-nav > .side-link").forEach(el=>{const label=el.querySelector("span:not(.group-icon):not(.group-chevron):not(.side-icon)");if(label&&!el.hasAttribute("title"))el.title=label.textContent.trim();});
  // Re-open the parent of the current route after every full page navigation.
  // Resolve the link URL rather than relying only on a server-rendered CSS class.
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
