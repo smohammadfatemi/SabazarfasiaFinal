@@ -25,7 +25,7 @@
         <label>Base DN <input asp-for="Input.BaseDistinguishedName" maxlength="512" placeholder="DC=example,DC=local" /></label>
         <label>پسوند UPN کاربران <input asp-for="Input.UserPrincipalSuffix" maxlength="255" placeholder="@@example.local" /></label>
         <label class="form-wide">نشانی وب‌سرویس سازمانی <input asp-for="Input.EndpointUrl" maxlength="1200" placeholder="https://api.example.com/health" /></label>
-        <small class="form-wide">برای اتصال موقت وب‌سرویس فروش تدبیر، نوع «REST API» را انتخاب کنید، نشانی http://192.168.10.18:8085/health و روش «بدون احراز هویت» را انتخاب کنید. دسترسی برنامه‌ای فقط از IP سرور Portal یعنی 192.168.10.10 و با محدودیت فایروال مجاز است؛ این HTTP موقت است و پس از نصب گواهی معتبر به HTTPS تبدیل می‌شود. داده‌ها صرفاً خوانده می‌شوند.</small>
+        <small class="form-wide">اتصال فروش تدبیر به‌صورت وب‌سرویس زنده و فقط‌خواندنی برقرار می‌شود. نشانی موقت داخلی http://192.168.10.18:8085/health است؛ روش احراز هویت Bearer Token و کلید محرمانه‌ای است که روی سرورهای Portal و Tadbir به‌صورت امن پیکربندی می‌شود. دسترسی شبکه فقط از IP سرور Portal یعنی 192.168.10.10 مجاز است. HTTP صرفاً راهکار موقت شبکه داخلی است و باید پس از صدور گواهی معتبر به HTTPS تبدیل شود. هیچ داده‌ای در تدبیر نوشته یا از آن به‌صورت انبوه کپی نمی‌شود.</small>
         <label>روش احراز هویت
             <select asp-for="Input.AuthMode" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.CompanyIntegrationAuthMode>()"></select>
         </label>
