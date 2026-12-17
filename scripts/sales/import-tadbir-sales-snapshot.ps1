@@ -236,11 +236,13 @@ catch {
     if ($batchId -gt 0 -and $target.State -eq 'Open') {
         try {
             $fail = $target.CreateCommand()
-            $fail.CommandText = "UPDATE dbo.FinanceTadbirImportBatches SET Status=N'Failed' WHERE Id=@batch AND CompanyId=@company AND Status=N'InProgress'"
+            $fail.CommandText = "UPDATE dbo.FinanceTadbirImportBatches SET Status=N'Failed',ControlSummaryJson=@error WHERE Id=@batch AND CompanyId=@company AND Status=N'InProgress'"
             [void]$fail.Parameters.Add('@batch', [System.Data.SqlDbType]::Int)
             [void]$fail.Parameters.Add('@company', [System.Data.SqlDbType]::Int)
+            [void]$fail.Parameters.Add('@error', [System.Data.SqlDbType]::NVarChar, -1)
             $fail.Parameters['@batch'].Value = $batchId
             $fail.Parameters['@company'].Value = $CompanyId
+            $fail.Parameters['@error'].Value = $_.Exception.Message
             [void]$fail.ExecuteNonQuery()
         } catch {}
     }
