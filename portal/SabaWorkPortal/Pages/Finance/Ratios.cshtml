@@ -112,7 +112,7 @@
             page = "ratios",
             availableRatioCount = Model.AvailableRatioCount,
             unavailableRatioCount = Model.UnavailableRatioCount,
-            ratios = Model.Ratios.Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable })
+            ratios = (Model.Category == "overview" ? Model.SummaryRatios : Model.VisibleRatios).Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable })
         }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
         <app-root data-page="ratios"></app-root>
         <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
