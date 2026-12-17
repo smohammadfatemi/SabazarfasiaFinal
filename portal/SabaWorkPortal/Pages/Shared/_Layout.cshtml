@@ -163,6 +163,14 @@
                         <a class="side-link" href="/CRM/PriceRequests"><span class="side-icon">▤</span><span>@L("درخواست‌های قیمت", "Price Requests")</span></a>
                         <a class="side-link" href="/CRM/Quotations"><span class="side-icon">▧</span><span>@L("پیش‌فاکتورها", "Quotations")</span></a>
                         <a class="side-link" href="/CRM/SalesReport"><span class="side-icon">▥</span><span>@L("گزارش فروش", "Sales Report")</span></a>
+                        <a class="side-link @(path.StartsWith("/Sales/Registers", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Sales/Registers?kind=invoices"><span class="side-icon">▧</span><span>@L("دفتر اسناد فاکتور", "Invoice Register")</span></a>
+                        <a class="side-link" href="/Sales/Registers?kind=customers"><span class="side-icon">◉</span><span>@L("دفتر مشتریان مبدأ", "Source Customers")</span></a>
+                        <a class="side-link" href="/Sales/Registers?kind=products"><span class="side-icon">▦</span><span>@L("کاتالوگ کالا و خدمات", "Product Catalog")</span></a>
+                        <a class="side-link" href="/Sales/Registers?kind=orders"><span class="side-icon">↗</span><span>@L("سفارش‌های فروش", "Sales Orders")</span></a>
+                        <a class="side-link" href="/Sales/Registers?kind=shipments"><span class="side-icon">⇢</span><span>@L("ارسال و تحویل", "Shipments & Delivery")</span></a>
+                        <a class="side-link" href="/Sales/Registers?kind=settlements"><span class="side-icon">₿</span><span>@L("تسویه اسناد", "Settlements")</span></a>
+                        <a class="side-link" href="/Sales/Registers?kind=prices"><span class="side-icon">◈</span><span>@L("لیست قیمت", "Price Lists")</span></a>
+                        <a class="side-link" href="/Sales/Registers?kind=contracts"><span class="side-icon">▤</span><span>@L("قراردادهای فروش", "Sales Contracts")</span></a>
                     </div>
                 </details>
                 }
