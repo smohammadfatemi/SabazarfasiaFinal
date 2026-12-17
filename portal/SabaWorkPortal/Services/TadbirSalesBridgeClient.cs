@@ -37,7 +37,7 @@ public sealed class TadbirSalesBridgeClient(
 
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "customers", "products", "orders", "invoices", "shipments", "receipts",
+            "summary", "customers", "products", "orders", "invoices", "shipments", "receipts",
             "settlements", "returns", "installments", "contracts", "contract-items",
             "extra-costs", "tax-info", "invoice-items", "shipment-items",
             "order-invoice-links", "order-history", "price-lists", "discounts"
