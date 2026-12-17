@@ -1,0 +1,46 @@
+<section class="analytics-shell" [class.ratios-mode]="page === 'ratios'">
+  @if (page === 'dashboard') {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR LIVE ANALYTICS</span><h2>نمای لحظه‌ای مدیریت</h2><p>نمودارهای فشرده · مقایسه سال جاری و سال قبل · داده‌های شرکت فعال</p></div>
+      <span class="live-pill"><i></i> زنده · {{ payload.refreshedAt || 'آخرین دریافت سرور' }}</span>
+    </div>
+    <div class="metric-strip">
+      @for (metric of (payload.metrics ?? []); track metric.label) {
+        <a class="metric-card" [class]="metric.tone || ''" [href]="metric.href || '#'" [attr.aria-label]="metric.label">
+          <span>{{ metric.label }}</span><strong>{{ format(metric.value) }}</strong><small>{{ metric.unit || 'شاخص جاری' }}</small>
+        </a>
+      }
+    </div>
+    <div class="chart-grid">
+      <article class="chart-card financial-chart">
+        <header><div><h3>روند مالی مقایسه‌ای</h3><p>فروش و سود عملیاتی · تا ماه {{ format(payload.throughMonth ?? 0) }}</p></div><a href="/Finance/Statements">جزئیات</a></header>
+        @if ((payload.financialTrend?.length ?? 0) > 0) { <div class="chart-area"><canvas baseChart [type]="'line'" [data]="financialData" [options]="chartOptions"></canvas></div> }
+        @else { <div class="chart-empty">برای این دوره داده مالی کافی وجود ندارد.</div> }
+      </article>
+      <div class="ops-grid">
+        @for (chart of operationalData; track $index) {
+          <article class="chart-card mini-chart">
+            <header><h3>{{ ['تولید','خرید','پیش‌فاکتور فروش','درخواست‌ها'][$index] }}</h3><span>امسال / سال قبل</span></header>
+            <div class="mini-chart-area"><canvas baseChart [type]="'line'" [data]="chart" [options]="{...chartOptions, plugins: {...chartOptions.plugins, legend: {display:false}}, scales: {x:{display:false,grid:{display:false}},y:{display:false,grid:{display:false}}}, elements:{point:{radius:0}}}"></canvas></div>
+          </article>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR FINANCIAL INTELLIGENCE</span><h2>نمای تحلیلی نسبت‌های مالی</h2><p>شاخص‌های محاسبه‌شده از دفتر کل قطعی؛ شاخص فاقد داده حذف نمی‌شود و در فهرست اصلی مشخص می‌ماند.</p></div>
+      <span class="live-pill">{{ format(payload.availableRatioCount ?? 0) }} شاخص قابل محاسبه</span>
+    </div>
+    <div class="ratio-chart-layout">
+      <article class="chart-card ratio-chart-card"><header><div><h3>مقایسه شاخص‌های منتخب</h3><p>مقادیر بدون دستکاری و بر اساس واحد اصلی نسبت</p></div></header>
+        @if ((ratioData.labels?.length ?? 0) > 0) { <div class="ratio-chart-area"><canvas baseChart [type]="'bar'" [data]="ratioData" [options]="ratioChartOptions"></canvas></div> }
+        @else { <div class="chart-empty">برای ترسیم نمودار، شاخص قابل محاسبه در این دوره موجود نیست.</div> }
+      </article>
+      <div class="ratio-summary">
+        <div><strong>{{ format(payload.availableRatioCount ?? 0) }}</strong><span>قابل محاسبه</span></div>
+        <div><strong>{{ format(payload.unavailableRatioCount ?? 0) }}</strong><span>نیازمند داده تکمیلی</span></div>
+        <a href="/Finance/AnalysisMappings">تکمیل نگاشت حساب‌ها ←</a>
+      </div>
+    </div>
+  }
+</section>
