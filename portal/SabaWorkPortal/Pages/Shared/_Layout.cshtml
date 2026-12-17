@@ -76,7 +76,7 @@
             @if (authenticated) { <a href="/Companies/Select" title="@(isEnglish ? "Switch company" : "تغییر شرکت")" aria-label="@(isEnglish ? "Switch company" : "تغییر شرکت")">⌄</a> }
         </div>
         <nav class="sidebar-nav" aria-label="@(isEnglish ? "Main navigation" : "منوی اصلی")">
-            <details class="nav-group" open="@(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+            <details class="nav-group">
                 <summary><span class="group-icon">⌂</span><span>@L("میزکار و پایش", "Workspace & Insights")</span><span class="group-chevron">⌄</span></summary>
                 <div class="nav-group-links">
                     <a class="side-link @(path == "/" ? "active" : "")" href="/"><span class="side-icon">⌂</span><span>@L("میزکار", "Workspace")</span></a>
@@ -89,7 +89,7 @@
             {
                 @if (visibleMenuKeys.Contains("CRM"))
                 {
-                <details class="nav-group" open="@(path.StartsWith("/CRM", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Sales", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group">
                     <summary><span class="group-icon">♧</span><span>@L("فروش و مشتریان", "Sales & Customers")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">⌂</span><span>@L("نمای کلی مشتریان", "Customer Overview")</span></a>
@@ -128,7 +128,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Requests") || visibleMenuKeys.Contains("Technician"))
                 {
-                <details class="nav-group" open="@(path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Technician", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group">
                     <summary><span class="group-icon">⚙</span><span>@L("خدمات فناوری اطلاعات", "IT Services")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Requests" ? "active" : "")" href="/Requests"><span class="side-icon">◈</span><span>@L("درخواست‌های من", "My Requests")</span></a>
@@ -140,7 +140,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Projects"))
                 {
-                <details class="nav-group" open="@(path.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group">
                     <summary><span class="group-icon">▦</span><span>@L("پروژه‌ها و وظایف", "Projects & Tasks")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Projects" ? "active" : "")" href="/Projects"><span class="side-icon">▦</span><span>@L("پروژه‌ها", "Projects")</span></a>
@@ -152,7 +152,7 @@
                 }
                 @if (isHrManager || isCompanyAdmin || isSuperAdmin)
                 {
-                <details class="nav-group" open="@(path.StartsWith("/Personnel", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group">
                     <summary><span class="group-icon">♙</span><span>@L("منابع انسانی و پرسنلی", "Human Resources")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Personnel" ? "active" : "")" href="/Personnel"><span class="side-icon">♙</span><span>@L("فهرست و پرونده کارکنان", "Employee Directory & Records")</span></a>
@@ -164,14 +164,14 @@
                 }
                 @if (visibleMenuKeys.Contains("Manufacturing"))
                 {
-                <details class="nav-group" open="@(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group">
                     <summary><span class="group-icon">▧</span><span>@L("تولید و بهای تمام‌شده", "Manufacturing & Product Costing")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a></div>
                 </details>
                 }
                 @if (visibleMenuKeys.Contains("Warehouse") || visibleMenuKeys.Contains("Equipment"))
                 {
-                <details class="nav-group" open="@(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group">
                     <summary><span class="group-icon">▣</span><span>@L("انبار و دارایی‌ها", "Inventory & Assets")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">▥</span><span>@L("انبار و موجودی", "Warehouse & Inventory")</span></a> }
@@ -181,7 +181,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Messages") || visibleMenuKeys.Contains("Notifications") || visibleMenuKeys.Contains("Notes") || visibleMenuKeys.Contains("Activity") || visibleMenuKeys.Contains("Correspondence"))
                 {
-                <details class="nav-group" open="@(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notes", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group">
                     <summary><span class="group-icon">✉</span><span>@L("پیام‌رسان‌ها و ارتباطات", "Communications")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         @if (visibleMenuKeys.Contains("Messages")) { <a class="side-link @(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Messages"><span class="side-icon">✉</span><span>@L("پیام‌رسان داخلی", "Internal Messaging")</span></a> }
@@ -194,7 +194,7 @@
                 }
                 @if (isSuperAdmin || isCompanyAdmin)
                 {
-                    <details class="nav-group" open="@(path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                    <details class="nav-group">
                         <summary><span class="group-icon">♙</span><span>@L("مدیریت سازمان", "Organization Administration")</span><span class="group-chevron">⌄</span></summary>
                         <div class="nav-group-links">
 
@@ -205,7 +205,7 @@
                         </div>
                     </details>
                 }
-                <details class="nav-group" open="@(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Companies/Select", StringComparison.OrdinalIgnoreCase) ? "open" : null)">
+                <details class="nav-group">
                     <summary><span class="group-icon">◉</span><span>@L("حساب کاربری", "Account")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Profile"><span class="side-icon">◉</span><span>@L("پروفایل من", "My Profile")</span></a>
