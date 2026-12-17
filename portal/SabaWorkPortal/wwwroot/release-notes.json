@@ -17,8 +17,10 @@
     "changed": [
       "ارتقای داشبورد از نمایش عددی ایستا به مرکز تحلیل تصویری و تعاملی."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "f6a6bba0c524941173b4aba72c7d71a91b6310e2"
+    "status": "deployed",
+    "commitSha": "e5a9a6557f6045cce752fc5d3834796df62eb138",
+    "deployedCommitSha": "e5a9a6557f6045cce752fc5d3834796df62eb138",
+    "deployedAtUtc": "2026-12-17T07:45:21.7049711Z"
   },
   {
     "version": "2026.12.17.65",
