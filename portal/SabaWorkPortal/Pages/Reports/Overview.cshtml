@@ -6,7 +6,13 @@
     var requestTotal = Math.Max(1, Model.TotalRequests);
     var productionTotal = Math.Max(1, Model.ProductionStatusBreakdown.Sum(x => x.Count));
     var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0) + (Model.PersonnelStatusReview > 0 ? 1 : 0);
-    var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit) }).DefaultIfEmpty(1m).Max());
+    var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit), Math.Abs(x.PreviousYearNetSales), Math.Abs(x.PreviousYearCostOfGoodsSold), Math.Abs(x.PreviousYearOperatingProfit) }).DefaultIfEmpty(1m).Max());
+    var operationalCharts = new[] {
+        (Title: "تولید", Icon: "⚙", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionPrevious), Unit: "سفارش"),
+        (Title: "خرید", Icon: "▣", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.PurchaseCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.PurchasePrevious), Unit: "سفارش"),
+        (Title: "فروش", Icon: "↗", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesPrevious), Unit: "پیش‌فاکتور"),
+        (Title: "درخواست‌ها", Icon: "▤", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsPrevious), Unit: "درخواست")
+    };
     var donutColors = new[] { "#e87532", "#2f9b7b", "#6b94c5", "#b28acb", "#d4a044", "#8293a8" };
     var requestDonutTotal = Model.RequestStatuses.Sum(x => x.Count);
     var requestDonutSegments = new List<string>();
@@ -408,83 +414,66 @@
     </section>
 
     <section class="ed-section">
-        <div class="ed-section-head">
-            <div><span class="ed-eyebrow">روند تاریخی مالی</span><h2>فروش، بهای تمام‌شده و سود عملیاتی ماهانه</h2><p>سال مالی @Model.FinancialFiscalYear؛ فقط اسناد قطعی ثبت‌شده و حساب‌های دارای نگاشت تحلیلی. ماه‌های بدون گردش با مقدار صفر نمایش داده می‌شوند.</p></div>
-            <a class="ed-link" href="/Finance/Journals">مشاهده اسناد حسابداری ←</a>
-        </div>
-        <article class="ed-panel ed-trend-panel">
-            @if (Model.FinancialTrend.All(x => x.NetSales == 0m && x.CostOfGoodsSold == 0m && x.OperatingProfit == 0m))
-            {
-                <div class="ed-empty">برای سال انتخاب‌شده گردش قطعی با نگاشت فروش، بهای تمام‌شده و هزینه عملیاتی وجود ندارد؛ روند ساختگی نمایش داده نمی‌شود.</div>
-            }
+        <div class="ed-section-head"><div><span class="ed-eyebrow">تحلیل روند و مقایسه</span><h2>روند مالی؛ امسال در برابر سال قبل</h2><p>مقایسه ماه‌به‌ماه بر مبنای اسناد قطعی. سال جاری فقط تا پایان ماه جاری نمایش داده می‌شود؛ ماه‌های آینده حذف شده‌اند.</p></div><a class="ed-link" href="/Finance/Journals">مشاهده اسناد حسابداری ←</a></div>
+        <article class="ed-panel ed-trend-panel ed-line-panel">
+            @if (Model.FinancialTrend.All(x => x.NetSales == 0m && x.CostOfGoodsSold == 0m && x.OperatingProfit == 0m && x.PreviousYearNetSales == 0m && x.PreviousYearCostOfGoodsSold == 0m && x.PreviousYearOperatingProfit == 0m))
+            { <div class="ed-empty">برای دوره‌های مقایسه‌ای، گردش قطعی با نگاشت تحلیلی کافی وجود ندارد؛ نمودار ساختگی نمایش داده نمی‌شود.</div> }
             else
             {
-                <div class="ed-trend-legend">
-                    <span><i class="sales"></i> فروش خالص</span>
-                    <span><i class="cogs"></i> بهای تمام‌شده</span>
-                    <span><i class="profit"></i> سود عملیاتی</span>
+                <div class="ed-trend-legend ed-line-legend"><span><i class="sales"></i> فروش امسال</span><span><i class="sales previous"></i> فروش سال قبل</span><span><i class="cogs"></i> بهای تمام‌شده امسال</span><span><i class="cogs previous"></i> بهای تمام‌شده سال قبل</span><span><i class="profit"></i> سود عملیاتی امسال</span><span><i class="profit previous"></i> سود عملیاتی سال قبل</span></div>
+                <div class="ed-svg-chart-wrap">
+                    <svg class="ed-svg-chart" viewBox="0 0 760 250" role="img" aria-label="مقایسه ماهانه فروش، بهای تمام‌شده و سود عملیاتی امسال و سال قبل">
+                        @for (var grid = 0; grid < 5; grid++) { <line x1="38" y1="@(24 + grid * 48)" x2="742" y2="@(24 + grid * 48)" class="ed-chart-gridline" /> }
+                        @{
+                            string Points(Func<OverviewModel.MonthlyFinancialTrend, decimal> selector, bool profit) =>
+                                string.Join(" ", Model.FinancialTrend.Select((item, index) => {
+                                    var x = 42 + (Model.FinancialTrend.Count <= 1 ? 0 : index * 696d / (Model.FinancialTrend.Count - 1));
+                                    var value = selector(item);
+                                    var y = profit ? 120d - (double)(value / trendMaximum) * 92d : 218d - (double)(Math.Abs(value) / trendMaximum) * 190d;
+                                    return $"{x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)},{y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}";
+                                }));
+                        }
+                        <polyline points="@Points(x => x.PreviousYearNetSales, false)" class="ed-line sales previous" /><polyline points="@Points(x => x.NetSales, false)" class="ed-line sales" />
+                        <polyline points="@Points(x => x.PreviousYearCostOfGoodsSold, false)" class="ed-line cogs previous" /><polyline points="@Points(x => x.CostOfGoodsSold, false)" class="ed-line cogs" />
+                        <polyline points="@Points(x => x.PreviousYearOperatingProfit, true)" class="ed-line profit previous" /><polyline points="@Points(x => x.OperatingProfit, true)" class="ed-line profit" />
+                        @foreach (var (item, index) in Model.FinancialTrend.Select((item, index) => (item, index)))
+                        { var x = 42 + (Model.FinancialTrend.Count <= 1 ? 0 : index * 696d / (Model.FinancialTrend.Count - 1)); <text x="@x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" y="244" class="ed-chart-label">@item.MonthLabel</text> }
+                    </svg>
                 </div>
-                <div class="ed-trend-chart" aria-label="نمودار ماهانه فروش خالص، بهای تمام‌شده و سود عملیاتی">
-                    @foreach (var item in Model.FinancialTrend)
-                    {
-                        var salesHeight = item.NetSales == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.NetSales) * 100m / trendMaximum));
-                        var cogsHeight = item.CostOfGoodsSold == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.CostOfGoodsSold) * 100m / trendMaximum));
-                        var profitHeight = item.OperatingProfit == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.OperatingProfit) * 100m / trendMaximum));
-                        var trendCalendar = new System.Globalization.PersianCalendar();
-                        var monthStart = DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear, item.Month, 1, 0, 0, 0, 0));
-                        var nextMonthStart = item.Month == 12
-                            ? DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear + 1, 1, 1, 0, 0, 0, 0))
-                            : DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear, item.Month + 1, 1, 0, 0, 0, 0));
-                        var monthEnd = nextMonthStart.AddDays(-1);
-                        var fromIso = monthStart.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-                        var toIso = monthEnd.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-                        var drillUrl = $"/Finance/Statements?FromDate={fromIso}&ToDate={toIso}";
-                        var monthTitle = $"{item.MonthLabel}: فروش خالص {item.NetSales:N0} ریال، بهای تمام‌شده {item.CostOfGoodsSold:N0} ریال، سود عملیاتی {item.OperatingProfit:N0} ریال";
-                        <a class="ed-trend-month" href="@drillUrl" title="@monthTitle" aria-label="@monthTitle">
-                            <span class="ed-trend-bars">
-                                <span class="ed-trend-bar sales" style="height:@(salesHeight)%"></span>
-                                <span class="ed-trend-bar cogs" style="height:@(cogsHeight)%"></span>
-                                <span class="ed-trend-bar profit @(item.OperatingProfit < 0 ? "negative" : "")" style="height:@(profitHeight)%"></span>
-                            </span>
-                            <span class="ed-trend-month-label">@item.MonthLabel</span>
-                        </a>
-                    }
-                </div>
-                <div class="ed-trend-foot"><span>مقیاس نسبی بر مبنای بیشترین قدرمطلق مقدار در همین سال</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
+                <div class="ed-trend-foot"><span>خط پیوسته: سال انتخابی؛ خط‌چین: سال قبل؛ فقط تا ماه @Model.TrendThroughMonth</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
             }
         </article>
     </section>
-
     <section class="ed-section">
-        <div class="ed-section-head"><div><span class="ed-eyebrow">سرمایه انسانی</span><h2>وضعیت و توزیع کارکنان</h2></div><a class="ed-link" href="/Personnel">پرونده‌های پرسنلی ←</a></div>
-        <div class="ed-grid">
-            <article class="ed-panel">
-                <div class="ed-panel-head"><div><h3>نمای کلی منابع انسانی</h3><p>بر اساس پرونده‌های ثبت‌شده در شرکت</p></div></div>
-                <div class="ed-stat-grid">
-                    <div class="ed-stat"><span>کل کارکنان</span><strong>@Model.TotalPersonnel.ToString("N0")</strong></div>
-                    <div class="ed-stat"><span>همکاری فعال</span><strong>@Model.ActivePersonnel.ToString("N0")</strong></div>
-                    <div class="ed-stat"><span>خاتمه همکاری</span><strong>@Model.FormerPersonnel.ToString("N0")</strong></div>
-                    <div class="ed-stat @(Model.PersonnelStatusReview > 0 ? "warn" : "")"><span>نیازمند بررسی وضعیت</span><strong>@Model.PersonnelStatusReview.ToString("N0")</strong></div>
-                </div>
-                <p style="font-size:10px;color:#7b8795;margin:12px 0 0">شروع همکاری در ۳۰ روز اخیر: <b>@Model.NewHiresLast30Days.ToString("N0") نفر</b></p>
-            </article>
-            <article class="ed-panel">
-                <div class="ed-panel-head"><div><h3>توزیع کارکنان در واحدها</h3><p>هفت واحد دارای بیشترین تعداد پرونده</p></div></div>
-                @if (Model.DepartmentBreakdown.Count == 0) { <div class="ed-empty">اطلاعات واحد سازمانی برای نمایش موجود نیست.</div> }
-                else
-                {
-                    <div class="ed-bars">
-                    @foreach (var row in Model.DepartmentBreakdown)
+        <div class="ed-section-head"><div><span class="ed-eyebrow">عملکرد بین‌واحدی</span><h2>مقایسه روندهای عملیاتی</h2><p>مقایسه تعداد سفارش‌های تولید، سفارش‌های خرید، پیش‌فاکتورهای فروش و درخواست‌های خدماتی با ماه متناظر سال قبل.</p></div></div>
+        <div class="ed-operational-trends">
+            @foreach (var chart in operationalCharts)
+            {
+                var max = Math.Max(1, Model.OperationalTrend.SelectMany(x => new[] { chart.Current(x), chart.Previous(x) }).DefaultIfEmpty(1).Max());
+                string OpPoints(Func<OverviewModel.OperationalMonthlyTrend, int> selector) =>
+                    string.Join(" ", Model.OperationalTrend.Select((item, index) => {
+                        var x = 28 + (Model.OperationalTrend.Count <= 1 ? 0 : index * 304d / (Model.OperationalTrend.Count - 1));
+                        var y = 112d - selector(item) * 92d / max;
+                        return $"{x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)},{y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}";
+                    }));
+                <article class="ed-panel ed-operational-chart"><div class="ed-panel-head"><div><h3><span class="ed-op-icon">@chart.Icon</span>@chart.Title</h3><p>واحد شمارش: @chart.Unit</p></div></div>
+                    @if (Model.OperationalTrend.Count == 0 || Model.OperationalTrend.All(x => chart.Current(x) == 0 && chart.Previous(x) == 0))
+                    { <div class="ed-empty">داده کافی برای مقایسه این شاخص ثبت نشده است.</div> }
+                    else
                     {
-                        <div class="ed-bar-row"><span class="ed-bar-label" title="@row.Department">@row.Department</span><div class="ed-track"><div class="ed-fill blue" style="width:@row.Percent%"></div></div><b class="ed-bar-value">@row.Count</b></div>
+                        <div class="ed-op-legend"><span><i class="current"></i>@Model.FinancialFiscalYear</span><span><i class="previous"></i>@(Model.FinancialFiscalYear - 1)</span></div>
+                        <svg class="ed-op-svg" viewBox="0 0 360 150" role="img" aria-label="مقایسه ماهانه @chart.Title">
+                            @for (var grid = 0; grid < 4; grid++) { <line x1="18" y1="@(20 + grid * 30)" x2="342" y2="@(20 + grid * 30)" class="ed-chart-gridline" /> }
+                            <polyline points="@OpPoints(chart.Previous)" class="ed-line op-previous" /><polyline points="@OpPoints(chart.Current)" class="ed-line op-current" />
+                            @foreach (var (item, index) in Model.OperationalTrend.Select((item, index) => (item, index)))
+                            { var x = 28 + (Model.OperationalTrend.Count <= 1 ? 0 : index * 304d / (Model.OperationalTrend.Count - 1)); <text x="@x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" y="143" class="ed-chart-label">@item.MonthLabel</text> }
+                        </svg>
                     }
-                    </div>
-                }
-            </article>
+                </article>
+            }
         </div>
     </section>
-
-    <section class="ed-section">
+<section class="ed-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">عملیات و تولید</span><h2>پایش تولید و کیفیت</h2></div><a class="ed-link" href="/Production/Orders">سفارش‌های تولید ←</a></div>
         <div class="ed-panel">
             <div class="ed-production-summary">
