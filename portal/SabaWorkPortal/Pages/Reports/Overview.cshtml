@@ -1,5 +1,6 @@
 @page
 @model SabaWorkPortal.Pages.Reports.OverviewModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "داشبورد مدیریت ارشد";
     var finance = Model.FinancialSnapshot;
@@ -282,6 +283,10 @@
 
 .ed-chart-labels{display:flex;justify-content:space-between;gap:3px;overflow:hidden;padding:5px 3px 0}
 .ed-chart-labels span{flex:1;min-width:0;text-align:center;color:#7b8999;font-size:9px;white-space:nowrap}
+
+/* Angular owns all management visualizations; retain legacy markup only as a no-JS fallback. */
+.exec-dashboard .ed-visual-grid,.exec-dashboard .ed-ratio-section,.exec-dashboard .ed-line-panel,.exec-dashboard .ed-operational-trends{display:none}
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-visual-grid),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-ratio-section),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-line-panel),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-operational-trends){display:none}
 </style>
 
 <div class="exec-dashboard" dir="rtl">
@@ -319,6 +324,27 @@
             <article class="ed-kpi"><div class="ed-kpi-label"><span>درخواست‌های باز</span><i class="ed-kpi-icon">▤</i></div><strong>@Model.OpenRequests.ToString("N0")</strong><small>از مجموع @Model.TotalRequests.ToString("N0") درخواست</small></article>
         </div>
     </section>
+
+    <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
+        page = "dashboard",
+        fiscalYear = Model.FinancialFiscalYear,
+        previousFiscalYear = Model.FinancialFiscalYear - 1,
+        throughMonth = Model.TrendThroughMonth,
+        refreshedAt = Model.DataRefreshedAtPersian,
+        metrics = new[] {
+            new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+            new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+            new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
+            new { label = "سفارش باز تولید", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+            new { label = "درخواست باز", value = (decimal?)Model.OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" }
+        },
+        financialTrend = Model.FinancialTrend,
+        operationalTrend = Model.OperationalTrend
+    }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+    <app-root data-page="dashboard"></app-root>
+    <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
+    <script src="~/analytics/polyfills.js" asp-append-version="true"></script>
+    <script src="~/analytics/main.js" asp-append-version="true"></script>
 
     <section class="ed-section ed-heavy-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">کنترل هوشمند گردش مالی</span><h2>آخرین تراکنش‌های سنگین حسابداری</h2><p>فقط اسناد قطعی و ثبت‌شده در دفتر کل؛ مبلغ بر اساس جمع بدهکار سند و آستانه قابل تنظیم سامانه.</p></div><a class="ed-link" href="/Finance/Journals">دفتر اسناد حسابداری ←</a></div>
