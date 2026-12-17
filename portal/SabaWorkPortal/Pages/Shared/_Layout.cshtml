@@ -87,6 +87,58 @@
             </details>
             @if (authenticated)
             {
+                @if (visibleMenuKeys.Contains("Finance"))
+                {
+                <details class="nav-group @(path.StartsWith("/Finance", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")">
+                    <summary><span class="group-icon">◈</span><span>@L("حسابداری و امور مالی", "Finance & Accounting")</span><span class="group-chevron">⌄</span></summary>
+                    <div class="nav-group-links">
+                        <details class="nav-subgroup">
+                            <summary><span>@L("داشبورد و تحلیل مالی", "Finance Dashboard & Analysis")</span><span class="group-chevron">⌄</span></summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link @(path == "/Finance/Index" ? "active" : "")" href="/Finance/Index"><span class="side-icon">▥</span><span>@L("داشبورد مالی", "Finance Dashboard")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Ratios", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Ratios"><span class="side-icon">◫</span><span>@L("تحلیل نسبت‌های مالی", "Financial Ratios")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Statements", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Statements"><span class="side-icon">▤</span><span>@L("صورت‌های مالی", "Financial Statements")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/TrialBalance", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/TrialBalance"><span class="side-icon">≡</span><span>@L("تراز آزمایشی", "Trial Balance")</span></a>
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary><span>@L("اسناد حسابداری و دفاتر", "Vouchers & Ledgers")</span><span class="group-chevron">⌄</span></summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link @(path.StartsWith("/Finance/Journals", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Journals"><span class="side-icon">▧</span><span>@L("اسناد و ثبت سند حسابداری", "Journal Vouchers")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Ledger", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Ledger"><span class="side-icon">≡</span><span>@L("دفتر کل و گردش حساب", "General Ledger")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/ImportedDocuments", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/ImportedDocuments"><span class="side-icon">⇥</span><span>@L("اسناد دریافت‌شده", "Imported Documents")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/PostingMappings", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/PostingMappings"><span class="side-icon">⇄</span><span>@L("نگاشت‌های ثبت حسابداری", "Posting Mappings")</span></a>
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary><span>@L("خزانه‌داری و بانک", "Treasury & Banking")</span><span class="group-chevron">⌄</span></summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link @(path.StartsWith("/Finance/ReceiptsPayments", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/ReceiptsPayments"><span class="side-icon">⇄</span><span>@L("دریافت و پرداخت", "Receipts & Payments")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/BankAccounts", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/BankAccounts"><span class="side-icon">▣</span><span>@L("حساب‌های بانکی", "Bank Accounts")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Payables", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Payables"><span class="side-icon">◷</span><span>@L("حساب‌های پرداختنی", "Accounts Payable")</span></a>
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary><span>@L("بهای تمام‌شده و دارایی", "Costing & Assets")</span><span class="group-chevron">⌄</span></summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link @(path.StartsWith("/Finance/Costing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Costing"><span class="side-icon">∑</span><span>@L("محاسبه بهای تمام‌شده", "Product Costing")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/FixedAssets", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/FixedAssets"><span class="side-icon">▣</span><span>@L("دارایی‌های ثابت", "Fixed Assets")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Budgets", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Budgets"><span class="side-icon">▤</span><span>@L("بودجه و کنترل هزینه", "Budgets & Cost Control")</span></a>
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary><span>@L("حسابرسی و تنظیمات مالی", "Audit & Finance Setup")</span><span class="group-chevron">⌄</span></summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link @(path.StartsWith("/Finance/AuditedReports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/AuditedReports"><span class="side-icon">▤</span><span>@L("گزارش‌های حسابرسی", "Audited Reports")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/AuditedReportReview", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/AuditedReportReview"><span class="side-icon">✓</span><span>@L("بازبینی گزارش حسابرسی", "Audited Report Review")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Tadbir", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Tadbir"><span class="side-icon">⇄</span><span>@L("اتصال مالی تدبیر", "Tadbir Finance Connection")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/AnalysisMappings", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/AnalysisMappings"><span class="side-icon">◫</span><span>@L("نگاشت تحلیل مالی", "Financial Analysis Mappings")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Setup", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Setup"><span class="side-icon">⚙</span><span>@L("تنظیمات مالی", "Finance Setup")</span></a>
+                            </div>
+                        </details>
+                    </div>
+                </details>
+                }
                 @if (visibleMenuKeys.Contains("CRM"))
                 {
                 <details class="nav-group">
@@ -115,7 +167,7 @@
                             <div class="nav-subgroup-links">
                                 <a class="side-link @(path == "/Sales" ? "active" : "")" href="/Sales"><span class="side-icon">▥</span><span>@L("داشبورد عملیات فروش", "Sales Operations")</span></a>
                                 <a class="side-link @(path.StartsWith("/Sales/Orders", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Sales/Orders"><span class="side-icon">＋</span><span>@L("سفارش‌های فروش", "Sales Orders")</span></a>
-                                <a class="side-link" href="/Sales/Registers?kind=invoices"><span class="side-icon">▧</span><span>@L("فاکتورهای فروش", "Sales Invoices")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=invoices"><span class="side-icon">▧</span><span>@L("دفتر فاکتورهای زنده تدبیر", "Live Tadbir Invoices")</span></a>
                             </div>
                         </details>
                         <details class="nav-subgroup">
@@ -134,12 +186,14 @@
                                 <a class="side-link" href="/Sales/Registers?kind=shipments"><span class="side-icon">⇢</span><span>@L("ارسال و تحویل", "Shipments & Delivery")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=return-links"><span class="side-icon">↶</span><span>@L("برگشت از فروش", "Sales Returns")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=stock-orders"><span class="side-icon">⇥</span><span>@L("درخواست خروج و تحویل انبار", "Warehouse Release Requests")</span></a>
+                                @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link" href="/Warehouse"><span class="side-icon">▥</span><span>@L("مدیریت انبار در پورتال", "Portal Warehouse Management")</span></a> }
                             </div>
                         </details>
                         <details class="nav-subgroup">
                             <summary><span>@L("دریافت، تسویه و مطالبات", "Receipts, Settlements & Receivables")</span><span class="group-chevron">⌄</span></summary>
                             <div class="nav-subgroup-links">
                                 <a class="side-link" href="/Sales/Registers?kind=receipts"><span class="side-icon">⇄</span><span>@L("دریافت‌های مشتریان", "Customer Receipts")</span></a>
+                                @if (visibleMenuKeys.Contains("Finance")) { <a class="side-link" href="/Finance/ReceiptsPayments"><span class="side-icon">＋</span><span>@L("ثبت دریافت و پرداخت در پورتال", "Record Portal Receipt / Payment")</span></a> }
                                 <a class="side-link" href="/Sales/Registers?kind=settlements"><span class="side-icon">⇄</span><span>@L("تسویه اسناد", "Document Settlements")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=balances"><span class="side-icon">◷</span><span>@L("مانده و سررسید فاکتورها", "Invoice Balances & Due Dates")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=checks"><span class="side-icon">▣</span><span>@L("چک‌های مرتبط با فروش", "Sales Checks")</span></a>
