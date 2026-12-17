@@ -8074,6 +8074,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
                     b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
                     b.HasKey("Id");
+                    b.HasAlternateKey("CompanyId", "Id");
                     b.HasIndex("CompanyId", "CustomerId");
                     b.HasIndex("CompanyId", "QuotationId");
                     b.HasIndex("CompanyId", "OrderNumber").IsUnique();
@@ -8099,6 +8100,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<decimal>("TaxAmount").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
                     b.Property<decimal>("LineTotal").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
                     b.HasKey("Id");
+                    b.HasAlternateKey("CompanyId", "Id");
                     b.HasIndex("CompanyId", "InventoryItemId");
                     b.HasIndex("CompanyId", "SalesOrderId", "LineNumber").IsUnique();
                     b.ToTable("SalesOrderLines");
