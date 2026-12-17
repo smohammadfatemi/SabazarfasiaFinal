@@ -386,6 +386,18 @@ public sealed class RatiosModel(
     }
 
 
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken ct)
+    {
+        var pageResult = await OnGetAsync(ct);
+        if (pageResult is not PageResult) return pageResult;
+        return new JsonResult(new {
+            page = "ratios",
+            availableRatioCount = AvailableRatioCount,
+            unavailableRatioCount = UnavailableRatioCount,
+            ratios = Ratios.Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable })
+        });
+    }
+
     private async Task LoadManufacturingKpisAsync(int companyId, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
     {
         var start = DateTime.SpecifyKind(fromDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
