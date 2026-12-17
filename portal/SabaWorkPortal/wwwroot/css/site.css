@@ -397,3 +397,21 @@ body[data-theme="green"]{--brand:#19866c;--brand-dark:#116b56;--brand-soft:#e5f6
 .home-widget-manager-wrap{position:relative;display:flex;align-items:center;justify-content:flex-start;margin:0 0 12px;z-index:300;isolation:isolate}
 .home-widget-manager-panel{position:fixed;top:12px;left:12px;bottom:auto;min-width:250px;max-width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;z-index:999999;box-shadow:0 16px 40px rgba(24,42,61,.22)}
 @media(max-width:900px){.home-widget-manager-wrap{margin:0 0 10px}.home-widget-manager-panel{top:calc(100% + 7px);bottom:auto;left:0;max-width:90vw}}
+
+
+/* Navigation affordance: no underlines; hover is a soft elevation, not a red underline. */
+.sidebar-nav .side-link,
+.sidebar-nav .side-link:hover,
+.sidebar-nav .side-link:focus,
+.sidebar-nav .nav-group > summary,
+.sidebar-nav .nav-group > summary:hover{ text-decoration:none!important; }
+.sidebar-nav .side-link:hover,
+.sidebar-nav .nav-group > summary:hover{
+  box-shadow:0 5px 16px rgba(31,52,75,.12);
+  transform:translateY(-1px);
+}
+.sidebar-nav .side-link.active{
+  text-decoration:none!important;
+  box-shadow:inset -3px 0 #ee8b2b,0 3px 12px rgba(31,52,75,.055);
+}
+.sidebar-nav .nav-group[open] > summary{box-shadow:0 3px 12px rgba(31,52,75,.055)}

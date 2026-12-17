@@ -22,7 +22,19 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public sealed record ProductionStatusSlice(string Label, int Count, int Percent);
     public sealed record DepartmentRow(string Department, int Count, int Percent);
     public sealed record PersonnelStatusSlice(string Label, int Count);
-    public sealed record MonthlyFinancialTrend(int Month, string MonthLabel, decimal NetSales, decimal CostOfGoodsSold, decimal OperatingProfit);
+    public sealed record MonthlyFinancialTrend(int Month, string MonthLabel, decimal NetSales, decimal CostOfGoodsSold, decimal OperatingProfit,
+        decimal PreviousYearNetSales, decimal PreviousYearCostOfGoodsSold, decimal PreviousYearOperatingProfit);
+    public sealed record OperationalMonthlyTrend(int Month, string MonthLabel,
+        int ProductionCurrent, int ProductionPrevious,
+        int PurchaseCurrent, int PurchasePrevious,
+        int SalesCurrent, int SalesPrevious,
+        int RequestsCurrent, int RequestsPrevious);
+    public sealed record MonthlyComparison(string CurrentMonthLabel, string PreviousMonthLabel,
+        int ProductionCurrent, int ProductionPrevious, int PurchaseCurrent, int PurchasePrevious,
+        int SalesCurrent, int SalesPrevious, int RequestsCurrent, int RequestsPrevious);
+    public MonthlyComparison? MonthComparison { get; private set; }
+    public IReadOnlyList<OperationalMonthlyTrend> OperationalTrend { get; private set; } = [];
+    public int TrendThroughMonth { get; private set; }
     public IReadOnlyList<MonthlyFinancialTrend> FinancialTrend { get; private set; } = [];
     public IReadOnlyList<int> AvailableFiscalYears { get; private set; } = [];
     [BindProperty(SupportsGet = true)] public int? SelectedFiscalYear { get; set; }
@@ -133,6 +145,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
             : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
         await LoadFinancialTrendAsync(companyId.Value, FinancialFiscalYear, cancellationToken);
+        await LoadOperationalTrendAsync(companyId.Value, FinancialFiscalYear, currentFiscalYear, persianCalendar.GetMonth(localNow), cancellationToken);
         var requests = db.ServiceRequests.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAt >= periodStartUtc && x.CreatedAt < periodEndUtc);
@@ -381,95 +394,141 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     private async Task LoadFinancialTrendAsync(int companyId, int fiscalYear, CancellationToken ct)
     {
         var calendar = new PersianCalendar();
+        var currentLocal = DateTime.UtcNow.AddMinutes(-(TimeZoneOffsetMinutes ?? 0));
+        var lastMonth = fiscalYear == calendar.GetYear(currentLocal) ? calendar.GetMonth(currentLocal) : 12;
+        var roles = new[] { FinanceAnalysisRole.NetSales, FinanceAnalysisRole.CostOfGoodsSold, FinanceAnalysisRole.OperatingExpenses };
+        var current = await LoadFinancialYearMonthlyRowsAsync(companyId, fiscalYear, roles, ct);
+        var previous = fiscalYear > 1399
+            ? await LoadFinancialYearMonthlyRowsAsync(companyId, fiscalYear - 1, roles, ct)
+            : new Dictionary<int, (decimal Sales, decimal Cogs, decimal Profit)>();
+        var rows = new List<MonthlyFinancialTrend>(lastMonth);
+        var names = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        for (var month = 1; month <= lastMonth; month++)
+        {
+            current.TryGetValue(month, out var now);
+            previous.TryGetValue(month, out var before);
+            rows.Add(new MonthlyFinancialTrend(month, names[month - 1], now.Sales, now.Cogs, now.Profit,
+                before.Sales, before.Cogs, before.Profit));
+        }
+        FinancialTrend = rows;
+    }
+
+    private async Task<Dictionary<int, (decimal Sales, decimal Cogs, decimal Profit)>> LoadFinancialYearMonthlyRowsAsync(
+        int companyId, int fiscalYear, FinanceAnalysisRole[] roles, CancellationToken ct)
+    {
+        var calendar = new PersianCalendar();
         var fromDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear, 1, 1, 0, 0, 0, 0));
         var toDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear + 1, 1, 1, 0, 0, 0, 0).AddDays(-1));
-        var roles = new[] { FinanceAnalysisRole.NetSales, FinanceAnalysisRole.CostOfGoodsSold, FinanceAnalysisRole.OperatingExpenses };
         var mappings = await db.FinanceAccountAnalysisMappings.AsNoTracking()
             .Where(x => x.CompanyId == companyId && roles.Contains(x.Role)
                 && x.EffectiveFrom <= toDate && (x.EffectiveTo == null || x.EffectiveTo >= fromDate))
-            .OrderBy(x => x.AccountId).ThenByDescending(x => x.EffectiveFrom)
-            .ToListAsync(ct);
-        var activeMappings = mappings
-            .GroupBy(x => new { x.AccountId, x.Role })
-            .Select(g => g.OrderByDescending(x => x.EffectiveFrom).First())
-            .ToList();
-        var rolesByAccount = activeMappings
-            .GroupBy(x => x.AccountId)
+            .OrderBy(x => x.AccountId).ThenByDescending(x => x.EffectiveFrom).ToListAsync(ct);
+        var activeMappings = mappings.GroupBy(x => new { x.AccountId, x.Role })
+            .Select(g => g.OrderByDescending(x => x.EffectiveFrom).First()).ToList();
+        var rolesByAccount = activeMappings.GroupBy(x => x.AccountId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.Role).Distinct().ToArray());
-        if (rolesByAccount.Count == 0)
-        {
-            FinancialTrend = [];
-            return;
-        }
-
-        var mappedAccountIds = rolesByAccount.Keys.ToArray();
+        if (rolesByAccount.Count == 0) return [];
+        var ids = rolesByAccount.Keys.ToArray();
         var accounts = await db.FinanceAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && mappedAccountIds.Contains(x.Id))
-            .Select(x => new { x.Id, x.Nature })
-            .ToDictionaryAsync(x => x.Id, x => x.Nature, ct);
-        var closingJournalIds =
-            (from line in db.FinanceJournalLines.AsNoTracking()
-             join account in db.FinanceAccounts.AsNoTracking()
-                on new { line.CompanyId, AccountId = line.AccountId }
-                equals new { account.CompanyId, AccountId = account.Id }
-             where line.CompanyId == companyId && account.CompanyId == companyId
-                && account.AccountType == FinanceAccountType.Memorandum
-                && (account.Code == "712" || account.Code == "713")
-             select line.JournalId).Distinct();
-        var openingJournalIds =
-            (from line in db.FinanceJournalLines.AsNoTracking()
-             join account in db.FinanceAccounts.AsNoTracking()
-                on new { line.CompanyId, AccountId = line.AccountId }
-                equals new { account.CompanyId, AccountId = account.Id }
-             where line.CompanyId == companyId && account.CompanyId == companyId
+            .Where(x => x.CompanyId == companyId && ids.Contains(x.Id))
+            .Select(x => new { x.Id, x.Nature }).ToDictionaryAsync(x => x.Id, x => x.Nature, ct);
+        var closingIds = (from line in db.FinanceJournalLines.AsNoTracking()
+            join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId } equals new { account.CompanyId, AccountId = account.Id }
+            where line.CompanyId == companyId && account.CompanyId == companyId
+                && account.AccountType == FinanceAccountType.Memorandum && (account.Code == "712" || account.Code == "713")
+            select line.JournalId).Distinct();
+        var openingIds = (from line in db.FinanceJournalLines.AsNoTracking()
+            join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId } equals new { account.CompanyId, AccountId = account.Id }
+            where line.CompanyId == companyId && account.CompanyId == companyId
                 && account.AccountType == FinanceAccountType.Memorandum && account.Code == "711"
-             select line.JournalId).Distinct();
-
-        var monthlyRows = await (
-            from line in db.FinanceJournalLines.AsNoTracking()
+            select line.JournalId).Distinct();
+        var monthlyRows = await (from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
-                on new { line.CompanyId, line.JournalId }
-                equals new { journal.CompanyId, JournalId = journal.Id }
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate >= fromDate && journal.JournalDate <= toDate
-                && mappedAccountIds.Contains(line.AccountId)
-                && !closingJournalIds.Contains(journal.Id)
-                && !openingJournalIds.Contains(journal.Id)
-            group line by new { Month = journal.JournalDate.Month, line.AccountId } into grouped
-            select new
-            {
-                grouped.Key.Month,
-                grouped.Key.AccountId,
-                Debit = grouped.Sum(x => x.Debit),
-                Credit = grouped.Sum(x => x.Credit)
-            }).ToListAsync(ct);
-
-        var rows = new List<MonthlyFinancialTrend>(12);
+                && ids.Contains(line.AccountId) && !closingIds.Contains(journal.Id) && !openingIds.Contains(journal.Id)
+            group line by new { journal.JournalDate, line.AccountId } into grouped
+            select new { grouped.Key.JournalDate, grouped.Key.AccountId, Debit = grouped.Sum(x => x.Debit), Credit = grouped.Sum(x => x.Credit) })
+            .ToListAsync(ct);
+        var calendarMonthRows = monthlyRows.Select(x => new
+        {
+            Month = calendar.GetMonth(x.JournalDate.ToDateTime(TimeOnly.MinValue)),
+            x.AccountId, x.Debit, x.Credit
+        }).ToList();
+        var result = new Dictionary<int, (decimal Sales, decimal Cogs, decimal Profit)>();
         for (var month = 1; month <= 12; month++)
         {
-            decimal sales = 0m, cogs = 0m, operatingExpenses = 0m;
-            foreach (var item in monthlyRows.Where(x => x.Month == month))
+            decimal sales = 0m, cogs = 0m, expenses = 0m;
+            foreach (var item in calendarMonthRows.Where(x => x.Month == month))
             {
                 if (!accounts.TryGetValue(item.AccountId, out var nature) ||
                     !rolesByAccount.TryGetValue(item.AccountId, out var mappedRoles)) continue;
-                var signed = nature == FinanceAccountNature.Debit
-                    ? item.Debit - item.Credit
-                    : item.Credit - item.Debit;
+                var signed = nature == FinanceAccountNature.Debit ? item.Debit - item.Credit : item.Credit - item.Debit;
                 foreach (var role in mappedRoles)
                 {
-                    switch (role)
-                    {
-                        case FinanceAnalysisRole.NetSales: sales += signed; break;
-                        case FinanceAnalysisRole.CostOfGoodsSold: cogs += signed; break;
-                        case FinanceAnalysisRole.OperatingExpenses: operatingExpenses += signed; break;
-                    }
+                    if (role == FinanceAnalysisRole.NetSales) sales += signed;
+                    else if (role == FinanceAnalysisRole.CostOfGoodsSold) cogs += signed;
+                    else if (role == FinanceAnalysisRole.OperatingExpenses) expenses += signed;
                 }
             }
-            rows.Add(new MonthlyFinancialTrend(month, new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" }[month - 1],
-                sales, cogs, sales - cogs - operatingExpenses));
+            result[month] = (sales, cogs, sales - cogs - expenses);
         }
-        FinancialTrend = rows;
+        return result;
+    }
+
+    private async Task LoadOperationalTrendAsync(int companyId, int selectedYear, int currentYear, int currentMonth, CancellationToken ct)
+    {
+        var calendar = new PersianCalendar();
+        TrendThroughMonth = selectedYear == currentYear ? currentMonth : 12;
+        var startCurrent = calendar.ToDateTime(selectedYear, 1, 1, 0, 0, 0, 0);
+        var endCurrent = calendar.ToDateTime(selectedYear, TrendThroughMonth, calendar.GetDaysInMonth(selectedYear, TrendThroughMonth), 23, 59, 59, 999);
+        var startPrevious = calendar.ToDateTime(selectedYear - 1, 1, 1, 0, 0, 0, 0);
+        var startUtc = DateTime.SpecifyKind(startPrevious, DateTimeKind.Utc);
+        var endUtc = DateTime.SpecifyKind(endCurrent, DateTimeKind.Utc);
+        var productionDates = await db.ProductionOrders.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.CreatedAtUtc >= startUtc && x.CreatedAtUtc <= endUtc)
+            .Select(x => x.CreatedAtUtc).ToListAsync(ct);
+        var purchaseDates = await db.PurchaseOrders.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.CreatedAtUtc >= startUtc && x.CreatedAtUtc <= endUtc)
+            .Select(x => x.CreatedAtUtc).ToListAsync(ct);
+        var salesDates = await db.CrmQuotations.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IssueDateUtc >= startUtc && x.IssueDateUtc <= endUtc)
+            .Select(x => x.IssueDateUtc).ToListAsync(ct);
+        var requestDates = await db.ServiceRequests.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.CreatedAt >= startUtc && x.CreatedAt <= endUtc)
+            .Select(x => x.CreatedAt).ToListAsync(ct);
+        int JalaliMonth(DateTime value) => calendar.GetMonth(value);
+        int JalaliYear(DateTime value) => calendar.GetYear(value);
+        var labels = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        var production = productionDates.ToArray();
+        var purchases = purchaseDates.ToArray();
+        var sales = salesDates.ToArray();
+        var requests = requestDates.ToArray();
+        var result = new List<OperationalMonthlyTrend>();
+        for (var month = 1; month <= TrendThroughMonth; month++)
+        {
+            int Count(DateTime[] values, int year) => values.Count(x => JalaliYear(x) == year && JalaliMonth(x) == month);
+            result.Add(new OperationalMonthlyTrend(month, labels[month - 1],
+                Count(production, selectedYear), Count(production, selectedYear - 1),
+                Count(purchases, selectedYear), Count(purchases, selectedYear - 1),
+                Count(sales, selectedYear), Count(sales, selectedYear - 1),
+                Count(requests, selectedYear), Count(requests, selectedYear - 1)));
+        }
+        OperationalTrend = result;
+        var previousMonth = TrendThroughMonth == 1 ? 12 : TrendThroughMonth - 1;
+        var previousMonthYear = TrendThroughMonth == 1 ? selectedYear - 1 : selectedYear;
+        int CurrentCount(DateTime[] values) => values.Count(x => JalaliYear(x) == selectedYear && JalaliMonth(x) == TrendThroughMonth);
+        int PreviousCount(DateTime[] values) => values.Count(x => JalaliYear(x) == previousMonthYear && JalaliMonth(x) == previousMonth);
+        var labelsForComparison = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        MonthComparison = new MonthlyComparison(labelsForComparison[TrendThroughMonth - 1], labelsForComparison[previousMonth - 1],
+            CurrentCount(production), PreviousCount(production),
+            CurrentCount(purchases), PreviousCount(purchases),
+            CurrentCount(sales), PreviousCount(sales),
+            CurrentCount(requests), PreviousCount(requests));
     }
 
     private static string DashboardExcelRoot(int companyId) => Path.Combine(
