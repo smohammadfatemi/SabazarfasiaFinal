@@ -24,8 +24,8 @@
         <label>پورت <input asp-for="Input.Port" type="number" min="1" max="65535" required /></label>
         <label>Base DN <input asp-for="Input.BaseDistinguishedName" maxlength="512" placeholder="DC=example,DC=local" /></label>
         <label>پسوند UPN کاربران <input asp-for="Input.UserPrincipalSuffix" maxlength="255" placeholder="@@example.local" /></label>
-        <label class="form-wide">نشانی HTTPS وب‌سرویس <input asp-for="Input.EndpointUrl" maxlength="1200" placeholder="https://api.example.com/health" /></label>
-        <small class="form-wide">برای اتصال تدبیر، نوع «Tadbir SQL Server (Read-only)» را انتخاب کنید، میزبان سرور و پورت ۱۴۳۳ را وارد کنید؛ پایگاه ASABACOLL ثابت است و فقط خواندن مجاز خواهد بود.</small>
+        <label class="form-wide">نشانی وب‌سرویس سازمانی <input asp-for="Input.EndpointUrl" maxlength="1200" placeholder="https://api.example.com/health" /></label>
+        <small class="form-wide">برای اتصال موقت وب‌سرویس فروش تدبیر، نوع «REST API» را انتخاب کنید، نشانی http://192.168.10.18:8085/health و روش Bearer را وارد کنید. این HTTP فقط تا زمان نصب گواهی معتبر و فقط در شبکه داخلی مجاز است؛ داده‌ها صرفاً خوانده می‌شوند.</small>
         <label>روش احراز هویت
             <select asp-for="Input.AuthMode" asp-items="Html.GetEnumSelectList<SabaWorkPortal.Models.CompanyIntegrationAuthMode>()"></select>
         </label>
