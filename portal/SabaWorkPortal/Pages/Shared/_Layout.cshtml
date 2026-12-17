@@ -399,5 +399,31 @@
 <script src="/js/home-fx.js" asp-append-version="true" defer></script>
 <script src="/js/home-widgets.js" asp-append-version="true" defer></script>
 @await RenderSectionAsync("Scripts", required: false)
+
+<script>
+(()=>{
+ const activateCurrentMenu=()=>{
+  const nav=document.querySelector(".sidebar-nav");
+  if(!nav)return;
+  const normalize=value=>(value||"/").replace(/\\/+$/,"").toLowerCase()||"/";
+  const current=normalize(window.location.pathname);
+  let winner=null,winnerLength=-1;
+  nav.querySelectorAll(".nav-group-links a.side-link").forEach(link=>{
+   try{
+    const target=normalize(new URL(link.getAttribute("href"),window.location.origin).pathname);
+    if(target!=="/"&&(current===target||current.startsWith(target+"/"))&&target.length>winnerLength){
+     winner=link;winnerLength=target.length;
+    }
+   }catch{}
+  });
+  nav.querySelectorAll(":scope > details.nav-group").forEach(group=>{group.open=!!(winner&&group.contains(winner));});
+  if(winner)winner.classList.add("active");
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",activateCurrentMenu,{once:true});
+ else activateCurrentMenu();
+ window.addEventListener("pageshow",activateCurrentMenu);
+})();
+</script>
+
 </body>
 </html>
