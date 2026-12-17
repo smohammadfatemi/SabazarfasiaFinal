@@ -111,6 +111,7 @@
           <article class="ratio-angular-card" [class.unavailable]="!ratio.isAvailable">
             <header><div><h3>{{ ratio.name }}</h3><small>{{ ratio.code }}</small></div><span>{{ ratio.unit }}</span></header>
             <strong class="ratio-value">{{ ratio.value === null ? '—' : format(ratio.value) }}</strong>
+            @if (ratio.value !== null && ratioMeterWidth(ratio) > 0) { <div class="ratio-meter" role="img" [attr.aria-label]="'مقیاس نسبی مقدار ' + ratio.name"><span [style.width.%]="ratioMeterWidth(ratio)"></span></div><small class="ratio-meter-caption">مقیاس نمایشی مقدار؛ نه ارزیابی مطلوبیت شاخص</small> }
             <p>{{ ratio.isAvailable ? ratio.interpretation : (ratio.unavailableReason || 'داده کافی برای محاسبه موجود نیست.') }}</p>
             @if (!payload.overview) {
               <details><summary>فرمول و مبنای محاسبه</summary><p dir="auto">{{ ratio.formula || 'فرمول ثبت نشده است.' }}</p><small>مبنای محاسبه: اسناد قطعی دوره انتخاب‌شده.</small></details>
