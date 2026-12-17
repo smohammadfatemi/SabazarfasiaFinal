@@ -2,7 +2,7 @@
 /* Compact premium home dashboard: equal-height, dense cards with room for more widgets. */
 @media(min-width:1201px){
  .home-utility-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(210px,.72fr)!important;gap:12px!important;align-items:stretch}
- .home-utility-grid>.home-weather-widget,.home-utility-grid>.home-fx-widget,.home-utility-grid>.portal-promo-slot{height:344px;min-height:344px;max-height:344px}
+ .home-utility-grid>.home-weather-widget,.home-utility-grid>.home-fx-widget,.home-utility-grid>.portal-promo-slot{height:390px;min-height:390px;max-height:390px}
 }
 .home-weather-widget,.home-fx-widget,.portal-promo-slot{box-sizing:border-box;border-radius:17px!important;box-shadow:0 10px 28px rgba(26,48,74,.075)!important}
 .home-weather-widget{padding:14px!important;gap:10px!important}
@@ -12,7 +12,7 @@
 .home-weather-current{min-height:54px}
 .home-weather-forecast{margin-top:5px}
 .home-fx-widget{padding:14px!important;gap:7px!important}
-.home-fx-rates{gap:4px!important}
+.home-fx-rates{gap:4px!important;flex:1 0 auto;align-content:start}.home-fx-widget .home-widget-foot{position:relative;z-index:1;background:inherit;padding-top:8px}
 .home-fx-row{padding:6px 8px!important;border-radius:9px!important;transition:transform .18s ease,box-shadow .18s ease}
 .home-fx-row:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(20,48,80,.08)}
 .home-fx-name{font-size:10.5px!important}
