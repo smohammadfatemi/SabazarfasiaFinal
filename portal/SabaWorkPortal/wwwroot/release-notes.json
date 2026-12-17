@@ -12,8 +12,10 @@
     "changed": [
       "یکپارچه‌سازی پیام‌های اعتبارسنجی فرم‌ها در سطح پوستهٔ پورتال."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "9f3059da2b4516e0562c0d24ab3866d0729210bb"
+    "status": "deployed",
+    "commitSha": "9f3059da2b4516e0562c0d24ab3866d0729210bb",
+    "deployedCommitSha": "9f3059da2b4516e0562c0d24ab3866d0729210bb",
+    "deployedAtUtc": "2026-12-17T04:57:22.8939762Z"
   },
   {
     "version": "2026.12.17.57",
