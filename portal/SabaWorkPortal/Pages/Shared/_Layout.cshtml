@@ -153,6 +153,19 @@
                     </div>
                 </details>
                 }
+                @if (visibleMenuKeys.Contains("Sales"))
+                {
+                <details class="nav-group" data-route-prefix="/Sales">
+                    <summary><span class="group-icon">▥</span><span>@L("عملیات فروش و اسناد تجاری", "Sales Operations & Documents")</span><span class="group-chevron">⌄</span></summary>
+                    <div class="nav-group-links">
+                        <a class="side-link @(path == "/Sales" ? "active" : "")" href="/Sales"><span class="side-icon">▥</span><span>@L("داشبورد عملیات فروش", "Sales Operations Dashboard")</span></a>
+                        <a class="side-link" href="/CRM/Customers"><span class="side-icon">◉</span><span>@L("دفتر مشتریان", "Customer Directory")</span></a>
+                        <a class="side-link" href="/CRM/PriceRequests"><span class="side-icon">▤</span><span>@L("درخواست‌های قیمت", "Price Requests")</span></a>
+                        <a class="side-link" href="/CRM/Quotations"><span class="side-icon">▧</span><span>@L("پیش‌فاکتورها", "Quotations")</span></a>
+                        <a class="side-link" href="/CRM/SalesReport"><span class="side-icon">▥</span><span>@L("گزارش فروش", "Sales Report")</span></a>
+                    </div>
+                </details>
+                }
                 @if (visibleMenuKeys.Contains("Requests") || visibleMenuKeys.Contains("Technician"))
                 {
                 <details class="nav-group" data-route-prefix="/Technician">
