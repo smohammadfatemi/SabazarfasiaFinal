@@ -10,8 +10,10 @@
       "جلوگیری از بسته‌ماندن گروه والد در مسیرهای عمیق یا زمانی که پیوند فرزند به‌دلیل سطح دسترسی پنهان است."
     ],
     "changed": [],
-    "status": "ready-for-deployment",
-    "commitSha": ""
+    "status": "deployed",
+    "commitSha": "0f90ce74dea9c054baa0b171524c871ddc4da050",
+    "deployedCommitSha": "0f90ce74dea9c054baa0b171524c871ddc4da050",
+    "deployedAtUtc": "2026-12-17T08:08:53Z"
   },
   {
     "version": "2026.12.17.67",
