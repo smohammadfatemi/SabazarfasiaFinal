@@ -54,6 +54,8 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int UnassignedRequests { get; private set; }
     public int ActiveProjects { get; private set; }
     public int ProductionOpenOrders { get; private set; }
+    public int PurchaseOrderCount { get; private set; }
+    public int InventoryItemCount { get; private set; }
     public int ProductionInProgressOrders { get; private set; }
     public int ProductionQualityHoldOrders { get; private set; }
     public int ProductionApprovedBoms { get; private set; }
@@ -193,6 +195,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده"
             && x.DueAt != null && x.DueAt >= periodStartUtc && x.DueAt < periodEndUtc && x.DueAt < now, cancellationToken);
         ActiveProjects = await projectsInPeriod.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
+        PurchaseOrderCount = await db.PurchaseOrders.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
+            cancellationToken);
+        InventoryItemCount = await db.InventoryItems.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value, cancellationToken);
         var productionOrders = db.ProductionOrders.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc);
@@ -345,11 +352,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             throughMonth = TrendThroughMonth,
             refreshedAt = DataRefreshedAtPersian,
             metrics = new[] {
-                new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                new { label = "فاکتورهای فروش تدبیر", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" }
+                new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش · پورتال", href = "/Manufacturing/Orders", tone = "operations" },
+                new { label = "سفارش‌های خرید", value = (decimal?)PurchaseOrderCount, unit = "سفارش · سال مالی انتخاب‌شده", href = "/Procurement/Orders", tone = "procurement" },
+                new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = TadbirSalesConnected ? "سند زنده تدبیر" : TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" },
+                new { label = "اقلام انبار", value = (decimal?)InventoryItemCount, unit = "قلم کالا و مواد", href = "/Warehouse", tone = "inventory" },
+                new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست سازمانی", href = "/Requests", tone = "operations" }
             },
             domainGroups = new[] {
                 new {
@@ -360,6 +367,20 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                         new { label = "بهای تمام‌شده", value = (decimal?)finance?.CostOfGoodsSold, unit = "ریال", href = "/Finance/Costing", tone = "finance" },
                         new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
                         new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال", href = "/Finance/Statements", tone = "finance" }
+                    }
+                },
+                new {
+                    key = "procurement", title = "خرید و تأمین", subtitle = "سفارش‌های خرید و زنجیره تأمین",
+                    summary = "شاخص‌ها از سفارش‌های خرید ثبت‌شده در پورتال و در محدوده سال مالی انتخاب‌شده محاسبه می‌شوند.",
+                    metrics = new[] {
+                        new { label = "سفارش‌های خرید", value = (decimal?)PurchaseOrderCount, unit = "سفارش", href = "/Procurement/Orders", tone = "procurement" }
+                    }
+                },
+                new {
+                    key = "inventory", title = "انبار و موجودی", subtitle = "کالاها و مواد اولیه",
+                    summary = "تعداد اقلام شناسنامه‌دار انبار در شرکت فعال؛ موجودی مقداری و ارزش ریالی باید از گردش‌های انبار و روش قیمت‌گذاری استخراج شود.",
+                    metrics = new[] {
+                        new { label = "اقلام ثبت‌شده", value = (decimal?)InventoryItemCount, unit = "قلم", href = "/Warehouse", tone = "inventory" }
                     }
                 },
                 new {
@@ -396,6 +417,25 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                         new { label = "ارسال‌ها", value = TadbirSalesConnected ? (decimal?)TadbirShipmentCount : (decimal?)null, unit = "سند ارسال · تدبیر", href = "/Sales/Registers?kind=shipments", tone = "sales" },
                         new { label = "فرصت‌های باز CRM", value = (decimal?)OpenOpportunities, unit = "فرصت · پورتال", href = "/CRM/Opportunities", tone = "sales" },
                         new { label = "ارزش وزنی قیف CRM", value = (decimal?)WeightedPipeline, unit = CurrencyCode, href = "/CRM/SalesReport", tone = "sales" }
+                    }
+                },
+                new {
+                    key = "people", title = "منابع انسانی", subtitle = "وضعیت سرمایه انسانی شرکت",
+                    summary = "اطلاعات از پرونده‌های پرسنلی پورتال خوانده می‌شود و وابستگی مستقیم به پایگاه داده تدبیر ندارد.",
+                    metrics = new[] {
+                        new { label = "کل پرونده‌ها", value = (decimal?)TotalPersonnel, unit = "پرسنل", href = "/Personnel", tone = "people" },
+                        new { label = "همکاری فعال", value = (decimal?)ActivePersonnel, unit = "پرسنل", href = "/Personnel/Analytics", tone = "people" },
+                        new { label = "نیازمند بازبینی", value = (decimal?)PersonnelStatusReview, unit = "پرونده", href = "/Personnel/Analytics", tone = "quality" },
+                        new { label = "جذب ۳۰ روز اخیر", value = (decimal?)NewHiresLast30Days, unit = "نفر", href = "/Personnel/Analytics", tone = "people" }
+                    }
+                },
+                new {
+                    key = "projects", title = "پروژه‌ها و اقدامات", subtitle = "پیشرفت، وظایف و تأخیرها",
+                    summary = "وضعیت پروژه‌ها و وظایف فعال شرکت؛ برای مشاهده برنامه و گانت به صفحه پروژه مراجعه کنید.",
+                    metrics = new[] {
+                        new { label = "پروژه فعال", value = (decimal?)ActiveProjects, unit = "پروژه", href = "/Projects", tone = "operations" },
+                        new { label = "وظایف باز", value = (decimal?)OpenTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "operations" },
+                        new { label = "وظایف معوق", value = (decimal?)OverdueTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "quality" }
                     }
                 },
                 new {
