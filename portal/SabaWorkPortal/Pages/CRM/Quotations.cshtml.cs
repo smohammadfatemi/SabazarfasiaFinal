@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,6 +31,16 @@ public sealed class QuotationsModel(PortalDbContext db) : PageModel
     public sealed record Row(int Id, string Number, string Customer, string Subject, decimal Total,
         string Currency, CrmQuotationStatus Status, DateTime Date)
     {
+        public string PersianDate
+        {
+            get
+            {
+                var local = Date.ToLocalTime();
+                var calendar = new PersianCalendar();
+                return $"{calendar.GetYear(local):0000}/{calendar.GetMonth(local):00}/{calendar.GetDayOfMonth(local):00}";
+            }
+        }
+
         public string StatusLabel => Status switch
         {
             CrmQuotationStatus.Draft => "پیش‌نویس",
@@ -57,6 +68,24 @@ public sealed class QuotationsModel(PortalDbContext db) : PageModel
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private bool CanManage => User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
+
+    public async Task<IActionResult> OnGetProductSearchAsync(string? term, CancellationToken ct = default)
+    {
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        term = (term ?? "").Trim();
+        if (term.Length < 2) return new JsonResult(Array.Empty<object>());
+        if (term.Length > 80) term = term[..80];
+
+        var products = await db.InventoryItems.AsNoTracking()
+            .Where(item => item.CompanyId == companyId && item.IsActive &&
+                (item.Sku.StartsWith(term) || item.Name.Contains(term)))
+            .OrderBy(item => item.Sku.StartsWith(term) ? 0 : 1)
+            .ThenBy(item => item.Name)
+            .Take(30)
+            .Select(item => new { sku = item.Sku, name = item.Name, unit = item.Unit })
+            .ToListAsync(ct);
+        return new JsonResult(products);
+    }
 
     public async Task<IActionResult> OnGetAsync(string? result = null, CancellationToken ct = default)
     {
