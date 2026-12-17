@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Data.SqlClient;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Host.UseWindowsService();
 var apiKey = Environment.GetEnvironmentVariable("TADBIR_BRIDGE_API_KEY");
 var sqlConnection = Environment.GetEnvironmentVariable("TADBIR_BRIDGE_SQL");
 var certificate = Environment.GetEnvironmentVariable("TADBIR_BRIDGE_CERT");
