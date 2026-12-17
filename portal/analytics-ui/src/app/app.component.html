@@ -92,6 +92,17 @@
       <div><span class="eyebrow">ANGULAR FINANCIAL INTELLIGENCE</span><h2>{{ payload.overview ? 'خلاصه مدیریتی نسبت‌های مالی' : (payload.selectedCategoryLabel || 'تحلیل نسبت‌های مالی') }}</h2><p>مقادیر از دفتر کل قطعی و متناسب با دسته و دوره انتخاب‌شده.</p></div>
       <span class="live-pill">{{ format(payload.availableRatioCount ?? 0) }} شاخص قابل محاسبه</span>
     </div>
+    <nav class="ratio-category-nav" aria-label="دسته‌بندی تحلیل نسبت‌های مالی">
+      <a [class.active]="payload.category === 'overview'" [href]="'/Finance/Ratios?FiscalPeriodId=' + (payload.fiscalPeriodId ?? 0) + '&Category=overview&ShowUnavailable=' + (payload.showUnavailable ? 'true' : 'false')">خلاصه مدیریتی</a>
+      @for (category of (payload.categoryOptions ?? []); track category.key) {
+        @if (category.key !== 'overview' && category.key !== 'all') {
+          <a [class.active]="payload.category === category.key" [href]="'/Finance/Ratios?FiscalPeriodId=' + (payload.fiscalPeriodId ?? 0) + '&Category=' + category.key + '&ShowUnavailable=' + (payload.showUnavailable ? 'true' : 'false')">
+            <span>{{ category.label }}</span><small>{{ format(category.count) }}</small>
+          </a>
+        }
+      }
+      <a [class.active]="payload.category === 'all'" [href]="'/Finance/Ratios?FiscalPeriodId=' + (payload.fiscalPeriodId ?? 0) + '&Category=all&ShowUnavailable=' + (payload.showUnavailable ? 'true' : 'false')">همه شاخص‌ها</a>
+    </nav>
     <div class="ratio-chart-layout">
       <article class="chart-card ratio-chart-card"><header><div><h3>مقایسه شاخص‌های منتخب</h3><p>مقادیر بدون دستکاری و بر اساس واحد اصلی نسبت</p></div></header>
         @if ((ratioData.labels?.length ?? 0) > 0) { <div class="ratio-chart-area"><canvas baseChart [type]="'bar'" [data]="ratioData" [options]="ratioChartOptions"></canvas></div> }
