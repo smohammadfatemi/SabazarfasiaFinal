@@ -39,15 +39,9 @@
   manager.append(toggle);
   wrap.append(manager, panel);
 
-  // Place widget settings in the existing global toolbar, not inside the
-  // hero eyebrow pill and never as an extra child of the homepage grid.
-  const toolbar = document.querySelector(".app-topbar .topbar-tools");
-  if (toolbar) toolbar.append(wrap);
-  else {
-    const homeCopy = root.querySelector(".portal-home-hero .portal-home-copy");
-    if (homeCopy) homeCopy.append(wrap);
-    else root.insertBefore(wrap, grid);
-  }
+  // Keep widget settings in the page content, directly above the widget cards.
+  // Do not append them to the global toolbar, where they displace account controls.
+  root.insertBefore(wrap, grid);
 
   toggle.addEventListener("click", () => {
     panel.hidden = !panel.hidden;

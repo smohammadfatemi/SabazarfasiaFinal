@@ -5,7 +5,7 @@
     var finance = Model.FinancialSnapshot;
     var requestTotal = Math.Max(1, Model.TotalRequests);
     var productionTotal = Math.Max(1, Model.ProductionStatusBreakdown.Sum(x => x.Count));
-    var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0);
+    var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0) + (Model.PersonnelStatusReview > 0 ? 1 : 0);
     var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit) }).DefaultIfEmpty(1m).Max());
     var donutColors = new[] { "#e87532", "#2f9b7b", "#6b94c5", "#b28acb", "#d4a044", "#8293a8" };
     var requestDonutTotal = Model.RequestStatuses.Sum(x => x.Count);
@@ -28,11 +28,16 @@
         productionDonutSegments.Add($"{donutColors[i % donutColors.Length]} {productionDonutStart:F2}% {end:F2}%");
         productionDonutStart = end;
     }
-    var otherPersonnel = Math.Max(0, Model.TotalPersonnel - Model.ActivePersonnel - Model.FormerPersonnel);
-    var activePersonnelPercent = Model.TotalPersonnel == 0 ? 0d : Model.ActivePersonnel * 100d / Model.TotalPersonnel;
-    var formerPersonnelPercent = Model.TotalPersonnel == 0 ? 0d : Model.FormerPersonnel * 100d / Model.TotalPersonnel;
-    var otherPersonnelPercent = Model.TotalPersonnel == 0 ? 0d : otherPersonnel * 100d / Model.TotalPersonnel;
-    var personnelDonutGradient = $"conic-gradient(#2f9b7b 0 {activePersonnelPercent:F2}%, #e87532 {activePersonnelPercent:F2}% {activePersonnelPercent + formerPersonnelPercent:F2}%, #9aa8b8 {activePersonnelPercent + formerPersonnelPercent:F2}% 100%)";
+    var personnelDonutColors = new[] { "#2f9b7b", "#6b94c5", "#d4a044", "#e87532", "#8293a8", "#b28acb" };
+    var personnelDonutSegments = new List<string>();
+    var personnelDonutStart = 0d;
+    for (var i = 0; i < Model.PersonnelStatusBreakdown.Count; i++)
+    {
+        var item = Model.PersonnelStatusBreakdown[i];
+        var end = personnelDonutStart + (Model.TotalPersonnel == 0 ? 0 : item.Count * 100d / Model.TotalPersonnel);
+        personnelDonutSegments.Add($"{personnelDonutColors[i % personnelDonutColors.Length]} {personnelDonutStart:F2}% {end:F2}%");
+        personnelDonutStart = end;
+    }
 }
 <style>
 /* Executive management dashboard — white canvas, restrained Saba orange, RTL */
@@ -210,6 +215,7 @@
             @if (Model.OverdueTasks > 0) { <a class="ed-alert" href="/Projects"><i class="symbol">!</i><span><strong>@Model.OverdueTasks وظیفه عقب‌افتاده</strong><small>پیگیری برنامه و مسئول اجرا</small></span></a> }
             @if (Model.OverdueFollowUps > 0) { <a class="ed-alert" href="/CRM/Customers"><i class="symbol">!</i><span><strong>@Model.OverdueFollowUps پیگیری مشتری معوق</strong><small>اقدام بعدی فروش مشخص شود</small></span></a> }
             @if (finance?.NetProfit < 0) { <a class="ed-alert" href="/Finance/Statements"><i class="symbol">!</i><span><strong>سود خالص منفی</strong><small>بررسی درآمد، هزینه و بهای تمام‌شده</small></span></a> }
+            @if (Model.PersonnelStatusReview > 0) { <a class="ed-alert" href="/Personnel"><i class="symbol">!</i><span><strong>@Model.PersonnelStatusReview.ToString("N0") پرونده پرسنلی نیازمند تأیید وضعیت</strong><small>پیش از اتکا به آمار منابع انسانی، وضعیت همکاری را بررسی کنید</small></span></a> }
             @if (alertCount == 0) { <div class="ed-alert ok"><i class="symbol">✓</i><span><strong>هشدار بحرانی ثبت‌شده‌ای نیست</strong><small>وضعیت شاخص‌های پایش‌شده عادی است.</small></span></div> }
         </div>
     </section>
@@ -267,11 +273,14 @@
                 else
                 {
                     <div class="ed-donut-layout">
-                        <div class="ed-donut" style="background:@personnelDonutGradient" role="img" aria-label="نمودار وضعیت اشتغال کارکنان"><div class="ed-donut-hole"><strong>@Model.TotalPersonnel.ToString("N0")</strong><span>پرونده</span></div></div>
+                        <div class="ed-donut" style="background:conic-gradient(@string.Join(", ", personnelDonutSegments))" role="img" aria-label="نمودار وضعیت اشتغال کارکنان"><div class="ed-donut-hole"><strong>@Model.TotalPersonnel.ToString("N0")</strong><span>پرونده</span></div></div>
                         <div class="ed-donut-legend">
-                            <a href="/Personnel" class="ed-legend-row"><i style="background:#2f9b7b"></i><span>همکاری فعال</span><b>@Model.ActivePersonnel.ToString("N0")</b><small>@activePersonnelPercent.ToString("N1")٪</small></a>
-                            <a href="/Personnel" class="ed-legend-row"><i style="background:#e87532"></i><span>خاتمه همکاری</span><b>@Model.FormerPersonnel.ToString("N0")</b><small>@formerPersonnelPercent.ToString("N1")٪</small></a>
-                            <a href="/Personnel" class="ed-legend-row"><i style="background:#9aa8b8"></i><span>سایر وضعیت‌ها</span><b>@otherPersonnel.ToString("N0")</b><small>@otherPersonnelPercent.ToString("N1")٪</small></a>
+                            @for (var i = 0; i < Model.PersonnelStatusBreakdown.Count; i++)
+                            {
+                                var item = Model.PersonnelStatusBreakdown[i];
+                                var percent = Model.TotalPersonnel == 0 ? 0 : item.Count * 100d / Model.TotalPersonnel;
+                                <a href="/Personnel" class="ed-legend-row"><i style="background:@personnelDonutColors[i % personnelDonutColors.Length]"></i><span>@item.Label</span><b>@item.Count.ToString("N0")</b><small>@percent.ToString("N1")٪</small></a>
+                            }
                         </div>
                     </div>
                 }
