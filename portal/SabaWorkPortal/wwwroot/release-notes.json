@@ -15,8 +15,10 @@
     "changed": [
       "مرتب‌سازی قطعی فهرست ارزها برای جلوگیری از نتیجه نامعین در پرس‌وجوی محدودشده."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "5701dd79fc81e2d6f9a2219816985833bb09eb99"
+    "status": "deployed",
+    "commitSha": "5701dd79fc81e2d6f9a2219816985833bb09eb99",
+    "deployedCommitSha": "5701dd79fc81e2d6f9a2219816985833bb09eb99",
+    "deployedAtUtc": "2026-12-17T03:58:12.4987679Z"
   },
   {
     "version": "2026.12.17.53",
