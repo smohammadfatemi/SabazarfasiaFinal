@@ -128,37 +128,39 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
-    // Keep every top-level menu closed on entry. The active page is highlighted,
-    // but no sidebar menu opens until the user explicitly clicks it.
+    // Preserve the expanded navigation branch across full-page navigation.
+    // A fresh session starts collapsed; moving between child pages keeps its parent active.
     const topGroups = [...document.querySelectorAll(".sidebar-nav > details.nav-group")];
-    const closeNestedGroups = (parent) => parent.querySelectorAll("details.nav-subgroup[open]").forEach(child => { child.open = false; });
-    topGroups.forEach(group => {
-      group.open = false;
-      group.addEventListener("toggle", () => {
-        if (group.open) {
-          topGroups.forEach(other => {
-            if (other !== group) {
-              other.open = false;
-              closeNestedGroups(other);
-            }
-          });
-        } else {
-          closeNestedGroups(group);
-        }
-      });
-      const summary = group.querySelector(":scope > summary");
-      summary?.addEventListener("keydown", event => {
-        if (event.key === "Escape" && group.open) {
-          group.open = false;
-          summary.focus();
-        }
-      });
+    const navStateKey = "saba.sidebar.openBranch.v2";
+    const readNavState = () => {
+      try { return JSON.parse(sessionStorage.getItem(navStateKey) || "null"); } catch { return null; }
+    };
+    const saveNavState = (groupIndex, subgroupIndex = -1) => {
+      try { sessionStorage.setItem(navStateKey, JSON.stringify({ groupIndex, subgroupIndex })); } catch {}
+    };
+    const savedNavState = readNavState();
+    const activeLink = document.querySelector(".sidebar-nav a.active");
+    let activeGroupIndex = activeLink ? topGroups.findIndex(group => group.contains(activeLink)) : -1;
+    let activeSubgroupIndex = -1;
+    if (activeGroupIndex >= 0) {
+      const nested = [...topGroups[activeGroupIndex].querySelectorAll(".nav-group-links details.nav-subgroup")];
+      activeSubgroupIndex = nested.findIndex(group => group.contains(activeLink));
+    }
+    const restoreGroupIndex = Number.isInteger(savedNavState?.groupIndex) &&
+      savedNavState.groupIndex >= 0 && savedNavState.groupIndex < topGroups.length
+      ? savedNavState.groupIndex : activeGroupIndex;
+    const restoreSubgroupIndex = restoreGroupIndex === savedNavState?.groupIndex
+      ? Number(savedNavState?.subgroupIndex ?? -1) : activeSubgroupIndex;
+    const closeNestedGroups = parent => parent.querySelectorAll("details.nav-subgroup[open]").forEach(child => { child.open = false; });
+    topGroups.forEach((group, groupIndex) => {
       const nested = [...group.querySelectorAll(".nav-group-links details.nav-subgroup")];
-      nested.forEach(subgroup => {
-        subgroup.open = false;
+      group.open = groupIndex === restoreGroupIndex;
+      nested.forEach((subgroup, subgroupIndex) => {
+        subgroup.open = group.open && subgroupIndex === restoreSubgroupIndex;
         subgroup.addEventListener("toggle", () => {
           if (!subgroup.open) return;
           nested.forEach(other => { if (other !== subgroup) other.open = false; });
+          saveNavState(groupIndex, subgroupIndex);
         });
         const subSummary = subgroup.querySelector(":scope > summary");
         subSummary?.addEventListener("keydown", event => {
@@ -167,6 +169,23 @@
             subSummary.focus();
           }
         });
+      });
+      group.addEventListener("toggle", () => {
+        if (group.open) {
+          topGroups.forEach((other, otherIndex) => {
+            if (other !== group) { other.open = false; closeNestedGroups(other); }
+          });
+          saveNavState(groupIndex, nested.findIndex(x => x.open));
+        } else {
+          closeNestedGroups(group);
+          if (readNavState()?.groupIndex === groupIndex) {
+            try { sessionStorage.removeItem(navStateKey); } catch {}
+          }
+        }
+      });
+      const summary = group.querySelector(":scope > summary");
+      summary?.addEventListener("keydown", event => {
+        if (event.key === "Escape" && group.open) { group.open = false; summary.focus(); }
       });
     });
     // Desktop context shortcuts on navigation links and workspace tiles.
