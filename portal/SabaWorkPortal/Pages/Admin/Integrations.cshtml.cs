@@ -117,10 +117,6 @@ public sealed class IntegrationsModel(
         if (!User.IsInRole("SuperAdmin") || CompanyId is not int companyId)
             return;
 
-        var apiKey = Environment.GetEnvironmentVariable("TADBIR_BRIDGE_API_KEY");
-        if (string.IsNullOrWhiteSpace(apiKey) || apiKey.Length < 32)
-            return;
-
         const string host = "192.168.10.18";
         var connection = await db.CompanyIntegrationConnections
             .SingleOrDefaultAsync(x => x.CompanyId == companyId
@@ -141,15 +137,15 @@ public sealed class IntegrationsModel(
         connection.Port = 8085;
         connection.UseTls = false;
         connection.EndpointUrl = "http://192.168.10.18:8085/health";
-        connection.AuthMode = CompanyIntegrationAuthMode.Bearer;
+        connection.AuthMode = CompanyIntegrationAuthMode.None;
         connection.BaseDistinguishedName = null;
         connection.UserPrincipalSuffix = null;
-        connection.ProtectedSecret = secrets.Protect(apiKey);
+        connection.ProtectedSecret = null;
         connection.UpdatedAtUtc = DateTime.UtcNow;
 
         if (connection.LastTestSucceeded != true || !connection.IsEnabled)
         {
-            var result = await tester.TestAsync(connection, apiKey, cancellationToken);
+            var result = await tester.TestAsync(connection, null, cancellationToken);
             connection.LastTestedAtUtc = DateTime.UtcNow;
             connection.LastTestSucceeded = result.Succeeded;
             connection.LastTestSummary = result.Summary;
