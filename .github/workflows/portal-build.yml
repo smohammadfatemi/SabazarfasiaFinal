@@ -38,6 +38,13 @@ jobs:
           test -s portal/SabaWorkPortal/wwwroot/analytics/styles.css
       - name: Build read-only Tadbir sales bridge
         run: dotnet build bridge/TadbirSalesBridge/TadbirSalesBridge.csproj --configuration Release
+      - name: Publish self-contained Tadbir bridge for Windows Server
+        run: dotnet publish bridge/TadbirSalesBridge/TadbirSalesBridge.csproj --configuration Release --runtime win-x64 --self-contained true --output bridge-publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tadbir-sales-bridge-win-x64
+          path: bridge-publish/
+          if-no-files-found: error
       - name: Restore portal and tests
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
       - name: Build portal
