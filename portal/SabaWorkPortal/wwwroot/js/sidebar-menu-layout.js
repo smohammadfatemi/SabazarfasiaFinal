@@ -2,7 +2,7 @@
  "use strict";
  const nav=document.querySelector(".sidebar-nav");
  if(!nav)return;
- nav.querySelectorAll(".nav-group>summary,.nav-group-links>.side-link,>.side-link").forEach(el=>{const label=el.querySelector("span:not(.group-icon):not(.group-chevron):not(.side-icon)");if(label&&!el.hasAttribute("title"))el.title=label.textContent.trim();});
+ nav.querySelectorAll(".nav-group > summary, .nav-group-links > .side-link, .sidebar-nav > .side-link").forEach(el=>{const label=el.querySelector("span:not(.group-icon):not(.group-chevron):not(.side-icon)");if(label&&!el.hasAttribute("title"))el.title=label.textContent.trim();});
  // Keep the parent group expanded after a full page navigation to one of its
  // child routes. The server marks the matching link as .active in the layout.
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
