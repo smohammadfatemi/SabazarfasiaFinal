@@ -208,12 +208,12 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             x => x.CompanyId == companyId.Value && x.OccurredAtUtc >= periodStartUtc && x.OccurredAtUtc < periodEndUtc,
             cancellationToken);
         PurchaseRequestCount = await db.PurchaseRequests.AsNoTracking().CountAsync(
-            x => x.CompanyId == companyId.Value && x.OpenedAtUtc >= periodStartUtc && x.OpenedAtUtc < periodEndUtc,
+            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
             cancellationToken);
         MaintenanceAssetCount = await db.MaintenanceAssets.AsNoTracking().CountAsync(
             x => x.CompanyId == companyId.Value, cancellationToken);
         MaintenanceWorkOrderCount = await db.MaintenanceWorkOrders.AsNoTracking().CountAsync(
-            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
+            x => x.CompanyId == companyId.Value && x.OpenedAtUtc >= periodStartUtc && x.OpenedAtUtc < periodEndUtc,
             cancellationToken);
         var productionOrders = db.ProductionOrders.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
