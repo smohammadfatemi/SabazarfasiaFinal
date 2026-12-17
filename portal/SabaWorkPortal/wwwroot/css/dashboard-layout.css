@@ -28,3 +28,21 @@
 .management-finance-empty{display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}
 .management-finance-empty p{margin:0;color:#78716c;line-height:1.9}
 @media(max-width:720px){.management-finance-section{padding:.75rem}.management-finance-links a{flex:1 1 45%;justify-content:center}}
+
+
+/* Final cascade guard: loaded after site, pages and premium shell styles. */
+html body,
+html body button,html body input,html body select,html body textarea,
+html body .sidebar,html body .sidebar *,
+html body .sidebar-nav,html body .sidebar-nav *,
+html body #main-content,html body #main-content *,
+html body .page-head,html body .page-head *,
+html body .management-head,html body .management-head *,
+html body .portal-analytics-host,html body .portal-analytics-host *{
+  font-family:"Vazirmatn",Tahoma,sans-serif!important;
+  font-synthesis:none!important;
+}
+html body .sidebar-nav .side-link,
+html body .sidebar-nav .nav-group>summary,
+html body .sidebar-nav .nav-subgroup>summary{font-size:14px!important}
+html body .page-head h1,html body .management-head h1{font-weight:700!important;letter-spacing:0!important}
