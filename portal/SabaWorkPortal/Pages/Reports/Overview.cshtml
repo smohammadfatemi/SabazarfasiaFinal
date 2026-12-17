@@ -346,7 +346,7 @@
                 },
                 new {
                     key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
-                    summary = $"محصول سالم به تفکیک واحد: Model.ProductionGoodQuantitySummary · ضایعات به تفکیک واحد: Model.ProductionScrapQuantitySummary",
+                    summary = $"محصول سالم به تفکیک واحد: {Model.ProductionGoodQuantitySummary} · ضایعات به تفکیک واحد: {Model.ProductionScrapQuantitySummary}",
                     metrics = new[] {
                         new { label = "سفارش باز", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "در حال تولید", value = (decimal?)Model.ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
