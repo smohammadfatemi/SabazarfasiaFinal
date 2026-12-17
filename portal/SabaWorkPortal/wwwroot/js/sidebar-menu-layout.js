@@ -6,8 +6,23 @@
  // Keep the parent group expanded after a full page navigation to one of its
  // child routes. The server marks the matching link as .active in the layout.
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
- const activeGroup=groups.find(group=>group.querySelector(".nav-group-links > .side-link.active"));
- if(activeGroup) activeGroup.open=true;
+ const currentPath=window.location.pathname.toLowerCase().replace(/\\/+$/,"")||"/";
+ const pathMatches=link=>{
+  const href=link.getAttribute("href");
+  if(!href)return false;
+  try{
+   const target=new URL(href,window.location.origin).pathname.toLowerCase().replace(/\\/+$/,"")||"/";
+   return target!=="/" && (currentPath===target || currentPath.startsWith(target+"/"));
+  }catch{return false;}
+ };
+ const activeGroup=groups.find(group=>
+  group.querySelector(".nav-group-links > .side-link.active") ||
+  [...group.querySelectorAll(".nav-group-links > .side-link")].some(pathMatches)
+ );
+ if(activeGroup && currentPath!=="/"){
+  activeGroup.open=true;
+  activeGroup.classList.add("has-active-child");
+ }
  // Match the requested accordion behavior: opening one group closes its peers.
  groups.forEach(group=>group.addEventListener("toggle",()=>{
   if(!group.open)return;
