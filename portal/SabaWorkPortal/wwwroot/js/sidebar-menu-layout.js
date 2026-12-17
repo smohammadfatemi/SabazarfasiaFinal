@@ -8,10 +8,10 @@
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
  const currentPath=window.location.pathname.replace(/\/+$/,"").toLowerCase()||"/";
  const activeGroup=groups.find(group=>{
-  const prefix=(group.dataset.routePrefix||"").replace(/\\/+$/,"").toLowerCase();
+  const prefix=(group.dataset.routePrefix||"").replace(/\/+$/,"").toLowerCase();
   if(prefix&&(currentPath===prefix||currentPath.startsWith(prefix+"/")))return true;
   return [...group.querySelectorAll(".nav-group-links > a.side-link")].some(link=>{
-   try{return new URL(link.href,window.location.origin).pathname.replace(/\\/+$/,"").toLowerCase()===currentPath;}
+   try{return new URL(link.href,window.location.origin).pathname.replace(/\/+$/,"").toLowerCase()===currentPath;}
    catch{return false;}
   });
  });
