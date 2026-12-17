@@ -132,11 +132,26 @@
     // group; opening another group closes the previous one. Active links remain
     // highlighted without expanding their parent automatically on page load.
     const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
+    const currentPath = window.location.pathname.toLowerCase().replace(/\\/+$/,"") || "/";
+    const childMatchesCurrentRoute = (link) => {
+      const href = link.getAttribute("href");
+      if (!href) return false;
+      try {
+        const target = new URL(href, window.location.origin).pathname.toLowerCase().replace(/\\/+$/,"") || "/";
+        return target !== "/" && (currentPath === target || currentPath.startsWith(target + "/"));
+      } catch { return false; }
+    };
+    const activeGroup = currentPath === "/" ? null : domainGroups.find(group =>
+      group.querySelector(".nav-group-links > .side-link.active") ||
+      [...group.querySelectorAll(".nav-group-links > .side-link")].some(childMatchesCurrentRoute)
+    );
     const closeOtherGroups = (selected) => domainGroups.forEach(other => {
       if (other !== selected && other.open) other.open = false;
     });
     domainGroups.forEach(group => {
-      group.open = false;
+      // Keep the home page fully collapsed, but retain the active parent on
+      // nested pages after this initializer runs (it executes after deferred nav scripts).
+      group.open = group === activeGroup;
       group.addEventListener("toggle", () => {
         if (group.open) closeOtherGroups(group);
       });
