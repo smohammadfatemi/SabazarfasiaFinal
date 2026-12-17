@@ -1,18 +1,50 @@
 @page
 @model SabaWorkPortal.Pages.Forms.IndexModel
 @{
-    ViewData["Title"] = "فرم‌های سازمانی";
+    ViewData["Title"] = "کنترل مستندات و کیفیت (EQMS)";
+    string TypeName(string value) => value switch { "Form" => "فرم سازمانی", "Procedure" => "روش اجرایی", "WorkInstruction" => "دستورالعمل کاری", "Regulation" => "آیین‌نامه", "Policy" => "خط‌مشی", _ => value };
+    string StatusName(string value) => value switch { "PendingApproval" => "در انتظار تأیید", "Approved" => "مصوب و جاری", "ApprovedForRevision" => "ارجاع به کارشناس کنترل", "RevisionSubmitted" => "نسخه جدید در انتظار تأیید", "Rejected" => "رد شده", _ => value };
 }
-<section class="organization-forms-page" dir="rtl">
-    <header class="organization-forms-header">
-        <span class="organization-forms-eyebrow">FORM CENTER · سازمانی</span>
-        <h1>فرم‌های سازمانی</h1>
-        <p>مخزن مستقل فرم‌ها و قالب‌های رسمی شرکت؛ جدا از گردش درخواست‌ها و فرایندهای خرید.</p>
+<section class="eqms-page" dir="rtl">
+    <header class="eqms-hero">
+        <div><span class="eqms-eyebrow">QUALITY MANAGEMENT · DOCUMENT CONTROL</span><h1>کنترل مستندات و کیفیت</h1><p>مرجع واحد اسناد کنترل‌شده سازمان؛ شامل فرم‌ها، روش‌های اجرایی، دستورالعمل‌ها، آیین‌نامه‌ها و خط‌مشی‌ها با کد و سابقه نسخه.</p></div>
+        <div class="eqms-hero-mark">QMS <span>DOC CONTROL</span></div>
     </header>
-    <div class="organization-forms-empty">
-        <div class="organization-forms-icon" aria-hidden="true">▤</div>
-        <h2>قالب‌های مصوب سازمان هنوز بارگذاری نشده‌اند</h2>
-        <p>فرم‌های این بخش پس از دریافت نسخه‌های رسمی و تأییدشده سازمان، با ساختار ورودی اطلاعات، فیلدهای الزامی، راهنمای تکمیل و سطح دسترسی مربوط ثبت خواهند شد.</p>
-        <small>در حال حاضر هیچ فرم آزمایشی یا ناقصی برای کارکنان منتشر نمی‌شود.</small>
-    </div>
+    <nav class="eqms-tabs" aria-label="بخش‌های کنترل مستندات"><a href="#catalog">مخزن اسناد</a><a href="#change-requests">درخواست‌های تغییر</a>@if(Model.CanControl){<a href="#upload">بارگذاری سند</a>}</nav>
+    <section class="eqms-section" id="catalog">
+        <div class="eqms-section-head"><div><span>CONTROLLED LIBRARY</span><h2>مخزن اسناد سازمان</h2></div><strong>@Model.Documents.Count سند</strong></div>
+        <div class="eqms-table-wrap"><table class="eqms-table"><thead><tr><th>کد سیستمی</th><th>عنوان سند</th><th>نوع</th><th>نسخه</th><th>وضعیت</th><th>دریافت</th><th>اقدام</th></tr></thead><tbody>
+        @if(Model.Documents.Count == 0){<tr><td colspan="7" class="eqms-empty">هنوز سندی در مخزن این شرکت ثبت نشده است.</td></tr>}
+        @foreach(var doc in Model.Documents){<tr><td><bdi class="eqms-code">@doc.DocumentCode</bdi></td><td><strong>@doc.Title</strong><small>@doc.OriginalFileName</small></td><td>@TypeName(doc.DocumentType)</td><td><bdi>@doc.Version</bdi></td><td><span class="eqms-status @(doc.Status == "Approved" ? "is-approved" : "is-pending")">@StatusName(doc.Status)</span></td><td><a class="eqms-download" asp-page-handler="Download" asp-route-id="@doc.Id">دریافت فایل</a></td><td>
+        @if(Model.CanApprove && doc.Status == "PendingApproval" && doc.IsCurrent){<form method="post" asp-page-handler="ApproveDocument"><input type="hidden" name="id" value="@doc.Id"/><button class="eqms-action" type="submit">تأیید و ابلاغ</button></form>}
+        @if(doc.Status == "Approved" && doc.IsCurrent){<button class="eqms-action eqms-secondary" type="button" onclick="document.getElementById('change-@doc.Id').hidden=false">درخواست تغییر</button>}
+        </td></tr>
+        @if(doc.Status == "Approved" && doc.IsCurrent){<tr id="change-@doc.Id" hidden><td colspan="7"><form method="post" asp-page-handler="RequestChange" class="eqms-inline-form"><input type="hidden" name="ChangeDocumentId" value="@doc.Id"/><label>علت و شرح ضرورت تغییر (اجباری)<textarea name="ChangeReason" minlength="10" maxlength="2000" required placeholder="شرح دقیق علت تغییر، مشکل نسخه جاری و نتیجه مورد انتظار..."></textarea></label><button class="eqms-action" type="submit">ثبت درخواست تغییر</button></form></td></tr>}
+        }
+        </tbody></table></div>
+    </section>
+    @if(Model.CanControl){
+    <section class="eqms-section" id="upload">
+        <div class="eqms-section-head"><div><span>NEW CONTROLLED DOCUMENT</span><h2>بارگذاری قالب و سند مصوب</h2></div><span class="eqms-admin-chip">ویژه مسئول کنترل مستندات</span></div>
+        <form method="post" enctype="multipart/form-data" asp-page-handler="Upload" class="eqms-upload-form">
+            <div class="eqms-form-grid"><label>عنوان سند<input asp-for="Title" maxlength="200" required placeholder="عنوان رسمی و کامل سند"/></label><label>نوع سند<select asp-for="DocumentType"><option value="Form">فرم سازمانی</option><option value="Procedure">روش اجرایی</option><option value="WorkInstruction">دستورالعمل کاری</option><option value="Regulation">آیین‌نامه</option><option value="Policy">خط‌مشی</option></select></label><label class="eqms-file-field">فایل مصوب سازمان<input asp-for="ApprovedTemplate" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods" required/><small>حداکثر ۱۰ مگابایت؛ PDF، Word یا Excel</small></label></div>
+            <p class="eqms-note">کد سند به‌صورت سیستمی تخصیص می‌یابد. فایل ابتدا در وضعیت «در انتظار تأیید» ثبت می‌شود و تا تأیید مدیر بالادستی برای کارکنان منتشر نخواهد شد.</p>
+            <button type="submit" class="eqms-primary">ثبت و ارسال برای تأیید</button>
+        </form>
+    </section>
+    }
+    <section class="eqms-section" id="change-requests">
+        <div class="eqms-section-head"><div><span>REVISION CONTROL & APPROVAL</span><h2>گردش درخواست‌های تغییر</h2></div></div>
+        <div class="eqms-table-wrap"><table class="eqms-table"><thead><tr><th>شماره</th><th>سند</th><th>علت درخواست</th><th>درخواست‌کننده</th><th>وضعیت</th><th>گردش اقدام</th></tr></thead><tbody>
+        @if(Model.ChangeRequests.Count == 0){<tr><td colspan="6" class="eqms-empty">درخواستی ثبت نشده است.</td></tr>}
+        @foreach(var request in Model.ChangeRequests){var doc=Model.Documents.FirstOrDefault(x=>x.Id==request.ControlledDocumentId);<tr><td>#@request.Id</td><td>@(doc?.DocumentCode ?? "سند ثبت‌شده")</td><td class="eqms-reason">@request.ChangeReason</td><td><bdi>@request.RequestedByUserId</bdi></td><td><span class="eqms-status">@StatusName(request.Status)</span></td><td>
+        @if(Model.CanApprove && request.Status == "PendingApproval"){<form method="post" asp-page-handler="ApproveChange" class="eqms-decision"><input type="hidden" name="ChangeRequestId" value="@request.Id"/><select name="AssignedControllerUserId" required><option value="">انتخاب کارشناس مجاز</option>@foreach(var user in Model.Controllers){<option value="@user.Id">@user.UserName</option>}</select><input name="DecisionNote" maxlength="2000" placeholder="یادداشت مدیر (اختیاری)"/><button class="eqms-action" type="submit">تأیید و ارجاع</button></form><form method="post" asp-page-handler="RejectChange" class="eqms-decision"><input type="hidden" name="ChangeRequestId" value="@request.Id"/><input name="DecisionNote" required maxlength="2000" placeholder="علت رد درخواست (اجباری)"/><button class="eqms-reject" type="submit">رد درخواست</button></form>}
+        @if(Model.CanControl && request.Status == "ApprovedForRevision" && request.AssignedControllerUserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value){<form method="post" enctype="multipart/form-data" asp-page-handler="ApplyRevision" class="eqms-decision"><input type="hidden" name="ChangeRequestId" value="@request.Id"/><input type="file" name="RevisedFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods" required/><button class="eqms-action" type="submit">ثبت نسخه اصلاح‌شده</button></form>}
+        </td></tr>}
+        </tbody></table></div>
+        <p class="eqms-note">نسخه قبلی حذف نمی‌شود. پس از اعمال نسخه جدید، سند با همان کد و شماره نسخه افزایشی ثبت می‌شود و نسخه جدید نیز تا تأیید نهایی مدیر منتشر نخواهد شد.</p>
+    </section>
 </section>
+<style>
+.eqms-page{max-width:1500px;margin:auto;color:#263448}.eqms-hero{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:30px 34px;border:1px solid #f1d8bc;border-radius:22px;background:linear-gradient(115deg,#fff 5%,#fff7ed 100%);box-shadow:0 12px 34px #5b34120b}.eqms-eyebrow,.eqms-section-head span{font-size:10px;font-weight:800;letter-spacing:1.6px;color:#c46b24}.eqms-hero h1{font-size:clamp(24px,3vw,34px);margin:9px 0;color:#25344a}.eqms-hero p{margin:0;color:#64748b;max-width:760px;line-height:2}.eqms-hero-mark{font-size:30px;font-weight:900;color:#d8792b;text-align:center}.eqms-hero-mark span{display:block;font-size:9px;letter-spacing:2px}.eqms-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.eqms-tabs a,.eqms-download{color:#b85f1d;text-decoration:none;font-weight:700;padding:9px 14px;border:1px solid #f1d9c2;border-radius:11px;background:#fff}.eqms-section{background:#fff;border:1px solid #e8edf3;border-radius:18px;padding:22px;margin:18px 0;box-shadow:0 8px 24px #172b4508}.eqms-section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.eqms-section-head h2{font-size:19px;margin:5px 0}.eqms-admin-chip{background:#fff3e7;padding:8px 12px;border-radius:20px;color:#a95a1b;font-size:11px}.eqms-table-wrap{overflow:auto}.eqms-table{width:100%;border-collapse:collapse;min-width:800px}.eqms-table th,.eqms-table td{padding:13px 12px;border-bottom:1px solid #edf1f5;text-align:right;font-size:12px;vertical-align:middle}.eqms-table th{background:#f8fafc;color:#64748b;font-weight:800}.eqms-table td small{display:block;color:#94a3b8;margin-top:5px}.eqms-code{font-weight:900;color:#b85f1d}.eqms-status{display:inline-block;padding:6px 9px;border-radius:30px;background:#fff4e7;color:#9b5b20;font-size:10px;font-weight:800}.eqms-status.is-approved{background:#e8f7ef;color:#187449}.eqms-empty{text-align:center!important;padding:34px!important;color:#94a3b8}.eqms-action,.eqms-primary,.eqms-reject{border:0;border-radius:9px;padding:9px 13px;background:#c66c25;color:#fff;font-weight:800;cursor:pointer;font-size:11px}.eqms-secondary{background:#fff5e9;color:#b45e1d;border:1px solid #f2d5b8}.eqms-reject{background:#fff0f0;color:#b42318;border:1px solid #f4cccc}.eqms-upload-form{padding:20px;background:#fffaf5;border:1px dashed #e9bd91;border-radius:14px}.eqms-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.eqms-form-grid label,.eqms-inline-form label{display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:800}.eqms-form-grid input,.eqms-form-grid select,.eqms-decision input,.eqms-decision select,.eqms-inline-form textarea{width:100%;min-width:0;padding:10px;border:1px solid #dfe5ec;border-radius:9px;background:white;font:inherit}.eqms-file-field small,.eqms-note{color:#718096;font-size:11px;line-height:1.9}.eqms-note{margin:15px 0}.eqms-primary{padding:12px 22px}.eqms-inline-form{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;padding:12px;background:#fff9f2}.eqms-inline-form textarea{min-height:70px}.eqms-decision{display:grid;gap:6px;margin:5px 0;min-width:210px}.eqms-reason{max-width:300px;white-space:normal;line-height:1.8}@media(max-width:850px){.eqms-hero{padding:22px;align-items:flex-start}.eqms-hero-mark{display:none}.eqms-form-grid{grid-template-columns:1fr}.eqms-inline-form{grid-template-columns:1fr}.eqms-section{padding:14px}}
+</style>
