@@ -13,8 +13,10 @@
     "changed": [
       "محدودکردن محاسبات به حساب‌های ثبت‌شونده دارای گردش واقعی در شرکت انتخاب‌شده."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "5056ac586fe91dcada4ed8699f40e98bf050ef19"
+    "status": "deployed",
+    "commitSha": "5056ac586fe91dcada4ed8699f40e98bf050ef19",
+    "deployedCommitSha": "5056ac586fe91dcada4ed8699f40e98bf050ef19",
+    "deployedAtUtc": "2026-12-17T06:45:00Z"
   },
   {
     "version": "2026.12.17.60",
