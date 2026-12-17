@@ -386,10 +386,10 @@ app.MapGet("/api/v1/sales/stock-orders", (string? q, int? fiscalPeriodId, int? p
 app.Run();
 
 static async Task<IReadOnlyList<Dictionary<string, object?>>> ReadRowsAsync(
-    SqlConnection connection, string sql, short fiscalPeriodId, int monthLimit, CancellationToken ct)
+    SqlConnection connection, string sql, int fiscalPeriodId, int monthLimit, CancellationToken ct)
 {
     await using var command = new SqlCommand(sql, connection) { CommandTimeout = 20 };
-    command.Parameters.Add("@fp", SqlDbType.SmallInt).Value = fiscalPeriodId;
+    command.Parameters.Add("@fp", SqlDbType.SmallInt).Value = checked((short)fiscalPeriodId);
     command.Parameters.Add("@monthLimit", SqlDbType.Int).Value = monthLimit;
     await using var reader = await command.ExecuteReaderAsync(ct);
     var rows = new List<Dictionary<string, object?>>();
