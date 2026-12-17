@@ -397,8 +397,8 @@ public sealed class RatiosModel(
             selectedCategoryLabel = SelectedCategoryLabel,
             previousPeriodLabel = PreviousPeriodLabel,
             mappingFiscalPeriodId = MappingFiscalPeriodId,
-            availableRatioCount = AvailableRatioCount,
-            unavailableRatioCount = UnavailableRatioCount,
+            availableRatioCount = visibleRatios.Count(x => x.IsAvailable),
+            unavailableRatioCount = visibleRatios.Count(x => !x.IsAvailable),
             ratios = visibleRatios.Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable, x.Interpretation, x.UnavailableReason, x.Formula })
         });
     }
