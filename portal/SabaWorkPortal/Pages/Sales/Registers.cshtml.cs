@@ -3,7 +3,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Services;
 
@@ -47,7 +46,32 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
     public int PageNumber { get; private set; } = 1;
     public int PageSize { get; } = 50;
     public int TotalRows { get; private set; }
-    public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalRows / (double)PageSize));
+    public bool HasPreviousPage => IsLiveData && PageNumber > 1;
+    public bool HasNextPage => IsLiveData && Rows.Count >= PageSize;
+    public IReadOnlyList<string> ColumnHeaders => Kind switch
+    {
+        "customers" => ["کد مشتری", "نام مشتری", "شهر / استان", "سقف اعتبار", "وضعیت", "نشانی", "تلفن"],
+        "products" => ["کد کالا", "نام کالا", "گروه / دسته", "موجودی / قیمت پایه", "وضعیت", "شرح کالا", "گروه کالا"],
+        "orders" => ["شماره سفارش", "مشتری", "تاریخ سفارش", "مبلغ سفارش", "وضعیت تأیید", "شرح سفارش", "شناسه مشتری"],
+        "invoices" => ["شماره فاکتور", "مشتری", "تاریخ فاکتور", "مبلغ فاکتور", "وضعیت سند", "شرح فاکتور", "ارز"],
+        "shipments" => ["شماره ارسال", "مشتری", "تاریخ ارسال", "مبلغ / مقدار", "وضعیت ارسال", "شرح ارسال", "روش ارسال"],
+        "settlements" => ["شناسه سند", "عنوان", "تاریخ تسویه", "مبلغ تسویه", "نوع مرجع", "شرح", "شناسه مرجع"],
+        "balances" => ["شماره فاکتور", "مشتری", "تاریخ فاکتور", "مبلغ دریافتی / پیش‌دریافت", "وضعیت", "شرح وضعیت", "سررسید"],
+        "checks" => ["شناسه چک", "مشتری", "تاریخ", "مبلغ", "وضعیت", "شرح ارتباط", "شماره فاکتور"],
+        "receipts" => ["شماره دریافت", "مشتری", "تاریخ دریافت", "مبلغ دریافت", "نوع دریافت", "شرح", "شناسه چک"],
+        "receipt-lines" => ["شماره دریافت", "ردیف تخصیص", "تاریخ", "مبلغ تخصیص", "نوع دریافت", "شرح", "شناسه چک"],
+        "discounts" => ["کد تخفیف", "عنوان / نوع", "تاریخ", "مقدار تخفیف", "وضعیت", "شرح", "دوره مالی"],
+        "customer-discounts" => ["کد کالا", "مشتری", "تاریخ", "مقدار تخفیف", "نوع تخفیف", "شرح", "دوره مالی"],
+        "tax" => ["شناسه مالیات", "نوع مالیات", "تاریخ", "مبلغ مالیات", "وضعیت", "شرح", "کد مالیاتی"],
+        "costs" => ["شناسه هزینه", "شرح هزینه", "تاریخ", "مبلغ", "نوع هزینه", "شرح سند", "شناسه فاکتور"],
+        "stock-orders" => ["شماره درخواست انبار", "مقصد / مشتری", "تاریخ", "مقدار", "وضعیت", "شرح", "شماره سند"],
+        "return-links" => ["شناسه برگشت", "مشتری", "تاریخ", "مبلغ", "وضعیت", "شرح", "ردیف مرجع"],
+        "installments" => ["شناسه قسط", "مشتری", "سررسید", "مبلغ قسط", "وضعیت", "شرح", "شماره قرارداد"],
+        "contract-lines" => ["شناسه قرارداد", "قلم قرارداد", "تاریخ", "مبلغ", "وضعیت", "شرح", "کد کالا"],
+        "prices" => ["کد کالا", "عنوان قیمت", "دوره", "قیمت", "نوع قیمت", "شرح", "شناسه کالا"],
+        "contracts" => ["شماره قرارداد", "موضوع قرارداد", "تاریخ قرارداد", "مبلغ قرارداد", "وضعیت", "شرح", "شناسه مشتری"],
+        _ => ["شناسه / شماره", "نام / طرف حساب", "تاریخ", "مبلغ / موجودی", "وضعیت / نوع", "شرح", "اطلاعات تکمیلی"]
+    };
     public string SnapshotLabel { get; private set; } = "";
     public bool IsLiveData { get; private set; }
     public IReadOnlyList<RegisterRow> Rows { get; private set; } = [];
@@ -96,40 +120,17 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
                 var items = TadbirSalesBridgeClient.ReadItems(live);
                 Rows = items.Select(x => ParseRow(Kind, x.GetRawText()))
                     .Where(x => x is not null).Select(x => x!).ToArray();
-                TotalRows = live.RootElement.TryGetProperty("count", out var countValue)
-                    && countValue.TryGetInt32(out var count) ? count : Rows.Count;
-                PageNumber = 1;
+                TotalRows = Rows.Count;
                 SnapshotLabel = $"داده زنده تدبیر · دوره مالی {FiscalPeriodId} · فقط خواندنی · {TotalRows:N0} ردیف در صفحه";
                 IsLiveData = true;
                 return Page();
             }
         }
 
-        var batch = await db.FinanceTadbirImportBatches.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.SourceSystem == "Tadbir-Sales-Snapshot" && x.Status == "Completed")
-            .OrderByDescending(x => x.ImportedAtUtc)
-            .Select(x => new { x.Id, x.ImportedAtUtc })
-            .FirstOrDefaultAsync(ct);
-        if (batch is null)
-        {
-            SnapshotLabel = "نسخه منتقل‌شده فروش هنوز تکمیل نشده است.";
-            return Page();
-        }
-
-        var query = db.FinanceTadbirImportRows.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.BatchId == batch.Id &&
-                        x.SourceTable == option.Table &&
-                        (x.SourceFiscalPeriodId == FiscalPeriodId || x.SourceFiscalPeriodId == null));
-        if (Search is not null) query = query.Where(x => x.PayloadJson.Contains(Search));
-
-        TotalRows = await query.CountAsync(ct);
-        var payloads = await query.OrderByDescending(x => x.Id)
-            .Skip((PageNumber - 1) * PageSize).Take(PageSize)
-            .Select(x => x.PayloadJson).ToListAsync(ct);
-        Rows = payloads.Select(x => ParseRow(Kind, x)).Where(x => x is not null).Select(x => x!).ToArray();
-
-        var pc = new PersianCalendar();
-        SnapshotLabel = $"نسخه آرشیوی {pc.GetYear(batch.ImportedAtUtc):0000}/{pc.GetMonth(batch.ImportedAtUtc):00}/{pc.GetDayOfMonth(batch.ImportedAtUtc):00} · دوره مالی مبدأ {FiscalPeriodId}";
+        TotalRows = 0;
+        Rows = [];
+        IsLiveData = false;
+        SnapshotLabel = "اتصال زنده وب‌سرویس تدبیر در مرکز اتصال فعال نشده یا پاسخ معتبر دریافت نشده است؛ هیچ داده‌ای از تدبیر کپی یا از آرشیو منتقل‌شده خوانده نمی‌شود.";
         return Page();
     }
 
