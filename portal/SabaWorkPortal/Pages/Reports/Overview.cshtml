@@ -351,7 +351,7 @@
         <div class="ed-section-head"><div><span class="ed-eyebrow">هشدارهای تصمیم‌ساز</span><h2>موارد نیازمند توجه مدیریت</h2></div><span class="ed-pill">@alertCount مورد دارای هشدار</span></div>
         <div class="ed-alerts">
             @if (Model.CriticalRequests > 0) { <a class="ed-alert" href="/Requests"><i class="symbol">!</i><span><strong>@Model.CriticalRequests درخواست فوری</strong><small>نیازمند رسیدگی در میز خدمت</small></span></a> }
-            @if (Model.ProductionQualityHoldOrders > 0) { <a class="ed-alert" href="/Production/Orders"><i class="symbol">!</i><span><strong>@Model.ProductionQualityHoldOrders سفارش در توقف کیفی</strong><small>بررسی وضعیت کیفیت و تعیین تکلیف</small></span></a> }
+            @if (Model.ProductionQualityHoldOrders > 0) { <a class="ed-alert" href="/Manufacturing/Orders"><i class="symbol">!</i><span><strong>@Model.ProductionQualityHoldOrders سفارش در توقف کیفی</strong><small>بررسی وضعیت کیفیت و تعیین تکلیف</small></span></a> }
             @if (Model.OverdueTasks > 0) { <a class="ed-alert" href="/Projects"><i class="symbol">!</i><span><strong>@Model.OverdueTasks وظیفه عقب‌افتاده</strong><small>پیگیری برنامه و مسئول اجرا</small></span></a> }
             @if (Model.OverdueFollowUps > 0) { <a class="ed-alert" href="/CRM/Customers"><i class="symbol">!</i><span><strong>@Model.OverdueFollowUps پیگیری مشتری معوق</strong><small>اقدام بعدی فروش مشخص شود</small></span></a> }
             @if (finance?.NetProfit < 0) { <a class="ed-alert" href="/Finance/Statements"><i class="symbol">!</i><span><strong>سود خالص منفی</strong><small>بررسی درآمد، هزینه و بهای تمام‌شده</small></span></a> }
@@ -385,7 +385,7 @@
                 }
             </article>
             <article class="ed-panel ed-donut-panel">
-                <div class="ed-panel-head"><div><h3>ترکیب سفارش‌های تولید</h3><p>@productionDonutTotal.ToString("N0") سفارش در همه وضعیت‌ها</p></div><a class="ed-link" href="/Production/Orders">جزئیات ←</a></div>
+                <div class="ed-panel-head"><div><h3>ترکیب سفارش‌های تولید</h3><p>@productionDonutTotal.ToString("N0") سفارش در همه وضعیت‌ها</p></div><a class="ed-link" href="/Manufacturing/Orders">جزئیات ←</a></div>
                 @if (productionDonutTotal == 0)
                 {
                     <div class="ed-empty">سفارش تولیدی برای تحلیل ثبت نشده است.</div>
@@ -398,7 +398,7 @@
                             @for (var i = 0; i < Model.ProductionStatusBreakdown.Count; i++)
                             {
                                 var item = Model.ProductionStatusBreakdown[i];
-                                <a href="/Production/Orders" class="ed-legend-row"><i style="background:@donutColors[i % donutColors.Length]"></i><span>@item.Label</span><b>@item.Count.ToString("N0")</b><small>@item.Percent.ToString("N0")٪</small></a>
+                                <a href="/Manufacturing/Orders" class="ed-legend-row"><i style="background:@donutColors[i % donutColors.Length]"></i><span>@item.Label</span><b>@item.Count.ToString("N0")</b><small>@item.Percent.ToString("N0")٪</small></a>
                             }
                         </div>
                     </div>
@@ -534,7 +534,7 @@
         </div>
     </section>
 <section class="ed-section">
-        <div class="ed-section-head"><div><span class="ed-eyebrow">عملیات و تولید</span><h2>پایش تولید و کیفیت</h2></div><a class="ed-link" href="/Production/Orders">سفارش‌های تولید ←</a></div>
+        <div class="ed-section-head"><div><span class="ed-eyebrow">عملیات و تولید</span><h2>پایش تولید و کیفیت</h2></div><a class="ed-link" href="/Manufacturing/Orders">سفارش‌های تولید ←</a></div>
         <div class="ed-panel">
             <div class="ed-production-summary">
                 <div class="ed-mini"><span>سفارش‌های باز</span><strong>@Model.ProductionOpenOrders.ToString("N0")</strong></div>
@@ -624,7 +624,7 @@
         <nav class="ed-shortcuts" aria-label="دسترسی سریع داشبورد">
             <a class="ed-shortcut" href="/Finance/Statements"><i>٪</i><span>مالی و حسابداری</span></a>
             <a class="ed-shortcut" href="/Finance/AuditedReports"><i>✓</i><span>گزارش حسابرسی</span></a>
-            <a class="ed-shortcut" href="/Production/Orders"><i>⚙</i><span>تولید و کیفیت</span></a>
+            <a class="ed-shortcut" href="/Manufacturing/Orders"><i>⚙</i><span>تولید و کیفیت</span></a>
             <a class="ed-shortcut" href="/Personnel"><i>♙</i><span>منابع انسانی</span></a>
             <a class="ed-shortcut" href="/CRM/Customers"><i>◎</i><span>فروش و مشتریان</span></a>
             <a class="ed-shortcut" href="/Projects"><i>▦</i><span>پروژه‌ها و وظایف</span></a>
