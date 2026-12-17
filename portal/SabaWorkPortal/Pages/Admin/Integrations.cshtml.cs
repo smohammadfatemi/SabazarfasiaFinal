@@ -122,25 +122,44 @@ public sealed class IntegrationsModel(
             return;
 
         const string host = "192.168.10.18";
+        const string endpoint = "http://192.168.10.18:8085/health";
         var connection = await db.CompanyIntegrationConnections
             .SingleOrDefaultAsync(x => x.CompanyId == companyId
                 && x.Kind == CompanyIntegrationKind.RestApi
                 && x.Host == host && x.Port == 8085, cancellationToken);
 
+        var isNew = connection is null;
         connection ??= new CompanyIntegrationConnection
         {
             CompanyId = companyId,
             CreatedByUserId = UserId,
             CreatedAtUtc = DateTime.UtcNow
         };
+
+        // Avoid re-encrypting the key, re-testing the bridge, and writing to SQL on
+        // every page refresh. Reconcile only when configuration or test state changes.
+        var storedKey = secrets.TryUnprotect(connection.ProtectedSecret);
+        var configurationChanged = isNew
+            || connection.Name != "وب‌سرویس زنده فروش تدبیر"
+            || connection.EndpointUrl != endpoint
+            || connection.AuthMode != CompanyIntegrationAuthMode.Bearer
+            || !string.Equals(storedKey, apiKey, StringComparison.Ordinal);
+        var needsTest = configurationChanged
+            || !connection.IsEnabled
+            || connection.LastTestSucceeded != true;
+
+        if (!needsTest)
+            return;
+
         connection.Name = "وب‌سرویس زنده فروش تدبیر";
         connection.Kind = CompanyIntegrationKind.RestApi;
         connection.Host = host;
         connection.Port = 8085;
         connection.UseTls = false;
-        connection.EndpointUrl = "http://192.168.10.18:8085/health";
+        connection.EndpointUrl = endpoint;
         connection.AuthMode = CompanyIntegrationAuthMode.Bearer;
-        connection.ProtectedSecret = secrets.Protect(apiKey);
+        if (configurationChanged)
+            connection.ProtectedSecret = secrets.Protect(apiKey);
         connection.BaseDistinguishedName = null;
         connection.UserPrincipalSuffix = null;
         connection.UpdatedAtUtc = DateTime.UtcNow;
@@ -151,7 +170,7 @@ public sealed class IntegrationsModel(
         connection.LastTestSummary = result.Summary;
         connection.IsEnabled = result.Succeeded;
 
-        if (db.Entry(connection).State == EntityState.Detached)
+        if (isNew)
             db.CompanyIntegrationConnections.Add(connection);
         await db.SaveChangesAsync(cancellationToken);
     }
