@@ -120,6 +120,60 @@ app.MapGet("/api/v1/sales/discounts", (string? q, int? fiscalPeriodId, int? page
         ORDER BY m.Code, d.Type
         """, q, fiscalPeriodId, page, pageSize, ct));
 
+app.MapGet("/api/v1/sales/settlements", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT v.Id, v.SPId, f.FactorNo, f.SPDate, f.CustomerId, f.CustomerName, v.VDate, v.VAmount, v.VDesc, v.RefType, v.RefId, v.RefId2, v.FPId
+        FROM dbo.__SPTasvie__ v
+        INNER JOIN dbo.__SPFactor__ f ON f.Id=v.SPId AND f.FPId=v.FPId
+        WHERE v.FPId=@fp AND (@q='' OR CONVERT(varchar(30),f.FactorNo) LIKE @like OR f.CustomerName LIKE @like OR v.VDesc LIKE @like)
+        ORDER BY v.VDate DESC, v.Id DESC
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
+app.MapGet("/api/v1/sales/returns", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT r.Id, r.SPAId, r.SPId, f.FactorNo, f.SPDate, r.RetAId, r.RetId, r.RetFPId, r.FPId
+        FROM dbo.__SPRetArticleLink__ r
+        LEFT JOIN dbo.__SPFactor__ f ON f.Id=r.SPId AND f.FPId=r.FPId
+        WHERE r.FPId=@fp AND (@q='' OR CONVERT(varchar(30),f.FactorNo) LIKE @like OR CONVERT(varchar(30),r.RetId) LIKE @like)
+        ORDER BY r.Id DESC
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
+app.MapGet("/api/v1/sales/installments", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT Id, InstNo, Amount, Interest, InterestAmount, AssignDate, FirstInstDate, InstAmount, InstCount, InstType, InstDesc, FPId
+        FROM dbo.__Installment__
+        WHERE FPId=@fp AND (@q='' OR CONVERT(varchar(30),InstNo) LIKE @like OR InstDesc LIKE @like)
+        ORDER BY FirstInstDate DESC, InstNo
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
+app.MapGet("/api/v1/sales/contract-items", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT a.Id, a.ContId, c.ContNo, c.CustId, c.Subject, a.MerchId, m.Code, m.Name, a.Amount, a.UnitPrice, a.StartDate, a.EndDate, a.ContADesc, a.FPId
+        FROM dbo.__ContractArticle__ a
+        INNER JOIN dbo.__Contract__ c ON c.Id=a.ContId AND c.FPId=a.FPId
+        LEFT JOIN dbo.__Merchandise__ m ON m.Id=a.MerchId AND m.FPId=a.FPId
+        WHERE a.FPId=@fp AND (@q='' OR c.ContNo LIKE @like OR c.Subject LIKE @like OR m.Code LIKE @like OR m.Name LIKE @like)
+        ORDER BY c.ContDate DESC, c.ContNo, a.Id
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
+app.MapGet("/api/v1/sales/extra-costs", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT c.Id, c.SPId, f.FactorNo, f.SPDate, f.CustomerName, c.Amount, c.CostAccount, c.SPCDesc, c.CurrencyId, c.CurrencyVal, c.FPId
+        FROM dbo.__SPCost__ c
+        INNER JOIN dbo.__SPFactor__ f ON f.Id=c.SPId AND f.FPId=c.FPId
+        WHERE c.FPId=@fp AND (@q='' OR CONVERT(varchar(30),f.FactorNo) LIKE @like OR f.CustomerName LIKE @like OR c.SPCDesc LIKE @like)
+        ORDER BY f.SPDate DESC, f.FactorNo, c.Id
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
+app.MapGet("/api/v1/sales/tax-info", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT t.Id, t.SPId, f.FactorNo, f.SPDate, f.CustomerName, t.SPTaxType, t.FPId
+        FROM dbo.__SPTaxExtraInfo__ t
+        INNER JOIN dbo.__SPFactor__ f ON f.Id=t.SPId AND f.FPId=t.FPId
+        WHERE t.FPId=@fp AND (@q='' OR CONVERT(varchar(30),f.FactorNo) LIKE @like OR f.CustomerName LIKE @like)
+        ORDER BY f.SPDate DESC, f.FactorNo, t.Id
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
 app.Run();
 
 static async Task<IResult> QueryAsync(BridgeOptions cfg, string sql, string? q, int? fiscalPeriodId,
@@ -165,7 +219,8 @@ static async Task VerifyReadOnlyAsync(SqlConnection connection, CancellationToke
 {
     var tables = new[] { "dbo.__Customer__", "dbo.__Merchandise__", "dbo.__SalesOrder__",
         "dbo.__SPFactor__", "dbo.__Shipment__", "dbo.__PayRcv__", "dbo.__Contract__",
-        "dbo.__SalesPrice__", "dbo.__SalesDiscount__" };
+        "dbo.__SalesPrice__", "dbo.__SalesDiscount__", "dbo.__SPTasvie__", "dbo.__SPRetArticleLink__",
+        "dbo.__Installment__", "dbo.__ContractArticle__", "dbo.__SPCost__", "dbo.__SPTaxExtraInfo__", "dbo.__SPArticle__" };
     var checks = new List<string>
     {
         "IS_SRVROLEMEMBER('sysadmin')", "IS_SRVROLEMEMBER('securityadmin')",
