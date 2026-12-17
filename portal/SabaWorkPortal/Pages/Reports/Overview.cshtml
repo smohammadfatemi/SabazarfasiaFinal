@@ -182,7 +182,8 @@
 .ed-line-chart .sales-line{stroke:#e87532}.ed-line-chart .cogs-line{stroke:#6f9fc5}.ed-line-chart .profit-line{stroke:#299577}
 .ed-line-chart circle{stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
 .ed-line-chart .sales-point{fill:#e87532}.ed-line-chart .cogs-point{fill:#6f9fc5}.ed-line-chart .profit-point{fill:#299577}
-.ed-line-chart .month-label{fill:#64748b;font-family:inherit;font-size:11px;text-anchor:middle}
+.ed-line-chart-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0;min-width:760px;margin-top:-2px}
+.ed-line-chart-months span{color:#64748b;font-size:10px;text-align:center;white-space:nowrap;padding:5px 1px}
 .ed-trend-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:#8a96a4;font-size:9px}
 .ed-trend-foot a{color:#b85b29;font-weight:800;text-decoration:none}
 @@media(max-width:900px){.ed-line-chart{min-width:820px}.ed-trend-panel{padding:15px}}
@@ -372,7 +373,7 @@
                     <span><i class="profit"></i> سود عملیاتی</span>
                 </div>
                 <div class="ed-line-chart-wrap">
-                    <svg class="ed-line-chart" viewBox="0 0 1080 285" role="img" aria-label="روند ماهانه فروش خالص، بهای تمام‌شده و سود عملیاتی">
+                    <svg class="ed-line-chart" viewBox="0 0 1080 240" role="img" aria-label="روند ماهانه فروش خالص، بهای تمام‌شده و سود عملیاتی">
                         <title>روند دوازده‌ماهه مالی بر اساس اسناد قطعی دفتر کل</title>
                         @for (var grid = 0; grid <= 4; grid++)
                         {
@@ -393,9 +394,14 @@
                             <circle class="sales-point" cx="@x" cy="@salesY" r="4"><title>@item.MonthLabel · فروش خالص: @item.NetSales.ToString("N0")</title></circle>
                             <circle class="cogs-point" cx="@x" cy="@cogsY" r="4"><title>@item.MonthLabel · بهای تمام‌شده: @item.CostOfGoodsSold.ToString("N0")</title></circle>
                             <circle class="profit-point" cx="@x" cy="@profitY" r="4"><title>@item.MonthLabel · سود عملیاتی: @item.OperatingProfit.ToString("N0")</title></circle>
-                            <text class="month-label" x="@x" y="262">@item.MonthLabel</text>
                         }
                     </svg>
+                    <div class="ed-line-chart-months">
+                        @foreach (var item in Model.FinancialTrend)
+                        {
+                            <span>@item.MonthLabel</span>
+                        }
+                    </div>
                 </div>
                 <div class="ed-trend-foot"><span>مقیاس نسبی بر مبنای بیشترین قدرمطلق مقدار در همین سال</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
             }
