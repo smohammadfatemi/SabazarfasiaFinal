@@ -141,10 +141,13 @@
         return target !== "/" && (currentPath === target || currentPath.startsWith(target + "/"));
       } catch { return false; }
     };
-    const activeGroup = currentPath === "/" ? null : domainGroups.find(group =>
-      group.querySelector(".nav-group-links > .side-link.active") ||
-      [...group.querySelectorAll(".nav-group-links > .side-link")].some(childMatchesCurrentRoute)
-    );
+    const activeGroup = currentPath === "/" ? null : domainGroups.find(group => {
+      const prefix = (group.dataset.routePrefix || "").toLowerCase().replace(/\/+$/,"");
+      const prefixMatches = prefix && (currentPath === prefix || currentPath.startsWith(prefix + "/"));
+      return prefixMatches ||
+        group.querySelector(".nav-group-links > .side-link.active") ||
+        [...group.querySelectorAll(".nav-group-links > .side-link")].some(childMatchesCurrentRoute);
+    });
     const closeOtherGroups = (selected) => domainGroups.forEach(other => {
       if (other !== selected && other.open) other.open = false;
     });

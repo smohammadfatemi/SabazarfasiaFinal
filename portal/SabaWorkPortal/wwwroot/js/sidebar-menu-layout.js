@@ -7,10 +7,14 @@
  // Resolve the link URL rather than relying only on a server-rendered CSS class.
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
  const currentPath=window.location.pathname.replace(/\/+$/,"").toLowerCase()||"/";
- const activeGroup=groups.find(group=>[...group.querySelectorAll(".nav-group-links > a.side-link")].some(link=>{
-  try{return new URL(link.href,window.location.origin).pathname.replace(/\/+$/,"").toLowerCase()===currentPath;}
-  catch{return false;}
- }));
+ const activeGroup=groups.find(group=>{
+  const prefix=(group.dataset.routePrefix||"").replace(/\/+$/,"").toLowerCase();
+  if(prefix&&(currentPath===prefix||currentPath.startsWith(prefix+"/")))return true;
+  return [...group.querySelectorAll(".nav-group-links > a.side-link")].some(link=>{
+   try{return new URL(link.href,window.location.origin).pathname.replace(/\/+$/,"").toLowerCase()===currentPath;}
+   catch{return false;}
+  });
+ });
  if(activeGroup) activeGroup.open=true;
  // Match the requested accordion behavior: opening one group closes its peers.
  groups.forEach(group=>group.addEventListener("toggle",()=>{
