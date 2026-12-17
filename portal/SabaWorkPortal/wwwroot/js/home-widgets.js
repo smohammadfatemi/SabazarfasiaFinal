@@ -51,10 +51,18 @@
     if (opening) {
       const bounds = toggle.getBoundingClientRect();
       const margin = 12;
-      const panelWidth = Math.min(620, Math.max(250, window.innerWidth - margin * 2));
+      const sidebar = document.querySelector("#portal-sidebar");
+      const contentRight = sidebar
+        ? Math.min(window.innerWidth - margin, sidebar.getBoundingClientRect().left - margin)
+        : window.innerWidth - margin;
+      const availableWidth = Math.max(250, contentRight - margin);
+      const panelWidth = Math.min(620, availableWidth);
       panel.style.width = `${panelWidth}px`;
       const panelHeight = Math.min(panel.scrollHeight, window.innerHeight - margin * 2);
-      panel.style.left = `${Math.max(margin, Math.min(bounds.left, window.innerWidth - panelWidth - margin))}px`;
+      // Keep the entire settings panel inside the page content, never over the
+      // fixed right-hand navigation rail, even when the viewport is narrow.
+      const panelRight = Math.min(bounds.right, contentRight);
+      panel.style.left = `${Math.max(margin, panelRight - panelWidth)}px`;
       panel.style.top = `${Math.max(margin, Math.min(bounds.bottom + 7, window.innerHeight - panelHeight - margin))}px`;
     }
   });
