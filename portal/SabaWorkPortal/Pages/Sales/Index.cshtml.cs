@@ -86,8 +86,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             return new ParsedDocument(number, date, date == DateTime.MinValue ? "—" : ToPersianDate(date),
                 ReadString(root, "CustomerName") ?? "مشتری ثبت‌نشده",
                 ReadInt(root, "FactorType"), ReadDecimal(root, "Total"),
-                ReadInt(root, "CurrencyId"), ReadInt(root, "Cancelled") != 0,
-                ReadInt(root, "Committed") != 0, ReadString(root, "SPDesc") ?? "");
+                ReadInt(root, "CurrencyId"), ReadBool(root, "Cancelled"),
+                ReadBool(root, "Committed"), ReadString(root, "SPDesc") ?? "");
         }
         catch (JsonException) { return null; }
     }
@@ -100,6 +100,15 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
     private static int ReadInt(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.TryGetInt32(out var result) ? result : 0;
+
+    private static bool ReadBool(JsonElement root, string name)
+    {
+        if (!root.TryGetProperty(name, out var value)) return false;
+        if (value.ValueKind == JsonValueKind.True) return true;
+        if (value.ValueKind == JsonValueKind.False) return false;
+        if (value.TryGetInt32(out var number)) return number != 0;
+        return bool.TryParse(value.ToString(), out var parsed) && parsed;
+    }
 
     private static decimal ReadDecimal(JsonElement root, string name)
     {
