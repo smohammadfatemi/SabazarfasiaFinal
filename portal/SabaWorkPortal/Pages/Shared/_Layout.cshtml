@@ -162,9 +162,8 @@
                                     <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">☎</span><span>@L("مرکز تماس", "Call Center")</span></a>
                                 }
                             </div>
-                        }
-
                         </details>
+                        }
                         @if (visibleMenuKeys.Contains("Sales")) {
 <details class="nav-subgroup">
                             <summary><span>@L("سفارش و فاکتور", "Orders & Invoices")</span><span class="group-chevron">⌄</span></summary>
