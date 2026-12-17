@@ -8,10 +8,10 @@
     var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0) + (Model.PersonnelStatusReview > 0 ? 1 : 0);
     var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit), Math.Abs(x.PreviousYearNetSales), Math.Abs(x.PreviousYearCostOfGoodsSold), Math.Abs(x.PreviousYearOperatingProfit) }).DefaultIfEmpty(1m).Max());
     var monthlyComparisonCards = Model.MonthComparison is null ? Array.Empty<(string Title, int Current, int Previous, string Unit)>() : new[] {
-        ("تولید", Model.MonthComparison.ProductionCurrent, Model.MonthComparison.ProductionPrevious, "سفارش"),
-        ("خرید", Model.MonthComparison.PurchaseCurrent, Model.MonthComparison.PurchasePrevious, "سفارش"),
-        ("پیش‌فاکتور فروش", Model.MonthComparison.SalesCurrent, Model.MonthComparison.SalesPrevious, "فقره"),
-        ("درخواست‌ها", Model.MonthComparison.RequestsCurrent, Model.MonthComparison.RequestsPrevious, "درخواست")
+        (Title: "تولید", Current: Model.MonthComparison.ProductionCurrent, Previous: Model.MonthComparison.ProductionPrevious, Unit: "سفارش"),
+        (Title: "خرید", Current: Model.MonthComparison.PurchaseCurrent, Previous: Model.MonthComparison.PurchasePrevious, Unit: "سفارش"),
+        (Title: "پیش‌فاکتور فروش", Current: Model.MonthComparison.SalesCurrent, Previous: Model.MonthComparison.SalesPrevious, Unit: "فقره"),
+        (Title: "درخواست‌ها", Current: Model.MonthComparison.RequestsCurrent, Previous: Model.MonthComparison.RequestsPrevious, Unit: "درخواست")
     };
     var operationalCharts = new[] {
         (Title: "تولید", Icon: "⚙", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionPrevious), Unit: "سفارش"),
@@ -479,8 +479,8 @@
                         <polyline points="@Points(x => x.PreviousYearNetSales, false)" class="ed-line sales previous" /><polyline points="@Points(x => x.NetSales, false)" class="ed-line sales" />
                         <polyline points="@Points(x => x.PreviousYearCostOfGoodsSold, false)" class="ed-line cogs previous" /><polyline points="@Points(x => x.CostOfGoodsSold, false)" class="ed-line cogs" />
                         <polyline points="@Points(x => x.PreviousYearOperatingProfit, true)" class="ed-line profit previous" /><polyline points="@Points(x => x.OperatingProfit, true)" class="ed-line profit" />
-                        @foreach (var (item, index) in Model.FinancialTrend.Select((item, index) => (item, index)))
-                        { var x = 42 + (Model.FinancialTrend.Count <= 1 ? 0 : index * 696d / (Model.FinancialTrend.Count - 1)); <text x="@x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" y="244" class="ed-chart-label">@item.MonthLabel</text> }
+                    </svg>
+                    <div class="ed-chart-labels">@foreach (var item in Model.FinancialTrend) { <span>@item.MonthLabel</span> }</div>
                     </svg>
                 </div>
                 <div class="ed-trend-foot"><span>خط پیوسته: سال انتخابی؛ خط‌چین: سال قبل؛ فقط تا ماه @Model.TrendThroughMonth</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
@@ -524,8 +524,8 @@
                         <svg class="ed-op-svg" viewBox="0 0 360 150" role="img" aria-label="مقایسه ماهانه @chart.Title">
                             @for (var grid = 0; grid < 4; grid++) { <line x1="18" y1="@(20 + grid * 30)" x2="342" y2="@(20 + grid * 30)" class="ed-chart-gridline" /> }
                             <polyline points="@OpPoints(chart.Previous)" class="ed-line op-previous" /><polyline points="@OpPoints(chart.Current)" class="ed-line op-current" />
-                            @foreach (var (item, index) in Model.OperationalTrend.Select((item, index) => (item, index)))
-                            { var x = 28 + (Model.OperationalTrend.Count <= 1 ? 0 : index * 304d / (Model.OperationalTrend.Count - 1)); <text x="@x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" y="143" class="ed-chart-label">@item.MonthLabel</text> }
+                        </svg>
+                        <div class="ed-chart-labels">@foreach (var item in Model.OperationalTrend) { <span>@item.MonthLabel</span> }</div>
                         </svg>
                     }
                 </article>
