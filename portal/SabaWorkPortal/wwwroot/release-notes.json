@@ -16,8 +16,10 @@
     "changed": [
       "بازطراحی نمودارهای روند به نمودارهای خطی و مقایسه‌ای با مقیاس واکنش‌گرا."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": ""
+    "status": "deployed",
+    "commitSha": "6b81a50439f387c2245033cf712c12440795678d",
+    "deployedCommitSha": "6b81a50439f387c2245033cf712c12440795678d",
+    "deployedAtUtc": "2026-12-17T08:51:44Z"
   },
   {
     "version": "2026.12.17.65",
