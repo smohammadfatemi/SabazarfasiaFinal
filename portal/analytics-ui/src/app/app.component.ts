@@ -51,7 +51,8 @@ export class AppComponent implements OnInit {
   personnelStatusData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   departmentData: ChartData<'bar'> = { labels: [], datasets: [] };
   hiringData: ChartData<'line'> = { labels: [], datasets: [] };
-  trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };\n  ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
+  trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };
+  ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
   readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
   readonly ratioChartOptions: ChartOptions<'bar'> = {
