@@ -28,8 +28,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: portal/analytics-ui/package-lock.json
       - name: Install dependencies
         working-directory: portal/analytics-ui
         run: npm install --no-audit --no-fund
