@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartData, ChartOptions } from 'chart.js';
 
-type Metric = { label: string; value: number; unit?: string; href?: string; tone?: string };
+type Metric = { label: string; value: number | null; unit?: string; href?: string; tone?: string };
 type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
 type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
 type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string };
@@ -34,7 +34,7 @@ export class AppComponent implements OnInit {
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
   ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
-  readonly ratioChartOptions: ChartOptions<'bar'> = {
+  readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };\n  readonly ratioChartOptions: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',
     plugins: { legend: { display: false }, tooltip: { rtl: true } },
     scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 } } },
@@ -48,7 +48,7 @@ export class AppComponent implements OnInit {
     try { this.payload = JSON.parse(raw) as AnalyticsPayload; }
     catch { this.payload = { page: this.page }; }
     if (this.page === 'ratios') this.prepareRatios(); else this.prepareDashboard();
-    host?.classList.add('analytics-ready');
+    host?.classList.add('analytics-ready');\n    window.setInterval(() => void this.refreshLiveData(), 60_000);
   }
 
   private prepareDashboard(): void {
@@ -86,6 +86,6 @@ export class AppComponent implements OnInit {
     };
   }
 
-  format(value: number): string { return this.numberFormat.format(value); }
+  private async refreshLiveData(): Promise<void> {\n    try {\n      const url = new URL(window.location.href);\n      url.searchParams.set('handler', 'LiveData');\n      const response = await fetch(url.toString(), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } });\n      if (!response.ok) return;\n      const next = await response.json() as AnalyticsPayload;\n      this.payload = next;\n      if (this.page === 'ratios') this.prepareRatios(); else this.prepareDashboard();\n    } catch { /* Keep the last verified server snapshot visible during transient outages. */ }\n  }\n\n  format(value: number | null): string { return value === null ? '—' : this.numberFormat.format(value); }
   trackByLabel(_index: number, item: Metric): string { return item.label; }
 }
