@@ -8,15 +8,21 @@ builder.Host.UseWindowsService();
 var apiKey = Environment.GetEnvironmentVariable("TADBIR_BRIDGE_API_KEY");
 var sqlConnection = Environment.GetEnvironmentVariable("TADBIR_BRIDGE_SQL");
 var certificate = Environment.GetEnvironmentVariable("TADBIR_BRIDGE_CERT");
+var allowHttp = string.Equals(Environment.GetEnvironmentVariable("TADBIR_BRIDGE_ALLOW_HTTP"), "true", StringComparison.OrdinalIgnoreCase);
 if (string.IsNullOrWhiteSpace(apiKey) || apiKey.Length < 32)
     throw new InvalidOperationException("TADBIR_BRIDGE_API_KEY must be configured with at least 32 characters.");
-if (string.IsNullOrWhiteSpace(sqlConnection) || string.IsNullOrWhiteSpace(certificate))
-    throw new InvalidOperationException("TADBIR_BRIDGE_SQL and TADBIR_BRIDGE_CERT are required.");
+if (string.IsNullOrWhiteSpace(sqlConnection))
+    throw new InvalidOperationException("TADBIR_BRIDGE_SQL is required.");
+if (string.IsNullOrWhiteSpace(certificate) && !allowHttp)
+    throw new InvalidOperationException("A trusted HTTPS certificate is required unless temporary internal HTTP is explicitly enabled.");
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.ListenAnyIP(8443, listen => listen.UseHttps(certificate,
-        Environment.GetEnvironmentVariable("TADBIR_BRIDGE_CERT_PASSWORD")));
+    if (!string.IsNullOrWhiteSpace(certificate))
+        options.ListenAnyIP(8443, listen => listen.UseHttps(certificate,
+            Environment.GetEnvironmentVariable("TADBIR_BRIDGE_CERT_PASSWORD")));
+    else
+        options.ListenAnyIP(8085);
 });
 builder.Services.AddSingleton(new BridgeOptions(sqlConnection, apiKey));
 var app = builder.Build();
@@ -96,7 +102,7 @@ app.MapGet("/api/v1/sales/receipts", (string? q, int? fiscalPeriodId, int? page,
 
 app.MapGet("/api/v1/sales/contracts", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
     QueryAsync(cfg, """
-        SELECT Id, ContNo, ContDate, CustId, Subject, StartDate, EndDate, TotalAmount, Status, Accepted, Finalized, CurrencyId, FPId
+        SELECT Id, ContNo, ContDate, CustId, Subject, StartDate, EndDate, TotalCost, Status, Accepted, Finalized, CurrencyId, FPId
         FROM dbo.__Contract__
         WHERE FPId=@fp AND (@q='' OR ContNo LIKE @like OR Subject LIKE @like OR ContRef LIKE @like)
         ORDER BY ContDate DESC, ContNo DESC
