@@ -205,10 +205,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         InventoryItemCount = await db.InventoryItems.AsNoTracking().CountAsync(
             x => x.CompanyId == companyId.Value, cancellationToken);
         InventoryMovementCount = await db.InventoryMovements.AsNoTracking().CountAsync(
-            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
+            x => x.CompanyId == companyId.Value && x.OccurredAtUtc >= periodStartUtc && x.OccurredAtUtc < periodEndUtc,
             cancellationToken);
         PurchaseRequestCount = await db.PurchaseRequests.AsNoTracking().CountAsync(
-            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
+            x => x.CompanyId == companyId.Value && x.OpenedAtUtc >= periodStartUtc && x.OpenedAtUtc < periodEndUtc,
             cancellationToken);
         MaintenanceAssetCount = await db.MaintenanceAssets.AsNoTracking().CountAsync(
             x => x.CompanyId == companyId.Value, cancellationToken);
