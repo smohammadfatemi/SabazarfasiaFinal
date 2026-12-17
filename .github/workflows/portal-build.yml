@@ -49,5 +49,12 @@ jobs:
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
       - name: Build portal
         run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
+      - name: Publish portal deployment package
+        run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release --output portal-publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saba-portal-release
+          path: portal-publish/
+          if-no-files-found: error
       - name: Run tenant isolation regression tests
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
