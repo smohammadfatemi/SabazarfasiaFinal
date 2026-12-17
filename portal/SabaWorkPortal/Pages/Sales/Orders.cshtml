@@ -1,0 +1,107 @@
+@page
+@model SabaWorkPortal.Pages.Sales.OrdersModel
+@{
+    ViewData["Title"] = "سفارش‌های فروش";
+}
+<section class="page-head crm-head">
+    <p class="eyebrow">فروش · عملیات مستقل پورتال</p>
+    <h1>ثبت و گردش سفارش فروش</h1>
+    <p>سفارش‌ها در پایگاه داده پورتال ثبت می‌شوند. انتخاب کالا از کاتالوگ منتقل‌شده تدبیر انجام می‌شود؛ امکان درج ردیف دستی نیز وجود دارد.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" href="/Sales">مرکز فروش</a>
+        <a class="btn secondary" href="/CRM/Customers">دفتر مشتریان</a>
+        <a class="btn secondary" href="/CRM/Quotations">پیش‌فاکتورها</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=orders">آرشیو سفارش‌های تدبیر</a>
+    </div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success" role="status">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error" role="alert">@Model.Error</div> }
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">ثبت اطلاعات</span><h2>سفارش جدید</h2></div><span class="ticket-status">ثبت مستقل در پورتال</span></div>
+    <form method="post" asp-page-handler="Create">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>مشتری
+                <select asp-for="CustomerIdInput" required>
+                    <option value="">انتخاب مشتری</option>
+                    @foreach (var customer in Model.Customers) { <option value="@customer.Id">@customer.Name @(!string.IsNullOrWhiteSpace(customer.Organization) ? "· " + customer.Organization : "")</option> }
+                </select>
+            </label>
+            <label>ارز <input asp-for="CurrencyCode" maxlength="3" required /></label>
+            <label>تاریخ درخواست تحویل (شمسی) <input asp-for="RequestedDeliveryDate" placeholder="۱۴۰۵/۱۰/۳۰" dir="ltr" /></label>
+            <label>شرایط پرداخت <input asp-for="PaymentTerms" maxlength="500" /></label>
+            <label>شرایط تحویل <input asp-for="DeliveryTerms" maxlength="500" /></label>
+            <label class="crm-notes">شرح و ملاحظات <textarea asp-for="Notes" maxlength="4000" rows="2"></textarea></label>
+        </div>
+        <h3>اقلام سفارش</h3>
+        <div id="sales-order-lines" data-next-index="1">
+            <div class="quotation-line form-grid">
+                <label class="product-autocomplete">کالا از کاتالوگ (نام یا کد)
+                    <input name="Lines[0].Name" maxlength="200" data-product-search data-search-url="/Sales/Orders?handler=ProductSearch" autocomplete="off" />
+                    <div class="product-search-results" data-product-results></div>
+                </label>
+                <input type="hidden" name="Lines[0].InventoryItemId" data-product-id />
+                <label>کد کالا <input name="Lines[0].ProductCode" maxlength="64" data-product-code /></label>
+                <label>واحد <input name="Lines[0].Unit" value="عدد" maxlength="40" data-product-unit required /></label>
+                <label>شرح <input name="Lines[0].Description" maxlength="2000" /></label>
+                <label>تعداد <input name="Lines[0].Quantity" type="number" min="0.0001" step="0.0001" value="1" required /></label>
+                <label>قیمت واحد <input name="Lines[0].UnitPrice" type="number" min="0" step="0.01" value="0" required /></label>
+                <label>تخفیف مبلغی <input name="Lines[0].Discount" type="number" min="0" step="0.01" value="0" /></label>
+                <label>مالیات و عوارض <input name="Lines[0].Tax" type="number" min="0" step="0.01" value="0" /></label>
+            </div>
+        </div>
+        <template id="sales-order-line-template">
+            <div class="quotation-line form-grid">
+                <label class="product-autocomplete">کالا از کاتالوگ (نام یا کد)
+                    <input name="Lines[__index__].Name" maxlength="200" data-product-search data-search-url="/Sales/Orders?handler=ProductSearch" autocomplete="off" />
+                    <div class="product-search-results" data-product-results></div>
+                </label>
+                <input type="hidden" name="Lines[__index__].InventoryItemId" data-product-id />
+                <label>کد کالا <input name="Lines[__index__].ProductCode" maxlength="64" data-product-code /></label>
+                <label>واحد <input name="Lines[__index__].Unit" value="عدد" maxlength="40" data-product-unit required /></label>
+                <label>شرح <input name="Lines[__index__].Description" maxlength="2000" /></label>
+                <label>تعداد <input name="Lines[__index__].Quantity" type="number" min="0.0001" step="0.0001" value="1" required /></label>
+                <label>قیمت واحد <input name="Lines[__index__].UnitPrice" type="number" min="0" step="0.01" value="0" required /></label>
+                <label>تخفیف مبلغی <input name="Lines[__index__].Discount" type="number" min="0" step="0.01" value="0" /></label>
+                <label>مالیات و عوارض <input name="Lines[__index__].Tax" type="number" min="0" step="0.01" value="0" /></label>
+                <button type="button" class="btn secondary" data-remove-line>حذف ردیف</button>
+            </div>
+        </template>
+        <div class="crm-dashboard-actions">
+            <button type="button" class="btn secondary" id="add-sales-order-line">افزودن ردیف کالا</button>
+            <button type="submit" class="btn primary">ثبت سفارش به‌صورت پیش‌نویس</button>
+        </div>
+    </form>
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">دفتر عملیاتی</span><h2>سفارش‌های ثبت‌شده در پورتال</h2></div><span class="ticket-status">@Model.Orders.Count.ToString("N0") سفارش</span></div>
+    @if (Model.Orders.Count == 0) { <div class="empty-state">هنوز سفارشی در پورتال ثبت نشده است.</div> }
+    else {
+        <div class="crm-customer-table-wrap"><table class="crm-customer-table">
+            <thead><tr><th>شماره سفارش</th><th>مشتری</th><th>تاریخ</th><th>موعد تحویل</th><th>مبلغ</th><th>وضعیت</th><th>گردش کار</th></tr></thead>
+            <tbody>
+            @foreach (var order in Model.Orders) {
+                <tr>
+                    <td><strong>@order.Number</strong></td><td>@order.Customer</td><td>@order.Date</td><td>@order.DeliveryDate</td>
+                    <td>@order.Total.ToString("N0") @order.Currency</td><td>@OrdersModel.StatusLabel(order.Status)</td>
+                    <td>
+                        <form method="post" asp-page-handler="Transition" class="crm-dashboard-actions">
+                            <input type="hidden" name="OrderId" value="@order.Id" />
+                            @if (order.Status == SabaWorkPortal.Models.SalesOrderStatus.Draft) { <button class="btn secondary" name="NewStatus" value="Submitted">ارسال برای بررسی</button> }
+                            else if (order.Status == SabaWorkPortal.Models.SalesOrderStatus.Submitted) { <button class="btn secondary" name="NewStatus" value="CommercialApproved">تأیید بازرگانی</button> }
+                            else if (order.Status == SabaWorkPortal.Models.SalesOrderStatus.CommercialApproved) { <button class="btn secondary" name="NewStatus" value="FinanceApproved">تأیید مالی</button> }
+                            else if (order.Status == SabaWorkPortal.Models.SalesOrderStatus.FinanceApproved) { <button class="btn primary" name="NewStatus" value="Confirmed">قطعی‌کردن سفارش</button> }
+                            else if (order.Status == SabaWorkPortal.Models.SalesOrderStatus.Confirmed) { <button class="btn secondary" name="NewStatus" value="PartiallyDelivered">تحویل جزئی</button><button class="btn secondary" name="NewStatus" value="Delivered">تحویل کامل</button> }
+                            else if (order.Status == SabaWorkPortal.Models.SalesOrderStatus.PartiallyDelivered) { <button class="btn secondary" name="NewStatus" value="Delivered">تکمیل تحویل</button> }
+                            @if (order.Status is not (SabaWorkPortal.Models.SalesOrderStatus.Delivered or SabaWorkPortal.Models.SalesOrderStatus.Cancelled)) { <button class="btn secondary" name="NewStatus" value="Cancelled">لغو</button> }
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>
+<script defer src="~/js/sales-orders.js" asp-append-version="true"></script>
