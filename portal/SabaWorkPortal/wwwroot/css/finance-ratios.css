@@ -199,3 +199,6 @@ main.ratio-shell > section.ratio-filter > form.ratio-filter .ratio-button {
         width: 100%;
     }
 }
+
+/* Angular now owns ratio category navigation once the analytics component is ready. */
+.ratio-shell:has(app-root.analytics-ready) > .ratio-tabs{display:none!important}
