@@ -58,8 +58,8 @@ public sealed class TadbirSalesBridgeClient(
             && healthUri.AbsolutePath == "/health";
         if (healthUri.Scheme != Uri.UriSchemeHttps && !temporaryTadbirHttp)
             return null;
-        if (temporaryTadbirHttp && string.IsNullOrWhiteSpace(secret))
-            return null;
+        // The temporary internal HTTP bridge is restricted by its own Portal-IP allowlist.
+        // None authentication is valid for this exact private endpoint; Bearer remains used when configured.
 
         var configuredPath = healthUri.AbsolutePath.TrimEnd('/');
         var apiRootPath = configuredPath.EndsWith("/health", StringComparison.OrdinalIgnoreCase)
