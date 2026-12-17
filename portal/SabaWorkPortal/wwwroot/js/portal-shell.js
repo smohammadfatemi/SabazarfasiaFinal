@@ -146,11 +146,18 @@
       const nested = [...topGroups[activeGroupIndex].querySelectorAll(".nav-group-links details.nav-subgroup")];
       activeSubgroupIndex = nested.findIndex(group => group.contains(activeLink));
     }
-    const restoreGroupIndex = Number.isInteger(savedNavState?.groupIndex) &&
-      savedNavState.groupIndex >= 0 && savedNavState.groupIndex < topGroups.length
-      ? savedNavState.groupIndex : activeGroupIndex;
-    const restoreSubgroupIndex = restoreGroupIndex === savedNavState?.groupIndex
-      ? Number(savedNavState?.subgroupIndex ?? -1) : activeSubgroupIndex;
+    // The route currently being rendered is authoritative. Stored accordion state
+    // is only a fallback when no active route can be identified; this prevents
+    // navigating to a child page from reopening a stale, unrelated submenu.
+    const restoreGroupIndex = activeGroupIndex >= 0
+      ? activeGroupIndex
+      : (Number.isInteger(savedNavState?.groupIndex) &&
+          savedNavState.groupIndex >= 0 && savedNavState.groupIndex < topGroups.length
+          ? savedNavState.groupIndex : -1);
+    const restoreSubgroupIndex = activeSubgroupIndex >= 0
+      ? activeSubgroupIndex
+      : (restoreGroupIndex === savedNavState?.groupIndex
+          ? Number(savedNavState?.subgroupIndex ?? -1) : -1);
     const closeNestedGroups = parent => parent.querySelectorAll("details.nav-subgroup[open]").forEach(child => { child.open = false; });
     topGroups.forEach((group, groupIndex) => {
       const nested = [...group.querySelectorAll(".nav-group-links details.nav-subgroup")];
