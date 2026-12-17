@@ -467,7 +467,7 @@
                 <div class="ed-ratio-grid">
                     @foreach (var ratio in financialRatios)
                     {
-                        var gauge = ratio.Value.HasValue ? (double)Math.Clamp(ratio.Value.Value, 0m, 100m) : 0d;
+                        var gauge = ratio.Value.HasValue ? (double)Math.Clamp(ratio.Value.Value, 0m, 100m) * 3.6d : 0d;
                         <article class="ed-ratio-card">
                             <div class="ed-ratio-gauge" style="--ratio-angle:@(gauge.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))deg" role="img" aria-label="@(ratio.Title): @(ratio.Value?.ToString("N1") ?? "داده کافی نیست")">
                                 <div class="ed-ratio-gauge-inner"><strong>@(ratio.Value.HasValue ? ratio.Value.Value.ToString("N1") + "%" : "—")</strong><small>@(ratio.Value.HasValue ? "نسبت محاسبه‌شده" : "داده کافی نیست")</small></div>
