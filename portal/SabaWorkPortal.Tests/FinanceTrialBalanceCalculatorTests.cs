@@ -85,4 +85,29 @@ public sealed class FinanceTrialBalanceCalculatorTests
         Assert.Single(rows);
         Assert.Equal(1, rows[0].AccountId);
     }
+    [Fact]
+    public void IncludesInactivePostingAccountsWhenTheyHaveHistoricalMovements()
+    {
+        var accounts = new[]
+        {
+            new FinanceAccount { Id = 1, Code = "100", Name = "Active", IsActive = true, IsPosting = true },
+            new FinanceAccount { Id = 2, Code = "120", Name = "Inactive with balance", IsActive = false, IsPosting = true },
+            new FinanceAccount { Id = 3, Code = "130", Name = "Inactive without balance", IsActive = false, IsPosting = true },
+            new FinanceAccount { Id = 4, Code = "140", Name = "Header", IsActive = true, IsPosting = false }
+        };
+        var opening = new[]
+        {
+            new FinanceTrialBalanceMovement(1, 100m, 0m),
+            new FinanceTrialBalanceMovement(2, 0m, 100m)
+        };
+
+        var rows = FinanceTrialBalanceCalculator.Calculate(accounts, opening, []);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Contains(rows, x => x.AccountId == 2 && x.CreditBalance == 100m);
+        Assert.DoesNotContain(rows, x => x.AccountId == 3);
+        Assert.DoesNotContain(rows, x => x.AccountId == 4);
+        Assert.Equal(rows.Sum(x => x.DebitBalance), rows.Sum(x => x.CreditBalance));
+    }
+
 }
