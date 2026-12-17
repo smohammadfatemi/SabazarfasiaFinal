@@ -288,15 +288,21 @@ static async Task VerifyReadOnlyAsync(SqlConnection connection, CancellationToke
     foreach (var table in tables)
         foreach (var permission in new[] { "INSERT", "UPDATE", "DELETE", "ALTER", "CONTROL" })
             checks.Add($"HAS_PERMS_BY_NAME('{table}','OBJECT','{permission}')");
+    var writeCheckCount = checks.Count;
+    foreach (var table in tables)
+        checks.Add($"HAS_PERMS_BY_NAME('{table}','OBJECT','SELECT')");
     var sql = "SELECT DB_NAME(), " + string.Join(", ", checks);
     await using var command = new SqlCommand(sql, connection) { CommandTimeout = 5 };
     await using var reader = await command.ExecuteReaderAsync(ct);
     if (!await reader.ReadAsync(ct) ||
         !string.Equals(reader.GetString(0), "ASABACOLL", StringComparison.OrdinalIgnoreCase))
         throw new InvalidOperationException("Unexpected source database.");
-    for (var i = 1; i < reader.FieldCount; i++)
+    for (var i = 1; i <= writeCheckCount; i++)
         if (reader.IsDBNull(i) || Convert.ToInt32(reader.GetValue(i)) != 0)
             throw new InvalidOperationException("Bridge SQL identity is not strictly read-only.");
+    for (var i = writeCheckCount + 1; i < reader.FieldCount; i++)
+        if (reader.IsDBNull(i) || Convert.ToInt32(reader.GetValue(i)) != 1)
+            throw new InvalidOperationException("Bridge SQL identity lacks SELECT permission on a required sales table.");
 }
 
 sealed record BridgeOptions(string SqlConnection, string ApiKey);
