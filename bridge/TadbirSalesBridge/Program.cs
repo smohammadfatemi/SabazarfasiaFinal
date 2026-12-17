@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -268,13 +269,21 @@ app.MapGet("/api/v1/sales/summary", async (int? fiscalPeriodId, BridgeOptions cf
     }
 });
 
-app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? throughMonth, BridgeOptions cfg, CancellationToken ct) =>
+app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? fiscalYear, int? throughMonth, BridgeOptions cfg, CancellationToken ct) =>
 {
     var fp = fiscalPeriodId.GetValueOrDefault(21);
+    var year = fiscalYear.GetValueOrDefault(new PersianCalendar().GetYear(DateTime.Today));
     var monthLimit = Math.Clamp(throughMonth.GetValueOrDefault(12), 1, 12);
-    if (fp <= 0 || fp > short.MaxValue) return Results.BadRequest(new { error = "invalid_fiscal_period" });
+    if (fp <= 0 || fp > short.MaxValue || year is < 1300 or > 1600)
+        return Results.BadRequest(new { error = "invalid_fiscal_period_or_year" });
     try
     {
+        var calendar = new PersianCalendar();
+        var startDate = calendar.ToDateTime(year, 1, 1, 0, 0, 0, 0);
+        var endDate = monthLimit == 12
+            ? calendar.ToDateTime(year + 1, 1, 1, 0, 0, 0, 0)
+            : calendar.ToDateTime(year, monthLimit + 1, 1, 0, 0, 0, 0);
+
         var sqlBuilder = new SqlConnectionStringBuilder(cfg.SqlConnection)
         {
             DataSource = "localhost", InitialCatalog = "ASABACOLL",
@@ -286,17 +295,24 @@ app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? throughM
         await connection.OpenAsync(ct);
         await VerifyReadOnlyAsync(connection, ct);
 
-        var monthly = await ReadRowsAsync(connection, """
-            SELECT DATEPART(MONTH, SPDate) AS [Month],
-                   COUNT_BIG(*) AS InvoiceCount,
-                   COALESCE(SUM(Total),0) AS InvoiceTotal,
-                   COALESCE(SUM(Discount),0) AS DiscountTotal
+        var invoiceRows = await ReadRowsAsync(connection, """
+            SELECT SPDate, Total, Discount
             FROM dbo.__SPFactor__
             WHERE FPId=@fp AND ISNULL(Cancelled,0)=0
-              AND DATEPART(MONTH,SPDate) BETWEEN 1 AND @monthLimit
-            GROUP BY DATEPART(MONTH,SPDate)
-            ORDER BY DATEPART(MONTH,SPDate)
-            """, fp, monthLimit, ct);
+              AND SPDate>=@startDate AND SPDate<@endDate
+            """, fp, startDate, endDate, ct);
+
+        var monthly = invoiceRows
+            .Where(row => row["SPDate"] is DateTime)
+            .GroupBy(row => calendar.GetMonth((DateTime)row["SPDate"]!))
+            .OrderBy(group => group.Key)
+            .Select(group => new
+            {
+                Month = group.Key,
+                InvoiceCount = (long)group.Count(),
+                InvoiceTotal = group.Sum(row => Convert.ToDecimal(row["Total"] ?? 0m)),
+                DiscountTotal = group.Sum(row => Convert.ToDecimal(row["Discount"] ?? 0m))
+            }).ToArray();
 
         var topCustomers = await ReadRowsAsync(connection, """
             SELECT TOP (10) CustomerId, CustomerName,
@@ -304,10 +320,12 @@ app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? throughM
                    COALESCE(SUM(Total),0) AS InvoiceTotal
             FROM dbo.__SPFactor__
             WHERE FPId=@fp AND ISNULL(Cancelled,0)=0
-              AND DATEPART(MONTH,SPDate) BETWEEN 1 AND @monthLimit
+              AND SPDate>=@startDate AND SPDate<@endDate
+              AND ISNULL(CustomerId,0)>0
+              AND NULLIF(LTRIM(RTRIM(CustomerName)),'') IS NOT NULL
             GROUP BY CustomerId, CustomerName
             ORDER BY SUM(Total) DESC, CustomerName
-            """, fp, monthLimit, ct);
+            """, fp, startDate, endDate, ct);
 
         var topProducts = await ReadRowsAsync(connection, """
             SELECT TOP (10) m.Code, m.Name,
@@ -317,14 +335,15 @@ app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? throughM
             INNER JOIN dbo.__SPFactor__ f ON f.Id=a.SPId AND f.FPId=a.FPId
             LEFT JOIN dbo.__Merchandise__ m ON m.Id=a.MerchandiseId AND m.FPId=a.FPId
             WHERE a.FPId=@fp AND ISNULL(f.Cancelled,0)=0
-              AND DATEPART(MONTH,f.SPDate) BETWEEN 1 AND @monthLimit
+              AND f.SPDate>=@startDate AND f.SPDate<@endDate
             GROUP BY m.Code, m.Name
             ORDER BY SUM(a.NetPrice) DESC, m.Code
-            """, fp, monthLimit, ct);
+            """, fp, startDate, endDate, ct);
 
         return Results.Ok(new
         {
             fiscalPeriodId = fp,
+            fiscalYear = year,
             throughMonth = monthLimit,
             source = "live-read-only",
             monthly,
@@ -386,11 +405,12 @@ app.MapGet("/api/v1/sales/stock-orders", (string? q, int? fiscalPeriodId, int? p
 app.Run();
 
 static async Task<IReadOnlyList<Dictionary<string, object?>>> ReadRowsAsync(
-    SqlConnection connection, string sql, int fiscalPeriodId, int monthLimit, CancellationToken ct)
+    SqlConnection connection, string sql, int fiscalPeriodId, DateTime startDate, DateTime endDate, CancellationToken ct)
 {
     await using var command = new SqlCommand(sql, connection) { CommandTimeout = 20 };
     command.Parameters.Add("@fp", SqlDbType.SmallInt).Value = checked((short)fiscalPeriodId);
-    command.Parameters.Add("@monthLimit", SqlDbType.Int).Value = monthLimit;
+    command.Parameters.Add("@startDate", SqlDbType.DateTime).Value = startDate;
+    command.Parameters.Add("@endDate", SqlDbType.DateTime).Value = endDate;
     await using var reader = await command.ExecuteReaderAsync(ct);
     var rows = new List<Dictionary<string, object?>>();
     while (await reader.ReadAsync(ct))
