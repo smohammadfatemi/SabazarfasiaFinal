@@ -2,11 +2,10 @@ name: Portal build and tenant security tests
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/angular-compact-analytics-20261217]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
-      - 'portal/analytics-ui/**'
       - '.github/workflows/portal-build.yml'
   pull_request:
     paths:
@@ -21,22 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Build Angular analytics assets
-        working-directory: portal/analytics-ui
-        run: |
-          npm install --no-audit --no-fund
-          npm run build
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Verify Angular analytics assets
-        run: |
-          test -s portal/SabaWorkPortal/wwwroot/analytics/main.js
-          test -s portal/SabaWorkPortal/wwwroot/analytics/polyfills.js
-          test -s portal/SabaWorkPortal/wwwroot/analytics/styles.css
       - name: Restore portal and tests
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
       - name: Build portal
