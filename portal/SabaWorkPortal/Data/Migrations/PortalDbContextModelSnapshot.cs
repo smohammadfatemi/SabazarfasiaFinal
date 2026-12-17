@@ -9372,6 +9372,56 @@ namespace SabaWorkPortal.Data.Migrations
                 {
                     b.Navigation("Allocations");
                 });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ControlledDocument", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<string>("DocumentCode").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("DocumentType").IsRequired().HasMaxLength(24).HasColumnType("nvarchar(24)");
+                    b.Property<string>("Version").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("nvarchar(32)");
+                    b.Property<string>("OriginalFileName").IsRequired().HasMaxLength(260).HasColumnType("nvarchar(260)");
+                    b.Property<string>("StoredFileName").IsRequired().HasMaxLength(180).HasColumnType("nvarchar(180)");
+                    b.Property<string>("ContentType").IsRequired().HasMaxLength(120).HasColumnType("nvarchar(120)");
+                    b.Property<string>("Sha256").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)");
+                    b.Property<long>("FileSize").HasColumnType("bigint");
+                    b.Property<string>("UploadedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<string>("ApprovedByUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<DateTime>("UploadedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ApprovedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("EffectiveAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("SupersededAtUtc").HasColumnType("datetime2");
+                    b.Property<bool>("IsCurrent").HasColumnType("bit");
+                    b.HasKey("Id");
+                    b.HasIndex("CompanyId", "DocumentCode", "Version").IsUnique();
+                    b.HasIndex("CompanyId", "IsCurrent", "Status");
+                    b.ToTable("ControlledDocuments");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.DocumentChangeRequest", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<int>("ControlledDocumentId").HasColumnType("int");
+                    b.Property<string>("ChangeReason").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("nvarchar(32)");
+                    b.Property<string>("RequestedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<string>("ApprovedByUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<string>("AssignedControllerUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<string>("DecisionNote").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<DateTime>("RequestedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("DecidedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("AppliedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("CompanyId", "AssignedControllerUserId", "Status");
+                    b.HasIndex("CompanyId", "Status", "RequestedAtUtc");
+                    b.ToTable("DocumentChangeRequests");
+                });
+
 #pragma warning restore 612, 618
         }
     }
