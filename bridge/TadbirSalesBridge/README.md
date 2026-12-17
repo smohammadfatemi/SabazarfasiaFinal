@@ -32,6 +32,12 @@ A small HTTPS API hosted on the Tadbir server. It reads the live ASABACOLL datab
 - GET /api/v1/sales/shipment-items
 - GET /api/v1/sales/order-invoice-links
 - GET /api/v1/sales/order-history
+- GET /api/v1/sales/summary
+- GET /api/v1/sales/balances
+- GET /api/v1/sales/checks
+- GET /api/v1/sales/receipt-lines
+- GET /api/v1/sales/customer-discounts
+- GET /api/v1/sales/stock-orders
 
 All sales endpoints accept fiscalPeriodId (default 21), q, page, and pageSize (1–200).
 
