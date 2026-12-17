@@ -357,7 +357,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 },
                 new {
                     key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
-                    summary = $"محصول سالم به تفکیک واحد: ProductionGoodQuantitySummary · ضایعات به تفکیک واحد: ProductionScrapQuantitySummary",
+                    summary = $"محصول سالم به تفکیک واحد: {ProductionGoodQuantitySummary} · ضایعات به تفکیک واحد: {ProductionScrapQuantitySummary}",
                     metrics = new[] {
                         new { label = "سفارش باز", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "در حال تولید", value = (decimal?)ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
