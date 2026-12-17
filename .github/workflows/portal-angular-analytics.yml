@@ -9,16 +9,7 @@ on:
       - 'portal/SabaWorkPortal/Pages/Finance/Ratios.cshtml'
       - 'portal/SabaWorkPortal/Pages/Finance/Ratios.cshtml.cs'
       - '.github/workflows/portal-angular-analytics.yml'
-  push:
-    branches:
-      - 'feature/angular-compact-analytics-20261217'
-    paths:
-      - 'portal/analytics-ui/**'
-      - 'portal/SabaWorkPortal/Pages/Reports/Overview.cshtml'
-      - 'portal/SabaWorkPortal/Pages/Reports/Overview.cshtml.cs'
-      - 'portal/SabaWorkPortal/Pages/Finance/Ratios.cshtml'
-      - 'portal/SabaWorkPortal/Pages/Finance/Ratios.cshtml.cs'
-      - '.github/workflows/portal-angular-analytics.yml'
+  workflow_dispatch:
 
 jobs:
   build-angular:
