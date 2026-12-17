@@ -80,7 +80,7 @@
                 <summary><span class="group-icon">⌂</span><span>@L("میزکار و پایش", "Workspace & Insights")</span><span class="group-chevron">⌄</span></summary>
                 <div class="nav-group-links">
                     <a class="side-link @(path == "/" ? "active" : "")" href="/"><span class="side-icon">⌂</span><span>@L("میزکار", "Workspace")</span></a>
-                    @if (authenticated && visibleMenuKeys.Contains("Reports")) { <a class="side-link @(path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Overview"><span class="side-icon">▥</span><span>@L("داشبورد مدیریتی", "Management Dashboard")</span></a> }
+                    @if (authenticated && visibleMenuKeys.Contains("Reports")) { <a class="side-link @(path.StartsWith("/Reports/Overview", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Overview"><span class="side-icon">▥</span><span>@L("داشبورد مدیریتی", "Management Dashboard")</span></a> }\n                    @if (authenticated && visibleMenuKeys.Contains("Reports")) { <a class="side-link @(path.StartsWith("/Reports/Builder", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Builder"><span class="side-icon">▦</span><span>@L("ساخت و طراحی گزارش", "Report Builder")</span></a> }
                     @if (authenticated && visibleMenuKeys.Contains("Activity")) { <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Activity"><span class="side-icon">⟳</span><span>@L("رویدادهای سازمان", "Organization Activity")</span></a> }
                     @if (authenticated && visibleMenuKeys.Contains("KnowledgeBase")) { <a class="side-link @(path.StartsWith("/KnowledgeBase", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/KnowledgeBase"><span class="side-icon">▤</span><span>@L("پایگاه دانش سازمان", "Knowledge Base")</span></a> }
                     @if (authenticated && visibleMenuKeys.Contains("Updates")) { <a class="side-link @(path.StartsWith("/Reports/Updates", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Updates"><span class="side-icon">◷</span><span>@L("تغییرات و تاریخچه نسخه‌ها", "Release Notes & Version History")</span></a> }
@@ -302,9 +302,9 @@
                 @if (visibleMenuKeys.Contains("Requests"))
                 {
                     <details class="nav-group">
-                        <summary><span class="group-icon">▤</span><span>@L("فرم‌ها و درخواست‌های سازمانی", "Forms & Requests")</span><span class="group-chevron">⌄</span></summary>
+                        <summary><span class="group-icon">▤</span><span>@L("فرم‌های سازمانی و کنترل مستندات (EQMS)", "Organizational Forms & EQMS")</span><span class="group-chevron">⌄</span></summary>
                         <div class="nav-group-links">
-                            <a class="side-link @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Forms"><span class="side-icon">▤</span><span>@L("مرکز فرم‌های سازمانی", "Organizational Forms")</span></a>
+                            <a class="side-link @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Forms"><span class="side-icon">▤</span><span>@L("مرکز فرم‌ها و مخزن اسناد کنترل‌شده", "Forms & Controlled Document Library")</span></a>
                             <a class="side-link @(path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Requests"><span class="side-icon">＋</span><span>@L("گردش درخواست‌ها", "Request Workflow")</span></a>
                         </div>
                     </details>
