@@ -6,12 +6,12 @@
  // Keep the parent group expanded after a full page navigation to one of its
  // child routes. The server marks the matching link as .active in the layout.
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
- const currentPath=window.location.pathname.toLowerCase().replace(/\\/+$/,"")||"/";
+ const currentPath=window.location.pathname.toLowerCase().replace(/\/+$/,"")||"/";
  const pathMatches=link=>{
   const href=link.getAttribute("href");
   if(!href)return false;
   try{
-   const target=new URL(href,window.location.origin).pathname.toLowerCase().replace(/\\/+$/,"")||"/";
+   const target=new URL(href,window.location.origin).pathname.toLowerCase().replace(/\/+$/,"")||"/";
    return target!=="/" && (currentPath===target || currentPath.startsWith(target+"/"));
   }catch{return false;}
  };
