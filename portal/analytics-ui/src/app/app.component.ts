@@ -10,7 +10,7 @@ type RequestStats = { total: number; completed: number; inProgress: number; over
 type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
   metrics?: Metric[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
-  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number; overview?: boolean; selectedCategoryLabel?: string; previousPeriodLabel?: string; mappingFiscalPeriodId?: number;
+  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number; overview?: boolean; selectedCategoryLabel?: string; previousPeriodLabel?: string; mappingFiscalPeriodId?: number; category?: string; fiscalPeriodId?: number; showUnavailable?: boolean; categoryOptions?: { key: string; label: string; count: number }[];
   postedJournalsThisPeriod?: number; monthlyJournalCounts?: { month: number; name: string; count: number }[]; monthlyJournalMaximum?: number;
   totalCount?: number; activeCount?: number; onLeaveCount?: number; suspendedCount?: number; inactiveCount?: number; terminatedCount?: number; pendingReviewCount?: number;
   departments?: { name: string; count: number }[]; hiringTrend?: { label: string; count: number }[];
