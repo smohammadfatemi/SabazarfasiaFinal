@@ -36,10 +36,10 @@ export class AppComponent implements OnInit {
   readonly chartOptions: ChartOptions<'line'> = {
     responsive: true, maintainAspectRatio: false, animation: { duration: 650 },
     interaction: { intersect: false, mode: 'index' },
-    plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 12, font: { family: 'Tahoma, sans-serif', size: 10 } } },
-      tooltip: { rtl: true, titleFont: { family: 'B Nazanin, Tahoma' }, bodyFont: { family: 'B Nazanin, Tahoma' } } },
-    scales: { x: { grid: { display: false }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 9 }, maxRotation: 0 } },
-      y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 9 }, maxTicksLimit: 4 } } }
+    plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 12, font: { family: 'Vazirmatn, Tahoma, sans-serif', size: 10 } } },
+      tooltip: { rtl: true, titleFont: { family: 'Vazirmatn, Tahoma' }, bodyFont: { family: 'Vazirmatn, Tahoma' } } },
+    scales: { x: { grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 }, maxRotation: 0 } },
+      y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 }, maxTicksLimit: 4 } } }
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
@@ -55,13 +55,13 @@ export class AppComponent implements OnInit {
   trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };
   ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
-  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'B Nazanin, Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
-  readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'B Nazanin, Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 9 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 10 } } } } };
+  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
+  readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 10 } } } } };
   readonly ratioChartOptions: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',
     plugins: { legend: { display: false }, tooltip: { rtl: true } },
-    scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 9 } } },
-      y: { grid: { display: false }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 10 } } } }
+    scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 } } },
+      y: { grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 10 } } } }
   };
 
   ngOnInit(): void {
