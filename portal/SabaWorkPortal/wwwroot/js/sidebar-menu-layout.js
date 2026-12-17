@@ -3,7 +3,7 @@
  const nav=document.querySelector(".sidebar-nav");
  if(!nav)return;
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
- const normalize=p=>(p||"/").replace(/\\/+$/,"").toLowerCase()||"/";
+ const normalize=p=>(p||"/").replace(/\/+$/,"").toLowerCase()||"/";
  const currentPath=normalize(window.location.pathname);
  const links=[...nav.querySelectorAll(".nav-group-links > a.side-link")];
  nav.querySelectorAll(".nav-group > summary, .nav-group-links > .side-link, .sidebar-nav > .side-link").forEach(el=>{
