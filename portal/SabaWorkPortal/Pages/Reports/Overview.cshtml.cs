@@ -145,7 +145,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
             : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
         await LoadFinancialTrendAsync(companyId.Value, FinancialFiscalYear, cancellationToken);
-        await LoadOperationalTrendAsync(companyId.Value, FinancialFiscalYear, currentFiscalYear, persianCalendar.GetMonth(localNow), cancellationToken);
+        await LoadOperationalTrendAsync(companyId.Value, FinancialFiscalYear, currentFiscalYear, persianCalendar.GetMonth(localNow), offsetMinutes, cancellationToken);
         var requests = db.ServiceRequests.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAt >= periodStartUtc && x.CreatedAt < periodEndUtc);
@@ -480,15 +480,15 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         return result;
     }
 
-    private async Task LoadOperationalTrendAsync(int companyId, int selectedYear, int currentYear, int currentMonth, CancellationToken ct)
+    private async Task LoadOperationalTrendAsync(int companyId, int selectedYear, int currentYear, int currentMonth, int offsetMinutes, CancellationToken ct)
     {
         var calendar = new PersianCalendar();
         TrendThroughMonth = selectedYear == currentYear ? currentMonth : 12;
         var startCurrent = calendar.ToDateTime(selectedYear, 1, 1, 0, 0, 0, 0);
         var endCurrent = calendar.ToDateTime(selectedYear, TrendThroughMonth, calendar.GetDaysInMonth(selectedYear, TrendThroughMonth), 23, 59, 59, 999);
         var startPrevious = calendar.ToDateTime(selectedYear - 1, 1, 1, 0, 0, 0, 0);
-        var startUtc = DateTime.SpecifyKind(startPrevious, DateTimeKind.Utc);
-        var endUtc = DateTime.SpecifyKind(endCurrent, DateTimeKind.Utc);
+        var startUtc = DateTime.SpecifyKind(startPrevious.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var endUtc = DateTime.SpecifyKind(endCurrent.AddMinutes(offsetMinutes), DateTimeKind.Utc);
         var productionDates = await db.ProductionOrders.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.CreatedAtUtc >= startUtc && x.CreatedAtUtc <= endUtc)
             .Select(x => x.CreatedAtUtc).ToListAsync(ct);
