@@ -188,7 +188,17 @@ static async Task<IResult> QueryAsync(BridgeOptions cfg, string sql, string? q, 
 
     try
     {
-        await using var connection = new SqlConnection(cfg.SqlConnection);
+        var sqlBuilder = new SqlConnectionStringBuilder(cfg.SqlConnection)
+        {
+            DataSource = "localhost",
+            InitialCatalog = "ASABACOLL",
+            ApplicationName = "TadbirSalesBridge-ReadOnly",
+            ApplicationIntent = ApplicationIntent.ReadOnly,
+            ConnectTimeout = 5,
+            Encrypt = false,
+            Pooling = true
+        };
+        await using var connection = new SqlConnection(sqlBuilder.ConnectionString);
         await connection.OpenAsync(ct);
         await VerifyReadOnlyAsync(connection, ct);
         await using var command = new SqlCommand(sql + " OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY", connection)
