@@ -190,14 +190,20 @@ public sealed class IntegrationsModel(
         else
         {
             if (!Uri.TryCreate(Input.EndpointUrl, UriKind.Absolute, out var endpoint)
-                || endpoint.Scheme != Uri.UriSchemeHttps
                 || !string.IsNullOrEmpty(endpoint.UserInfo))
-                ModelState.AddModelError("Input.EndpointUrl", "نشانی وب‌سرویس باید HTTPS باشد و اطلاعات ورود نباید داخل URL قرار گیرد.");
+                ModelState.AddModelError("Input.EndpointUrl", "نشانی وب‌سرویس معتبر نیست و اطلاعات ورود نباید داخل URL قرار گیرد.");
             else
             {
+                var temporaryTadbirHttp = endpoint.Scheme == Uri.UriSchemeHttp
+                    && endpoint.Host == "192.168.10.18" && endpoint.Port == 8085
+                    && endpoint.AbsolutePath == "/health" && string.IsNullOrEmpty(endpoint.Query);
+                if (endpoint.Scheme != Uri.UriSchemeHttps && !temporaryTadbirHttp)
+                    ModelState.AddModelError("Input.EndpointUrl", "HTTP فقط برای وب‌سرویس موقت تدبیر در 192.168.10.18:8085 مجاز است؛ سایر وب‌سرویس‌ها باید HTTPS باشند.");
                 Input.Host = endpoint.DnsSafeHost;
-                Input.Port = endpoint.IsDefaultPort ? 443 : endpoint.Port;
-                Input.UseTls = true;
+                Input.Port = endpoint.IsDefaultPort ? 80 : endpoint.Port;
+                Input.UseTls = endpoint.Scheme == Uri.UriSchemeHttps;
+                if (temporaryTadbirHttp && Input.AuthMode != CompanyIntegrationAuthMode.Bearer)
+                    ModelState.AddModelError("Input.AuthMode", "برای اتصال موقت تدبیر فقط احراز هویت Bearer مجاز است.");
             }
 
             if (Input.AuthMode == CompanyIntegrationAuthMode.UserCredentials)
