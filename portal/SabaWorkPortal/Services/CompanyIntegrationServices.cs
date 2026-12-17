@@ -169,17 +169,22 @@ public sealed class CompanyIntegrationConnectionTester
         CancellationToken cancellationToken)
     {
         if (!Uri.TryCreate(connection.EndpointUrl, UriKind.Absolute, out var uri)
-            || uri.Scheme != Uri.UriSchemeHttps
             || !string.IsNullOrEmpty(uri.UserInfo))
-            return new IntegrationTestResult(false,
-                "نشانی وب‌سرویس باید HTTPS معتبر باشد و نباید نام کاربری یا رمز در URL قرار گیرد.");
+            return new IntegrationTestResult(false, "نشانی وب‌سرویس معتبر نیست.");
+
+        // Temporary, explicitly allow-listed private bridge until the user installs a trusted HTTPS certificate.
+        var temporaryTadbirHttp = uri.Scheme == Uri.UriSchemeHttp
+            && uri.Host == "192.168.10.18" && uri.Port == 8085
+            && uri.AbsolutePath == "/health" && string.IsNullOrEmpty(uri.Query);
+        if (uri.Scheme != Uri.UriSchemeHttps && !temporaryTadbirHttp)
+            return new IntegrationTestResult(false, "HTTP فقط برای وب‌سرویس موقت تدبیر در شبکه خصوصی و پورت 8085 مجاز است.");
 
         if (uri.IsLoopback || uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
             return new IntegrationTestResult(false, "اتصال به Loopback مجاز نیست.");
 
         try
         {
-            var addresses = await Dns.GetHostAddressesAsync(uri.DnsSafeHost, cancellationToken);
+            var addresses = await Dns.GetHostAddressesAsync(uri.DnsSafeHost, cancellationToken);\n            if (temporaryTadbirHttp && (addresses.Length != 1 || !addresses[0].Equals(IPAddress.Parse("192.168.10.18"))))\n                return new IntegrationTestResult(false, "مقصد HTTP موقت با IP مجاز سرور تدبیر مطابقت ندارد.");
             if (addresses.Length == 0 || addresses.Any(ip =>
                     IPAddress.IsLoopback(ip)
                     || ip.IsIPv6LinkLocal
@@ -223,7 +228,7 @@ public sealed class CompanyIntegrationConnectionTester
                 client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(raw));
             }
 
-            using var request = new HttpRequestMessage(HttpMethod.Head, uri);
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if ((int)response.StatusCode is >= 200 and < 300)
                 return new IntegrationTestResult(true, $"وب‌سرویس پاسخ معتبر HTTP {(int)response.StatusCode} برگرداند.");
