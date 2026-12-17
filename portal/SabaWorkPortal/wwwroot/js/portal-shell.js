@@ -128,35 +128,23 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
-    // Start with every navigation group collapsed. The user explicitly opens a
-    // group; opening another group closes the previous one. Active links remain
-    // highlighted without expanding their parent automatically on page load.
-    const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
-    const currentPath = window.location.pathname.toLowerCase().replace(/\/+$/,"") || "/";
-    const childMatchesCurrentRoute = (link) => {
-      const href = link.getAttribute("href");
-      if (!href) return false;
-      try {
-        const target = new URL(href, window.location.origin).pathname.toLowerCase().replace(/\/+$/,"") || "/";
-        return target !== "/" && (currentPath === target || currentPath.startsWith(target + "/"));
-      } catch { return false; }
-    };
-    const activeGroup = currentPath === "/" ? null : domainGroups.find(group => {
-      const prefix = (group.dataset.routePrefix || "").toLowerCase().replace(/\/+$/,"");
-      const prefixMatches = prefix && (currentPath === prefix || currentPath.startsWith(prefix + "/"));
-      return prefixMatches ||
-        group.querySelector(".nav-group-links > .side-link.active") ||
-        [...group.querySelectorAll(".nav-group-links > .side-link")].some(childMatchesCurrentRoute);
-    });
-    const closeOtherGroups = (selected) => domainGroups.forEach(other => {
-      if (other !== selected && other.open) other.open = false;
-    });
-    domainGroups.forEach(group => {
-      // Keep the home page fully collapsed, but retain the active parent on
-      // nested pages after this initializer runs (it executes after deferred nav scripts).
-      group.open = group === activeGroup;
+    // Keep every top-level menu closed on entry. The active page is highlighted,
+    // but no sidebar menu opens until the user explicitly clicks it.
+    const topGroups = [...document.querySelectorAll(".sidebar-nav > details.nav-group")];
+    const closeNestedGroups = (parent) => parent.querySelectorAll("details.nav-subgroup[open]").forEach(child => { child.open = false; });
+    topGroups.forEach(group => {
+      group.open = false;
       group.addEventListener("toggle", () => {
-        if (group.open) closeOtherGroups(group);
+        if (group.open) {
+          topGroups.forEach(other => {
+            if (other !== group) {
+              other.open = false;
+              closeNestedGroups(other);
+            }
+          });
+        } else {
+          closeNestedGroups(group);
+        }
       });
       const summary = group.querySelector(":scope > summary");
       summary?.addEventListener("keydown", event => {
@@ -164,6 +152,21 @@
           group.open = false;
           summary.focus();
         }
+      });
+      const nested = [...group.querySelectorAll(".nav-group-links details.nav-subgroup")];
+      nested.forEach(subgroup => {
+        subgroup.open = false;
+        subgroup.addEventListener("toggle", () => {
+          if (!subgroup.open) return;
+          nested.forEach(other => { if (other !== subgroup) other.open = false; });
+        });
+        const subSummary = subgroup.querySelector(":scope > summary");
+        subSummary?.addEventListener("keydown", event => {
+          if (event.key === "Escape" && subgroup.open) {
+            subgroup.open = false;
+            subSummary.focus();
+          }
+        });
       });
     });
     // Desktop context shortcuts on navigation links and workspace tiles.
