@@ -6,7 +6,15 @@
     var requestTotal = Math.Max(1, Model.TotalRequests);
     var productionTotal = Math.Max(1, Model.ProductionStatusBreakdown.Sum(x => x.Count));
     var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0);
-    var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit) }).DefaultIfEmpty(1m).Max());
+    var trendValues = Model.FinancialTrend.SelectMany(x => new[] { x.NetSales, x.CostOfGoodsSold, x.OperatingProfit }).ToArray();
+    var trendMinimum = trendValues.Length == 0 ? 0m : Math.Min(0m, trendValues.Min());
+    var trendMaximum = trendValues.Length == 0 ? 1m : Math.Max(1m, trendValues.Max());
+    var trendRange = Math.Max(1m, trendMaximum - trendMinimum);
+    Func<int, double> trendX = index => 70d + index * 940d / Math.Max(1, Model.FinancialTrend.Count - 1);
+    Func<decimal, double> trendY = value => 24d + (double)((trendMaximum - value) / trendRange) * 196d;
+    var salesPoints = string.Join(" ", Model.FinancialTrend.Select((item, index) => $"{trendX(index):F1},{trendY(item.NetSales):F1}"));
+    var cogsPoints = string.Join(" ", Model.FinancialTrend.Select((item, index) => $"{trendX(index):F1},{trendY(item.CostOfGoodsSold):F1}"));
+    var profitPoints = string.Join(" ", Model.FinancialTrend.Select((item, index) => $"{trendX(index):F1},{trendY(item.OperatingProfit):F1}"));
     var donutColors = new[] { "#e87532", "#2f9b7b", "#6b94c5", "#b28acb", "#d4a044", "#8293a8" };
     var requestDonutTotal = Model.RequestStatuses.Sum(x => x.Count);
     var requestDonutSegments = new List<string>();
@@ -28,11 +36,30 @@
         productionDonutSegments.Add($"{donutColors[i % donutColors.Length]} {productionDonutStart:F2}% {end:F2}%");
         productionDonutStart = end;
     }
-    var otherPersonnel = Math.Max(0, Model.TotalPersonnel - Model.ActivePersonnel - Model.FormerPersonnel);
-    var activePersonnelPercent = Model.TotalPersonnel == 0 ? 0d : Model.ActivePersonnel * 100d / Model.TotalPersonnel;
-    var formerPersonnelPercent = Model.TotalPersonnel == 0 ? 0d : Model.FormerPersonnel * 100d / Model.TotalPersonnel;
-    var otherPersonnelPercent = Model.TotalPersonnel == 0 ? 0d : otherPersonnel * 100d / Model.TotalPersonnel;
-    var personnelDonutGradient = $"conic-gradient(#2f9b7b 0 {activePersonnelPercent:F2}%, #e87532 {activePersonnelPercent:F2}% {activePersonnelPercent + formerPersonnelPercent:F2}%, #9aa8b8 {activePersonnelPercent + formerPersonnelPercent:F2}% 100%)";
+    var personnelSlices = new List<(string Label, int Count, string Color)>
+    {
+        ("همکاری فعال", Model.ActivePersonnel, "#2f9b7b"),
+        ("در مرخصی", Model.OnLeavePersonnel, "#6b94c5"),
+        ("معلق", Model.SuspendedPersonnel, "#d4a044"),
+        ("غیرفعال", Model.InactivePersonnel, "#8293a8"),
+        ("خاتمه همکاری", Model.FormerPersonnel, "#e87532"),
+        ("در انتظار تعیین وضعیت", Model.PendingReviewPersonnel, "#b28acb")
+    };
+    var classifiedPersonnel = personnelSlices.Sum(x => x.Count);
+    var unclassifiedPersonnel = Math.Max(0, Model.TotalPersonnel - classifiedPersonnel);
+    if (unclassifiedPersonnel > 0) personnelSlices.Add(("سایر/نامشخص", unclassifiedPersonnel, "#9aa8b8"));
+    var personnelDonutTotal = Math.Max(1, Model.TotalPersonnel);
+    var personnelGradientStops = new List<string>();
+    var personnelGradientPosition = 0d;
+    foreach (var slice in personnelSlices.Where(x => x.Count > 0))
+    {
+        var nextPosition = personnelGradientPosition + slice.Count * 100d / personnelDonutTotal;
+        personnelGradientStops.Add($"{slice.Color} {personnelGradientPosition:F2}% {nextPosition:F2}%");
+        personnelGradientPosition = nextPosition;
+    }
+    var personnelDonutGradient = personnelGradientStops.Count == 0
+        ? "#edf1f5"
+        : $"conic-gradient({string.Join(", ", personnelGradientStops)})";
 }
 <style>
 /* Executive management dashboard — white canvas, restrained Saba orange, RTL */
@@ -142,28 +169,43 @@
 .ed-legend-row small{color:#8995a3;font-size:9px;white-space:nowrap}
 @@media(max-width:1100px){.ed-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-donut-panel:last-child{grid-column:1/-1}}
 @@media(max-width:760px){.ed-visual-grid{grid-template-columns:1fr}.ed-donut-panel:last-child{grid-column:auto}.ed-donut-layout{grid-template-columns:120px minmax(0,1fr)}}
-.ed-trend-panel{padding:18px}
+.ed-trend-panel{padding:20px;background:linear-gradient(180deg,#fff,#fffdfb)}
 .ed-trend-legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;color:#667487;font-size:10px;font-weight:800}
 .ed-trend-legend span{display:inline-flex;align-items:center;gap:6px}
-.ed-trend-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.ed-trend-legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
 .ed-trend-legend i.sales{background:#e87532}.ed-trend-legend i.cogs{background:#6f9fc5}.ed-trend-legend i.profit{background:#299577}
-.ed-trend-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;min-height:210px;padding:14px 8px 0;border-bottom:1px solid #e8edf2;background:repeating-linear-gradient(to top,transparent 0,transparent 49px,#edf1f4 50px)}
-.ed-trend-month{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0;height:100%}
-.ed-trend-bars{height:170px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
-.ed-trend-bar{display:block;width:min(22px,28%);min-height:0;border-radius:5px 5px 0 0;transition:height .25s ease}
-.ed-trend-bar.sales{background:linear-gradient(180deg,#f6a36f,#e87532)}
-.ed-trend-bar.cogs{background:linear-gradient(180deg,#a8c6df,#6f9fc5)}
-.ed-trend-bar.profit{background:linear-gradient(180deg,#79c6aa,#299577)}
-.ed-trend-bar.profit.negative{background:linear-gradient(180deg,#e99a9a,#c84c4c)}
-.ed-trend-month-label{font-size:9px;color:#64748b;white-space:nowrap}
+.ed-line-chart-wrap{width:100%;overflow-x:auto;border-radius:13px;background:linear-gradient(180deg,#fbfcfe,#fff)}
+.ed-line-chart{display:block;width:100%;min-width:760px;height:auto;overflow:visible}
+.ed-line-chart .grid-line{stroke:#edf1f5;stroke-width:1}
+.ed-line-chart .zero-line{stroke:#c7d0da;stroke-width:1.2;stroke-dasharray:5 5}
+.ed-line-chart polyline{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ed-line-chart .sales-line{stroke:#e87532}.ed-line-chart .cogs-line{stroke:#6f9fc5}.ed-line-chart .profit-line{stroke:#299577}
+.ed-line-chart circle{stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.ed-line-chart .sales-point{fill:#e87532}.ed-line-chart .cogs-point{fill:#6f9fc5}.ed-line-chart .profit-point{fill:#299577}
+.ed-line-chart .month-label{fill:#64748b;font-family:inherit;font-size:11px;text-anchor:middle}
 .ed-trend-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:#8a96a4;font-size:9px}
 .ed-trend-foot a{color:#b85b29;font-weight:800;text-decoration:none}
-@@media(max-width:900px){.ed-trend-chart{gap:4px;overflow-x:auto;grid-template-columns:repeat(12,minmax(45px,1fr))}.ed-trend-month-label{font-size:8px}}
+@@media(max-width:900px){.ed-line-chart{min-width:820px}.ed-trend-panel{padding:15px}}
 @@media(max-width:600px){.ed-filter{width:100%;justify-content:space-between}.ed-trend-panel{padding:12px}}
 
-@@media(max-width:1100px){.ed-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@@media(max-width:760px){.ed-grid,.ed-grid.equal{grid-template-columns:1fr}.ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-production-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-title h1{font-size:20px}}
-@@media(max-width:480px){.ed-kpis{grid-template-columns:1fr 1fr;gap:7px}.ed-kpi{padding:11px;min-height:100px}.ed-kpi strong{font-size:17px}.ed-alerts,.ed-shortcuts{grid-template-columns:1fr 1fr}.ed-bar-row{grid-template-columns:85px 1fr 32px;gap:6px}.ed-excel form{grid-template-columns:1fr}.ed-excel form button{justify-self:start}}
+@@media(max-width:1100px){.ed-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@@media(max-width:760px){.ed-grid,.ed-grid.equal{grid-template-columns:1fr}.ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-production-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-title h1{font-size:20px}}
+@@media(max-width:480px){.ed-kpis{grid-template-columns:1fr 1fr;gap:7px}.ed-kpi{padding:11px;min-height:100px}.ed-kpi strong{font-size:15px}.ed-shortcuts{grid-template-columns:1fr 1fr}.ed-bar-row{grid-template-columns:85px 1fr 32px;gap:6px}.ed-excel form{grid-template-columns:1fr}.ed-excel form button{justify-self:start}}
+.ed-top{padding:17px 18px;border:1px solid #e7edf2;border-radius:18px;background:linear-gradient(112deg,#fff 0%,#fff 58%,#fff5ec 100%);box-shadow:0 8px 24px rgba(34,58,82,.055);align-items:center}
+.ed-title h1{font-size:26px;letter-spacing:-.3px}
+.ed-kpi{min-height:122px;border-radius:17px;background:linear-gradient(180deg,#fff 0%,#fffdfa 100%);box-shadow:0 7px 22px rgba(34,58,82,.055);transition:transform .18s ease,box-shadow .18s ease}
+.ed-kpi:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(34,58,82,.10)}
+.ed-kpi strong{font-size:clamp(14px,1.28vw,21px);letter-spacing:-.25px;white-space:nowrap}
+.ed-panel{border-radius:17px;box-shadow:0 7px 22px rgba(34,58,82,.045)}
+.ed-section{gap:10px}
+.ed-alerts{display:flex;flex-wrap:wrap;gap:9px}
+.ed-alert{flex:1 1 240px;min-width:220px;max-width:420px;transition:transform .18s ease,box-shadow .18s ease}
+.ed-alert:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(34,58,82,.08)}
+.ed-donut-panel{background:linear-gradient(180deg,#fff 0%,#fffdfa 100%)}
+.ed-donut{filter:drop-shadow(0 5px 10px rgba(37,54,75,.08))}
+.ed-stat{background:linear-gradient(180deg,#fff,#fafbfd)}
+.ed-section-head h2{font-size:17px}
+@@media(max-width:760px){.ed-top{padding:13px}.ed-title h1{font-size:21px}.ed-alert{max-width:none}.ed-kpi strong{font-size:16px}}
 </style>
 
 <div class="exec-dashboard" dir="rtl">
@@ -269,9 +311,11 @@
                     <div class="ed-donut-layout">
                         <div class="ed-donut" style="background:@personnelDonutGradient" role="img" aria-label="نمودار وضعیت اشتغال کارکنان"><div class="ed-donut-hole"><strong>@Model.TotalPersonnel.ToString("N0")</strong><span>پرونده</span></div></div>
                         <div class="ed-donut-legend">
-                            <a href="/Personnel" class="ed-legend-row"><i style="background:#2f9b7b"></i><span>همکاری فعال</span><b>@Model.ActivePersonnel.ToString("N0")</b><small>@activePersonnelPercent.ToString("N1")٪</small></a>
-                            <a href="/Personnel" class="ed-legend-row"><i style="background:#e87532"></i><span>خاتمه همکاری</span><b>@Model.FormerPersonnel.ToString("N0")</b><small>@formerPersonnelPercent.ToString("N1")٪</small></a>
-                            <a href="/Personnel" class="ed-legend-row"><i style="background:#9aa8b8"></i><span>سایر وضعیت‌ها</span><b>@otherPersonnel.ToString("N0")</b><small>@otherPersonnelPercent.ToString("N1")٪</small></a>
+                            @foreach (var slice in personnelSlices)
+                            {
+                                var percent = Model.TotalPersonnel == 0 ? 0d : slice.Count * 100d / Model.TotalPersonnel;
+                                <a href="/Personnel" class="ed-legend-row"><i style="background:@slice.Color"></i><span>@slice.Label</span><b>@slice.Count.ToString("N0")</b><small>@percent.ToString("N1")٪</small></a>
+                            }
                         </div>
                     </div>
                 }
@@ -327,24 +371,31 @@
                     <span><i class="cogs"></i> بهای تمام‌شده</span>
                     <span><i class="profit"></i> سود عملیاتی</span>
                 </div>
-                <div class="ed-trend-chart" role="img" aria-label="نمودار ماهانه فروش خالص، بهای تمام‌شده و سود عملیاتی">
-                    @foreach (var item in Model.FinancialTrend)
-                    {
-                        var salesHeight = item.NetSales == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.NetSales) * 100m / trendMaximum));
-                        var cogsHeight = item.CostOfGoodsSold == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.CostOfGoodsSold) * 100m / trendMaximum));
-                        var profitHeight = item.OperatingProfit == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.OperatingProfit) * 100m / trendMaximum));
-                        <div class="ed-trend-month">
-                            <div class="ed-trend-bars">
-                                <span class="ed-trend-bar sales" style="height:@(salesHeight)%"
-                                      title="فروش خالص: @item.NetSales.ToString("N0")"></span>
-                                <span class="ed-trend-bar cogs" style="height:@(cogsHeight)%"
-                                      title="بهای تمام‌شده: @item.CostOfGoodsSold.ToString("N0")"></span>
-                                <span class="ed-trend-bar profit @(item.OperatingProfit < 0 ? "negative" : "")" style="height:@(profitHeight)%"
-                                      title="سود عملیاتی: @item.OperatingProfit.ToString("N0")"></span>
-                            </div>
-                            <span class="ed-trend-month-label">@item.MonthLabel</span>
-                        </div>
-                    }
+                <div class="ed-line-chart-wrap">
+                    <svg class="ed-line-chart" viewBox="0 0 1080 285" role="img" aria-label="روند ماهانه فروش خالص، بهای تمام‌شده و سود عملیاتی">
+                        <title>روند دوازده‌ماهه مالی بر اساس اسناد قطعی دفتر کل</title>
+                        @for (var grid = 0; grid <= 4; grid++)
+                        {
+                            var y = 24 + grid * 49;
+                            <line class="grid-line" x1="52" y1="@y" x2="1030" y2="@y"></line>
+                        }
+                        <line class="zero-line" x1="52" y1="@trendY(0m).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)" x2="1030" y2="@trendY(0m).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"></line>
+                        <polyline class="sales-line" points="@salesPoints"></polyline>
+                        <polyline class="cogs-line" points="@cogsPoints"></polyline>
+                        <polyline class="profit-line" points="@profitPoints"></polyline>
+                        @for (var index = 0; index < Model.FinancialTrend.Count; index++)
+                        {
+                            var item = Model.FinancialTrend[index];
+                            var x = trendX(index).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+                            var salesY = trendY(item.NetSales).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+                            var cogsY = trendY(item.CostOfGoodsSold).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+                            var profitY = trendY(item.OperatingProfit).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+                            <circle class="sales-point" cx="@x" cy="@salesY" r="4"><title>@item.MonthLabel · فروش خالص: @item.NetSales.ToString("N0")</title></circle>
+                            <circle class="cogs-point" cx="@x" cy="@cogsY" r="4"><title>@item.MonthLabel · بهای تمام‌شده: @item.CostOfGoodsSold.ToString("N0")</title></circle>
+                            <circle class="profit-point" cx="@x" cy="@profitY" r="4"><title>@item.MonthLabel · سود عملیاتی: @item.OperatingProfit.ToString("N0")</title></circle>
+                            <text class="month-label" x="@x" y="262">@item.MonthLabel</text>
+                        }
+                    </svg>
                 </div>
                 <div class="ed-trend-foot"><span>مقیاس نسبی بر مبنای بیشترین قدرمطلق مقدار در همین سال</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
             }
