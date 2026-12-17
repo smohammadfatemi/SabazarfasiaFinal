@@ -11,6 +11,7 @@ type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
   metrics?: Metric[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
   ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number;
+  postedJournalsThisPeriod?: number; monthlyJournalCounts?: { month: number; name: string; count: number }[]; monthlyJournalMaximum?: number;
   total?: number; completed?: number; inProgress?: number; overdue?: number; blocked?: number; pending?: number; completedPercent?: number; pendingPercent?: number; overduePercent?: number;
 };
 
@@ -39,6 +40,9 @@ export class AppComponent implements OnInit {
   ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
   requestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   requestStatusData: ChartData<'bar'> = { labels: [], datasets: [] };
+  financeJournalData: ChartData<'bar'> = { labels: [], datasets: [] };
+  maxJournalMonth = '—';
+  averageJournalsPerMonth = 0;
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
   readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
   readonly ratioChartOptions: ChartOptions<'bar'> = {
@@ -54,7 +58,7 @@ export class AppComponent implements OnInit {
     const raw = document.getElementById('portal-analytics-data')?.textContent ?? '{}';
     try { this.payload = JSON.parse(raw) as AnalyticsPayload; }
     catch { this.payload = { page: this.page }; }
-    if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else this.prepareDashboard();
+    if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else this.prepareDashboard();
     host?.classList.add('analytics-ready');
     window.setInterval(() => void this.refreshLiveData(), 60_000);
   }
@@ -84,6 +88,14 @@ export class AppComponent implements OnInit {
         { label: String(this.payload.previousFiscalYear ?? 'سال قبل'), data: op.map(x => Number(x[c.previous])), borderColor: c.color + '80', borderDash: [4, 3], tension: .35, pointRadius: 0, borderWidth: 1.2 }
       ]
     }));
+  }
+
+  private prepareFinanceJournals(): void {
+    const months = this.payload.monthlyJournalCounts ?? [];
+    this.financeJournalData = { labels: months.map(x => x.name), datasets: [{ label: 'تعداد اسناد قطعی', data: months.map(x => x.count), backgroundColor: '#e87532', borderRadius: 5, barThickness: 13 }] };
+    const peak = [...months].sort((a, b) => b.count - a.count)[0];
+    this.maxJournalMonth = peak && peak.count > 0 ? peak.name : '—';
+    this.averageJournalsPerMonth = months.length ? months.reduce((sum, x) => sum + x.count, 0) / months.length : 0;
   }
 
   private prepareRequests(): void {
