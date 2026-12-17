@@ -390,12 +390,11 @@ public sealed class RatiosModel(
     {
         var pageResult = await OnGetAsync(ct);
         if (pageResult is not PageResult) return pageResult;
-        var visibleRatios = Category == "overview" ? SummaryRatios : VisibleRatios;
         return new JsonResult(new {
             page = "ratios",
             availableRatioCount = AvailableRatioCount,
             unavailableRatioCount = UnavailableRatioCount,
-            ratios = visibleRatios.Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable })
+            ratios = Ratios.Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable })
         });
     }
 
