@@ -415,3 +415,11 @@ body[data-theme="green"]{--brand:#19866c;--brand-dark:#116b56;--brand-soft:#e5f6
   box-shadow:inset -3px 0 #ee8b2b,0 3px 12px rgba(31,52,75,.055);
 }
 .sidebar-nav .nav-group[open] > summary{box-shadow:0 3px 12px rgba(31,52,75,.055)}
+
+/* Nested sales navigation groups */
+.nav-subgroup{margin:3px 7px 5px;border:1px solid #eceff2;border-radius:9px;background:#fcfcfd;overflow:hidden}
+.nav-subgroup>summary{list-style:none;display:flex;align-items:center;min-height:34px;padding:6px 10px;cursor:pointer;font-size:11px;font-weight:800;color:#697586}
+.nav-subgroup>summary::-webkit-details-marker{display:none}
+.nav-subgroup[open]>summary{background:#fff0f0;color:#d9343c}
+.nav-subgroup-links{display:grid;gap:2px;padding:4px 0 7px}
+.nav-subgroup-links .side-link{margin-inline:8px;min-height:34px;font-size:11px}
