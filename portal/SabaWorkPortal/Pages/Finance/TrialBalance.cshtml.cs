@@ -116,6 +116,7 @@ public sealed class TrialBalanceModel(
                        && usedAccountIds.Contains(line.AccountId)
                        && !closingJournalIds.Contains(journal.Id)
                        && !subsequentOpeningJournalIds.Contains(journal.Id)
+                       && (!openingJournalIds.Contains(journal.Id) || journal.JournalDate < FromDate)
                    group line by new { line.AccountId, IsOpening = journal.JournalDate < FromDate } into grouped
                    select new
                    {
