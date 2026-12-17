@@ -160,26 +160,30 @@ static async Task<IResult> QueryAsync(BridgeOptions cfg, string sql, string? q, 
 
 static async Task VerifyReadOnlyAsync(SqlConnection connection, CancellationToken ct)
 {
-    const string sql = """
-        SELECT DB_NAME(),
-            IS_SRVROLEMEMBER('sysadmin'),
-            IS_MEMBER('db_owner'),
-            IS_MEMBER('db_datawriter'),
-            IS_MEMBER('db_ddladmin'),
-            HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CONTROL'),
-            HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE TABLE'),
-            HAS_PERMS_BY_NAME('dbo.__Customer__','OBJECT','INSERT'),
-            HAS_PERMS_BY_NAME('dbo.__Customer__','OBJECT','UPDATE'),
-            HAS_PERMS_BY_NAME('dbo.__Customer__','OBJECT','DELETE')
-        """;
+    var tables = new[] { "dbo.__Customer__", "dbo.__Merchandise__", "dbo.__SalesOrder__",
+        "dbo.__SPFactor__", "dbo.__Shipment__", "dbo.__PayRcv__", "dbo.__Contract__",
+        "dbo.__SalesPrice__", "dbo.__SalesDiscount__" };
+    var checks = new List<string>
+    {
+        "IS_SRVROLEMEMBER('sysadmin')", "IS_SRVROLEMEMBER('securityadmin')",
+        "IS_SRVROLEMEMBER('serveradmin')", "IS_SRVROLEMEMBER('dbcreator')",
+        "IS_MEMBER('db_owner')", "IS_MEMBER('db_datawriter')", "IS_MEMBER('db_ddladmin')",
+        "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CONTROL')",
+        "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CREATE TABLE')",
+        "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER ANY SCHEMA')"
+    };
+    foreach (var table in tables)
+        foreach (var permission in new[] { "INSERT", "UPDATE", "DELETE", "ALTER", "CONTROL" })
+            checks.Add($"HAS_PERMS_BY_NAME('{table}','OBJECT','{permission}')");
+    var sql = "SELECT DB_NAME(), " + string.Join(", ", checks);
     await using var command = new SqlCommand(sql, connection) { CommandTimeout = 5 };
     await using var reader = await command.ExecuteReaderAsync(ct);
     if (!await reader.ReadAsync(ct) ||
         !string.Equals(reader.GetString(0), "ASABACOLL", StringComparison.OrdinalIgnoreCase))
         throw new InvalidOperationException("Unexpected source database.");
     for (var i = 1; i < reader.FieldCount; i++)
-        if (!reader.IsDBNull(i) && Convert.ToInt32(reader.GetValue(i)) != 0)
-            throw new InvalidOperationException("Bridge SQL identity is not read-only.");
+        if (reader.IsDBNull(i) || Convert.ToInt32(reader.GetValue(i)) != 0)
+            throw new InvalidOperationException("Bridge SQL identity is not strictly read-only.");
 }
 
 sealed record BridgeOptions(string SqlConnection, string ApiKey);
