@@ -233,7 +233,21 @@ public sealed class CompanyIntegrationConnectionTester
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if ((int)response.StatusCode is >= 200 and < 300)
+            {
+                if (temporaryTadbirHttp)
+                {
+                    using var probe = new HttpRequestMessage(HttpMethod.Get,
+                        new UriBuilder(uri.Scheme, uri.Host, uri.Port, "/api/v1/sales/customers")
+                        { Query = "fiscalPeriodId=21&page=1&pageSize=1" }.Uri);
+                    using var probeResponse = await client.SendAsync(probe, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                    if (probeResponse.StatusCode == HttpStatusCode.Unauthorized)
+                        return new IntegrationTestResult(false, "وب‌سرویس پاسخ داد اما توکن دسترسی معتبر نیست.");
+                    if (!probeResponse.IsSuccessStatusCode)
+                        return new IntegrationTestResult(false, $"آزمون API فروش ناموفق بود: HTTP {(int)probeResponse.StatusCode}.");
+                    return new IntegrationTestResult(true, "اتصال به وب‌سرویس زنده تدبیر و آزمون API مشتریان موفق است؛ مسیر موقت فقط‌خواندنی در شبکه داخلی.");
+                }
                 return new IntegrationTestResult(true, $"وب‌سرویس پاسخ معتبر HTTP {(int)response.StatusCode} برگرداند.");
+            }
 
             if (response.StatusCode is HttpStatusCode.MethodNotAllowed or HttpStatusCode.NotImplemented)
                 return new IntegrationTestResult(true,
