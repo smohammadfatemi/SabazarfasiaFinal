@@ -112,6 +112,55 @@ public sealed class IntegrationsModel(
             .ToListAsync(cancellationToken);
     }
 
+    private async Task EnsureTadbirBridgeConnectionAsync(CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("SuperAdmin") || CompanyId is not int companyId)
+            return;
+
+        var apiKey = Environment.GetEnvironmentVariable("TADBIR_BRIDGE_API_KEY");
+        if (string.IsNullOrWhiteSpace(apiKey) || apiKey.Length < 32)
+            return;
+
+        const string host = "192.168.10.18";
+        var connection = await db.CompanyIntegrationConnections
+            .SingleOrDefaultAsync(x => x.CompanyId == companyId
+                && x.Kind == CompanyIntegrationKind.RestApi
+                && x.Host == host && x.Port == 8085, cancellationToken);
+
+        connection ??= new CompanyIntegrationConnection
+        {
+            CompanyId = companyId,
+            Name = "وب‌سرویس زنده فروش تدبیر",
+            CreatedByUserId = UserId,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        connection.Name = "وب‌سرویس زنده فروش تدبیر";
+        connection.Kind = CompanyIntegrationKind.RestApi;
+        connection.Host = host;
+        connection.Port = 8085;
+        connection.UseTls = false;
+        connection.EndpointUrl = "http://192.168.10.18:8085/health";
+        connection.AuthMode = CompanyIntegrationAuthMode.Bearer;
+        connection.BaseDistinguishedName = null;
+        connection.UserPrincipalSuffix = null;
+        connection.ProtectedSecret = secrets.Protect(apiKey);
+        connection.UpdatedAtUtc = DateTime.UtcNow;
+
+        if (connection.LastTestSucceeded != true || !connection.IsEnabled)
+        {
+            var result = await tester.TestAsync(connection, apiKey, cancellationToken);
+            connection.LastTestedAtUtc = DateTime.UtcNow;
+            connection.LastTestSucceeded = result.Succeeded;
+            connection.LastTestSummary = result.Summary;
+            connection.IsEnabled = result.Succeeded;
+        }
+
+        if (db.Entry(connection).State == EntityState.Detached)
+            db.CompanyIntegrationConnections.Add(connection);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IActionResult> OnGetAsync(int? editId, CancellationToken cancellationToken)
     {
         if (!await IsCompanyAdminAsync(cancellationToken))
@@ -140,6 +189,7 @@ public sealed class IntegrationsModel(
             }
         }
 
+        await EnsureTadbirBridgeConnectionAsync(cancellationToken);
         await LoadConnectionsAsync(cancellationToken);
         return Page();
     }
