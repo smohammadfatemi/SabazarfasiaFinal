@@ -63,7 +63,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int FinancialFiscalYear { get; private set; }
     public string FinancialSnapshotStatus { get; private set; } = "اطلاعات دفتر کل برای این سال در دسترس نیست";
     public string DataRefreshedAtPersian { get; private set; } = "-";
-    public sealed record HeavyTransactionRow(int Id, string Number, DateOnly JournalDate, decimal Amount, DateTime? PostedAtUtc, string Description);
+    public sealed record HeavyTransactionRow(int Id, string Number, DateOnly JournalDate, decimal Amount, DateTime? PostedAtUtc, string PostedAtPersian, string Description);
     public HeavyTransactionRow? HeavyTransactionToday { get; private set; }
     public HeavyTransactionRow? HeavyTransactionMonth { get; private set; }
     public HeavyTransactionRow? HeavyTransactionYear { get; private set; }
@@ -345,12 +345,15 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             .Where(x => x.CompanyId == companyId && x.Status == FinanceJournalStatus.Posted
                 && x.TotalDebit >= HeavyTransactionThresholdRial && x.PostedAtUtc != null);
 
-        async Task<HeavyTransactionRow?> LatestAsync(DateTime fromUtc, DateTime toUtc) =>
-            await posted.Where(x => x.PostedAtUtc >= fromUtc && x.PostedAtUtc < toUtc)
+        async Task<HeavyTransactionRow?> LatestAsync(DateTime fromUtc, DateTime toUtc)
+        {
+            var row = await posted.Where(x => x.PostedAtUtc >= fromUtc && x.PostedAtUtc < toUtc)
                 .OrderByDescending(x => x.PostedAtUtc).ThenByDescending(x => x.Id)
-                .Select(x => new HeavyTransactionRow(x.Id, x.Number, x.JournalDate, x.TotalDebit,
-                    x.PostedAtUtc, x.Description))
+                .Select(x => new { x.Id, x.Number, x.JournalDate, x.TotalDebit, x.PostedAtUtc, x.Description })
                 .FirstOrDefaultAsync(ct);
+            return row is null ? null : new HeavyTransactionRow(row.Id, row.Number, row.JournalDate,
+                row.TotalDebit, row.PostedAtUtc, FormatPersianDateTime(row.PostedAtUtc!.Value), row.Description);
+        }
 
         HeavyTransactionToday = await LatestAsync(dayStartUtc, tomorrowUtc);
         HeavyTransactionMonth = await LatestAsync(monthStartUtc, nextMonthUtc);
