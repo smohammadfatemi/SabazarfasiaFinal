@@ -20,9 +20,10 @@
       "افزودن نقش قابل واگذاری کارشناس کنترل مستندات و کیفیت در مدیریت عضویت شرکت."
     ],
     "status": "deployed",
-    "commitSha": "39c222a5554914f1c81649362c4e289b2930fef4",
+    "commitSha": "59172a566e7eaf68304a0867dd941ebe3a541371",
     "deployedCommitSha": "59172a566e7eaf68304a0867dd941ebe3a541371",
-    "deployedAtUtc": "2026-12-17T07:20:35.3825960Z"
+    "deployedAtUtc": "2026-12-17T07:20:35.3825960Z",
+    "sourceCommitSha": "39c222a5554914f1c81649362c4e289b2930fef4"
   },
   {
     "version": "2026.12.17.63",
