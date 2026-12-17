@@ -149,6 +149,20 @@
 .exec-dashboard .ed-alert{transition:transform .15s ease,box-shadow .15s ease}
 .exec-dashboard .ed-alert:hover{transform:translateY(-2px);box-shadow:0 7px 18px #7c3d1510}
 .exec-dashboard .ed-heavy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+
+.exec-dashboard .ed-accounting-readiness{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;margin:2px 0 14px;border:1px solid #dcefe5;border-radius:14px;background:linear-gradient(100deg,#f5fbf7,#fff)}
+.exec-dashboard .ed-accounting-readiness.is-attention{border-color:#f0d7c6;background:linear-gradient(100deg,#fff8f1,#fff)}
+.exec-dashboard .ed-accounting-status{display:flex;align-items:center;gap:10px;min-width:220px}
+.exec-dashboard .ed-accounting-status i{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#dff4e8;color:#187449;font-style:normal;font-weight:950}
+.exec-dashboard .ed-accounting-readiness.is-attention .ed-accounting-status i{background:#ffeadb;color:#a94c19}
+.exec-dashboard .ed-accounting-status strong{display:block;color:#245b43;font-size:12px}
+.exec-dashboard .ed-accounting-readiness.is-attention .ed-accounting-status strong{color:#96501e}
+.exec-dashboard .ed-accounting-status small{display:block;margin-top:3px;color:#819083;font-size:9px}
+.exec-dashboard .ed-accounting-counts{display:flex;gap:15px;flex-wrap:wrap;color:#718095;font-size:10px}
+.exec-dashboard .ed-accounting-counts b{color:#30445a;font-variant-numeric:tabular-nums}
+.exec-dashboard .ed-accounting-readiness>a{color:#b45a25;text-decoration:none;font-size:10px;font-weight:900;white-space:nowrap}
+@@media(max-width:760px){.exec-dashboard .ed-accounting-readiness{align-items:flex-start}.exec-dashboard .ed-accounting-counts{gap:8px 12px}}
+
 .exec-dashboard .ed-heavy-card{min-width:0;padding:17px;border:1px solid #e7edf3;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fbfcfe 100%);box-shadow:0 5px 18px #1b2d4408}
 .exec-dashboard .ed-heavy-card-head{display:flex;align-items:center;justify-content:space-between;color:#617186;font-size:12px;font-weight:850}
 .exec-dashboard .ed-heavy-card-head i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#fff0e5;color:#b85b29;font-style:normal;font-size:15px}
@@ -250,6 +264,11 @@
 
     <section class="ed-section ed-heavy-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">کنترل هوشمند گردش مالی</span><h2>آخرین تراکنش‌های سنگین حسابداری</h2><p>فقط اسناد قطعی و ثبت‌شده در دفتر کل؛ مبلغ بر اساس جمع بدهکار سند و آستانه قابل تنظیم سامانه.</p></div><a class="ed-link" href="/Finance/Journals">دفتر اسناد حسابداری ←</a></div>
+        <div class="ed-accounting-readiness @(Model.FinanceJournalInfrastructureReady ? "is-ready" : "is-attention")">
+            <div class="ed-accounting-status"><i>@(Model.FinanceJournalInfrastructureReady ? "✓" : "!")</i><div><strong>زیرساخت اسناد حسابداری: @(Model.FinanceJournalInfrastructureReady ? "آماده بهره‌برداری" : "نیازمند بررسی")</strong><small>مبنای کنترل: اسناد قطعی دفتر کل شرکت فعال</small></div></div>
+            <div class="ed-accounting-counts"><span>کل اسناد: <b>@Model.FinanceJournalTotalCount.ToString("N0")</b></span><span>قطعی و ثبت‌شده: <b>@Model.FinancePostedJournalCount.ToString("N0")</b></span><span>سند قطعی نامتوازن: <b>@Model.FinanceUnbalancedPostedJournalCount.ToString("N0")</b></span></div>
+            <a href="/Finance/Journals">ورود به اسناد حسابداری ←</a>
+        </div>
         <div class="ed-heavy-grid">
             @foreach (var item in new[] {
                 (Title: "روز جاری", Row: Model.HeavyTransactionToday, Icon: "◷"),
