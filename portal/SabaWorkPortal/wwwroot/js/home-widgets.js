@@ -39,12 +39,15 @@
   manager.append(toggle);
   wrap.append(manager, panel);
 
-  // Keep the control inside the homepage eyebrow. The home shell uses fixed
-  // CSS grid rows; adding another direct child would create an implicit row and
-  // push the utility widgets below the visible viewport.
-  const homeEyebrow = root.querySelector(".portal-home-hero .portal-home-eyebrow");
-  if (homeEyebrow) homeEyebrow.append(wrap);
-  else root.insertBefore(wrap, grid);
+  // Place widget settings in the existing global toolbar, not inside the
+  // hero eyebrow pill and never as an extra child of the homepage grid.
+  const toolbar = document.querySelector(".app-topbar .topbar-tools");
+  if (toolbar) toolbar.append(wrap);
+  else {
+    const homeCopy = root.querySelector(".portal-home-hero .portal-home-copy");
+    if (homeCopy) homeCopy.append(wrap);
+    else root.insertBefore(wrap, grid);
+  }
 
   toggle.addEventListener("click", () => {
     panel.hidden = !panel.hidden;
