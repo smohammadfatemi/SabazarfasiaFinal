@@ -16,6 +16,7 @@ type AnalyticsPayload = {
   departments?: { name: string; count: number }[]; hiringTrend?: { label: string; count: number }[];
   fromDate?: string; toDate?: string; totalOpeningDebit?: number; totalOpeningCredit?: number; totalPeriodDebit?: number; totalPeriodCredit?: number; totalDebitBalance?: number; totalCreditBalance?: number;
   rows?: { accountId: number; code: string; name: string; debitBalance: number; creditBalance: number }[];
+  projectDays?: number; ganttPhases?: { name: string; offsetDays: number; durationDays: number; progressPercent: number }[];
   total?: number; completed?: number; inProgress?: number; overdue?: number; blocked?: number; pending?: number; completedPercent?: number; pendingPercent?: number; overduePercent?: number;
 };
 
@@ -50,7 +51,7 @@ export class AppComponent implements OnInit {
   personnelStatusData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   departmentData: ChartData<'bar'> = { labels: [], datasets: [] };
   hiringData: ChartData<'line'> = { labels: [], datasets: [] };
-  trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };
+  trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };\n  ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
   readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
   readonly ratioChartOptions: ChartOptions<'bar'> = {
@@ -66,7 +67,7 @@ export class AppComponent implements OnInit {
     const raw = document.getElementById('portal-analytics-data')?.textContent ?? '{}';
     try { this.payload = JSON.parse(raw) as AnalyticsPayload; }
     catch { this.payload = { page: this.page }; }
-    if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else this.prepareDashboard();
+    if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else if (this.page === 'project-gantt') this.prepareProjectGantt(); else this.prepareDashboard();
     host?.classList.add('analytics-ready');
     window.setInterval(() => void this.refreshLiveData(), 60_000);
   }
@@ -105,6 +106,15 @@ export class AppComponent implements OnInit {
     this.departmentData = { labels: departments.map(x => x.name), datasets: [{ label: 'تعداد کارکنان', data: departments.map(x => x.count), backgroundColor: '#e87532', borderRadius: 5, barThickness: 12 }] };
     const hiring = p.hiringTrend ?? [];
     this.hiringData = { labels: hiring.map(x => x.label), datasets: [{ label: 'جذب و استخدام', data: hiring.map(x => x.count), borderColor: '#27866d', backgroundColor: '#27866d20', fill: true, tension: .35, pointRadius: 2, borderWidth: 2 }] };
+  }
+
+  private prepareProjectGantt(): void {
+    const phases = this.payload.ganttPhases ?? [];
+    this.ganttData = { labels: phases.map(x => x.name), datasets: [
+      { label: 'فاصله از شروع پروژه (روز)', data: phases.map(x => x.offsetDays), backgroundColor: 'transparent', borderWidth: 0, stack: 'gantt', barThickness: 15 },
+      { label: 'پیشرفت واقعی (روز)', data: phases.map(x => x.durationDays * Math.max(0, Math.min(100, x.progressPercent)) / 100), backgroundColor: '#27866d', borderWidth: 0, stack: 'gantt', barThickness: 15 },
+      { label: 'باقی‌مانده برنامه (روز)', data: phases.map(x => x.durationDays * (1 - Math.max(0, Math.min(100, x.progressPercent)) / 100)), backgroundColor: '#e87532', borderWidth: 0, stack: 'gantt', barThickness: 15 }
+    ] };
   }
 
   private prepareTrialBalance(): void {
@@ -146,7 +156,7 @@ export class AppComponent implements OnInit {
       if (!response.ok) return;
       const next = await response.json() as AnalyticsPayload;
       this.payload = next;
-      if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else this.prepareDashboard();
+      if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else if (this.page === 'project-gantt') this.prepareProjectGantt(); else this.prepareDashboard();
       this.changeDetector.detectChanges();
     } catch { /* Keep the last verified server snapshot visible during transient outages. */ }
   }
