@@ -4,7 +4,7 @@
     ViewData["Title"] = Model.Title;
 }
 <section class="page-head crm-head">
-    <p class="eyebrow">فروش · آرشیو تاریخی تدبیر</p>
+    <p class="eyebrow">فروش · @(Model.IsLiveData ? "وب‌سرویس زنده تدبیر" : "آرشیو تاریخی")</p>
     <h1>@Model.Title</h1>
     <p>@(Model.IsLiveData ? "این اطلاعات مستقیماً از وب‌سرویس زنده تدبیر خوانده می‌شود؛ هیچ داده‌ای کپی یا در تدبیر ویرایش نمی‌شود." : "اتصال زنده برای این دفتر برقرار نیست؛ در صورت وجود، فقط آرشیو تاریخی جداگانه نمایش داده می‌شود.")</p>
     <div class="crm-dashboard-actions">
