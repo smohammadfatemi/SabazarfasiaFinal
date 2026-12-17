@@ -11,6 +11,21 @@
         </a>
       }
     </div>
+    <div class="domain-overview-grid" aria-label="شاخص‌های حوزه‌ای مدیریت">
+      @for (group of (payload.domainGroups ?? []); track group.key) {
+        <article class="domain-overview-card" [attr.data-domain]="group.key">
+          <header><div><h3>{{ group.title }}</h3><p>{{ group.subtitle }}</p></div></header>
+          @if (group.summary) { <p class="domain-summary">{{ group.summary }}</p> }
+          <div class="domain-metric-grid">
+            @for (metric of group.metrics; track metric.label) {
+              <a class="domain-metric" [href]="metric.href || '#'" [class]="metric.tone || ''">
+                <span>{{ metric.label }}</span><strong>{{ format(metric.value) }}</strong><small>{{ metric.unit || 'شاخص جاری' }}</small>
+              </a>
+            }
+          </div>
+        </article>
+      }
+    </div>
     <div class="chart-grid">
       <article class="chart-card financial-chart">
         <header><div><h3>روند مالی مقایسه‌ای</h3><p>فروش و سود عملیاتی · تا ماه {{ format(payload.throughMonth ?? 0) }}</p></div><a href="/Finance/Statements">جزئیات</a></header>
