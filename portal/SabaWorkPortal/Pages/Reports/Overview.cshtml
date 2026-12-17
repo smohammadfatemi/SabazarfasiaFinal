@@ -153,7 +153,7 @@
 .ed-trend-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
 .ed-trend-legend i.sales{background:#e87532}.ed-trend-legend i.cogs{background:#6f9fc5}.ed-trend-legend i.profit{background:#299577}
 .ed-trend-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;min-height:210px;padding:14px 8px 0;border-bottom:1px solid #e8edf2;background:repeating-linear-gradient(to top,transparent 0,transparent 49px,#edf1f4 50px)}
-.ed-trend-month{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0;height:100%}
+.ed-trend-month{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0;height:100%;padding:4px 2px;border-radius:8px;color:inherit;text-decoration:none;cursor:pointer;transition:background .15s ease,outline-color .15s ease}.ed-trend-month:hover,.ed-trend-month:focus-visible{background:#fff3e8;outline:2px solid #e87532;outline-offset:1px}
 .ed-trend-bars{height:170px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
 .ed-trend-bar{display:block;width:min(22px,28%);min-height:0;border-radius:5px 5px 0 0;transition:height .25s ease}
 .ed-trend-bar.sales{background:linear-gradient(180deg,#f6a36f,#e87532)}
@@ -336,23 +336,28 @@
                     <span><i class="cogs"></i> بهای تمام‌شده</span>
                     <span><i class="profit"></i> سود عملیاتی</span>
                 </div>
-                <div class="ed-trend-chart" role="img" aria-label="نمودار ماهانه فروش خالص، بهای تمام‌شده و سود عملیاتی">
+                <div class="ed-trend-chart" aria-label="نمودار ماهانه فروش خالص، بهای تمام‌شده و سود عملیاتی">
                     @foreach (var item in Model.FinancialTrend)
                     {
                         var salesHeight = item.NetSales == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.NetSales) * 100m / trendMaximum));
                         var cogsHeight = item.CostOfGoodsSold == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.CostOfGoodsSold) * 100m / trendMaximum));
                         var profitHeight = item.OperatingProfit == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.OperatingProfit) * 100m / trendMaximum));
-                        <div class="ed-trend-month">
-                            <div class="ed-trend-bars">
-                                <span class="ed-trend-bar sales" style="height:@(salesHeight)%"
-                                      title="فروش خالص: @item.NetSales.ToString("N0")"></span>
-                                <span class="ed-trend-bar cogs" style="height:@(cogsHeight)%"
-                                      title="بهای تمام‌شده: @item.CostOfGoodsSold.ToString("N0")"></span>
-                                <span class="ed-trend-bar profit @(item.OperatingProfit < 0 ? "negative" : "")" style="height:@(profitHeight)%"
-                                      title="سود عملیاتی: @item.OperatingProfit.ToString("N0")"></span>
-                            </div>
+                        var trendCalendar = new System.Globalization.PersianCalendar();
+                        var monthStart = DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear, item.Month, 1, 0, 0, 0, 0));
+                        var nextMonthStart = item.Month == 12
+                            ? DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear + 1, 1, 1, 0, 0, 0, 0))
+                            : DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear, item.Month + 1, 1, 0, 0, 0, 0));
+                        var monthEnd = nextMonthStart.AddDays(-1);
+                        var drillUrl = $"/Finance/Statements?FromDate={monthStart:yyyy-MM-dd}&ToDate={monthEnd:yyyy-MM-dd}";
+                        var monthTitle = $"{item.MonthLabel}: فروش خالص {item.NetSales:N0} ریال، بهای تمام‌شده {item.CostOfGoodsSold:N0} ریال، سود عملیاتی {item.OperatingProfit:N0} ریال";
+                        <a class="ed-trend-month" href="@drillUrl" title="@monthTitle" aria-label="@monthTitle">
+                            <span class="ed-trend-bars">
+                                <span class="ed-trend-bar sales" style="height:@(salesHeight)%"></span>
+                                <span class="ed-trend-bar cogs" style="height:@(cogsHeight)%"></span>
+                                <span class="ed-trend-bar profit @(item.OperatingProfit < 0 ? "negative" : "")" style="height:@(profitHeight)%"></span>
+                            </span>
                             <span class="ed-trend-month-label">@item.MonthLabel</span>
-                        </div>
+                        </a>
                     }
                 </div>
                 <div class="ed-trend-foot"><span>مقیاس نسبی بر مبنای بیشترین قدرمطلق مقدار در همین سال</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
