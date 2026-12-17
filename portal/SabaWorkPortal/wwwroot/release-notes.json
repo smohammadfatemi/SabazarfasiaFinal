@@ -12,8 +12,10 @@
     "changed": [
       "افزودن آزمون بازگشت برای توازن تراز آزمایشی در حضور حساب غیرفعال دارای مانده."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "c4f18b24a29681be2142484dc041725865475fa3"
+    "status": "deployed",
+    "commitSha": "c4f18b24a29681be2142484dc041725865475fa3",
+    "deployedCommitSha": "c4f18b24a29681be2142484dc041725865475fa3",
+    "deployedAtUtc": "2026-12-17T07:00:00Z"
   },
   {
     "version": "2026.12.17.61",
