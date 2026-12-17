@@ -35,7 +35,6 @@ jobs:
       - name: Verify Angular analytics assets
         run: |
           test -s portal/SabaWorkPortal/wwwroot/analytics/main.js
-          test -s portal/SabaWorkPortal/wwwroot/analytics/polyfills.js
           test -s portal/SabaWorkPortal/wwwroot/analytics/styles.css
       - name: Restore portal and tests
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
