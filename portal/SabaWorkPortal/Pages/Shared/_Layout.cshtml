@@ -104,7 +104,7 @@
             </details>
             @if (authenticated)
             {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Forms">
                     <summary><span class="group-icon">▤</span><span>@L("فرم‌های سازمانی", "Organization Forms")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Forms#catalog"><span class="side-icon">▤</span><span>@L("مخزن اسناد کنترل‌شده", "Controlled Document Library")</span></a>
@@ -114,7 +114,7 @@
                 </details>
                 @if (visibleMenuKeys.Contains("Requests"))
                 {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Requests">
                     <summary><span class="group-icon">↗</span><span>@L("پیگیری و گردش درخواست‌ها", "Request Tracking & Workflow")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Requests" ? "active" : "")" href="/Requests"><span class="side-icon">▤</span><span>@L("درخواست‌های من", "My Requests")</span></a>
@@ -124,7 +124,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Procurement"))
                 {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Procurement/Requests">
                     <summary><span class="group-icon">🛒</span><span>@L("تدارکات و خرید", "Procurement & Purchasing")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path.StartsWith("/Procurement/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Procurement/Requests"><span class="side-icon">R</span><span>@L("درخواست‌های خرید", "Purchase Requests")</span></a>
@@ -137,7 +137,7 @@
                 }
                 @if (visibleMenuKeys.Contains("CRM"))
                 {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/CRM">
                     <summary><span class="group-icon">♧</span><span>@L("فروش و مشتریان", "Sales & Customers")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">⌂</span><span>@L("نمای کلی مشتریان", "Customer Overview")</span></a>
@@ -155,7 +155,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Requests") || visibleMenuKeys.Contains("Technician"))
                 {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Technician">
                     <summary><span class="group-icon">⚙</span><span>@L("خدمات فناوری اطلاعات", "IT Services")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
 
@@ -170,7 +170,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Projects"))
                 {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Projects">
                     <summary><span class="group-icon">▦</span><span>@L("پروژه‌ها و وظایف", "Projects & Tasks")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Projects" ? "active" : "")" href="/Projects"><span class="side-icon">▦</span><span>@L("پروژه‌ها", "Projects")</span></a>
@@ -183,7 +183,7 @@
                 }
                 @if (isHrManager || isCompanyAdmin || isSuperAdmin)
                 {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Personnel">
                     <summary><span class="group-icon">♙</span><span>@L("منابع انسانی و پرسنلی", "Human Resources")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Personnel" ? "active" : "")" href="/Personnel"><span class="side-icon">♙</span><span>@L("فهرست و پرونده کارکنان", "Employee Directory & Records")</span></a>
@@ -198,7 +198,7 @@
 
                 {
 
-                    <details class="nav-group">
+                    <details class="nav-group" data-route-prefix="/Suggestions">
 
                         <summary><span class="group-icon">✦</span><span>@L("\u0628\u0647\u0628\u0648\u062f\u0020\u0645\u0633\u062a\u0645\u0631\u0020\u0648\u0020\u0646\u0638\u0627\u0645\u0020\u067e\u06cc\u0634\u0646\u0647\u0627\u062f\u0647\u0627", "Continuous Improvement")</span><span class="group-chevron">⌄</span></summary>
 
@@ -268,7 +268,7 @@
                 }
                                 @if (visibleMenuKeys.Contains("Finance"))
                 {
-                    <details class="nav-group" data-exclusive-menu>
+                    <details class="nav-group" data-exclusive-menu data-route-prefix="/Finance">
                         <summary><span class="group-icon">GL</span><span>حسابداری و امور مالی</span><span class="group-chevron">⌄</span></summary>
                         <div class="nav-group-links">
                             <a class="side-link @(path.Equals("/Finance", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance"><span class="side-icon">GL</span><span>داشبورد مالی</span></a>
@@ -291,7 +291,7 @@
                     </details>
                 }                @if (visibleMenuKeys.Contains("Warehouse") || visibleMenuKeys.Contains("Equipment") || visibleMenuKeys.Contains("Procurement"))
                 {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Procurement/Suppliers">
                     <summary><span class="group-icon">▣</span><span>@L("انبار و دارایی‌ها", "Inventory & Assets")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         @if (visibleMenuKeys.Contains("Procurement")) { <a class="side-link @(path.StartsWith("/Procurement", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Procurement/Suppliers"><span class="side-icon">P</span><span>&#1578;&#1583;&#1575;&#1585;&#1705;&#1575;&#1578; &#1608; &#1582;&#1585;&#1740;&#1583;</span></a> }
@@ -313,7 +313,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Messages") || visibleMenuKeys.Contains("Notifications") || visibleMenuKeys.Contains("Notes") || visibleMenuKeys.Contains("Activity") || visibleMenuKeys.Contains("Correspondence"))
                 {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Messages">
                     <summary><span class="group-icon">✉</span><span>@L("پیام‌رسان‌ها و ارتباطات", "Communications")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         @if (visibleMenuKeys.Contains("Messages")) { <a class="side-link @(path.StartsWith("/Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Messages"><span class="side-icon">✉</span><span>@L("پیام‌رسان داخلی", "Internal Messaging")</span></a> }
@@ -326,7 +326,7 @@
                 }
                 @if (isSuperAdmin || isCompanyAdmin)
                 {
-                    <details class="nav-group">
+                    <details class="nav-group" data-route-prefix="/Admin/Integrations">
                         <summary><span class="group-icon">♙</span><span>@L("مدیریت سازمان", "Organization Administration")</span><span class="group-chevron">⌄</span></summary>
                         <div class="nav-group-links">
 
@@ -338,7 +338,7 @@
                         </div>
                     </details>
                 }
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Profile">
                     <summary><span class="group-icon">◉</span><span>@L("حساب کاربری", "Account")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Profile"><span class="side-icon">◉</span><span>@L("پروفایل من", "My Profile")</span></a>
