@@ -13,8 +13,10 @@
     "changed": [
       "انتقال محاسبه مشترک دفتر کل تعدیل‌شده به سرویس مشترک مالی."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "9464e2086ce77f21c8202f7bc07e9748a58f50de"
+    "status": "deployed",
+    "commitSha": "9464e2086ce77f21c8202f7bc07e9748a58f50de",
+    "deployedCommitSha": "9464e2086ce77f21c8202f7bc07e9748a58f50de",
+    "deployedAtUtc": "2026-12-17T05:15:30.9365209Z"
   },
   {
     "version": "2026.12.17.58",
