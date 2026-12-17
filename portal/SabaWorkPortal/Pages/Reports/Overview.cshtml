@@ -129,6 +129,47 @@
 .ed-backup-status i{width:8px;height:8px;border-radius:50%;background:#2f9b7b;box-shadow:0 0 0 4px #2f9b7b18}
 .ed-backup-metric{display:flex;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid #eef1f4;font-size:10px;color:#7a8796}
 .ed-backup-metric strong{color:#34465a;text-align:left;font-size:10px}
+
+/* Executive BI visual system: calm white canvas, strong hierarchy, zero page overflow */
+.exec-dashboard{width:100%;max-width:100%;min-width:0;overflow-x:clip;background:#fff;border:1px solid #e7edf3;border-radius:22px;padding:22px;box-shadow:0 12px 38px rgba(27,45,68,.055);--ed-ink:#1d2d42;--ed-muted:#748397;--ed-line:#e6ecf2;--ed-orange:#d96e2b;--ed-orange-dark:#a94c19}
+.exec-dashboard .ed-top{padding:18px 20px;border:1px solid #e8edf3;border-radius:18px;background:linear-gradient(115deg,#fff 0%,#f8fbff 65%,#fff5ed 100%);align-items:center}
+.exec-dashboard .ed-title h1{font-size:clamp(22px,2.1vw,30px);letter-spacing:-.4px}
+.exec-dashboard .ed-mark{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#fff0e4,#fbd7bd);box-shadow:0 5px 16px #b85b2914}
+.exec-dashboard .ed-section{min-width:0;gap:14px}
+.exec-dashboard .ed-section-head{padding:0 2px 3px;align-items:center}
+.exec-dashboard .ed-section-head h2{font-size:17px;letter-spacing:-.2px}
+.exec-dashboard .ed-eyebrow{letter-spacing:.2px;font-size:10px}
+.exec-dashboard .ed-kpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}
+.exec-dashboard .ed-kpi{border-radius:16px;padding:17px;min-height:126px;box-shadow:0 5px 18px rgba(27,45,68,.045);transition:transform .18s ease,box-shadow .18s ease}
+.exec-dashboard .ed-kpi:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(27,45,68,.09)}
+.exec-dashboard .ed-kpi strong{font-size:clamp(17px,1.55vw,24px)}
+.exec-dashboard .ed-panel{border-radius:16px;box-shadow:0 5px 18px rgba(27,45,68,.035);padding:18px}
+.exec-dashboard .ed-visual-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.exec-dashboard .ed-trend-panel{background:linear-gradient(180deg,#fff,#fbfdff)}
+.exec-dashboard .ed-alert{transition:transform .15s ease,box-shadow .15s ease}
+.exec-dashboard .ed-alert:hover{transform:translateY(-2px);box-shadow:0 7px 18px #7c3d1510}
+.exec-dashboard .ed-heavy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.exec-dashboard .ed-heavy-card{min-width:0;padding:17px;border:1px solid #e7edf3;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fbfcfe 100%);box-shadow:0 5px 18px #1b2d4408}
+.exec-dashboard .ed-heavy-card-head{display:flex;align-items:center;justify-content:space-between;color:#617186;font-size:12px;font-weight:850}
+.exec-dashboard .ed-heavy-card-head i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#fff0e5;color:#b85b29;font-style:normal;font-size:15px}
+.exec-dashboard .ed-heavy-amount{display:block;margin:16px 0 12px;color:#21344b;font-size:clamp(20px,2vw,27px);font-weight:950;direction:ltr;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.exec-dashboard .ed-heavy-amount small{font-size:10px;color:#8794a4}
+.exec-dashboard .ed-heavy-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #edf1f5;border-bottom:1px solid #edf1f5;color:#718095;font-size:10px}
+.exec-dashboard .ed-heavy-card p{min-height:32px;margin:10px 0;color:#6e7c8e;font-size:10px;line-height:1.8}
+.exec-dashboard .ed-heavy-card a{display:flex;justify-content:space-between;align-items:center;color:#b45a25;text-decoration:none;font-size:10px;font-weight:900}
+.exec-dashboard .ed-heavy-empty{display:grid;place-items:center;min-height:110px;margin-top:12px;padding:12px;border:1px dashed #e2e8ef;border-radius:11px;color:#8995a3;text-align:center;font-size:10px;line-height:1.8;background:#fbfcfd}
+.exec-dashboard .ed-heavy-threshold{margin-top:10px;color:#8793a2;font-size:9px}
+.exec-dashboard .ed-heavy-threshold b{color:#56667a}
+.exec-dashboard .ed-excel{border-radius:15px;background:#fbfcfd}
+.exec-dashboard .ed-btn{transition:background .15s ease,transform .15s ease}
+.exec-dashboard .ed-btn:hover{transform:translateY(-1px)}
+.exec-dashboard .ed-shortcut{border-radius:13px}
+.exec-dashboard .ed-trend-chart{min-width:0;max-width:100%}
+.exec-dashboard .ed-grid,.exec-dashboard .ed-grid.equal,.exec-dashboard .ed-activity-grid{min-width:0}
+@@media(max-width:1150px){.exec-dashboard .ed-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.exec-dashboard .ed-heavy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.exec-dashboard .ed-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:760px){.exec-dashboard{padding:12px;border-radius:14px}.exec-dashboard .ed-heavy-grid,.exec-dashboard .ed-visual-grid{grid-template-columns:1fr}.exec-dashboard .ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.exec-dashboard .ed-top{padding:14px}.exec-dashboard .ed-tools{width:100%}.exec-dashboard .ed-filter{width:100%}}
+@@media(max-width:480px){.exec-dashboard .ed-kpis{grid-template-columns:1fr 1fr}.exec-dashboard .ed-heavy-amount{font-size:21px}}
+
 @@media(max-width:900px){.ed-activity-grid{grid-template-columns:1fr}}
 @@media(max-width:600px){.ed-recent-row{grid-template-columns:1fr auto;gap:6px}.ed-recent-code{grid-column:1}.ed-recent-main{grid-column:1/-1;grid-row:2}.ed-recent-state,.ed-recent-priority{grid-row:1}}
 .ed-visual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
@@ -205,6 +246,34 @@
             <article class="ed-kpi"><div class="ed-kpi-label"><span>سفارش‌های باز تولید</span><i class="ed-kpi-icon">⚙</i></div><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>@Model.ProductionInProgressOrders.ToString("N0") در حال اجرا</small></article>
             <article class="ed-kpi"><div class="ed-kpi-label"><span>درخواست‌های باز</span><i class="ed-kpi-icon">▤</i></div><strong>@Model.OpenRequests.ToString("N0")</strong><small>از مجموع @Model.TotalRequests.ToString("N0") درخواست</small></article>
         </div>
+    </section>
+
+    <section class="ed-section ed-heavy-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">کنترل هوشمند گردش مالی</span><h2>آخرین تراکنش‌های سنگین حسابداری</h2><p>فقط اسناد قطعی و ثبت‌شده در دفتر کل؛ مبلغ بر اساس جمع بدهکار سند و آستانه قابل تنظیم سامانه.</p></div><a class="ed-link" href="/Finance/Journals">دفتر اسناد حسابداری ←</a></div>
+        <div class="ed-heavy-grid">
+            @foreach (var item in new[] {
+                (Title: "روز جاری", Row: Model.HeavyTransactionToday, Icon: "◷"),
+                (Title: "ماه جاری", Row: Model.HeavyTransactionMonth, Icon: "▦"),
+                (Title: "سال جاری", Row: Model.HeavyTransactionYear, Icon: "▤")
+            })
+            {
+                <article class="ed-heavy-card">
+                    <div class="ed-heavy-card-head"><span>@item.Title</span><i>@item.Icon</i></div>
+                    @if (item.Row is null)
+                    {
+                        <div class="ed-heavy-empty">سند قطعی بالاتر از آستانه در این بازه ثبت نشده است.</div>
+                    }
+                    else
+                    {
+                        <strong class="ed-heavy-amount">@item.Row.Amount.ToString("N0") <small>ریال</small></strong>
+                        <div class="ed-heavy-meta"><bdi>@item.Row.Number</bdi><span>@item.Row.PostedAtPersian</span></div>
+                        <p>@(string.IsNullOrWhiteSpace(item.Row.Description) ? "بدون شرح ثبت‌شده" : item.Row.Description)</p>
+                        <a href="/Finance/Journals?SelectedJournalId=@item.Row.Id">مشاهده سند و ریز اقلام <span>←</span></a>
+                    }
+                </article>
+            }
+        </div>
+        <div class="ed-heavy-threshold">آستانه فعلی تشخیص تراکنش سنگین: <b>@Model.HeavyTransactionThresholdRial.ToString("N0") ریال</b> · تنظیم از پیکربندی سامانه</div>
     </section>
 
     <section class="ed-section">
