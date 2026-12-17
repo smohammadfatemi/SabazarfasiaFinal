@@ -47,9 +47,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int NewHiresLast30Days { get; private set; }
     public IReadOnlyList<RequestStatusRow> RequestStatuses { get; private set; } = [];
     public IReadOnlyList<RecentRequestRow> RecentRequests { get; private set; } = [];
-    public bool BackupStatusAvailable { get; private set; }
-    public string BackupLastCreatedAtPersian { get; private set; } = "وضعیت در دسترس نیست";
-    public string BackupSizeLabel { get; private set; } = "—";
     public IReadOnlyList<PriorityRow> RequestPriorities { get; private set; } = [];
     public int TotalRequests { get; private set; }
     public int OpenRequests { get; private set; }
@@ -307,40 +304,9 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         }
 
         DataRefreshedAtPersian = FormatPersianDateTime(DateTime.UtcNow);
-        LoadBackupStatus();
         await LoadLatestDashboardImportAsync(companyId.Value, cancellationToken);
         return Page();
     }
-
-
-    private void LoadBackupStatus()
-    {
-        var backupDirectory = configuration["Portal:BackupDirectory"] ?? @"E:\SabaWorkPortal_Backups";
-        try
-        {
-            if (!Directory.Exists(backupDirectory)) return;
-            var latest = Directory.EnumerateFiles(backupDirectory, "*.bak", SearchOption.TopDirectoryOnly)
-                .Select(path => new FileInfo(path))
-                .Where(file => file.Exists && file.Length > 0)
-                .OrderByDescending(file => file.LastWriteTimeUtc)
-                .FirstOrDefault();
-            if (latest is null) return;
-            BackupStatusAvailable = true;
-            BackupLastCreatedAtPersian = FormatPersianDateTime(latest.LastWriteTimeUtc);
-            BackupSizeLabel = latest.Length >= 1024L * 1024 * 1024
-                ? $"{latest.Length / (1024d * 1024 * 1024):N2} گیگابایت"
-                : $"{latest.Length / (1024d * 1024):N0} مگابایت";
-        }
-        catch (IOException)
-        {
-            BackupStatusAvailable = false;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            BackupStatusAvailable = false;
-        }
-    }
-
 
 
     private async Task LoadAccountingJournalReadinessAsync(int companyId, CancellationToken ct)
