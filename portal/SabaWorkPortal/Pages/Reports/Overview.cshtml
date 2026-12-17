@@ -331,7 +331,7 @@
                 new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سفارش باز تولید", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                new { label = "درخواست‌های باز", value = (decimal?)Model.OpenRequests, unit = "درخواست نیازمند پیگیری", href = "/Requests", tone = "operations" }
+                new { label = "فاکتورهای فروش تدبیر", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirInvoiceCount : (decimal?)null, unit = Model.TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" }
             },
             domainGroups = new[] {
                 new {
@@ -364,13 +364,20 @@
                     }
                 },
                 new {
-                    key = "sales", title = "فروش و مشتریان", subtitle = "CRM و اسناد فروش",
-                    summary = "قیف فروش از فرصت‌های ثبت‌شده در CRM پورتال است؛ فاکتور و فروش قطعی تدبیر پس از ثبت اتصال احرازشده نمایش داده می‌شود.",
+                    key = "sales", title = "فروش و مشتریان",
+                    subtitle = Model.TadbirSalesConnected ? $"وب‌سرویس زنده تدبیر · دوره {Model.TadbirFiscalPeriodId}" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
+                    summary = Model.TadbirSalesConnected
+                        ? $"منبع زنده تدبیر · فقط خواندنی و بدون کپی · قراردادها: {Model.TadbirContractCount} · تسویه‌ها: {Model.TadbirSettlementCount} · برگشت‌ها: {Model.TadbirReturnLinkCount}"
+                        : Model.TadbirSalesStatus,
                     metrics = new[] {
-                        new { label = "فرصت‌های باز", value = (decimal?)Model.OpenOpportunities, unit = "فرصت", href = "/CRM/Opportunities", tone = "sales" },
-                        new { label = "ارزش وزنی قیف", value = (decimal?)Model.WeightedPipeline, unit = Model.CurrencyCode, href = "/CRM/SalesReport", tone = "sales" },
-                        new { label = "فاکتورهای فروش زنده", value = (decimal?)null, unit = "پس از تکمیل احراز هویت وب‌سرویس تدبیر", href = "/Admin/Integrations", tone = "sales" },
-                        new { label = "فروش به تفکیک محصول", value = (decimal?)null, unit = "پس از فعال‌شدن اتصال فروش", href = "/Admin/Integrations", tone = "sales" }
+                        new { label = "فاکتورهای فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirInvoiceCount : (decimal?)null, unit = "سند · تدبیر", href = "/Sales/Registers?kind=invoices", tone = "sales" },
+                        new { label = "سفارش‌های فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirSalesOrderCount : (decimal?)null, unit = "سفارش · تدبیر", href = "/Sales/Registers?kind=orders", tone = "sales" },
+                        new { label = "مشتریان فعال", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirCustomerCount : (decimal?)null, unit = "مشتری · تدبیر", href = "/Sales/Registers?kind=customers", tone = "sales" },
+                        new { label = "کالا و خدمات", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirProductCount : (decimal?)null, unit = "قلم · تدبیر", href = "/Sales/Registers?kind=products", tone = "sales" },
+                        new { label = "دریافت‌ها", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirReceiptCount : (decimal?)null, unit = "سند دریافت · تدبیر", href = "/Sales/Registers?kind=receipts", tone = "sales" },
+                        new { label = "ارسال‌ها", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirShipmentCount : (decimal?)null, unit = "سند ارسال · تدبیر", href = "/Sales/Registers?kind=shipments", tone = "sales" },
+                        new { label = "فرصت‌های باز CRM", value = (decimal?)Model.OpenOpportunities, unit = "فرصت · پورتال", href = "/CRM/Opportunities", tone = "sales" },
+                        new { label = "ارزش وزنی قیف CRM", value = (decimal?)Model.WeightedPipeline, unit = Model.CurrencyCode, href = "/CRM/SalesReport", tone = "sales" }
                     }
                 },
                 new {
