@@ -7,10 +7,16 @@
     var productionTotal = Math.Max(1, Model.ProductionStatusBreakdown.Sum(x => x.Count));
     var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0) + (Model.PersonnelStatusReview > 0 ? 1 : 0);
     var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit), Math.Abs(x.PreviousYearNetSales), Math.Abs(x.PreviousYearCostOfGoodsSold), Math.Abs(x.PreviousYearOperatingProfit) }).DefaultIfEmpty(1m).Max());
+    var monthlyComparisonCards = Model.MonthComparison is null ? Array.Empty<(string Title, int Current, int Previous, string Unit)>() : new[] {
+        ("تولید", Model.MonthComparison.ProductionCurrent, Model.MonthComparison.ProductionPrevious, "سفارش"),
+        ("خرید", Model.MonthComparison.PurchaseCurrent, Model.MonthComparison.PurchasePrevious, "سفارش"),
+        ("پیش‌فاکتور فروش", Model.MonthComparison.SalesCurrent, Model.MonthComparison.SalesPrevious, "فقره"),
+        ("درخواست‌ها", Model.MonthComparison.RequestsCurrent, Model.MonthComparison.RequestsPrevious, "درخواست")
+    };
     var operationalCharts = new[] {
         (Title: "تولید", Icon: "⚙", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionPrevious), Unit: "سفارش"),
         (Title: "خرید", Icon: "▣", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.PurchaseCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.PurchasePrevious), Unit: "سفارش"),
-        (Title: "فروش", Icon: "↗", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesPrevious), Unit: "پیش‌فاکتور"),
+        (Title: "پیش‌فاکتور فروش", Icon: "↗", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesPrevious), Unit: "پیش‌فاکتور"),
         (Title: "درخواست‌ها", Icon: "▤", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsPrevious), Unit: "درخواست")
     };
     var donutColors = new[] { "#e87532", "#2f9b7b", "#6b94c5", "#b28acb", "#d4a044", "#8293a8" };
@@ -256,6 +262,17 @@
 .ed-line-panel{padding:20px}
 @@media(max-width:900px){.ed-operational-trends{grid-template-columns:1fr}}
 @@media(max-width:600px){.ed-line-legend{gap:8px 12px}.ed-line-legend span{font-size:9px}.ed-svg-chart{min-height:145px}.ed-chart-label{font-size:9px}}
+
+.ed-month-comparison{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ed-month-card{padding:13px 15px;border:1px solid #e7edf3;border-radius:14px;background:linear-gradient(145deg,#fff,#fbfdff);box-shadow:0 4px 14px #26354808;min-width:0}
+.ed-month-card>span{display:block;color:#738195;font-size:10px;font-weight:800}
+.ed-month-card>strong{display:block;margin:7px 0;color:#263b52;font-size:23px;font-weight:950}
+.ed-month-card>strong small{font-size:10px;color:#8a96a4;font-weight:650}
+.ed-month-compare{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#8490a0;font-size:9px}
+.ed-month-compare b{color:#23866a;font-size:10px}
+.ed-month-percent{display:block;margin-top:5px;color:#748397;font-size:9px}
+@@media(max-width:850px){.ed-month-comparison{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:480px){.ed-month-comparison{grid-template-columns:1fr}}
 </style>
 
 <div class="exec-dashboard" dir="rtl">
@@ -472,6 +489,22 @@
     </section>
     <section class="ed-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">عملکرد بین‌واحدی</span><h2>مقایسه روندهای عملیاتی</h2><p>مقایسه تعداد سفارش‌های تولید، سفارش‌های خرید، پیش‌فاکتورهای فروش و درخواست‌های خدماتی با ماه متناظر سال قبل.</p></div></div>
+        @if (Model.MonthComparison is not null)
+        {
+            <div class="ed-month-comparison">
+                @foreach (var metric in monthlyComparisonCards)
+                {
+                    var delta = metric.Current - metric.Previous;
+                    var percent = metric.Previous == 0 ? (metric.Current == 0 ? 0m : (decimal?)null) : (decimal)(metric.Current - metric.Previous) * 100m / metric.Previous;
+                    <article class="ed-month-card">
+                        <span>@metric.Title</span>
+                        <strong>@metric.Current.ToString("N0") <small>@metric.Unit</small></strong>
+                        <div class="ed-month-compare"><span>@Model.MonthComparison.CurrentMonthLabel</span><b>@(delta > 0 ? "▲" : delta < 0 ? "▼" : "●") @Math.Abs(delta).ToString("N0")</b><span>نسبت به @Model.MonthComparison.PreviousMonthLabel</span></div>
+                        <small class="ed-month-percent">@(percent.HasValue ? $"{(delta > 0 ? "+" : "")}{percent.Value.ToString("N1")}٪" : metric.Current > 0 ? "ماه قبل مبنای مقایسه ندارد" : "بدون تغییر")</small>
+                    </article>
+                }
+            </div>
+        }
         <div class="ed-operational-trends">
             @foreach (var chart in operationalCharts)
             {
