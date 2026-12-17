@@ -86,6 +86,12 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public long TadbirReceiptCount { get; private set; }
     public long TadbirContractCount { get; private set; }
     public long TadbirReturnLinkCount { get; private set; }
+    public sealed record TadbirMonthlySalesRow(int Month, string MonthLabel, long InvoiceCount, decimal InvoiceTotal, decimal DiscountTotal);
+    public sealed record TadbirTopCustomerRow(string CustomerName, long InvoiceCount, decimal InvoiceTotal);
+    public sealed record TadbirTopProductRow(string ProductCode, string ProductName, decimal Quantity, decimal NetSales);
+    public IReadOnlyList<TadbirMonthlySalesRow> TadbirMonthlySales { get; private set; } = [];
+    public IReadOnlyList<TadbirTopCustomerRow> TadbirTopCustomers { get; private set; } = [];
+    public IReadOnlyList<TadbirTopProductRow> TadbirTopProducts { get; private set; } = [];
     public AuditedFinancialFigureSet? FinancialSnapshot { get; private set; }
     public int FinancialFiscalYear { get; private set; }
     public string FinancialSnapshotStatus { get; private set; } = "اطلاعات دفتر کل برای این سال در دسترس نیست";
@@ -162,6 +168,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         await LoadTadbirSalesSummaryAsync(cancellationToken);
         await LoadFinancialTrendAsync(companyId.Value, FinancialFiscalYear, cancellationToken);
         await LoadOperationalTrendAsync(companyId.Value, FinancialFiscalYear, currentFiscalYear, persianCalendar.GetMonth(localNow), offsetMinutes, cancellationToken);
+        await LoadTadbirSalesManagementAsync(cancellationToken);
         var requests = db.ServiceRequests.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAt >= periodStartUtc && x.CreatedAt < periodEndUtc);
@@ -532,6 +539,80 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             TadbirSalesStatus = "خواندن خلاصه فروش تدبیر ناموفق بود؛ اطلاعاتی کپی یا حدس زده نمی‌شود.";
         }
     }
+
+    private async Task LoadTadbirSalesManagementAsync(CancellationToken ct)
+    {
+        if (!TadbirSalesConnected || TadbirFiscalPeriodId <= 0) return;
+        try
+        {
+            using var document = await tadbirSales.GetAsync(
+                "management", TadbirFiscalPeriodId, null, 1, 12, ct, TrendThroughMonth);
+            if (document is null ||
+                !document.RootElement.TryGetProperty("source", out var source) ||
+                source.GetString() != "live-read-only")
+                return;
+
+            var calendar = new PersianCalendar();
+            if (document.RootElement.TryGetProperty("monthly", out var monthly) && monthly.ValueKind == JsonValueKind.Array)
+            {
+                TadbirMonthlySales = monthly.EnumerateArray().Select(row =>
+                {
+                    var month = ReadJsonInt(row, "month");
+                    return new TadbirMonthlySalesRow(
+                        month,
+                        month is >= 1 and <= 12 ? PersianMonthName(month) : "—",
+                        ReadJsonLong(row, "invoiceCount"),
+                        ReadJsonDecimal(row, "invoiceTotal"),
+                        ReadJsonDecimal(row, "discountTotal"));
+                }).Where(x => x.Month is >= 1 and <= 12).OrderBy(x => x.Month).ToArray();
+            }
+
+            if (document.RootElement.TryGetProperty("topCustomers", out var customers) && customers.ValueKind == JsonValueKind.Array)
+            {
+                TadbirTopCustomers = customers.EnumerateArray().Select(row => new TadbirTopCustomerRow(
+                    ReadJsonString(row, "customerName"),
+                    ReadJsonLong(row, "invoiceCount"),
+                    ReadJsonDecimal(row, "invoiceTotal"))).ToArray();
+            }
+
+            if (document.RootElement.TryGetProperty("topProducts", out var products) && products.ValueKind == JsonValueKind.Array)
+            {
+                TadbirTopProducts = products.EnumerateArray().Select(row => new TadbirTopProductRow(
+                    ReadJsonString(row, "code"),
+                    ReadJsonString(row, "name"),
+                    ReadJsonDecimal(row, "quantity"),
+                    ReadJsonDecimal(row, "netSales"))).ToArray();
+            }
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Dashboard remains available; the live-only report stays empty on timeout.
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        {
+            // Never substitute sample or guessed sales values.
+        }
+    }
+
+    private static string PersianMonthName(int month) => month switch
+    {
+        1 => "فروردین", 2 => "اردیبهشت", 3 => "خرداد", 4 => "تیر",
+        5 => "مرداد", 6 => "شهریور", 7 => "مهر", 8 => "آبان",
+        9 => "آذر", 10 => "دی", 11 => "بهمن", 12 => "اسفند",
+        _ => "—"
+    };
+
+    private static int ReadJsonInt(JsonElement row, string name) =>
+        row.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : 0;
+
+    private static long ReadJsonLong(JsonElement row, string name) =>
+        row.TryGetProperty(name, out var value) && value.TryGetInt64(out var number) ? Math.Max(0, number) : 0;
+
+    private static decimal ReadJsonDecimal(JsonElement row, string name) =>
+        row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number) ? number : 0m;
+
+    private static string ReadJsonString(JsonElement row, string name) =>
+        row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
     private static long ReadTadbirSummaryCount(JsonElement values, string name) =>
         values.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
