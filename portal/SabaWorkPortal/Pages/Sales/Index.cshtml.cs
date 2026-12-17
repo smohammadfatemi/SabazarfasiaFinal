@@ -11,7 +11,7 @@ namespace SabaWorkPortal.Pages.Sales;
 [Authorize]
 public sealed class IndexModel(PortalDbContext db) : PageModel
 {
-    public sealed record TypeSummary(int Code, int Documents, decimal Amount);
+    public sealed record TypeSummary(int Code, int Documents);
     public sealed record DocumentRow(string Number, string PersianDate, string Customer, int SourceType,
         decimal Total, int CurrencyId, bool Cancelled, bool Committed, string Description);
 
@@ -61,7 +61,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var parsed = payloads.Select(ParseDocument).Where(x => x is not null).Select(x => x!).ToList();
         DocumentCount = parsed.Count;
         TypeSummaries = parsed.GroupBy(x => x.SourceType).OrderBy(x => x.Key)
-            .Select(g => new TypeSummary(g.Key, g.Count(), g.Sum(x => x.Total))).ToArray();
+            .Select(g => new TypeSummary(g.Key, g.Count())).ToArray();
         AmountsByCurrency = parsed.GroupBy(x => x.CurrencyId).OrderBy(x => x.Key)
             .Select(g => (g.Key, g.Sum(x => x.Total))).ToArray();
         RecentDocuments = parsed.OrderByDescending(x => x.SortDate).Take(30)
