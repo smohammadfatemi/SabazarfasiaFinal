@@ -327,9 +327,9 @@
         throughMonth = Model.TrendThroughMonth,
         refreshedAt = Model.DataRefreshedAtPersian,
         metrics = new[] {
-                new { label = "فروش خالص", value = (decimal?)Model.finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "سود خالص", value = (decimal?)Model.finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "جمع دارایی‌ها", value = (decimal?)Model.finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سفارش باز تولید", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
                 new { label = "درخواست‌های باز", value = (decimal?)Model.OpenRequests, unit = "درخواست نیازمند پیگیری", href = "/Requests", tone = "operations" }
             },
@@ -338,10 +338,10 @@
                     key = "finance", title = "مالی و سودآوری", subtitle = "دفتر کل قطعی · مبالغ به ریال",
                     summary = "مبنای شاخص‌ها اسناد قطعی و صورت‌های مالی شرکت فعال است؛ ارقام تخمینی جایگزین داده حسابداری نمی‌شوند.",
                     metrics = new[] {
-                        new { label = "فروش خالص", value = (decimal?)Model.finance?.NetSales, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
-                        new { label = "بهای تمام‌شده", value = (decimal?)Model.finance?.CostOfGoodsSold, unit = "ریال", href = "/Finance/Costing", tone = "finance" },
-                        new { label = "سود خالص", value = (decimal?)Model.finance?.NetProfit, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
-                        new { label = "جمع دارایی‌ها", value = (decimal?)Model.finance?.TotalAssets, unit = "ریال", href = "/Finance/Statements", tone = "finance" }
+                        new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
+                        new { label = "بهای تمام‌شده", value = (decimal?)finance?.CostOfGoodsSold, unit = "ریال", href = "/Finance/Costing", tone = "finance" },
+                        new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
+                        new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال", href = "/Finance/Statements", tone = "finance" }
                     }
                 },
                 new {
