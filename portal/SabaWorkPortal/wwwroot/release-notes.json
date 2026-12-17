@@ -12,8 +12,10 @@
       "رفع بسته‌ماندن گروه منوی والد در مسیرهایی که اسکریپت‌های دیرهنگام وضعیت منو را تغییر می‌دادند."
     ],
     "changed": [],
-    "status": "ready-for-deployment",
-    "commitSha": "65dbf477e6274d4628929ee59f6f45959e826609"
+    "status": "deployed",
+    "commitSha": "73da022bf88f8bf388ec54be54e03acc63a81ebf",
+    "deployedCommitSha": "73da022bf88f8bf388ec54be54e03acc63a81ebf",
+    "deployedAtUtc": "2026-12-17T07:52:28.3511241Z"
   },
   {
     "version": "2026.12.17.66",
