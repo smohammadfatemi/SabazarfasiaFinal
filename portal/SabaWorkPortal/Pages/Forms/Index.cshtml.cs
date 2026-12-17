@@ -11,7 +11,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Forms;
 
 [Authorize]
-public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environment) : PageModel
+public sealed class IndexModel(PortalDbContext db) : PageModel
 {
     private const long MaxFileBytes = 10 * 1024 * 1024;
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -173,7 +173,7 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
             || !AllowedExtensions.Contains(Path.GetExtension(RevisedFile.FileName)))
             return BadRequest("فایل نسخه اصلاح‌شده الزامی است؛ حداکثر حجم ۱۰ مگابایت و فقط PDF، Word یا Excel مجاز است.");
         var previous = await db.ControlledDocuments.SingleAsync(x => x.Id == request.ControlledDocumentId
-            && x.CompanyId == companyId && x.IsCurrent && x.Status == "Approved", ct);
+            && x.CompanyId == companyId && x.Status == "Approved", ct);
         var storedName = $"{Guid.NewGuid():N}{Path.GetExtension(RevisedFile.FileName).ToLowerInvariant()}";
         var root = Path.Combine(PortalPersistentStorage.Root, "ControlledDocuments", companyId.ToString());
         Directory.CreateDirectory(root);
@@ -185,14 +185,13 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         var versionParts = previous.Version.Split('.');
         var major = int.TryParse(versionParts[0], out var m) ? m : 1;
         var minor = versionParts.Length > 1 && int.TryParse(versionParts[1], out var n) ? n + 1 : 1;
-        previous.IsCurrent = false; previous.SupersededAtUtc = DateTime.UtcNow;
         var next = new ControlledDocument
         {
             CompanyId = companyId, DocumentCode = previous.DocumentCode, Title = previous.Title,
             DocumentType = previous.DocumentType, Version = $"{major}.{minor}", Status = "PendingApproval",
             OriginalFileName = Path.GetFileName(RevisedFile.FileName), StoredFileName = storedName,
             ContentType = string.IsNullOrWhiteSpace(RevisedFile.ContentType) ? "application/octet-stream" : RevisedFile.ContentType,
-            FileSize = RevisedFile.Length, Sha256 = hash, UploadedByUserId = UserId, IsCurrent = true
+            FileSize = RevisedFile.Length, Sha256 = hash, UploadedByUserId = UserId, IsCurrent = false
         };
         db.ControlledDocuments.Add(next);
         request.Status = "RevisionSubmitted"; request.AppliedAtUtc = DateTime.UtcNow;
@@ -207,6 +206,17 @@ public sealed class IndexModel(PortalDbContext db, IWebHostEnvironment environme
         var doc = await db.ControlledDocuments.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId
             && x.Status == "PendingApproval" && x.IsCurrent, ct);
         if (doc is null) return NotFound();
+        if (!doc.IsCurrent)
+        {
+            var previous = await db.ControlledDocuments.SingleOrDefaultAsync(x => x.CompanyId == companyId
+                && x.DocumentCode == doc.DocumentCode && x.IsCurrent && x.Status == "Approved", ct);
+            if (previous is not null)
+            {
+                previous.IsCurrent = false;
+                previous.SupersededAtUtc = DateTime.UtcNow;
+            }
+            doc.IsCurrent = true;
+        }
         doc.Status = "Approved"; doc.ApprovedByUserId = UserId;
         doc.ApprovedAtUtc = DateTime.UtcNow; doc.EffectiveAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
