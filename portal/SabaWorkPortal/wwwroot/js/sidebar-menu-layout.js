@@ -2,27 +2,17 @@
  "use strict";
  const nav=document.querySelector(".sidebar-nav");
  if(!nav)return;
+ nav.querySelectorAll(".nav-group > summary, .nav-group-links > .side-link, .sidebar-nav > .side-link").forEach(el=>{const label=el.querySelector("span:not(.group-icon):not(.group-chevron):not(.side-icon)");if(label&&!el.hasAttribute("title"))el.title=label.textContent.trim();});
+ // Re-open the parent of the current route after every full page navigation.
+ // Resolve the link URL rather than relying only on a server-rendered CSS class.
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
- const normalize=p=>(p||"/").replace(/\/+$/,"").toLowerCase()||"/";
- const currentPath=normalize(window.location.pathname);
- const links=[...nav.querySelectorAll(".nav-group-links > a.side-link")];
- nav.querySelectorAll(".nav-group > summary, .nav-group-links > .side-link, .sidebar-nav > .side-link").forEach(el=>{
-  const label=el.querySelector("span:not(.group-icon):not(.group-chevron):not(.side-icon)");
-  if(label&&!el.hasAttribute("title"))el.title=label.textContent.trim();
- });
- // Resolve nested routes to their owning group; do not depend on fragile exact-route CSS classes.
- let activeLink=null;
- for(const link of links){
-  try{
-   const target=normalize(new URL(link.getAttribute("href"),window.location.origin).pathname);
-   if(target!=="/"&&(currentPath===target||currentPath.startsWith(target+"/"))){
-    if(!activeLink||target.length>normalize(new URL(activeLink.getAttribute("href"),window.location.origin).pathname).length)activeLink=link;
-   }
-  }catch{}
- }
- groups.forEach(group=>{group.open=!!(activeLink&&group.contains(activeLink));});
- if(activeLink)activeLink.classList.add("active");
- // Accordion: keep the current parent open; opening another parent closes its siblings.
+ const currentPath=window.location.pathname.replace(/\/+$/,"").toLowerCase()||"/";
+ const activeGroup=groups.find(group=>[...group.querySelectorAll(".nav-group-links > a.side-link")].some(link=>{
+  try{return new URL(link.href,window.location.origin).pathname.replace(/\/+$/,"").toLowerCase()===currentPath;}
+  catch{return false;}
+ }));
+ if(activeGroup) activeGroup.open=true;
+ // Match the requested accordion behavior: opening one group closes its peers.
  groups.forEach(group=>group.addEventListener("toggle",()=>{
   if(!group.open)return;
   groups.forEach(other=>{if(other!==group)other.open=false;});
