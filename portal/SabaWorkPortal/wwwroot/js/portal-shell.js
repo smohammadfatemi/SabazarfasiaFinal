@@ -142,7 +142,7 @@
       } catch { return false; }
     };
     const activeGroup = currentPath === "/" ? null : domainGroups.find(group => {
-      const prefix = (group.dataset.routePrefix || "").toLowerCase().replace(/\\/+$/,"");
+      const prefix = (group.dataset.routePrefix || "").toLowerCase().replace(/\/+$/,"");
       const prefixMatches = prefix && (currentPath === prefix || currentPath.startsWith(prefix + "/"));
       return prefixMatches ||
         group.querySelector(".nav-group-links > .side-link.active") ||
