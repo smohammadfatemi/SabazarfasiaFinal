@@ -1,0 +1,45 @@
+name: Portal build and tenant security tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/angular-compact-analytics-20261217]
+    paths:
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/analytics-ui/**'
+      - '.github/workflows/portal-build.yml'
+  pull_request:
+    paths:
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - '.github/workflows/portal-build.yml'
+concurrency:
+  group: portal-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Angular analytics assets
+        working-directory: portal/analytics-ui
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify Angular analytics assets
+        run: |
+          test -s portal/SabaWorkPortal/wwwroot/analytics/main.js
+          test -s portal/SabaWorkPortal/wwwroot/analytics/polyfills.js
+          test -s portal/SabaWorkPortal/wwwroot/analytics/styles.css
+      - name: Restore portal and tests
+        run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+      - name: Build portal
+        run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
+      - name: Run tenant isolation regression tests
+        run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
