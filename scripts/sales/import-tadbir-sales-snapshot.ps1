@@ -1,5 +1,6 @@
 param(
     [int]$CompanyId = 1,
+    [int]$FiscalPeriodId = 21,
     [string]$SourceServer = '192.168.10.18,1433',
     [string]$SourceDatabase = 'ASABACOLL',
     [string]$TargetServer = 'localhost\SQLEXPRESS',
@@ -17,7 +18,7 @@ $tables = @(
     '__FiscalPeriod__','__Currency__','__Customer__','__CustomerTaxInfo__','__CustomerTaxLocation__',
     '__CustomerTemporaryCredit__','__BrokerCustomer__','__Merchandise__','__MerchandiseEx__',
     '__MerchandiseProperty__','__MerchInfoLabel__','__MerchDescInfo__','__MerchSerial12__',
-    '__MerchCustDiscount__','__StockRoom__','__MerchStock__','__StockIO__','__StockMerchandise__',
+    '__MerchCustDiscount__','__StockRoom__','__StockIO__','__StockMerchandise__',
     '__StockTrans__','__SalesOrder__','__SalesOrderSP__','__SalesOrderTax__',
     '__SalesOrderOtherBrokers__','__SalesOrderExtraInfo__','__SalesDiscount__','__SalesPrice__',
     '__SalesPriceLable__','__SPFactor__','__SPArticle__','__SPBalance__','__SPTasvie__','__SPCHK__',
@@ -117,7 +118,13 @@ VALUES(@company,N'Tadbir-Sales-Snapshot',@database,@server,SYSUTCDATETIME(),SYSU
         if (-not $available.ContainsKey($tableName)) { continue }
 
         $select = $source.CreateCommand()
-        $select.CommandText = "SELECT * FROM dbo.[$tableName]"
+        if ($tableName -in @('__Customer__','__Merchandise__','__MerchandiseEx__','__StockMerchandise__')) {
+            $select.CommandText = "SELECT * FROM dbo.[$tableName] WHERE FPId=@fp"
+            [void]$select.Parameters.Add('@fp', [System.Data.SqlDbType]::Int)
+            $select.Parameters['@fp'].Value = $FiscalPeriodId
+        } else {
+            $select.CommandText = "SELECT * FROM dbo.[$tableName]"
+        }
         $select.CommandTimeout = 300
         $reader = $select.ExecuteReader()
         $columns = @{}
