@@ -51,7 +51,12 @@ public sealed class TadbirSalesBridgeClient(
         if (!allowed.Contains(resource))
             throw new ArgumentOutOfRangeException(nameof(resource));
 
-        if (healthUri.Scheme != Uri.UriSchemeHttps)
+        var temporaryTadbirHttp = healthUri.Scheme == Uri.UriSchemeHttp
+            && healthUri.Host == "192.168.10.18" && healthUri.Port == 8085
+            && healthUri.AbsolutePath == "/health";
+        if (healthUri.Scheme != Uri.UriSchemeHttps && !temporaryTadbirHttp)
+            return null;
+        if (temporaryTadbirHttp && string.IsNullOrWhiteSpace(secret))
             return null;
 
         var configuredPath = healthUri.AbsolutePath.TrimEnd('/');
