@@ -184,7 +184,9 @@ public sealed class CompanyIntegrationConnectionTester
 
         try
         {
-            var addresses = await Dns.GetHostAddressesAsync(uri.DnsSafeHost, cancellationToken);\n            if (temporaryTadbirHttp && (addresses.Length != 1 || !addresses[0].Equals(IPAddress.Parse("192.168.10.18"))))\n                return new IntegrationTestResult(false, "مقصد HTTP موقت با IP مجاز سرور تدبیر مطابقت ندارد.");
+            var addresses = await Dns.GetHostAddressesAsync(uri.DnsSafeHost, cancellationToken);
+            if (temporaryTadbirHttp && (addresses.Length != 1 || !addresses[0].Equals(IPAddress.Parse("192.168.10.18"))))
+                return new IntegrationTestResult(false, "مقصد HTTP موقت با IP مجاز سرور تدبیر مطابقت ندارد.");
             if (addresses.Length == 0 || addresses.Any(ip =>
                     IPAddress.IsLoopback(ip)
                     || ip.IsIPv6LinkLocal
