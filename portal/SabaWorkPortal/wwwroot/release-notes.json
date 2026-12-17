@@ -54,8 +54,10 @@
     "changed": [
       "افزودن چیدمان واکنش‌گرا برای دکمه مدیریت ابزارک‌ها در نوار ابزار."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "b2218219ff3c5a87f559e38f2c39c45106e492e1"
+    "status": "deployed",
+    "commitSha": "73da022bf88f8bf388ec54be54e03acc63a81ebf",
+    "deployedCommitSha": "73da022bf88f8bf388ec54be54e03acc63a81ebf",
+    "deployedAtUtc": "2026-12-17T07:52:28.3511241Z"
   },
   {
     "version": "2026.12.17.64",
