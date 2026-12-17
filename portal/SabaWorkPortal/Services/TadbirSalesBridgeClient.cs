@@ -31,9 +31,13 @@ public sealed class TadbirSalesBridgeClient(
         if (connection is null || !Uri.TryCreate(connection.EndpointUrl, UriKind.Absolute, out var healthUri))
             return null;
 
-        var secret = secrets.TryUnprotect(connection.ProtectedSecret);
-        if (string.IsNullOrWhiteSpace(secret))
-            return null;
+        string? secret = null;
+        if (connection.AuthMode == CompanyIntegrationAuthMode.Bearer)
+        {
+            secret = secrets.TryUnprotect(connection.ProtectedSecret);
+            if (string.IsNullOrWhiteSpace(secret))
+                return null;
+        }
 
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -53,7 +57,8 @@ public sealed class TadbirSalesBridgeClient(
         }.Uri;
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
+        if (!string.IsNullOrWhiteSpace(secret))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode)
