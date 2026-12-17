@@ -28,6 +28,24 @@ public sealed class TrialBalanceModel(
     public decimal TotalDebitBalance { get; private set; }
     public decimal TotalCreditBalance { get; private set; }
 
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        return new JsonResult(new {
+            fromDate = FromDate.ToString("yyyy-MM-dd"),
+            toDate = ToDate.ToString("yyyy-MM-dd"),
+            totalOpeningDebit = TotalOpeningDebit,
+            totalOpeningCredit = TotalOpeningCredit,
+            totalPeriodDebit = TotalPeriodDebit,
+            totalPeriodCredit = TotalPeriodCredit,
+            totalDebitBalance = TotalDebitBalance,
+            totalCreditBalance = TotalCreditBalance,
+            rows = Rows.OrderByDescending(x => Math.Max(x.DebitBalance, x.CreditBalance)).Take(10)
+                .Select(x => new { x.AccountId, x.Code, x.Name, x.DebitBalance, x.CreditBalance })
+        });
+    }
+
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
