@@ -3,7 +3,7 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/angular-compact-analytics-20261217]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
@@ -14,7 +14,7 @@ on:
       - 'docs/enterprise-portal-product-architecture-fa.md'
       - '.github/workflows/portal-windows-release-package.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation]
+    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/executive-dashboard-audit-20261216]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
@@ -54,6 +54,7 @@ jobs:
         run: |
           if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
           if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
+          foreach ($asset in @('wwwroot/analytics/main.js','wwwroot/analytics/polyfills.js','wwwroot/analytics/styles.css')) { if (-not (Test-Path (Join-Path './artifacts/WorkPortal' $asset))) { throw "Angular analytics asset is missing: $asset" } }
           $releaseNotesPath = './artifacts/WorkPortal/wwwroot/release-notes.json'
           if (-not (Test-Path $releaseNotesPath)) { throw 'Published release-notes.json is missing.' }
           $releaseNotes = Get-Content $releaseNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
