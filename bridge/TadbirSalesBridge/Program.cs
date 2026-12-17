@@ -263,6 +263,51 @@ app.MapGet("/api/v1/sales/summary", async (int? fiscalPeriodId, BridgeOptions cf
     }
 });
 
+app.MapGet("/api/v1/sales/balances", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT b.SPId, f.FactorNo, f.SPDate, f.CustomerId, f.CustomerName, f.Total, b.Cash, b.Check1, b.PreSPId, b.PreCash, b.PreCheck, b.ExpDate, b.DeliveryDate, b.ExtDate, b.TaxId, b.FPId
+        FROM dbo.__SPBalance__ b
+        INNER JOIN dbo.__SPFactor__ f ON f.Id=b.SPId AND f.FPId=b.FPId
+        WHERE b.FPId=@fp AND (@q='' OR CONVERT(varchar(30),f.FactorNo) LIKE @like OR f.CustomerName LIKE @like)
+        ORDER BY f.SPDate DESC, f.FactorNo
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
+app.MapGet("/api/v1/sales/checks", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT c.SPId, f.FactorNo, f.SPDate, f.CustomerName, c.ChkId, c.ChkFPId, c.FPId
+        FROM dbo.__SPCHK__ c
+        INNER JOIN dbo.__SPFactor__ f ON f.Id=c.SPId AND f.FPId=c.FPId
+        WHERE c.FPId=@fp AND (@q='' OR CONVERT(varchar(30),f.FactorNo) LIKE @like OR f.CustomerName LIKE @like OR CONVERT(varchar(30),c.ChkId) LIKE @like)
+        ORDER BY f.SPDate DESC, f.FactorNo
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
+app.MapGet("/api/v1/sales/receipt-lines", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT a.Id, a.PayId, p.PNo, p.PDate, p.PayRcv, p.PDesc, a.PayType, a.CashId, a.CheckId, a.FPId
+        FROM dbo.__PayRcvArticle__ a
+        INNER JOIN dbo.__PayRcv__ p ON p.Id=a.PayId AND p.FPId=a.FPId
+        WHERE a.FPId=@fp AND (@q='' OR CONVERT(varchar(30),p.PNo) LIKE @like OR p.PDesc LIKE @like OR CONVERT(varchar(30),a.CheckId) LIKE @like)
+        ORDER BY p.PDate DESC, p.PNo, a.Id
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
+app.MapGet("/api/v1/sales/customer-discounts", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT d.MerchId, m.Code, m.Name, d.CustId, c.Name AS CustomerName, d.Discount, d.FPId
+        FROM dbo.__MerchCustDiscount__ d
+        INNER JOIN dbo.__Merchandise__ m ON m.Id=d.MerchId AND m.FPId=d.FPId
+        INNER JOIN dbo.__Customer__ c ON c.Id=d.CustId AND c.FPId=d.FPId
+        WHERE d.FPId=@fp AND (@q='' OR m.Code LIKE @like OR m.Name LIKE @like OR c.Name LIKE @like)
+        ORDER BY c.Name, m.Code
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
+app.MapGet("/api/v1/sales/stock-orders", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
+    QueryAsync(cfg, """
+        SELECT Id, RONo, RODate, ROType, Committed, ROReference, StockRoomId, RODesc, RcvrName, RequesterAcc, RefNo, PReqNo, POrderNo, TransId, FPId
+        FROM dbo.__StRcptOrder__
+        WHERE FPId=@fp AND (@q='' OR CONVERT(varchar(30),RONo) LIKE @like OR RODesc LIKE @like OR RcvrName LIKE @like OR RefNo LIKE @like)
+        ORDER BY RODate DESC, RONo DESC
+        """, q, fiscalPeriodId, page, pageSize, ct));
+
 app.Run();
 
 static async Task<IResult> QueryAsync(BridgeOptions cfg, string sql, string? q, int? fiscalPeriodId,
@@ -319,7 +364,8 @@ static async Task VerifyReadOnlyAsync(SqlConnection connection, CancellationToke
     var tables = new[] { "dbo.__Customer__", "dbo.__Merchandise__", "dbo.__SalesOrder__",
         "dbo.__SPFactor__", "dbo.__Shipment__", "dbo.__PayRcv__", "dbo.__Contract__",
         "dbo.__SalesPrice__", "dbo.__SalesDiscount__", "dbo.__SPTasvie__", "dbo.__SPRetArticleLink__",
-        "dbo.__Installment__", "dbo.__ContractArticle__", "dbo.__SPCost__", "dbo.__SPTaxExtraInfo__", "dbo.__SPArticle__", "dbo.__ShipmentArticle__", "dbo.__SalesOrderSP__", "dbo.__SalesOrderOp__" };
+        "dbo.__Installment__", "dbo.__ContractArticle__", "dbo.__SPCost__", "dbo.__SPTaxExtraInfo__", "dbo.__SPArticle__", "dbo.__ShipmentArticle__",
+        "dbo.__SPBalance__", "dbo.__SPCHK__", "dbo.__PayRcvArticle__", "dbo.__MerchCustDiscount__", "dbo.__StRcptOrder__", "dbo.__SalesOrderSP__", "dbo.__SalesOrderOp__" };
     var checks = new List<string>
     {
         "IS_SRVROLEMEMBER('sysadmin')", "IS_SRVROLEMEMBER('securityadmin')",
