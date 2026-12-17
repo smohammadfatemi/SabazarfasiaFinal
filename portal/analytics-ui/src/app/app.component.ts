@@ -103,7 +103,7 @@ export class AppComponent implements OnInit {
 
   private preparePersonnel(): void {
     const p = this.payload;
-    this.personnelStatusData = { labels: ['فعال','مرخصی','تعلیق','غیرفعال','خاتمه همکاری'], datasets: [{ data: [p.activeCount ?? 0,p.onLeaveCount ?? 0,p.suspendedCount ?? 0,p.inactiveCount ?? 0,p.terminatedCount ?? 0], backgroundColor: ['#329765','#e8a23d','#8570c2','#9aa4b2','#d36b63'], borderWidth: 0 }] };
+    this.personnelStatusData = { labels: ['فعال','مرخصی','تعلیق','غیرفعال','خاتمه همکاری','نیازمند بازبینی'], datasets: [{ data: [p.activeCount ?? 0,p.onLeaveCount ?? 0,p.suspendedCount ?? 0,p.inactiveCount ?? 0,p.terminatedCount ?? 0,p.pendingReviewCount ?? 0], backgroundColor: ['#329765','#e8a23d','#8570c2','#9aa4b2','#d36b63','#5487b6'], borderWidth: 0 }] };
     const departments = p.departments ?? [];
     this.departmentData = { labels: departments.map(x => x.name), datasets: [{ label: 'تعداد کارکنان', data: departments.map(x => x.count), backgroundColor: '#e87532', borderRadius: 5, barThickness: 12 }] };
     const hiring = p.hiringTrend ?? [];
