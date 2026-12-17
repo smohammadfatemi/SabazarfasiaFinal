@@ -79,6 +79,11 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
             "contract-lines" => "contract-items",
             "prices" => "price-lists",
             "contracts" => "contracts",
+            "balances" => "balances",
+            "checks" => "checks",
+            "receipt-lines" => "receipt-lines",
+            "customer-discounts" => "customer-discounts",
+            "stock-orders" => "stock-orders",
             _ => null
         };
 
