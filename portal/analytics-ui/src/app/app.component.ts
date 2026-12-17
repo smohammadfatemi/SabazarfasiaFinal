@@ -3,13 +3,14 @@ import { BaseChartDirective } from 'ng2-charts';
 import { ChartData, ChartOptions } from 'chart.js';
 
 type Metric = { label: string; value: number | null; unit?: string; href?: string; tone?: string };
+type DashboardGroup = { key: string; title: string; subtitle: string; summary?: string; metrics: Metric[] };
 type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
 type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
 type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string; interpretation?: string; unavailableReason?: string; formula?: string };
 type RequestStats = { total: number; completed: number; inProgress: number; overdue: number; blocked: number; pending: number; completedPercent: number; pendingPercent: number; overduePercent: number; refreshedAt?: string };
 type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
-  metrics?: Metric[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
+  metrics?: Metric[]; domainGroups?: DashboardGroup[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
   ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number; overview?: boolean; selectedCategoryLabel?: string; previousPeriodLabel?: string; mappingFiscalPeriodId?: number; category?: string; fiscalPeriodId?: number; showUnavailable?: boolean; categoryOptions?: { key: string; label: string; count: number }[];
   postedJournalsThisPeriod?: number; monthlyJournalCounts?: { month: number; name: string; count: number }[]; monthlyJournalMaximum?: number;
   totalCount?: number; activeCount?: number; onLeaveCount?: number; suspendedCount?: number; inactiveCount?: number; terminatedCount?: number; pendingReviewCount?: number;
@@ -36,9 +37,9 @@ export class AppComponent implements OnInit {
     responsive: true, maintainAspectRatio: false, animation: { duration: 650 },
     interaction: { intersect: false, mode: 'index' },
     plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 12, font: { family: 'Tahoma, sans-serif', size: 10 } } },
-      tooltip: { rtl: true, titleFont: { family: 'Tahoma' }, bodyFont: { family: 'Tahoma' } } },
-    scales: { x: { grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 9 }, maxRotation: 0 } },
-      y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 }, maxTicksLimit: 4 } } }
+      tooltip: { rtl: true, titleFont: { family: 'B Nazanin, Tahoma' }, bodyFont: { family: 'B Nazanin, Tahoma' } } },
+    scales: { x: { grid: { display: false }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 9 }, maxRotation: 0 } },
+      y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 9 }, maxTicksLimit: 4 } } }
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
@@ -54,13 +55,13 @@ export class AppComponent implements OnInit {
   trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };
   ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
-  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
-  readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'Tahoma', size: 9 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 10 } } } } };
+  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'B Nazanin, Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
+  readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'B Nazanin, Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 9 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 10 } } } } };
   readonly ratioChartOptions: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',
     plugins: { legend: { display: false }, tooltip: { rtl: true } },
-    scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 } } },
-      y: { grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 10 } } } }
+    scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 9 } } },
+      y: { grid: { display: false }, ticks: { font: { family: 'B Nazanin, Tahoma', size: 10 } } } }
   };
 
   ngOnInit(): void {
