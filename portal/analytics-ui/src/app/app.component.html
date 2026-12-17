@@ -89,7 +89,7 @@
     </div>
   } @else {
     <div class="analytics-heading">
-      <div><span class="eyebrow">ANGULAR FINANCIAL INTELLIGENCE</span><h2>نمای تحلیلی نسبت‌های مالی</h2><p>شاخص‌های محاسبه‌شده از دفتر کل قطعی؛ شاخص فاقد داده حذف نمی‌شود و در فهرست اصلی مشخص می‌ماند.</p></div>
+      <div><span class="eyebrow">ANGULAR FINANCIAL INTELLIGENCE</span><h2>{{ payload.overview ? 'خلاصه مدیریتی نسبت‌های مالی' : (payload.selectedCategoryLabel || 'تحلیل نسبت‌های مالی') }}</h2><p>مقادیر از دفتر کل قطعی و متناسب با دسته و دوره انتخاب‌شده.</p></div>
       <span class="live-pill">{{ format(payload.availableRatioCount ?? 0) }} شاخص قابل محاسبه</span>
     </div>
     <div class="ratio-chart-layout">
@@ -103,5 +103,21 @@
         <a href="/Finance/AnalysisMappings">تکمیل نگاشت حساب‌ها ←</a>
       </div>
     </div>
+    <section class="ratio-angular-cards" [class.summary-mode]="payload.overview">
+      @if ((payload.ratios?.length ?? 0) === 0) {
+        <div class="chart-empty">در این دسته شاخصی برای نمایش وجود ندارد یا داده کافی ثبت نشده است.</div>
+      } @else {
+        @for (ratio of (payload.ratios ?? []); track ratio.code) {
+          <article class="ratio-angular-card" [class.unavailable]="!ratio.isAvailable">
+            <header><div><h3>{{ ratio.name }}</h3><small>{{ ratio.code }}</small></div><span>{{ ratio.unit }}</span></header>
+            <strong class="ratio-value">{{ ratio.value === null ? '—' : format(ratio.value) }}</strong>
+            <p>{{ ratio.isAvailable ? ratio.interpretation : (ratio.unavailableReason || 'داده کافی برای محاسبه موجود نیست.') }}</p>
+            @if (!payload.overview) {
+              <details><summary>فرمول و مبنای محاسبه</summary><p dir="auto">{{ ratio.formula || 'فرمول ثبت نشده است.' }}</p><small>مبنای محاسبه: اسناد قطعی دوره انتخاب‌شده.</small></details>
+            }
+          </article>
+        }
+      }
+    </section>
   }
 </section>
