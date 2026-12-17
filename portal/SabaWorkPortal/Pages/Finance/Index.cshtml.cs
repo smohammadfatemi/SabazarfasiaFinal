@@ -25,6 +25,19 @@ public sealed class IndexModel(
     public IReadOnlyList<MonthlyJournalPoint> MonthlyJournalCounts { get; private set; } = [];
     public int MonthlyJournalMaximum { get; private set; }
 
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        return new JsonResult(new {
+            page = "finance-journals",
+            postedJournalsThisPeriod = PostedJournalsThisPeriod,
+            monthlyJournalCounts = MonthlyJournalCounts,
+            monthlyJournalMaximum = MonthlyJournalMaximum,
+            refreshedAt = DateTime.UtcNow.ToString("o")
+        });
+    }
+
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
