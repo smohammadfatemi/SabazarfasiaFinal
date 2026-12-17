@@ -40,8 +40,8 @@
                 <label class="product-autocomplete">نام کالا (ورود دستی تا اتصال وب‌سرویس)
                     <input name="Lines[0].Name" maxlength="200" autocomplete="off" />
                 </label>
-                <label>کد کالا <input name="Lines[0].ProductCode" maxlength="64" /></label>
-                <label>واحد <input name="Lines[0].Unit" value="عدد" maxlength="40" required /></label>
+                <label>کد کالا <input name="Lines[0].ProductCode" maxlength="64" data-product-code /></label>
+                <label>واحد <input name="Lines[0].Unit" value="عدد" maxlength="40" data-product-unit required /></label>
                 <label>شرح <input name="Lines[0].Description" maxlength="2000" /></label>
                 <label>تعداد <input name="Lines[0].Quantity" type="number" min="0.0001" step="0.0001" value="1" required /></label>
                 <label>قیمت واحد <input name="Lines[0].UnitPrice" type="number" min="0" step="0.01" value="0" required /></label>
