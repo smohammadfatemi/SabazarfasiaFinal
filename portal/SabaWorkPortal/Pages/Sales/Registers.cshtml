@@ -6,7 +6,7 @@
 <section class="page-head crm-head">
     <p class="eyebrow">فروش · آرشیو تاریخی تدبیر</p>
     <h1>@Model.Title</h1>
-    <p>این صفحه فقط آرشیو تاریخیِ موجود از نسخه‌های قبلی است؛ داده زنده نیست، در عملیات جدید استفاده نمی‌شود و هیچ ویرایشی روی اسناد تاریخی انجام نمی‌شود.</p>
+    <p>@(Model.IsLiveData ? "این اطلاعات مستقیماً از وب‌سرویس زنده تدبیر خوانده می‌شود؛ هیچ داده‌ای کپی یا در تدبیر ویرایش نمی‌شود." : "اتصال زنده برای این دفتر برقرار نیست؛ در صورت وجود، فقط آرشیو تاریخی جداگانه نمایش داده می‌شود.")</p>
     <div class="crm-dashboard-actions">
         <a class="btn secondary" href="/Sales">مرکز فروش</a>
         @foreach (var option in SabaWorkPortal.Pages.Sales.RegistersModel.Options)
@@ -18,7 +18,7 @@
 
 <section class="form-panel crm-list">
     <div class="crm-panel-heading">
-        <div><span class="crm-step">فیلتر دفتر</span><h2>جست‌وجو در آرشیو تاریخی قبلی</h2></div>
+        <div><span class="crm-step">فیلتر دفتر</span><h2>@(Model.IsLiveData ? "جست‌وجو در اطلاعات زنده تدبیر" : "جست‌وجو در آرشیو تاریخی")</h2></div>
         <span class="ticket-status">@Model.TotalRows.ToString("N0") ردیف</span>
     </div>
     <p class="crm-voip-note">@Model.SnapshotLabel</p>
@@ -66,7 +66,7 @@
             </table>
         </div>
         <div class="crm-dashboard-actions" style="justify-content:space-between;margin-top:16px">
-            <span class="crm-voip-note">صفحه @Model.PageNumber از @Model.PageCount · هر صفحه ۵۰ ردیف</span>
+            <span class="crm-voip-note">@(Model.IsLiveData ? "نمایش مستقیم وب‌سرویس تدبیر" : $"صفحه {Model.PageNumber} از {Model.PageCount} · هر صفحه ۵۰ ردیف")</span>
             <div>
                 @if (Model.PageNumber > 1)
                 {
