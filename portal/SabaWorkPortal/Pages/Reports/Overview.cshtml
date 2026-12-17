@@ -329,9 +329,9 @@
         metrics = new[] {
                 new { label = "فروش خالص", value = (decimal?)Model.finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سود خالص", value = (decimal?)Model.finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "بازده تولید", value = Model.ProductionYieldPercent, unit = "درصد · محصول سالم ÷ کل تولید", href = "/Manufacturing/Orders", tone = "operations" },
+                new { label = "جمع دارایی‌ها", value = (decimal?)Model.finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سفارش باز تولید", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                new { label = "توقف کیفی", value = (decimal?)Model.ProductionQualityHoldOrders, unit = "سفارش در انتظار تعیین تکلیف QC", href = "/Manufacturing/Orders", tone = "quality" }
+                new { label = "درخواست‌های باز", value = (decimal?)Model.OpenRequests, unit = "درخواست نیازمند پیگیری", href = "/Requests", tone = "operations" }
             },
             domainGroups = new[] {
                 new {
@@ -346,11 +346,10 @@
                 },
                 new {
                     key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
-                    summary = $"محصول سالم به تفکیک واحد: {Model.ProductionGoodQuantitySummary} · ضایعات به تفکیک واحد: {Model.ProductionScrapQuantitySummary}",
+                    summary = $"بازده تولید به تفکیک واحد: {Model.ProductionYieldSummary} · محصول سالم: {Model.ProductionGoodQuantitySummary} · ضایعات: {Model.ProductionScrapQuantitySummary}",
                     metrics = new[] {
                         new { label = "سفارش باز", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "در حال تولید", value = (decimal?)Model.ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                        new { label = "بازده تولید", value = Model.ProductionYieldPercent, unit = "درصد", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "BOM تأییدشده", value = (decimal?)Model.ProductionApprovedBoms, unit = "فرمول ساخت", href = "/Manufacturing", tone = "operations" }
                     }
                 },
