@@ -23,7 +23,7 @@ $tables = @(
     '__SalesPriceLable__','__SPFactor__','__SPArticle__','__SPBalance__','__SPTasvie__','__SPCHK__',
     '__SPCost__','__SPCostAccs__','__SPTax__','__SPTaxExtraInfo__','__SPArticleTaxExInfo__',
     '__SPArticleCurrency__','__SPFactorOp__','__SPFactorShipment__','__SPRetArticleLink__',
-    '__SPFactorSReturnCost__','__Shipment__','__ShipmentArticle__','__SPAStRcptOrder__',
+    '__SPFactorSReturnCost__','__PayRcv__','__PayRcvArticle__','__PayRcvMAccounts__','__Shipment__','__ShipmentArticle__','__SPAStRcptOrder__',
     '__StRcptOrder__','__StRcptOrderOps__','__Contract__','__ContractArticle__',
     '__Installment__','__InstallmentArticle__','__SPQRelatedCurrency__','__SPPR__',
     '__SPSerials__','__SPOtherInfoLables__'
