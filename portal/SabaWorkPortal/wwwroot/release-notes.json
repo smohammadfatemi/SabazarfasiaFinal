@@ -14,8 +14,10 @@
     "changed": [
       "انتقال پنل تنظیمات به لایه مستقل سند برای جلوگیری از تداخل با انیمیشن کارت‌ها."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "9fe35726933df2ac1fe9c1bfa3288f7aaf3be015"
+    "status": "deployed",
+    "commitSha": "9fe35726933df2ac1fe9c1bfa3288f7aaf3be015",
+    "deployedCommitSha": "9fe35726933df2ac1fe9c1bfa3288f7aaf3be015",
+    "deployedAtUtc": "2026-12-17T04:16:36.8293897Z"
   },
   {
     "version": "2026.12.17.55",
