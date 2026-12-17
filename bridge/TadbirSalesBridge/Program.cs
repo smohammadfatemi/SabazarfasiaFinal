@@ -219,6 +219,50 @@ app.MapGet("/api/v1/sales/order-history", (string? q, int? fiscalPeriodId, int? 
         ORDER BY h.OpDate DESC, h.OpTime DESC, h.Id DESC
         """, q, fiscalPeriodId, page, pageSize, ct));
 
+app.MapGet("/api/v1/sales/summary", async (int? fiscalPeriodId, BridgeOptions cfg, CancellationToken ct) =>
+{
+    var fp = fiscalPeriodId.GetValueOrDefault(21);
+    if (fp <= 0 || fp > short.MaxValue) return Results.BadRequest(new { error = "invalid_fiscal_period" });
+    try
+    {
+        var sqlBuilder = new SqlConnectionStringBuilder(cfg.SqlConnection)
+        {
+            DataSource = "localhost", InitialCatalog = "ASABACOLL",
+            ApplicationName = "TadbirSalesBridge-ReadOnly",
+            ApplicationIntent = ApplicationIntent.ReadOnly, ConnectTimeout = 5,
+            Encrypt = false, Pooling = true
+        };
+        await using var connection = new SqlConnection(sqlBuilder.ConnectionString);
+        await connection.OpenAsync(ct);
+        await VerifyReadOnlyAsync(connection, ct);
+        const string sql = """
+            SELECT
+              (SELECT COUNT_BIG(*) FROM dbo.__Customer__ WHERE FPId=@fp AND Active=1) AS CustomerCount,
+              (SELECT COUNT_BIG(*) FROM dbo.__Merchandise__ WHERE FPId=@fp AND ISNULL(IsGroup,0)=0) AS ProductCount,
+              (SELECT COUNT_BIG(*) FROM dbo.__SalesOrder__ WHERE FPId=@fp) AS SalesOrderCount,
+              (SELECT COUNT_BIG(*) FROM dbo.__SPFactor__ WHERE FPId=@fp) AS InvoiceCount,
+              (SELECT COUNT_BIG(*) FROM dbo.__Shipment__ WHERE FPId=@fp) AS ShipmentCount,
+              (SELECT COUNT_BIG(*) FROM dbo.__SPTasvie__ WHERE FPId=@fp) AS SettlementCount,
+              (SELECT COUNT_BIG(*) FROM dbo.__PayRcv__ WHERE FPId=@fp) AS ReceiptCount,
+              (SELECT COUNT_BIG(*) FROM dbo.__Contract__ WHERE FPId=@fp) AS ContractCount,
+              (SELECT COUNT_BIG(*) FROM dbo.__SPRetArticleLink__ WHERE FPId=@fp) AS ReturnLinkCount,
+              (SELECT COALESCE(SUM(Total),0) FROM dbo.__SPFactor__ WHERE FPId=@fp AND ISNULL(Cancelled,0)=0) AS InvoiceTotal
+            """;
+        await using var command = new SqlCommand(sql, connection) { CommandTimeout = 20 };
+        command.Parameters.Add("@fp", SqlDbType.SmallInt).Value = (short)fp;
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct)) return Results.Problem("Sales summary unavailable.", statusCode: 503);
+        var values = new Dictionary<string, object?>();
+        for (var i = 0; i < reader.FieldCount; i++)
+            values[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+        return Results.Ok(new { fiscalPeriodId = fp, source = "live-read-only", values });
+    }
+    catch (SqlException)
+    {
+        return Results.Problem("Read-only sales summary query failed.", statusCode: 503);
+    }
+});
+
 app.Run();
 
 static async Task<IResult> QueryAsync(BridgeOptions cfg, string sql, string? q, int? fiscalPeriodId,
