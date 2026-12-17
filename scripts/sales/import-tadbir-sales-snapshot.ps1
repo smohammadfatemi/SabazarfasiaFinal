@@ -153,17 +153,18 @@ VALUES(@company,N'Tadbir-Sales-Snapshot',@database,@server,SYSUTCDATETIME(),SYSU
             if ($columns.ContainsKey('FPId') -and $null -ne $record['FPId']) {
                 $period = [int]$record['FPId']
             }
-            $sourceKey = "ROW-$sequence"
-            if ($columns.ContainsKey('Id') -and $null -ne $record['Id']) {
-                $sourceKey = [string]$record['Id']
-                if ($null -ne $period) { $sourceKey = "$sourceKey-FP-$period" }
-            }
             $parent = $null
-            foreach ($parentColumn in @('SPId','ShipmentId','CustomerId','MerchandiseId','SalesOrderId','ContractId','ROId')) {
+            foreach ($parentColumn in @('SPId','ShipmentId','CustomerId','MerchandiseId','SalesOrderId','PayRcvId','ContractId','InstallmentId','ROId')) {
                 if ($columns.ContainsKey($parentColumn) -and $null -ne $record[$parentColumn] -and [string]$record[$parentColumn] -ne '0') {
                     $parent = [string]$record[$parentColumn]
                     break
                 }
+            }
+            $sourceKey = "ROW-$sequence"
+            if ($columns.ContainsKey('Id') -and $null -ne $record['Id']) {
+                $sourceKey = [string]$record['Id']
+                if ($null -ne $parent) { $sourceKey = "$parent-ID-$sourceKey" }
+                if ($null -ne $period) { $sourceKey = "$sourceKey-FP-$period" }
             }
 
             $rowHash = Get-RowHash $json
