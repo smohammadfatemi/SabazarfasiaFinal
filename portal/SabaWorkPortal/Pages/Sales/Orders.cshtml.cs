@@ -208,6 +208,10 @@ public sealed class OrdersModel(PortalDbContext db) : PageModel
     private static bool TryParsePersianDate(string value, out DateTime date)
     {
         date = default;
+        value = value.Replace('۰','0').Replace('۱','1').Replace('۲','2').Replace('۳','3').Replace('۴','4')
+            .Replace('۵','5').Replace('۶','6').Replace('۷','7').Replace('۸','8').Replace('۹','9')
+            .Replace('٠','0').Replace('١','1').Replace('٢','2').Replace('٣','3').Replace('٤','4')
+            .Replace('٥','5').Replace('٦','6').Replace('٧','7').Replace('٨','8').Replace('٩','9');
         var parts = value.Split('/');
         if (parts.Length != 3 || !int.TryParse(parts[0], out var y) || !int.TryParse(parts[1], out var m) || !int.TryParse(parts[2], out var d)) return false;
         try { date = new PersianCalendar().ToDateTime(y, m, d, 12, 0, 0, 0); return true; }
