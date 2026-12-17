@@ -546,13 +546,12 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         try
         {
             using var document = await tadbirSales.GetAsync(
-                "management", TadbirFiscalPeriodId, null, 1, 12, ct, TrendThroughMonth);
+                "management", TadbirFiscalPeriodId, null, 1, 12, ct, TrendThroughMonth, FinancialFiscalYear);
             if (document is null ||
                 !document.RootElement.TryGetProperty("source", out var source) ||
                 source.GetString() != "live-read-only")
                 return;
 
-            var calendar = new PersianCalendar();
             if (document.RootElement.TryGetProperty("monthly", out var monthly) && monthly.ValueKind == JsonValueKind.Array)
             {
                 TadbirMonthlySales = monthly.EnumerateArray().Select(row =>
