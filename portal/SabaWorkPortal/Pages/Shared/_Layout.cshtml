@@ -247,7 +247,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Manufacturing"))
                 {
-                <details class="nav-group">
+                <details class="nav-group" data-route-prefix="/Manufacturing">
                     <summary><span class="group-icon">▧</span><span>@L("تولید و عملیات", "Manufacturing & Operations")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
 
@@ -416,7 +416,11 @@
     }
    }catch{}
   });
-  nav.querySelectorAll(":scope > details.nav-group").forEach(group=>{group.open=!!(winner&&group.contains(winner));});
+  nav.querySelectorAll(":scope > details.nav-group").forEach(group=>{
+   const prefix=normalize(group.dataset.routePrefix);
+   const prefixMatch=prefix!=="/"&&(current===prefix||current.startsWith(prefix+"/"));
+   group.open=prefixMatch||!!(winner&&group.contains(winner));
+  });
   if(winner)winner.classList.add("active");
  };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",activateCurrentMenu,{once:true});
