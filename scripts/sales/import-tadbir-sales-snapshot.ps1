@@ -154,7 +154,7 @@ VALUES(@company,N'Tadbir-Sales-Snapshot',@database,@server,SYSUTCDATETIME(),SYSU
                 $period = [int]$record['FPId']
             }
             $parent = $null
-            foreach ($parentColumn in @('SPId','ShipmentId','CustomerId','MerchandiseId','SalesOrderId','PayRcvId','ContractId','InstallmentId','ROId')) {
+            foreach ($parentColumn in @('SPId','ShipmentId','CustomerId','MerchandiseId','MerchId','SalesOrderId','PayRcvId','PayId','ContractId','ContId','InstallmentId','InstId','ROId')) {
                 if ($columns.ContainsKey($parentColumn) -and $null -ne $record[$parentColumn] -and [string]$record[$parentColumn] -ne '0') {
                     $parent = [string]$record[$parentColumn]
                     break
