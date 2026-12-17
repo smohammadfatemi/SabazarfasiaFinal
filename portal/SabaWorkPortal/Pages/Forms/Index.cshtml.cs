@@ -90,7 +90,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
         var document = new ControlledDocument
         {
-            CompanyId = companyId, DocumentCode = "PENDING", Title = Title.Trim(),
+            CompanyId = companyId, DocumentCode = $"PENDING-{Guid.NewGuid():N}", Title = Title.Trim(),
             DocumentType = DocumentType, OriginalFileName = Path.GetFileName(file.FileName),
             StoredFileName = storedName, ContentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType,
             FileSize = file.Length, Sha256 = hash, UploadedByUserId = UserId!,
@@ -116,6 +116,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var document = await db.ControlledDocuments.SingleOrDefaultAsync(x => x.Id == ChangeDocumentId
             && x.CompanyId == companyId && x.IsCurrent && x.Status == "Approved", ct);
         if (document is null) return NotFound();
+        var openChangeExists = await db.DocumentChangeRequests.AnyAsync(x => x.CompanyId == companyId
+            && x.ControlledDocumentId == document.Id
+            && (x.Status == "PendingApproval" || x.Status == "ApprovedForRevision" || x.Status == "RevisionSubmitted"), ct);
+        if (openChangeExists)
+            return BadRequest("برای این سند یک درخواست تغییر باز وجود دارد؛ ابتدا همان درخواست تعیین تکلیف شود.");
+
         db.DocumentChangeRequests.Add(new DocumentChangeRequest
         {
             CompanyId = companyId, ControlledDocumentId = document.Id,
@@ -204,7 +210,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         await LoadAsync(ct);
         if (!CanApprove || CompanyId is not int companyId || string.IsNullOrWhiteSpace(UserId)) return Forbid();
         var doc = await db.ControlledDocuments.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId
-            && x.Status == "PendingApproval" && x.IsCurrent, ct);
+            && x.Status == "PendingApproval", ct);
         if (doc is null) return NotFound();
         if (!doc.IsCurrent)
         {
