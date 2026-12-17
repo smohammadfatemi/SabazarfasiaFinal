@@ -55,18 +55,10 @@ public sealed class OrdersModel(PortalDbContext db) : PageModel
         return Page();
     }
 
-    public async Task<IActionResult> OnGetProductSearchAsync(string? term, CancellationToken ct = default)
-    {
-        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
-        term = (term ?? "").Trim();
-        if (term.Length < 2) return new JsonResult(Array.Empty<object>());
-        if (term.Length > 80) term = term[..80];
-        var products = await db.InventoryItems.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsActive && (x.Sku.StartsWith(term) || x.Name.Contains(term)))
-            .OrderBy(x => x.Sku.StartsWith(term) ? 0 : 1).ThenBy(x => x.Name).Take(25)
-            .Select(x => new { id = x.Id, sku = x.Sku, name = x.Name, unit = x.Unit }).ToListAsync(ct);
-        return new JsonResult(products);
-    }
+    // Tadbir master data must be read through the approved live web-service contract.
+    // Until that endpoint is configured and verified, do not search legacy/local imported catalog rows.
+    public IActionResult OnGetProductSearch() => StatusCode(StatusCodes.Status503ServiceUnavailable);
+
 
     public async Task<IActionResult> OnPostCreateAsync(CancellationToken ct)
     {
@@ -93,10 +85,9 @@ public sealed class OrdersModel(PortalDbContext db) : PageModel
 
         var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == CustomerIdInput, ct);
         if (customer is null) return RedirectToPage(new { error = "invalid" });
-        var itemIds = lines.Where(x => x.InventoryItemId.HasValue).Select(x => x.InventoryItemId!.Value).Distinct().ToArray();
-        var items = await db.InventoryItems.Where(x => x.CompanyId == companyId && itemIds.Contains(x.Id) && x.IsActive)
-            .ToDictionaryAsync(x => x.Id, ct);
-        if (items.Count != itemIds.Length) return RedirectToPage(new { error = "invalid" });
+        // New order lines are entered manually until the live Tadbir sales API is configured.
+        var items = new Dictionary<int, InventoryItem>();
+
 
         var now = DateTime.UtcNow;
         var order = new SalesOrder
@@ -111,7 +102,7 @@ public sealed class OrdersModel(PortalDbContext db) : PageModel
         for (var i = 0; i < lines.Count; i++)
         {
             var input = lines[i];
-            items.TryGetValue(input.InventoryItemId ?? 0, out var item);
+            InventoryItem? item = null;
             var name = item?.Name ?? input.Name.Trim();
             var sku = item?.Sku ?? input.ProductCode.Trim();
             var unit = item?.Unit ?? (string.IsNullOrWhiteSpace(input.Unit) ? "عدد" : input.Unit.Trim());
