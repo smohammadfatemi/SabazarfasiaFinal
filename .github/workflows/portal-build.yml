@@ -36,6 +36,8 @@ jobs:
         run: |
           test -s portal/SabaWorkPortal/wwwroot/analytics/main.js
           test -s portal/SabaWorkPortal/wwwroot/analytics/styles.css
+      - name: Build read-only Tadbir sales bridge
+        run: dotnet build bridge/TadbirSalesBridge/TadbirSalesBridge.csproj --configuration Release
       - name: Restore portal and tests
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
       - name: Build portal
