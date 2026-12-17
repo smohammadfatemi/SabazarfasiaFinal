@@ -14,7 +14,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Reports;
 
 [Authorize]
-public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menuPermissions, IConfiguration configuration) : PageModel
+public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menuPermissions, IConfiguration configuration, TadbirSalesBridgeClient tadbirSales) : PageModel
 {
     public sealed record RequestStatusRow(string Status, int Count);
     public sealed record RecentRequestRow(string Code, string Subject, string Department, string Status, string Priority, string CreatedAtPersian);
@@ -68,6 +68,18 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int OpenOpportunities { get; private set; }
     public decimal WeightedPipeline { get; private set; }
     public string CurrencyCode { get; private set; } = "واحد پول ثبت‌شده در فرصت‌ها";
+    public bool TadbirSalesConnected { get; private set; }
+    public int TadbirFiscalPeriodId { get; private set; }
+    public string TadbirSalesStatus { get; private set; } = "اتصال زنده تدبیر برای سال انتخاب‌شده تنظیم نشده است";
+    public long TadbirInvoiceCount { get; private set; }
+    public long TadbirSalesOrderCount { get; private set; }
+    public long TadbirCustomerCount { get; private set; }
+    public long TadbirProductCount { get; private set; }
+    public long TadbirShipmentCount { get; private set; }
+    public long TadbirSettlementCount { get; private set; }
+    public long TadbirReceiptCount { get; private set; }
+    public long TadbirContractCount { get; private set; }
+    public long TadbirReturnLinkCount { get; private set; }
     public AuditedFinancialFigureSet? FinancialSnapshot { get; private set; }
     public int FinancialFiscalYear { get; private set; }
     public string FinancialSnapshotStatus { get; private set; } = "اطلاعات دفتر کل برای این سال در دسترس نیست";
@@ -141,6 +153,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         FinancialSnapshotStatus = FinancialSnapshot is null
             ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
             : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
+        await LoadTadbirSalesSummaryAsync(cancellationToken);
         await LoadFinancialTrendAsync(companyId.Value, FinancialFiscalYear, cancellationToken);
         await LoadOperationalTrendAsync(companyId.Value, FinancialFiscalYear, currentFiscalYear, persianCalendar.GetMonth(localNow), offsetMinutes, cancellationToken);
         var requests = db.ServiceRequests.AsNoTracking()
@@ -336,7 +349,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست نیازمند پیگیری", href = "/Requests", tone = "operations" }
+                new { label = "فاکتورهای فروش تدبیر", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" }
             },
             domainGroups = new[] {
                 new {
@@ -369,13 +382,20 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                     }
                 },
                 new {
-                    key = "sales", title = "فروش و مشتریان", subtitle = "CRM و اسناد فروش",
-                    summary = "قیف فروش از فرصت‌های ثبت‌شده در CRM پورتال است؛ فاکتور و فروش قطعی تدبیر پس از ثبت اتصال احرازشده نمایش داده می‌شود.",
+                    key = "sales", title = "فروش و مشتریان",
+                    subtitle = TadbirSalesConnected ? $"وب‌سرویس زنده تدبیر · دوره {TadbirFiscalPeriodId}" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
+                    summary = TadbirSalesConnected
+                        ? $"منبع زنده تدبیر · فقط خواندنی و بدون کپی · قراردادها: {TadbirContractCount} · تسویه‌ها: {TadbirSettlementCount} · برگشت‌ها: {TadbirReturnLinkCount}"
+                        : TadbirSalesStatus,
                     metrics = new[] {
-                        new { label = "فرصت‌های باز", value = (decimal?)OpenOpportunities, unit = "فرصت", href = "/CRM/Opportunities", tone = "sales" },
-                        new { label = "ارزش وزنی قیف", value = (decimal?)WeightedPipeline, unit = CurrencyCode, href = "/CRM/SalesReport", tone = "sales" },
-                        new { label = "فاکتورهای فروش زنده", value = (decimal?)null, unit = "پس از تکمیل احراز هویت وب‌سرویس تدبیر", href = "/Admin/Integrations", tone = "sales" },
-                        new { label = "فروش به تفکیک محصول", value = (decimal?)null, unit = "پس از فعال‌شدن اتصال فروش", href = "/Admin/Integrations", tone = "sales" }
+                        new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = "سند · تدبیر", href = "/Sales/Registers?kind=invoices", tone = "sales" },
+                        new { label = "سفارش‌های فروش", value = TadbirSalesConnected ? (decimal?)TadbirSalesOrderCount : (decimal?)null, unit = "سفارش · تدبیر", href = "/Sales/Registers?kind=orders", tone = "sales" },
+                        new { label = "مشتریان فعال", value = TadbirSalesConnected ? (decimal?)TadbirCustomerCount : (decimal?)null, unit = "مشتری · تدبیر", href = "/Sales/Registers?kind=customers", tone = "sales" },
+                        new { label = "کالا و خدمات", value = TadbirSalesConnected ? (decimal?)TadbirProductCount : (decimal?)null, unit = "قلم · تدبیر", href = "/Sales/Registers?kind=products", tone = "sales" },
+                        new { label = "دریافت‌ها", value = TadbirSalesConnected ? (decimal?)TadbirReceiptCount : (decimal?)null, unit = "سند دریافت · تدبیر", href = "/Sales/Registers?kind=receipts", tone = "sales" },
+                        new { label = "ارسال‌ها", value = TadbirSalesConnected ? (decimal?)TadbirShipmentCount : (decimal?)null, unit = "سند ارسال · تدبیر", href = "/Sales/Registers?kind=shipments", tone = "sales" },
+                        new { label = "فرصت‌های باز CRM", value = (decimal?)OpenOpportunities, unit = "فرصت · پورتال", href = "/CRM/Opportunities", tone = "sales" },
+                        new { label = "ارزش وزنی قیف CRM", value = (decimal?)WeightedPipeline, unit = CurrencyCode, href = "/CRM/SalesReport", tone = "sales" }
                     }
                 },
                 new {
@@ -402,6 +422,55 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             operationalTrend = OperationalTrend
         });
     }
+
+    private async Task LoadTadbirSalesSummaryAsync(CancellationToken ct)
+    {
+        var configuredPeriod = configuration.GetValue<int?>($"Dashboard:TadbirFiscalPeriods:{FinancialFiscalYear}");
+        TadbirFiscalPeriodId = configuredPeriod ?? (FinancialFiscalYear == 1405 ? 21 : 0);
+        if (TadbirFiscalPeriodId <= 0)
+        {
+            TadbirSalesStatus = $"شناسه دوره مالی تدبیر برای سال {FinancialFiscalYear} تنظیم نشده است.";
+            return;
+        }
+
+        try
+        {
+            using var document = await tadbirSales.GetAsync("summary", TadbirFiscalPeriodId, null, 1, 1, ct);
+            if (document is null ||
+                !document.RootElement.TryGetProperty("source", out var source) ||
+                source.GetString() != "live-read-only" ||
+                !document.RootElement.TryGetProperty("values", out var values) ||
+                values.ValueKind != JsonValueKind.Object)
+            {
+                TadbirSalesStatus = "اتصال زنده تدبیر در دسترس نیست؛ شاخص‌های فروش بدون عددسازی خالی می‌مانند.";
+                return;
+            }
+
+            TadbirCustomerCount = ReadTadbirSummaryCount(values, "CustomerCount");
+            TadbirProductCount = ReadTadbirSummaryCount(values, "ProductCount");
+            TadbirSalesOrderCount = ReadTadbirSummaryCount(values, "SalesOrderCount");
+            TadbirInvoiceCount = ReadTadbirSummaryCount(values, "InvoiceCount");
+            TadbirShipmentCount = ReadTadbirSummaryCount(values, "ShipmentCount");
+            TadbirSettlementCount = ReadTadbirSummaryCount(values, "SettlementCount");
+            TadbirReceiptCount = ReadTadbirSummaryCount(values, "ReceiptCount");
+            TadbirContractCount = ReadTadbirSummaryCount(values, "ContractCount");
+            TadbirReturnLinkCount = ReadTadbirSummaryCount(values, "ReturnLinkCount");
+            TadbirSalesConnected = true;
+            TadbirSalesStatus = $"وب‌سرویس زنده تدبیر · دوره مالی {TadbirFiscalPeriodId} · فقط خواندنی";
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            TadbirSalesStatus = "پاسخ وب‌سرویس تدبیر در زمان مجاز دریافت نشد.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        {
+            TadbirSalesStatus = "خواندن خلاصه فروش تدبیر ناموفق بود؛ اطلاعاتی کپی یا حدس زده نمی‌شود.";
+        }
+    }
+
+    private static long ReadTadbirSummaryCount(JsonElement values, string name) =>
+        values.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
+        value.TryGetInt64(out var count) ? Math.Max(0, count) : 0;
 
     private async Task LoadHeavyTransactionsAsync(int companyId, DateTime localNow, int offsetMinutes, CancellationToken ct)
     {
