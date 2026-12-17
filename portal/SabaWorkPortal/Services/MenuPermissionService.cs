@@ -13,6 +13,7 @@ public static class PortalMenuCatalog
     private static readonly (string Prefix, string Key)[] RestrictedPortalRoutes =
     [
         ("/Finance", "Finance"),
+        ("/Sales", "Sales"),
         ("/Procurement", "Procurement"),
         ("/Maintenance", "Equipment"),
         ("/Personnel/Integration", "PersonnelIntegration"),
@@ -44,7 +45,8 @@ public static class PortalMenuCatalog
         new("Requests", "درخواست‌های IT", "عملیات و پشتیبانی", "/Requests"),
         new("Technician", "میز کارشناسان", "عملیات و پشتیبانی", "/Technician"),
         new("Projects", "پروژه‌ها و وظایف", "عملیات و پشتیبانی", "/Projects"),
-        new("CRM", "مدیریت ارتباط با مشتری و فروش", "فروش و ارتباط با مشتری", "/CRM"),
+        new("CRM", "مدیریت ارتباط با مشتری", "فروش و ارتباط با مشتری", "/CRM"),
+        new("Sales", "عملیات فروش و اسناد تجاری", "فروش و ارتباط با مشتری", "/Sales"),
         new("CrmAdmin", "مرکز تماس، ورود تماس‌ها و گزارش فروش", "فروش و ارتباط با مشتری", "/CRM/Calls"),
         new("Correspondence", "مکاتبات اداری", "عملیات اداری", "/Correspondence"),
         new("Equipment", "دفتر تجهیزات و اموال", "عملیات اداری", "/Equipment"),
