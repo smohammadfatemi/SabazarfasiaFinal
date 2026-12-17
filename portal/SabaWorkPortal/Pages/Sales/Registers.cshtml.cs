@@ -42,6 +42,16 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
     public string Kind { get; private set; } = "invoices";
     public string Title { get; private set; } = "دفتر اسناد فاکتور";
     public string? Search { get; private set; }
+    public string SearchPlaceholder => Kind switch
+    {
+        "customers" => "کد یا نام مشتری، شناسه و تلفن...",
+        "products" => "کد یا نام کالا، گروه و شرح...",
+        "invoices" => "شماره فاکتور، مشتری و شرح...",
+        "shipments" => "شماره ارسال، مشتری و وضعیت...",
+        "receipts" => "شماره دریافت، مشتری و مبلغ...",
+        "contracts" => "شماره قرارداد، موضوع و مشتری...",
+        _ => "کد، نام، شماره سند، طرف حساب..."
+    };
     public int FiscalPeriodId { get; private set; } = 21;
     public int PageNumber { get; private set; } = 1;
     public int PageSize { get; } = 50;
