@@ -37,15 +37,39 @@
   panel.hidden = true;
 
   manager.append(toggle);
-  wrap.append(manager, panel);
+  wrap.append(manager);
 
-  // Keep widget settings in the page content, directly above the widget cards.
-  // Do not append them to the global toolbar, where they displace account controls.
+  // Render the settings panel at the document layer so animated homepage cards
+  // cannot cover it. Keep the launcher in the page content above the cards.
   root.insertBefore(wrap, grid);
+  document.body.append(panel);
 
   toggle.addEventListener("click", () => {
-    panel.hidden = !panel.hidden;
-    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+    const opening = panel.hidden;
+    panel.hidden = !opening;
+    toggle.setAttribute("aria-expanded", String(opening));
+    if (opening) {
+      const bounds = toggle.getBoundingClientRect();
+      const margin = 12;
+      const panelWidth = Math.min(620, Math.max(250, window.innerWidth - margin * 2));
+      panel.style.width = `${panelWidth}px`;
+      const panelHeight = Math.min(panel.scrollHeight, window.innerHeight - margin * 2);
+      panel.style.left = `${Math.max(margin, Math.min(bounds.left, window.innerWidth - panelWidth - margin))}px`;
+      panel.style.top = `${Math.max(margin, Math.min(bounds.bottom + 7, window.innerHeight - panelHeight - margin))}px`;
+    }
+  });
+
+  document.addEventListener("pointerdown", event => {
+    if (!panel.hidden && !wrap.contains(event.target) && !panel.contains(event.target)) {
+      panel.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !panel.hidden) {
+      panel.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    }
   });
 
   const widgets = [...root.querySelectorAll("[data-home-widget]")];
