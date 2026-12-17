@@ -143,6 +143,30 @@ public sealed class TenantWriteBoundaryTests
 
 
     [Fact]
+    public void SaveChanges_RejectsWritesForEveryTenantOwnedEntityWithoutCompany()
+    {
+        var tenantTypes = new[]
+        {
+            typeof(ServiceRequest), typeof(WorkProject), typeof(ProjectTask), typeof(ProjectMember),
+            typeof(CompanyModuleSetting), typeof(UserCompanyMembership), typeof(PortalNotification),
+            typeof(PortalNote), typeof(PortalDirectMessage), typeof(PortalMessageAttachment),
+            typeof(PortalActivityLog), typeof(CrmCustomer), typeof(CrmActivity), typeof(VoipCall),
+            typeof(CrmPriceRequest), typeof(CrmTargetGroup), typeof(CrmOpportunity), typeof(CrmCampaign)
+        };
+
+        foreach (var tenantType in tenantTypes)
+        {
+            using var db = CreateContext(null);
+            var entity = Activator.CreateInstance(tenantType);
+            Assert.NotNull(entity);
+            db.Add(entity!);
+
+            var exception = Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+            Assert.Contains("no validated active company", exception.Message);
+        }
+    }
+
+    [Fact]
     public void TenantOwnedEntities_AllHaveFailClosedQueryFilters()
     {
         using var db = CreateContext(42);
