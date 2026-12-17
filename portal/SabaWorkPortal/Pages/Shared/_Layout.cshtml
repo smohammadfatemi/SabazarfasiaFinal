@@ -164,6 +164,7 @@
                             <div class="nav-subgroup-links">
                                 <a class="side-link" href="/CRM/Customers"><span class="side-icon">◉</span><span>@L("دفتر مشتریان", "Customer Directory")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=customers"><span class="side-icon">◉</span><span>@L("بانک مشتریان تدبیر", "Tadbir Customer Archive")</span></a>
+                                @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.StartsWith("/Sales/SyncMasterData", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Sales/SyncMasterData"><span class="side-icon">⇄</span><span>@L("انتقال مشتری و کالا به دفتر عملیاتی", "Sync Customer & Product Masters")</span></a> }
                                 <a class="side-link" href="/CRM/PriceRequests"><span class="side-icon">▤</span><span>@L("درخواست‌های قیمت", "Price Requests")</span></a>
                                 <a class="side-link" href="/CRM/Quotations"><span class="side-icon">▧</span><span>@L("پیش‌فاکتورها", "Quotations")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=products"><span class="side-icon">▦</span><span>@L("کاتالوگ کالا و خدمات", "Product Catalog")</span></a>
