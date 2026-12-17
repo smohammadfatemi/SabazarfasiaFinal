@@ -21,7 +21,7 @@
         @for (chart of operationalData; track $index) {
           <article class="chart-card mini-chart">
             <header><h3>{{ ['تولید','خرید','پیش‌فاکتور فروش','درخواست‌ها'][$index] }}</h3><span>امسال / سال قبل</span></header>
-            <div class="mini-chart-area"><canvas baseChart [type]="'line'" [data]="chart" [options]="{...chartOptions, plugins: {...chartOptions.plugins, legend: {display:false}}, scales: {x:{display:false,grid:{display:false}},y:{display:false,grid:{display:false}}}, elements:{point:{radius:0}}}"></canvas></div>
+            <div class="mini-chart-area"><canvas baseChart [type]="'line'" [data]="chart" [options]="miniChartOptions"></canvas></div>
           </article>
         }
       </div>
