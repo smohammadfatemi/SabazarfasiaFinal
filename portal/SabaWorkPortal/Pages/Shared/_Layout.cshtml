@@ -107,7 +107,9 @@
                 <details class="nav-group">
                     <summary><span class="group-icon">▤</span><span>@L("فرم‌های سازمانی", "Organization Forms")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
-                        <a class="side-link @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Forms"><span class="side-icon">F</span><span>@L("فهرست فرم‌های سازمانی", "Organization Form Catalog")</span></a>
+                        <a class="side-link @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Forms#catalog"><span class="side-icon">▤</span><span>@L("مخزن اسناد کنترل‌شده", "Controlled Document Library")</span></a>
+                        <a class="side-link @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Forms#upload"><span class="side-icon">↑</span><span>@L("بارگذاری فرم و سند مصوب", "Upload Approved Document")</span></a>
+                        <a class="side-link @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Forms#change-requests"><span class="side-icon">↻</span><span>@L("درخواست تغییر و بازنگری", "Change & Revision Requests")</span></a>
                     </div>
                 </details>
                 @if (visibleMenuKeys.Contains("Requests"))
