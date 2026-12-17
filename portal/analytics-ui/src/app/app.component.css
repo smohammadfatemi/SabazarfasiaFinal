@@ -106,63 +106,63 @@
 }
 
 /* Executive dashboard visual refresh: vivid, differentiated domains and stronger chart hierarchy. */
-.analytics-shell[data-page="dashboard"] .analytics-heading{
+.analytics-shell.dashboard-mode .analytics-heading{
   border:1px solid #dce8f3;
   background:linear-gradient(112deg,#ffffff 0%,#f4f8ff 38%,#fff5eb 72%,#f2fbf8 100%);
   box-shadow:0 10px 28px #24324710;
 }
-.analytics-shell[data-page="dashboard"] .analytics-heading h2{font-size:22px;color:#20344d}
-.analytics-shell[data-page="dashboard"] .eyebrow{color:#d45b20}
-.analytics-shell[data-page="dashboard"] .live-pill{
+.analytics-shell.dashboard-mode .analytics-heading h2{font-size:22px;color:#20344d}
+.analytics-shell.dashboard-mode .eyebrow{color:#d45b20}
+.analytics-shell.dashboard-mode .live-pill{
   color:#087e68;border-color:#a9e4d5;background:linear-gradient(120deg,#e9fff7,#f4fffb);
   font-weight:800;box-shadow:0 4px 12px #0b8b6b12
 }
-.analytics-shell[data-page="dashboard"] .metric-card{
+.analytics-shell.dashboard-mode .metric-card{
   position:relative;overflow:hidden;border-color:#e2e9f1;
   background:linear-gradient(145deg,#fff 0%,#f8fbff 100%);
   box-shadow:0 7px 20px #2432470c;transition:transform .2s,box-shadow .2s
 }
-.analytics-shell[data-page="dashboard"] .metric-card:before{
+.analytics-shell.dashboard-mode .metric-card:before{
   content:"";position:absolute;inset:0 0 auto;height:4px;
   background:linear-gradient(90deg,#f07835,#f6b34d)
 }
-.analytics-shell[data-page="dashboard"] .metric-card:nth-child(5n+2):before{background:linear-gradient(90deg,#11a68b,#54d6b1)}
-.analytics-shell[data-page="dashboard"] .metric-card:nth-child(5n+3):before{background:linear-gradient(90deg,#4388df,#83b8ff)}
-.analytics-shell[data-page="dashboard"] .metric-card:nth-child(5n+4):before{background:linear-gradient(90deg,#8b68d6,#c0a8ff)}
-.analytics-shell[data-page="dashboard"] .metric-card:nth-child(5n):before{background:linear-gradient(90deg,#d84f75,#f49ab0)}
-.analytics-shell[data-page="dashboard"] .metric-card:hover{transform:translateY(-4px);box-shadow:0 13px 28px #24324718}
-.analytics-shell[data-page="dashboard"] .domain-overview-card{
+.analytics-shell.dashboard-mode .metric-card:nth-child(5n+2):before{background:linear-gradient(90deg,#11a68b,#54d6b1)}
+.analytics-shell.dashboard-mode .metric-card:nth-child(5n+3):before{background:linear-gradient(90deg,#4388df,#83b8ff)}
+.analytics-shell.dashboard-mode .metric-card:nth-child(5n+4):before{background:linear-gradient(90deg,#8b68d6,#c0a8ff)}
+.analytics-shell.dashboard-mode .metric-card:nth-child(5n):before{background:linear-gradient(90deg,#d84f75,#f49ab0)}
+.analytics-shell.dashboard-mode .metric-card:hover{transform:translateY(-4px);box-shadow:0 13px 28px #24324718}
+.analytics-shell.dashboard-mode .domain-overview-card{
   position:relative;overflow:hidden;border-color:#e1e8f0;
   background:linear-gradient(155deg,#fff 0%,#f9fbff 100%);
   box-shadow:0 7px 22px #2432470b;transition:transform .2s,box-shadow .2s
 }
-.analytics-shell[data-page="dashboard"] .domain-overview-card:hover{transform:translateY(-3px);box-shadow:0 13px 28px #24324716}
-.analytics-shell[data-page="dashboard"] .domain-overview-card:after{
+.analytics-shell.dashboard-mode .domain-overview-card:hover{transform:translateY(-3px);box-shadow:0 13px 28px #24324716}
+.analytics-shell.dashboard-mode .domain-overview-card:after{
   content:"";position:absolute;inset:0 0 auto;height:4px;
   background:linear-gradient(90deg,#f07835,#ffbf68)
 }
-.analytics-shell[data-page="dashboard"] .domain-overview-card[data-domain="finance"]:after{background:linear-gradient(90deg,#ef7b32,#ffc05c)}
-.analytics-shell[data-page="dashboard"] .domain-overview-card[data-domain="production"]:after{background:linear-gradient(90deg,#0d9b79,#6bd7ad)}
-.analytics-shell[data-page="dashboard"] .domain-overview-card[data-domain="quality"]:after{background:linear-gradient(90deg,#d29a22,#f4d36d)}
-.analytics-shell[data-page="dashboard"] .domain-overview-card[data-domain="sales"]:after{background:linear-gradient(90deg,#367cdb,#82b7ff)}
-.analytics-shell[data-page="dashboard"] .domain-overview-card[data-domain="export"]:after{background:linear-gradient(90deg,#855acb,#c2a3f4)}
-.analytics-shell[data-page="dashboard"] .domain-overview-card[data-domain="management"]:after{background:linear-gradient(90deg,#d94f79,#f49bb4)}
-.analytics-shell[data-page="dashboard"] .domain-metric{background:#fff;border-color:#e8edf4}
-.analytics-shell[data-page="dashboard"] .domain-metric strong{color:#203b5a;font-size:16px}
-.analytics-shell[data-page="dashboard"] .domain-metric:hover{border-color:#efaa7a;background:#fff8f1;box-shadow:0 5px 14px #ed8a4218}
-.analytics-shell[data-page="dashboard"] .chart-card{
+.analytics-shell.dashboard-mode .domain-overview-card[data-domain="finance"]:after{background:linear-gradient(90deg,#ef7b32,#ffc05c)}
+.analytics-shell.dashboard-mode .domain-overview-card[data-domain="production"]:after{background:linear-gradient(90deg,#0d9b79,#6bd7ad)}
+.analytics-shell.dashboard-mode .domain-overview-card[data-domain="quality"]:after{background:linear-gradient(90deg,#d29a22,#f4d36d)}
+.analytics-shell.dashboard-mode .domain-overview-card[data-domain="sales"]:after{background:linear-gradient(90deg,#367cdb,#82b7ff)}
+.analytics-shell.dashboard-mode .domain-overview-card[data-domain="export"]:after{background:linear-gradient(90deg,#855acb,#c2a3f4)}
+.analytics-shell.dashboard-mode .domain-overview-card[data-domain="management"]:after{background:linear-gradient(90deg,#d94f79,#f49bb4)}
+.analytics-shell.dashboard-mode .domain-metric{background:#fff;border-color:#e8edf4}
+.analytics-shell.dashboard-mode .domain-metric strong{color:#203b5a;font-size:16px}
+.analytics-shell.dashboard-mode .domain-metric:hover{border-color:#efaa7a;background:#fff8f1;box-shadow:0 5px 14px #ed8a4218}
+.analytics-shell.dashboard-mode .chart-card{
   border-color:#dfe7f0;background:linear-gradient(160deg,#fff 0%,#fbfdff 100%);
   box-shadow:0 8px 24px #2432470c
 }
-.analytics-shell[data-page="dashboard"] .chart-card>header{padding-bottom:8px;border-bottom:1px solid #edf1f6}
-.analytics-shell[data-page="dashboard"] .chart-card h3{color:#233b57}
-.analytics-shell[data-page="dashboard"] .mini-chart:nth-child(4n+1){border-top:3px solid #f07835}
-.analytics-shell[data-page="dashboard"] .mini-chart:nth-child(4n+2){border-top:3px solid #13a486}
-.analytics-shell[data-page="dashboard"] .mini-chart:nth-child(4n+3){border-top:3px solid #4388df}
-.analytics-shell[data-page="dashboard"] .mini-chart:nth-child(4n){border-top:3px solid #936bd4}
+.analytics-shell.dashboard-mode .chart-card>header{padding-bottom:8px;border-bottom:1px solid #edf1f6}
+.analytics-shell.dashboard-mode .chart-card h3{color:#233b57}
+.analytics-shell.dashboard-mode .mini-chart:nth-child(4n+1){border-top:3px solid #f07835}
+.analytics-shell.dashboard-mode .mini-chart:nth-child(4n+2){border-top:3px solid #13a486}
+.analytics-shell.dashboard-mode .mini-chart:nth-child(4n+3){border-top:3px solid #4388df}
+.analytics-shell.dashboard-mode .mini-chart:nth-child(4n){border-top:3px solid #936bd4}
 @media(prefers-reduced-motion:reduce){
-  .analytics-shell[data-page="dashboard"] .metric-card,
-  .analytics-shell[data-page="dashboard"] .domain-overview-card{transition:none}
-  .analytics-shell[data-page="dashboard"] .metric-card:hover,
-  .analytics-shell[data-page="dashboard"] .domain-overview-card:hover{transform:none}
+  .analytics-shell.dashboard-mode .metric-card,
+  .analytics-shell.dashboard-mode .domain-overview-card{transition:none}
+  .analytics-shell.dashboard-mode .metric-card:hover,
+  .analytics-shell.dashboard-mode .domain-overview-card:hover{transform:none}
 }
