@@ -8,7 +8,7 @@
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
  const currentPath=window.location.pathname.replace(/\/+$/,"").toLowerCase()||"/";
  const activeGroup=groups.find(group=>[...group.querySelectorAll(".nav-group-links > a.side-link")].some(link=>{
-  try{return new URL(link.href,window.location.origin).pathname.replace(/\\/+$/,"").toLowerCase()===currentPath;}
+  try{return new URL(link.href,window.location.origin).pathname.replace(/\/+$/,"").toLowerCase()===currentPath;}
   catch{return false;}
  }));
  if(activeGroup) activeGroup.open=true;
