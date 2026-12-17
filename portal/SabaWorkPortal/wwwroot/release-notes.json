@@ -14,8 +14,10 @@
     "changed": [
       "مقادیر نسبت‌ها از صورت‌های مالی موجود محاسبه می‌شوند؛ در نبود مخرج معتبر، داده ساختگی نمایش داده نمی‌شود."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": ""
+    "status": "deployed",
+    "commitSha": "ac2dc3518b8b306a9ef9b185c13dc3da7e829f25",
+    "deployedCommitSha": "ac2dc3518b8b306a9ef9b185c13dc3da7e829f25",
+    "deployedAtUtc": "2026-12-17T09:16:03Z"
   },
   {
     "version": "2026.12.17.68",
