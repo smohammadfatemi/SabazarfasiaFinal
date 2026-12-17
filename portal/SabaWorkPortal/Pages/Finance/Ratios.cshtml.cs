@@ -393,9 +393,13 @@ public sealed class RatiosModel(
         var visibleRatios = Category == "overview" ? SummaryRatios : VisibleRatios;
         return new JsonResult(new {
             page = "ratios",
+            overview = Category == "overview",
+            selectedCategoryLabel = SelectedCategoryLabel,
+            previousPeriodLabel = PreviousPeriodLabel,
+            mappingFiscalPeriodId = MappingFiscalPeriodId,
             availableRatioCount = AvailableRatioCount,
             unavailableRatioCount = UnavailableRatioCount,
-            ratios = visibleRatios.Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable })
+            ratios = visibleRatios.Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable, x.Interpretation, x.UnavailableReason, x.Formula })
         });
     }
 
