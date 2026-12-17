@@ -6,7 +6,19 @@
     var requestTotal = Math.Max(1, Model.TotalRequests);
     var productionTotal = Math.Max(1, Model.ProductionStatusBreakdown.Sum(x => x.Count));
     var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0) + (Model.PersonnelStatusReview > 0 ? 1 : 0);
-    var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit) }).DefaultIfEmpty(1m).Max());
+    var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit), Math.Abs(x.PreviousYearNetSales), Math.Abs(x.PreviousYearCostOfGoodsSold), Math.Abs(x.PreviousYearOperatingProfit) }).DefaultIfEmpty(1m).Max());
+    var monthlyComparisonCards = Model.MonthComparison is null ? Array.Empty<(string Title, int Current, int Previous, string Unit)>() : new[] {
+        (Title: "تولید", Current: Model.MonthComparison.ProductionCurrent, Previous: Model.MonthComparison.ProductionPrevious, Unit: "سفارش"),
+        (Title: "خرید", Current: Model.MonthComparison.PurchaseCurrent, Previous: Model.MonthComparison.PurchasePrevious, Unit: "سفارش"),
+        (Title: "پیش‌فاکتور فروش", Current: Model.MonthComparison.SalesCurrent, Previous: Model.MonthComparison.SalesPrevious, Unit: "فقره"),
+        (Title: "درخواست‌ها", Current: Model.MonthComparison.RequestsCurrent, Previous: Model.MonthComparison.RequestsPrevious, Unit: "درخواست")
+    };
+    var operationalCharts = new[] {
+        (Title: "تولید", Icon: "⚙", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionPrevious), Unit: "سفارش"),
+        (Title: "خرید", Icon: "▣", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.PurchaseCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.PurchasePrevious), Unit: "سفارش"),
+        (Title: "پیش‌فاکتور فروش", Icon: "↗", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesPrevious), Unit: "پیش‌فاکتور"),
+        (Title: "درخواست‌ها", Icon: "▤", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsPrevious), Unit: "درخواست")
+    };
     var donutColors = new[] { "#e87532", "#2f9b7b", "#6b94c5", "#b28acb", "#d4a044", "#8293a8" };
     var requestDonutTotal = Model.RequestStatuses.Sum(x => x.Count);
     var requestDonutSegments = new List<string>();
@@ -186,18 +198,6 @@
 
 @@media(max-width:900px){.ed-activity-grid{grid-template-columns:1fr}}
 @@media(max-width:600px){.ed-recent-row{grid-template-columns:1fr auto;gap:6px}.ed-recent-code{grid-column:1}.ed-recent-main{grid-column:1/-1;grid-row:2}.ed-recent-state,.ed-recent-priority{grid-row:1}}
-
-.ed-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.ed-chart-card{min-width:0;min-height:320px;padding:18px;background:linear-gradient(180deg,#fff 0%,#fcfdff 100%);box-shadow:0 10px 28px rgba(34,53,78,.065);transition:transform .2s ease,box-shadow .2s ease}
-.ed-chart-card:hover{transform:translateY(-2px);box-shadow:0 15px 34px rgba(34,53,78,.10)}
-.ed-chart-wide{grid-column:1/-1;min-height:390px}
-.ed-canvas-wrap{position:relative;width:100%;height:245px;min-width:0}
-.ed-canvas-tall{height:310px}
-.ed-chart-card canvas{display:block;width:100%!important;height:100%!important}
-.ed-chart-suite .ed-section-head{align-items:center}
-@@media(max-width:900px){.ed-chart-grid{grid-template-columns:1fr}.ed-chart-wide{grid-column:auto}.ed-chart-card{min-height:290px}}
-@@media(max-width:600px){.ed-canvas-wrap{height:220px}.ed-canvas-tall{height:250px}.ed-chart-card{padding:13px}}
-
 .ed-visual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .ed-donut-panel{min-height:235px}
 .ed-donut-layout{display:grid;grid-template-columns:minmax(108px,.75fr) minmax(0,1.25fr);align-items:center;gap:14px;min-height:155px}
@@ -236,6 +236,46 @@
 @@media(max-width:1100px){.ed-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @@media(max-width:760px){.ed-grid,.ed-grid.equal{grid-template-columns:1fr}.ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-production-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-title h1{font-size:20px}}
 @@media(max-width:480px){.ed-kpis{grid-template-columns:1fr 1fr;gap:7px}.ed-kpi{padding:11px;min-height:100px}.ed-kpi strong{font-size:17px}.ed-alerts,.ed-shortcuts{grid-template-columns:1fr 1fr}.ed-bar-row{grid-template-columns:85px 1fr 32px;gap:6px}.ed-excel form{grid-template-columns:1fr}.ed-excel form button{justify-self:start}}
+
+/* Comparison charts: responsive, lively angled lines with current/prior-year contrast. */
+.ed-line-legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin:4px 0 12px}
+.ed-line-legend span,.ed-op-legend span{display:inline-flex;align-items:center;gap:6px;color:#637286;font-size:10px;font-weight:750}
+.ed-line-legend i,.ed-op-legend i{display:inline-block;width:22px;height:3px;border-radius:4px;background:#df7839}
+.ed-line-legend i.sales{background:#e87935}.ed-line-legend i.cogs{background:#368f83}.ed-line-legend i.profit{background:#617ec1}
+.ed-line-legend i.previous,.ed-op-legend i.previous{background:repeating-linear-gradient(90deg,#9aa6b5 0 5px,transparent 5px 8px)}
+.ed-svg-chart-wrap{width:100%;overflow:hidden;border:1px solid #edf1f5;border-radius:13px;background:linear-gradient(180deg,#fff,#fbfdff);padding:10px 8px 0}
+.ed-svg-chart{display:block;width:100%;height:auto;min-height:180px;overflow:visible}
+.ed-chart-gridline{stroke:#e9eef3;stroke-width:1;stroke-dasharray:3 5}
+.ed-chart-label{fill:#7b8999;font-size:10px;text-anchor:middle;font-family:inherit}
+.ed-line{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ed-line.sales{stroke:#e87935}.ed-line.cogs{stroke:#368f83}.ed-line.profit{stroke:#617ec1}
+.ed-line.previous{stroke-dasharray:7 6;opacity:.62;stroke-width:2.4}
+.ed-operational-trends{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.ed-operational-chart{min-width:0;background:linear-gradient(150deg,#fff,#fbfdff)}
+.ed-operational-chart h3{display:flex;align-items:center;gap:8px}
+.ed-op-icon{width:28px;height:28px;display:inline-grid;place-items:center;border-radius:9px;background:#fff0e5;color:#b85b29;font-style:normal}
+.ed-op-legend{display:flex;gap:14px;margin:0 0 4px}
+.ed-op-legend i{width:20px;height:3px;border-radius:4px;background:#238b79}
+.ed-op-legend i.current{background:#238b79}.ed-op-legend i.previous{background:repeating-linear-gradient(90deg,#9aa6b5 0 5px,transparent 5px 8px)}
+.ed-op-svg{display:block;width:100%;height:auto;min-height:130px}
+.ed-line.op-current{stroke:#238b79;stroke-width:3}.ed-line.op-previous{stroke:#aab4c0;stroke-width:2.4;stroke-dasharray:6 5}
+.ed-line-panel{padding:20px}
+@@media(max-width:900px){.ed-operational-trends{grid-template-columns:1fr}}
+@@media(max-width:600px){.ed-line-legend{gap:8px 12px}.ed-line-legend span{font-size:9px}.ed-svg-chart{min-height:145px}.ed-chart-label{font-size:9px}}
+
+.ed-month-comparison{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ed-month-card{padding:13px 15px;border:1px solid #e7edf3;border-radius:14px;background:linear-gradient(145deg,#fff,#fbfdff);box-shadow:0 4px 14px #26354808;min-width:0}
+.ed-month-card>span{display:block;color:#738195;font-size:10px;font-weight:800}
+.ed-month-card>strong{display:block;margin:7px 0;color:#263b52;font-size:23px;font-weight:950}
+.ed-month-card>strong small{font-size:10px;color:#8a96a4;font-weight:650}
+.ed-month-compare{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#8490a0;font-size:9px}
+.ed-month-compare b{color:#23866a;font-size:10px}
+.ed-month-percent{display:block;margin-top:5px;color:#748397;font-size:9px}
+@@media(max-width:850px){.ed-month-comparison{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:480px){.ed-month-comparison{grid-template-columns:1fr}}
+
+.ed-chart-labels{display:flex;justify-content:space-between;gap:3px;overflow:hidden;padding:5px 3px 0}
+.ed-chart-labels span{flex:1;min-width:0;text-align:center;color:#7b8999;font-size:9px;white-space:nowrap}
 </style>
 
 <div class="exec-dashboard" dir="rtl">
@@ -271,38 +311,6 @@
             <article class="ed-kpi"><div class="ed-kpi-label"><span>جمع دارایی‌ها</span><i class="ed-kpi-icon">▣</i></div><strong>@(finance?.TotalAssets.ToString("N0") ?? "—")</strong><small>صورت وضعیت مالی</small></article>
             <article class="ed-kpi"><div class="ed-kpi-label"><span>سفارش‌های باز تولید</span><i class="ed-kpi-icon">⚙</i></div><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>@Model.ProductionInProgressOrders.ToString("N0") در حال اجرا</small></article>
             <article class="ed-kpi"><div class="ed-kpi-label"><span>درخواست‌های باز</span><i class="ed-kpi-icon">▤</i></div><strong>@Model.OpenRequests.ToString("N0")</strong><small>از مجموع @Model.TotalRequests.ToString("N0") درخواست</small></article>
-        </div>
-    </section>
-
-
-    <section class="ed-section ed-chart-suite">
-        <div class="ed-section-head"><div><span class="ed-eyebrow">مدیریت مبتنی بر هوش تجاری</span><h2>مرکز تحلیل تصویری عملکرد سازمان</h2><p>روند، ترکیب و مقایسه شاخص‌های واقعی؛ انتخاب هر نمودار شما را به حوزه عملیاتی مرتبط هدایت می‌کند.</p></div><span class="ed-pill">نمودارهای تعاملی · داده زنده</span></div>
-        <div class="ed-chart-grid">
-            <article class="ed-panel ed-chart-card ed-chart-wide">
-                <div class="ed-panel-head"><div><h3>روند مالی ماهانه</h3><p>فروش خالص، بهای تمام‌شده و سود عملیاتی · سال مالی @Model.FinancialFiscalYear</p></div><a class="ed-link" href="/Finance/Statements">تحلیل مالی ←</a></div>
-                @if (Model.FinancialTrend.Any(x => x.NetSales != 0m || x.CostOfGoodsSold != 0m || x.OperatingProfit != 0m))
-                { <div class="ed-canvas-wrap ed-canvas-tall"><canvas id="edFinancialChart" role="img" aria-label="نمودار خطی روند ماهانه شاخص‌های مالی"></canvas></div> }
-                else { <div class="ed-empty">داده مالی قطعی برای رسم روند وجود ندارد.</div> }
-            </article>
-            <article class="ed-panel ed-chart-card">
-                <div class="ed-panel-head"><div><h3>ترکیب درخواست‌ها</h3><p>سهم هر وضعیت از درخواست‌های ثبت‌شده</p></div><a class="ed-link" href="/Requests">درخواست‌ها ←</a></div>
-                @if (Model.RequestStatuses.Any(x => x.Count > 0)) { <div class="ed-canvas-wrap"><canvas id="edRequestsChart" role="img" aria-label="نمودار حلقوی وضعیت درخواست‌ها"></canvas></div> }
-                else { <div class="ed-empty">داده‌ای برای نمایش وجود ندارد.</div> }
-            </article>
-            <article class="ed-panel ed-chart-card">
-                <div class="ed-panel-head"><div><h3>وضعیت سفارش‌های تولید</h3><p>مقایسه تعداد سفارش‌ها در مراحل تولید</p></div><a class="ed-link" href="/Production/Orders">تولید ←</a></div>
-                @if (Model.ProductionStatusBreakdown.Any(x => x.Count > 0)) { <div class="ed-canvas-wrap"><canvas id="edProductionChart" role="img" aria-label="نمودار میله‌ای وضعیت سفارش‌های تولید"></canvas></div> }
-                else { <div class="ed-empty">سفارش تولیدی برای نمایش وجود ندارد.</div> }
-            </article>
-            <article class="ed-panel ed-chart-card">
-                <div class="ed-panel-head"><div><h3>ترکیب نیروی انسانی</h3><p>توزیع پرونده‌ها بر اساس وضعیت همکاری</p></div><a class="ed-link" href="/Personnel">منابع انسانی ←</a></div>
-                @if (Model.PersonnelStatusBreakdown.Any(x => x.Count > 0)) { <div class="ed-canvas-wrap"><canvas id="edPersonnelChart" role="img" aria-label="نمودار دایره‌ای وضعیت کارکنان"></canvas></div> }
-                else { <div class="ed-empty">پرونده‌ای برای نمایش وجود ندارد.</div> }
-            </article>
-            <article class="ed-panel ed-chart-card">
-                <div class="ed-panel-head"><div><h3>عملکرد عملیاتی در یک نگاه</h3><p>مقایسه شاخص‌های باز، معوق و بحرانی</p></div><a class="ed-link" href="/Reports/Builder">گزارش‌ساز ←</a></div>
-                <div class="ed-canvas-wrap"><canvas id="edOperationsChart" role="img" aria-label="نمودار مقایسه شاخص‌های عملیاتی"></canvas></div>
-            </article>
         </div>
     </section>
 
@@ -452,83 +460,80 @@
     </section>
 
     <section class="ed-section">
-        <div class="ed-section-head">
-            <div><span class="ed-eyebrow">روند تاریخی مالی</span><h2>فروش، بهای تمام‌شده و سود عملیاتی ماهانه</h2><p>سال مالی @Model.FinancialFiscalYear؛ فقط اسناد قطعی ثبت‌شده و حساب‌های دارای نگاشت تحلیلی. ماه‌های بدون گردش با مقدار صفر نمایش داده می‌شوند.</p></div>
-            <a class="ed-link" href="/Finance/Journals">مشاهده اسناد حسابداری ←</a>
-        </div>
-        <article class="ed-panel ed-trend-panel">
-            @if (Model.FinancialTrend.All(x => x.NetSales == 0m && x.CostOfGoodsSold == 0m && x.OperatingProfit == 0m))
-            {
-                <div class="ed-empty">برای سال انتخاب‌شده گردش قطعی با نگاشت فروش، بهای تمام‌شده و هزینه عملیاتی وجود ندارد؛ روند ساختگی نمایش داده نمی‌شود.</div>
-            }
+        <div class="ed-section-head"><div><span class="ed-eyebrow">تحلیل روند و مقایسه</span><h2>روند مالی؛ امسال در برابر سال قبل</h2><p>مقایسه ماه‌به‌ماه بر مبنای اسناد قطعی. سال جاری فقط تا پایان ماه جاری نمایش داده می‌شود؛ ماه‌های آینده حذف شده‌اند.</p></div><a class="ed-link" href="/Finance/Journals">مشاهده اسناد حسابداری ←</a></div>
+        <article class="ed-panel ed-trend-panel ed-line-panel">
+            @if (Model.FinancialTrend.All(x => x.NetSales == 0m && x.CostOfGoodsSold == 0m && x.OperatingProfit == 0m && x.PreviousYearNetSales == 0m && x.PreviousYearCostOfGoodsSold == 0m && x.PreviousYearOperatingProfit == 0m))
+            { <div class="ed-empty">برای دوره‌های مقایسه‌ای، گردش قطعی با نگاشت تحلیلی کافی وجود ندارد؛ نمودار ساختگی نمایش داده نمی‌شود.</div> }
             else
             {
-                <div class="ed-trend-legend">
-                    <span><i class="sales"></i> فروش خالص</span>
-                    <span><i class="cogs"></i> بهای تمام‌شده</span>
-                    <span><i class="profit"></i> سود عملیاتی</span>
+                <div class="ed-trend-legend ed-line-legend"><span><i class="sales"></i> فروش امسال</span><span><i class="sales previous"></i> فروش سال قبل</span><span><i class="cogs"></i> بهای تمام‌شده امسال</span><span><i class="cogs previous"></i> بهای تمام‌شده سال قبل</span><span><i class="profit"></i> سود عملیاتی امسال</span><span><i class="profit previous"></i> سود عملیاتی سال قبل</span></div>
+                <div class="ed-svg-chart-wrap">
+                    <svg class="ed-svg-chart" viewBox="0 0 760 250" role="img" aria-label="مقایسه ماهانه فروش، بهای تمام‌شده و سود عملیاتی امسال و سال قبل">
+                        @for (var grid = 0; grid < 5; grid++) { <line x1="38" y1="@(24 + grid * 48)" x2="742" y2="@(24 + grid * 48)" class="ed-chart-gridline" /> }
+                        @{
+                            string Points(Func<OverviewModel.MonthlyFinancialTrend, decimal> selector, bool profit) =>
+                                string.Join(" ", Model.FinancialTrend.Select((item, index) => {
+                                    var x = 42 + (Model.FinancialTrend.Count <= 1 ? 0 : index * 696d / (Model.FinancialTrend.Count - 1));
+                                    var value = selector(item);
+                                    var y = profit ? 120d - (double)(value / trendMaximum) * 92d : 218d - (double)(Math.Abs(value) / trendMaximum) * 190d;
+                                    return $"{x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)},{y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}";
+                                }));
+                        }
+                        <polyline points="@Points(x => x.PreviousYearNetSales, false)" class="ed-line sales previous" /><polyline points="@Points(x => x.NetSales, false)" class="ed-line sales" />
+                        <polyline points="@Points(x => x.PreviousYearCostOfGoodsSold, false)" class="ed-line cogs previous" /><polyline points="@Points(x => x.CostOfGoodsSold, false)" class="ed-line cogs" />
+                        <polyline points="@Points(x => x.PreviousYearOperatingProfit, true)" class="ed-line profit previous" /><polyline points="@Points(x => x.OperatingProfit, true)" class="ed-line profit" />
+                    </svg>
+                    <div class="ed-chart-labels">@foreach (var item in Model.FinancialTrend) { <span>@item.MonthLabel</span> }</div>
                 </div>
-                <div class="ed-trend-chart" aria-label="نمودار ماهانه فروش خالص، بهای تمام‌شده و سود عملیاتی">
-                    @foreach (var item in Model.FinancialTrend)
-                    {
-                        var salesHeight = item.NetSales == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.NetSales) * 100m / trendMaximum));
-                        var cogsHeight = item.CostOfGoodsSold == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.CostOfGoodsSold) * 100m / trendMaximum));
-                        var profitHeight = item.OperatingProfit == 0 ? 0 : Math.Max(2, (int)Math.Round(Math.Abs(item.OperatingProfit) * 100m / trendMaximum));
-                        var trendCalendar = new System.Globalization.PersianCalendar();
-                        var monthStart = DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear, item.Month, 1, 0, 0, 0, 0));
-                        var nextMonthStart = item.Month == 12
-                            ? DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear + 1, 1, 1, 0, 0, 0, 0))
-                            : DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear, item.Month + 1, 1, 0, 0, 0, 0));
-                        var monthEnd = nextMonthStart.AddDays(-1);
-                        var fromIso = monthStart.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-                        var toIso = monthEnd.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-                        var drillUrl = $"/Finance/Statements?FromDate={fromIso}&ToDate={toIso}";
-                        var monthTitle = $"{item.MonthLabel}: فروش خالص {item.NetSales:N0} ریال، بهای تمام‌شده {item.CostOfGoodsSold:N0} ریال، سود عملیاتی {item.OperatingProfit:N0} ریال";
-                        <a class="ed-trend-month" href="@drillUrl" title="@monthTitle" aria-label="@monthTitle">
-                            <span class="ed-trend-bars">
-                                <span class="ed-trend-bar sales" style="height:@(salesHeight)%"></span>
-                                <span class="ed-trend-bar cogs" style="height:@(cogsHeight)%"></span>
-                                <span class="ed-trend-bar profit @(item.OperatingProfit < 0 ? "negative" : "")" style="height:@(profitHeight)%"></span>
-                            </span>
-                            <span class="ed-trend-month-label">@item.MonthLabel</span>
-                        </a>
-                    }
-                </div>
-                <div class="ed-trend-foot"><span>مقیاس نسبی بر مبنای بیشترین قدرمطلق مقدار در همین سال</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
+                <div class="ed-trend-foot"><span>خط پیوسته: سال انتخابی؛ خط‌چین: سال قبل؛ فقط تا ماه @Model.TrendThroughMonth</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
             }
         </article>
     </section>
-
     <section class="ed-section">
-        <div class="ed-section-head"><div><span class="ed-eyebrow">سرمایه انسانی</span><h2>وضعیت و توزیع کارکنان</h2></div><a class="ed-link" href="/Personnel">پرونده‌های پرسنلی ←</a></div>
-        <div class="ed-grid">
-            <article class="ed-panel">
-                <div class="ed-panel-head"><div><h3>نمای کلی منابع انسانی</h3><p>بر اساس پرونده‌های ثبت‌شده در شرکت</p></div></div>
-                <div class="ed-stat-grid">
-                    <div class="ed-stat"><span>کل کارکنان</span><strong>@Model.TotalPersonnel.ToString("N0")</strong></div>
-                    <div class="ed-stat"><span>همکاری فعال</span><strong>@Model.ActivePersonnel.ToString("N0")</strong></div>
-                    <div class="ed-stat"><span>خاتمه همکاری</span><strong>@Model.FormerPersonnel.ToString("N0")</strong></div>
-                    <div class="ed-stat @(Model.PersonnelStatusReview > 0 ? "warn" : "")"><span>نیازمند بررسی وضعیت</span><strong>@Model.PersonnelStatusReview.ToString("N0")</strong></div>
-                </div>
-                <p style="font-size:10px;color:#7b8795;margin:12px 0 0">شروع همکاری در ۳۰ روز اخیر: <b>@Model.NewHiresLast30Days.ToString("N0") نفر</b></p>
-            </article>
-            <article class="ed-panel">
-                <div class="ed-panel-head"><div><h3>توزیع کارکنان در واحدها</h3><p>هفت واحد دارای بیشترین تعداد پرونده</p></div></div>
-                @if (Model.DepartmentBreakdown.Count == 0) { <div class="ed-empty">اطلاعات واحد سازمانی برای نمایش موجود نیست.</div> }
-                else
+        <div class="ed-section-head"><div><span class="ed-eyebrow">عملکرد بین‌واحدی</span><h2>مقایسه روندهای عملیاتی</h2><p>مقایسه تعداد سفارش‌های تولید، سفارش‌های خرید، پیش‌فاکتورهای فروش و درخواست‌های خدماتی با ماه متناظر سال قبل.</p></div></div>
+        @if (Model.MonthComparison is not null)
+        {
+            <div class="ed-month-comparison">
+                @foreach (var metric in monthlyComparisonCards)
                 {
-                    <div class="ed-bars">
-                    @foreach (var row in Model.DepartmentBreakdown)
-                    {
-                        <div class="ed-bar-row"><span class="ed-bar-label" title="@row.Department">@row.Department</span><div class="ed-track"><div class="ed-fill blue" style="width:@row.Percent%"></div></div><b class="ed-bar-value">@row.Count</b></div>
-                    }
-                    </div>
+                    var delta = metric.Current - metric.Previous;
+                    var percent = metric.Previous == 0 ? (metric.Current == 0 ? 0m : (decimal?)null) : (decimal)(metric.Current - metric.Previous) * 100m / metric.Previous;
+                    <article class="ed-month-card">
+                        <span>@metric.Title</span>
+                        <strong>@metric.Current.ToString("N0") <small>@metric.Unit</small></strong>
+                        <div class="ed-month-compare"><span>@Model.MonthComparison.CurrentMonthLabel</span><b>@(delta > 0 ? "▲" : delta < 0 ? "▼" : "●") @Math.Abs(delta).ToString("N0")</b><span>نسبت به @Model.MonthComparison.PreviousMonthLabel</span></div>
+                        <small class="ed-month-percent">@(percent.HasValue ? $"{(delta > 0 ? "+" : "")}{percent.Value.ToString("N1")}٪" : metric.Current > 0 ? "ماه قبل مبنای مقایسه ندارد" : "بدون تغییر")</small>
+                    </article>
                 }
-            </article>
+            </div>
+        }
+        <div class="ed-operational-trends">
+            @foreach (var chart in operationalCharts)
+            {
+                var max = Math.Max(1, Model.OperationalTrend.SelectMany(x => new[] { chart.Current(x), chart.Previous(x) }).DefaultIfEmpty(1).Max());
+                string OpPoints(Func<OverviewModel.OperationalMonthlyTrend, int> selector) =>
+                    string.Join(" ", Model.OperationalTrend.Select((item, index) => {
+                        var x = 28 + (Model.OperationalTrend.Count <= 1 ? 0 : index * 304d / (Model.OperationalTrend.Count - 1));
+                        var y = 112d - selector(item) * 92d / max;
+                        return $"{x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)},{y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}";
+                    }));
+                <article class="ed-panel ed-operational-chart"><div class="ed-panel-head"><div><h3><span class="ed-op-icon">@chart.Icon</span>@chart.Title</h3><p>واحد شمارش: @chart.Unit</p></div></div>
+                    @if (Model.OperationalTrend.Count == 0 || Model.OperationalTrend.All(x => chart.Current(x) == 0 && chart.Previous(x) == 0))
+                    { <div class="ed-empty">داده کافی برای مقایسه این شاخص ثبت نشده است.</div> }
+                    else
+                    {
+                        <div class="ed-op-legend"><span><i class="current"></i>@Model.FinancialFiscalYear</span><span><i class="previous"></i>@(Model.FinancialFiscalYear - 1)</span></div>
+                        <svg class="ed-op-svg" viewBox="0 0 360 150" role="img" aria-label="مقایسه ماهانه @chart.Title">
+                            @for (var grid = 0; grid < 4; grid++) { <line x1="18" y1="@(20 + grid * 30)" x2="342" y2="@(20 + grid * 30)" class="ed-chart-gridline" /> }
+                            <polyline points="@OpPoints(chart.Previous)" class="ed-line op-previous" /><polyline points="@OpPoints(chart.Current)" class="ed-line op-current" />
+                        </svg>
+                        <div class="ed-chart-labels">@foreach (var item in Model.OperationalTrend) { <span>@item.MonthLabel</span> }</div>
+                    }
+                </article>
+            }
         </div>
     </section>
-
-    <section class="ed-section">
+<section class="ed-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">عملیات و تولید</span><h2>پایش تولید و کیفیت</h2></div><a class="ed-link" href="/Production/Orders">سفارش‌های تولید ←</a></div>
         <div class="ed-panel">
             <div class="ed-production-summary">
@@ -642,30 +647,4 @@
             <div style="margin-top:14px"><b style="font-size:11px">@Model.LatestDashboardImport.OriginalFileName</b><div class="management-table-wrap"><table class="data-table"><thead><tr><th>شاخص</th><th>مقدار</th><th>واحد</th><th>دوره</th><th>توضیحات</th></tr></thead><tbody>@foreach (var metric in Model.LatestDashboardImport.Metrics) { <tr><td>@metric.Name</td><td>@metric.Value.ToString("N2")</td><td>@metric.Unit</td><td>@metric.Period</td><td>@metric.Note</td></tr> }</tbody></table></div></div>
         }
     </details>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script>
-(()=>{
- "use strict";
- if(!window.Chart)return;
- const palette=["#e87532","#299577","#5f8fc2","#ad83c8","#d5a047","#d76f83","#6f9ca0","#9a8b78"];
- const number=new Intl.NumberFormat("fa-IR");
- const chartBase={responsive:true,maintainAspectRatio:false,animation:{duration:850,easing:"easeOutQuart"},plugins:{legend:{position:"bottom",rtl:true,labels:{usePointStyle:true,pointStyle:"circle",padding:18,font:{family:"Tahoma",size:11}}},tooltip:{rtl:true,titleFont:{family:"Tahoma"},bodyFont:{family:"Tahoma"},callbacks:{label:c=>" "+c.dataset.label+": "+number.format(c.parsed.y??c.parsed)+""}}}};
- const financial=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.FinancialTrend.Select(x=>new {label=x.MonthLabel,sales=x.NetSales,cost=x.CostOfGoodsSold,profit=x.OperatingProfit})));
- const requests=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RequestStatuses.Select(x=>new {label=x.Status,value=x.Count})));
- const production=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ProductionStatusBreakdown.Select(x=>new {label=x.Label,value=x.Count})));
- const personnel=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PersonnelStatusBreakdown.Select(x=>new {label=x.Label,value=x.Count})));
- const create=(id,config)=>{const el=document.getElementById(id);if(el)new Chart(el,config);};
- if(document.getElementById("edFinancialChart"))create("edFinancialChart",{type:"line",data:{labels:financial.map(x=>x.label),datasets:[
-  {label:"فروش خالص",data:financial.map(x=>x.sales),borderColor:"#e87532",backgroundColor:"rgba(232,117,50,.13)",fill:true,tension:.38,borderWidth:3,pointRadius:3,pointHoverRadius:6},
-  {label:"بهای تمام‌شده",data:financial.map(x=>x.cost),borderColor:"#5f8fc2",backgroundColor:"rgba(95,143,194,.08)",fill:true,tension:.38,borderWidth:2,pointRadius:2},
-  {label:"سود عملیاتی",data:financial.map(x=>x.profit),borderColor:"#299577",backgroundColor:"rgba(41,149,119,.08)",fill:false,tension:.38,borderWidth:2,pointRadius:2}
- ]},options:{...chartBase,interaction:{mode:"index",intersect:false},scales:{x:{grid:{display:false},ticks:{font:{family:"Tahoma"}}},y:{beginAtZero:false,grid:{color:"#edf1f5"},ticks:{font:{family:"Tahoma"},callback:v=>number.format(v)}}},onClick:()=>location.href="/Finance/Statements"}});
- if(requests.length)create("edRequestsChart",{type:"doughnut",data:{labels:requests.map(x=>x.label),datasets:[{label:"درخواست",data:requests.map(x=>x.value),backgroundColor:palette,borderColor:"#fff",borderWidth:4,hoverOffset:10}]},options:{...chartBase,cutout:"66%",onClick:()=>location.href="/Requests"}});
- if(production.length)create("edProductionChart",{type:"bar",data:{labels:production.map(x=>x.label),datasets:[{label:"تعداد سفارش",data:production.map(x=>x.value),backgroundColor:palette,borderRadius:9,borderSkipped:false,maxBarThickness:42}]},options:{...chartBase,indexAxis:"y",plugins:{...chartBase.plugins,legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf1f5"},ticks:{font:{family:"Tahoma"},precision:0}},y:{grid:{display:false},ticks:{font:{family:"Tahoma"}}}},onClick:()=>location.href="/Production/Orders"}});
- if(personnel.length)create("edPersonnelChart",{type:"polarArea",data:{labels:personnel.map(x=>x.label),datasets:[{label:"پرسنل",data:personnel.map(x=>x.value),backgroundColor:palette.map(x=>x+"cc"),borderColor:"#fff",borderWidth:3}]},options:{...chartBase,scales:{r:{grid:{color:"#edf1f5"},ticks:{display:false}}},onClick:()=>location.href="/Personnel"}});
- create("edOperationsChart",{type:"bar",data:{labels:["درخواست باز","درخواست فوری","وظیفه معوق","پیگیری معوق","سفارش در توقف کیفی"],datasets:[{label:"تعداد",data:[@Model.OpenRequests,@Model.CriticalRequests,@Model.OverdueTasks,@Model.OverdueFollowUps,@Model.ProductionQualityHoldOrders],backgroundColor:["#e87532","#d76f83","#d5a047","#ad83c8","#5f8fc2"],borderRadius:8,borderSkipped:false,maxBarThickness:38}]},options:{...chartBase,plugins:{...chartBase.plugins,legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{family:"Tahoma"}}},y:{beginAtZero:true,grid:{color:"#edf1f5"},ticks:{font:{family:"Tahoma"},precision:0}}},onClick:(_,items)=>{if(items.length){const urls=["/Requests","/Requests","/Projects","/CRM/FollowUps","/Production/Orders"];location.href=urls[items[0].index];}}}});
-})();
-</script>
-
 </div>
