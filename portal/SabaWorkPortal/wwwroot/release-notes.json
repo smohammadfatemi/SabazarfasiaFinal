@@ -11,8 +11,10 @@
     "changed": [
       "اصلاح ترتیب لایه‌های نمایش پنل و ابزارک‌ها."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "45b747b9b79f805aba8ffa62c683c35e9e9a89a3"
+    "status": "deployed",
+    "commitSha": "45b747b9b79f805aba8ffa62c683c35e9e9a89a3",
+    "deployedCommitSha": "45b747b9b79f805aba8ffa62c683c35e9e9a89a3",
+    "deployedAtUtc": "2026-12-17T04:06:58.1098911Z"
   },
   {
     "version": "2026.12.17.54",
