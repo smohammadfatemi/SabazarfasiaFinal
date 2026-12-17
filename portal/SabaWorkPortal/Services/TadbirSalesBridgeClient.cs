@@ -40,7 +40,7 @@ public sealed class TadbirSalesBridgeClient(
             "summary", "customers", "products", "orders", "invoices", "shipments", "receipts",
             "settlements", "returns", "installments", "contracts", "contract-items",
             "extra-costs", "tax-info", "invoice-items", "shipment-items",
-            "order-invoice-links", "order-history", "price-lists", "discounts"
+            "order-invoice-links", "order-history", "price-lists", "discounts", "balances", "checks", "receipt-lines", "customer-discounts", "stock-orders"
         };
         if (!allowed.Contains(resource))
             throw new ArgumentOutOfRangeException(nameof(resource));
