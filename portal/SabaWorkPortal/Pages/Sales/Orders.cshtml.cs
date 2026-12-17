@@ -10,7 +10,7 @@ using SabaWorkPortal.Models;
 namespace SabaWorkPortal.Pages.Sales;
 
 [Authorize]
-public sealed class OrdersModel(PortalDbContext db) : PageModel
+public sealed class OrdersModel(PortalDbContext db, TadbirSalesBridgeClient tadbir) : PageModel
 {
     public sealed class LineInput
     {
@@ -57,7 +57,35 @@ public sealed class OrdersModel(PortalDbContext db) : PageModel
 
     // Tadbir master data must be read through the approved live web-service contract.
     // Until that endpoint is configured and verified, do not search legacy/local imported catalog rows.
-    public IActionResult OnGetProductSearch() => StatusCode(StatusCodes.Status503ServiceUnavailable);
+    public async Task<IActionResult> OnGetProductSearchAsync(string? term, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(term) || term.Trim().Length < 2)
+            return new JsonResult(Array.Empty<object>());
+        try
+        {
+            using var document = await tadbir.GetAsync("products", 21, term.Trim(), 1, 20, ct);
+            if (document is null)
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "tadbir_bridge_unavailable" });
+
+            var items = TadbirSalesBridgeClient.ReadItems(document).Select(item =>
+            {
+                string Read(string key) => item.TryGetProperty(key, out var value) && value.ValueKind != System.Text.Json.JsonValueKind.Null
+                    ? value.ToString() : "";
+                return new
+                {
+                    id = Read("Id"),
+                    name = Read("Name"),
+                    sku = Read("Code"),
+                    unit = string.IsNullOrWhiteSpace(Read("UnitId")) ? "عدد" : Read("UnitId")
+                };
+            }).ToArray();
+            return new JsonResult(items);
+        }
+        catch
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "tadbir_bridge_unavailable" });
+        }
+    }
 
 
     public async Task<IActionResult> OnPostCreateAsync(CancellationToken ct)
@@ -85,7 +113,7 @@ public sealed class OrdersModel(PortalDbContext db) : PageModel
 
         var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == CustomerIdInput, ct);
         if (customer is null) return RedirectToPage(new { error = "invalid" });
-        // New order lines are entered manually until the live Tadbir sales API is configured.
+        // Product master data is searched live from Tadbir; order entries and snapshots are stored only in the Portal.
 
 
         var now = DateTime.UtcNow;
