@@ -26,6 +26,21 @@
         }
       </div>
     </div>
+  } @else if (page === 'finance-journals') {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR FINANCIAL ACTIVITY</span><h2>روند ماهانه اسناد حسابداری</h2><p>تعداد اسناد قطعی در ماه‌های سال مالی جاری</p></div>
+      <span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span>
+    </div>
+    <div class="metric-strip finance-journal-metrics">
+      <div class="metric-card"><span>اسناد قطعی دوره</span><strong>{{ format(payload.postedJournalsThisPeriod ?? 0) }}</strong><small>ثبت‌شده در دفتر کل</small></div>
+      <div class="metric-card"><span>پرتراکنش‌ترین ماه</span><strong>{{ maxJournalMonth }}</strong><small>بیشترین تعداد سند</small></div>
+      <div class="metric-card"><span>میانگین ماهانه</span><strong>{{ format(averageJournalsPerMonth) }}</strong><small>سند در ماه</small></div>
+    </div>
+    <article class="chart-card finance-journal-chart">
+      <header><div><h3>توزیع اسناد قطعی در ماه‌ها</h3><p>ماه‌های بدون سند نیز برای مقایسه نمایش داده می‌شوند.</p></div><a href="/Finance/Journals">مشاهده دفتر اسناد</a></header>
+      @if ((payload.monthlyJournalCounts?.length ?? 0) > 0) { <div class="finance-journal-area"><canvas baseChart [type]="'bar'" [data]="financeJournalData" [options]="ratioChartOptions"></canvas></div> }
+      @else { <div class="chart-empty">برای دوره جاری داده ماهانه در دسترس نیست.</div> }
+    </article>
   } @else if (page === 'requests') {
     <div class="analytics-heading">
       <div><span class="eyebrow">ANGULAR REQUEST MONITOR</span><h2>پایش فشرده درخواست‌های سازمانی</h2><p>نمای لحظه‌ای وضعیت درخواست‌ها و گردش اقدام‌های اصلاحی</p></div>
