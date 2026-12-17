@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartData, ChartOptions } from 'chart.js';
 
@@ -20,6 +20,7 @@ type AnalyticsPayload = {
   styleUrl: './app.component.css'
 })
 export class AppComponent implements OnInit {
+  private readonly changeDetector = inject(ChangeDetectorRef);
   page = 'dashboard';
   payload: AnalyticsPayload = { page: 'dashboard' };
   readonly numberFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
@@ -97,6 +98,7 @@ export class AppComponent implements OnInit {
       const next = await response.json() as AnalyticsPayload;
       this.payload = next;
       if (this.page === 'ratios') this.prepareRatios(); else this.prepareDashboard();
+      this.changeDetector.detectChanges();
     } catch { /* Keep the last verified server snapshot visible during transient outages. */ }
   }
 
