@@ -28,7 +28,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public IReadOnlyList<DepartmentRow> DepartmentBreakdown { get; private set; } = [];
     public int TotalPersonnel { get; private set; }
     public int ActivePersonnel { get; private set; }
+    public int OnLeavePersonnel { get; private set; }
+    public int SuspendedPersonnel { get; private set; }
+    public int InactivePersonnel { get; private set; }
     public int FormerPersonnel { get; private set; }
+    public int PendingReviewPersonnel { get; private set; }
     public int PersonnelStatusReview { get; private set; }
     public int NewHiresLast30Days { get; private set; }
     public IReadOnlyList<RequestStatusRow> RequestStatuses { get; private set; } = [];
@@ -213,7 +217,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             .Where(x => x.CompanyId == companyId.Value);
         TotalPersonnel = await personnel.CountAsync(cancellationToken);
         ActivePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active, cancellationToken);
+        OnLeavePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.OnLeave, cancellationToken);
+        SuspendedPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Suspended, cancellationToken);
+        InactivePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Inactive, cancellationToken);
         FormerPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated, cancellationToken);
+        PendingReviewPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.PendingReview, cancellationToken);
         PersonnelStatusReview = await personnel.CountAsync(x => !x.EmploymentStatusConfirmed, cancellationToken);
         var hireDateFloor = DateOnly.FromDateTime(now.AddDays(-30));
         NewHiresLast30Days = await personnel.CountAsync(x => x.HireDate != null && x.HireDate >= hireDateFloor, cancellationToken);
@@ -567,7 +575,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             ("واحد پول قیف", CurrencyCode, null),
             ("کل کارکنان", TotalPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), TotalPersonnel),
             ("کارکنان فعال", ActivePersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), ActivePersonnel),
+            ("در مرخصی", OnLeavePersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), OnLeavePersonnel),
+            ("معلق", SuspendedPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), SuspendedPersonnel),
+            ("غیرفعال", InactivePersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), InactivePersonnel),
             ("خاتمه همکاری", FormerPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), FormerPersonnel),
+            ("در انتظار تعیین وضعیت", PendingReviewPersonnel.ToString(System.Globalization.CultureInfo.InvariantCulture), PendingReviewPersonnel),
             ("نیازمند تأیید وضعیت همکاری", PersonnelStatusReview.ToString(System.Globalization.CultureInfo.InvariantCulture), PersonnelStatusReview),
             ("استخدام در ۳۰ روز اخیر", NewHiresLast30Days.ToString(System.Globalization.CultureInfo.InvariantCulture), NewHiresLast30Days)
         };
