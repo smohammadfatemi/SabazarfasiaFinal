@@ -121,7 +121,7 @@ export class AppComponent implements OnInit {
       if (!response.ok) return;
       const next = await response.json() as AnalyticsPayload;
       this.payload = next;
-      if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else this.prepareDashboard();
+      if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else this.prepareDashboard();
       this.changeDetector.detectChanges();
     } catch { /* Keep the last verified server snapshot visible during transient outages. */ }
   }
