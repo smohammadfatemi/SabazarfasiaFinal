@@ -40,7 +40,7 @@ public static class FinanceTrialBalanceCalculator
         var period = Totals(periodMovements);
 
         return accounts
-            .Where(x => x.IsActive && x.IsPosting)
+            .Where(x => x.IsPosting && (x.IsActive || opening.ContainsKey(x.Id) || period.ContainsKey(x.Id)))
             .OrderBy(x => x.Code, StringComparer.Ordinal)
             .Select(account =>
             {
