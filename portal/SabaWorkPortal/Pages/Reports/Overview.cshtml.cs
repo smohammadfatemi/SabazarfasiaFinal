@@ -21,11 +21,13 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public sealed record PriorityRow(string Priority, int Count);
     public sealed record ProductionStatusSlice(string Label, int Count, int Percent);
     public sealed record DepartmentRow(string Department, int Count, int Percent);
+    public sealed record PersonnelStatusSlice(string Label, int Count);
     public sealed record MonthlyFinancialTrend(int Month, string MonthLabel, decimal NetSales, decimal CostOfGoodsSold, decimal OperatingProfit);
     public IReadOnlyList<MonthlyFinancialTrend> FinancialTrend { get; private set; } = [];
     public IReadOnlyList<int> AvailableFiscalYears { get; private set; } = [];
     [BindProperty(SupportsGet = true)] public int? SelectedFiscalYear { get; set; }
     public IReadOnlyList<DepartmentRow> DepartmentBreakdown { get; private set; } = [];
+    public IReadOnlyList<PersonnelStatusSlice> PersonnelStatusBreakdown { get; private set; } = [];
     public int TotalPersonnel { get; private set; }
     public int ActivePersonnel { get; private set; }
     public int FormerPersonnel { get; private set; }
@@ -215,6 +217,22 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         ActivePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active, cancellationToken);
         FormerPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated, cancellationToken);
         PersonnelStatusReview = await personnel.CountAsync(x => !x.EmploymentStatusConfirmed, cancellationToken);
+        var personnelStatusRows = await personnel
+            .GroupBy(x => x.EmploymentStatus)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .OrderBy(x => x.Status)
+            .ToListAsync(cancellationToken);
+        PersonnelStatusBreakdown = personnelStatusRows.Select(x => new PersonnelStatusSlice(
+            x.Status switch
+            {
+                PersonnelEmploymentStatus.Active => "همکاری فعال",
+                PersonnelEmploymentStatus.OnLeave => "مرخصی",
+                PersonnelEmploymentStatus.Suspended => "تعلیق همکاری",
+                PersonnelEmploymentStatus.Terminated => "خاتمه همکاری",
+                PersonnelEmploymentStatus.Inactive => "غیرفعال",
+                PersonnelEmploymentStatus.PendingReview => "نیازمند تعیین وضعیت",
+                _ => "سایر وضعیت‌ها"
+            }, x.Count)).ToList();
         var hireDateFloor = DateOnly.FromDateTime(now.AddDays(-30));
         NewHiresLast30Days = await personnel.CountAsync(x => x.HireDate != null && x.HireDate >= hireDateFloor, cancellationToken);
         var departmentRows = await personnel
@@ -244,7 +262,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
         var currencies = await opportunities.Where(x => x.Amount != null)
-            .Select(x => x.CurrencyCode).Distinct().Take(2).ToListAsync(cancellationToken);
+            .Select(x => x.CurrencyCode).Distinct().OrderBy(x => x).Take(2).ToListAsync(cancellationToken);
         if (currencies.Count == 1 && !string.IsNullOrWhiteSpace(currencies[0]))
         {
             CurrencyCode = currencies[0]!;
