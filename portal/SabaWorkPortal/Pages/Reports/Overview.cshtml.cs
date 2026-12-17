@@ -56,6 +56,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int ProductionOpenOrders { get; private set; }
     public int PurchaseOrderCount { get; private set; }
     public int InventoryItemCount { get; private set; }
+    public int PurchaseRequestCount { get; private set; }
+    public int InventoryMovementCount { get; private set; }
+    public int MaintenanceAssetCount { get; private set; }
+    public int MaintenanceWorkOrderCount { get; private set; }
     public int ProductionInProgressOrders { get; private set; }
     public int ProductionQualityHoldOrders { get; private set; }
     public int ProductionApprovedBoms { get; private set; }
@@ -200,6 +204,17 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             cancellationToken);
         InventoryItemCount = await db.InventoryItems.AsNoTracking().CountAsync(
             x => x.CompanyId == companyId.Value, cancellationToken);
+        InventoryMovementCount = await db.InventoryMovements.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
+            cancellationToken);
+        PurchaseRequestCount = await db.PurchaseRequests.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
+            cancellationToken);
+        MaintenanceAssetCount = await db.MaintenanceAssets.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value, cancellationToken);
+        MaintenanceWorkOrderCount = await db.MaintenanceWorkOrders.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
+            cancellationToken);
         var productionOrders = db.ProductionOrders.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc);
@@ -373,14 +388,24 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                     key = "procurement", title = "خرید و تأمین", subtitle = "سفارش‌های خرید و زنجیره تأمین",
                     summary = "شاخص‌ها از سفارش‌های خرید ثبت‌شده در پورتال و در محدوده سال مالی انتخاب‌شده محاسبه می‌شوند.",
                     metrics = new[] {
-                        new { label = "سفارش‌های خرید", value = (decimal?)PurchaseOrderCount, unit = "سفارش", href = "/Procurement/Orders", tone = "procurement" }
+                        new { label = "درخواست خرید", value = (decimal?)PurchaseRequestCount, unit = "درخواست · سال جاری", href = "/Procurement/Requests", tone = "procurement" },
+                        new { label = "سفارش خرید", value = (decimal?)PurchaseOrderCount, unit = "سفارش · سال جاری", href = "/Procurement/Orders", tone = "procurement" }
                     }
                 },
                 new {
                     key = "inventory", title = "انبار و موجودی", subtitle = "کالاها و مواد اولیه",
                     summary = "تعداد اقلام شناسنامه‌دار انبار در شرکت فعال؛ موجودی مقداری و ارزش ریالی باید از گردش‌های انبار و روش قیمت‌گذاری استخراج شود.",
                     metrics = new[] {
-                        new { label = "اقلام ثبت‌شده", value = (decimal?)InventoryItemCount, unit = "قلم", href = "/Warehouse", tone = "inventory" }
+                        new { label = "اقلام ثبت‌شده", value = (decimal?)InventoryItemCount, unit = "قلم", href = "/Warehouse", tone = "inventory" },
+                        new { label = "گردش انبار", value = (decimal?)InventoryMovementCount, unit = "سند گردش · سال جاری", href = "/Warehouse/Movements", tone = "inventory" }
+                    }
+                },
+                new {
+                    key = "maintenance", title = "نگهداری و تعمیرات", subtitle = "دارایی‌های فنی و دستورکارها",
+                    summary = "نمای کلی دارایی‌های تحت نگهداری و دستورکارهای ایجادشده در سال مالی انتخاب‌شده.",
+                    metrics = new[] {
+                        new { label = "دارایی فنی", value = (decimal?)MaintenanceAssetCount, unit = "دارایی", href = "/Maintenance/Assets", tone = "operations" },
+                        new { label = "دستورکار تعمیرات", value = (decimal?)MaintenanceWorkOrderCount, unit = "دستورکار · سال جاری", href = "/Maintenance/WorkOrders", tone = "operations" }
                     }
                 },
                 new {
