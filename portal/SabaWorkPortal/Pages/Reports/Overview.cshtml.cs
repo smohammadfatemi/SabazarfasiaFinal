@@ -447,14 +447,19 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate >= fromDate && journal.JournalDate <= toDate
                 && ids.Contains(line.AccountId) && !closingIds.Contains(journal.Id) && !openingIds.Contains(journal.Id)
-            group line by new { Month = journal.JournalDate.Month, line.AccountId } into grouped
-            select new { grouped.Key.Month, grouped.Key.AccountId, Debit = grouped.Sum(x => x.Debit), Credit = grouped.Sum(x => x.Credit) })
+            group line by new { journal.JournalDate, line.AccountId } into grouped
+            select new { grouped.Key.JournalDate, grouped.Key.AccountId, Debit = grouped.Sum(x => x.Debit), Credit = grouped.Sum(x => x.Credit) })
             .ToListAsync(ct);
+        var calendarMonthRows = monthlyRows.Select(x => new
+        {
+            Month = calendar.GetMonth(x.JournalDate.ToDateTime(TimeOnly.MinValue)),
+            x.AccountId, x.Debit, x.Credit
+        }).ToList();
         var result = new Dictionary<int, (decimal Sales, decimal Cogs, decimal Profit)>();
         for (var month = 1; month <= 12; month++)
         {
             decimal sales = 0m, cogs = 0m, expenses = 0m;
-            foreach (var item in monthlyRows.Where(x => x.Month == month))
+            foreach (var item in calendarMonthRows.Where(x => x.Month == month))
             {
                 if (!accounts.TryGetValue(item.AccountId, out var nature) ||
                     !rolesByAccount.TryGetValue(item.AccountId, out var mappedRoles)) continue;
@@ -478,8 +483,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var startCurrent = calendar.ToDateTime(selectedYear, 1, 1, 0, 0, 0, 0);
         var endCurrent = calendar.ToDateTime(selectedYear, TrendThroughMonth, calendar.GetDaysInMonth(selectedYear, TrendThroughMonth), 23, 59, 59, 999);
         var startPrevious = calendar.ToDateTime(selectedYear - 1, 1, 1, 0, 0, 0, 0);
-        var endPrevious = calendar.ToDateTime(selectedYear - 1, Math.Min(TrendThroughMonth, 12),
-            calendar.GetDaysInMonth(selectedYear - 1, Math.Min(TrendThroughMonth, 12)), 23, 59, 59, 999);
         var startUtc = DateTime.SpecifyKind(startPrevious, DateTimeKind.Utc);
         var endUtc = DateTime.SpecifyKind(endCurrent, DateTimeKind.Utc);
         var productionDates = await db.ProductionOrders.AsNoTracking()
@@ -497,15 +500,19 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         int JalaliMonth(DateTime value) => calendar.GetMonth(value);
         int JalaliYear(DateTime value) => calendar.GetYear(value);
         var labels = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        var production = productionDates.ToArray();
+        var purchases = purchaseDates.ToArray();
+        var sales = salesDates.ToArray();
+        var requests = requestDates.ToArray();
         var result = new List<OperationalMonthlyTrend>();
         for (var month = 1; month <= TrendThroughMonth; month++)
         {
             int Count(DateTime[] values, int year) => values.Count(x => JalaliYear(x) == year && JalaliMonth(x) == month);
             result.Add(new OperationalMonthlyTrend(month, labels[month - 1],
-                Count(productionDates.ToArray(), selectedYear), Count(productionDates.ToArray(), selectedYear - 1),
-                Count(purchaseDates.ToArray(), selectedYear), Count(purchaseDates.ToArray(), selectedYear - 1),
-                Count(salesDates.ToArray(), selectedYear), Count(salesDates.ToArray(), selectedYear - 1),
-                Count(requestDates.ToArray(), selectedYear), Count(requestDates.ToArray(), selectedYear - 1)));
+                Count(production, selectedYear), Count(production, selectedYear - 1),
+                Count(purchases, selectedYear), Count(purchases, selectedYear - 1),
+                Count(sales, selectedYear), Count(sales, selectedYear - 1),
+                Count(requests, selectedYear), Count(requests, selectedYear - 1)));
         }
         OperationalTrend = result;
     }
