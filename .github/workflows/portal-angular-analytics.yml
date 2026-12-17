@@ -1,0 +1,43 @@
+name: Angular analytics build
+
+on:
+  pull_request:
+    paths:
+      - 'portal/analytics-ui/**'
+      - 'portal/SabaWorkPortal/Pages/Reports/Overview.cshtml'
+      - 'portal/SabaWorkPortal/Pages/Reports/Overview.cshtml.cs'
+      - 'portal/SabaWorkPortal/Pages/Finance/Ratios.cshtml'
+      - 'portal/SabaWorkPortal/Pages/Finance/Ratios.cshtml.cs'
+      - '.github/workflows/portal-angular-analytics.yml'
+  push:
+    branches:
+      - 'feature/angular-compact-analytics-20261217'
+    paths:
+      - 'portal/analytics-ui/**'
+      - 'portal/SabaWorkPortal/Pages/Reports/Overview.cshtml'
+      - 'portal/SabaWorkPortal/Pages/Reports/Overview.cshtml.cs'
+      - 'portal/SabaWorkPortal/Pages/Finance/Ratios.cshtml'
+      - 'portal/SabaWorkPortal/Pages/Finance/Ratios.cshtml.cs'
+      - '.github/workflows/portal-angular-analytics.yml'
+
+jobs:
+  build-angular:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: portal/analytics-ui/package-lock.json
+      - name: Install dependencies
+        working-directory: portal/analytics-ui
+        run: npm install --no-audit --no-fund
+      - name: Build Angular analytics
+        working-directory: portal/analytics-ui
+        run: npm run build
+      - name: Verify static assets
+        run: |
+          test -s portal/SabaWorkPortal/wwwroot/analytics/main.js
+          test -s portal/SabaWorkPortal/wwwroot/analytics/polyfills.js
+          test -s portal/SabaWorkPortal/wwwroot/analytics/styles.css
