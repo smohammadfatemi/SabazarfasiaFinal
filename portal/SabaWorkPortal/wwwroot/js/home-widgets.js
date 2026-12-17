@@ -39,10 +39,14 @@
   manager.append(toggle);
   wrap.append(manager);
 
-  // Widget preferences belong to the home workspace, not the global toolbar.
-  // Keep the control attached to the welcome hero so it cannot displace global actions.
+  // Keep widget administration in the global toolbar. It is a workspace
+  // control, not a content card, and must never push the home grid downward.
+  const toolbar = document.querySelector(".topbar-tools");
   const homeCopy = root.querySelector(".portal-home-copy");
-  if (homeCopy) {
+  if (toolbar) {
+    wrap.classList.add("home-widget-manager-toolbar");
+    toolbar.append(wrap);
+  } else if (homeCopy) {
     wrap.classList.add("home-widget-manager-home");
     homeCopy.append(wrap);
   } else {
