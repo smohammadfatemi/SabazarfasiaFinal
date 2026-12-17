@@ -12,8 +12,10 @@
     "changed": [
       "هم‌ترازی پنل تنظیمات با دکمهٔ مدیریت ابزارک‌ها در محدودهٔ محتوای اصلی."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "107a7a7064c81db9a13710a68f68523160443eaa"
+    "status": "deployed",
+    "commitSha": "107a7a7064c81db9a13710a68f68523160443eaa",
+    "deployedCommitSha": "107a7a7064c81db9a13710a68f68523160443eaa",
+    "deployedAtUtc": "2026-12-17T04:41:16.6738225Z"
   },
   {
     "version": "2026.12.17.56",
