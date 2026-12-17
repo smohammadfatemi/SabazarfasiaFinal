@@ -9,7 +9,7 @@ using SabaWorkPortal.Data;
 namespace SabaWorkPortal.Pages.Sales;
 
 [Authorize]
-public sealed class IndexModel(PortalDbContext db) : PageModel
+public sealed class IndexModel(PortalDbContext db, TadbirSalesBridgeClient tadbir) : PageModel
 {
     public sealed record TypeSummary(int Code, int Documents);
     public sealed record DocumentRow(string Number, string PersianDate, string Customer, int SourceType,
@@ -33,7 +33,52 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
         FiscalPeriodId = fiscalPeriodId > 0 ? fiscalPeriodId : 21;
 
-        SnapshotLabel = "وب‌سرویس زنده فروش تدبیر هنوز پیکربندی و آزمون نشده است؛ داده‌های آرشیوی در داشبورد عملیاتی نمایش داده نمی‌شوند.";
+        try
+        {
+            using var summary = await tadbir.GetAsync("summary", FiscalPeriodId, null, 1, 1, ct);
+            if (summary is null || !summary.RootElement.TryGetProperty("values", out var values))
+            {
+                SnapshotLabel = "اتصال زنده فروش تدبیر هنوز فعال نشده است؛ اطلاعات آرشیوی با داده عملیاتی مخلوط نمی‌شوند.";
+                return Page();
+            }
+
+            int Count(string name) => values.TryGetProperty(name, out var value)
+                && long.TryParse(value.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count)
+                ? (int)Math.Clamp(count, 0, int.MaxValue) : 0;
+
+            CustomerCount = Count("CustomerCount");
+            ProductCount = Count("ProductCount");
+            SalesOrderCount = Count("SalesOrderCount");
+            DocumentCount = Count("InvoiceCount");
+            ShipmentCount = Count("ShipmentCount");
+            SettlementCount = Count("SettlementCount");
+
+            using var invoiceDocument = await tadbir.GetAsync("invoices", FiscalPeriodId, null, 1, 50, ct);
+            var parsed = TadbirSalesBridgeClient.ReadItems(invoiceDocument)
+                .Select(x => ParseDocument(x.GetRawText()))
+                .Where(x => x is not null)
+                .Select(x => x!)
+                .OrderByDescending(x => x.SortDate)
+                .ToArray();
+
+            RecentDocuments = parsed.Take(12).Select(x => new DocumentRow(
+                x.Number, x.PersianDate, x.Customer, x.SourceType, x.Total, x.CurrencyId,
+                x.Cancelled, x.Committed, x.Description)).ToArray();
+            TypeSummaries = parsed.GroupBy(x => x.SourceType)
+                .Select(x => new TypeSummary(x.Key, x.Count()))
+                .OrderBy(x => x.Code).ToArray();
+            AmountsByCurrency = parsed.Where(x => !x.Cancelled)
+                .GroupBy(x => x.CurrencyId)
+                .Select(x => (x.Key, x.Sum(y => y.Total))).ToArray();
+
+            HasSnapshot = true;
+            SnapshotLabel = $"اتصال زنده به تدبیر · دوره مالی {FiscalPeriodId} · فقط خواندنی · آمار کل از پایگاه مبدأ";
+        }
+        catch (Exception)
+        {
+            SnapshotLabel = "وب‌سرویس تدبیر پاسخ‌گو نیست؛ آخرین داده معتبر نمایش داده نمی‌شود تا اطلاعات کهنه به‌عنوان داده زنده تلقی نشوند.";
+        }
+
         return Page();
 
     }
