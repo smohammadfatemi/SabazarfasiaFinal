@@ -348,7 +348,9 @@
                             ? DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear + 1, 1, 1, 0, 0, 0, 0))
                             : DateOnly.FromDateTime(trendCalendar.ToDateTime(Model.FinancialFiscalYear, item.Month + 1, 1, 0, 0, 0, 0));
                         var monthEnd = nextMonthStart.AddDays(-1);
-                        var drillUrl = $"/Finance/Statements?FromDate={monthStart:yyyy-MM-dd}&ToDate={monthEnd:yyyy-MM-dd}";
+                        var fromIso = monthStart.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                        var toIso = monthEnd.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                        var drillUrl = $"/Finance/Statements?FromDate={fromIso}&ToDate={toIso}";
                         var monthTitle = $"{item.MonthLabel}: فروش خالص {item.NetSales:N0} ریال، بهای تمام‌شده {item.CostOfGoodsSold:N0} ریال، سود عملیاتی {item.OperatingProfit:N0} ریال";
                         <a class="ed-trend-month" href="@drillUrl" title="@monthTitle" aria-label="@monthTitle">
                             <span class="ed-trend-bars">
