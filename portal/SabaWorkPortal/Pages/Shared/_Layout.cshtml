@@ -159,30 +159,50 @@
                     <summary><span class="group-icon">▥</span><span>@L("عملیات فروش و اسناد تجاری", "Sales Operations & Documents")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Sales" ? "active" : "")" href="/Sales"><span class="side-icon">▥</span><span>@L("داشبورد عملیات فروش", "Sales Operations Dashboard")</span></a>
-                        <a class="side-link" href="/CRM/Customers"><span class="side-icon">◉</span><span>@L("دفتر مشتریان", "Customer Directory")</span></a>
-                        <a class="side-link" href="/CRM/PriceRequests"><span class="side-icon">▤</span><span>@L("درخواست‌های قیمت", "Price Requests")</span></a>
-                        <a class="side-link" href="/CRM/Quotations"><span class="side-icon">▧</span><span>@L("پیش‌فاکتورها", "Quotations")</span></a>
+                        <details class="nav-subgroup">
+                            <summary>@L("مشتریان، قیمت و پیشنهاد", "Customers, Pricing & Quotations")</summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link" href="/CRM/Customers"><span class="side-icon">◉</span><span>@L("دفتر مشتریان", "Customer Directory")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=customers"><span class="side-icon">◉</span><span>@L("بانک مشتریان تدبیر", "Tadbir Customer Archive")</span></a>
+                                <a class="side-link" href="/CRM/PriceRequests"><span class="side-icon">▤</span><span>@L("درخواست‌های قیمت", "Price Requests")</span></a>
+                                <a class="side-link" href="/CRM/Quotations"><span class="side-icon">▧</span><span>@L("پیش‌فاکتورها", "Quotations")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=products"><span class="side-icon">▦</span><span>@L("کاتالوگ کالا و خدمات", "Product Catalog")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=prices"><span class="side-icon">◈</span><span>@L("لیست قیمت", "Price Lists")</span></a>
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary>@L("سفارش، فاکتور و قرارداد", "Orders, Invoices & Contracts")</summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link" href="/Sales/Registers?kind=orders"><span class="side-icon">↗</span><span>@L("سفارش‌های فروش", "Sales Orders")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=invoices"><span class="side-icon">▧</span><span>@L("دفتر اسناد فاکتور", "Invoice Register")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=contracts"><span class="side-icon">▤</span><span>@L("قراردادهای فروش", "Sales Contracts")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=contract-lines"><span class="side-icon">≡</span><span>@L("اقلام قرارداد", "Contract Lines")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=installments"><span class="side-icon">▤</span><span>@L("اقساط فروش", "Sales Installments")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=discounts"><span class="side-icon">%</span><span>@L("تخفیف‌های فروش", "Sales Discounts")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=customer-discounts"><span class="side-icon">%</span><span>@L("تخفیف مشتری و کالا", "Customer / Item Discounts")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=tax"><span class="side-icon">٪</span><span>@L("مالیات و عوارض", "Tax & Duties")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=costs"><span class="side-icon">◈</span><span>@L("هزینه‌های جانبی فروش", "Sales Extra Costs")</span></a>
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary>@L("ارسال، تحویل و برگشت", "Shipping, Delivery & Returns")</summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link" href="/Sales/Registers?kind=shipments"><span class="side-icon">⇢</span><span>@L("ارسال و تحویل", "Shipments & Delivery")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=stock-orders"><span class="side-icon">⇢</span><span>@L("درخواست خروج و تحویل", "Warehouse Release Requests")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=return-links"><span class="side-icon">↶</span><span>@L("ارتباط ردیف‌های برگشت", "Return Line Links")</span></a>
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary>@L("دریافت، چک و تسویه", "Receipts, Checks & Settlements")</summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link" href="/Sales/Registers?kind=settlements"><span class="side-icon">₿</span><span>@L("تسویه اسناد", "Settlements")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=balances"><span class="side-icon">◷</span><span>@L("مانده فاکتورها", "Invoice Balances")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=checks"><span class="side-icon">▣</span><span>@L("چک‌های فروش", "Sales Checks")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=receipts"><span class="side-icon">↙</span><span>@L("دریافت‌های مشتریان", "Customer Receipts")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=receipt-lines"><span class="side-icon">≡</span><span>@L("تخصیص دریافت‌ها", "Receipt Allocations")</span></a>
+                            </div>
+                        </details>
                         <a class="side-link" href="/CRM/SalesReport"><span class="side-icon">▥</span><span>@L("گزارش فروش", "Sales Report")</span></a>
-                        <a class="side-link @(path.StartsWith("/Sales/Registers", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Sales/Registers?kind=invoices"><span class="side-icon">▧</span><span>@L("دفتر اسناد فاکتور", "Invoice Register")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=customers"><span class="side-icon">◉</span><span>@L("دفتر مشتریان مبدأ", "Source Customers")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=products"><span class="side-icon">▦</span><span>@L("کاتالوگ کالا و خدمات", "Product Catalog")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=orders"><span class="side-icon">↗</span><span>@L("سفارش‌های فروش", "Sales Orders")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=shipments"><span class="side-icon">⇢</span><span>@L("ارسال و تحویل", "Shipments & Delivery")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=settlements"><span class="side-icon">₿</span><span>@L("تسویه اسناد", "Settlements")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=prices"><span class="side-icon">◈</span><span>@L("لیست قیمت", "Price Lists")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=contracts"><span class="side-icon">▤</span><span>@L("قراردادهای فروش", "Sales Contracts")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=balances"><span class="side-icon">◷</span><span>@L("مانده و تسویه فاکتورها", "Invoice Balances")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=checks"><span class="side-icon">▣</span><span>@L("چک‌های فروش", "Sales Checks")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=receipts"><span class="side-icon">↙</span><span>@L("دریافت‌های مشتریان", "Customer Receipts")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=receipt-lines"><span class="side-icon">≡</span><span>@L("تخصیص دریافت‌ها", "Receipt Allocations")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=discounts"><span class="side-icon">%</span><span>@L("تخفیف‌های فروش", "Sales Discounts")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=customer-discounts"><span class="side-icon">%</span><span>@L("تخفیف مشتری و کالا", "Customer / Item Discounts")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=tax"><span class="side-icon">٪</span><span>@L("مالیات و عوارض", "Tax & Duties")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=costs"><span class="side-icon">◈</span><span>@L("هزینه‌های جانبی فروش", "Sales Extra Costs")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=stock-orders"><span class="side-icon">⇢</span><span>@L("درخواست خروج و تحویل", "Warehouse Release Requests")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=return-links"><span class="side-icon">↶</span><span>@L("ارتباط ردیف‌های برگشت", "Return Line Links")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=installments"><span class="side-icon">▤</span><span>@L("اقساط فروش", "Sales Installments")</span></a>
-                        <a class="side-link" href="/Sales/Registers?kind=contract-lines"><span class="side-icon">≡</span><span>@L("اقلام قرارداد", "Contract Lines")</span></a>
                     </div>
                 </details>
                 }
