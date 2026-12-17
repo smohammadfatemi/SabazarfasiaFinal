@@ -354,6 +354,29 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             && FinancePostedJournalCount > 0 && FinanceUnbalancedPostedJournalCount == 0;
     }
 
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        var finance = FinancialSnapshot;
+        return new JsonResult(new {
+            page = "dashboard",
+            fiscalYear = FinancialFiscalYear,
+            previousFiscalYear = FinancialFiscalYear - 1,
+            throughMonth = TrendThroughMonth,
+            refreshedAt = DataRefreshedAtPersian,
+            metrics = new[] {
+                new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                new { label = "درخواست باز", value = (decimal?)OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" }
+            },
+            financialTrend = FinancialTrend,
+            operationalTrend = OperationalTrend
+        });
+    }
+
     private async Task LoadHeavyTransactionsAsync(int companyId, DateTime localNow, int offsetMinutes, CancellationToken ct)
     {
         // آستانه از پیکربندی قابل تغییر است؛ هیچ مبلغی در نما به‌صورت ساختگی تولید نمی‌شود.
