@@ -14,8 +14,10 @@
     "changed": [
       "در صورت در دسترس نبودن نوار ابزار اصلی، کنترل مدیریت ابزارک‌ها در بخش محتوای عنوان صفحه قرار می‌گیرد."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "56130a075f3950016038b61663b0ddd6adfa133b"
+    "status": "deployed",
+    "commitSha": "56130a075f3950016038b61663b0ddd6adfa133b",
+    "deployedCommitSha": "5fe7b1511652830a4a294a918a30e1c88d9f78f5",
+    "deployedAtUtc": "2026-12-17T03:31:28.5870366Z"
   },
   {
     "version": "2026.12.17.52",
