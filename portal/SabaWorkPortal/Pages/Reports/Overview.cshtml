@@ -19,6 +19,12 @@
         (Title: "پیش‌فاکتور فروش", Icon: "↗", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesPrevious), Unit: "پیش‌فاکتور"),
         (Title: "درخواست‌ها", Icon: "▤", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsPrevious), Unit: "درخواست")
     };
+    var financialRatios = finance is null ? Array.Empty<(string Title, decimal? Value, string Description)>() : new[] {
+        (Title: "نسبت بدهی", Value: finance.TotalAssets > 0 ? (decimal?)(finance.TotalLiabilities / finance.TotalAssets * 100m) : null, Description: "بدهی‌ها به کل دارایی‌ها"),
+        (Title: "نسبت حقوق مالکانه", Value: finance.TotalAssets > 0 ? (decimal?)(finance.TotalEquity / finance.TotalAssets * 100m) : null, Description: "حقوق مالکانه به کل دارایی‌ها"),
+        (Title: "حاشیه سود خالص", Value: finance.NetSales != 0 ? (decimal?)(finance.NetProfit / Math.Abs(finance.NetSales) * 100m) : null, Description: "سود خالص به فروش خالص"),
+        (Title: "حاشیه سود ناخالص", Value: finance.NetSales != 0 ? (decimal?)((finance.NetSales - finance.CostOfGoodsSold) / Math.Abs(finance.NetSales) * 100m) : null, Description: "فروش پس از کسر بهای تمام‌شده")
+    };
     var donutColors = new[] { "#e87532", "#2f9b7b", "#6b94c5", "#b28acb", "#d4a044", "#8293a8" };
     var requestDonutTotal = Model.RequestStatuses.Sum(x => x.Count);
     var requestDonutSegments = new List<string>();
@@ -455,6 +461,21 @@
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><a class="ed-btn" href="/Finance/Ratios">نسبت‌های مالی</a><a class="ed-btn" href="/Finance/TrialBalance">تراز آزمایشی</a><a class="ed-btn" href="/Finance/AuditedReports">گزارش حسابرسی</a></div>
                 </article>
+            </div>
+            <div class="ed-ratio-section">
+                <div class="ed-panel-head"><div><h3>نسبت‌های مالی به‌صورت زاویه‌ای</h3><p>محاسبه مستقیم از صورت وضعیت مالی و عملکرد ثبت‌شده؛ مقادیر خارج از دامنه نمایش داده می‌شوند، نه اینکه پنهانی محدود شوند.</p></div><a class="ed-link" href="/Finance/Ratios">همه نسبت‌ها و تحلیل تفصیلی ←</a></div>
+                <div class="ed-ratio-grid">
+                    @foreach (var ratio in financialRatios)
+                    {
+                        var gauge = ratio.Value.HasValue ? (double)Math.Clamp(ratio.Value.Value, 0m, 100m) : 0d;
+                        <article class="ed-ratio-card">
+                            <div class="ed-ratio-gauge" style="--ratio-angle:@(gauge.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))deg" role="img" aria-label="@(ratio.Title): @(ratio.Value?.ToString("N1") ?? "داده کافی نیست")">
+                                <div class="ed-ratio-gauge-inner"><strong>@(ratio.Value.HasValue ? ratio.Value.Value.ToString("N1") + "%" : "—")</strong><small>@(ratio.Value.HasValue ? "نسبت محاسبه‌شده" : "داده کافی نیست")</small></div>
+                            </div>
+                            <div><h4>@ratio.Title</h4><p>@ratio.Description</p></div>
+                        </article>
+                    }
+                </div>
             </div>
         }
     </section>
