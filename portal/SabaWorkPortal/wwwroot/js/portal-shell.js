@@ -132,12 +132,12 @@
     // group; opening another group closes the previous one. Active links remain
     // highlighted without expanding their parent automatically on page load.
     const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
-    const currentPath = window.location.pathname.toLowerCase().replace(/\\/+$/,"") || "/";
+    const currentPath = window.location.pathname.toLowerCase().replace(/\/+$/,"") || "/";
     const childMatchesCurrentRoute = (link) => {
       const href = link.getAttribute("href");
       if (!href) return false;
       try {
-        const target = new URL(href, window.location.origin).pathname.toLowerCase().replace(/\\/+$/,"") || "/";
+        const target = new URL(href, window.location.origin).pathname.toLowerCase().replace(/\/+$/,"") || "/";
         return target !== "/" && (currentPath === target || currentPath.startsWith(target + "/"));
       } catch { return false; }
     };
