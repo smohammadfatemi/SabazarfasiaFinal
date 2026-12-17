@@ -5,12 +5,12 @@ import { ChartData, ChartOptions } from 'chart.js';
 type Metric = { label: string; value: number | null; unit?: string; href?: string; tone?: string };
 type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
 type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
-type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string };
+type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string; interpretation?: string; unavailableReason?: string; formula?: string };
 type RequestStats = { total: number; completed: number; inProgress: number; overdue: number; blocked: number; pending: number; completedPercent: number; pendingPercent: number; overduePercent: number; refreshedAt?: string };
 type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
   metrics?: Metric[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
-  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number;
+  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number; overview?: boolean; selectedCategoryLabel?: string; previousPeriodLabel?: string; mappingFiscalPeriodId?: number;
   postedJournalsThisPeriod?: number; monthlyJournalCounts?: { month: number; name: string; count: number }[]; monthlyJournalMaximum?: number;
   totalCount?: number; activeCount?: number; onLeaveCount?: number; suspendedCount?: number; inactiveCount?: number; terminatedCount?: number; pendingReviewCount?: number;
   departments?: { name: string; count: number }[]; hiringTrend?: { label: string; count: number }[];
