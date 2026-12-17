@@ -86,7 +86,6 @@ public sealed class OrdersModel(PortalDbContext db) : PageModel
         var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == CustomerIdInput, ct);
         if (customer is null) return RedirectToPage(new { error = "invalid" });
         // New order lines are entered manually until the live Tadbir sales API is configured.
-        var items = new Dictionary<int, InventoryItem>();
 
 
         var now = DateTime.UtcNow;
