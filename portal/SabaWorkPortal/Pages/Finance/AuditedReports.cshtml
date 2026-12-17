@@ -2,7 +2,7 @@
 @model SabaWorkPortal.Pages.Finance.AuditedReportsModel
 @using System.Globalization
 @{
-    ViewData["Title"] = "خواندن گزارش‌های حسابرسی";
+    ViewData["Title"] = "گزارش مغایرت با اطلاعات حسابرسی";
     var fa = CultureInfo.GetCultureInfo("fa-IR");
     var currentFiscalYear = new PersianCalendar().GetYear(DateTime.UtcNow);
 }
@@ -11,7 +11,7 @@
 </style>
 <main class="audited-shell">
     <header class="audited-hero">
-        <h1>خواندن گزارش‌های حسابرسی</h1>
+        <h1>گزارش مغایرت با اطلاعات حسابرسی</h1>
         <p>بایگانی مستقل گزارش‌های هر شرکت و سال مالی، نگهداری اصل PDF، استخراج متن قابل خواندن و آماده‌سازی برای تطبیق با دفتر کل و نسبت‌های مالی.</p>
     </header>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="audited-msg">@Model.Notice</div> }
