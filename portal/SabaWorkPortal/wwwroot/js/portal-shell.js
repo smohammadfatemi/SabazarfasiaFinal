@@ -1,5 +1,29 @@
 (() => {
   const themes = ["orange", "blue", "green"];
+  const localizedValidationMessage = (validity) => {
+    if (validity.valueMissing) return "تکمیل این فیلد الزامی است.";
+    if (validity.typeMismatch) return "لطفاً مقدار را با قالب صحیح وارد کنید.";
+    if (validity.patternMismatch) return "قالب مقدار واردشده صحیح نیست.";
+    if (validity.tooShort || validity.tooLong) return "طول مقدار واردشده معتبر نیست.";
+    if (validity.rangeUnderflow || validity.rangeOverflow || validity.stepMismatch) return "مقدار واردشده خارج از محدوده مجاز است.";
+    if (validity.badInput) return "مقدار واردشده معتبر نیست.";
+    return "مقدار واردشده معتبر نیست.";
+  };
+  // Native browser validation bubbles must remain Persian even when the
+  // workstation browser language is English. Capture also covers dynamic fields.
+  document.addEventListener("invalid", (event) => {
+    const field = event.target;
+    if (!field || !field.validity || field.validity.valid) return;
+    field.setCustomValidity(localizedValidationMessage(field.validity));
+  }, true);
+  const clearLocalizedValidation = (event) => {
+    const field = event.target;
+    if (field && typeof field.setCustomValidity === "function" && field.validationMessage) {
+      field.setCustomValidity("");
+    }
+  };
+  document.addEventListener("input", clearLocalizedValidation, true);
+  document.addEventListener("change", clearLocalizedValidation, true);
   const applyTheme = (theme) => {
     const selected = themes.includes(theme) ? theme : "orange";
     document.body.dataset.theme = selected;
