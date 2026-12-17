@@ -99,6 +99,14 @@ public sealed class RegistersModel(PortalDbContext db) : PageModel
             decimal D(string key) => r.TryGetProperty(key, out var v) &&
                 (v.TryGetDecimal(out var n) || decimal.TryParse(v.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out n)) ? n : 0;
             int I(string key) => r.TryGetProperty(key, out var v) && v.TryGetInt32(out var n) ? n : 0;
+            bool B(string key)
+            {
+                if (!r.TryGetProperty(key, out var v)) return false;
+                if (v.ValueKind == JsonValueKind.True) return true;
+                if (v.ValueKind == JsonValueKind.False) return false;
+                if (v.TryGetInt32(out var n)) return n != 0;
+                return bool.TryParse(v.ToString(), out var parsed) && parsed;
+            }
             string Date(string key)
             {
                 var raw = S(key);
@@ -119,7 +127,7 @@ public sealed class RegistersModel(PortalDbContext db) : PageModel
                 "customers" => new(S("Id") ?? "—", S("Name") ?? "—",
                     string.Join(" · ", new[] { S("City"), S("Province") }.Where(x => !string.IsNullOrWhiteSpace(x))),
                     S("Credit") is null ? "—" : D("Credit").ToString("N0"),
-                    S("Active") == "1" ? "فعال" : "غیرفعال",
+                    B("Active") ? "فعال" : "غیرفعال",
                     S("Address") ?? "", S("PhoneNo") ?? S("MobileNo") ?? ""),
                 "products" => new(S("Code") ?? S("Id") ?? "—", S("Name") ?? "—",
                     "—", $"موجودی {D("Inventory"):N0} · قیمت پایه {D("UnitPrice"):N0}",
@@ -127,10 +135,10 @@ public sealed class RegistersModel(PortalDbContext db) : PageModel
                     S("MDesc") ?? "", "گروه: " + string.Join("/", new[] { S("G1"), S("G2"), S("G3") }.Where(x => !string.IsNullOrWhiteSpace(x)))),
                 "orders" => new(S("SONo") ?? S("Id") ?? "—", S("CustomerName") ?? "طرف حساب ثبت‌نشده",
                     Date("SODate"), D("Total").ToString("N0"),
-                    I("Committed") == 1 ? "تأییدشده" : "تأییدنشده", S("SODesc") ?? "", "مشتری: " + (S("CustomerId") ?? "—")),
+                    B("Committed") ? "تأییدشده" : "تأییدنشده", S("SODesc") ?? "", "مشتری: " + (S("CustomerId") ?? "—")),
                 "invoices" => new(S("FactorNo") ?? S("Id") ?? "—", S("CustomerName") ?? "طرف حساب ثبت‌نشده",
                     Date("SPDate"), D("Total").ToString("N0"),
-                    $"کد نوع {I("FactorType")} · " + (I("Cancelled") == 1 ? "ابطال‌شده" : I("Committed") == 1 ? "تأییدشده" : "تأییدنشده"),
+                    $"کد نوع {I("FactorType")} · " + (B("Cancelled") ? "ابطال‌شده" : B("Committed") ? "تأییدشده" : "تأییدنشده"),
                     S("SPDesc") ?? "", "شناسه ارز: " + (S("CurrencyId") ?? "—")),
                 "shipments" => new(S("ShipmentNo") ?? S("Id") ?? "—", S("CustomerName") ?? "طرف حساب ثبت‌نشده",
                     Date("ShipmentDate"), "—",
