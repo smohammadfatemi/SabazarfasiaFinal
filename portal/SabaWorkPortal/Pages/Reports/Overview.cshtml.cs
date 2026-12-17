@@ -60,6 +60,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public string ProductionGoodQuantitySummary { get; private set; } = "—";
     public string ProductionScrapQuantitySummary { get; private set; } = "—";
     public string ProductionYieldSummary { get; private set; } = "—";
+    public decimal? ProductionYieldPercent { get; private set; }
     public IReadOnlyList<ProductionStatusSlice> ProductionStatusBreakdown { get; private set; } = [];
     public int OverdueTasks { get; private set; }
     public int OpenTasks { get; private set; }
@@ -229,6 +230,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             .Select(x => $"{x.Unit}: {Math.Round(x.Good * 100m / (x.Good + x.Scrap), 1):N1}%")
             .ToList();
         ProductionYieldSummary = yieldByUnit.Count == 0 ? "—" : string.Join(" · ", yieldByUnit);
+        var totalGoodQuantity = productionUnitSummary.Sum(x => x.Good);
+        var totalScrapQuantity = productionUnitSummary.Sum(x => x.Scrap);
+        ProductionYieldPercent = totalGoodQuantity + totalScrapQuantity > 0m
+            ? decimal.Round(totalGoodQuantity * 100m / (totalGoodQuantity + totalScrapQuantity), 1)
+            : null;
         ProductionApprovedBoms = await db.ManufacturingBoms.AsNoTracking()
             .CountAsync(x => x.CompanyId == companyId.Value
                 && x.Status == ManufacturingBomStatus.Approved, cancellationToken);
@@ -334,9 +340,70 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             metrics = new[] {
                 new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "بازده تولید", value = ProductionYieldPercent, unit = "درصد · محصول سالم ÷ کل تولید", href = "/Manufacturing/Orders", tone = "operations" },
                 new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                new { label = "درخواست باز", value = (decimal?)OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" }
+                new { label = "توقف کیفی", value = (decimal?)ProductionQualityHoldOrders, unit = "سفارش در انتظار تعیین تکلیف QC", href = "/Manufacturing/Orders", tone = "quality" }
+            },
+            domainGroups = new[] {
+                new {
+                    key = "finance", title = "مالی و سودآوری", subtitle = "دفتر کل قطعی · مبالغ به ریال",
+                    summary = "مبنای شاخص‌ها اسناد قطعی و صورت‌های مالی شرکت فعال است؛ ارقام تخمینی جایگزین داده حسابداری نمی‌شوند.",
+                    metrics = new[] {
+                        new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
+                        new { label = "بهای تمام‌شده", value = (decimal?)finance?.CostOfGoodsSold, unit = "ریال", href = "/Finance/Costing", tone = "finance" },
+                        new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
+                        new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال", href = "/Finance/Statements", tone = "finance" }
+                    }
+                },
+                new {
+                    key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
+                    summary = $"محصول سالم به تفکیک واحد: ProductionGoodQuantitySummary · ضایعات به تفکیک واحد: ProductionScrapQuantitySummary",
+                    metrics = new[] {
+                        new { label = "سفارش باز", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                        new { label = "در حال تولید", value = (decimal?)ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                        new { label = "بازده تولید", value = ProductionYieldPercent, unit = "درصد", href = "/Manufacturing/Orders", tone = "operations" },
+                        new { label = "BOM تأییدشده", value = (decimal?)ProductionApprovedBoms, unit = "فرمول ساخت", href = "/Manufacturing", tone = "operations" }
+                    }
+                },
+                new {
+                    key = "quality", title = "کیفیت و عدم انطباق", subtitle = "شاخص‌های QC و محصول",
+                    summary = "بازده تولید از نسبت محصول سالم به مجموع محصول سالم و ضایعات محاسبه شده است؛ شاخص‌های بازرسی نهایی، دوباره‌کاری و مرجوعی تا اتصال فرم‌های QC خالی می‌مانند.",
+                    metrics = new[] {
+                        new { label = "توقف کیفی", value = (decimal?)ProductionQualityHoldOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "quality" },
+                        new { label = "نرخ قبولی QC", value = (decimal?)null, unit = "نیازمند ثبت نتایج کنترل کیفیت", href = "/Manufacturing", tone = "quality" },
+                        new { label = "دوباره‌کاری", value = (decimal?)null, unit = "نیازمند فرم دوباره‌کاری", href = "/Manufacturing", tone = "quality" },
+                        new { label = "مرجوعی و شکایت", value = (decimal?)null, unit = "نیازمند اتصال شکایات و مرجوعی", href = "/CRM", tone = "quality" }
+                    }
+                },
+                new {
+                    key = "sales", title = "فروش و مشتریان", subtitle = "CRM و اسناد فروش",
+                    summary = "قیف فروش از فرصت‌های ثبت‌شده در CRM پورتال است؛ فاکتور و فروش قطعی تدبیر پس از ثبت اتصال احرازشده نمایش داده می‌شود.",
+                    metrics = new[] {
+                        new { label = "فرصت‌های باز", value = (decimal?)OpenOpportunities, unit = "فرصت", href = "/CRM/Opportunities", tone = "sales" },
+                        new { label = "ارزش وزنی قیف", value = (decimal?)WeightedPipeline, unit = CurrencyCode, href = "/CRM/SalesReport", tone = "sales" },
+                        new { label = "فاکتورهای فروش زنده", value = (decimal?)null, unit = "پس از تکمیل احراز هویت وب‌سرویس تدبیر", href = "/Admin/Integrations", tone = "sales" },
+                        new { label = "فروش به تفکیک محصول", value = (decimal?)null, unit = "پس از فعال‌شدن اتصال فروش", href = "/Admin/Integrations", tone = "sales" }
+                    }
+                },
+                new {
+                    key = "export", title = "صادرات و بازارهای هدف", subtitle = "عملکرد بازار خارجی",
+                    summary = "تا ثبت اسناد صادرات، مشتریان خارجی و بازار هدف، هیچ حجم یا حاشیه سودی تخمین زده نمی‌شود.",
+                    metrics = new[] {
+                        new { label = "حجم صادرات", value = (decimal?)null, unit = "داده صادراتی ثبت نشده", href = "/Sales", tone = "export" },
+                        new { label = "حاشیه سود صادرات", value = (decimal?)null, unit = "نیازمند بهای تمام‌شده صادراتی", href = "/Finance/Costing", tone = "export" },
+                        new { label = "نرخ تبدیل استعلام", value = (decimal?)null, unit = "نیازمند گردش استعلام صادرات", href = "/CRM/PriceRequests", tone = "export" }
+                    }
+                },
+                new {
+                    key = "management", title = "پایش و هشدارهای مدیریتی", subtitle = "موارد نیازمند پیگیری",
+                    summary = "موارد باز و معوق برای اقدام مدیران؛ برای مشاهده جزئیات روی هر شاخص کلیک کنید.",
+                    metrics = new[] {
+                        new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" },
+                        new { label = "درخواست بحرانی", value = (decimal?)CriticalRequests, unit = "درخواست", href = "/Requests", tone = "quality" },
+                        new { label = "وظایف معوق", value = (decimal?)OverdueTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "quality" },
+                        new { label = "پروژه فعال", value = (decimal?)ActiveProjects, unit = "پروژه", href = "/Projects", tone = "operations" }
+                    }
+                }
             },
             financialTrend = FinancialTrend,
             operationalTrend = OperationalTrend
