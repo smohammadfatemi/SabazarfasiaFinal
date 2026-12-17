@@ -1,0 +1,216 @@
+using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using SabaWorkPortal.Data;
+using SabaWorkPortal.Models;
+
+namespace SabaWorkPortal.Pages.Sales;
+
+[Authorize]
+public sealed class OrdersModel(PortalDbContext db) : PageModel
+{
+    public sealed class LineInput
+    {
+        public int? InventoryItemId { get; set; }
+        public string ProductCode { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Unit { get; set; } = "عدد";
+        public string Description { get; set; } = "";
+        public decimal Quantity { get; set; } = 1;
+        public decimal UnitPrice { get; set; }
+        public decimal Discount { get; set; }
+        public decimal Tax { get; set; }
+    }
+    public sealed record CustomerOption(int Id, string Name, string Organization);
+    public sealed record OrderRow(int Id, string Number, string Customer, string Date, string DeliveryDate,
+        string Currency, decimal Total, SalesOrderStatus Status, string Owner);
+    public IReadOnlyList<CustomerOption> Customers { get; private set; } = [];
+    public IReadOnlyList<OrderRow> Orders { get; private set; } = [];
+    public string? Notice { get; private set; }
+    public string? Error { get; private set; }
+    public int? CustomerId { get; set; }
+    [BindProperty] public int CustomerIdInput { get; set; }
+    [BindProperty] public string CurrencyCode { get; set; } = "IRR";
+    [BindProperty] public string RequestedDeliveryDate { get; set; } = "";
+    [BindProperty] public string PaymentTerms { get; set; } = "";
+    [BindProperty] public string DeliveryTerms { get; set; } = "";
+    [BindProperty] public string Notes { get; set; } = "";
+    [BindProperty] public List<LineInput> Lines { get; set; } = [new()];
+    [BindProperty] public int OrderId { get; set; }
+    [BindProperty] public SalesOrderStatus NewStatus { get; set; }
+    [BindProperty] public string TransitionComment { get; set; } = "";
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    private bool IsManager => User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
+
+    public async Task<IActionResult> OnGetAsync(string? notice = null, string? error = null, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        Notice = notice switch { "created" => "سفارش فروش در پایگاه پورتال ثبت شد.", "updated" => "گردش وضعیت سفارش ثبت شد.", _ => null };
+        Error = error switch { "invalid" => "اطلاعات سفارش یا ردیف‌های کالا معتبر نیست.", "transition" => "این تغییر وضعیت برای سفارش انتخاب‌شده مجاز نیست.", "forbidden" => "برای این عملیات مجوز کافی ندارید.", _ => null };
+        await LoadAsync(companyId, ct);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnGetProductSearchAsync(string? term, CancellationToken ct = default)
+    {
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        term = (term ?? "").Trim();
+        if (term.Length < 2) return new JsonResult(Array.Empty<object>());
+        if (term.Length > 80) term = term[..80];
+        var products = await db.InventoryItems.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive && (x.Sku.StartsWith(term) || x.Name.Contains(term)))
+            .OrderBy(x => x.Sku.StartsWith(term) ? 0 : 1).ThenBy(x => x.Name).Take(25)
+            .Select(x => new { id = x.Id, sku = x.Sku, name = x.Name, unit = x.Unit }).ToListAsync(ct);
+        return new JsonResult(products);
+    }
+
+    public async Task<IActionResult> OnPostCreateAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        CurrencyCode = (CurrencyCode ?? "").Trim().ToUpperInvariant();
+        PaymentTerms = (PaymentTerms ?? "").Trim();
+        DeliveryTerms = (DeliveryTerms ?? "").Trim();
+        Notes = (Notes ?? "").Trim();
+        var lines = (Lines ?? []).Where(x => x.InventoryItemId.HasValue || !string.IsNullOrWhiteSpace(x.Name)).ToList();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(CurrencyCode, "^[A-Z]{3}$") ||
+            PaymentTerms.Length > 500 || DeliveryTerms.Length > 500 || Notes.Length > 4000 ||
+            lines.Count is < 1 or > 100 || lines.Any(x => x.Quantity <= 0 || x.UnitPrice < 0 || x.Discount < 0 || x.Tax < 0 ||
+                x.Discount > x.Quantity * x.UnitPrice || x.Name.Trim().Length > 200 || x.Description.Length > 2000))
+            return RedirectToPage(new { error = "invalid" });
+
+        DateTime? deliveryUtc = null;
+        if (!string.IsNullOrWhiteSpace(RequestedDeliveryDate))
+        {
+            if (!TryParsePersianDate(RequestedDeliveryDate.Trim(), out var parsed))
+                return RedirectToPage(new { error = "invalid" });
+            deliveryUtc = DateTime.SpecifyKind(parsed, DateTimeKind.Local).ToUniversalTime();
+        }
+
+        var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == CustomerIdInput, ct);
+        if (customer is null) return RedirectToPage(new { error = "invalid" });
+        var itemIds = lines.Where(x => x.InventoryItemId.HasValue).Select(x => x.InventoryItemId!.Value).Distinct().ToArray();
+        var items = await db.InventoryItems.Where(x => x.CompanyId == companyId && itemIds.Contains(x.Id) && x.IsActive)
+            .ToDictionaryAsync(x => x.Id, ct);
+        if (items.Count != itemIds.Length) return RedirectToPage(new { error = "invalid" });
+
+        var now = DateTime.UtcNow;
+        var order = new SalesOrder
+        {
+            CompanyId = companyId, OrderNumber = "TMP-" + Guid.NewGuid().ToString("N"),
+            CustomerId = customer.Id, Source = SalesOrderSource.Manual, Status = SalesOrderStatus.Draft,
+            CurrencyCode = CurrencyCode, OrderDateUtc = now, RequestedDeliveryDateUtc = deliveryUtc,
+            PaymentTerms = PaymentTerms, DeliveryTerms = DeliveryTerms, Notes = Notes,
+            OwnerUserId = UserId, CreatedByUserId = UserId, CreatedAtUtc = now, UpdatedAtUtc = now
+        };
+        decimal subtotal = 0, discountTotal = 0, taxTotal = 0;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var input = lines[i];
+            items.TryGetValue(input.InventoryItemId ?? 0, out var item);
+            var name = item?.Name ?? input.Name.Trim();
+            var sku = item?.Sku ?? input.ProductCode.Trim();
+            var unit = item?.Unit ?? (string.IsNullOrWhiteSpace(input.Unit) ? "عدد" : input.Unit.Trim());
+            var baseAmount = decimal.Round(input.Quantity * input.UnitPrice, 2);
+            var lineTotal = decimal.Round(baseAmount - input.Discount + input.Tax, 2);
+            subtotal += baseAmount; discountTotal += input.Discount; taxTotal += input.Tax;
+            order.Lines.Add(new SalesOrderLine
+            {
+                CompanyId = companyId, LineNumber = i + 1, InventoryItemId = item?.Id,
+                ProductCode = sku, ProductNameSnapshot = name, Unit = unit,
+                Description = input.Description.Trim(), Quantity = input.Quantity, UnitPrice = input.UnitPrice,
+                DiscountAmount = input.Discount, TaxAmount = input.Tax, LineTotal = lineTotal
+            });
+        }
+        order.Subtotal = subtotal; order.DiscountTotal = discountTotal; order.TaxTotal = taxTotal;
+        order.GrandTotal = subtotal - discountTotal + taxTotal;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        db.SalesOrders.Add(order);
+        await db.SaveChangesAsync(ct);
+        order.OrderNumber = $"SO-{companyId:D3}-{now:yyyyMMdd}-{order.Id:D6}";
+        db.SalesOrderEvents.Add(new SalesOrderEvent
+        {
+            CompanyId = companyId, SalesOrderId = order.Id, ActorUserId = UserId,
+            ActionKey = "created", NewStatus = SalesOrderStatus.Draft, OccurredAtUtc = now,
+            Comment = "ثبت سفارش دستی در پورتال"
+        });
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return RedirectToPage(new { notice = "created" });
+    }
+
+    public async Task<IActionResult> OnPostTransitionAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        var order = await db.SalesOrders.Include(x => x.Events)
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == OrderId, ct);
+        if (order is null) return NotFound();
+        if (!IsManager && order.OwnerUserId != UserId) return Forbid();
+        var allowed = order.Status switch
+        {
+            SalesOrderStatus.Draft => NewStatus is SalesOrderStatus.Submitted or SalesOrderStatus.Cancelled,
+            SalesOrderStatus.Submitted => NewStatus is SalesOrderStatus.CommercialApproved or SalesOrderStatus.Cancelled,
+            SalesOrderStatus.CommercialApproved => NewStatus is SalesOrderStatus.FinanceApproved or SalesOrderStatus.Cancelled,
+            SalesOrderStatus.FinanceApproved => NewStatus is SalesOrderStatus.Confirmed or SalesOrderStatus.Cancelled,
+            SalesOrderStatus.Confirmed => NewStatus is SalesOrderStatus.PartiallyDelivered or SalesOrderStatus.Delivered or SalesOrderStatus.Cancelled,
+            SalesOrderStatus.PartiallyDelivered => NewStatus is SalesOrderStatus.Delivered or SalesOrderStatus.Cancelled,
+            _ => false
+        };
+        if (!allowed || (NewStatus is SalesOrderStatus.CommercialApproved or SalesOrderStatus.FinanceApproved or SalesOrderStatus.Confirmed) && !IsManager)
+            return RedirectToPage(new { error = "transition" });
+        var previous = order.Status; var now = DateTime.UtcNow;
+        order.Status = NewStatus; order.UpdatedAtUtc = now;
+        db.SalesOrderEvents.Add(new SalesOrderEvent
+        {
+            CompanyId = companyId, SalesOrderId = order.Id, ActorUserId = UserId,
+            ActionKey = "status.changed", PreviousStatus = previous, NewStatus = NewStatus,
+            Comment = (TransitionComment ?? "").Trim().Length > 1000 ? TransitionComment.Trim()[..1000] : (TransitionComment ?? "").Trim(),
+            OccurredAtUtc = now
+        });
+        await db.SaveChangesAsync(ct);
+        return RedirectToPage(new { notice = "updated" });
+    }
+
+    private async Task LoadAsync(int companyId, CancellationToken ct)
+    {
+        Customers = await db.CrmCustomers.AsNoTracking().Where(x => x.CompanyId == companyId)
+            .OrderBy(x => x.Name).Select(x => new CustomerOption(x.Id, x.Name, x.Organization)).ToListAsync(ct);
+        var query = db.SalesOrders.AsNoTracking().Where(x => x.CompanyId == companyId);
+        if (!IsManager) query = query.Where(x => x.OwnerUserId == UserId);
+        var rows = await (from order in query
+            join customer in db.CrmCustomers.AsNoTracking() on new { order.CompanyId, CustomerId = order.CustomerId } equals new { customer.CompanyId, CustomerId = customer.Id }
+            orderby order.OrderDateUtc descending
+            select new { order.Id, order.OrderNumber, Customer = customer.Name, order.OrderDateUtc,
+                order.RequestedDeliveryDateUtc, order.CurrencyCode, order.GrandTotal, order.Status, order.OwnerUserId })
+            .Take(300).ToListAsync(ct);
+        Orders = rows.Select(x => new OrderRow(x.Id, x.OrderNumber, x.Customer, PersianDate(x.OrderDateUtc),
+            x.RequestedDeliveryDateUtc.HasValue ? PersianDate(x.RequestedDeliveryDateUtc.Value) : "—",
+            x.CurrencyCode, x.GrandTotal, x.Status, x.OwnerUserId)).ToArray();
+    }
+
+    public static string StatusLabel(SalesOrderStatus status) => status switch
+    {
+        SalesOrderStatus.Draft => "پیش‌نویس", SalesOrderStatus.Submitted => "ارسال برای بررسی",
+        SalesOrderStatus.CommercialApproved => "تأیید بازرگانی", SalesOrderStatus.FinanceApproved => "تأیید مالی",
+        SalesOrderStatus.Confirmed => "قطعی", SalesOrderStatus.PartiallyDelivered => "تحویل جزئی",
+        SalesOrderStatus.Delivered => "تحویل کامل", SalesOrderStatus.Cancelled => "لغوشده", _ => status.ToString()
+    };
+    private static string PersianDate(DateTime date)
+    {
+        var c = new PersianCalendar();
+        return $"{c.GetYear(date):0000}/{c.GetMonth(date):00}/{c.GetDayOfMonth(date):00}";
+    }
+    private static bool TryParsePersianDate(string value, out DateTime date)
+    {
+        date = default;
+        var parts = value.Split('/');
+        if (parts.Length != 3 || !int.TryParse(parts[0], out var y) || !int.TryParse(parts[1], out var m) || !int.TryParse(parts[2], out var d)) return false;
+        try { date = new PersianCalendar().ToDateTime(y, m, d, 12, 0, 0, 0); return true; }
+        catch (ArgumentOutOfRangeException) { return false; }
+    }
+}
