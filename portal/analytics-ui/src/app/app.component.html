@@ -26,6 +26,26 @@
         }
       </div>
     </div>
+  } @else if (page === 'requests') {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR REQUEST MONITOR</span><h2>پایش فشرده درخواست‌های سازمانی</h2><p>نمای لحظه‌ای وضعیت درخواست‌ها و گردش اقدام‌های اصلاحی</p></div>
+      <span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span>
+    </div>
+    <div class="metric-strip request-metrics">
+      <div class="metric-card"><span>کل درخواست‌ها</span><strong>{{ format(payload.total ?? 0) }}</strong><small>ثبت‌شده در شرکت فعال</small></div>
+      <div class="metric-card"><span>تکمیل‌شده</span><strong>{{ format(payload.completed ?? 0) }}</strong><small>{{ format(payload.completedPercent ?? 0) }}٪ از کل</small></div>
+      <div class="metric-card"><span>در حال اجرا</span><strong>{{ format(payload.inProgress ?? 0) }}</strong><small>در گردش اقدام</small></div>
+      <div class="metric-card"><span>معوق</span><strong>{{ format(payload.overdue ?? 0) }}</strong><small>{{ format(payload.overduePercent ?? 0) }}٪ از کل</small></div>
+      <div class="metric-card"><span>متوقف</span><strong>{{ format(payload.blocked ?? 0) }}</strong><small>نیازمند تعیین تکلیف</small></div>
+    </div>
+    <div class="chart-grid request-chart-grid">
+      <article class="chart-card"><header><div><h3>ترکیب وضعیت درخواست‌ها</h3><p>سهم وضعیت‌ها از کل درخواست‌ها</p></div></header>
+        <div class="request-donut-area"><canvas baseChart [type]="'doughnut'" [data]="requestData" [options]="requestDoughnutOptions"></canvas></div>
+      </article>
+      <article class="chart-card"><header><div><h3>مقایسه تعداد وضعیت‌ها</h3><p>مبنای تعداد واقعی درخواست‌ها</p></div></header>
+        <div class="request-bar-area"><canvas baseChart [type]="'bar'" [data]="requestStatusData" [options]="ratioChartOptions"></canvas></div>
+      </article>
+    </div>
   } @else {
     <div class="analytics-heading">
       <div><span class="eyebrow">ANGULAR FINANCIAL INTELLIGENCE</span><h2>نمای تحلیلی نسبت‌های مالی</h2><p>شاخص‌های محاسبه‌شده از دفتر کل قطعی؛ شاخص فاقد داده حذف نمی‌شود و در فهرست اصلی مشخص می‌ماند.</p></div>
