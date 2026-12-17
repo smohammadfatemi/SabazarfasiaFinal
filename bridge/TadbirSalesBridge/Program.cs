@@ -268,6 +268,76 @@ app.MapGet("/api/v1/sales/summary", async (int? fiscalPeriodId, BridgeOptions cf
     }
 });
 
+app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? throughMonth, BridgeOptions cfg, CancellationToken ct) =>
+{
+    var fp = fiscalPeriodId.GetValueOrDefault(21);
+    var monthLimit = Math.Clamp(throughMonth.GetValueOrDefault(12), 1, 12);
+    if (fp <= 0 || fp > short.MaxValue) return Results.BadRequest(new { error = "invalid_fiscal_period" });
+    try
+    {
+        var sqlBuilder = new SqlConnectionStringBuilder(cfg.SqlConnection)
+        {
+            DataSource = "localhost", InitialCatalog = "ASABACOLL",
+            ApplicationName = "TadbirSalesBridge-ReadOnly",
+            ApplicationIntent = ApplicationIntent.ReadOnly, ConnectTimeout = 5,
+            Encrypt = false, Pooling = true
+        };
+        await using var connection = new SqlConnection(sqlBuilder.ConnectionString);
+        await connection.OpenAsync(ct);
+        await VerifyReadOnlyAsync(connection, ct);
+
+        var monthly = await ReadRowsAsync(connection, """
+            SELECT DATEPART(MONTH, SPDate) AS [Month],
+                   COUNT_BIG(*) AS InvoiceCount,
+                   COALESCE(SUM(Total),0) AS InvoiceTotal,
+                   COALESCE(SUM(Discount),0) AS DiscountTotal
+            FROM dbo.__SPFactor__
+            WHERE FPId=@fp AND ISNULL(Cancelled,0)=0
+              AND DATEPART(MONTH,SPDate) BETWEEN 1 AND @monthLimit
+            GROUP BY DATEPART(MONTH,SPDate)
+            ORDER BY DATEPART(MONTH,SPDate)
+            """, fp, monthLimit, ct);
+
+        var topCustomers = await ReadRowsAsync(connection, """
+            SELECT TOP (10) CustomerId, CustomerName,
+                   COUNT_BIG(*) AS InvoiceCount,
+                   COALESCE(SUM(Total),0) AS InvoiceTotal
+            FROM dbo.__SPFactor__
+            WHERE FPId=@fp AND ISNULL(Cancelled,0)=0
+              AND DATEPART(MONTH,SPDate) BETWEEN 1 AND @monthLimit
+            GROUP BY CustomerId, CustomerName
+            ORDER BY SUM(Total) DESC, CustomerName
+            """, fp, monthLimit, ct);
+
+        var topProducts = await ReadRowsAsync(connection, """
+            SELECT TOP (10) m.Code, m.Name,
+                   COALESCE(SUM(a.Amount),0) AS Quantity,
+                   COALESCE(SUM(a.NetPrice),0) AS NetSales
+            FROM dbo.__SPArticle__ a
+            INNER JOIN dbo.__SPFactor__ f ON f.Id=a.SPId AND f.FPId=a.FPId
+            LEFT JOIN dbo.__Merchandise__ m ON m.Id=a.MerchandiseId AND m.FPId=a.FPId
+            WHERE a.FPId=@fp AND ISNULL(f.Cancelled,0)=0
+              AND DATEPART(MONTH,f.SPDate) BETWEEN 1 AND @monthLimit
+            GROUP BY m.Code, m.Name
+            ORDER BY SUM(a.NetPrice) DESC, m.Code
+            """, fp, monthLimit, ct);
+
+        return Results.Ok(new
+        {
+            fiscalPeriodId = fp,
+            throughMonth = monthLimit,
+            source = "live-read-only",
+            monthly,
+            topCustomers,
+            topProducts
+        });
+    }
+    catch (SqlException)
+    {
+        return Results.Problem("Read-only sales management report query failed.", statusCode: 503);
+    }
+});
+
 app.MapGet("/api/v1/sales/balances", (string? q, int? fiscalPeriodId, int? page, int? pageSize, BridgeOptions cfg, CancellationToken ct) =>
     QueryAsync(cfg, """
         SELECT b.SPId, f.FactorNo, f.SPDate, f.CustomerId, f.CustomerName, f.Total, b.Cash, b.Check1, b.PreSPId, b.PreCash, b.PreCheck, b.ExpDate, b.DeliveryDate, b.ExtDate, b.TaxId, b.FPId
@@ -314,6 +384,24 @@ app.MapGet("/api/v1/sales/stock-orders", (string? q, int? fiscalPeriodId, int? p
         """, q, fiscalPeriodId, page, pageSize, ct));
 
 app.Run();
+
+static async Task<IReadOnlyList<Dictionary<string, object?>>> ReadRowsAsync(
+    SqlConnection connection, string sql, short fiscalPeriodId, int monthLimit, CancellationToken ct)
+{
+    await using var command = new SqlCommand(sql, connection) { CommandTimeout = 20 };
+    command.Parameters.Add("@fp", SqlDbType.SmallInt).Value = fiscalPeriodId;
+    command.Parameters.Add("@monthLimit", SqlDbType.Int).Value = monthLimit;
+    await using var reader = await command.ExecuteReaderAsync(ct);
+    var rows = new List<Dictionary<string, object?>>();
+    while (await reader.ReadAsync(ct))
+    {
+        var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < reader.FieldCount; i++)
+            row[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+        rows.Add(row);
+    }
+    return rows;
+}
 
 static async Task<IResult> QueryAsync(BridgeOptions cfg, string sql, string? q, int? fiscalPeriodId,
     int? page, int? pageSize, CancellationToken ct)
