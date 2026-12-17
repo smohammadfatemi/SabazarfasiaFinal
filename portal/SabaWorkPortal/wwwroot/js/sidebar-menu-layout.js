@@ -3,10 +3,14 @@
  const nav=document.querySelector(".sidebar-nav");
  if(!nav)return;
  nav.querySelectorAll(".nav-group>summary,.nav-group-links>.side-link,>.side-link").forEach(el=>{const label=el.querySelector("span:not(.group-icon):not(.group-chevron):not(.side-icon)");if(label&&!el.hasAttribute("title"))el.title=label.textContent.trim();});
- // Keep the parent group expanded after a full page navigation to one of its
- // child routes. The server marks the matching link as .active in the layout.
+ // Re-open the parent of the current route after every full page navigation.
+ // Resolve the link URL rather than relying only on a server-rendered CSS class.
  const groups=[...nav.querySelectorAll(":scope > .nav-group")];
- const activeGroup=groups.find(group=>group.querySelector(".nav-group-links > .side-link.active"));
+ const currentPath=window.location.pathname.replace(/\\/+$/,"").toLowerCase()||"/";
+ const activeGroup=groups.find(group=>[...group.querySelectorAll(".nav-group-links > a.side-link")].some(link=>{
+  try{return new URL(link.href,window.location.origin).pathname.replace(/\\/+$/,"").toLowerCase()===currentPath;}
+  catch{return false;}
+ }));
  if(activeGroup) activeGroup.open=true;
  // Match the requested accordion behavior: opening one group closes its peers.
  groups.forEach(group=>group.addEventListener("toggle",()=>{
