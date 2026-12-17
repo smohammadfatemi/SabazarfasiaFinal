@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -60,7 +61,6 @@ public sealed class SyncMasterDataModel(
             .Where(x => TryGetCustomerMarker(x.Notes) is not null)
             .GroupBy(x => TryGetCustomerMarker(x.Notes)!)
             .ToDictionary(x => x.Key, x => x.First(), StringComparer.Ordinal);
-        var customerNameSet = customers.Select(x => Normalize(x.Name)).ToHashSet(StringComparer.Ordinal);
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "system:sales-master-import";
         var customerAdded = 0;
         var customerUpdated = 0;
@@ -88,12 +88,6 @@ public sealed class SyncMasterDataModel(
                 continue;
             }
 
-            if (customerNameSet.Contains(Normalize(name)))
-            {
-                customerSkipped++;
-                continue;
-            }
-
             var customer = new CrmCustomer
             {
                 CompanyId = companyId,
@@ -108,7 +102,6 @@ public sealed class SyncMasterDataModel(
                 UpdatedAt = DateTime.UtcNow
             };
             db.CrmCustomers.Add(customer);
-            customerNameSet.Add(Normalize(name));
             customerByMarker[marker] = customer;
             customerAdded++;
         }
@@ -125,9 +118,12 @@ public sealed class SyncMasterDataModel(
             if (!TryParse(payload, out var row)) { productSkipped++; continue; }
             var code = GetString(row, "Code") ?? "";
             var name = GetString(row, "Name");
-            if (string.IsNullOrWhiteSpace(name)) { productSkipped++; continue; }
-            var sku = string.IsNullOrWhiteSpace(code) ? "TDB-" + GetString(row, "Id") : code.Trim();
-            if (!skuSeen.Add(sku)) { productSkipped++; continue; }
+            var sourceId = GetString(row, "Id");
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(sourceId)) { productSkipped++; continue; }
+            var sku = string.IsNullOrWhiteSpace(code) ? "TDB-" + sourceId : code.Trim();
+            if (inventoryBySku.TryGetValue(sku, out var conflict) && !string.Equals(conflict.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
+                sku = sku.Length <= 52 ? sku + "~" + sourceId : "TDB-" + sourceId;
+            if (!skuSeen.Add(sku)) sku = sku.Length <= 52 ? sku + "~" + sourceId : "TDB-" + sourceId;
             var unit = GetString(row, "UnitId") ?? GetString(row, "Unit") ?? "عدد";
             if (inventoryBySku.TryGetValue(sku, out var existing))
             {
@@ -216,5 +212,4 @@ public sealed class SyncMasterDataModel(
         return end > 0 ? notes[..(end + 1)] : null;
     }
 
-    private static string Normalize(string value) => string.Join(' ', value.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
 }
