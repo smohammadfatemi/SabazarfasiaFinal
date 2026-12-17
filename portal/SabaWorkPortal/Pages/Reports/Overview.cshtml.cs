@@ -68,6 +68,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public HeavyTransactionRow? HeavyTransactionMonth { get; private set; }
     public HeavyTransactionRow? HeavyTransactionYear { get; private set; }
     public decimal HeavyTransactionThresholdRial { get; private set; }
+    public int FinanceJournalTotalCount { get; private set; }
+    public int FinancePostedJournalCount { get; private set; }
+    public int FinanceUnbalancedPostedJournalCount { get; private set; }
+    public bool FinanceJournalInfrastructureReady { get; private set; }
+
 
     private const long MaxDashboardExcelBytes = 10 * 1024 * 1024;
     private static readonly JsonSerializerOptions DashboardExcelJsonOptions = new(JsonSerializerDefaults.Web);
@@ -121,6 +126,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var localDayStartUtc = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
         var nextLocalDayStartUtc = localDayStartUtc.AddDays(1);
         await LoadHeavyTransactionsAsync(companyId.Value, localNow, offsetMinutes, cancellationToken);
+        await LoadAccountingJournalReadinessAsync(companyId.Value, cancellationToken);
         FinancialSnapshot = await AuditedReportLedgerSnapshotService.GetAsync(
             db, companyId.Value, FinancialFiscalYear, cancellationToken);
         FinancialSnapshotStatus = FinancialSnapshot is null
@@ -322,6 +328,18 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         }
     }
 
+
+
+    private async Task LoadAccountingJournalReadinessAsync(int companyId, CancellationToken ct)
+    {
+        var journals = db.FinanceJournals.AsNoTracking().Where(x => x.CompanyId == companyId);
+        FinanceJournalTotalCount = await journals.CountAsync(ct);
+        FinancePostedJournalCount = await journals.CountAsync(x => x.Status == FinanceJournalStatus.Posted, ct);
+        FinanceUnbalancedPostedJournalCount = await journals.CountAsync(
+            x => x.Status == FinanceJournalStatus.Posted && x.TotalDebit != x.TotalCredit, ct);
+        FinanceJournalInfrastructureReady = FinanceJournalTotalCount > 0
+            && FinancePostedJournalCount > 0 && FinanceUnbalancedPostedJournalCount == 0;
+    }
 
     private async Task LoadHeavyTransactionsAsync(int companyId, DateTime localNow, int offsetMinutes, CancellationToken ct)
     {
