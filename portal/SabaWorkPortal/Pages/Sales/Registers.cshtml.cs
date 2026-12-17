@@ -9,7 +9,7 @@ using SabaWorkPortal.Data;
 namespace SabaWorkPortal.Pages.Sales;
 
 [Authorize]
-public sealed class RegistersModel(PortalDbContext db) : PageModel
+public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient tadbir) : PageModel
 {
     public sealed record RegisterOption(string Key, string Title, string Table);
     public sealed record RegisterRow(string Key, string Name, string Date, string Amount,
@@ -48,6 +48,7 @@ public sealed class RegistersModel(PortalDbContext db) : PageModel
     public int TotalRows { get; private set; }
     public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalRows / (double)PageSize));
     public string SnapshotLabel { get; private set; } = "";
+    public bool IsLiveData { get; private set; }
     public IReadOnlyList<RegisterRow> Rows { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync(string? kind = "invoices", string? search = null,
@@ -60,6 +61,43 @@ public sealed class RegistersModel(PortalDbContext db) : PageModel
         Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim()[..Math.Min(search.Trim().Length, 80)];
         PageNumber = Math.Max(1, page);
         FiscalPeriodId = fiscalPeriodId > 0 ? fiscalPeriodId : 21;
+
+        var liveResource = Kind switch
+        {
+            "customers" => "customers",
+            "products" => "products",
+            "orders" => "orders",
+            "invoices" => "invoices",
+            "shipments" => "shipments",
+            "settlements" => "settlements",
+            "receipts" => "receipts",
+            "discounts" => "discounts",
+            "tax" => "tax-info",
+            "costs" => "extra-costs",
+            "return-links" => "returns",
+            "installments" => "installments",
+            "contract-lines" => "contract-items",
+            "prices" => "price-lists",
+            "contracts" => "contracts",
+            _ => null
+        };
+
+        if (liveResource is not null)
+        {
+            using var live = await tadbir.GetAsync(liveResource, FiscalPeriodId, Search, PageNumber, PageSize, ct);
+            if (live is not null)
+            {
+                var items = TadbirSalesBridgeClient.ReadItems(live);
+                Rows = items.Select(x => ParseRow(Kind, x.GetRawText()))
+                    .Where(x => x is not null).Select(x => x!).ToArray();
+                TotalRows = live.RootElement.TryGetProperty("count", out var countValue)
+                    && countValue.TryGetInt32(out var count) ? count : Rows.Count;
+                PageNumber = 1;
+                SnapshotLabel = $"داده زنده تدبیر · دوره مالی {FiscalPeriodId} · فقط خواندنی · {TotalRows:N0} ردیف در صفحه";
+                IsLiveData = true;
+                return Page();
+            }
+        }
 
         var batch = await db.FinanceTadbirImportBatches.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.SourceSystem == "Tadbir-Sales-Snapshot" && x.Status == "Completed")
@@ -149,8 +187,8 @@ public sealed class RegistersModel(PortalDbContext db) : PageModel
                     S("VDesc") ?? "", "شناسه مرجع: " + (S("RefId") ?? "—")),
                 "prices" => new(S("MerchId") ?? "—", "قیمت کالا",
                     "—", $"{D("Val1"):N0} · {D("Val2"):N0}", "نوع قیمت: " + (S("Type") ?? "—"), "", "دوره: " + (S("FPId") ?? "—")),
-                "contracts" => new(S("Id") ?? "—", S("ContractNo") ?? "قرارداد فروش",
-                    Date("ContractDate"), D("Total").ToString("N0"), "—", S("Description") ?? "", ""),
+                "contracts" => new(S("ContNo") ?? S("Id") ?? "—", S("Subject") ?? "قرارداد فروش",
+                    Date("ContDate"), D("TotalCost").ToString("N0"), S("Status") ?? "—", S("ContDesc") ?? "", "مشتری: " + (S("CustId") ?? "—")),
                 _ => new(S("Id") ?? S("SPId") ?? S("MerchId") ?? S("CustomerId") ?? "—",
                     S("Name") ?? S("CustomerName") ?? S("Description") ?? S("VDesc") ?? "رکورد مبدأ",
                     Date("SPDate") == "—" ? Date("VDate") : Date("SPDate"),
