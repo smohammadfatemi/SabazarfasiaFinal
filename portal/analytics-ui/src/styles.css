@@ -13,3 +13,5 @@
 .content-card:has(app-root.analytics-ready) .finance-balance-visual{display:none!important}
 
 .project-gantt-chart{margin:8px 0 14px}.project-gantt-area{height:260px;position:relative}.project-gantt-chart .chart-card{padding:10px}
+
+body:has(app-root.analytics-ready[data-page="project-gantt"]) .project-gantt{display:none!important}
