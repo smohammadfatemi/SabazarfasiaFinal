@@ -60,7 +60,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public string ProductionGoodQuantitySummary { get; private set; } = "—";
     public string ProductionScrapQuantitySummary { get; private set; } = "—";
     public string ProductionYieldSummary { get; private set; } = "—";
-    public decimal? ProductionYieldPercent { get; private set; }
     public IReadOnlyList<ProductionStatusSlice> ProductionStatusBreakdown { get; private set; } = [];
     public int OverdueTasks { get; private set; }
     public int OpenTasks { get; private set; }
@@ -230,11 +229,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             .Select(x => $"{x.Unit}: {Math.Round(x.Good * 100m / (x.Good + x.Scrap), 1):N1}%")
             .ToList();
         ProductionYieldSummary = yieldByUnit.Count == 0 ? "—" : string.Join(" · ", yieldByUnit);
-        var totalGoodQuantity = productionUnitSummary.Sum(x => x.Good);
-        var totalScrapQuantity = productionUnitSummary.Sum(x => x.Scrap);
-        ProductionYieldPercent = totalGoodQuantity + totalScrapQuantity > 0m
-            ? decimal.Round(totalGoodQuantity * 100m / (totalGoodQuantity + totalScrapQuantity), 1)
-            : null;
         ProductionApprovedBoms = await db.ManufacturingBoms.AsNoTracking()
             .CountAsync(x => x.CompanyId == companyId.Value
                 && x.Status == ManufacturingBomStatus.Approved, cancellationToken);
@@ -340,9 +334,9 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             metrics = new[] {
                 new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "بازده تولید", value = ProductionYieldPercent, unit = "درصد · محصول سالم ÷ کل تولید", href = "/Manufacturing/Orders", tone = "operations" },
+                new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                new { label = "توقف کیفی", value = (decimal?)ProductionQualityHoldOrders, unit = "سفارش در انتظار تعیین تکلیف QC", href = "/Manufacturing/Orders", tone = "quality" }
+                new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست نیازمند پیگیری", href = "/Requests", tone = "operations" }
             },
             domainGroups = new[] {
                 new {
@@ -357,11 +351,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 },
                 new {
                     key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
-                    summary = $"محصول سالم به تفکیک واحد: {ProductionGoodQuantitySummary} · ضایعات به تفکیک واحد: {ProductionScrapQuantitySummary}",
+                    summary = $"بازده تولید به تفکیک واحد: {ProductionYieldSummary} · محصول سالم: {ProductionGoodQuantitySummary} · ضایعات: {ProductionScrapQuantitySummary}",
                     metrics = new[] {
                         new { label = "سفارش باز", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "در حال تولید", value = (decimal?)ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                        new { label = "بازده تولید", value = ProductionYieldPercent, unit = "درصد", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "BOM تأییدشده", value = (decimal?)ProductionApprovedBoms, unit = "فرمول ساخت", href = "/Manufacturing", tone = "operations" }
                     }
                 },
