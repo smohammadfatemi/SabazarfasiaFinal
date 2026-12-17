@@ -17,7 +17,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
     public bool HasSnapshot { get; private set; }
     public int FiscalPeriodId { get; private set; } = 21;
-    public string SnapshotLabel { get; private set; } = "نسخه انتقال فروش هنوز ثبت نشده است.";
+    public string SnapshotLabel { get; private set; } = "وب‌سرویس زنده فروش هنوز متصل نشده است.";
     public int CustomerCount { get; private set; }
     public int ProductCount { get; private set; }
     public int SalesOrderCount { get; private set; }
@@ -41,7 +41,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
         if (batch is null)
         {
-            SnapshotLabel = "انتقال نسخه فروش تدبیر هنوز تکمیل نشده است؛ داده زنده تدبیر در این صفحه خوانده نمی‌شود.";
+            SnapshotLabel = "اتصال زنده وب‌سرویس فروش تدبیر هنوز آماده بهره‌برداری نیست؛ آرشیو تاریخی در داشبورد عملیاتی استفاده نمی‌شود.";
             return Page();
         }
 
