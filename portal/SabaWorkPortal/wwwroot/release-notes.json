@@ -9,8 +9,10 @@
       "اصلاح تمام پیوندهای اشتباه /Production/Orders به /Manufacturing/Orders در داشبورد مدیریت."
     ],
     "changed": [],
-    "status": "ready-for-deployment",
-    "commitSha": ""
+    "status": "deployed",
+    "commitSha": "3f23e3f36557aafe255f20e00376eb96d2f0f6e4",
+    "deployedCommitSha": "3f23e3f36557aafe255f20e00376eb96d2f0f6e4",
+    "deployedAtUtc": "2026-12-17T08:00:48Z"
   },
   {
     "version": "2026.12.17.66",
