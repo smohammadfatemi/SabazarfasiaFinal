@@ -5,3 +5,5 @@
 /* Hide superseded Razor chart/KPI blocks only after Angular has mounted successfully. */
 .exec-dashboard:has(app-root.analytics-ready)>.ed-section:has(.ed-kpis){display:none!important}
 .req-archive:has(app-root.analytics-ready)>.req-kpis,.req-archive:has(app-root.analytics-ready)>.req-dashboard{display:none!important}
+
+.finance-journal-chart{margin-top:8px}.finance-journal-area{height:250px;position:relative}.finance-journal-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:720px){.finance-journal-metrics{grid-template-columns:1fr}.finance-journal-area{height:210px}}
