@@ -8,18 +8,16 @@
     <h1>@Model.Title</h1>
     <p>@(Model.IsLiveData ? "این اطلاعات مستقیماً از وب‌سرویس زنده تدبیر خوانده می‌شود؛ هیچ داده‌ای کپی یا در تدبیر ویرایش نمی‌شود." : "برای نمایش این دفتر، اتصال احرازشده وب‌سرویس در مرکز اتصال لازم است؛ هیچ نسخه کپی‌شده یا آرشیوی نمایش داده نمی‌شود.")</p>
     <div class="crm-dashboard-actions">
-        <a class="btn secondary" href="/Sales">مرکز فروش</a>
-        @foreach (var option in SabaWorkPortal.Pages.Sales.RegistersModel.Options)
-        {
-            <a class="btn secondary" href="/Sales/Registers?kind=@option.Key&fiscalPeriodId=@Model.FiscalPeriodId">@option.Title</a>
-        }
+        <a class="btn secondary" href="/Sales">داشبورد فروش</a>
+        @if (Model.Kind == "orders") { <a class="btn primary" href="/Sales/Orders">ثبت سفارش در پورتال</a> }
+        @if (User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin")) { <a class="btn secondary" href="/Admin/Integrations">مرکز اتصال</a> }
     </div>
 </section>
 
 <section class="form-panel crm-list">
     <div class="crm-panel-heading">
-        <div><span class="crm-step">فیلتر دفتر</span><h2>@(Model.IsLiveData ? "جست‌وجو در اطلاعات زنده تدبیر" : "جست‌وجو در اتصال زنده غیرفعال")</h2></div>
-        <span class="ticket-status">@Model.TotalRows.ToString("N0") ردیف</span>
+        <div><span class="crm-step">فیلتر دفتر</span><h2>@(Model.IsLiveData ? "جست‌وجو در اطلاعات زنده تدبیر" : "وضعیت اتصال زنده تدبیر")</h2></div>
+        <span class="ticket-status">@Model.Rows.Count.ToString("N0") ردیف در این صفحه</span>
     </div>
     <p class="crm-voip-note">@Model.SnapshotLabel</p>
     <form method="get" class="filter-bar">
@@ -28,7 +26,7 @@
             <input type="number" name="fiscalPeriodId" value="@Model.FiscalPeriodId" min="1" />
         </label>
         <label>جست‌وجو
-            <input type="search" name="search" value="@Model.Search" placeholder="کد، نام، شماره سند، طرف حساب..." />
+            <input type="search" name="search" value="@Model.Search" placeholder="@Model.SearchPlaceholder" />
         </label>
         <button class="btn primary" type="submit">اعمال فیلتر</button>
     </form>
@@ -38,8 +36,8 @@
     @if (Model.Rows.Count == 0)
     {
         <div class="empty-state">
-            <strong>برای فیلتر انتخاب‌شده رکوردی یافت نشد.</strong>
-            <p>پس از ثبت توکن معتبر در مرکز اتصال و یکپارچه‌سازی، اطلاعات زنده نمایش داده می‌شود؛ هیچ داده‌ای از تدبیر کپی نمی‌شود.</p>
+            <strong>@(Model.IsLiveData ? "برای فیلتر انتخاب‌شده رکوردی یافت نشد." : "اتصال زنده تدبیر هنوز آماده نمایش اطلاعات نیست.")</strong>
+            <p>@(Model.IsLiveData ? "برای این دوره و فیلتر رکوردی ثبت نشده است." : "پس از ثبت توکن معتبر در مرکز اتصال و یکپارچه‌سازی، اطلاعات زنده نمایش داده می‌شود. هیچ داده‌ای از تدبیر کپی نمی‌شود و آرشیو منتقل‌شده نیز خوانده نخواهد شد.")</p>
         </div>
     }
     else
