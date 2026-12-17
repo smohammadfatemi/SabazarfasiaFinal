@@ -10,24 +10,8 @@ Set-StrictMode -Version Latest
 
 # One-time, read-only extraction from Tadbir. This script contains no source-side
 # INSERT/UPDATE/DELETE/DDL statements. All writes are restricted to the portal archive.
-$sourceBuilder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-$sourceBuilder.DataSource = $SourceServer
-$sourceBuilder.InitialCatalog = $SourceDatabase
-$sourceBuilder.IntegratedSecurity = $true
-$sourceBuilder.Encrypt = $true
-$sourceBuilder.TrustServerCertificate = $true
-$sourceBuilder.ApplicationIntent = [System.Data.SqlClient.ApplicationIntent]::ReadOnly
-$sourceBuilder.ApplicationName = 'SabaWorkPortal Tadbir Sales ReadOnly Snapshot'
-$sourceBuilder.ConnectTimeout = 15
-
-$targetBuilder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-$targetBuilder.DataSource = $TargetServer
-$targetBuilder.InitialCatalog = $TargetDatabase
-$targetBuilder.IntegratedSecurity = $true
-$targetBuilder.Encrypt = $true
-$targetBuilder.TrustServerCertificate = $true
-$targetBuilder.ApplicationName = 'SabaWorkPortal Tadbir Sales Archive Import'
-$targetBuilder.ConnectTimeout = 15
+$sourceConnectionString = "Data Source=$SourceServer;Initial Catalog=$SourceDatabase;Integrated Security=SSPI;Encrypt=True;TrustServerCertificate=True;ApplicationIntent=ReadOnly;Application Name=SabaWorkPortal Tadbir Sales ReadOnly Snapshot;Connect Timeout=15"
+$targetConnectionString = "Data Source=$TargetServer;Initial Catalog=$TargetDatabase;Integrated Security=SSPI;Encrypt=True;TrustServerCertificate=True;Application Name=SabaWorkPortal Tadbir Sales Archive Import;Connect Timeout=15"
 
 $tables = @(
     '__FiscalPeriod__','__Currency__','__Customer__','__CustomerTaxInfo__','__CustomerTaxLocation__',
@@ -66,8 +50,8 @@ function New-ArchiveTable {
     return ,$table
 }
 
-$source = New-Object System.Data.SqlClient.SqlConnection($sourceBuilder.ConnectionString)
-$target = New-Object System.Data.SqlClient.SqlConnection($targetBuilder.ConnectionString)
+$source = New-Object System.Data.SqlClient.SqlConnection($sourceConnectionString)
+$target = New-Object System.Data.SqlClient.SqlConnection($targetConnectionString)
 $batchId = 0
 $totalRows = 0
 $tableCount = 0
