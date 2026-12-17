@@ -33,7 +33,7 @@ else
 {
     <section class="form-panel crm-list">
         <div class="crm-panel-heading">
-            <div><span class="crm-step">منبع داده</span><h2>نسخه مستقل منتقل‌شده از تدبیر</h2></div>
+            <div><span class="crm-step">منبع داده</span><h2>اتصال زنده به وب‌سرویس تدبیر</h2></div>
             <span class="ticket-status">دوره مالی مبدأ @Model.FiscalPeriodId</span>
         </div>
         <p class="crm-voip-note">@Model.SnapshotLabel</p>
@@ -41,17 +41,17 @@ else
     </section>
 
     <section class="crm-metrics">
-        <article><span>مشتریان دوره</span><strong>@Model.CustomerCount.ToString("N0")</strong><small>دفتر مشتریان منتقل‌شده از تدبیر</small></article>
-        <article><span>کالاها و خدمات دوره</span><strong>@Model.ProductCount.ToString("N0")</strong><small>کاتالوگ کالا و خدمات مبدأ</small></article>
-        <article><span>اسناد فاکتور مبدأ</span><strong>@Model.DocumentCount.ToString("N0")</strong><small>شامل کدهای مختلف نوع سند</small></article>
-        <article><span>سفارش‌های فروش</span><strong>@Model.SalesOrderCount.ToString("N0")</strong><small>ثبت‌شده در جدول سفارش فروش تدبیر</small></article>
-        <article><span>اسناد ارسال</span><strong>@Model.ShipmentCount.ToString("N0")</strong><small>حواله و ارسال ثبت‌شده</small></article>
-        <article><span>رویدادهای تسویه</span><strong>@Model.SettlementCount.ToString("N0")</strong><small>ردیف‌های تسویه مرتبط با اسناد</small></article>
+        <article><span>مشتریان دوره</span><strong>@Model.CustomerCount.ToString("N0")</strong><small>دفتر مشتریان زنده تدبیر</small></article>
+        <article><span>کالاها و خدمات دوره</span><strong>@Model.ProductCount.ToString("N0")</strong><small>کاتالوگ زنده کالا و خدمات</small></article>
+        <article><span>اسناد فاکتور خوانده‌شده</span><strong>@Model.DocumentCount.ToString("N0")</strong><small>شامل کدهای مختلف نوع سند</small></article>
+        <article><span>سفارش‌های فروش</span><strong>@Model.SalesOrderCount.ToString("N0")</strong><small>خوانده‌شده از جدول سفارش فروش تدبیر</small></article>
+        <article><span>اسناد ارسال</span><strong>@Model.ShipmentCount.ToString("N0")</strong><small>حواله‌ها و ارسال‌های مبدأ</small></article>
+        <article><span>رویدادهای تسویه</span><strong>@Model.SettlementCount.ToString("N0")</strong><small>ردیف‌های تسویه خوانده‌شده</small></article>
     </section>
 
     <section class="form-panel crm-list">
         <div class="crm-panel-heading">
-            <div><span class="crm-step">ترکیب اسناد مبدأ</span><h2>تفکیک اسناد بر اساس کد نوع تدبیر</h2></div>
+            <div><span class="crm-step">ترکیب اسناد فاکتور تدبیر</span><h2>تفکیک ۵۰ فاکتور اخیر بر اساس کد نوع تدبیر</h2></div>
             <span class="ticket-status">@Model.TypeSummaries.Sum(x => x.Documents).ToString("N0") سند</span>
         </div>
         @if (Model.TypeSummaries.Count == 0)
@@ -87,14 +87,14 @@ else
                     </tbody>
                 </table>
             </div>
-            <p class="crm-voip-note">مبالغ ارزهای مختلف با یکدیگر جمع نشده‌اند. این ارقام جمع خام فیلد Total هستند و تا زمان تطبیق نوع سند، ابطال، نرخ ارز و مالیات، معادل فروش خالص حسابداری محسوب نمی‌شوند.</p>
+            <p class="crm-voip-note">مبالغ ارزهای مختلف با یکدیگر جمع نشده‌اند. این ارقام فقط برای ۵۰ فاکتور اخیر و جمع خام فیلد Total هستند و تا زمان تطبیق نوع سند، ابطال، نرخ ارز و مالیات، معادل فروش خالص حسابداری محسوب نمی‌شوند.</p>
         }
     </section>
 
     <section class="form-panel crm-list">
         <div class="crm-panel-heading">
-            <div><span class="crm-step">آخرین اسناد ثبت‌شده</span><h2>دفتر اسناد تجاری مبدأ</h2></div>
-            <span class="ticket-status">۳۰ سند اخیر</span>
+            <div><span class="crm-step">آخرین اسناد ثبت‌شده</span><h2>آخرین اسناد تجاری تدبیر</h2></div>
+            <span class="ticket-status">۵۰ فاکتور اخیر خوانده‌شده</span>
         </div>
         @if (Model.RecentDocuments.Count == 0)
         {
