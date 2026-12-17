@@ -1,0 +1,91 @@
+import { Component, OnInit } from '@angular/core';
+import { BaseChartDirective } from 'ng2-charts';
+import { ChartData, ChartOptions } from 'chart.js';
+
+type Metric = { label: string; value: number; unit?: string; href?: string; tone?: string };
+type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
+type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
+type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string };
+type AnalyticsPayload = {
+  page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
+  metrics?: Metric[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
+  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number;
+};
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [BaseChartDirective],
+  templateUrl: './app.component.html',
+  styleUrl: './app.component.css'
+})
+export class AppComponent implements OnInit {
+  page = 'dashboard';
+  payload: AnalyticsPayload = { page: 'dashboard' };
+  readonly numberFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
+  readonly chartOptions: ChartOptions<'line'> = {
+    responsive: true, maintainAspectRatio: false, animation: { duration: 650 },
+    interaction: { intersect: false, mode: 'index' },
+    plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 12, font: { family: 'Tahoma, sans-serif', size: 10 } } },
+      tooltip: { rtl: true, titleFont: { family: 'Tahoma' }, bodyFont: { family: 'Tahoma' } } },
+    scales: { x: { grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 9 }, maxRotation: 0 } },
+      y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 }, maxTicksLimit: 4 } } }
+  };
+  financialData: ChartData<'line'> = { labels: [], datasets: [] };
+  operationalData: ChartData<'line'>[] = [];
+  ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
+  readonly ratioChartOptions: ChartOptions<'bar'> = {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false }, tooltip: { rtl: true } },
+    scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 } } },
+      y: { grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 10 } } } }
+  };
+
+  ngOnInit(): void {
+    const host = document.querySelector('app-root');
+    this.page = host?.getAttribute('data-page') ?? 'dashboard';
+    const raw = document.getElementById('portal-analytics-data')?.textContent ?? '{}';
+    try { this.payload = JSON.parse(raw) as AnalyticsPayload; }
+    catch { this.payload = { page: this.page }; }
+    if (this.page === 'ratios') this.prepareRatios(); else this.prepareDashboard();
+    host?.classList.add('analytics-ready');
+  }
+
+  private prepareDashboard(): void {
+    const trends = this.payload.financialTrend ?? [];
+    this.financialData = {
+      labels: trends.map(x => x.monthLabel),
+      datasets: [
+        { label: 'فروش امسال', data: trends.map(x => x.netSales), borderColor: '#e87532', backgroundColor: '#e8753220', fill: true, tension: .38, pointRadius: 2, borderWidth: 2 },
+        { label: 'فروش سال قبل', data: trends.map(x => x.previousYearNetSales), borderColor: '#e8753280', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 },
+        { label: 'سود عملیاتی', data: trends.map(x => x.operatingProfit), borderColor: '#27866d', tension: .35, pointRadius: 2, borderWidth: 2 },
+        { label: 'سود عملیاتی سال قبل', data: trends.map(x => x.previousYearOperatingProfit), borderColor: '#27866d80', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 }
+      ]
+    };
+    const op = this.payload.operationalTrend ?? [];
+    const configs: { title: string; current: keyof OpTrend; previous: keyof OpTrend; color: string }[] = [
+      { title: 'تولید', current: 'productionCurrent', previous: 'productionPrevious', color: '#e87532' },
+      { title: 'خرید', current: 'purchaseCurrent', previous: 'purchasePrevious', color: '#27866d' },
+      { title: 'پیش‌فاکتور فروش', current: 'salesCurrent', previous: 'salesPrevious', color: '#5487b6' },
+      { title: 'درخواست‌ها', current: 'requestsCurrent', previous: 'requestsPrevious', color: '#9578b7' }
+    ];
+    this.operationalData = configs.map(c => ({
+      labels: op.map(x => x.monthLabel),
+      datasets: [
+        { label: String(this.payload.fiscalYear ?? 'سال جاری'), data: op.map(x => Number(x[c.current])), borderColor: c.color, backgroundColor: c.color + '20', fill: true, tension: .35, pointRadius: 1.5, borderWidth: 1.8 },
+        { label: String(this.payload.previousFiscalYear ?? 'سال قبل'), data: op.map(x => Number(x[c.previous])), borderColor: c.color + '80', borderDash: [4, 3], tension: .35, pointRadius: 0, borderWidth: 1.2 }
+      ]
+    }));
+  }
+
+  private prepareRatios(): void {
+    const ratios = (this.payload.ratios ?? []).filter(x => x.isAvailable && x.value !== null).slice(0, 10);
+    this.ratioData = {
+      labels: ratios.map(x => x.name),
+      datasets: [{ label: 'مقدار شاخص', data: ratios.map(x => x.value as number), backgroundColor: ratios.map((_, i) => ['#e87532','#27866d','#5487b6','#9578b7'][i % 4]), borderRadius: 5, barThickness: 12 }]
+    };
+  }
+
+  format(value: number): string { return this.numberFormat.format(value); }
+  trackByLabel(_index: number, item: Metric): string { return item.label; }
+}
