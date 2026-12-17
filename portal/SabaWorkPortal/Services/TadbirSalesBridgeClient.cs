@@ -18,7 +18,8 @@ public sealed class TadbirSalesBridgeClient(
         string? search,
         int page,
         int pageSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? throughMonth = null)
     {
         if (db.CurrentCompanyId is not int companyId || companyId <= 0)
             return null;
@@ -43,7 +44,7 @@ public sealed class TadbirSalesBridgeClient(
 
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "summary", "customers", "products", "orders", "invoices", "shipments", "receipts",
+            "summary", "management", "customers", "products", "orders", "invoices", "shipments", "receipts",
             "settlements", "returns", "installments", "contracts", "contract-items",
             "extra-costs", "tax-info", "invoice-items", "shipment-items",
             "order-invoice-links", "order-history", "price-lists", "discounts", "balances", "checks", "receipt-lines", "customer-discounts", "stock-orders"
@@ -69,6 +70,7 @@ public sealed class TadbirSalesBridgeClient(
         {
             Query = $"fiscalPeriodId={Math.Clamp(fiscalPeriodId, 1, short.MaxValue)}&page={Math.Max(1, page)}&pageSize={Math.Clamp(pageSize, 1, 200)}"
                 + (string.IsNullOrWhiteSpace(search) ? "" : "&q=" + Uri.EscapeDataString(search.Trim()[..Math.Min(search.Trim().Length, 80)]))
+                + (resource == "management" && throughMonth is int month ? "&throughMonth=" + Math.Clamp(month, 1, 12) : "")
         }.Uri;
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
