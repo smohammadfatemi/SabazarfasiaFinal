@@ -102,7 +102,7 @@
                     <td>@j.Number</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(j.JournalDate.ToDateTime(TimeOnly.MinValue))</td><td>@j.Description</td><td>@(j.SourceModule == "Tadbir" ? "آرشیو تدبیر · فقط‌خواندنی" : "ثبت‌شده در پورتال")</td><td>@statusLabel</td>
                     <td>@j.TotalDebit.ToString("N0", fa)</td><td>@j.TotalCredit.ToString("N0", fa)</td>
                     <td class="action-cell">
-                        <a class="button button-small button-secondary" asp-page="/Finance/Journals" asp-page-handler="Details" asp-route-id="@j.Id">جزئیات</a>
+                        <a class="button button-small button-secondary" asp-page="/Finance/JournalDetails" asp-route-id="@j.Id">جزئیات</a>
                         @if (j.Status == FinanceJournalStatus.Draft && j.CreatedByUserId == User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
                         { <form method="post" asp-page-handler="Submit"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">ارسال برای تأیید</button></form> }
                         @if (j.Status == FinanceJournalStatus.Submitted)
