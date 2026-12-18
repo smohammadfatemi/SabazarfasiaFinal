@@ -23,7 +23,7 @@
     <div class="chart-grid">
       @if (isDashboardChartSelected('financial')) {
       <article class="chart-card financial-chart">
-        <header><div><h3>روند مالی مقایسه‌ای</h3><p>فروش و سود عملیاتی · تا ماه {{ format(payload.throughMonth ?? 0) }}</p></div><a href="/Finance/Statements">جزئیات</a></header>
+        <header><div><h3>روند مالی مقایسه‌ای</h3><p>فروش و سود عملیاتی · {{ (payload.throughMonth ?? 0) > 0 ? 'تا ماه ' + format(payload.throughMonth) : 'دوره انتخابی' }}</p></div><a href="/Finance/Statements">جزئیات</a></header>
         @if (hasFinancialTrend) { <div class="chart-area"><canvas baseChart [type]="'line'" [data]="financialData" [options]="chartOptions"></canvas></div> }
         @else { <div class="chart-empty">برای این دوره گردش مالی قابل اتکایی ثبت نشده است.</div> }
       </article>
@@ -54,7 +54,7 @@
     <section class="sales-analytics-section">
       <div class="analytics-heading sales-analytics-heading">
         <div><span class="eyebrow">تحلیل فروش و مشتریان</span><h2>عملکرد فروش و مشتریان برتر</h2>
-          <p>سال مالی {{ format(payload.fiscalYear ?? 0) }} · اطلاعات تا پایان ماه {{ format(payload.throughMonth ?? 0) }} · بر پایه داده‌های معتبر و کنترل‌شده</p></div>
+          <p>{{ (payload.fiscalYear ?? 0) > 0 ? 'سال مالی ' + format(payload.fiscalYear) : 'سال مالی انتخاب نشده' }} · {{ (payload.throughMonth ?? 0) > 0 ? 'اطلاعات تا پایان ماه ' + format(payload.throughMonth) : 'دوره انتخابی' }} · بر پایه داده‌های معتبر و کنترل‌شده</p></div>
         <a class="domain-overview-link" href="/Sales">ورود به عملیات فروش ←</a>
       </div>
       @if ((payload.tadbirMonthlySales?.length ?? 0) > 0) {
