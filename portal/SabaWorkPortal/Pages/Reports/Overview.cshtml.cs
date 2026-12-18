@@ -87,7 +87,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public long TadbirContractCount { get; private set; }
     public long TadbirReturnLinkCount { get; private set; }
     public sealed record TadbirMonthlySalesRow(int Month, string MonthLabel, long InvoiceCount, decimal InvoiceTotal, decimal DiscountTotal);
-    public sealed record TadbirTopCustomerRow(string CustomerName, long InvoiceCount, decimal InvoiceTotal);
+    public sealed record TadbirTopCustomerRow(int CustomerId, string CustomerName, long InvoiceCount, decimal InvoiceTotal);
     public sealed record TadbirTopProductRow(string ProductCode, string ProductName, decimal Quantity, decimal NetSales);
     public IReadOnlyList<TadbirMonthlySalesRow> TadbirMonthlySales { get; private set; } = [];
     public IReadOnlyList<TadbirTopCustomerRow> TadbirTopCustomers { get; private set; } = [];
@@ -568,19 +568,30 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
 
             if (document.RootElement.TryGetProperty("topCustomers", out var customers) && customers.ValueKind == JsonValueKind.Array)
             {
-                TadbirTopCustomers = customers.EnumerateArray().Select(row => new TadbirTopCustomerRow(
-                    ReadJsonString(row, "customerName"),
-                    ReadJsonLong(row, "invoiceCount"),
-                    ReadJsonDecimal(row, "invoiceTotal"))).ToArray();
+                TadbirTopCustomers = customers.EnumerateArray().Select(row =>
+                {
+                    var customerId = ReadJsonInt(row, "CustomerId");
+                    var sourceName = ReadJsonString(row, "CustomerName");
+                    var displayName = IsUnreadableLegacyText(sourceName)
+                        ? $"نام ناخوانا در منبع · شناسه {customerId}"
+                        : sourceName;
+                    return new TadbirTopCustomerRow(customerId, displayName,
+                        ReadJsonLong(row, "InvoiceCount"), ReadJsonDecimal(row, "InvoiceTotal"));
+                }).ToArray();
             }
 
             if (document.RootElement.TryGetProperty("topProducts", out var products) && products.ValueKind == JsonValueKind.Array)
             {
-                TadbirTopProducts = products.EnumerateArray().Select(row => new TadbirTopProductRow(
-                    ReadJsonString(row, "code"),
-                    ReadJsonString(row, "name"),
-                    ReadJsonDecimal(row, "quantity"),
-                    ReadJsonDecimal(row, "netSales"))).ToArray();
+                TadbirTopProducts = products.EnumerateArray().Select(row =>
+                {
+                    var code = ReadJsonString(row, "Code");
+                    var sourceName = ReadJsonString(row, "Name");
+                    var displayName = IsUnreadableLegacyText(sourceName)
+                        ? "نام ناخوانا در منبع"
+                        : sourceName;
+                    return new TadbirTopProductRow(code, displayName,
+                        ReadJsonDecimal(row, "Quantity"), ReadJsonDecimal(row, "NetSales"));
+                }).ToArray();
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -601,17 +612,35 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         _ => "—"
     };
 
+    private static bool TryGetJsonProperty(JsonElement row, string name, out JsonElement value)
+    {
+        if (row.TryGetProperty(name, out value)) return true;
+        foreach (var property in row.EnumerateObject())
+        {
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = property.Value;
+                return true;
+            }
+        }
+        value = default;
+        return false;
+    }
+
     private static int ReadJsonInt(JsonElement row, string name) =>
-        row.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : 0;
+        TryGetJsonProperty(row, name, out var value) && value.TryGetInt32(out var number) ? number : 0;
 
     private static long ReadJsonLong(JsonElement row, string name) =>
-        row.TryGetProperty(name, out var value) && value.TryGetInt64(out var number) ? Math.Max(0, number) : 0;
+        TryGetJsonProperty(row, name, out var value) && value.TryGetInt64(out var number) ? Math.Max(0, number) : 0;
 
     private static decimal ReadJsonDecimal(JsonElement row, string name) =>
-        row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number) ? number : 0m;
+        TryGetJsonProperty(row, name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number) ? number : 0m;
 
     private static string ReadJsonString(JsonElement row, string name) =>
-        row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+        TryGetJsonProperty(row, name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+
+    private static bool IsUnreadableLegacyText(string value) =>
+        string.IsNullOrWhiteSpace(value) || value.Contains('?') || value.Contains('\uFFFD');
 
     private static long ReadTadbirSummaryCount(JsonElement values, string name) =>
         values.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
