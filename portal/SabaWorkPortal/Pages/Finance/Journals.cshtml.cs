@@ -401,7 +401,7 @@ public sealed class JournalsModel(
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var original = await db.FinanceJournals.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == id, cancellationToken);
         if (original is null) return NotFound();
-        if (original.Status != FinanceJournalStatus.Posted || original.SourceModule == "Tadbir" || original.ReversalOfJournalId.HasValue) return BadRequest("فقط سند قطعی ثبت‌شده در پورتال قابل برگشت است؛ اسناد آرشیوی تدبیر فقط‌خواندنی هستند.");
+        if (original.Status != FinanceJournalStatus.Posted || original.SourceModule == "Tadbir" || original.SourceDocumentType == "FixedAssetDepreciation" || original.ReversalOfJournalId.HasValue) return BadRequest("فقط سند قطعی پورتال قابل برگشت است؛ اسناد آرشیوی تدبیر فقط‌خواندنی‌اند و برگشت استهلاک دارایی باید از گردش اختصاصی دارایی انجام شود.");
         if (await db.FinanceJournals.AnyAsync(x => x.CompanyId == companyId && x.ReversalOfJournalId == original.Id, cancellationToken)) return BadRequest("برای این سند قبلاً سند برگشت ایجاد شده است.");
         var period = await db.FinanceFiscalPeriods.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == original.FiscalPeriodId && x.Status == FinancePeriodStatus.Open && original.JournalDate >= x.StartDate && original.JournalDate <= x.EndDate, cancellationToken);
         if (period is null) return BadRequest("دوره مالی سند اصلی بسته است یا تاریخ آن خارج از دوره معتبر قرار دارد.");
