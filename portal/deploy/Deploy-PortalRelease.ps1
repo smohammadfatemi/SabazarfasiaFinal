@@ -9,7 +9,8 @@ param(
     [string]$HealthUrl = 'https://192.168.10.10/health/ready',
     [string]$LoginUrl = 'https://192.168.10.10/Account/Login',
     [string]$SqlCmdPath = 'sqlcmd.exe',
-    [switch]$AllowDestructiveMigrations
+    [switch]$AllowDestructiveMigrations,
+    [switch]$AllowPendingMigrations
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -71,12 +72,6 @@ if ($manifest.releaseVersion -and $manifest.releaseVersion -ne $latestRelease.ve
 $commit = [string]$manifest.commit
 if ($commit -notmatch '^[0-9a-f]{40}$') { throw "Invalid commit SHA in deployment manifest: '$commit'" }
 $migrationSql = Get-Content -LiteralPath $migrationPath -Raw
-$destructiveMigrationPattern = '(?im)^\s*(?:DROP\s+TABLE\b|TRUNCATE\s+TABLE\b|DELETE\s+FROM\b|ALTER\s+TABLE[^\r\n]*\bDROP\s+COLUMN\b)'
-$destructiveStatements = @([regex]::Matches($migrationSql, $destructiveMigrationPattern))
-if ($destructiveStatements.Count -gt 0 -and -not $AllowDestructiveMigrations) {
-    $examples = @($destructiveStatements | Select-Object -First 5 | ForEach-Object { $_.Value.Trim() })
-    throw "Potentially destructive database migration detected. No data-changing release will run without explicit -AllowDestructiveMigrations approval. Matches: $($examples -join '; ')"
-}
 if ($migrationSql -match '(?im)^\s*USE\s+\[') {
     throw 'Migration SQL must not contain a hard-coded USE database statement. The target database is selected by sqlcmd -d.'
 }
@@ -125,6 +120,22 @@ $beforeMigrations = @($beforeOutput | ForEach-Object { "$_".Trim() } | Where-Obj
 $unknownBefore = @($beforeMigrations | Where-Object { $_ -notin $acceptedMigrations })
 if ($unknownBefore.Count -gt 0) {
     throw "Database contains migrations not present in this release. Refusing a possible downgrade/divergent-branch deployment: $($unknownBefore -join ', ')"
+}
+
+$pendingMigrations = @($expectedMigrations | Where-Object { $_ -notin $beforeMigrations })
+if ($pendingMigrations.Count -gt 0) {
+    if (-not $AllowPendingMigrations) {
+        throw "Pending EF migrations detected: $($pendingMigrations -join ', '). No database changes were made. Re-run only after explicit approval with -AllowPendingMigrations."
+    }
+    $destructiveMigrationPattern = '(?im)^\s*(?:DROP\s+TABLE\b|TRUNCATE\s+TABLE\b|DELETE\s+FROM\b|ALTER\s+TABLE[^\r\n]*\bDROP\s+COLUMN\b)'
+    $destructiveStatements = @([regex]::Matches($migrationSql, $destructiveMigrationPattern))
+    if ($destructiveStatements.Count -gt 0 -and -not $AllowDestructiveMigrations) {
+        $examples = @($destructiveStatements | Select-Object -First 5 | ForEach-Object { $_.Value.Trim() })
+        throw "Potentially destructive pending database migration detected. Explicit -AllowDestructiveMigrations approval is required. Matches: $($examples -join '; ')"
+    }
+}
+else {
+    Write-Host "No pending EF migrations detected; the database migration script will be skipped."
 }
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
@@ -313,14 +324,19 @@ try {
         throw 'SQL backup step was not approved; deployment cancelled.'
     }
 
-    if (-not $PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Apply idempotent EF migrations under SQL application lock")) {
-        throw 'Database migration step was not approved; deployment cancelled.'
+    if ($pendingMigrations.Count -gt 0) {
+        if (-not $PSCmdlet.ShouldProcess("$ServerInstance / $Database", "Apply approved EF migrations under SQL application lock")) {
+            throw 'Database migration step was not approved; deployment cancelled.'
+        }
+        Set-Content -LiteralPath $runnerSql -Value $lockSql -Encoding UTF8
+        Get-Content -LiteralPath $migrationPath | Add-Content -LiteralPath $runnerSql -Encoding UTF8
+        Add-Content -LiteralPath $runnerSql -Value $unlockSql -Encoding UTF8
+        $output = & $SqlCmdPath -S $ServerInstance -E -C -I -b -r 0 -d $Database -i $runnerSql 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "EF migration script failed for '$Database' (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
     }
-    Set-Content -LiteralPath $runnerSql -Value $lockSql -Encoding UTF8
-    Get-Content -LiteralPath $migrationPath | Add-Content -LiteralPath $runnerSql -Encoding UTF8
-    Add-Content -LiteralPath $runnerSql -Value $unlockSql -Encoding UTF8
-    $output = & $SqlCmdPath -S $ServerInstance -E -C -I -b -r 0 -d $Database -i $runnerSql 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "EF migration script failed for '$Database' (exit $LASTEXITCODE): $($output -join [Environment]::NewLine)" }
+    else {
+        Write-Host "No pending EF migrations; SQL migration execution skipped."
+    }
 
     $afterOutput = Invoke-SqlChecked -TargetDatabase $Database -Query $historyQuery
 $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d{14}_' })
