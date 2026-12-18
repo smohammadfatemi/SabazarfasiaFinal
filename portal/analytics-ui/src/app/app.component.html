@@ -60,12 +60,19 @@
         @if (isDashboardChartSelected('financial-ratios') && availableExecutiveRatios.length > 0) {
           <article class="chart-card dashboard-ratio-chart">
             <header><div><h3>تحلیل نسبت‌های مالی</h3><p>نسبت بدهی، حقوق مالکانه و حاشیه سود · محاسبه از صورت‌های مالی</p></div><a href="/Finance/Ratios">تحلیل تفصیلی</a></header>
-            <div class="dashboard-ratio-area"><canvas baseChart [type]="'bar'" [data]="dashboardRatioData" [options]="ratioChartOptions"></canvas></div>
-            <div class="dashboard-ratio-list">
-              @for (ratio of availableExecutiveRatios; track ratio.code) {
-                <div><span>{{ ratio.name }}</span><strong>{{ format(ratio.value) }}٪</strong></div>
-              }
-            </div>
+            @for (chart of dashboardRatioCharts; track chart.unit) {
+              <section class="dashboard-ratio-unit">
+                <h4>{{ chart.label }} <small>({{ chart.unit }})</small></h4>
+                <div class="dashboard-ratio-area"><canvas baseChart [type]="'bar'" [data]="chart.data" [options]="ratioChartOptions"></canvas></div>
+                <div class="dashboard-ratio-list">
+                  @for (ratio of availableExecutiveRatios; track ratio.code) {
+                    @if (ratio.unit === chart.unit) {
+                      <div><span>{{ ratio.name }}</span><strong>{{ format(ratio.value) }} {{ ratio.unit }}</strong></div>
+                    }
+                  }
+                </div>
+              </section>
+            }
           </article>
         }
         @if (isDashboardChartSelected('finance-audit') && hasFinanceAuditData) {
