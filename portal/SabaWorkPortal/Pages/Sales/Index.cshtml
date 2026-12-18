@@ -7,11 +7,11 @@
 <section class="page-head crm-head">
     <p class="eyebrow">فروش · عملیات مستقل پورتال</p>
     <h1>مرکز فروش و عملیات تجاری</h1>
-    <p>داشبورد عملیات مستقل پورتال. اطلاعات مرجع تدبیر باید از وب‌سرویس زنده و فقط‌خواندنی خوانده شود؛ آرشیوهای قدیمی در این داشبورد عملیاتی استفاده نمی‌شوند.</p>
+    <p>داشبورد عملیات مستقل پورتال. اطلاعات مرجع فروش از منبع متصل و فقط‌خواندنی دریافت می‌شود؛ آرشیوهای قدیمی در این داشبورد عملیاتی استفاده نمی‌شوند.</p>
     <div class="crm-dashboard-actions">
         <a class="btn primary" href="/Sales/Orders">ثبت و گردش سفارش فروش</a>
         <a class="btn secondary" href="/Sales/Registers?kind=invoices">دفتر اسناد فاکتور</a>
-        <a class="btn secondary" href="/Sales/Registers?kind=orders">دفتر سفارش‌های تدبیر</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=orders">دفتر سفارش‌های فروش</a>
         <a class="btn secondary" href="/Sales/Registers?kind=customers">دفتر مشتریان مرجع</a>
         <a class="btn secondary" href="/Sales/Registers?kind=products">کاتالوگ کالا و خدمات</a>
         <a class="btn secondary" href="/Sales/Registers?kind=prices">لیست قیمت‌ها</a>
@@ -27,7 +27,7 @@
 {
     <section class="form-panel">
         <div class="empty-state">
-            <strong>اتصال زنده وب‌سرویس فروش تدبیر هنوز آماده بهره‌برداری نیست.</strong>
+            <strong>اتصال امن منبع فروش هنوز آماده بهره‌برداری نیست.</strong>
             <p>@Model.SnapshotLabel</p>
         </div>
     </section>
@@ -36,7 +36,7 @@ else
 {
     <section class="form-panel crm-list">
         <div class="crm-panel-heading">
-            <div><span class="crm-step">منبع داده</span><h2>اتصال زنده به وب‌سرویس تدبیر</h2></div>
+            <div><span class="crm-step">منبع داده</span><h2>اتصال زنده منبع فروش</h2></div>
             <span class="ticket-status">دوره مالی مبدأ @Model.FiscalPeriodId</span>
         </div>
         <p class="crm-voip-note">@Model.SnapshotLabel</p>
@@ -44,17 +44,17 @@ else
     </section>
 
     <section class="crm-metrics">
-        <article><span>مشتریان دوره</span><strong>@Model.CustomerCount.ToString("N0")</strong><small>دفتر مشتریان زنده تدبیر</small></article>
+        <article><span>مشتریان دوره</span><strong>@Model.CustomerCount.ToString("N0")</strong><small>دفتر مشتریان متصل</small></article>
         <article><span>کالاها و خدمات دوره</span><strong>@Model.ProductCount.ToString("N0")</strong><small>کاتالوگ زنده کالا و خدمات</small></article>
         <article><span>اسناد فاکتور خوانده‌شده</span><strong>@Model.DocumentCount.ToString("N0")</strong><small>شامل کدهای مختلف نوع سند</small></article>
-        <article><span>سفارش‌های فروش</span><strong>@Model.SalesOrderCount.ToString("N0")</strong><small>خوانده‌شده از جدول سفارش فروش تدبیر</small></article>
+        <article><span>سفارش‌های فروش</span><strong>@Model.SalesOrderCount.ToString("N0")</strong><small>خوانده‌شده از منبع سفارش فروش</small></article>
         <article><span>اسناد ارسال</span><strong>@Model.ShipmentCount.ToString("N0")</strong><small>حواله‌ها و ارسال‌های مبدأ</small></article>
         <article><span>رویدادهای تسویه</span><strong>@Model.SettlementCount.ToString("N0")</strong><small>ردیف‌های تسویه خوانده‌شده</small></article>
     </section>
 
     <section class="form-panel crm-list">
         <div class="crm-panel-heading">
-            <div><span class="crm-step">ترکیب اسناد فاکتور تدبیر</span><h2>تفکیک ۵۰ فاکتور اخیر بر اساس کد نوع تدبیر</h2></div>
+            <div><span class="crm-step">ترکیب اسناد فاکتور فروش</span><h2>تفکیک اسناد اخیر بر اساس نوع سند</h2></div>
             <span class="ticket-status">@Model.TypeSummaries.Sum(x => x.Documents).ToString("N0") سند</span>
         </div>
         @if (Model.TypeSummaries.Count == 0)
@@ -96,7 +96,7 @@ else
 
     <section class="form-panel crm-list">
         <div class="crm-panel-heading">
-            <div><span class="crm-step">آخرین اسناد ثبت‌شده</span><h2>آخرین اسناد تجاری تدبیر</h2></div>
+            <div><span class="crm-step">آخرین اسناد ثبت‌شده</span><h2>آخرین اسناد تجاری فروش</h2></div>
             <span class="ticket-status">۵۰ فاکتور اخیر خوانده‌شده</span>
         </div>
         @if (Model.RecentDocuments.Count == 0)
