@@ -6,7 +6,7 @@ using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Data;
 
-public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompanyScope scope, IHttpContextAccessor? httpContextAccessor = null)
+public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompanyScope scope, IHttpContextAccessor? httpContextAccessor = null)
     : IdentityDbContext<PortalUser>(options)
 {
     public int? CurrentCompanyId => scope.CompanyId;
@@ -137,6 +137,14 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<FinanceBudgetLine> FinanceBudgetLines => Set<FinanceBudgetLine>();
     public DbSet<FinanceTaxCode> FinanceTaxCodes => Set<FinanceTaxCode>();
     public DbSet<FinanceFixedAsset> FinanceFixedAssets => Set<FinanceFixedAsset>();
+    public DbSet<FinanceCashbox> FinanceCashboxes => Set<FinanceCashbox>();
+    public DbSet<FinanceCashTransaction> FinanceCashTransactions => Set<FinanceCashTransaction>();
+    public DbSet<FinanceCheckBook> FinanceCheckBooks => Set<FinanceCheckBook>();
+    public DbSet<FinanceCheck> FinanceChecks => Set<FinanceCheck>();
+    public DbSet<FinanceCheckStatusHistory> FinanceCheckStatusHistories => Set<FinanceCheckStatusHistory>();
+    public DbSet<FinanceBankStatement> FinanceBankStatements => Set<FinanceBankStatement>();
+    public DbSet<FinanceBankStatementLine> FinanceBankStatementLines => Set<FinanceBankStatementLine>();
+    public DbSet<FinanceBankReconciliation> FinanceBankReconciliations => Set<FinanceBankReconciliation>();
     public DbSet<FinanceTadbirImportBatch> FinanceTadbirImportBatches => Set<FinanceTadbirImportBatch>();
     public DbSet<FinanceTadbirImportRow> FinanceTadbirImportRows => Set<FinanceTadbirImportRow>();
     public DbSet<FinanceTadbirAccountMapping> FinanceTadbirAccountMappings => Set<FinanceTadbirAccountMapping>();
@@ -147,6 +155,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        ConfigureFinanceTreasury(builder);
         builder.Entity<ControlledDocument>(entity =>
         {
             entity.HasIndex(x => new { x.CompanyId, x.DocumentCode, x.Version }).IsUnique();
@@ -1215,6 +1224,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<FinanceJournal>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinanceJournal>().HasIndex(x => new { x.CompanyId, x.Number }).IsUnique();
         builder.Entity<FinanceJournal>().HasIndex(x => new { x.CompanyId, x.FiscalPeriodId, x.JournalDate, x.Status });
+        builder.Entity<FinanceJournal>().HasIndex(x => new { x.CompanyId, x.ReversalOfJournalId }).IsUnique().HasFilter("[ReversalOfJournalId] IS NOT NULL");
         builder.Entity<FinanceJournal>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ReversalOfJournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceJournal>().HasOne<FinanceFiscalPeriod>().WithMany().HasForeignKey(x => new { x.CompanyId, x.FiscalPeriodId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceJournal>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -1308,7 +1318,36 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
             {
                 var originalStatus = (FinanceJournalStatus?)entry.Property(nameof(FinanceJournal.Status)).OriginalValue;
                 if (originalStatus == FinanceJournalStatus.Posted)
-                    throw new InvalidOperationException("Posted financial journals are immutable; record a reversal instead.");
+                {
+                    var modifiedProperties = entry.Properties.Where(x => x.IsModified)
+                        .Select(x => x.Metadata.Name).ToArray();
+                    var reversal = ChangeTracker.Entries<FinanceJournal>()
+                        .FirstOrDefault(x => x.Entity.CompanyId == journalEntry.CompanyId
+                            && x.Entity.ReversalOfJournalId == journalEntry.Id
+                            && x.Entity.Id != journalEntry.Id
+                            && x.Entity.Status == FinanceJournalStatus.Posted);
+                    var hasOriginalReversalAudit = ChangeTracker.Entries<FinanceAuditEvent>().Any(x =>
+                        x.State == EntityState.Added
+                        && x.Entity.CompanyId == journalEntry.CompanyId
+                        && x.Entity.EntityType == nameof(FinanceJournal)
+                        && x.Entity.EntityId == journalEntry.Id.ToString()
+                        && x.Entity.ActionKey == "ReversalPosted");
+                    var hasReversalPostedAudit = reversal is not null
+                        && ChangeTracker.Entries<FinanceAuditEvent>().Any(x =>
+                            x.State == EntityState.Added
+                            && x.Entity.CompanyId == journalEntry.CompanyId
+                            && x.Entity.EntityType == nameof(FinanceJournal)
+                            && x.Entity.EntityId == reversal.Entity.Id.ToString()
+                            && x.Entity.ActionKey == "Posted");
+                    var isControlledReversalTransition = journalEntry.Status == FinanceJournalStatus.Reversed
+                        && modifiedProperties.Length == 1
+                        && modifiedProperties[0] == nameof(FinanceJournal.Status)
+                        && reversal is not null
+                        && hasOriginalReversalAudit
+                        && hasReversalPostedAudit;
+                    if (!isControlledReversalTransition)
+                        throw new InvalidOperationException("Posted financial journals are immutable; only a fully audited reversal may change the original status to Reversed.");
+                }
             }
 
             if (entry.Entity is FinanceJournalLine journalLine && entry.State is EntityState.Modified or EntityState.Deleted)
@@ -1339,7 +1378,7 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceFixedAsset and not ControlledDocument and not DocumentChangeRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceFixedAsset and not FinanceCashbox and not FinanceCashTransaction and not FinanceCheckBook and not FinanceCheck and not FinanceCheckStatusHistory and not FinanceBankStatement and not FinanceBankStatementLine and not FinanceBankReconciliation and not ControlledDocument and not DocumentChangeRequest)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
