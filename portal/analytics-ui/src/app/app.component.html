@@ -1,30 +1,34 @@
 <section class="analytics-shell" [class.ratios-mode]="page === 'ratios'">
   @if (page === 'dashboard') {
-    <div class="analytics-heading">
-      <div><span class="eyebrow">ANGULAR LIVE ANALYTICS</span><h2>نمای لحظه‌ای مدیریت</h2><p>نمودارهای فشرده · مقایسه سال جاری و سال قبل · داده‌های شرکت فعال</p></div>
-      <span class="live-pill"><i></i> زنده · {{ payload.refreshedAt || 'آخرین دریافت سرور' }}</span>
-    </div>
-    <div class="metric-strip">
-      @for (metric of (payload.metrics ?? []); track metric.label) {
-        <a class="metric-card" [class]="metric.tone || ''" [href]="metric.href || '#'" [attr.aria-label]="metric.label">
-          <span>{{ metric.label }}</span><strong>{{ format(metric.value) }}</strong><small>{{ metric.unit || 'شاخص جاری' }}</small>
-        </a>
-      }
-    </div>
+    @if (visibleMetrics.length > 0) {
+      <div class="metric-strip">
+        @for (metric of visibleMetrics; track metric.label) {
+          <a class="metric-card" [class]="metric.tone || ''" [href]="metric.href || '#'" [attr.aria-label]="metric.label">
+            <span>{{ metric.label }}</span><strong>{{ format(metric.value) }}</strong><small>{{ metric.unit || 'شاخص جاری' }}</small>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="chart-empty">شاخص مدیریتی قابل محاسبه برای این شرکت و دوره ثبت نشده است.</div>
+    }
     <div class="chart-grid">
       <article class="chart-card financial-chart">
         <header><div><h3>روند مالی مقایسه‌ای</h3><p>فروش و سود عملیاتی · تا ماه {{ format(payload.throughMonth ?? 0) }}</p></div><a href="/Finance/Statements">جزئیات</a></header>
-        @if ((payload.financialTrend?.length ?? 0) > 0) { <div class="chart-area"><canvas baseChart [type]="'line'" [data]="financialData" [options]="chartOptions"></canvas></div> }
-        @else { <div class="chart-empty">برای این دوره داده مالی کافی وجود ندارد.</div> }
+        @if (hasFinancialTrend) { <div class="chart-area"><canvas baseChart [type]="'line'" [data]="financialData" [options]="chartOptions"></canvas></div> }
+        @else { <div class="chart-empty">برای این دوره گردش مالی قابل اتکایی ثبت نشده است.</div> }
       </article>
-      <div class="ops-grid">
-        @for (chart of operationalData; track $index) {
-          <article class="chart-card mini-chart">
-            <header><h3>{{ ['تولید','خرید','پیش‌فاکتور فروش','درخواست‌ها'][$index] }}</h3><span>امسال / سال قبل</span></header>
-            <div class="mini-chart-area"><canvas baseChart [type]="'line'" [data]="chart" [options]="miniChartOptions"></canvas></div>
-          </article>
-        }
-      </div>
+      @if (operationalData.length > 0) {
+        <div class="ops-grid">
+          @for (chart of operationalData; track $index) {
+            <article class="chart-card mini-chart">
+              <header><h3>{{ ['تولید','خرید','پیش‌فاکتور فروش','درخواست‌ها'][$index] }}</h3><span>امسال / سال قبل</span></header>
+              <div class="mini-chart-area"><canvas baseChart [type]="'line'" [data]="chart" [options]="miniChartOptions"></canvas></div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="chart-empty">برای مقایسه عملیاتی، سفارش یا درخواست ثبت‌شده‌ای در دوره‌های انتخابی وجود ندارد.</div>
+      }
     </div>
   } @else if (page === 'personnel') {
     <div class="analytics-heading"><div><span class="eyebrow">ANGULAR PEOPLE ANALYTICS</span><h2>تحلیل سرمایه‌های انسانی</h2><p>وضعیت پرونده‌ها، توزیع واحدها و روند جذب ۱۲ ماه اخیر</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
@@ -110,7 +114,11 @@
         @for (ratio of (payload.ratios ?? []); track ratio.code) {
           <article class="ratio-angular-card" [class.unavailable]="!ratio.isAvailable">
             <header><div><h3>{{ ratio.name }}</h3><small>{{ ratio.code }}</small></div><span>{{ ratio.unit }}</span></header>
-            <strong class="ratio-value">{{ ratio.value === null ? '—' : format(ratio.value) }}</strong>
+            @if (ratio.value !== null) {
+              <strong class="ratio-value">{{ format(ratio.value) }}</strong>
+            } @else {
+              <strong class="ratio-value ratio-value--missing">قابل محاسبه نیست</strong>
+            }
             @if (ratio.value !== null && ratioMeterWidth(ratio) > 0) { <div class="ratio-meter" role="img" [attr.aria-label]="'مقیاس نسبی مقدار ' + ratio.name"><span [style.width.%]="ratioMeterWidth(ratio)"></span></div><small class="ratio-meter-caption">مقیاس نمایشی مقدار؛ نه ارزیابی مطلوبیت شاخص</small> }
             <p>{{ ratio.isAvailable ? ratio.interpretation : (ratio.unavailableReason || 'داده کافی برای محاسبه موجود نیست.') }}</p>
             @if (!payload.overview) {
