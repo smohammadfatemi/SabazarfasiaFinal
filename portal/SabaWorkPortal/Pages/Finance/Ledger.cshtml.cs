@@ -98,8 +98,8 @@ public sealed class LedgerModel(
         }
         else
         {
-            AccountCode = "Ù‡Ù…Ù‡ Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§";
-            AccountName = "Ú¯Ø±Ø¯Ø´ ØªÙØµÛŒÙ„ÛŒ";
+            AccountCode = "\u0647\u0645\u0647 \u062D\u0633\u0627\u0628\u200C\u0647\u0627";
+            AccountName = "\u06AF\u0631\u062F\u0634 \u062A\u0641\u0635\u06CC\u0644\u06CC";
         }
         if (DetailAccountId is int selectedDetailId)
         {
