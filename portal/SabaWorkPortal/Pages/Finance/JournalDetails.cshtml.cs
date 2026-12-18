@@ -33,8 +33,7 @@ public sealed class JournalDetailsModel(
     {
         if (id <= 0) return NotFound();
         if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken)) return Forbid();
-        if (companyScope.CompanyId is not > 0 and not int) return Forbid();
-        var companyId = companyScope.CompanyId.Value;
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
 
         Journal = await db.FinanceJournals.AsNoTracking()
             .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == id, cancellationToken)
