@@ -39,7 +39,7 @@ public sealed class TadbirModel(
             .Where(x => x.Status == "Completed" && x.IsReadOnlyArchive).OrderByDescending(x => x.ImportedAtUtc).FirstOrDefaultAsync(ct);
         if (LatestBatch is null)
         {
-            StatusMessage = "هنوز نسخه مستقلی از اطلاعات مالی تدبیر به پورتال منتقل نشده است.";
+            StatusMessage = "هنوز نسخه مستقلی از اطلاعات مالی مرجع در پورتال ثبت نشده است.";
             return Page();
         }
 
