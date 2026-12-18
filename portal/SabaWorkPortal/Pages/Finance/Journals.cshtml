@@ -78,6 +78,26 @@
 </section>
 <section class="content-card">
     <div class="section-heading"><div><h2>اسناد دفتر مالی</h2><p>اسناد ثبت‌شده و سوابق منتقل‌شده؛ منشأ هر سند در فهرست مشخص است. اسناد منتقل‌شده از تدبیر فقط‌خواندنی هستند.</p></div></div>
+    <form method="get" class="form-grid finance-journal-filters" aria-label="فیلتر اسناد حسابداری">
+        <label>جست‌وجوی شماره یا شرح
+            <input type="search" name="Search" value="@Model.Search" maxlength="80" placeholder="شماره سند یا بخشی از شرح" />
+        </label>
+        <label>وضعیت سند
+            <select name="StatusFilter">
+                <option value="">همه وضعیت‌ها</option>
+                <option value="Draft" selected="@(Model.StatusFilter == "Draft")">پیش‌نویس</option>
+                <option value="Submitted" selected="@(Model.StatusFilter == "Submitted")">در انتظار تأیید</option>
+                <option value="Approved" selected="@(Model.StatusFilter == "Approved")">تأییدشده</option>
+                <option value="Posted" selected="@(Model.StatusFilter == "Posted")">قطعی‌شده</option>
+                <option value="Reversed" selected="@(Model.StatusFilter == "Reversed")">برگشت‌خورده</option>
+            </select>
+        </label>
+        <div class="form-actions">
+            <button class="button button-primary" type="submit">اعمال فیلتر</button>
+            <a class="button button-secondary" asp-page="/Finance/Journals">پاک‌کردن فیلتر</a>
+        </div>
+    </form>
+    <p class="form-help">تعداد اسناد مطابق فیلتر: @Model.TotalJournalCount.ToString("N0", fa) · صفحه @Model.PageNumber.ToString("N0", fa) از @Model.TotalPages.ToString("N0", fa)</p>
     @if (Model.Journals.Count == 0)
     {
         <div class="empty-state"><strong>هنوز سندی در دفتر مالی ثبت نشده است.</strong><p>در صورت وجود سوابق منتقل‌شده، آن‌ها در آرشیو مستقل اسناد تدبیر قابل مشاهده خواهند بود.</p><a asp-page="/Finance/ImportedDocuments">مشاهده آرشیو اسناد تدبیر</a></div>
@@ -114,6 +134,16 @@
             }
             </tbody>
         </table></div>
+        <nav class="pagination" aria-label="صفحه‌بندی اسناد">
+            @if (Model.PageNumber > 1)
+            {
+                <a class="button button-secondary" asp-page="/Finance/Journals" asp-route-Search="@Model.Search" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber - 1)">صفحه قبل</a>
+            }
+            @if (Model.PageNumber < Model.TotalPages)
+            {
+                <a class="button button-secondary" asp-page="/Finance/Journals" asp-route-Search="@Model.Search" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber + 1)">صفحه بعد</a>
+            }
+        </nav>
     }
 </section>
 @if (Model.SelectedJournal is not null)
