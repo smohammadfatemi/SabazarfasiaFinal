@@ -526,7 +526,8 @@ public sealed class JournalsModel(
         catch (DbUpdateConcurrencyException)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Conflict("این پیش‌نویس در نشست دیگری تغییر کرده است؛ اطلاعات را تازه‌سازی و دوباره بررسی کنید.");
+            TempData["FinanceError"] = "این پیش‌نویس در نشست دیگری تغییر کرده است؛ صفحه با آخرین اطلاعات بارگذاری شد. تغییرات خود را دوباره بررسی کنید.";
+            return RedirectToPage();
         }
         await tx.CommitAsync(cancellationToken);
         TempData["FinanceMessage"] = "پیش‌نویس سند با ثبت تغییرات و کنترل نسخه ذخیره شد.";
