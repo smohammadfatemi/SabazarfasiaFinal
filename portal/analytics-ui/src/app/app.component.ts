@@ -4,7 +4,7 @@ import { ChartData, ChartOptions } from 'chart.js';
 
 type Metric = { label: string; value: number | null; unit?: string; href?: string; tone?: string };
 type DashboardGroup = { key: string; title: string; subtitle: string; summary?: string; metrics: Metric[] };
-type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
+type Trend = { month: number; monthLabel: string; netSales: number | null; costOfGoodsSold: number | null; operatingProfit: number | null; previousYearNetSales: number | null; previousYearCostOfGoodsSold: number | null; previousYearOperatingProfit: number | null };
 type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
 type TadbirMonth = { month: number; monthLabel: string; invoiceCount: number; invoiceTotal: number; discountTotal: number };
 type TadbirCustomer = { customerId: number; customerName: string; invoiceCount: number; invoiceTotal: number };
@@ -50,7 +50,7 @@ export class AppComponent implements OnInit {
   financeAuditData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   tadbirInvoiceCountData: ChartData<'bar'> = { labels: [], datasets: [] };
   tadbirInvoiceAmountData: ChartData<'bar'> = { labels: [], datasets: [] };
-  operationalData: ChartData<'line'>[] = [];
+  operationalData: Array<{ key: string; title: string; data: ChartData<'line'> }> = [];
   readonly dashboardChartChoices = [
     { key: 'financial', label: 'روند مالی و سودآوری' },
     { key: 'finance-audit', label: 'سلامت و توازن اسناد مالی' },
@@ -99,6 +99,12 @@ export class AppComponent implements OnInit {
     window.setInterval(() => void this.refreshLiveData(), 60_000);
   }
 
+  get hasFinancialTrend(): boolean {
+    return (this.payload.financialTrend ?? []).some(x =>
+      [x.netSales, x.costOfGoodsSold, x.operatingProfit, x.previousYearNetSales, x.previousYearCostOfGoodsSold, x.previousYearOperatingProfit]
+        .some(value => value !== null && value !== undefined && Number(value) !== 0));
+  }
+
   private prepareDashboard(): void {
     const audit = this.payload.dataQuality;
     this.financeAuditData = {
@@ -123,19 +129,25 @@ export class AppComponent implements OnInit {
       { label: 'مبلغ فاکتورهای فروش', data: sales.map(x => x.invoiceTotal), backgroundColor: '#27866d', borderRadius: 6, barThickness: 18 }
     ] };
     const op = this.payload.operationalTrend ?? [];
-    const configs: { title: string; current: keyof OpTrend; previous: keyof OpTrend; color: string }[] = [
-      { title: 'تولید', current: 'productionCurrent', previous: 'productionPrevious', color: '#e87532' },
-      { title: 'خرید', current: 'purchaseCurrent', previous: 'purchasePrevious', color: '#27866d' },
-      { title: 'پیش‌فاکتور فروش', current: 'salesCurrent', previous: 'salesPrevious', color: '#5487b6' },
-      { title: 'درخواست‌ها', current: 'requestsCurrent', previous: 'requestsPrevious', color: '#9578b7' }
+    const configs: { key: string; title: string; current: keyof OpTrend; previous: keyof OpTrend; color: string }[] = [
+      { key: 'ops-production', title: 'تولید', current: 'productionCurrent', previous: 'productionPrevious', color: '#e87532' },
+      { key: 'ops-purchase', title: 'خرید', current: 'purchaseCurrent', previous: 'purchasePrevious', color: '#27866d' },
+      { key: 'ops-sales', title: 'پیش‌فاکتور فروش', current: 'salesCurrent', previous: 'salesPrevious', color: '#5487b6' },
+      { key: 'ops-requests', title: 'درخواست‌ها', current: 'requestsCurrent', previous: 'requestsPrevious', color: '#9578b7' }
     ];
-    this.operationalData = configs.map(c => ({
-      labels: op.map(x => x.monthLabel),
-      datasets: [
-        { label: String(this.payload.fiscalYear ?? 'سال جاری'), data: op.map(x => Number(x[c.current])), borderColor: c.color, backgroundColor: c.color + '20', fill: true, tension: .35, pointRadius: 1.5, borderWidth: 1.8 },
-        { label: String(this.payload.previousFiscalYear ?? 'سال قبل'), data: op.map(x => Number(x[c.previous])), borderColor: c.color + '80', borderDash: [4, 3], tension: .35, pointRadius: 0, borderWidth: 1.2 }
-      ]
-    }));
+    this.operationalData = configs
+      .filter(c => op.some(x => Number(x[c.current] ?? 0) !== 0 || Number(x[c.previous] ?? 0) !== 0))
+      .map(c => ({
+        key: c.key,
+        title: c.title,
+        data: {
+          labels: op.map(x => x.monthLabel),
+          datasets: [
+            { label: String(this.payload.fiscalYear ?? 'سال جاری'), data: op.map(x => Number(x[c.current])), borderColor: c.color, backgroundColor: c.color + '20', fill: true, tension: .35, pointRadius: 1.5, borderWidth: 1.8 },
+            { label: String(this.payload.previousFiscalYear ?? 'سال قبل'), data: op.map(x => Number(x[c.previous])), borderColor: c.color + '80', borderDash: [4, 3], tension: .35, pointRadius: 0, borderWidth: 1.2 }
+          ]
+        }
+      }));
   }
 
   private preparePersonnel(): void {
