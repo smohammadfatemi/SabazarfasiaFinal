@@ -76,7 +76,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public string CurrencyCode { get; private set; } = "واحد پول ثبت‌شده در فرصت‌ها";
     public bool TadbirSalesConnected { get; private set; }
     public int TadbirFiscalPeriodId { get; private set; }
-    public string TadbirSalesStatus { get; private set; } = "اتصال زنده تدبیر برای سال انتخاب‌شده تنظیم نشده است";
+    public string TadbirSalesStatus { get; private set; } = "اتصال زنده منبع فروش برای سال انتخاب‌شده تنظیم نشده است";
     public long TadbirInvoiceCount { get; private set; }
     public long TadbirSalesOrderCount { get; private set; }
     public long TadbirCustomerCount { get; private set; }
@@ -376,7 +376,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             metrics = new[] {
                 new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش · پورتال", href = "/Manufacturing/Orders", tone = "operations" },
                 new { label = "سفارش‌های خرید", value = (decimal?)PurchaseOrderCount, unit = "سفارش · سال مالی انتخاب‌شده", href = "/Procurement/Orders", tone = "procurement" },
-                new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = TadbirSalesConnected ? "سند زنده تدبیر" : TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" },
+                new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = TadbirSalesConnected ? "سند فروش متصل" : TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" },
                 new { label = "اقلام انبار", value = (decimal?)InventoryItemCount, unit = "قلم کالا و مواد", href = "/Warehouse", tone = "inventory" },
                 new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست سازمانی", href = "/Requests", tone = "operations" }
             },
@@ -436,17 +436,17 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 },
                 new {
                     key = "sales", title = "فروش و مشتریان",
-                    subtitle = TadbirSalesConnected ? "وب‌سرویس زنده تدبیر · دوره مالی فعال" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
+                    subtitle = TadbirSalesConnected ? "منبع فروش متصل · دوره مالی فعال" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
                     summary = TadbirSalesConnected
                         ? "منبع زنده تدبیر · فقط خواندنی و بدون کپی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
                         : TadbirSalesStatus,
                     metrics = new[] {
-                        new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = "سند · تدبیر", href = "/Sales/Registers?kind=invoices", tone = "sales" },
-                        new { label = "سفارش‌های فروش", value = TadbirSalesConnected ? (decimal?)TadbirSalesOrderCount : (decimal?)null, unit = "سفارش · تدبیر", href = "/Sales/Registers?kind=orders", tone = "sales" },
-                        new { label = "مشتریان فعال", value = TadbirSalesConnected ? (decimal?)TadbirCustomerCount : (decimal?)null, unit = "مشتری · تدبیر", href = "/Sales/Registers?kind=customers", tone = "sales" },
-                        new { label = "کالا و خدمات", value = TadbirSalesConnected ? (decimal?)TadbirProductCount : (decimal?)null, unit = "قلم · تدبیر", href = "/Sales/Registers?kind=products", tone = "sales" },
-                        new { label = "دریافت‌ها", value = TadbirSalesConnected ? (decimal?)TadbirReceiptCount : (decimal?)null, unit = "سند دریافت · تدبیر", href = "/Sales/Registers?kind=receipts", tone = "sales" },
-                        new { label = "ارسال‌ها", value = TadbirSalesConnected ? (decimal?)TadbirShipmentCount : (decimal?)null, unit = "سند ارسال · تدبیر", href = "/Sales/Registers?kind=shipments", tone = "sales" },
+                        new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = "سند", href = "/Sales/Registers?kind=invoices", tone = "sales" },
+                        new { label = "سفارش‌های فروش", value = TadbirSalesConnected ? (decimal?)TadbirSalesOrderCount : (decimal?)null, unit = "سفارش", href = "/Sales/Registers?kind=orders", tone = "sales" },
+                        new { label = "مشتریان فعال", value = TadbirSalesConnected ? (decimal?)TadbirCustomerCount : (decimal?)null, unit = "مشتری", href = "/Sales/Registers?kind=customers", tone = "sales" },
+                        new { label = "کالا و خدمات", value = TadbirSalesConnected ? (decimal?)TadbirProductCount : (decimal?)null, unit = "قلم", href = "/Sales/Registers?kind=products", tone = "sales" },
+                        new { label = "دریافت‌ها", value = TadbirSalesConnected ? (decimal?)TadbirReceiptCount : (decimal?)null, unit = "سند دریافت", href = "/Sales/Registers?kind=receipts", tone = "sales" },
+                        new { label = "ارسال‌ها", value = TadbirSalesConnected ? (decimal?)TadbirShipmentCount : (decimal?)null, unit = "سند ارسال", href = "/Sales/Registers?kind=shipments", tone = "sales" },
                         new { label = "فرصت‌های باز CRM", value = (decimal?)OpenOpportunities, unit = "فرصت · پورتال", href = "/CRM/Opportunities", tone = "sales" },
                         new { label = "ارزش وزنی قیف CRM", value = (decimal?)WeightedPipeline, unit = CurrencyCode, href = "/CRM/SalesReport", tone = "sales" }
                     }
@@ -504,7 +504,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         TadbirFiscalPeriodId = configuredPeriod ?? (FinancialFiscalYear == 1405 ? 21 : 0);
         if (TadbirFiscalPeriodId <= 0)
         {
-            TadbirSalesStatus = $"شناسه دوره مالی تدبیر برای سال {FinancialFiscalYear} تنظیم نشده است.";
+            TadbirSalesStatus = $"شناسه دوره مالی منبع فروش برای سال {FinancialFiscalYear} تنظیم نشده است.";
             return;
         }
 
@@ -517,7 +517,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 !document.RootElement.TryGetProperty("values", out var values) ||
                 values.ValueKind != JsonValueKind.Object)
             {
-                TadbirSalesStatus = "اتصال زنده تدبیر در دسترس نیست؛ شاخص‌های فروش بدون عددسازی خالی می‌مانند.";
+                TadbirSalesStatus = "اتصال زنده منبع فروش در دسترس نیست؛ شاخص‌های فروش بدون عددسازی خالی می‌مانند.";
                 return;
             }
 
@@ -535,11 +535,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            TadbirSalesStatus = "پاسخ وب‌سرویس تدبیر در زمان مجاز دریافت نشد.";
+            TadbirSalesStatus = "پاسخ منبع فروش در زمان مجاز دریافت نشد.";
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
         {
-            TadbirSalesStatus = "خواندن خلاصه فروش تدبیر ناموفق بود؛ اطلاعاتی کپی یا حدس زده نمی‌شود.";
+            TadbirSalesStatus = "خواندن خلاصه فروش ناموفق بود؛ اطلاعاتی کپی یا حدس زده نمی‌شود.";
         }
     }
 
