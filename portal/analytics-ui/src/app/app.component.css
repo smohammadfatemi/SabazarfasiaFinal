@@ -203,3 +203,17 @@
 .analytics-shell.dashboard-mode .mini-chart:nth-child(4n+2){border-top:4px solid #13a486}
 .analytics-shell.dashboard-mode .mini-chart:nth-child(4n+3){border-top:4px solid #4388df}
 .analytics-shell.dashboard-mode .mini-chart:nth-child(4n){border-top:4px solid #936bd4}
+
+/* Tadbir sales management analytics: monthly count/value and top buyers/products. */
+.sales-analytics-section{display:grid;gap:12px;min-width:0}
+.sales-analytics-heading{margin-top:4px}
+.sales-chart-grid,.sales-ranking-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.sales-chart-area{height:245px;position:relative;min-width:0}
+.sales-table-wrap{width:100%;overflow:auto;border:1px solid #edf1f5;border-radius:10px}
+.sales-table-wrap table{width:100%;border-collapse:collapse;min-width:510px;font-size:11px}
+.sales-table-wrap th{background:#f5f8fb;color:#506176;font-weight:900;white-space:nowrap}
+.sales-table-wrap th,.sales-table-wrap td{padding:9px 10px;border-bottom:1px solid #edf1f5;text-align:right;vertical-align:middle}
+.sales-table-wrap tbody tr:hover{background:#fff8f2}
+.sales-table-wrap td{color:#405168;font-variant-numeric:tabular-nums}
+.sales-table-wrap .sales-name-cell{min-width:155px;max-width:245px;white-space:normal;line-height:1.8;unicode-bidi:plaintext}
+@media(max-width:900px){.sales-chart-grid,.sales-ranking-grid{grid-template-columns:1fr}.sales-chart-area{height:220px}}
