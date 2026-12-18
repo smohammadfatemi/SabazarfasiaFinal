@@ -20,6 +20,14 @@ public sealed class JournalsModel(
 {
     [BindProperty] public JournalInput Input { get; set; } = new();
     [BindProperty(SupportsGet = true)] public int? SelectedJournalId { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Search { get; set; }
+    [BindProperty(SupportsGet = true)] public string? StatusFilter { get; set; }
+    [BindProperty(SupportsGet = true)] public DateOnly? FromDate { get; set; }
+    [BindProperty(SupportsGet = true)] public DateOnly? ToDate { get; set; }
+    [BindProperty(SupportsGet = true)] public int PageNumber { get; set; } = 1;
+    public const int PageSize = 50;
+    public int TotalJournalCount { get; private set; }
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalJournalCount / (double)PageSize));
     public FinanceJournal? SelectedJournal { get; private set; }
     public sealed record JournalDetailLineRow(int LineNumber, string AccountCode, string AccountName, string? Description,
         string CurrencyCode, decimal ExchangeRate, decimal Debit, decimal Credit, int? CostCenterId, int? ProjectId);
@@ -92,10 +100,30 @@ public sealed class JournalsModel(
             .Select(x => new SelectListItem(x.Code + " - " + x.Name, x.Id.ToString()))
             .ToListAsync(ct);
 
-        Journals = await db.FinanceJournals.AsNoTracking()
-            .Where(x => x.CompanyId == companyId)
-            .OrderByDescending(x => x.CreatedAtUtc)
-            .Take(100)
+        var journalQuery = db.FinanceJournals.AsNoTracking()
+            .Where(x => x.CompanyId == companyId);
+
+        if (!string.IsNullOrWhiteSpace(Search))
+        {
+            var term = Search.Trim();
+            journalQuery = journalQuery.Where(x => x.Number.Contains(term) || x.Description.Contains(term));
+        }
+        if (!string.IsNullOrWhiteSpace(StatusFilter)
+            && Enum.TryParse<FinanceJournalStatus>(StatusFilter, true, out var status)
+            && Enum.IsDefined(status))
+            journalQuery = journalQuery.Where(x => x.Status == status);
+        if (FromDate.HasValue)
+            journalQuery = journalQuery.Where(x => x.JournalDate >= FromDate.Value);
+        if (ToDate.HasValue)
+            journalQuery = journalQuery.Where(x => x.JournalDate <= ToDate.Value);
+
+        TotalJournalCount = await journalQuery.CountAsync(ct);
+        PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
+        Journals = await journalQuery
+            .OrderByDescending(x => x.JournalDate)
+            .ThenByDescending(x => x.Id)
+            .Skip((PageNumber - 1) * PageSize)
+            .Take(PageSize)
             .ToListAsync(ct);
     }
 
