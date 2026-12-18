@@ -32,6 +32,14 @@
         @else { <div class="chart-empty">برای این دوره داده مالی کافی وجود ندارد.</div> }
       </article>
       }
+      @if (isDashboardChartSelected('finance-audit')) {
+      <article class="chart-card finance-audit-chart">
+        <header><div><h3>سلامت و توازن اسناد مالی</h3><p>کنترل اسناد قطعی ثبت‌شده · ردیابی به دفتر اسناد</p></div><a href="/Finance/Journals">جزئیات</a></header>
+        @if (payload.dataQuality?.financeReady && (payload.dataQuality?.postedJournals ?? 0) > 0) {
+          <div class="finance-audit-area"><canvas baseChart [type]="'doughnut'" [data]="financeAuditData" [options]="requestDoughnutOptions"></canvas></div>
+        } @else { <div class="chart-empty">داده قطعی کافی برای کنترل توازن اسناد وجود ندارد.</div> }
+      </article>
+      }
       <div class="ops-grid">
         @for (chart of operationalData; track $index) {
           @if (isDashboardChartSelected(['ops-production','ops-purchase','ops-sales','ops-requests'][$index])) {
