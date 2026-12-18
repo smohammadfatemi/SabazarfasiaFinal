@@ -77,7 +77,7 @@
     </form>
 </section>
 <section class="content-card">
-    <div class="section-heading"><div><h2>اسناد عملیاتی پورتال</h2><p>اسناد ایجادشده در پورتال و گردش تأیید آن‌ها.</p></div></div>
+    <div class="section-heading"><div><h2>اسناد دفتر مالی</h2><p>اسناد ثبت‌شده و سوابق منتقل‌شده؛ منشأ هر سند در فهرست مشخص است. اسناد منتقل‌شده از تدبیر فقط‌خواندنی هستند.</p></div></div>
     @if (Model.Journals.Count == 0)
     {
         <div class="empty-state"><strong>هنوز سند عملیاتی در پورتال ثبت نشده است.</strong><p>سوابق تاریخی تدبیر در آرشیو مستقل قرار دارند و با دفتر عملیاتی جدید مخلوط نمی‌شوند.</p><a asp-page="/Finance/ImportedDocuments">مشاهده اسناد منتقل‌شده از تدبیر</a></div>
@@ -85,7 +85,7 @@
     else
     {
         <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>شماره</th><th>تاریخ</th><th>شرح</th><th>وضعیت</th><th>بدهکار</th><th>بستانکار</th><th>عملیات</th></tr></thead>
+            <thead><tr><th>شماره</th><th>تاریخ</th><th>شرح</th><th>منشأ</th><th>وضعیت</th><th>بدهکار</th><th>بستانکار</th><th>عملیات</th></tr></thead>
             <tbody>
             @foreach (var j in Model.Journals)
             {
@@ -99,7 +99,7 @@
                     _ => "نامشخص"
                 };
                 <tr>
-                    <td>@j.Number</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(j.JournalDate.ToDateTime(TimeOnly.MinValue))</td><td>@j.Description</td><td>@statusLabel</td>
+                    <td>@j.Number</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(j.JournalDate.ToDateTime(TimeOnly.MinValue))</td><td>@j.Description</td><td>@(j.SourceModule == "Tadbir" ? "آرشیو تدبیر · فقط‌خواندنی" : "ثبت‌شده در پورتال")</td><td>@statusLabel</td>
                     <td>@j.TotalDebit.ToString("N0", fa)</td><td>@j.TotalCredit.ToString("N0", fa)</td>
                     <td class="action-cell">
                         <a class="button button-small button-secondary" asp-page="/Finance/Journals" asp-route-SelectedJournalId="@j.Id">جزئیات</a>
