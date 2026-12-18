@@ -331,67 +331,6 @@
         </div>
     </section>
 
-    <section class="ed-section ed-sales-management">
-        <div class="ed-section-head">
-            <div><span class="ed-eyebrow">منبع زنده و فقط‌خواندنی تدبیر</span><h2>گزارش مدیریتی فروش</h2>
-                <p>دوره مالی @Model.TadbirFiscalPeriodId · تا پایان ماه @Model.TrendThroughMonth · بدون انتقال یا تغییر اطلاعات در تدبیر</p></div>
-            <a class="ed-link" href="/Sales/Registers?kind=invoices">دفتر اسناد فروش ←</a>
-        </div>
-        @if (!Model.TadbirSalesConnected)
-        {
-            <div class="ed-empty">@Model.TadbirSalesStatus</div>
-        }
-        else if (Model.TadbirMonthlySales.Count == 0 && Model.TadbirTopCustomers.Count == 0 && Model.TadbirTopProducts.Count == 0)
-        {
-            <div class="ed-empty">داده تحلیلی برای این دوره دریافت نشد؛ ارقام حدس زده نمی‌شوند.</div>
-        }
-        else
-        {
-            <div class="ed-panel">
-                <h3>روند ماهانه فاکتورهای قطعی</h3>
-                <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end">
-                    @foreach (var month in Model.TadbirMonthlySales)
-                    {
-                        var maxInvoices = Math.Max(1, Model.TadbirMonthlySales.Max(x => x.InvoiceCount));
-                        var height = Math.Max(4, (int)Math.Round(month.InvoiceCount * 100d / maxInvoices));
-                        <div style="min-width:0;text-align:center">
-                            <strong style="display:block;font-size:12px">@month.InvoiceCount.ToString("N0")</strong>
-                            <div style="height:96px;display:flex;align-items:end;background:#f4f6f8;border-radius:8px;overflow:hidden;margin:5px 0">
-                                <span style="display:block;width:100%;height:@(height)% ;background:#e87532;border-radius:8px 8px 0 0"></span>
-                            </div>
-                            <small style="font-size:10px;color:#657386">@month.MonthLabel</small>
-                        </div>
-                    }
-                </div>
-                <p style="font-size:11px;color:#718096;margin:12px 0 0">جمع مبلغ فاکتورهای قطعی در ماه‌ها در خروجی تفصیلی قابل مشاهده است؛ این نمودار تعداد فاکتورها را نشان می‌دهد.</p>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
-                <div class="ed-panel">
-                    <h3>۱۰ مشتری برتر بر اساس مبلغ فاکتور</h3>
-                    @if (Model.TadbirTopCustomers.Count == 0) { <div class="ed-empty">داده مشتری در دسترس نیست.</div> }
-                    else
-                    {
-                        <div style="overflow:auto"><table class="table table-sm"><thead><tr><th>شناسه مشتری</th><th>مشتری</th><th>تعداد فاکتور</th><th>مبلغ فاکتور</th></tr></thead><tbody>
-                        @foreach (var customer in Model.TadbirTopCustomers)
-                        { <tr><td>@customer.CustomerId</td><td>@customer.CustomerName</td><td>@customer.InvoiceCount.ToString("N0")</td><td>@customer.InvoiceTotal.ToString("N0")</td></tr> }
-                        </tbody></table></div>
-                    }
-                </div>
-                <div class="ed-panel">
-                    <h3>۱۰ محصول برتر بر اساس مبلغ فروش</h3>
-                    @if (Model.TadbirTopProducts.Count == 0) { <div class="ed-empty">داده محصول در دسترس نیست.</div> }
-                    else
-                    {
-                        <div style="overflow:auto"><table class="table table-sm"><thead><tr><th>کد</th><th>محصول</th><th>مقدار</th><th>مبلغ فروش</th></tr></thead><tbody>
-                        @foreach (var product in Model.TadbirTopProducts)
-                        { <tr><td>@product.ProductCode</td><td>@product.ProductName</td><td>@product.Quantity.ToString("N2")</td><td>@product.NetSales.ToString("N0")</td></tr> }
-                        </tbody></table></div>
-                    }
-                </div>
-            </div>
-        }
-    </section>
-
     <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
         page = "dashboard",
         fiscalYear = Model.FinancialFiscalYear,
@@ -473,7 +412,10 @@
                 }
             },
         financialTrend = Model.FinancialTrend,
-        operationalTrend = Model.OperationalTrend
+        operationalTrend = Model.OperationalTrend,
+        tadbirMonthlySales = Model.TadbirMonthlySales,
+        tadbirTopCustomers = Model.TadbirTopCustomers,
+        tadbirTopProducts = Model.TadbirTopProducts
     }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
     <app-root data-page="dashboard"></app-root>
     <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
