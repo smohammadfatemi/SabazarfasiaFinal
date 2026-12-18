@@ -371,9 +371,9 @@
                     @if (Model.TadbirTopCustomers.Count == 0) { <div class="ed-empty">داده مشتری در دسترس نیست.</div> }
                     else
                     {
-                        <div style="overflow:auto"><table class="table table-sm"><thead><tr><th>مشتری</th><th>تعداد</th><th>مبلغ فاکتور</th></tr></thead><tbody>
+                        <div style="overflow:auto"><table class="table table-sm"><thead><tr><th>شناسه مشتری</th><th>مشتری</th><th>تعداد فاکتور</th><th>مبلغ فاکتور</th></tr></thead><tbody>
                         @foreach (var customer in Model.TadbirTopCustomers)
-                        { <tr><td>@customer.CustomerName</td><td>@customer.InvoiceCount.ToString("N0")</td><td>@customer.InvoiceTotal.ToString("N0")</td></tr> }
+                        { <tr><td>@customer.CustomerId</td><td>@customer.CustomerName</td><td>@customer.InvoiceCount.ToString("N0")</td><td>@customer.InvoiceTotal.ToString("N0")</td></tr> }
                         </tbody></table></div>
                     }
                 </div>
