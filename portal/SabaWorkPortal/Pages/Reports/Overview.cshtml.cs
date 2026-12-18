@@ -362,85 +362,112 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             && FinancePostedJournalCount > 0 && FinanceUnbalancedPostedJournalCount == 0;
     }
 
-    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
+    public object BuildDashboardAnalyticsPayload()
     {
-        var pageResult = await OnGetAsync(cancellationToken);
-        if (pageResult is not PageResult) return pageResult;
         var finance = FinancialSnapshot;
-        return new JsonResult(new {
+        var financialRatios = finance is null
+            ? Array.Empty<(string Code, string Title, decimal? Value, string Description, string Formula)>()
+            : new[]
+            {
+                (Code: "debt-assets", Title: "نسبت بدهی", Value: finance.TotalAssets > 0 ? (decimal?)(finance.TotalLiabilities / finance.TotalAssets * 100m) : null, Description: "بدهی‌ها به کل دارایی‌ها", Formula: "جمع بدهی‌ها ÷ جمع دارایی‌ها × ۱۰۰"),
+                (Code: "equity-assets", Title: "نسبت حقوق مالکانه", Value: finance.TotalAssets > 0 ? (decimal?)(finance.TotalEquity / finance.TotalAssets * 100m) : null, Description: "حقوق مالکانه به کل دارایی‌ها", Formula: "حقوق مالکانه ÷ جمع دارایی‌ها × ۱۰۰"),
+                (Code: "net-margin", Title: "حاشیه سود خالص", Value: finance.NetSales != 0 ? (decimal?)(finance.NetProfit / Math.Abs(finance.NetSales) * 100m) : null, Description: "سود خالص به فروش خالص", Formula: "سود خالص ÷ قدرمطلق فروش خالص × ۱۰۰"),
+                (Code: "gross-margin", Title: "حاشیه سود ناخالص", Value: finance.NetSales != 0 ? (decimal?)((finance.NetSales - finance.CostOfGoodsSold) / Math.Abs(finance.NetSales) * 100m) : null, Description: "فروش پس از کسر بهای تمام‌شده", Formula: "(فروش خالص − بهای تمام‌شده) ÷ قدرمطلق فروش خالص × ۱۰۰")
+            };
+
+        return new
+        {
             page = "dashboard",
             fiscalYear = FinancialFiscalYear,
             previousFiscalYear = FinancialFiscalYear - 1,
             throughMonth = TrendThroughMonth,
             refreshedAt = DataRefreshedAtPersian,
-            metrics = new[] {
+            metrics = new[]
+            {
+                new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش · پورتال", href = "/Manufacturing/Orders", tone = "operations" },
                 new { label = "سفارش‌های خرید", value = (decimal?)PurchaseOrderCount, unit = "سفارش · سال مالی انتخاب‌شده", href = "/Procurement/Orders", tone = "procurement" },
-                new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = TadbirSalesConnected ? "سند فروش متصل" : TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" },
                 new { label = "اقلام انبار", value = (decimal?)InventoryItemCount, unit = "قلم کالا و مواد", href = "/Warehouse", tone = "inventory" },
-                new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست سازمانی", href = "/Requests", tone = "operations" }
+                new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست سازمانی", href = "/Requests", tone = "operations" },
+                new { label = "پرسنل فعال", value = (decimal?)ActivePersonnel, unit = "نفر · پرونده پرسنلی", href = "/Personnel/Analytics", tone = "people" },
+                new { label = "دستورکار تعمیرات", value = (decimal?)MaintenanceWorkOrderCount, unit = "دستورکار · سال جاری", href = "/Maintenance/WorkOrders", tone = "operations" },
+                new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = TadbirSalesConnected ? "سند فروش متصل" : TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" }
             },
-            domainGroups = new[] {
-                new {
+            domainGroups = new[]
+            {
+                new
+                {
                     key = "finance", title = "مالی و سودآوری", subtitle = "دفتر کل قطعی · مبالغ به ریال",
                     summary = "مبنای شاخص‌ها اسناد قطعی و صورت‌های مالی شرکت فعال است؛ ارقام تخمینی جایگزین داده حسابداری نمی‌شوند.",
-                    metrics = new[] {
+                    metrics = new[]
+                    {
                         new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
                         new { label = "بهای تمام‌شده", value = (decimal?)finance?.CostOfGoodsSold, unit = "ریال", href = "/Finance/Costing", tone = "finance" },
                         new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
                         new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال", href = "/Finance/Statements", tone = "finance" }
                     }
                 },
-                new {
+                new
+                {
                     key = "procurement", title = "خرید و تأمین", subtitle = "سفارش‌های خرید و زنجیره تأمین",
                     summary = "شاخص‌ها از سفارش‌های خرید ثبت‌شده در پورتال و در محدوده سال مالی انتخاب‌شده محاسبه می‌شوند.",
-                    metrics = new[] {
+                    metrics = new[]
+                    {
                         new { label = "درخواست خرید", value = (decimal?)PurchaseRequestCount, unit = "درخواست · سال جاری", href = "/Procurement/Requests", tone = "procurement" },
                         new { label = "سفارش خرید", value = (decimal?)PurchaseOrderCount, unit = "سفارش · سال جاری", href = "/Procurement/Orders", tone = "procurement" }
                     }
                 },
-                new {
+                new
+                {
                     key = "inventory", title = "انبار و موجودی", subtitle = "کالاها و مواد اولیه",
-                    summary = "تعداد اقلام شناسنامه‌دار انبار در شرکت فعال؛ موجودی مقداری و ارزش ریالی باید از گردش‌های انبار و روش قیمت‌گذاری استخراج شود.",
-                    metrics = new[] {
+                    summary = "تعداد اقلام شناسنامه‌دار انبار در شرکت فعال؛ موجودی مقداری و ارزش ریالی فقط پس از محاسبه از گردش‌ها نمایش داده می‌شود.",
+                    metrics = new[]
+                    {
                         new { label = "اقلام ثبت‌شده", value = (decimal?)InventoryItemCount, unit = "قلم", href = "/Warehouse", tone = "inventory" },
                         new { label = "گردش انبار", value = (decimal?)InventoryMovementCount, unit = "سند گردش · سال جاری", href = "/Warehouse/Lots", tone = "inventory" }
                     }
                 },
-                new {
+                new
+                {
                     key = "maintenance", title = "نگهداری و تعمیرات", subtitle = "دارایی‌های فنی و دستورکارها",
                     summary = "نمای کلی دارایی‌های تحت نگهداری و دستورکارهای ایجادشده در سال مالی انتخاب‌شده.",
-                    metrics = new[] {
+                    metrics = new[]
+                    {
                         new { label = "دارایی فنی", value = (decimal?)MaintenanceAssetCount, unit = "دارایی", href = "/Maintenance/Assets", tone = "operations" },
                         new { label = "دستورکار تعمیرات", value = (decimal?)MaintenanceWorkOrderCount, unit = "دستورکار · سال جاری", href = "/Maintenance/WorkOrders", tone = "operations" }
                     }
                 },
-                new {
+                new
+                {
                     key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
-                    summary = "روند تولید، بازده، محصول سالم و ضایعات در نمودارهای عملیاتی و گزارش تفصیلی تولید بررسی می‌شوند.",
-                    metrics = new[] {
+                    summary = "روند تولید، بازده، محصول سالم و ضایعات بر مبنای مقادیر ثبت‌شده تولید.",
+                    metrics = new[]
+                    {
                         new { label = "سفارش باز", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "در حال تولید", value = (decimal?)ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "BOM تأییدشده", value = (decimal?)ProductionApprovedBoms, unit = "فرمول ساخت", href = "/Manufacturing", tone = "operations" }
                     }
                 },
-                new {
+                new
+                {
                     key = "quality", title = "کیفیت و عدم انطباق", subtitle = "شاخص‌های QC و محصول",
-                    summary = "بازده تولید از نسبت محصول سالم به مجموع محصول سالم و ضایعات محاسبه شده است؛ شاخص‌های بازرسی نهایی، دوباره‌کاری و مرجوعی تا اتصال فرم‌های QC خالی می‌مانند.",
-                    metrics = new[] {
+                    summary = "شاخص‌های فاقد نتیجه ثبت‌شده حذف می‌شوند؛ نرخ قبولی یا دوباره‌کاری بدون داده QC ساخته نمی‌شود.",
+                    metrics = new[]
+                    {
                         new { label = "توقف کیفی", value = (decimal?)ProductionQualityHoldOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "quality" },
                         new { label = "نرخ قبولی QC", value = (decimal?)null, unit = "نیازمند ثبت نتایج کنترل کیفیت", href = "/Manufacturing", tone = "quality" },
                         new { label = "دوباره‌کاری", value = (decimal?)null, unit = "نیازمند فرم دوباره‌کاری", href = "/Manufacturing", tone = "quality" },
                         new { label = "مرجوعی و شکایت", value = (decimal?)null, unit = "نیازمند اتصال شکایات و مرجوعی", href = "/CRM", tone = "quality" }
                     }
                 },
-                new {
+                new
+                {
                     key = "sales", title = "فروش و مشتریان",
-                    subtitle = TadbirSalesConnected ? "منبع فروش متصل · دوره مالی فعال" : "CRM مستقل پورتال · منبع فروش در دسترس نیست",
-                    summary = TadbirSalesConnected
-                        ? "منبع فروش متصل · فقط خواندنی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
-                        : TadbirSalesStatus,
-                    metrics = new[] {
+                    subtitle = TadbirSalesConnected ? "منبع داده متصل · دوره مالی فعال" : "CRM مستقل پورتال · منبع فروش در دسترس نیست",
+                    summary = TadbirSalesConnected ? "منبع فروش متصل · فقط خواندنی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش." : TadbirSalesStatus,
+                    metrics = new[]
+                    {
                         new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = "سند", href = "/Sales/Registers?kind=invoices", tone = "sales" },
                         new { label = "سفارش‌های فروش", value = TadbirSalesConnected ? (decimal?)TadbirSalesOrderCount : (decimal?)null, unit = "سفارش", href = "/Sales/Registers?kind=orders", tone = "sales" },
                         new { label = "مشتریان فعال", value = TadbirSalesConnected ? (decimal?)TadbirCustomerCount : (decimal?)null, unit = "مشتری", href = "/Sales/Registers?kind=customers", tone = "sales" },
@@ -451,51 +478,152 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                         new { label = "ارزش وزنی قیف CRM", value = (decimal?)WeightedPipeline, unit = CurrencyCode, href = "/CRM/SalesReport", tone = "sales" }
                     }
                 },
-                new {
+                new
+                {
                     key = "people", title = "منابع انسانی", subtitle = "وضعیت سرمایه انسانی شرکت",
                     summary = "اطلاعات از پرونده‌های پرسنلی پورتال خوانده می‌شود و وابستگی مستقیم به پایگاه داده سامانه مالی ندارد.",
-                    metrics = new[] {
+                    metrics = new[]
+                    {
                         new { label = "کل پرونده‌ها", value = (decimal?)TotalPersonnel, unit = "پرسنل", href = "/Personnel", tone = "people" },
                         new { label = "همکاری فعال", value = (decimal?)ActivePersonnel, unit = "پرسنل", href = "/Personnel/Analytics", tone = "people" },
                         new { label = "نیازمند بازبینی", value = (decimal?)PersonnelStatusReview, unit = "پرونده", href = "/Personnel/Analytics", tone = "quality" },
                         new { label = "جذب ۳۰ روز اخیر", value = (decimal?)NewHiresLast30Days, unit = "نفر", href = "/Personnel/Analytics", tone = "people" }
                     }
                 },
-                new {
+                new
+                {
                     key = "projects", title = "پروژه‌ها و اقدامات", subtitle = "پیشرفت، وظایف و تأخیرها",
                     summary = "وضعیت پروژه‌ها و وظایف فعال شرکت؛ برای مشاهده برنامه و گانت به صفحه پروژه مراجعه کنید.",
-                    metrics = new[] {
+                    metrics = new[]
+                    {
                         new { label = "پروژه فعال", value = (decimal?)ActiveProjects, unit = "پروژه", href = "/Projects", tone = "operations" },
                         new { label = "وظایف باز", value = (decimal?)OpenTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "operations" },
-                        new { label = "وظایف معوق", value = (decimal?)OverdueTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "quality" }
+                        new { label = "وظایف معوق", value = (decimal?)OverdueTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "quality" },
+                        new { label = "پیگیری امروز", value = (decimal?)FollowUpsToday, unit = "پیگیری", href = "/CRM/Customers", tone = "sales" },
+                        new { label = "پیگیری معوق", value = (decimal?)OverdueFollowUps, unit = "پیگیری", href = "/CRM/Customers", tone = "quality" }
                     }
                 },
-                new {
+                new
+                {
                     key = "export", title = "صادرات و بازارهای هدف", subtitle = "عملکرد بازار خارجی",
                     summary = "تا ثبت اسناد صادرات، مشتریان خارجی و بازار هدف، هیچ حجم یا حاشیه سودی تخمین زده نمی‌شود.",
-                    metrics = new[] {
+                    metrics = new[]
+                    {
                         new { label = "حجم صادرات", value = (decimal?)null, unit = "داده صادراتی ثبت نشده", href = "/Sales", tone = "export" },
                         new { label = "حاشیه سود صادرات", value = (decimal?)null, unit = "نیازمند بهای تمام‌شده صادراتی", href = "/Finance/Costing", tone = "export" },
                         new { label = "نرخ تبدیل استعلام", value = (decimal?)null, unit = "نیازمند گردش استعلام صادرات", href = "/CRM/PriceRequests", tone = "export" }
                     }
                 },
-                new {
+                new
+                {
                     key = "management", title = "پایش و هشدارهای مدیریتی", subtitle = "موارد نیازمند پیگیری",
                     summary = "موارد باز و معوق برای اقدام مدیران؛ برای مشاهده جزئیات روی هر شاخص کلیک کنید.",
-                    metrics = new[] {
+                    metrics = new[]
+                    {
                         new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" },
                         new { label = "درخواست بحرانی", value = (decimal?)CriticalRequests, unit = "درخواست", href = "/Requests", tone = "quality" },
+                        new { label = "درخواست بدون مسئول", value = (decimal?)UnassignedRequests, unit = "درخواست", href = "/Requests", tone = "quality" },
                         new { label = "وظایف معوق", value = (decimal?)OverdueTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "quality" },
                         new { label = "پروژه فعال", value = (decimal?)ActiveProjects, unit = "پروژه", href = "/Projects", tone = "operations" }
                     }
                 }
             },
+            dataQuality = new
+            {
+                financeReady = FinanceJournalInfrastructureReady,
+                totalJournals = FinanceJournalTotalCount,
+                postedJournals = FinancePostedJournalCount,
+                unbalancedPostedJournals = FinanceUnbalancedPostedJournalCount,
+                salesConnected = TadbirSalesConnected,
+                refreshedAt = DataRefreshedAtPersian
+            },
             financialTrend = FinancialTrend,
             operationalTrend = OperationalTrend,
             tadbirMonthlySales = TadbirMonthlySales,
             tadbirTopCustomers = TadbirTopCustomers,
-            tadbirTopProducts = TadbirTopProducts
-        });
+            tadbirTopProducts = TadbirTopProducts,
+            executiveRatios = financialRatios.Select(x => new
+            {
+                code = x.Code,
+                name = x.Title,
+                value = x.Value,
+                unit = "%",
+                isAvailable = x.Value.HasValue,
+                category = "خلاصه مالی",
+                interpretation = x.Description,
+                formula = x.Formula
+            }),
+            requestStats = new
+            {
+                total = TotalRequests,
+                open = OpenRequests,
+                critical = CriticalRequests,
+                unassigned = UnassignedRequests
+            },
+            requestStatuses = RequestStatuses,
+            recentRequests = RecentRequests,
+            productionStatusBreakdown = ProductionStatusBreakdown,
+            personnelStatusBreakdown = PersonnelStatusBreakdown,
+            projectStats = new
+            {
+                activeProjects = ActiveProjects,
+                openTasks = OpenTasks,
+                overdueTasks = OverdueTasks,
+                followUpsToday = FollowUpsToday,
+                overdueFollowUps = OverdueFollowUps,
+                openOpportunities = OpenOpportunities,
+                weightedPipeline = WeightedPipeline,
+                currencyCode = CurrencyCode
+            },
+            productionMetrics = new
+            {
+                openOrders = ProductionOpenOrders,
+                inProgressOrders = ProductionInProgressOrders,
+                approvedBoms = ProductionApprovedBoms,
+                qualityHoldOrders = ProductionQualityHoldOrders,
+                goodQuantitySummary = ProductionGoodQuantitySummary,
+                scrapQuantitySummary = ProductionScrapQuantitySummary,
+                yieldSummary = ProductionYieldSummary
+            },
+            personnelMetrics = new
+            {
+                total = TotalPersonnel,
+                active = ActivePersonnel,
+                former = FormerPersonnel,
+                statusReview = PersonnelStatusReview,
+                newHiresLast30Days = NewHiresLast30Days
+            },
+            financeSnapshot = finance is null ? null : new
+            {
+                totalAssets = finance.TotalAssets,
+                totalLiabilities = finance.TotalLiabilities,
+                totalEquity = finance.TotalEquity,
+                netSales = finance.NetSales,
+                costOfGoodsSold = finance.CostOfGoodsSold,
+                netProfit = finance.NetProfit
+            },
+            financialSnapshotStatus = FinancialSnapshotStatus,
+            heavyTransactions = new[] { HeavyTransactionToday, HeavyTransactionMonth, HeavyTransactionYear }
+                .Where(x => x is not null)
+                .Select(x => new
+                {
+                    id = x!.Id,
+                    number = x.Number,
+                    amount = x.Amount,
+                    postedAtPersian = x.PostedAtPersian,
+                    description = x.Description
+                })
+                .ToArray(),
+            heavyTransactionThresholdRial = HeavyTransactionThresholdRial,
+            monthComparison = MonthComparison
+        };
+    }
+
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        return new JsonResult(BuildDashboardAnalyticsPayload());
     }
 
     private async Task LoadTadbirSalesSummaryAsync(CancellationToken ct)
