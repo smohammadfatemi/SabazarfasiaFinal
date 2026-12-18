@@ -157,8 +157,15 @@ public sealed class JournalsModel(
                     line.CostCenterId, line.ProjectId)).ToListAsync(cancellationToken);
         }
 
+        // Select the newest completed archive batch that actually contains accounting
+        // vouchers and voucher lines. Later full-system imports may omit these tables;
+        // selecting the newest batch unconditionally hides valid historical journals.
         var importedBatch = await db.FinanceTadbirImportBatches.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.Status == "Completed" && x.IsReadOnlyArchive)
+            .Where(x => x.CompanyId == companyId && x.Status == "Completed" && x.IsReadOnlyArchive
+                && db.FinanceTadbirImportRows.Any(r => r.CompanyId == companyId
+                    && r.BatchId == x.Id && r.SourceTable == "__Transaction__" && r.SourceKey != "0")
+                && db.FinanceTadbirImportRows.Any(r => r.CompanyId == companyId
+                    && r.BatchId == x.Id && r.SourceTable == "__Article__" && r.ParentSourceKey != "0"))
             .OrderByDescending(x => x.ImportedAtUtc)
             .FirstOrDefaultAsync(cancellationToken);
         if (importedBatch is not null)
