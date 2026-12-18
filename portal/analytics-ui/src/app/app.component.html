@@ -36,8 +36,8 @@
     }
 
     @if (availableDashboardChartChoices.length > 0) {
-      <section class="dashboard-chart-picker" aria-label="انتخاب نمودارهای داشبورد">
-        <header><div><h3>چیدمان نمودارها</h3><p>نمودارهای دارای داده واقعی را انتخاب کنید؛ نمودار بدون داده اصلاً نمایش داده نمی‌شود.</p></div><span>قابل تنظیم برای هر کاربر</span></header>
+      <details class="dashboard-chart-picker">
+        <summary><span><strong>تنظیم نمودارهای داشبورد</strong><small>انتخاب و شخصی‌سازی نمودارهای دارای داده واقعی</small></span><span class="dashboard-picker-toggle">تنظیم نمایش</span></summary>
         <div class="dashboard-chart-options">
           @for (option of availableDashboardChartChoices; track option.key) {
             <label class="dashboard-chart-option">
@@ -46,7 +46,7 @@
             </label>
           }
         </div>
-      </section>
+      </details>
     }
 
     @if (hasSelectedDashboardCharts) {
