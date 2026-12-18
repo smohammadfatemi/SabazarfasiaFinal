@@ -39,16 +39,18 @@ public sealed class TadbirModel(
             .Where(x => x.Status == "Completed" && x.IsReadOnlyArchive).OrderByDescending(x => x.ImportedAtUtc).FirstOrDefaultAsync(ct);
         if (LatestBatch is null)
         {
-            StatusMessage = "هنوز نسخه مستقلی از اطلاعات مالی تدبیر به پورتال منتقل نشده است.";
+            StatusMessage = "هنوز نسخه مستقلی از اطلاعات مالی مرجع در پورتال ثبت نشده است.";
             return Page();
         }
 
-        var counts = await db.FinanceTadbirImportRows.AsNoTracking()
+        var groupedCounts = await db.FinanceTadbirImportRows.AsNoTracking()
             .Where(x => x.BatchId == LatestBatch.Id)
             .GroupBy(x => x.SourceTable)
-            .Select(g => new TableCount(g.Key, g.Count()))
+            .Select(g => new { TableName = g.Key, Count = g.Count() })
             .OrderBy(x => x.TableName)
             .ToListAsync(ct);
+        // Materialize the translated aggregate first; record construction stays client-side.
+        var counts = groupedCounts.Select(x => new TableCount(x.TableName, x.Count)).ToList();
         // Tadbir stores one empty sentinel row in each of these tables; exclude it from user-facing totals.
         TableCounts = counts.Select(x => x.TableName is "__Transaction__" or "__Article__"
                 ? x with { Count = Math.Max(0, x.Count - 1) }

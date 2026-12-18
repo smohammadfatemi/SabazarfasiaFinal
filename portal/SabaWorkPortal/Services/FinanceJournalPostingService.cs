@@ -103,6 +103,38 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
         journal.Status = FinanceJournalStatus.Posted;
         journal.PostedByUserId = userId;
         journal.PostedAtUtc = DateTime.UtcNow;
+        if (journal.ReversalOfJournalId is int originalJournalId) {
+            var original = await db.FinanceJournals.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == originalJournalId, cancellationToken) ?? throw new InvalidOperationException("The original journal for this reversal was not found in the active company.");
+            if (original.Status != FinanceJournalStatus.Posted) throw new InvalidOperationException("Only a currently posted original journal can be reversed.");
+            var originalLines = await db.FinanceJournalLines
+                .Where(x => x.CompanyId == companyId && x.JournalId == original.Id)
+                .OrderBy(x => x.LineNumber).ToListAsync(cancellationToken);
+            if (originalLines.Count != lines.Count || originalLines.Count < 2)
+                throw new InvalidOperationException("A reversal must contain exactly the same number of lines as the original journal.");
+            for (var index = 0; index < originalLines.Count; index++)
+            {
+                var sourceLine = originalLines[index];
+                var reversalLine = lines[index];
+                if (sourceLine.LineNumber != reversalLine.LineNumber
+                    || sourceLine.AccountId != reversalLine.AccountId
+                    || sourceLine.Debit != reversalLine.Credit
+                    || sourceLine.Credit != reversalLine.Debit
+                    || sourceLine.CurrencyCode != reversalLine.CurrencyCode
+                    || sourceLine.ExchangeRate != reversalLine.ExchangeRate
+                    || sourceLine.ForeignDebit != reversalLine.ForeignCredit
+                    || sourceLine.ForeignCredit != reversalLine.ForeignDebit
+                    || sourceLine.CostCenterId != reversalLine.CostCenterId
+                    || sourceLine.ProjectId != reversalLine.ProjectId
+                    || sourceLine.CounterpartyCode != reversalLine.CounterpartyCode
+                    || sourceLine.CounterpartyName != reversalLine.CounterpartyName
+                    || sourceLine.DueDate != reversalLine.DueDate)
+                    throw new InvalidOperationException("A reversal must exactly invert every original journal line.");
+            }
+            var duplicatePostedReversal = await db.FinanceJournals.AnyAsync(x => x.CompanyId == companyId && x.ReversalOfJournalId == originalJournalId && x.Id != journal.Id && x.Status == FinanceJournalStatus.Posted, cancellationToken);
+            if (duplicatePostedReversal) throw new InvalidOperationException("A posted reversal already exists for the original journal.");
+            original.Status = FinanceJournalStatus.Reversed;
+            db.FinanceAuditEvents.Add(new FinanceAuditEvent { CompanyId = companyId, EntityType = nameof(FinanceJournal), EntityId = original.Id.ToString(), ActionKey = "ReversalPosted", PreviousValue = string.Concat("Status=Posted;ReversalJournalId=", journal.Id), NewValue = string.Concat("Status=Reversed;ReversalJournalId=", journal.Id), UserId = userId, OccurredAtUtc = DateTime.UtcNow });
+        }
         db.FinanceAuditEvents.Add(new FinanceAuditEvent
         {
             CompanyId = companyId, EntityType = nameof(FinanceJournal),

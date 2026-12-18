@@ -4,9 +4,9 @@
     ViewData["Title"] = Model.Title;
 }
 <section class="page-head crm-head">
-    <p class="eyebrow">فروش · @(Model.IsLiveData ? "وب‌سرویس زنده تدبیر" : "اتصال زنده غیرفعال")</p>
+    <p class="eyebrow">فروش · @(Model.IsLiveData ? "منبع فروش متصل" : "اتصال زنده غیرفعال")</p>
     <h1>@Model.Title</h1>
-    <p>@(Model.IsLiveData ? "این اطلاعات مستقیماً از وب‌سرویس زنده تدبیر خوانده می‌شود؛ هیچ داده‌ای کپی یا در تدبیر ویرایش نمی‌شود." : "برای نمایش این دفتر، اتصال احرازشده وب‌سرویس در مرکز اتصال لازم است؛ هیچ نسخه کپی‌شده یا آرشیوی نمایش داده نمی‌شود.")</p>
+    <p>@(Model.IsLiveData ? "این اطلاعات از منبع فروش متصل و به‌صورت فقط‌خواندنی دریافت می‌شود؛ ثبت و ویرایش عملیات جدید فقط در پورتال انجام می‌شود." : "برای نمایش این دفتر، اتصال احرازشده وب‌سرویس در مرکز اتصال لازم است؛ هیچ نسخه کپی‌شده یا آرشیوی نمایش داده نمی‌شود.")</p>
     <div class="crm-dashboard-actions">
         <a class="btn secondary" href="/Sales">داشبورد فروش</a>
         @if (Model.Kind == "orders") { <a class="btn primary" href="/Sales/Orders">ثبت سفارش در پورتال</a> }
@@ -16,7 +16,7 @@
 
 <section class="form-panel crm-list">
     <div class="crm-panel-heading">
-        <div><span class="crm-step">فیلتر دفتر</span><h2>@(Model.IsLiveData ? "جست‌وجو در اطلاعات زنده تدبیر" : "وضعیت اتصال زنده تدبیر")</h2></div>
+        <div><span class="crm-step">فیلتر دفتر</span><h2>@(Model.IsLiveData ? "جست‌وجو در اطلاعات فروش" : "وضعیت اتصال منبع فروش")</h2></div>
         <span class="ticket-status">@Model.Rows.Count.ToString("N0") ردیف در این صفحه</span>
     </div>
     <p class="crm-voip-note">@Model.SnapshotLabel</p>
@@ -36,8 +36,8 @@
     @if (Model.Rows.Count == 0)
     {
         <div class="empty-state">
-            <strong>@(Model.IsLiveData ? "برای فیلتر انتخاب‌شده رکوردی یافت نشد." : "اتصال زنده تدبیر هنوز آماده نمایش اطلاعات نیست.")</strong>
-            <p>@(Model.IsLiveData ? "برای این دوره و فیلتر رکوردی ثبت نشده است." : "پس از ثبت توکن معتبر در مرکز اتصال و یکپارچه‌سازی، اطلاعات زنده نمایش داده می‌شود. هیچ داده‌ای از تدبیر کپی نمی‌شود و آرشیو منتقل‌شده نیز خوانده نخواهد شد.")</p>
+            <strong>@(Model.IsLiveData ? "برای فیلتر انتخاب‌شده رکوردی یافت نشد." : "منبع فروش متصل هنوز برای نمایش اطلاعات آماده نیست.")</strong>
+            <p>@(Model.IsLiveData ? "برای این دوره و فیلتر رکوردی ثبت نشده است." : "پس از فعال‌سازی اتصال امن در مرکز یکپارچه‌سازی، اطلاعات زنده نمایش داده می‌شود. عملیات جدید در پایگاه مستقل پورتال ثبت خواهد شد.")</p>
         </div>
     }
     else
@@ -64,7 +64,7 @@
             </table>
         </div>
         <div class="crm-dashboard-actions" style="justify-content:space-between;margin-top:16px">
-            <span class="crm-voip-note">@(Model.IsLiveData ? "نمایش مستقیم وب‌سرویس تدبیر" : $"صفحه {Model.PageNumber} · {Model.Rows.Count} ردیف در این صفحه")</span>
+            <span class="crm-voip-note">@(Model.IsLiveData ? "نمایش مستقیم منبع فروش" : $"صفحه {Model.PageNumber} · {Model.Rows.Count} ردیف در این صفحه")</span>
             <div>
                 @if (Model.HasPreviousPage)
                 {

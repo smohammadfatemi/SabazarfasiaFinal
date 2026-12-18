@@ -131,7 +131,7 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
                 Rows = items.Select(x => ParseRow(Kind, x.GetRawText()))
                     .Where(x => x is not null).Select(x => x!).ToArray();
                 TotalRows = Rows.Count;
-                SnapshotLabel = $"داده زنده تدبیر · دوره مالی {FiscalPeriodId} · فقط خواندنی · {TotalRows:N0} ردیف در صفحه";
+                SnapshotLabel = $"داده زنده فروش · دوره مالی {FiscalPeriodId} · فقط خواندنی · {TotalRows:N0} ردیف در صفحه";
                 IsLiveData = true;
                 return Page();
             }
@@ -140,7 +140,7 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
         TotalRows = 0;
         Rows = [];
         IsLiveData = false;
-        SnapshotLabel = "اتصال زنده وب‌سرویس تدبیر در مرکز اتصال فعال نشده یا پاسخ معتبر دریافت نشده است؛ هیچ داده‌ای از تدبیر کپی یا از آرشیو منتقل‌شده خوانده نمی‌شود.";
+        SnapshotLabel = "اتصال امن منبع فروش در مرکز یکپارچه‌سازی فعال نشده یا پاسخ معتبر دریافت نشده است؛ داده آرشیوی به‌عنوان اطلاعات جاری نمایش داده نمی‌شود.";
         return Page();
     }
 

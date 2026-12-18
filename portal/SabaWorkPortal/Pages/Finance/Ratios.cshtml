@@ -5,21 +5,6 @@
 @{
     ViewData["Title"] = "مرکز تحلیل مالی";
     var fa = CultureInfo.GetCultureInfo("fa-IR");
-    var overview = Model.Category == "overview";
-}
-@functions {
-    private static decimal RatioScale(string unit) => unit switch
-    {
-        "%" => 100m,
-        "برابر" => 5m,
-        "بار در دوره" => 12m,
-        _ => 0m
-    };
-    private static decimal RatioMeter(decimal? value, string unit)
-    {
-        var scale = RatioScale(unit);
-        return value.HasValue && scale > 0m ? Math.Clamp(Math.Abs(value.Value) / scale * 100m, 0m, 100m) : 0m;
-    }
 }
 
 <link rel="stylesheet" href="~/css/finance-ratios.css" asp-append-version="true" />
@@ -42,7 +27,7 @@
     <section class="ratio-filter" aria-label="گزارش خودکار پایان فصل">
         <form method="get" class="ratio-filter">
             <label class="ratio-filter__period"><span>سال مالی شمسی</span><input name="ReportYear" type="number" min="1300" max="1500" value="@Model.ReportYear" /></label>
-            <label class="ratio-filter__period"><span>فصل</span><select name="ReportQuarter"><option value="1" selected="@(Model.ReportQuarter == 1)">بهار</option><option value="2" selected="@(Model.ReportQuarter == 2)">تابستان</option><option value="3" selected="@(Model.ReportQuarter == 3)">پاییز</option><option value="4" selected="@(Model.ReportQuarter == 4)">زمستان</option></select></label>
+            <label class="ratio-filter__period"><span>فصل</span><select name="ReportQuarter"><option value="" selected="@(Model.ReportQuarter is null)">انتخاب فصل (اختیاری)</option><option value="1" selected="@(Model.ReportQuarter == 1)">بهار</option><option value="2" selected="@(Model.ReportQuarter == 2)">تابستان</option><option value="3" selected="@(Model.ReportQuarter == 3)">پاییز</option><option value="4" selected="@(Model.ReportQuarter == 4)">زمستان</option></select></label>
             <button type="submit" class="ratio-button ratio-button--primary">محاسبه آنی گزارش فصل</button>
         </form>
         @if (Model.IsQuarterlyReport) { <p>گزارش بر مبنای اسناد قطعی از @Model.FromDate.ToString("yyyy/MM/dd", fa) تا @Model.ToDate.ToString("yyyy/MM/dd", fa) محاسبه شده است. برای نهایی‌سازی، کنترل تراز، طبقه‌بندی حساب‌ها و تطبیق با گزارش حسابرسی لازم است.</p> }
@@ -126,28 +111,32 @@
         <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
             <script src="~/analytics/main.js" asp-append-version="true"></script>
 
-    <section class="ratio-health-grid" aria-label="کیفیت داده‌های مالی">
-        <article class="ratio-health-card">
-            <span>پوشش شاخص‌ها</span>
-            <strong>@Model.AvailableRatioCount.ToString("N0", fa) <small>از @Model.Ratios.Count.ToString("N0", fa)</small></strong>
-            <p>شاخص‌های قابل محاسبه با نگاشت فعلی</p>
-        </article>
-        <article class="ratio-health-card">
-            <span>حساب‌های استفاده‌شده بدون طبقه‌بندی تحلیلی</span>
-            <strong>@Model.UnmappedPostingAccounts.ToString("N0", fa)</strong>
-            <p><a asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.MappingFiscalPeriodId" asp-route-UnmappedOnly="true">بازبینی حساب‌ها</a></p>
-        </article>
-        <article class="ratio-health-card">
-            <span>مانده‌های نیازمند بازطبقه‌بندی</span>
-            <strong>@Model.ReclassifiedBalanceAccounts.ToString("N0", fa)</strong>
-            <p>حساب‌های دارایی یا بدهی با مانده خلاف ماهیت</p>
-        </article>
-        <article class="ratio-health-card">
-            <span>اختلاف ترازنامه</span>
-            <strong>@Model.BalanceDifference.ToString("N2", fa)</strong>
-            <p>بر مبنای اسناد قطعی دوره انتخاب‌شده</p>
-        </article>
-    </section>
+    @if (Model.HasPostedData)
+    {
+        <section class="ratio-health-grid" aria-label="کیفیت داده‌های مالی">
+            <article class="ratio-health-card">
+                <span>پوشش شاخص‌ها</span>
+                <strong>@Model.AvailableRatioCount.ToString("N0", fa) <small>از @Model.Ratios.Count.ToString("N0", fa)</small></strong>
+                <p>شاخص‌های قابل محاسبه با نگاشت فعلی</p>
+            </article>
+            <article class="ratio-health-card">
+                <span>حساب‌های استفاده‌شده بدون طبقه‌بندی تحلیلی</span>
+                <strong>@Model.UnmappedPostingAccounts.ToString("N0", fa)</strong>
+                <p><a asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.MappingFiscalPeriodId" asp-route-UnmappedOnly="true">بازبینی حساب‌ها</a></p>
+            </article>
+            <article class="ratio-health-card">
+                <span>مانده‌های نیازمند بازطبقه‌بندی</span>
+                <strong>@Model.ReclassifiedBalanceAccounts.ToString("N0", fa)</strong>
+                <p>حساب‌های دارایی یا بدهی با مانده خلاف ماهیت</p>
+            </article>
+            <article class="ratio-health-card">
+                <span>اختلاف ترازنامه</span>
+                <strong>@Model.BalanceDifference.ToString("N2", fa)</strong>
+                <p>بر مبنای اسناد قطعی دوره انتخاب‌شده</p>
+            </article>
+        </section>
+    }
+
 
     
 
@@ -187,146 +176,6 @@
         }
         <p class="ratio-cashflow-note">این گزارش، طبقه‌بندی مدیریتی جریان‌های نقد بر اساس اسناد ثبت‌شده است. اسناد چندطرفه بر مبنای وزن مبلغ ردیف‌های طرف مقابل تخصیص می‌یابند؛ برای گزارشگری رسمی، طبقه‌بندی حساب‌ها و موارد چندطرفه باید توسط واحد مالی بازبینی شود.</p>
     </section>
-
-    @if (!Model.HasPostedData)
-    {
-        <section class="ratio-empty">
-            <h2>برای این دوره سند قطعی ثبت نشده است</h2>
-            <p>دوره دیگری را انتخاب کنید؛ اطلاعات دوره‌های دیگر در این صفحه با هم مخلوط نمی‌شوند.</p>
-        </section>
-    }
-    else
-    {
-        <nav class="ratio-tabs" aria-label="دسته‌بندی تحلیل مالی">
-            <a class="ratio-tab @(Model.Category == "overview" ? "is-active" : "")"
-               asp-page="/Finance/Ratios"
-               asp-route-FiscalPeriodId="@Model.FiscalPeriodId"
-               asp-route-Category="overview"
-               asp-route-ShowUnavailable="@Model.ShowUnavailable">خلاصه مدیریتی</a>
-            @foreach (var category in Model.CategoryOptions.Where(x => x.Key != "overview" && x.Key != "all"))
-            {
-                <a class="ratio-tab @(Model.Category == category.Key ? "is-active" : "")"
-                   asp-page="/Finance/Ratios"
-                   asp-route-FiscalPeriodId="@Model.FiscalPeriodId"
-                   asp-route-Category="@category.Key"
-                   asp-route-ShowUnavailable="@Model.ShowUnavailable">
-                    <span>@category.Label</span>
-                    <small>@category.Count.ToString("N0", fa)</small>
-                </a>
-            }
-            <a class="ratio-tab ratio-tab--all @(Model.Category == "all" ? "is-active" : "")"
-               asp-page="/Finance/Ratios"
-               asp-route-FiscalPeriodId="@Model.FiscalPeriodId"
-               asp-route-Category="all"
-               asp-route-ShowUnavailable="@Model.ShowUnavailable">همه شاخص‌ها</a>
-        </nav>
-
-        @if (overview)
-        {
-            <section class="ratio-section-heading">
-                <div>
-                    <span class="ratio-eyebrow">EXECUTIVE SUMMARY</span>
-                    <h2>خلاصه مدیریتی دوره</h2>
-                    <p>برای مشاهده جزئیات، یک حوزه تحلیلی را از نوار بالا انتخاب کنید.</p>
-                </div>
-                <span class="ratio-count">@Model.AvailableRatioCount.ToString("N0", fa) شاخص فعال</span>
-            </section>
-            <section class="ratio-kpi-grid">
-                @foreach (var ratio in Model.SummaryRatios)
-                {
-                    <article class="ratio-kpi-card">
-                        <div class="ratio-kpi-card__top">
-                            <h3>@ratio.Name</h3>
-                            <span>@ratio.Unit</span>
-                        </div>
-                        <strong class="ratio-kpi-card__value">
-                            @(ratio.Value.HasValue ? ratio.Value.Value.ToString("N2", fa) : "—")
-                        </strong>
-                        @if (ratio.IsAvailable && RatioScale(ratio.Unit) > 0m)
-                        {
-                            <div class="ratio-meter" role="meter" aria-valuemin="0" aria-valuemax="@RatioScale(ratio.Unit)" aria-valuenow="@Math.Abs(ratio.Value!.Value)">
-                                <span style="width:@RatioMeter(ratio.Value, ratio.Unit).ToString("0.##", CultureInfo.InvariantCulture)%"></span>
-                            </div>
-                            <small class="ratio-meter-caption">نمایش بصری مقیاس؛ نه قضاوت مستقل درباره مطلوبیت</small>
-                        }
-                        <p>@(ratio.IsAvailable ? ratio.Interpretation : ratio.UnavailableReason)</p>
-                    </article>
-                }
-            </section>
-            <section class="ratio-overview-bottom">
-                <article class="ratio-note-card">
-                    <h3>مقایسه روند</h3>
-                    @if (!string.IsNullOrWhiteSpace(Model.PreviousPeriodLabel))
-                    {
-                        <p>مقایسه رشد با آخرین دوره دارای سند: <strong>@Model.PreviousPeriodLabel</strong></p>
-                    }
-                    else
-                    {
-                        <p>برای این دوره، دوره مالی قبلِ دارای اسناد قطعی در دسترس نیست؛ شاخص‌های رشد تا فراهم‌شدن دوره مقایسه‌ای نمایش داده نمی‌شوند.</p>
-                    }
-                </article>
-                <article class="ratio-note-card">
-                    <h3>تکمیل طبقه‌بندی حساب‌ها</h3>
-                    <p>برای فعال‌شدن نسبت‌های پیشرفته مانند Altman Z′، EBITDA، ROIC و نسبت‌های اعتباری، حساب‌های باقی‌مانده را به‌صورت کنترل‌شده نگاشت کنید.</p>
-                    <a class="ratio-button ratio-button--secondary" asp-page="/Finance/AnalysisMappings" asp-route-FiscalPeriodId="@Model.MappingFiscalPeriodId" asp-route-UnmappedOnly="true">رفتن به مدیریت نگاشت حساب‌ها</a>
-                </article>
-            </section>
-        }
-        else
-        {
-            <section class="ratio-section-heading">
-                <div>
-                    <span class="ratio-eyebrow">PERIOD ANALYSIS</span>
-                    <h2>@Model.SelectedCategoryLabel</h2>
-                    <p>فقط شاخص‌های همین حوزه و همین دوره نمایش داده می‌شوند.</p>
-                </div>
-                <span class="ratio-count">@Model.VisibleRatios.Count.ToString("N0", fa) شاخص در این نما</span>
-            </section>
-
-            @if (Model.VisibleRatios.Count == 0)
-            {
-                <section class="ratio-empty">
-                    <h3>شاخص قابل نمایش در این دسته وجود ندارد</h3>
-                    <p>یا داده کافی برای این دوره ثبت نشده، یا گزینه نمایش شاخص‌های نیازمند داده تکمیلی فعال نیست.</p>
-                    <a asp-page="/Finance/Ratios" asp-route-FiscalPeriodId="@Model.FiscalPeriodId" asp-route-Category="@Model.Category" asp-route-ShowUnavailable="true">نمایش موارد نیازمند داده</a>
-                </section>
-            }
-            else
-            {
-                <section class="ratio-card-grid">
-                    @foreach (var ratio in Model.VisibleRatios)
-                    {
-                        <article class="ratio-card @(ratio.IsAvailable ? "" : "ratio-card--unavailable")">
-                            <header class="ratio-card__header">
-                                <h3>@ratio.Name</h3>
-                                <span>@ratio.Unit</span>
-                            </header>
-                            <div class="ratio-card__value">
-                                @(ratio.Value.HasValue ? ratio.Value.Value.ToString("N2", fa) : "—")
-                            </div>
-                            @if (ratio.IsAvailable && RatioScale(ratio.Unit) > 0m)
-                            {
-                                <div class="ratio-meter" role="meter" aria-valuemin="0" aria-valuemax="@RatioScale(ratio.Unit)" aria-valuenow="@Math.Abs(ratio.Value!.Value)">
-                                    <span style="width:@RatioMeter(ratio.Value, ratio.Unit).ToString("0.##", CultureInfo.InvariantCulture)%"></span>
-                                </div>
-                                <small class="ratio-meter-caption">نمایش بصری مقیاس؛ نه قضاوت مستقل درباره مطلوبیت</small>
-                            }
-                            <p class="ratio-card__interpretation">@ratio.Interpretation</p>
-                            @if (!ratio.IsAvailable && !string.IsNullOrWhiteSpace(ratio.UnavailableReason))
-                            {
-                                <p class="ratio-card__reason">@ratio.UnavailableReason</p>
-                            }
-                            <details class="ratio-card__details">
-                                <summary>فرمول و مبنای محاسبه</summary>
-                                <p dir="auto">@ratio.Formula</p>
-                                <small>مبنای محاسبه: اسناد قطعی تا پایان دوره انتخاب‌شده.</small>
-                            </details>
-                        </article>
-                    }
-                </section>
-            }
-        }
-    }
 
     <footer class="ratio-footer">
         <span>نسبت‌ها باید در کنار روند دوره‌ای، ساختار صنعت و کیفیت داده تفسیر شوند؛ یک نسبت به‌تنهایی نتیجه قطعی نمی‌دهد.</span>

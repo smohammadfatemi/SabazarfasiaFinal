@@ -3,18 +3,18 @@
 @using System.Globalization
 @using SabaWorkPortal.Services
 @{
-    ViewData["Title"] = "آرشیو مستقل اطلاعات تدبیر";
+    ViewData["Title"] = "آرشیو مستقل اطلاعات مالی";
 }
 <section class="page-header">
     <div>
         <span class="eyebrow">مالی / انتقال داده</span>
-        <h1>آرشیو مستقل اطلاعات تدبیر</h1>
-        <p>نسخه کپی‌شده در پایگاه پورتال؛ بدون اتصال زنده و بدون وابستگی اجرایی به سرور تدبیر.</p>
+        <h1>آرشیو مستقل اطلاعات مالی</h1>
+        <p>سوابق مالی نگهداری‌شده در پایگاه پورتال؛ مستقل از سامانه منبع.</p>
     </div>
     <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به داشبورد مالی</a>
 </section>
 <section class="content-card">
-    <div class="section-heading"><div><h2>موتور اتصال زنده تدبیر ـ مستقل از هوش مصنوعی</h2><p>این اتصال توسط سرویس داخلی پورتال و با حساب فقط‌خواندنی SQL اجرا می‌شود؛ فعال‌سازی، آزمون و قطع آن از مرکز یکپارچه‌سازی در اختیار مدیر شرکت است.</p></div>
+    <div class="section-heading"><div><h2>اتصال مالی و دریافت اطلاعات مرجع</h2><p>این اتصال توسط سرویس داخلی پورتال و با دسترسی فقط‌خواندنی اجرا می‌شود؛ فعال‌سازی، آزمون و قطع آن از مرکز یکپارچه‌سازی در اختیار مدیر شرکت است.</p></div>
     <a class="button button-secondary" href="/Admin/Integrations">مدیریت اتصال / قطع و وصل</a></div>
     @if (Model.LiveConnection is { Configured: true } connection)
     {
@@ -29,7 +29,7 @@
                 <article class="stat-card"><span>ردیف‌های اسناد</span><strong>@live.JournalLines.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong></article>
                 <article class="stat-card"><span>مراکز هزینه</span><strong>@live.CostCenters.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong></article>
             </div>
-            <small>داده‌ها در زمان بازکردن این صفحه مستقیماً از SQL تدبیر خوانده شده‌اند؛ هیچ تغییری در مبدأ انجام نمی‌شود.</small>
+            <small>داده‌ها در زمان بازکردن این صفحه مستقیماً از منبع مالی خوانده شده‌اند؛ هیچ تغییری در مبدأ انجام نمی‌شود.</small>
         }
         else if (!string.IsNullOrWhiteSpace(Model.LiveError)) { <p class="alert warning">@Model.LiveError</p> }
         else { <p>برای مشاهده آمار لحظه‌ای، اتصال را در مرکز یکپارچه‌سازی فعال و آزمون آن را موفق کنید.</p> }
@@ -57,7 +57,7 @@ else
     </section>
     <section class="content-card">
         <div class="section-heading">
-            <div><h2>مشخصات انتقال</h2><p>این نسخه مستقل است و برای مشاهده سوابق به تدبیر مراجعه نمی‌کند.</p></div>
+            <div><h2>مشخصات انتقال</h2><p>این نسخه مستقل است و برای مشاهده سوابق به سامانه منبع وابستگی ندارد.</p></div>
             <span class="status-pill status-success">انتقال ثبت‌شده</span>
         </div>
         <div class="table-wrap">

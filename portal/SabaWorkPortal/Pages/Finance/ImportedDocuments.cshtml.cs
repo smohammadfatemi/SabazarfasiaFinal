@@ -34,8 +34,14 @@ public sealed class ImportedDocumentsModel(
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
 
+        // A later broad import may not include the accounting voucher tables.
+        // Choose the latest completed read-only batch that actually has both headers and lines.
         Batch = await db.FinanceTadbirImportBatches.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.Status == "Completed" && x.IsReadOnlyArchive)
+            .Where(x => x.CompanyId == companyId && x.Status == "Completed" && x.IsReadOnlyArchive
+                && db.FinanceTadbirImportRows.Any(r => r.CompanyId == companyId
+                    && r.BatchId == x.Id && r.SourceTable == "__Transaction__" && r.SourceKey != "0")
+                && db.FinanceTadbirImportRows.Any(r => r.CompanyId == companyId
+                    && r.BatchId == x.Id && r.SourceTable == "__Article__" && r.ParentSourceKey != "0"))
             .OrderByDescending(x => x.ImportedAtUtc).FirstOrDefaultAsync(ct);
         if (Batch is null)
         {

@@ -1,9 +1,10 @@
 name: Build Windows IIS deployment package
+# Build the full migration-aware IIS bundle for the active Portal release branch.
 
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/tadbir-sales-parity-20261217, feature/executive-dashboard-breadcrumb-20261218]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'

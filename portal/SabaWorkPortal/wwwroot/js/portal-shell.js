@@ -128,46 +128,23 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
-    // Preserve the expanded navigation branch across full-page navigation.
-    // A fresh session starts collapsed; moving between child pages keeps its parent active.
+    // Restore the navigation branch from the current route after every full-page
+    // navigation. The old implementation cleared sessionStorage and forced every
+    // details element closed on each load, so the sidebar always snapped shut.
+    // On the workspace home page no route is active and all groups remain collapsed.
     const topGroups = [...document.querySelectorAll(".sidebar-nav > details.nav-group")];
-    const navStateKey = "saba.sidebar.openBranch.v2";
-    const readNavState = () => {
-      try { return JSON.parse(sessionStorage.getItem(navStateKey) || "null"); } catch { return null; }
-    };
-    const saveNavState = (groupIndex, subgroupIndex = -1) => {
-      try { sessionStorage.setItem(navStateKey, JSON.stringify({ groupIndex, subgroupIndex })); } catch {}
-    };
-    const savedNavState = readNavState();
-    const activeLink = document.querySelector(".sidebar-nav a.active");
-    let activeGroupIndex = activeLink ? topGroups.findIndex(group => group.contains(activeLink)) : -1;
-    let activeSubgroupIndex = -1;
-    if (activeGroupIndex >= 0) {
-      const nested = [...topGroups[activeGroupIndex].querySelectorAll(".nav-group-links details.nav-subgroup")];
-      activeSubgroupIndex = nested.findIndex(group => group.contains(activeLink));
-    }
-    // The route currently being rendered is authoritative. Stored accordion state
-    // is only a fallback when no active route can be identified; this prevents
-    // navigating to a child page from reopening a stale, unrelated submenu.
-    const restoreGroupIndex = activeGroupIndex >= 0
-      ? activeGroupIndex
-      : (Number.isInteger(savedNavState?.groupIndex) &&
-          savedNavState.groupIndex >= 0 && savedNavState.groupIndex < topGroups.length
-          ? savedNavState.groupIndex : -1);
-    const restoreSubgroupIndex = activeSubgroupIndex >= 0
-      ? activeSubgroupIndex
-      : (restoreGroupIndex === savedNavState?.groupIndex
-          ? Number(savedNavState?.subgroupIndex ?? -1) : -1);
     const closeNestedGroups = parent => parent.querySelectorAll("details.nav-subgroup[open]").forEach(child => { child.open = false; });
-    topGroups.forEach((group, groupIndex) => {
+    topGroups.forEach(group => {
       const nested = [...group.querySelectorAll(".nav-group-links details.nav-subgroup")];
-      group.open = groupIndex === restoreGroupIndex;
-      nested.forEach((subgroup, subgroupIndex) => {
-        subgroup.open = group.open && subgroupIndex === restoreSubgroupIndex;
+      const activeLink = group.querySelector("a.side-link.active");
+      const activeSubgroup = activeLink?.closest("details.nav-subgroup") || null;
+      const routeActivatesGroup = Boolean(activeLink && activeLink.getAttribute("href") !== "/") || group.classList.contains("has-active");
+      group.open = routeActivatesGroup;
+      nested.forEach(subgroup => {
+        subgroup.open = routeActivatesGroup && activeSubgroup === subgroup;
         subgroup.addEventListener("toggle", () => {
           if (!subgroup.open) return;
           nested.forEach(other => { if (other !== subgroup) other.open = false; });
-          saveNavState(groupIndex, subgroupIndex);
         });
         const subSummary = subgroup.querySelector(":scope > summary");
         subSummary?.addEventListener("keydown", event => {
@@ -179,15 +156,11 @@
       });
       group.addEventListener("toggle", () => {
         if (group.open) {
-          topGroups.forEach((other, otherIndex) => {
+          topGroups.forEach(other => {
             if (other !== group) { other.open = false; closeNestedGroups(other); }
           });
-          saveNavState(groupIndex, nested.findIndex(x => x.open));
         } else {
           closeNestedGroups(group);
-          if (readNavState()?.groupIndex === groupIndex) {
-            try { sessionStorage.removeItem(navStateKey); } catch {}
-          }
         }
       });
       const summary = group.querySelector(":scope > summary");

@@ -16,6 +16,29 @@
     var portalVersion = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0";
     var currentReturnUrl = Context.Request.Path + Context.Request.QueryString;
     var path = Context.Request.Path.Value ?? "/";
+    var currentPageLabel = path == "/" ? L("صفحه اصلی", "Home")
+        : path.StartsWith("/Reports/Overview", StringComparison.OrdinalIgnoreCase) ? L("داشبورد مدیریت", "Management Dashboard")
+        : path.StartsWith("/Reports/Builder", StringComparison.OrdinalIgnoreCase) ? L("ساخت گزارش", "Report Builder")
+        : path.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? L("گزارش‌ها", "Reports")
+        : path.StartsWith("/Sales", StringComparison.OrdinalIgnoreCase) ? L("فروش", "Sales")
+        : path.StartsWith("/CRM", StringComparison.OrdinalIgnoreCase) ? L("مدیریت ارتباط با مشتری", "Customer Relations")
+        : path.StartsWith("/Finance", StringComparison.OrdinalIgnoreCase) ? L("امور مالی", "Finance")
+        : path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? L("تولید و ردیابی", "Manufacturing & Traceability")
+        : path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? L("انبار و ردیابی", "Warehouse & Traceability")
+        : path.StartsWith("/Inventory", StringComparison.OrdinalIgnoreCase) ? L("انبار و موجودی", "Inventory")
+        : path.StartsWith("/Personnel", StringComparison.OrdinalIgnoreCase) ? L("منابع انسانی", "Human Resources")
+        : path.StartsWith("/Maintenance", StringComparison.OrdinalIgnoreCase) ? L("نگهداری و تعمیرات", "Maintenance")
+        : path.StartsWith("/Procurement", StringComparison.OrdinalIgnoreCase) ? L("تدارکات و خرید", "Procurement")
+        : path.StartsWith("/Suggestions", StringComparison.OrdinalIgnoreCase) ? L("نظام پیشنهادها", "Suggestions")
+        : path.StartsWith("/KnowledgeBase", StringComparison.OrdinalIgnoreCase) ? L("پایگاه دانش", "Knowledge Base")
+        : path.StartsWith("/PhoneDirectory", StringComparison.OrdinalIgnoreCase) ? L("دفتر تلفن", "Phone Directory")
+        : path.StartsWith("/Communications", StringComparison.OrdinalIgnoreCase) ? L("ارتباطات سازمانی", "Communications")
+        : path.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) ? L("پروژه‌ها و وظایف", "Projects & Tasks")
+        : path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) ? L("درخواست‌ها", "Requests")
+        : path.StartsWith("/Admin/Integrations", StringComparison.OrdinalIgnoreCase) ? L("مرکز یکپارچه‌سازی", "Integration Hub")
+        : path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ? L("مدیریت سازمان", "Organization Administration")
+        : path.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase) ? L("پروفایل کاربری", "User Profile")
+        : L("فضای کاری سازمان", "Organization Workspace");
     var authenticated = User.Identity?.IsAuthenticated == true;
     var profilePhotoPath = authenticated ? await PortalDb.Users.AsNoTracking().Where(u => u.Id == User.FindFirstValue(ClaimTypes.NameIdentifier)).Select(u => u.ProfilePhotoPath).FirstOrDefaultAsync() : null;
     if (authenticated && CompanyScope.CompanyId is int tenantCompanyId)
@@ -134,7 +157,7 @@
                             <div class="nav-subgroup-links">
                                 <a class="side-link @(path.StartsWith("/Finance/AuditedReports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/AuditedReports"><span class="side-icon">▤</span><span>@L("گزارش‌های حسابرسی", "Audited Reports")</span></a>
                                 <a class="side-link @(path.StartsWith("/Finance/AuditedReportReview", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/AuditedReportReview"><span class="side-icon">✓</span><span>@L("بازبینی گزارش حسابرسی", "Audited Report Review")</span></a>
-                                <a class="side-link @(path.StartsWith("/Finance/Tadbir", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Tadbir"><span class="side-icon">⇄</span><span>@L("اتصال مالی تدبیر", "Tadbir Finance Connection")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Tadbir", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Tadbir"><span class="side-icon">⇄</span><span>@L("اتصال مالی", "Finance Integration")</span></a>
                                 <a class="side-link @(path.StartsWith("/Finance/AnalysisMappings", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/AnalysisMappings"><span class="side-icon">◫</span><span>@L("نگاشت تحلیل مالی", "Financial Analysis Mappings")</span></a>
                                 <a class="side-link @(path.StartsWith("/Finance/Setup", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Setup"><span class="side-icon">⚙</span><span>@L("تنظیمات مالی", "Finance Setup")</span></a>
                             </div>
@@ -170,7 +193,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Sales"))
                 {
-                <details class="nav-group">
+                <details class="nav-group @(path.StartsWith("/Sales", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")">
                     <summary><span class="group-icon">♧</span><span>@L("عملیات فروش", "Sales Operations")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
 <details class="nav-subgroup">
@@ -178,13 +201,13 @@
                             <div class="nav-subgroup-links">
                                 <a class="side-link @(path == "/Sales" ? "active" : "")" href="/Sales"><span class="side-icon">▥</span><span>@L("داشبورد عملیات فروش", "Sales Operations")</span></a>
                                 <a class="side-link @(path.StartsWith("/Sales/Orders", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Sales/Orders"><span class="side-icon">＋</span><span>@L("سفارش‌های فروش", "Sales Orders")</span></a>
-                                <a class="side-link" href="/Sales/Registers?kind=invoices"><span class="side-icon">▧</span><span>@L("دفتر فاکتورهای زنده تدبیر", "Live Tadbir Invoices")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=invoices"><span class="side-icon">▧</span><span>@L("دفتر فاکتورهای فروش", "Sales Invoice Register")</span></a>
                             </div>
                         </details>
                         <details class="nav-subgroup">
                             <summary><span>@L("کالا، قیمت و تخفیف", "Products, Pricing & Discounts")</span><span class="group-chevron">⌄</span></summary>
                             <div class="nav-subgroup-links">
-                                <a class="side-link" href="/Sales/Registers?kind=customers"><span class="side-icon">◉</span><span>@L("دفتر مشتریان تدبیر", "Tadbir Customer Directory")</span></a>
+                                <a class="side-link" href="/Sales/Registers?kind=customers"><span class="side-icon">◉</span><span>@L("دفتر مشتریان", "Customer Directory")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=products"><span class="side-icon">▦</span><span>@L("کاتالوگ کالا و خدمات", "Products & Services Catalog")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=prices"><span class="side-icon">◈</span><span>@L("لیست قیمت", "Price Lists")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=discounts"><span class="side-icon">%</span><span>@L("تخفیف‌های فروش", "Sales Discounts")</span></a>
@@ -254,7 +277,7 @@
                     <summary><span class="group-icon">♙</span><span>@L("منابع انسانی و پرسنلی", "Human Resources")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
                         <a class="side-link @(path == "/Personnel" ? "active" : "")" href="/Personnel"><span class="side-icon">♙</span><span>@L("فهرست و پرونده کارکنان", "Employee Directory & Records")</span></a>
-                        @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.StartsWith("/Personnel/Integration", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Integration"><span class="side-icon">⇄</span><span>@L("اتصال به تدبیر", "Tadbir Integration")</span></a>
+                        @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.StartsWith("/Personnel/Integration", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Integration"><span class="side-icon">⇄</span><span>@L("اتصال منابع انسانی", "HR Integration")</span></a>
                         <a class="side-link @(path.StartsWith("/Personnel/Orders", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Orders"><span class="side-icon">▤</span><span>@L("احکام و سوابق استخدامی", "Employment Orders")</span></a>
                         <a class="side-link @(path.StartsWith("/Personnel/Leave", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Personnel/Leave"><span class="side-icon">◷</span><span>@L("مرخصی و کاردکس", "Leave & Balances")</span></a> }
                     </div>
@@ -385,7 +408,7 @@
             <div class="topbar-leading">
                 <button class="mobile-menu-button" type="button" data-sidebar-toggle aria-controls="portal-sidebar" aria-expanded="false" aria-label="@(isEnglish ? "Toggle menu" : "باز و بسته کردن منو")">☰</button>
                 <a class="topbar-back" href="/" onclick="if (window.history.length > 1) { window.history.back(); return false; }" aria-label="@(isEnglish ? "Go back" : "بازگشت به صفحه قبل")"><span aria-hidden="true">←</span> @(isEnglish ? "Back" : "بازگشت")</a>
-                <div><span class="topbar-kicker">@L("فضای کاری سازمان", "Organization Workspace")</span><strong>@portalDisplayName</strong></div>
+                <div class="topbar-route"><nav class="page-breadcrumb" aria-label="@L("مسیر صفحه", "Page breadcrumb")"><a href="/">@L("خانه", "Home")</a><span aria-hidden="true">›</span><strong aria-current="page">@currentPageLabel</strong></nav><small class="topbar-kicker">@portalDisplayName</small></div>
             </div>
             <div class="topbar-tools">
                 <div class="live-clock"><span class="clock-dot"></span><time data-live-clock>--:--</time><small class="clock-date" data-live-date>----</small></div>

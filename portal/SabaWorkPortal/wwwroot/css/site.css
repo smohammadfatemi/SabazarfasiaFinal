@@ -474,3 +474,19 @@ html,body,button,input,select,textarea,.sidebar,.sidebar-nav,.sidebar-nav *,
   font-weight:700;
   letter-spacing:0;
 }
+
+
+/* Unified portal typography and persistent current-page breadcrumb. */
+body,body :where(*):not(svg):not(path):not(i):not([class*="icon"]):not(.fa):not(.fas):not(.far):not(.fab){
+  font-family:"Vazirmatn",Tahoma,Arial,sans-serif!important;
+  font-synthesis:none;
+}
+body{font-feature-settings:"ss01" 1}
+.topbar-route{display:grid;gap:4px;min-width:0}
+.page-breadcrumb{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;line-height:1.5}
+.page-breadcrumb a{color:#8793a1;font-weight:650;text-decoration:none}
+.page-breadcrumb a:hover{color:var(--brand-dark)}
+.page-breadcrumb>span{color:#c0c8d1}
+.page-breadcrumb strong{color:#26364b;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-route .topbar-kicker{font-size:9px;color:#8b96a3}
+@media(max-width:520px){.page-breadcrumb{font-size:10px;gap:5px}.topbar-route .topbar-kicker{display:none}}
