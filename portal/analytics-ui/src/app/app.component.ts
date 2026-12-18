@@ -244,6 +244,6 @@ export class AppComponent implements OnInit {
     try { localStorage.setItem(this.dashboardChartStorageKey(), JSON.stringify([...next])); } catch {}
   }
 
-  format(value: number | null): string { return value === null ? '—' : this.numberFormat.format(value); }
+  format(value: number | null | undefined): string { return value === null || value === undefined ? '—' : this.numberFormat.format(value); }
   trackByLabel(_index: number, item: Metric): string { return item.label; }
 }
