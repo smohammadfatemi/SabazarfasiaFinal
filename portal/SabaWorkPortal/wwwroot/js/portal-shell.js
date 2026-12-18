@@ -140,7 +140,9 @@
     };
     const savedNavState = readNavState();
     const activeLink = document.querySelector(".sidebar-nav a.active");
-    let activeGroupIndex = activeLink ? topGroups.findIndex(group => group.contains(activeLink)) : -1;
+    let activeGroupIndex = activeLink
+      ? topGroups.findIndex(group => group.contains(activeLink))
+      : topGroups.findIndex(group => group.classList.contains("has-active"));
     let activeSubgroupIndex = -1;
     if (activeGroupIndex >= 0) {
       const nested = [...topGroups[activeGroupIndex].querySelectorAll(".nav-group-links details.nav-subgroup")];
