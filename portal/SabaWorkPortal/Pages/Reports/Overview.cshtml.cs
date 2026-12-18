@@ -436,9 +436,9 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 },
                 new {
                     key = "sales", title = "فروش و مشتریان",
-                    subtitle = TadbirSalesConnected ? "منبع فروش متصل · دوره مالی فعال" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
+                    subtitle = TadbirSalesConnected ? "منبع فروش متصل · دوره مالی فعال" : "CRM مستقل پورتال · منبع فروش در دسترس نیست",
                     summary = TadbirSalesConnected
-                        ? "منبع زنده تدبیر · فقط خواندنی و بدون کپی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
+                        ? "منبع فروش متصل · فقط خواندنی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
                         : TadbirSalesStatus,
                     metrics = new[] {
                         new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = "سند", href = "/Sales/Registers?kind=invoices", tone = "sales" },
@@ -453,7 +453,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 },
                 new {
                     key = "people", title = "منابع انسانی", subtitle = "وضعیت سرمایه انسانی شرکت",
-                    summary = "اطلاعات از پرونده‌های پرسنلی پورتال خوانده می‌شود و وابستگی مستقیم به پایگاه داده تدبیر ندارد.",
+                    summary = "اطلاعات از پرونده‌های پرسنلی پورتال خوانده می‌شود و وابستگی مستقیم به پایگاه داده سامانه مالی ندارد.",
                     metrics = new[] {
                         new { label = "کل پرونده‌ها", value = (decimal?)TotalPersonnel, unit = "پرسنل", href = "/Personnel", tone = "people" },
                         new { label = "همکاری فعال", value = (decimal?)ActivePersonnel, unit = "پرسنل", href = "/Personnel/Analytics", tone = "people" },
