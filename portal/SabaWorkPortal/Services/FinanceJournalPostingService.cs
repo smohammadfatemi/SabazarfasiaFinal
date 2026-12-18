@@ -54,6 +54,17 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
         if (validAccounts != accountIds.Length)
             throw new InvalidOperationException("Every journal line must use an active posting account in the active company.");
 
+        var selectedDetailIds = lines.Where(x => x.DetailAccountId.HasValue)
+            .Select(x => x.DetailAccountId!.Value).Distinct().ToArray();
+        if (selectedDetailIds.Length > 0)
+        {
+            var validDetails = await db.FinanceDetailAccounts.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.IsActive && !x.RequiresReview
+                    && selectedDetailIds.Contains(x.Id))
+                .Select(x => x.Id).ToListAsync(cancellationToken);
+            if (validDetails.Count != selectedDetailIds.Length)
+                throw new InvalidOperationException("The selected detail account is inactive or requires review.");
+        }
         var detailMappings = await db.FinanceAccountDetailMappings.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.FiscalPeriodId == journal.FiscalPeriodId
                 && accountIds.Contains(x.AccountId))
@@ -61,11 +72,16 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
         foreach (var line in lines)
         {
             var allowed = detailMappings.Where(x => x.AccountId == line.AccountId).ToArray();
-            if (allowed.Length == 0) continue;
             if (allowed.Any(x => x.IsRequired) && line.DetailAccountId is null)
                 throw new InvalidOperationException("A detail account is required for this general-ledger account in the selected fiscal period.");
-            if (line.DetailAccountId is int detailId && !allowed.Any(x => x.DetailAccountId == detailId))
-                throw new InvalidOperationException("The selected detail account is not permitted for this account and fiscal period.");
+            if (line.DetailAccountId is int detailId)
+            {
+                var selectedMapping = allowed.SingleOrDefault(x => x.DetailAccountId == detailId);
+                if (selectedMapping is null)
+                    throw new InvalidOperationException("The selected detail account is not permitted for this account and fiscal period.");
+                if (selectedMapping.RequiresReview)
+                    throw new InvalidOperationException("The selected account-detail mapping requires review and cannot be used for a new journal.");
+            }
         }
 
         var debit = decimal.Round(lines.Sum(x => x.Debit), 4, MidpointRounding.AwayFromZero);
