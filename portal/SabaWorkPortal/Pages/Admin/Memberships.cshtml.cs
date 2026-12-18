@@ -26,6 +26,7 @@ public sealed class MembershipsModel(
     public sealed record MemberRow(string UserId, string DisplayName, string Email, string RoleTitle, bool IsActive, string? VoipExtension);
     public IReadOnlyList<MemberRow> Members { get; private set; } = [];
     public bool CanAssignCompanyAdmin { get; private set; }
+    public bool CanAssignDocumentController { get; private set; }
     public string? Message { get; private set; }
     public string? OneTimePasswordResetUrl { get; private set; }
     [BindProperty] public string NewUserDisplayName { get; set; } = "";
@@ -46,8 +47,8 @@ public sealed class MembershipsModel(
         if (!await CanManageAsync()) return Forbid();
 
         var allowedRoles = CanAssignCompanyAdmin
-            ? new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "HRManager", "ProductionManager", "ProductionPlanner", "ProductionOperator", "QualityManager", "FinanceManager", "CostAccountant", "CompanyAdmin" }
-            : new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager" };
+            ? new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "HRManager", "ProductionManager", "ProductionPlanner", "ProductionOperator", "QualityManager", "DocumentController", "FinanceManager", "CostAccountant", "CompanyAdmin" }
+            : new[] { "Employee", "Technician", "WarehouseStaff", "WarehouseManager", "DocumentController" };
 
         if (string.IsNullOrWhiteSpace(email) || !allowedRoles.Contains(role, StringComparer.Ordinal))
         {
@@ -295,7 +296,7 @@ public sealed class MembershipsModel(
 
         var allowedRoles = CanAssignCompanyAdmin
             ? new[] { "Employee", "Technician", "HRManager", "ProductionManager", "ProductionPlanner", "ProductionOperator", "QualityManager", "FinanceManager", "CostAccountant", "CompanyAdmin" }
-            : new[] { "Employee", "Technician" };
+            : new[] { "Employee", "Technician", "DocumentController" };
 
         if (NewUserDisplayName.Length is < 2 or > 80)
             ModelState.AddModelError(nameof(NewUserDisplayName), "نام کاربر باید بین ۲ تا ۸۰ نویسه باشد.");
@@ -453,6 +454,7 @@ public sealed class MembershipsModel(
         if (User.IsInRole("SuperAdmin"))
         {
             CanAssignCompanyAdmin = true;
+            CanAssignDocumentController = true;
             return true;
         }
 
@@ -466,6 +468,7 @@ public sealed class MembershipsModel(
                 && m.Role == "CompanyAdmin");
 
         CanAssignCompanyAdmin = false;
+        CanAssignDocumentController = isCompanyAdmin;
         return isCompanyAdmin;
     }
 
@@ -485,6 +488,7 @@ public sealed class MembershipsModel(
                 user.Email ?? "",
                 membership.Role == "SuperAdmin" ? "مدیرکل سامانه"
                     : membership.Role == "CompanyAdmin" ? "مدیر شرکت" : membership.Role == "HRManager" ? "مدیر منابع انسانی"
+                    : membership.Role == "DocumentController" ? "کارشناس کنترل مستندات و کیفیت"
                     : membership.Role == "Technician" ? "کارشناس فناوری اطلاعات"
                     : membership.Role == "WarehouseManager" ? "مدیر انبار"
                     : membership.Role == "WarehouseStaff" ? "انباردار" : "کارمند",
@@ -530,7 +534,7 @@ public sealed class MembershipsModel(
 
         var allowedRoles = CanAssignCompanyAdmin
             ? new[] { "Employee", "Technician", "HRManager", "CompanyAdmin" }
-            : new[] { "Employee", "Technician" };
+            : new[] { "Employee", "Technician", "DocumentController" };
         var created = 0; var updated = 0; var invalid = 0; var missing = 0; var duplicates = 0;
         try
         {

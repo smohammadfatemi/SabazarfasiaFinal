@@ -1,0 +1,132 @@
+<section class="analytics-shell" [class.ratios-mode]="page === 'ratios'">
+  @if (page === 'dashboard') {
+    @if (visibleMetrics.length > 0) {
+      <div class="metric-strip">
+        @for (metric of visibleMetrics; track metric.label) {
+          <a class="metric-card" [class]="metric.tone || ''" [href]="metric.href || '#'" [attr.aria-label]="metric.label">
+            <span>{{ metric.label }}</span><strong>{{ format(metric.value) }}</strong><small>{{ metric.unit || 'شاخص جاری' }}</small>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="chart-empty">شاخص مدیریتی قابل محاسبه برای این شرکت و دوره ثبت نشده است.</div>
+    }
+    <div class="chart-grid">
+      <article class="chart-card financial-chart">
+        <header><div><h3>روند مالی مقایسه‌ای</h3><p>فروش و سود عملیاتی · تا ماه {{ format(payload.throughMonth ?? 0) }}</p></div><a href="/Finance/Statements">جزئیات</a></header>
+        @if (hasFinancialTrend) { <div class="chart-area"><canvas baseChart [type]="'line'" [data]="financialData" [options]="chartOptions"></canvas></div> }
+        @else { <div class="chart-empty">برای این دوره گردش مالی قابل اتکایی ثبت نشده است.</div> }
+      </article>
+      @if (operationalData.length > 0) {
+        <div class="ops-grid">
+          @for (chart of operationalData; track $index) {
+            <article class="chart-card mini-chart">
+              <header><h3>{{ ['تولید','خرید','پیش‌فاکتور فروش','درخواست‌ها'][$index] }}</h3><span>امسال / سال قبل</span></header>
+              <div class="mini-chart-area"><canvas baseChart [type]="'line'" [data]="chart" [options]="miniChartOptions"></canvas></div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="chart-empty">برای مقایسه عملیاتی، سفارش یا درخواست ثبت‌شده‌ای در دوره‌های انتخابی وجود ندارد.</div>
+      }
+    </div>
+  } @else if (page === 'personnel') {
+    <div class="analytics-heading"><div><span class="eyebrow">ANGULAR PEOPLE ANALYTICS</span><h2>تحلیل سرمایه‌های انسانی</h2><p>وضعیت پرونده‌ها، توزیع واحدها و روند جذب ۱۲ ماه اخیر</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
+    <div class="metric-strip personnel-metrics">
+      <div class="metric-card"><span>کل پرونده‌ها</span><strong>{{ format(payload.totalCount ?? 0) }}</strong><small>شرکت فعال</small></div>
+      <div class="metric-card"><span>فعال</span><strong>{{ format(payload.activeCount ?? 0) }}</strong><small>وضعیت تأییدشده</small></div>
+      <div class="metric-card"><span>در مرخصی</span><strong>{{ format(payload.onLeaveCount ?? 0) }}</strong><small>وضعیت فعلی</small></div>
+      <div class="metric-card"><span>نیازمند بازبینی</span><strong>{{ format(payload.pendingReviewCount ?? 0) }}</strong><small>پرونده تأییدنشده</small></div>
+    </div>
+    <div class="chart-grid personnel-grid">
+      <article class="chart-card"><header><div><h3>ترکیب وضعیت استخدامی</h3><p>توزیع واقعی پرونده‌ها</p></div></header><div class="personnel-donut-area"><canvas baseChart [type]="'doughnut'" [data]="personnelStatusData" [options]="requestDoughnutOptions"></canvas></div></article>
+      <article class="chart-card"><header><div><h3>توزیع کارکنان در واحدها</h3><p>۱۰ واحد دارای بیشترین پرونده</p></div></header><div class="personnel-dept-area"><canvas baseChart [type]="'bar'" [data]="departmentData" [options]="ratioChartOptions"></canvas></div></article>
+    </div>
+    <article class="chart-card"><header><div><h3>روند جذب و استخدام</h3><p>۱۲ ماه اخیر · برچسب‌های ماه شمسی</p></div></header><div class="personnel-hiring-area"><canvas baseChart [type]="'line'" [data]="hiringData" [options]="chartOptions"></canvas></div></article>
+  } @else if (page === 'project-gantt') {
+    <div class="analytics-heading"><div><span class="eyebrow">ANGULAR PROJECT CONTROL</span><h2>زمان‌بندی و پیشرفت فازهای پروژه</h2><p>نمودار گانت تعاملی بر پایه برنامه و پیشرفت ثبت‌شده فازها · محور افقی روز از شروع پروژه</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
+    <article class="chart-card project-gantt-chart"><header><div><h3>مقایسه برنامه و پیشرفت واقعی</h3><p>سبز: بخش تکمیل‌شده · نارنجی: مانده برنامه</p></div></header>
+      @if ((payload.ganttPhases?.length ?? 0) > 0) { <div class="project-gantt-area"><canvas baseChart [type]="'bar'" [data]="ganttData" [options]="ganttOptions"></canvas></div> }
+      @else { <div class="chart-empty">برای این پروژه فاز زمان‌بندی‌شده‌ای ثبت نشده است.</div> }
+    </article>
+  } @else if (page === 'trial-balance') {
+    <div class="analytics-heading"><div><span class="eyebrow">ANGULAR LEDGER ANALYTICS</span><h2>تحلیل مانده حساب‌های تراز آزمایشی</h2><p>۱۰ حساب با بیشترین مانده در بازه انتخاب‌شده</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
+    <article class="chart-card trial-balance-chart"><header><div><h3>مقایسه مانده بدهکار و بستانکار</h3><p>مبالغ به ریال · مقایسه بر مبنای حساب</p></div></header>
+      @if ((payload.rows?.length ?? 0) > 0) { <div class="trial-balance-area"><canvas baseChart [type]="'bar'" [data]="trialBalanceData" [options]="ratioChartOptions"></canvas></div>
+        <div class="trial-balance-links">@for (row of (payload.rows ?? []); track row.accountId) { <a [href]="'/Finance/Ledger?AccountId=' + row.accountId + '&FromDate=' + payload.fromDate + '&ToDate=' + payload.toDate">{{ row.code }} · {{ row.name }} <span>مشاهده دفتر کل ←</span></a> }</div>
+      } @else { <div class="chart-empty">برای بازه انتخاب‌شده حساب دارای مانده‌ای وجود ندارد.</div> }
+    </article>
+  } @else if (page === 'finance-journals') {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR FINANCIAL ACTIVITY</span><h2>روند ماهانه اسناد حسابداری</h2><p>تعداد اسناد قطعی در ماه‌های سال مالی جاری</p></div>
+      <span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span>
+    </div>
+    <div class="metric-strip finance-journal-metrics">
+      <div class="metric-card"><span>اسناد قطعی دوره</span><strong>{{ format(payload.postedJournalsThisPeriod ?? 0) }}</strong><small>ثبت‌شده در دفتر کل</small></div>
+      <div class="metric-card"><span>پرتراکنش‌ترین ماه</span><strong>{{ maxJournalMonth }}</strong><small>بیشترین تعداد سند</small></div>
+      <div class="metric-card"><span>میانگین ماهانه</span><strong>{{ format(averageJournalsPerMonth) }}</strong><small>سند در ماه</small></div>
+    </div>
+    <article class="chart-card finance-journal-chart">
+      <header><div><h3>توزیع اسناد قطعی در ماه‌ها</h3><p>ماه‌های بدون سند نیز برای مقایسه نمایش داده می‌شوند.</p></div><a href="/Finance/Journals">مشاهده دفتر اسناد</a></header>
+      @if ((payload.monthlyJournalCounts?.length ?? 0) > 0) { <div class="finance-journal-area"><canvas baseChart [type]="'bar'" [data]="financeJournalData" [options]="ratioChartOptions"></canvas></div> }
+      @else { <div class="chart-empty">برای دوره جاری داده ماهانه در دسترس نیست.</div> }
+    </article>
+  } @else if (page === 'requests') {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR REQUEST MONITOR</span><h2>پایش فشرده درخواست‌های سازمانی</h2><p>نمای لحظه‌ای وضعیت درخواست‌ها و گردش اقدام‌های اصلاحی</p></div>
+      <span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span>
+    </div>
+    <div class="metric-strip request-metrics">
+      <div class="metric-card"><span>کل درخواست‌ها</span><strong>{{ format(payload.total ?? 0) }}</strong><small>ثبت‌شده در شرکت فعال</small></div>
+      <div class="metric-card"><span>تکمیل‌شده</span><strong>{{ format(payload.completed ?? 0) }}</strong><small>{{ format(payload.completedPercent ?? 0) }}٪ از کل</small></div>
+      <div class="metric-card"><span>در حال اجرا</span><strong>{{ format(payload.inProgress ?? 0) }}</strong><small>در گردش اقدام</small></div>
+      <div class="metric-card"><span>معوق</span><strong>{{ format(payload.overdue ?? 0) }}</strong><small>{{ format(payload.overduePercent ?? 0) }}٪ از کل</small></div>
+      <div class="metric-card"><span>متوقف</span><strong>{{ format(payload.blocked ?? 0) }}</strong><small>نیازمند تعیین تکلیف</small></div>
+    </div>
+    <div class="chart-grid request-chart-grid">
+      <article class="chart-card"><header><div><h3>ترکیب وضعیت درخواست‌ها</h3><p>سهم وضعیت‌ها از کل درخواست‌ها</p></div></header>
+        <div class="request-donut-area"><canvas baseChart [type]="'doughnut'" [data]="requestData" [options]="requestDoughnutOptions"></canvas></div>
+      </article>
+      <article class="chart-card"><header><div><h3>مقایسه تعداد وضعیت‌ها</h3><p>مبنای تعداد واقعی درخواست‌ها</p></div></header>
+        <div class="request-bar-area"><canvas baseChart [type]="'bar'" [data]="requestStatusData" [options]="ratioChartOptions"></canvas></div>
+      </article>
+    </div>
+  } @else {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR FINANCIAL INTELLIGENCE</span><h2>{{ payload.overview ? 'خلاصه مدیریتی نسبت‌های مالی' : (payload.selectedCategoryLabel || 'تحلیل نسبت‌های مالی') }}</h2><p>مقادیر از دفتر کل قطعی و متناسب با دسته و دوره انتخاب‌شده.</p></div>
+      <span class="live-pill">{{ format(payload.availableRatioCount ?? 0) }} شاخص قابل محاسبه</span>
+    </div>
+    <div class="ratio-chart-layout">
+      <article class="chart-card ratio-chart-card"><header><div><h3>مقایسه شاخص‌های منتخب</h3><p>مقادیر بدون دستکاری و بر اساس واحد اصلی نسبت</p></div></header>
+        @if ((ratioData.labels?.length ?? 0) > 0) { <div class="ratio-chart-area"><canvas baseChart [type]="'bar'" [data]="ratioData" [options]="ratioChartOptions"></canvas></div> }
+        @else { <div class="chart-empty">برای ترسیم نمودار، شاخص قابل محاسبه در این دوره موجود نیست.</div> }
+      </article>
+      <div class="ratio-summary">
+        <div><strong>{{ format(payload.availableRatioCount ?? 0) }}</strong><span>قابل محاسبه</span></div>
+        <div><strong>{{ format(payload.unavailableRatioCount ?? 0) }}</strong><span>نیازمند داده تکمیلی</span></div>
+        <a href="/Finance/AnalysisMappings">تکمیل نگاشت حساب‌ها ←</a>
+      </div>
+    </div>
+    <section class="ratio-angular-cards" [class.summary-mode]="payload.overview">
+      @if ((payload.ratios?.length ?? 0) === 0) {
+        <div class="chart-empty">در این دسته شاخصی برای نمایش وجود ندارد یا داده کافی ثبت نشده است.</div>
+      } @else {
+        @for (ratio of (payload.ratios ?? []); track ratio.code) {
+          <article class="ratio-angular-card" [class.unavailable]="!ratio.isAvailable">
+            <header><div><h3>{{ ratio.name }}</h3><small>{{ ratio.code }}</small></div><span>{{ ratio.unit }}</span></header>
+            @if (ratio.value !== null) {
+              <strong class="ratio-value">{{ format(ratio.value) }}</strong>
+            } @else {
+              <strong class="ratio-value ratio-value--missing">قابل محاسبه نیست</strong>
+            }
+            @if (ratio.value !== null && ratioMeterWidth(ratio) > 0) { <div class="ratio-meter" role="img" [attr.aria-label]="'مقیاس نسبی مقدار ' + ratio.name"><span [style.width.%]="ratioMeterWidth(ratio)"></span></div><small class="ratio-meter-caption">مقیاس نمایشی مقدار؛ نه ارزیابی مطلوبیت شاخص</small> }
+            <p>{{ ratio.isAvailable ? ratio.interpretation : (ratio.unavailableReason || 'داده کافی برای محاسبه موجود نیست.') }}</p>
+            @if (!payload.overview) {
+              <details><summary>فرمول و مبنای محاسبه</summary><p dir="auto">{{ ratio.formula || 'فرمول ثبت نشده است.' }}</p><small>مبنای محاسبه: اسناد قطعی دوره انتخاب‌شده.</small></details>
+            }
+          </article>
+        }
+      }
+    </section>
+  }
+</section>

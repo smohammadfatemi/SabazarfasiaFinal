@@ -59,25 +59,31 @@ public sealed class FollowUpsModel(PortalDbContext db) : PageModel
         var query = from customer in customers
                     join owner in db.Users.AsNoTracking() on customer.OwnerUserId equals owner.Id into owners
                     from owner in owners.DefaultIfEmpty()
-                    select new FollowUpRow(customer.Id, customer.Name, customer.Organization, customer.Phone,
-                        customer.OwnerUserId,
-                        owner == null ? "کاربر نامشخص" :
-                            (string.IsNullOrWhiteSpace(owner.DisplayName) ? (owner.UserName ?? "کاربر") : owner.DisplayName),
-                        customer.Status, customer.NextFollowUpAt,
-                        db.CrmActivities.Where(a => a.CustomerId == customer.Id)
+                    select new
+                    {
+                        Customer = customer,
+                        Owner = owner,
+                        LastActivity = db.CrmActivities.Where(a => a.CustomerId == customer.Id)
                             .OrderByDescending(a => a.OccurredAt).Select(a => a.Summary).FirstOrDefault(),
-                        db.CrmActivities.Where(a => a.CustomerId == customer.Id)
-                            .OrderByDescending(a => a.OccurredAt).Select(a => (DateTime?)a.OccurredAt).FirstOrDefault());
+                        LastActivityAtUtc = db.CrmActivities.Where(a => a.CustomerId == customer.Id)
+                            .OrderByDescending(a => a.OccurredAt).Select(a => (DateTime?)a.OccurredAt).FirstOrDefault()
+                    };
         query = Bucket switch
         {
-            "overdue" => query.Where(x => x.DueAtUtc != null && x.DueAtUtc <= now),
-            "today" => query.Where(x => x.DueAtUtc >= now.Date && x.DueAtUtc < now.Date.AddDays(1)),
-            "upcoming" => query.Where(x => x.DueAtUtc > now && x.DueAtUtc <= now.AddDays(7)),
-            "unscheduled" => query.Where(x => x.DueAtUtc == null),
+            "overdue" => query.Where(x => x.Customer.NextFollowUpAt != null && x.Customer.NextFollowUpAt <= now),
+            "today" => query.Where(x => x.Customer.NextFollowUpAt >= now.Date && x.Customer.NextFollowUpAt < now.Date.AddDays(1)),
+            "upcoming" => query.Where(x => x.Customer.NextFollowUpAt > now && x.Customer.NextFollowUpAt <= now.AddDays(7)),
+            "unscheduled" => query.Where(x => x.Customer.NextFollowUpAt == null),
             _ => query
         };
-        Rows = await query.OrderBy(x => x.DueAtUtc == null).ThenBy(x => x.DueAtUtc)
-            .ThenBy(x => x.CustomerName).Take(500).ToListAsync();
+        Rows = await query.OrderBy(x => x.Customer.NextFollowUpAt == null)
+            .ThenBy(x => x.Customer.NextFollowUpAt).ThenBy(x => x.Customer.Name).Take(500)
+            .Select(x => new FollowUpRow(x.Customer.Id, x.Customer.Name, x.Customer.Organization, x.Customer.Phone,
+                x.Customer.OwnerUserId,
+                x.Owner == null ? "کاربر نامشخص" :
+                    (string.IsNullOrWhiteSpace(x.Owner.DisplayName) ? (x.Owner.UserName ?? "کاربر") : x.Owner.DisplayName),
+                x.Customer.Status, x.Customer.NextFollowUpAt, x.LastActivity, x.LastActivityAtUtc))
+            .ToListAsync();
         return Page();
     }
 

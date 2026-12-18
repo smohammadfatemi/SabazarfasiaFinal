@@ -1,5 +1,29 @@
 (() => {
   const themes = ["orange", "blue", "green"];
+  const localizedValidationMessage = (validity) => {
+    if (validity.valueMissing) return "تکمیل این فیلد الزامی است.";
+    if (validity.typeMismatch) return "لطفاً مقدار را با قالب صحیح وارد کنید.";
+    if (validity.patternMismatch) return "قالب مقدار واردشده صحیح نیست.";
+    if (validity.tooShort || validity.tooLong) return "طول مقدار واردشده معتبر نیست.";
+    if (validity.rangeUnderflow || validity.rangeOverflow || validity.stepMismatch) return "مقدار واردشده خارج از محدوده مجاز است.";
+    if (validity.badInput) return "مقدار واردشده معتبر نیست.";
+    return "مقدار واردشده معتبر نیست.";
+  };
+  // Native browser validation bubbles must remain Persian even when the
+  // workstation browser language is English. Capture also covers dynamic fields.
+  document.addEventListener("invalid", (event) => {
+    const field = event.target;
+    if (!field || !field.validity || field.validity.valid) return;
+    field.setCustomValidity(localizedValidationMessage(field.validity));
+  }, true);
+  const clearLocalizedValidation = (event) => {
+    const field = event.target;
+    if (field && typeof field.setCustomValidity === "function" && field.validationMessage) {
+      field.setCustomValidity("");
+    }
+  };
+  document.addEventListener("input", clearLocalizedValidation, true);
+  document.addEventListener("change", clearLocalizedValidation, true);
   const applyTheme = (theme) => {
     const selected = themes.includes(theme) ? theme : "orange";
     document.body.dataset.theme = selected;
@@ -104,15 +128,33 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
-    // Keep the module containing the current page open after every full navigation.
-    // This is route-derived (not a one-shot click flag), so nested pages and refreshes
-    // preserve the same parent menu; navigating to another module closes the old one.
+    // Start with every navigation group collapsed. The user explicitly opens a
+    // group; opening another group closes the previous one. Active links remain
+    // highlighted without expanding their parent automatically on page load.
     const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
+    const currentPath = window.location.pathname.toLowerCase().replace(/\/+$/,"") || "/";
+    const childMatchesCurrentRoute = (link) => {
+      const href = link.getAttribute("href");
+      if (!href) return false;
+      try {
+        const target = new URL(href, window.location.origin).pathname.toLowerCase().replace(/\/+$/,"") || "/";
+        return target !== "/" && (currentPath === target || currentPath.startsWith(target + "/"));
+      } catch { return false; }
+    };
+    const activeGroup = currentPath === "/" ? null : domainGroups.find(group => {
+      const prefix = (group.dataset.routePrefix || "").toLowerCase().replace(/\/+$/,"");
+      const prefixMatches = prefix && (currentPath === prefix || currentPath.startsWith(prefix + "/"));
+      return prefixMatches ||
+        group.querySelector(".nav-group-links > .side-link.active") ||
+        [...group.querySelectorAll(".nav-group-links > .side-link")].some(childMatchesCurrentRoute);
+    });
     const closeOtherGroups = (selected) => domainGroups.forEach(other => {
       if (other !== selected && other.open) other.open = false;
     });
     domainGroups.forEach(group => {
-      group.open = false;
+      // Keep the home page fully collapsed, but retain the active parent on
+      // nested pages after this initializer runs (it executes after deferred nav scripts).
+      group.open = group === activeGroup;
       group.addEventListener("toggle", () => {
         if (group.open) closeOtherGroups(group);
       });
@@ -124,13 +166,6 @@
         }
       });
     });
-    const activeModuleGroup = domainGroups.find(group =>
-      group.querySelector(":scope > .nav-group-links .side-link.active")
-    );
-    if (activeModuleGroup) {
-      closeOtherGroups(activeModuleGroup);
-      activeModuleGroup.open = true;
-    }
     // Desktop context shortcuts on navigation links and workspace tiles.
     const contextTargets = [...document.querySelectorAll(
       ".sidebar-nav a[href],.portal-module-card[href],.portal-promo-tag[href]"

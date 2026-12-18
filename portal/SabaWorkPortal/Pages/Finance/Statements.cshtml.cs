@@ -43,39 +43,9 @@ public sealed class StatementsModel(
             return Page();
         }
 
-        var postedLines =
-            from line in db.FinanceJournalLines.AsNoTracking()
-            join journal in db.FinanceJournals.AsNoTracking()
-                on new { line.CompanyId, line.JournalId }
-                equals new { journal.CompanyId, JournalId = journal.Id }
-            where line.CompanyId == companyId
-                && journal.CompanyId == companyId
-                && journal.Status == FinanceJournalStatus.Posted
-                && journal.JournalDate <= ToDate
-            select new { line.AccountId, journal.JournalDate, line.Debit, line.Credit };
-
-        var usedAccountIds = await postedLines.Select(x => x.AccountId).Distinct().ToArrayAsync(ct);
-        var accounts = await db.FinanceAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsPosting &&
-                (x.IsActive || usedAccountIds.Contains(x.Id)))
-            .OrderBy(x => x.Code)
-            .ToListAsync(ct);
-
-        var cumulativeData = await postedLines
-            .GroupBy(x => x.AccountId)
-            .Select(g => new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
-            .ToListAsync(ct);
-
-        var periodData = await postedLines
-            .Where(x => x.JournalDate >= FromDate && x.JournalDate <= ToDate)
-            .GroupBy(x => x.AccountId)
-            .Select(g => new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
-            .ToListAsync(ct);
-
-        var result = FinanceStatementCalculator.Calculate(
-            accounts,
-            cumulativeData.Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)),
-            periodData.Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)));
+        var result = await AuditedReportLedgerSnapshotService.GetStatementResultAsync(
+            db, companyId, FromDate, ToDate, ct);
+        if (result is null) return Page();
 
         BalanceSheetRows = result.BalanceSheetRows;
         IncomeRows = result.IncomeRows;

@@ -1,4 +1,4 @@
-[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(
     [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$PackagePath,
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_$#@]*$')][string]$Database,
@@ -376,6 +376,32 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
             Copy-Item -LiteralPath $source -Destination $releasePath -Recurse -Force
         }
     }
+
+    # The audited-report page accepts a 50 MiB PDF plus multipart overhead.
+    # IIS requestFiltering defaults lower and can reject the upload before ASP.NET Core.
+    $releaseWebConfigPath = Join-Path $releasePath 'web.config'
+    [xml]$releaseWebConfig = Get-Content -LiteralPath $releaseWebConfigPath -Raw
+    $systemWebServer = $releaseWebConfig.SelectSingleNode('/configuration/location/system.webServer')
+    if ($null -eq $systemWebServer) {
+        throw 'The preserved production web.config has no system.webServer node.'
+    }
+    $securityNode = $systemWebServer.SelectSingleNode('security')
+    if ($null -eq $securityNode) {
+        $securityNode = $releaseWebConfig.CreateElement('security')
+        [void]$systemWebServer.AppendChild($securityNode)
+    }
+    $filteringNode = $securityNode.SelectSingleNode('requestFiltering')
+    if ($null -eq $filteringNode) {
+        $filteringNode = $releaseWebConfig.CreateElement('requestFiltering')
+        [void]$securityNode.AppendChild($filteringNode)
+    }
+    $limitsNode = $filteringNode.SelectSingleNode('requestLimits')
+    if ($null -eq $limitsNode) {
+        $limitsNode = $releaseWebConfig.CreateElement('requestLimits')
+        [void]$filteringNode.AppendChild($limitsNode)
+    }
+    $limitsNode.SetAttribute('maxAllowedContentLength', '62914560')
+    $releaseWebConfig.Save($releaseWebConfigPath)
 
     $poolIdentity = "IIS AppPool\$appPoolName"
     $persistentRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)) 'SabaWorkPortal'

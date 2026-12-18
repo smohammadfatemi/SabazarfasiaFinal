@@ -1,5 +1,6 @@
 @page
 @model SabaWorkPortal.Pages.Finance.RatiosModel
+@using System.Text.Json
 @using System.Globalization
 @{
     ViewData["Title"] = "مرکز تحلیل مالی";
@@ -40,7 +41,7 @@
 
     <section class="ratio-filter" aria-label="گزارش خودکار پایان فصل">
         <form method="get" class="ratio-filter">
-            <label class="ratio-filter__period"><span>سال مالی شمسی</span><input name="ReportYear" type="number" min="1300" max="1500" value="@(Model.ReportYear ?? 1404)" /></label>
+            <label class="ratio-filter__period"><span>سال مالی شمسی</span><input name="ReportYear" type="number" min="1300" max="1500" value="@Model.ReportYear" /></label>
             <label class="ratio-filter__period"><span>فصل</span><select name="ReportQuarter"><option value="1" selected="@(Model.ReportQuarter == 1)">بهار</option><option value="2" selected="@(Model.ReportQuarter == 2)">تابستان</option><option value="3" selected="@(Model.ReportQuarter == 3)">پاییز</option><option value="4" selected="@(Model.ReportQuarter == 4)">زمستان</option></select></label>
             <button type="submit" class="ratio-button ratio-button--primary">محاسبه آنی گزارش فصل</button>
         </form>
@@ -106,6 +107,20 @@
         </label>
         <button type="submit" class="ratio-button ratio-button--primary">اعمال دوره</button>
     </form>
+
+        <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
+            page = "ratios",
+            overview = Model.Category == "overview",
+            selectedCategoryLabel = Model.SelectedCategoryLabel,
+            previousPeriodLabel = Model.PreviousPeriodLabel,
+            mappingFiscalPeriodId = Model.MappingFiscalPeriodId,
+            availableRatioCount = (Model.Category == "overview" ? Model.SummaryRatios : Model.VisibleRatios).Count(x => x.IsAvailable),
+            unavailableRatioCount = (Model.Category == "overview" ? Model.SummaryRatios : Model.VisibleRatios).Count(x => !x.IsAvailable),
+            ratios = (Model.Category == "overview" ? Model.SummaryRatios : Model.VisibleRatios).Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable, x.Interpretation, x.UnavailableReason, x.Formula })
+        }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+        <app-root data-page="ratios"></app-root>
+        <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
+            <script src="~/analytics/main.js" asp-append-version="true"></script>
 
     <section class="ratio-health-grid" aria-label="کیفیت داده‌های مالی">
         <article class="ratio-health-card">

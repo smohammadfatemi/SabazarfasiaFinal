@@ -2,7 +2,7 @@
 @model SabaWorkPortal.Pages.Finance.AuditedReportsModel
 @using System.Globalization
 @{
-    ViewData["Title"] = "خواندن گزارش‌های حسابرسی";
+    ViewData["Title"] = "گزارش مغایرت با اطلاعات حسابرسی";
     var fa = CultureInfo.GetCultureInfo("fa-IR");
     var currentFiscalYear = new PersianCalendar().GetYear(DateTime.UtcNow);
 }
@@ -11,7 +11,7 @@
 </style>
 <main class="audited-shell">
     <header class="audited-hero">
-        <h1>خواندن گزارش‌های حسابرسی</h1>
+        <h1>گزارش مغایرت با اطلاعات حسابرسی</h1>
         <p>بایگانی مستقل گزارش‌های هر شرکت و سال مالی، نگهداری اصل PDF، استخراج متن قابل خواندن و آماده‌سازی برای تطبیق با دفتر کل و نسبت‌های مالی.</p>
     </header>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="audited-msg">@Model.Notice</div> }
@@ -63,6 +63,10 @@
             </div>
             @Html.AntiForgeryToken()
         </form>
+        <div class="audited-muted" style="margin-top:14px">
+            <a class="audited-btn" asp-page-handler="DownloadExcelTemplate" asp-route-FiscalYear="@Model.FiscalYear">دانلود قالب پیشنهادی Excel برای ارقام حسابرسی</a>
+            <p>قالب شامل ۱۱ سرفصل اصلی، مبلغ به ریال و شماره صفحه مرجع است. پس از دریافت، آن را در صفحه بازبینی PDF وارد کنید؛ شاخص‌های زنده دفتر کل با فایل Excel جایگزین نمی‌شوند.</p>
+        </div>
     </section>
 
     <section class="audited-card">
@@ -84,18 +88,75 @@
             <p class="audited-note">کنترل تراز محاسبه دفتر کل: @Model.Reconciliation.LedgerBalanceDifference.ToString("N0", fa) ریال — وضعیت: @(Model.Reconciliation.LedgerStatementBalances ? "متوازن" : "دارای اختلاف")</p>
             <div style="overflow-x:auto">
                 <table>
-                    <thead><tr><th>سرفصل</th><th>صفحه مرجع</th><th>گزارش حسابرسی</th><th>دفتر کل پورتال</th><th>اختلاف مبلغی</th><th>اختلاف درصدی</th><th>نتیجه</th></tr></thead>
+                    <thead><tr><th>سرفصل</th><th>صفحه مرجع حسابرسی</th><th>مبلغ حسابرسی</th><th>مبلغ دفتر کل</th><th>اختلاف ریالی</th><th>اختلاف درصدی</th><th>نتیجه عددی</th><th>مرجع بازبینی</th><th>وضعیت پیگیری</th><th>ثبت رفع مغایرت</th></tr></thead>
                     <tbody>
                     @foreach (var row in Model.Reconciliation.Variances)
                     {
+                        var hasResolution = Model.VarianceResolutions.TryGetValue(row.Key, out var resolution);
                         <tr>
                             <td>@row.Label</td>
-                            <td>@(Model.ReferencePages.TryGetValue(row.Key, out var sourcePage) ? sourcePage.ToString("N0", fa) : "—")</td>
+                            <td>
+                                @if (Model.ReferencePages.TryGetValue(row.Key, out var sourcePage))
+                                {
+                                    if (!string.IsNullOrWhiteSpace(Model.ReferenceReportId))
+                                    {
+                                        <a asp-page="/Finance/AuditedReportReview" asp-route-FiscalYear="@Model.ReferenceFiscalYear" asp-route-ReportId="@Model.ReferenceReportId">PDF · صفحه @sourcePage.ToString("N0", fa)</a>
+                                    }
+                                    else { @sourcePage.ToString("N0", fa) }
+                                }
+                                else { <span>-</span> }
+                            </td>
                             <td>@row.AuditedValue.ToString("N0", fa)</td>
                             <td>@row.LedgerValue.ToString("N0", fa)</td>
                             <td class="audited-delta @(row.MatchesExactly ? "audited-match" : "audited-diff")">@row.Difference.ToString("N0", fa)</td>
-                            <td class="@(row.MatchesExactly ? "audited-match" : "audited-diff")">@(row.DifferencePercent.HasValue ? row.DifferencePercent.Value.ToString("N2", fa) + "٪" : "—")</td>
-                            <td class="@(row.MatchesExactly ? "audited-match" : "audited-diff")">@(row.MatchesExactly ? "منطبق" : "نیازمند رسیدگی")</td>
+                            <td class="@(row.MatchesExactly ? "audited-match" : "audited-diff")">@(row.DifferencePercent.HasValue ? row.DifferencePercent.Value.ToString("N2", fa) + "%" : "-")</td>
+                            <td class="@(row.MatchesExactly ? "audited-match" : "audited-diff")">@(row.MatchesExactly ? "منطبق" : "دارای مغایرت")</td>
+                            <td class="audited-actions">
+                                @if (!string.IsNullOrWhiteSpace(Model.LedgerFromDateQuery) && !string.IsNullOrWhiteSpace(Model.LedgerToDateQuery))
+                                {
+                                    <a href="/Finance/Statements?FromDate=@Model.LedgerFromDateQuery&amp;ToDate=@Model.LedgerToDateQuery">مشاهده ارقام دفتر کل</a>
+                                }
+                            </td>
+                            <td>
+                                @if (row.MatchesExactly)
+                                {
+                                    <span class="audited-status ok">منطبق</span>
+                                }
+                                else if (hasResolution && resolution!.Status == "Resolved")
+                                {
+                                    <span class="audited-status ok">رفع‌شده با مستند</span>
+                                    @if (resolution.JournalId.HasValue)
+                                    {
+                                        <a href="/Finance/Journals?SelectedJournalId=@resolution.JournalId">مشاهده سند اصلاحی @resolution.Reference</a>
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(resolution.Reference))
+                                    {
+                                        <small>@resolution.Reference</small>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="audited-status">باز ـ نیازمند رسیدگی</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!row.MatchesExactly)
+                                {
+                                    <form method="post" asp-page-handler="SetVarianceStatus" style="display:grid;gap:7px;min-width:230px">
+                                        <input type="hidden" name="FiscalYear" value="@Model.FiscalYear" />
+                                        <input type="hidden" name="FigureKey" value="@row.Key" />
+                                        <label style="display:flex;align-items:center;gap:7px;font-weight:700">
+                                            <input type="checkbox" name="Resolved" value="true" checked="@(hasResolution && resolution!.Status == "Resolved")" style="width:auto" />
+                                            رفع مغایرت انجام شد
+                                        </label>
+                                        <input name="ResolutionReference" value="@(hasResolution ? resolution!.Reference : "")" placeholder="شماره سند اصلاحی / شناسه مدرک" maxlength="200" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px" />
+                                        <input name="ResolutionNote" value="@(hasResolution ? resolution!.Note : "")" placeholder="شرح اقدام اصلاحی" maxlength="1000" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px" />
+                                        <button class="audited-btn" type="submit">ثبت وضعیت</button>
+                                        @Html.AntiForgeryToken()
+                                    </form>
+                                }
+                                else { <span>نیازی به اصلاح نیست</span> }
+                            </td>
                         </tr>
                     }
                     </tbody>
@@ -104,6 +165,38 @@
             @if (!Model.Reconciliation.AllFiguresMatch)
             {
                 <p class="audited-note">مغایرت‌ها باید با گردش حساب‌ها، سند افتتاحیه، اسناد اختتامیه و تعدیلات حسابرسی بررسی شوند. هیچ رقم اصلاحی به‌صورت خودکار به دفتر کل اعمال نمی‌شود.</p>
+            }
+            @if (Model.UnmappedStatementAccounts.Count > 0)
+            {
+                <h3>حساب‌های دارای گردش بدون نگاشت تحلیلی</h3>
+                <p class="audited-muted">این فهرست فقط حساب‌های دارای گردش در سال انتخاب‌شده را نشان می‌دهد که برای تحلیل نسبت‌ها و سرفصل‌های مالی نگاشت نشده‌اند. این موارد به‌صورت خودکار به هیچ سرفصلی منتقل نمی‌شوند.</p>
+                <div style="overflow-x:auto">
+                    <table class="audited-table">
+                        <thead><tr><th>کد حساب</th><th>عنوان حساب</th><th>نوع حساب</th><th>بدهکار دوره</th><th>بستانکار دوره</th><th>مانده طبیعی دوره</th></tr></thead>
+                        <tbody>
+                        @foreach (var account in Model.UnmappedStatementAccounts)
+                        {
+                            <tr><td><a href="/Finance/Ledger?AccountId=@account.AccountId&amp;FromDate=@Model.LedgerFromDateQuery&amp;ToDate=@Model.LedgerToDateQuery">@account.Code</a></td><td>@account.Name</td><td>@account.AccountType</td><td>@account.Debit.ToString("N0", fa)</td><td>@account.Credit.ToString("N0", fa)</td><td>@account.NetAmount.ToString("N0", fa)</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (Model.PotentialClosingEntries.Count > 0)
+            {
+                <h3>اسناد احتمالی بستن حساب در سود و زیان انباشته</h3>
+                <p class="audited-note">این اسناد فقط برای بررسی کارشناسی علامت‌گذاری شده‌اند؛ هیچ‌کدام از دفتر کل حذف یا مستثنا نشده‌اند.</p>
+                <div style="overflow-x:auto">
+                    <table class="audited-table">
+                        <thead><tr><th>شماره سند</th><th>تاریخ</th><th>بدهکار حساب ۳۱۵</th><th>بستانکار حساب ۳۱۵</th><th>خالص گردش</th></tr></thead>
+                        <tbody>
+                        @foreach (var entry in Model.PotentialClosingEntries)
+                        {
+                            <tr><td><a href="/Finance/Journals?SelectedJournalId=@entry.JournalId">@entry.Number</a></td><td>@Model.FormatPersianDate(entry.Date)</td><td>@entry.Debit.ToString("N0", fa)</td><td>@entry.Credit.ToString("N0", fa)</td><td>@entry.NetAmount.ToString("N0", fa)</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
             }
         </section>
     }

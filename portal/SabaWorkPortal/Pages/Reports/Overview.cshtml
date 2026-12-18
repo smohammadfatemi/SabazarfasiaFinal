@@ -1,60 +1,707 @@
 @page
 @model SabaWorkPortal.Pages.Reports.OverviewModel
+@using System.Text.Json
 @{
-    ViewData["Title"] = "داشبورد مدیریتی";
+    ViewData["Title"] = "داشبورد مدیریت ارشد";
+    var finance = Model.FinancialSnapshot;
+    var requestTotal = Math.Max(1, Model.TotalRequests);
+    var productionTotal = Math.Max(1, Model.ProductionStatusBreakdown.Sum(x => x.Count));
+    var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0) + (Model.PersonnelStatusReview > 0 ? 1 : 0);
+    var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales ?? 0m), Math.Abs(x.CostOfGoodsSold ?? 0m), Math.Abs(x.OperatingProfit ?? 0m), Math.Abs(x.PreviousYearNetSales ?? 0m), Math.Abs(x.PreviousYearCostOfGoodsSold ?? 0m), Math.Abs(x.PreviousYearOperatingProfit ?? 0m) }).DefaultIfEmpty(1m).Max());
+    var monthlyComparisonCards = Model.MonthComparison is null ? Array.Empty<(string Title, int Current, int Previous, string Unit)>() : new[] {
+        (Title: "تولید", Current: Model.MonthComparison.ProductionCurrent, Previous: Model.MonthComparison.ProductionPrevious, Unit: "سفارش"),
+        (Title: "خرید", Current: Model.MonthComparison.PurchaseCurrent, Previous: Model.MonthComparison.PurchasePrevious, Unit: "سفارش"),
+        (Title: "پیش‌فاکتور فروش", Current: Model.MonthComparison.SalesCurrent, Previous: Model.MonthComparison.SalesPrevious, Unit: "فقره"),
+        (Title: "درخواست‌ها", Current: Model.MonthComparison.RequestsCurrent, Previous: Model.MonthComparison.RequestsPrevious, Unit: "درخواست")
+    };
+    var operationalCharts = new[] {
+        (Title: "تولید", Icon: "⚙", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.ProductionPrevious), Unit: "سفارش"),
+        (Title: "خرید", Icon: "▣", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.PurchaseCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.PurchasePrevious), Unit: "سفارش"),
+        (Title: "پیش‌فاکتور فروش", Icon: "↗", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.SalesPrevious), Unit: "پیش‌فاکتور"),
+        (Title: "درخواست‌ها", Icon: "▤", Current: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsCurrent), Previous: (Func<OverviewModel.OperationalMonthlyTrend, int>)(x => x.RequestsPrevious), Unit: "درخواست")
+    };
+    var financialRatios = finance is null ? Array.Empty<(string Title, decimal? Value, string Description)>() : new[] {
+        (Title: "نسبت بدهی", Value: finance.TotalAssets > 0 ? (decimal?)(finance.TotalLiabilities / finance.TotalAssets * 100m) : null, Description: "بدهی‌ها به کل دارایی‌ها"),
+        (Title: "نسبت حقوق مالکانه", Value: finance.TotalAssets > 0 ? (decimal?)(finance.TotalEquity / finance.TotalAssets * 100m) : null, Description: "حقوق مالکانه به کل دارایی‌ها"),
+        (Title: "حاشیه سود خالص", Value: finance.NetSales != 0 ? (decimal?)(finance.NetProfit / Math.Abs(finance.NetSales) * 100m) : null, Description: "سود خالص به فروش خالص"),
+        (Title: "حاشیه سود ناخالص", Value: finance.NetSales != 0 ? (decimal?)((finance.NetSales - finance.CostOfGoodsSold) / Math.Abs(finance.NetSales) * 100m) : null, Description: "فروش پس از کسر بهای تمام‌شده")
+    };
+    var donutColors = new[] { "#e87532", "#2f9b7b", "#6b94c5", "#b28acb", "#d4a044", "#8293a8" };
+    var requestDonutTotal = Model.RequestStatuses.Sum(x => x.Count);
+    var requestDonutSegments = new List<string>();
+    var requestDonutStart = 0d;
+    for (var i = 0; i < Model.RequestStatuses.Count; i++)
+    {
+        var value = Model.RequestStatuses[i].Count;
+        var end = requestDonutStart + (requestDonutTotal == 0 ? 0 : value * 100d / requestDonutTotal);
+        requestDonutSegments.Add($"{donutColors[i % donutColors.Length]} {requestDonutStart:F2}% {end:F2}%");
+        requestDonutStart = end;
+    }
+    var productionDonutTotal = Model.ProductionStatusBreakdown.Sum(x => x.Count);
+    var productionDonutSegments = new List<string>();
+    var productionDonutStart = 0d;
+    for (var i = 0; i < Model.ProductionStatusBreakdown.Count; i++)
+    {
+        var value = Model.ProductionStatusBreakdown[i].Count;
+        var end = productionDonutStart + (productionDonutTotal == 0 ? 0 : value * 100d / productionDonutTotal);
+        productionDonutSegments.Add($"{donutColors[i % donutColors.Length]} {productionDonutStart:F2}% {end:F2}%");
+        productionDonutStart = end;
+    }
+    var personnelDonutColors = new[] { "#2f9b7b", "#6b94c5", "#d4a044", "#e87532", "#8293a8", "#b28acb" };
+    var personnelDonutSegments = new List<string>();
+    var personnelDonutStart = 0d;
+    for (var i = 0; i < Model.PersonnelStatusBreakdown.Count; i++)
+    {
+        var item = Model.PersonnelStatusBreakdown[i];
+        var end = personnelDonutStart + (Model.TotalPersonnel == 0 ? 0 : item.Count * 100d / Model.TotalPersonnel);
+        personnelDonutSegments.Add($"{personnelDonutColors[i % personnelDonutColors.Length]} {personnelDonutStart:F2}% {end:F2}%");
+        personnelDonutStart = end;
+    }
 }
-<section class="page-head management-head">
-    <div><span class="management-eyebrow">مدیریت هوشمند سازمان</span><h1>داشبورد مدیریتی</h1><p>نمای یکپارچه عملیات، منابع انسانی، فناوری اطلاعات و فروش در شرکت فعال</p></div>
-    <div class="management-actions"><span class="management-live"><i></i> داده‌های زنده سامانه</span><a class="btn secondary" href="/Reports/Builder">ساخت گزارش</a><a class="btn primary" href="/Reports/Overview?handler=Export" data-local-day-report>خروجی اکسل گزارش</a></div>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>01 · سرمایه انسانی</span><h2>وضعیت نیروی انسانی</h2></div><a href="/Personnel">مشاهده پرونده کارکنان ←</a></div>
-    <div class="management-kpis hr-kpis">
-        <article class="management-kpi"><span>کل کارکنان</span><strong>@Model.TotalPersonnel</strong><small>پرونده‌های ثبت‌شده در پورتال</small><i class="kpi-icon">♙</i></article>
-        <article class="management-kpi"><span>همکاری فعال</span><strong>@Model.ActivePersonnel</strong><small>وضعیت فعلی تأییدشده</small><i class="kpi-icon">✓</i></article>
-        <article class="management-kpi"><span>خاتمه همکاری</span><strong>@Model.FormerPersonnel</strong><small>سوابق حفظ‌شده کارکنان</small><i class="kpi-icon">↗</i></article>
-        <article class="management-kpi kpi-review"><span>نیازمند بررسی وضعیت</span><strong>@Model.PersonnelStatusReview</strong><small>وضعیت همکاری هنوز تأیید نشده</small><i class="kpi-icon">!</i></article>
-        <article class="management-kpi"><span>شروع همکاری در ۳۰ روز اخیر</span><strong>@Model.NewHiresLast30Days</strong><small>بر اساس تاریخ شروع ثبت‌شده</small><i class="kpi-icon">＋</i></article>
-    </div>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>02 · فناوری اطلاعات</span><h2>عملکرد میز خدمات</h2></div><a href="/Requests">رفتن به درخواست‌ها ←</a></div>
-    <div class="management-kpis">
-        <article class="management-kpi"><span>کل درخواست‌ها</span><strong>@Model.TotalRequests</strong><small>تمام درخواست‌های شرکت</small></article>
-        <article class="management-kpi"><span>درخواست‌های باز</span><strong>@Model.OpenRequests</strong><small>نیازمند پیگیری</small></article>
-        <article class="management-kpi kpi-review"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong><small>اولویت رسیدگی بالا</small></article>
-        <article class="management-kpi"><span>بدون مسئول</span><strong>@Model.UnassignedRequests</strong><small>نیازمند تخصیص کارشناس</small></article>
-    </div>
-    <div class="management-panels">
-        <article class="management-panel"><div class="management-panel-head"><div><span>Service desk</span><h3>درخواست‌ها بر اساس وضعیت</h3></div></div>
-            @if (Model.RequestStatuses.Count == 0) { <div class="management-empty">هنوز درخواستی ثبت نشده است.</div> }
-            else { <div class="management-bars">@foreach (var row in Model.RequestStatuses) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Status</span><div class="management-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
+<style>
+/* Executive management dashboard — white canvas, restrained Saba orange, RTL */
+.exec-dashboard{--ed-ink:#243247;--ed-muted:#788596;--ed-line:#e8edf2;--ed-orange:#e87532;--ed-orange-dark:#bd5721;--ed-soft:#fff5ed;--ed-green:#23866a;--ed-red:#c84c4c;--ed-blue:#497ba8;color:var(--ed-ink);display:grid;gap:18px;padding:4px 2px 30px}
+.exec-dashboard *{box-sizing:border-box}
+.ed-top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;padding:6px 4px 2px}
+.ed-title{display:flex;align-items:center;gap:13px}
+.ed-mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#fff1e5,#ffe1c9);display:grid;place-items:center;color:var(--ed-orange-dark);font-size:23px}
+.ed-title h1{font-size:25px;margin:0 0 5px;font-weight:900;color:#26364b}
+.ed-title p{margin:0;color:var(--ed-muted);font-size:12px}
+.ed-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ed-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--ed-line);background:#fff;border-radius:10px;padding:9px 12px;color:#586779;font-size:11px;font-weight:750}
+.ed-dot{width:8px;height:8px;border-radius:50%;background:#20a477;box-shadow:0 0 0 3px #20a47718}
+.ed-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #e8a16f;background:#fff8f2;color:#a94e1c;padding:9px 13px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:850}
+.ed-btn.primary{background:var(--ed-orange);border-color:var(--ed-orange);color:#fff}
+.ed-section{display:grid;gap:12px}
+.ed-section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;padding:0 3px}
+.ed-section-head h2{margin:0;font-size:16px;font-weight:900;color:#29394d}
+.ed-section-head p{margin:4px 0 0;color:var(--ed-muted);font-size:11px}
+.ed-eyebrow{display:block;color:var(--ed-orange-dark);font-size:10px;font-weight:900;margin-bottom:4px}
+.ed-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}
+.ed-kpi{position:relative;overflow:hidden;background:#fff;border:1px solid var(--ed-line);border-radius:15px;padding:15px 15px 13px;min-height:112px;box-shadow:0 4px 16px #24324708}
+.ed-kpi:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--ed-orange)}
+.ed-kpi:nth-child(2):before{background:#239778}.ed-kpi:nth-child(3):before{background:#5b8fba}.ed-kpi:nth-child(4):before{background:#d59a3d}.ed-kpi:nth-child(5):before{background:#8b7ab8}
+.ed-kpi-label{display:flex;align-items:center;justify-content:space-between;color:#697789;font-size:11px;font-weight:800}
+.ed-kpi-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#fff3e9;color:#bc5b25;font-size:13px}
+.ed-kpi strong{display:block;margin:10px 0 4px;font-size:22px;line-height:1.2;font-weight:900;letter-spacing:-.4px;color:#26364b;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.ed-kpi small{display:block;color:#8b96a3;font-size:10px}
+.ed-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:13px}
+.ed-grid.equal{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ed-panel{background:#fff;border:1px solid var(--ed-line);border-radius:15px;padding:16px;min-width:0;box-shadow:0 4px 18px #24324707}
+.ed-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+.ed-panel-head h3{margin:0;font-size:13px;font-weight:900;color:#304157}
+.ed-panel-head p{margin:4px 0 0;font-size:10px;color:var(--ed-muted)}
+.ed-link{font-size:10px;font-weight:850;color:#b85b29;text-decoration:none;white-space:nowrap}
+.ed-bars{display:grid;gap:12px}
+.ed-bar-row{display:grid;grid-template-columns:minmax(90px,130px) 1fr 44px;gap:10px;align-items:center;font-size:10px}
+.ed-bar-label{color:#5d6b7c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-track{height:10px;background:#f0f3f6;border-radius:20px;overflow:hidden}
+.ed-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#f3a16b,#e87532)}
+.ed-fill.green{background:linear-gradient(90deg,#7cc5a9,#23866a)}
+.ed-fill.blue{background:linear-gradient(90deg,#9abbd8,#497ba8)}
+.ed-bar-value{text-align:left;color:#34465a;font-weight:900;font-variant-numeric:tabular-nums}
+.ed-empty{padding:18px;border:1px dashed #e2e8ee;border-radius:10px;text-align:center;color:#8b96a3;font-size:11px;background:#fbfcfd}
+.ed-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ed-stat{padding:12px;border:1px solid #edf0f3;border-radius:11px;background:#fcfdfe}
+.ed-stat span{display:block;color:#7a8796;font-size:10px;font-weight:750}
+.ed-stat strong{display:block;margin-top:6px;font-size:20px;font-weight:900;color:#2d3e53;font-variant-numeric:tabular-nums}
+.ed-stat.warn strong{color:var(--ed-red)}
+.ed-alerts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.ed-alert{display:flex;gap:9px;align-items:flex-start;border:1px solid #f1e4d8;background:#fffaf6;border-radius:12px;padding:11px;min-height:68px}
+.ed-alert .symbol{width:25px;height:25px;flex:none;border-radius:8px;background:#ffeadb;color:#b65b2b;display:grid;place-items:center;font-weight:900}
+.ed-alert strong{display:block;font-size:11px;color:#68442e}
+.ed-alert small{display:block;margin-top:4px;font-size:10px;color:#967d6b}
+.ed-alert.ok{background:#f4faf7;border-color:#e0eee7}.ed-alert.ok .symbol{background:#e2f3e9;color:#27815e}.ed-alert.ok strong{color:#28684f}
+.ed-shortcuts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.ed-shortcut{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--ed-line);border-radius:12px;background:#fff;text-decoration:none;color:#405168;min-width:0;transition:.18s}
+.ed-shortcut:hover{border-color:#edb18a;background:#fffaf6;transform:translateY(-1px)}
+.ed-shortcut i{width:30px;height:30px;flex:none;border-radius:9px;background:#fff1e6;color:#b85b29;display:grid;place-items:center;font-style:normal;font-weight:900}
+.ed-shortcut span{font-size:10px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-production-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.ed-mini{padding:11px;border-radius:10px;background:#f8fafc;border:1px solid #edf0f3}
+.ed-mini span{display:block;color:#7b8795;font-size:10px}
+.ed-mini strong{display:block;margin-top:5px;font-size:17px;font-weight:900}
+.ed-excel{background:#fff;border:1px solid var(--ed-line);border-radius:15px;padding:15px}
+.ed-excel summary{cursor:pointer;font-size:12px;font-weight:900;color:#4b5c70}
+.ed-excel form{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:13px}
+.ed-excel label{grid-column:1/-1;font-size:11px;font-weight:800}
+.ed-excel input{width:100%;min-width:0;border:1px dashed #cbd5e1;border-radius:9px;padding:10px;background:#fff}
+.ed-excel small{grid-column:1/-1;color:#8591a0;font-size:10px}
+.ed-excel .management-table-wrap{overflow:auto}.ed-excel .data-table{min-width:650px}
+
+.ed-filter{display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid var(--ed-line);border-radius:11px;background:#fff}
+.ed-filter label{font-size:10px;font-weight:850;color:#64748b}
+.ed-filter select{min-width:76px;border:1px solid #e8edf2;border-radius:8px;padding:7px 8px;background:#fff;color:#34465a;font:inherit;font-size:11px}
+.ed-activity-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.75fr);gap:13px}
+.ed-recent-list{display:grid;gap:6px}
+.ed-recent-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid #edf0f3;border-radius:10px;background:#fff;text-decoration:none;color:#405168;transition:.15s}
+.ed-recent-row:hover{border-color:#edb18a;background:#fffaf6}
+.ed-recent-code{font-size:10px;font-weight:900;color:#b85b29;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.ed-recent-main{min-width:0;display:grid;gap:4px}
+.ed-recent-main strong{font-size:11px;color:#33465c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-recent-main small{font-size:9px;color:#8995a3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-recent-state,.ed-recent-priority{font-size:9px;color:#687789;background:#f5f7f9;border-radius:7px;padding:5px 7px;white-space:nowrap}
+.ed-recent-priority{background:#fff3e9;color:#a95a2b}
+.ed-backup-panel{display:flex;flex-direction:column;gap:13px}
+.ed-backup-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#eef8f3;color:#258362;font-size:17px}
+.ed-backup-note{font-size:9px;color:#8995a3;line-height:1.6}.ed-backup-status{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #dcefe5;background:#f4faf6;border-radius:10px;color:#247451;font-size:11px}
+.ed-backup-status i{width:8px;height:8px;border-radius:50%;background:#2f9b7b;box-shadow:0 0 0 4px #2f9b7b18}
+.ed-backup-metric{display:flex;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid #eef1f4;font-size:10px;color:#7a8796}
+.ed-backup-metric strong{color:#34465a;text-align:left;font-size:10px}
+
+/* Executive BI visual system: calm white canvas, strong hierarchy, zero page overflow */
+.exec-dashboard{width:100%;max-width:100%;min-width:0;overflow-x:clip;background:#fff;border:1px solid #e7edf3;border-radius:22px;padding:22px;box-shadow:0 12px 38px rgba(27,45,68,.055);--ed-ink:#1d2d42;--ed-muted:#748397;--ed-line:#e6ecf2;--ed-orange:#d96e2b;--ed-orange-dark:#a94c19}
+.exec-dashboard .ed-top{padding:18px 20px;border:1px solid #e8edf3;border-radius:18px;background:linear-gradient(115deg,#fff 0%,#f8fbff 65%,#fff5ed 100%);align-items:center}
+.exec-dashboard .ed-title h1{font-size:clamp(22px,2.1vw,30px);letter-spacing:-.4px}
+.exec-dashboard .ed-mark{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#fff0e4,#fbd7bd);box-shadow:0 5px 16px #b85b2914}
+.exec-dashboard .ed-section{min-width:0;gap:14px}
+.exec-dashboard .ed-section-head{padding:0 2px 3px;align-items:center}
+.exec-dashboard .ed-section-head h2{font-size:17px;letter-spacing:-.2px}
+.exec-dashboard .ed-eyebrow{letter-spacing:.2px;font-size:10px}
+.exec-dashboard .ed-kpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}
+.exec-dashboard .ed-kpi{border-radius:16px;padding:17px;min-height:126px;box-shadow:0 5px 18px rgba(27,45,68,.045);transition:transform .18s ease,box-shadow .18s ease}
+.exec-dashboard .ed-kpi:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(27,45,68,.09)}
+.exec-dashboard .ed-kpi strong{font-size:clamp(17px,1.55vw,24px)}
+.exec-dashboard .ed-panel{border-radius:16px;box-shadow:0 5px 18px rgba(27,45,68,.035);padding:18px}
+.exec-dashboard .ed-visual-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.exec-dashboard .ed-trend-panel{background:linear-gradient(180deg,#fff,#fbfdff)}
+.exec-dashboard .ed-alert{transition:transform .15s ease,box-shadow .15s ease}
+.exec-dashboard .ed-alert:hover{transform:translateY(-2px);box-shadow:0 7px 18px #7c3d1510}
+.exec-dashboard .ed-heavy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+
+.exec-dashboard .ed-accounting-readiness{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;margin:2px 0 14px;border:1px solid #dcefe5;border-radius:14px;background:linear-gradient(100deg,#f5fbf7,#fff)}
+.exec-dashboard .ed-accounting-readiness.is-attention{border-color:#f0d7c6;background:linear-gradient(100deg,#fff8f1,#fff)}
+.exec-dashboard .ed-accounting-status{display:flex;align-items:center;gap:10px;min-width:220px}
+.exec-dashboard .ed-accounting-status i{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#dff4e8;color:#187449;font-style:normal;font-weight:950}
+.exec-dashboard .ed-accounting-readiness.is-attention .ed-accounting-status i{background:#ffeadb;color:#a94c19}
+.exec-dashboard .ed-accounting-status strong{display:block;color:#245b43;font-size:12px}
+.exec-dashboard .ed-accounting-readiness.is-attention .ed-accounting-status strong{color:#96501e}
+.exec-dashboard .ed-accounting-status small{display:block;margin-top:3px;color:#819083;font-size:9px}
+.exec-dashboard .ed-accounting-counts{display:flex;gap:15px;flex-wrap:wrap;color:#718095;font-size:10px}
+.exec-dashboard .ed-accounting-counts b{color:#30445a;font-variant-numeric:tabular-nums}
+.exec-dashboard .ed-accounting-readiness>a{color:#b45a25;text-decoration:none;font-size:10px;font-weight:900;white-space:nowrap}
+@@media(max-width:760px){.exec-dashboard .ed-accounting-readiness{align-items:flex-start}.exec-dashboard .ed-accounting-counts{gap:8px 12px}}
+
+.exec-dashboard .ed-heavy-card{min-width:0;padding:17px;border:1px solid #e7edf3;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fbfcfe 100%);box-shadow:0 5px 18px #1b2d4408}
+.exec-dashboard .ed-heavy-card-head{display:flex;align-items:center;justify-content:space-between;color:#617186;font-size:12px;font-weight:850}
+.exec-dashboard .ed-heavy-card-head i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#fff0e5;color:#b85b29;font-style:normal;font-size:15px}
+.exec-dashboard .ed-heavy-amount{display:block;margin:16px 0 12px;color:#21344b;font-size:clamp(20px,2vw,27px);font-weight:950;direction:ltr;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.exec-dashboard .ed-heavy-amount small{font-size:10px;color:#8794a4}
+.exec-dashboard .ed-heavy-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #edf1f5;border-bottom:1px solid #edf1f5;color:#718095;font-size:10px}
+.exec-dashboard .ed-heavy-card p{min-height:32px;margin:10px 0;color:#6e7c8e;font-size:10px;line-height:1.8}
+.exec-dashboard .ed-heavy-card a{display:flex;justify-content:space-between;align-items:center;color:#b45a25;text-decoration:none;font-size:10px;font-weight:900}
+.exec-dashboard .ed-heavy-empty{display:grid;place-items:center;min-height:110px;margin-top:12px;padding:12px;border:1px dashed #e2e8ef;border-radius:11px;color:#8995a3;text-align:center;font-size:10px;line-height:1.8;background:#fbfcfd}
+.exec-dashboard .ed-heavy-threshold{margin-top:10px;color:#8793a2;font-size:9px}
+.exec-dashboard .ed-heavy-threshold b{color:#56667a}
+.exec-dashboard .ed-excel{border-radius:15px;background:#fbfcfd}
+.exec-dashboard .ed-btn{transition:background .15s ease,transform .15s ease}
+.exec-dashboard .ed-btn:hover{transform:translateY(-1px)}
+.exec-dashboard .ed-shortcut{border-radius:13px}
+.exec-dashboard .ed-trend-chart{min-width:0;max-width:100%}
+.exec-dashboard .ed-grid,.exec-dashboard .ed-grid.equal,.exec-dashboard .ed-activity-grid{min-width:0}
+@@media(max-width:1150px){.exec-dashboard .ed-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.exec-dashboard .ed-heavy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.exec-dashboard .ed-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:760px){.exec-dashboard{padding:12px;border-radius:14px}.exec-dashboard .ed-heavy-grid,.exec-dashboard .ed-visual-grid{grid-template-columns:1fr}.exec-dashboard .ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.exec-dashboard .ed-top{padding:14px}.exec-dashboard .ed-tools{width:100%}.exec-dashboard .ed-filter{width:100%}}
+@@media(max-width:480px){.exec-dashboard .ed-kpis{grid-template-columns:1fr 1fr}.exec-dashboard .ed-heavy-amount{font-size:21px}}
+
+@@media(max-width:900px){.ed-activity-grid{grid-template-columns:1fr}}
+@@media(max-width:600px){.ed-recent-row{grid-template-columns:1fr auto;gap:6px}.ed-recent-code{grid-column:1}.ed-recent-main{grid-column:1/-1;grid-row:2}.ed-recent-state,.ed-recent-priority{grid-row:1}}
+.ed-visual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.ed-donut-panel{min-height:235px}
+.ed-donut-layout{display:grid;grid-template-columns:minmax(108px,.75fr) minmax(0,1.25fr);align-items:center;gap:14px;min-height:155px}
+.ed-donut{width:min(150px,100%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;margin-inline:auto;box-shadow:inset 0 0 0 1px #ffffff90}
+.ed-donut-hole{width:62%;height:62%;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 12px #24324712}
+.ed-donut-hole strong{font-size:21px;line-height:1.2;color:#26364b;font-weight:900;font-variant-numeric:tabular-nums}
+.ed-donut-hole span{font-size:9px;color:#8591a0;margin-top:3px}
+.ed-donut-legend{display:grid;gap:7px;min-width:0}
+.ed-legend-row{display:grid;grid-template-columns:9px minmax(0,1fr) auto auto;gap:7px;align-items:center;text-decoration:none;color:#596a7d;font-size:10px;padding:4px 0;border-bottom:1px solid #f0f2f5}
+.ed-legend-row:last-child{border-bottom:0}
+.ed-legend-row i{width:8px;height:8px;border-radius:3px}
+.ed-legend-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-legend-row b{color:#34465a;font-size:10px;font-variant-numeric:tabular-nums}
+.ed-legend-row small{color:#8995a3;font-size:9px;white-space:nowrap}
+@@media(max-width:1100px){.ed-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-donut-panel:last-child{grid-column:1/-1}}
+@@media(max-width:760px){.ed-visual-grid{grid-template-columns:1fr}.ed-donut-panel:last-child{grid-column:auto}.ed-donut-layout{grid-template-columns:120px minmax(0,1fr)}}
+.ed-trend-panel{padding:18px}
+.ed-trend-legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;color:#667487;font-size:10px;font-weight:800}
+.ed-trend-legend span{display:inline-flex;align-items:center;gap:6px}
+.ed-trend-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.ed-trend-legend i.sales{background:#e87532}.ed-trend-legend i.cogs{background:#6f9fc5}.ed-trend-legend i.profit{background:#299577}
+.ed-trend-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;min-height:210px;padding:14px 8px 0;border-bottom:1px solid #e8edf2;background:repeating-linear-gradient(to top,transparent 0,transparent 49px,#edf1f4 50px)}
+.ed-trend-month{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0;height:100%;padding:4px 2px;border-radius:8px;color:inherit;text-decoration:none;cursor:pointer;transition:background .15s ease,outline-color .15s ease}.ed-trend-month:hover,.ed-trend-month:focus-visible{background:#fff3e8;outline:2px solid #e87532;outline-offset:1px}
+.ed-trend-bars{height:170px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.ed-trend-bar{display:block;width:min(22px,28%);min-height:0;border-radius:5px 5px 0 0;transition:height .25s ease}
+.ed-trend-bar.sales{background:linear-gradient(180deg,#f6a36f,#e87532)}
+.ed-trend-bar.cogs{background:linear-gradient(180deg,#a8c6df,#6f9fc5)}
+.ed-trend-bar.profit{background:linear-gradient(180deg,#79c6aa,#299577)}
+.ed-trend-bar.profit.negative{background:linear-gradient(180deg,#e99a9a,#c84c4c)}
+.ed-trend-month-label{font-size:9px;color:#64748b;white-space:nowrap}
+.ed-trend-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:#8a96a4;font-size:9px}
+.ed-trend-foot a{color:#b85b29;font-weight:800;text-decoration:none}
+@@media(max-width:900px){.ed-trend-chart{gap:4px;overflow-x:auto;grid-template-columns:repeat(12,minmax(45px,1fr))}.ed-trend-month-label{font-size:8px}}
+@@media(max-width:600px){.ed-filter{width:100%;justify-content:space-between}.ed-trend-panel{padding:12px}}
+
+@@media(max-width:1100px){.ed-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(3,minmax(0,1fr))}.ed-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@@media(max-width:760px){.ed-grid,.ed-grid.equal{grid-template-columns:1fr}.ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-alerts{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-production-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-title h1{font-size:20px}}
+@@media(max-width:480px){.ed-kpis{grid-template-columns:1fr 1fr;gap:7px}.ed-kpi{padding:11px;min-height:100px}.ed-kpi strong{font-size:17px}.ed-alerts,.ed-shortcuts{grid-template-columns:1fr 1fr}.ed-bar-row{grid-template-columns:85px 1fr 32px;gap:6px}.ed-excel form{grid-template-columns:1fr}.ed-excel form button{justify-self:start}}
+
+/* Comparison charts: responsive, lively angled lines with current/prior-year contrast. */
+.ed-line-legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin:4px 0 12px}
+.ed-line-legend span,.ed-op-legend span{display:inline-flex;align-items:center;gap:6px;color:#637286;font-size:10px;font-weight:750}
+.ed-line-legend i,.ed-op-legend i{display:inline-block;width:22px;height:3px;border-radius:4px;background:#df7839}
+.ed-line-legend i.sales{background:#e87935}.ed-line-legend i.cogs{background:#368f83}.ed-line-legend i.profit{background:#617ec1}
+.ed-line-legend i.previous,.ed-op-legend i.previous{background:repeating-linear-gradient(90deg,#9aa6b5 0 5px,transparent 5px 8px)}
+.ed-svg-chart-wrap{width:100%;overflow:hidden;border:1px solid #edf1f5;border-radius:13px;background:linear-gradient(180deg,#fff,#fbfdff);padding:10px 8px 0}
+.ed-svg-chart{display:block;width:100%;height:auto;min-height:180px;overflow:visible}
+.ed-chart-gridline{stroke:#e9eef3;stroke-width:1;stroke-dasharray:3 5}
+.ed-chart-label{fill:#7b8999;font-size:10px;text-anchor:middle;font-family:inherit}
+.ed-line{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ed-line.sales{stroke:#e87935}.ed-line.cogs{stroke:#368f83}.ed-line.profit{stroke:#617ec1}
+.ed-line.previous{stroke-dasharray:7 6;opacity:.62;stroke-width:2.4}
+.ed-operational-trends{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.ed-operational-chart{min-width:0;background:linear-gradient(150deg,#fff,#fbfdff)}
+.ed-operational-chart h3{display:flex;align-items:center;gap:8px}
+.ed-op-icon{width:28px;height:28px;display:inline-grid;place-items:center;border-radius:9px;background:#fff0e5;color:#b85b29;font-style:normal}
+.ed-op-legend{display:flex;gap:14px;margin:0 0 4px}
+.ed-op-legend i{width:20px;height:3px;border-radius:4px;background:#238b79}
+.ed-op-legend i.current{background:#238b79}.ed-op-legend i.previous{background:repeating-linear-gradient(90deg,#9aa6b5 0 5px,transparent 5px 8px)}
+.ed-op-svg{display:block;width:100%;height:auto;min-height:130px}
+.ed-line.op-current{stroke:#238b79;stroke-width:3}.ed-line.op-previous{stroke:#aab4c0;stroke-width:2.4;stroke-dasharray:6 5}
+.ed-line-panel{padding:20px}
+@@media(max-width:900px){.ed-operational-trends{grid-template-columns:1fr}}
+@@media(max-width:600px){.ed-line-legend{gap:8px 12px}.ed-line-legend span{font-size:9px}.ed-svg-chart{min-height:145px}.ed-chart-label{font-size:9px}}
+
+.ed-month-comparison{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ed-month-card{padding:13px 15px;border:1px solid #e7edf3;border-radius:14px;background:linear-gradient(145deg,#fff,#fbfdff);box-shadow:0 4px 14px #26354808;min-width:0}
+.ed-month-card>span{display:block;color:#738195;font-size:10px;font-weight:800}
+.ed-month-card>strong{display:block;margin:7px 0;color:#263b52;font-size:23px;font-weight:950}
+.ed-month-card>strong small{font-size:10px;color:#8a96a4;font-weight:650}
+.ed-month-compare{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#8490a0;font-size:9px}
+.ed-month-compare b{color:#23866a;font-size:10px}
+.ed-month-percent{display:block;margin-top:5px;color:#748397;font-size:9px}
+@@media(max-width:850px){.ed-month-comparison{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:480px){.ed-month-comparison{grid-template-columns:1fr}}
+
+.ed-chart-labels{display:flex;justify-content:space-between;gap:3px;overflow:hidden;padding:5px 3px 0}
+.ed-chart-labels span{flex:1;min-width:0;text-align:center;color:#7b8999;font-size:9px;white-space:nowrap}
+
+/* Angular hides superseded dashboard blocks only after a successful mount; keep the Razor fallback intact. */
+.exec-dashboard:has(app-root.analytics-ready) .ed-kpis,
+.exec-dashboard:has(app-root.analytics-ready) .ed-heavy-grid,
+.exec-dashboard:has(app-root.analytics-ready) .ed-production-summary,
+.exec-dashboard:has(app-root.analytics-ready) .ed-stat-grid,
+.exec-dashboard:has(app-root.analytics-ready) .ed-accounting-counts{display:none!important}
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-kpis),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-heavy-grid),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-visual-grid),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-ratio-section),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-line-panel),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-operational-trends){display:none!important}
+</style>
+
+<div class="exec-dashboard" dir="rtl">
+    <header class="ed-top">
+        <div class="ed-title">
+            <div class="ed-mark" aria-hidden="true">▥</div>
+            <div><span class="ed-eyebrow">مرکز فرماندهی و پایش سازمان</span><h1>داشبورد مدیریت ارشد</h1><p>نمای یکپارچه و داده‌محور عملکرد شرکت صبا ظرف آسیا</p></div>
+        </div>
+        <div class="ed-tools">
+            <span class="ed-pill"><i class="ed-dot"></i> اتصال به داده‌های زنده پورتال</span>
+            <span class="ed-pill">آخرین به‌روزرسانی: @Model.DataRefreshedAtPersian</span>
+            <form method="get" class="ed-filter" aria-label="فیلتر سال مالی داشبورد">
+                <label for="SelectedFiscalYear">سال مالی</label>
+                <select id="SelectedFiscalYear" name="SelectedFiscalYear">
+                    @foreach (var year in Model.AvailableFiscalYears)
+                    {
+                        <option value="@year" selected="@(year == Model.FinancialFiscalYear)">@year</option>
+                    }
+                </select>
+                <button class="ed-btn primary" type="submit">اعمال فیلتر</button>
+            </form>
+            <a class="ed-btn" href="/Reports/Overview?SelectedFiscalYear=@Model.FinancialFiscalYear">↻ تازه‌سازی</a>
+            <a class="ed-btn" href="/Reports/Overview?handler=Export&amp;SelectedFiscalYear=@Model.FinancialFiscalYear">خروجی Excel</a>
+            <a class="ed-btn primary" href="/Reports/Builder">گزارش‌ساز</a>
+        </div>
+    </header>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">نمای کلان عملکرد</span><h2>پنج شاخص اصلی مدیریت</h2><p>مقادیر مالی از دفتر کل قطعی؛ شاخص‌های عملیاتی در بازه سال انتخابی؛ وضعیت نیروی انسانی به‌صورت تصویر جاری سازمان</p></div><a class="ed-link" href="/Finance/Statements">جزئیات مالی ←</a></div>
+        <div class="ed-kpis">
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>فروش خالص</span><i class="ed-kpi-icon">↗</i></div><strong>@(finance?.NetSales.ToString("N0") ?? "—")</strong><small>@(finance is null ? "اطلاعات قطعی مالی موجود نیست" : "مبنای دفتر کل قطعی")</small></article>
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>سود خالص</span><i class="ed-kpi-icon">٪</i></div><strong>@(finance?.NetProfit.ToString("N0") ?? "—")</strong><small>@(finance is null ? "نیازمند تکمیل اطلاعات مالی" : finance.NetProfit < 0 ? "هشدار: نتیجه مالی منفی" : "نتیجه دوره مالی")</small></article>
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>جمع دارایی‌ها</span><i class="ed-kpi-icon">▣</i></div><strong>@(finance?.TotalAssets.ToString("N0") ?? "—")</strong><small>صورت وضعیت مالی</small></article>
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>سفارش‌های باز تولید</span><i class="ed-kpi-icon">⚙</i></div><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>@Model.ProductionInProgressOrders.ToString("N0") در حال اجرا</small></article>
+            <article class="ed-kpi"><div class="ed-kpi-label"><span>درخواست‌های باز</span><i class="ed-kpi-icon">▤</i></div><strong>@Model.OpenRequests.ToString("N0")</strong><small>از مجموع @Model.TotalRequests.ToString("N0") درخواست</small></article>
+        </div>
+    </section>
+
+    <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
+        page = "dashboard",
+        fiscalYear = Model.FinancialFiscalYear,
+        previousFiscalYear = Model.FinancialFiscalYear - 1,
+        throughMonth = Model.TrendThroughMonth,
+        refreshedAt = Model.DataRefreshedAtPersian,
+        metrics = new[] {
+            new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+            new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+            new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
+            new { label = "سفارش باز تولید", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+            new { label = "درخواست باز", value = (decimal?)Model.OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" }
+        },
+        financialTrend = Model.FinancialTrend,
+        operationalTrend = Model.OperationalTrend
+    }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+    <app-root data-page="dashboard"></app-root>
+    <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
+    <script src="~/analytics/main.js" asp-append-version="true"></script>
+
+    <section class="ed-section ed-heavy-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">کنترل هوشمند گردش مالی</span><h2>آخرین تراکنش‌های سنگین حسابداری</h2><p>فقط اسناد قطعی و ثبت‌شده در دفتر کل؛ مبلغ بر اساس جمع بدهکار سند و آستانه قابل تنظیم سامانه.</p></div><a class="ed-link" href="/Finance/Journals">دفتر اسناد حسابداری ←</a></div>
+        <div class="ed-accounting-readiness @(Model.FinanceJournalInfrastructureReady ? "is-ready" : "is-attention")">
+            <div class="ed-accounting-status"><i>@(Model.FinanceJournalInfrastructureReady ? "✓" : "!")</i><div><strong>زیرساخت اسناد حسابداری: @(Model.FinanceJournalInfrastructureReady ? "آماده بهره‌برداری" : "نیازمند بررسی")</strong><small>مبنای کنترل: اسناد قطعی دفتر کل شرکت فعال</small></div></div>
+            <div class="ed-accounting-counts"><span>کل اسناد: <b>@Model.FinanceJournalTotalCount.ToString("N0")</b></span><span>قطعی و ثبت‌شده: <b>@Model.FinancePostedJournalCount.ToString("N0")</b></span><span>سند قطعی نامتوازن: <b>@Model.FinanceUnbalancedPostedJournalCount.ToString("N0")</b></span></div>
+            <a href="/Finance/Journals">ورود به اسناد حسابداری ←</a>
+        </div>
+        <div class="ed-heavy-grid">
+            @foreach (var item in new[] {
+                (Title: "روز جاری", Row: Model.HeavyTransactionToday, Icon: "◷"),
+                (Title: "ماه جاری", Row: Model.HeavyTransactionMonth, Icon: "▦"),
+                (Title: "سال جاری", Row: Model.HeavyTransactionYear, Icon: "▤")
+            })
+            {
+                <article class="ed-heavy-card">
+                    <div class="ed-heavy-card-head"><span>@item.Title</span><i>@item.Icon</i></div>
+                    @if (item.Row is null)
+                    {
+                        <div class="ed-heavy-empty">سند قطعی بالاتر از آستانه در این بازه ثبت نشده است.</div>
+                    }
+                    else
+                    {
+                        <strong class="ed-heavy-amount">@item.Row.Amount.ToString("N0") <small>ریال</small></strong>
+                        <div class="ed-heavy-meta"><bdi>@item.Row.Number</bdi><span>@item.Row.PostedAtPersian</span></div>
+                        <p>@(string.IsNullOrWhiteSpace(item.Row.Description) ? "بدون شرح ثبت‌شده" : item.Row.Description)</p>
+                        <a href="/Finance/Journals?SelectedJournalId=@item.Row.Id">مشاهده سند و ریز اقلام <span>←</span></a>
+                    }
+                </article>
+            }
+        </div>
+        <div class="ed-heavy-threshold">آستانه فعلی تشخیص تراکنش سنگین: <b>@Model.HeavyTransactionThresholdRial.ToString("N0") ریال</b> · تنظیم از پیکربندی سامانه</div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">هشدارهای تصمیم‌ساز</span><h2>موارد نیازمند توجه مدیریت</h2></div><span class="ed-pill">@alertCount مورد دارای هشدار</span></div>
+        <div class="ed-alerts">
+            @if (Model.CriticalRequests > 0) { <a class="ed-alert" href="/Requests"><i class="symbol">!</i><span><strong>@Model.CriticalRequests درخواست فوری</strong><small>نیازمند رسیدگی در میز خدمت</small></span></a> }
+            @if (Model.ProductionQualityHoldOrders > 0) { <a class="ed-alert" href="/Manufacturing/Orders"><i class="symbol">!</i><span><strong>@Model.ProductionQualityHoldOrders سفارش در توقف کیفی</strong><small>بررسی وضعیت کیفیت و تعیین تکلیف</small></span></a> }
+            @if (Model.OverdueTasks > 0) { <a class="ed-alert" href="/Projects"><i class="symbol">!</i><span><strong>@Model.OverdueTasks وظیفه عقب‌افتاده</strong><small>پیگیری برنامه و مسئول اجرا</small></span></a> }
+            @if (Model.OverdueFollowUps > 0) { <a class="ed-alert" href="/CRM/Customers"><i class="symbol">!</i><span><strong>@Model.OverdueFollowUps پیگیری مشتری معوق</strong><small>اقدام بعدی فروش مشخص شود</small></span></a> }
+            @if (finance?.NetProfit < 0) { <a class="ed-alert" href="/Finance/Statements"><i class="symbol">!</i><span><strong>سود خالص منفی</strong><small>بررسی درآمد، هزینه و بهای تمام‌شده</small></span></a> }
+            @if (Model.PersonnelStatusReview > 0) { <a class="ed-alert" href="/Personnel"><i class="symbol">!</i><span><strong>@Model.PersonnelStatusReview.ToString("N0") پرونده پرسنلی نیازمند تأیید وضعیت</strong><small>پیش از اتکا به آمار منابع انسانی، وضعیت همکاری را بررسی کنید</small></span></a> }
+            @if (alertCount == 0) { <div class="ed-alert ok"><i class="symbol">✓</i><span><strong>هشدار بحرانی ثبت‌شده‌ای نیست</strong><small>وضعیت شاخص‌های پایش‌شده عادی است.</small></span></div> }
+        </div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">ترکیب و توزیع شاخص‌ها</span><h2>نمای تحلیلی واحدها</h2><p>سهم هر وضعیت در کل داده‌های ثبت‌شده؛ برای مشاهده جزئیات به فهرست همان حوزه بروید.</p></div></div>
+        <div class="ed-visual-grid">
+            <article class="ed-panel ed-donut-panel">
+                <div class="ed-panel-head"><div><h3>ترکیب وضعیت درخواست‌ها</h3><p>@Model.TotalRequests.ToString("N0") درخواست ثبت‌شده</p></div><a class="ed-link" href="/Requests">جزئیات ←</a></div>
+                @if (requestDonutTotal == 0)
+                {
+                    <div class="ed-empty">درخواستی برای تحلیل وضعیت ثبت نشده است.</div>
+                }
+                else
+                {
+                    <div class="ed-donut-layout">
+                        <div class="ed-donut" style="background:conic-gradient(@string.Join(", ", requestDonutSegments))" role="img" aria-label="نمودار سهم وضعیت درخواست‌ها"><div class="ed-donut-hole"><strong>@requestDonutTotal.ToString("N0")</strong><span>درخواست</span></div></div>
+                        <div class="ed-donut-legend">
+                            @for (var i = 0; i < Model.RequestStatuses.Count; i++)
+                            {
+                                var item = Model.RequestStatuses[i];
+                                var percent = requestDonutTotal == 0 ? 0 : item.Count * 100d / requestDonutTotal;
+                                <a href="/Requests" class="ed-legend-row"><i style="background:@donutColors[i % donutColors.Length]"></i><span>@item.Status</span><b>@item.Count.ToString("N0")</b><small>@percent.ToString("N1")٪</small></a>
+                            }
+                        </div>
+                    </div>
+                }
+            </article>
+            <article class="ed-panel ed-donut-panel">
+                <div class="ed-panel-head"><div><h3>ترکیب سفارش‌های تولید</h3><p>@productionDonutTotal.ToString("N0") سفارش در همه وضعیت‌ها</p></div><a class="ed-link" href="/Manufacturing/Orders">جزئیات ←</a></div>
+                @if (productionDonutTotal == 0)
+                {
+                    <div class="ed-empty">سفارش تولیدی برای تحلیل ثبت نشده است.</div>
+                }
+                else
+                {
+                    <div class="ed-donut-layout">
+                        <div class="ed-donut" style="background:conic-gradient(@string.Join(", ", productionDonutSegments))" role="img" aria-label="نمودار سهم وضعیت سفارش‌های تولید"><div class="ed-donut-hole"><strong>@productionDonutTotal.ToString("N0")</strong><span>سفارش</span></div></div>
+                        <div class="ed-donut-legend">
+                            @for (var i = 0; i < Model.ProductionStatusBreakdown.Count; i++)
+                            {
+                                var item = Model.ProductionStatusBreakdown[i];
+                                <a href="/Manufacturing/Orders" class="ed-legend-row"><i style="background:@donutColors[i % donutColors.Length]"></i><span>@item.Label</span><b>@item.Count.ToString("N0")</b><small>@item.Percent.ToString("N0")٪</small></a>
+                            }
+                        </div>
+                    </div>
+                }
+            </article>
+            <article class="ed-panel ed-donut-panel">
+                <div class="ed-panel-head"><div><h3>وضعیت اشتغال کارکنان</h3><p>بر پایه پرونده‌های پرسنلی شرکت</p></div><a class="ed-link" href="/Personnel">جزئیات ←</a></div>
+                @if (Model.TotalPersonnel == 0)
+                {
+                    <div class="ed-empty">پرونده پرسنلی برای تحلیل ثبت نشده است.</div>
+                }
+                else
+                {
+                    <div class="ed-donut-layout">
+                        <div class="ed-donut" style="background:conic-gradient(@string.Join(", ", personnelDonutSegments))" role="img" aria-label="نمودار وضعیت اشتغال کارکنان"><div class="ed-donut-hole"><strong>@Model.TotalPersonnel.ToString("N0")</strong><span>پرونده</span></div></div>
+                        <div class="ed-donut-legend">
+                            @for (var i = 0; i < Model.PersonnelStatusBreakdown.Count; i++)
+                            {
+                                var item = Model.PersonnelStatusBreakdown[i];
+                                var percent = Model.TotalPersonnel == 0 ? 0 : item.Count * 100d / Model.TotalPersonnel;
+                                <a href="/Personnel" class="ed-legend-row"><i style="background:@personnelDonutColors[i % personnelDonutColors.Length]"></i><span>@item.Label</span><b>@item.Count.ToString("N0")</b><small>@percent.ToString("N1")٪</small></a>
+                            }
+                        </div>
+                    </div>
+                }
+            </article>
+        </div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">تحلیل عملکرد</span><h2>وضعیت مالی و ساختار سرمایه</h2><p>@Model.FinancialSnapshotStatus</p></div><a class="ed-link" href="/Finance/AuditedReports">تطبیق گزارش حسابرسی ←</a></div>
+        @if (finance is null)
+        {
+            <div class="ed-panel ed-empty">برای جلوگیری از نمایش ارقام غیرواقعی، شاخص‌های مالی پس از تأیید اطلاعات دفتر کل و تطبیق گزارش حسابرسی نمایش داده می‌شوند.</div>
+        }
+        else
+        {
+            <div class="ed-grid">
+                <article class="ed-panel">
+                    <div class="ed-panel-head"><div><h3>ترکیب وضعیت مالی</h3><p>مبالغ ثبت‌شده در دفتر کل قطعی</p></div><a class="ed-link" href="/Finance/Statements">صورت‌های مالی ←</a></div>
+                    <div class="ed-stat-grid">
+                        <div class="ed-stat"><span>دارایی‌ها</span><strong>@finance.TotalAssets.ToString("N0")</strong></div>
+                        <div class="ed-stat"><span>بدهی‌ها</span><strong>@finance.TotalLiabilities.ToString("N0")</strong></div>
+                        <div class="ed-stat"><span>حقوق مالکانه</span><strong>@finance.TotalEquity.ToString("N0")</strong></div>
+                        <div class="ed-stat @(finance.NetProfit < 0 ? "warn" : "")"><span>سود / زیان خالص</span><strong>@finance.NetProfit.ToString("N0")</strong></div>
+                    </div>
+                </article>
+                <article class="ed-panel">
+                    <div class="ed-panel-head"><div><h3>عملکرد فروش و بهای تمام‌شده</h3><p>ارقام تجمعی سال مالی جاری</p></div><a class="ed-link" href="/Finance/Costing">تحلیل بهای تمام‌شده ←</a></div>
+                    <div class="ed-bars">
+                        <div class="ed-bar-row"><span class="ed-bar-label">فروش خالص</span><div class="ed-track"><div class="ed-fill green" style="width:100%"></div></div><b class="ed-bar-value">@finance.NetSales.ToString("N0")</b></div>
+                        <div class="ed-bar-row"><span class="ed-bar-label">بهای تمام‌شده</span><div class="ed-track"><div class="ed-fill" style="width:@(finance.NetSales == 0 ? 0 : Math.Clamp((double)(finance.CostOfGoodsSold / Math.Abs(finance.NetSales) * 100m),0,100))%"></div></div><b class="ed-bar-value">@finance.CostOfGoodsSold.ToString("N0")</b></div>
+                        <div class="ed-bar-row"><span class="ed-bar-label">سود خالص</span><div class="ed-track"><div class="ed-fill blue" style="width:@(finance.NetSales == 0 ? 0 : Math.Clamp((double)(Math.Abs(finance.NetProfit / Math.Abs(finance.NetSales) * 100m)),0,100))%"></div></div><b class="ed-bar-value">@finance.NetProfit.ToString("N0")</b></div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><a class="ed-btn" href="/Finance/Ratios">نسبت‌های مالی</a><a class="ed-btn" href="/Finance/TrialBalance">تراز آزمایشی</a><a class="ed-btn" href="/Finance/AuditedReports">گزارش حسابرسی</a></div>
+                </article>
+            </div>
+            <div class="ed-ratio-section">
+                <div class="ed-panel-head"><div><h3>نسبت‌های مالی به‌صورت زاویه‌ای</h3><p>محاسبه مستقیم از صورت وضعیت مالی و عملکرد ثبت‌شده؛ مقادیر خارج از دامنه نمایش داده می‌شوند، نه اینکه پنهانی محدود شوند.</p></div><a class="ed-link" href="/Finance/Ratios">همه نسبت‌ها و تحلیل تفصیلی ←</a></div>
+                <div class="ed-ratio-grid">
+                    @foreach (var ratio in financialRatios)
+                    {
+                        var gauge = ratio.Value.HasValue ? (double)Math.Clamp(ratio.Value.Value, 0m, 100m) * 3.6d : 0d;
+                        <article class="ed-ratio-card">
+                            <div class="ed-ratio-gauge" style="--ratio-angle:@(gauge.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))deg" role="img" aria-label="@(ratio.Title): @(ratio.Value?.ToString("N1") ?? "داده کافی نیست")">
+                                <div class="ed-ratio-gauge-inner"><strong>@(ratio.Value.HasValue ? ratio.Value.Value.ToString("N1") + "%" : "—")</strong><small>@(ratio.Value.HasValue ? "نسبت محاسبه‌شده" : "داده کافی نیست")</small></div>
+                            </div>
+                            <div><h4>@ratio.Title</h4><p>@ratio.Description</p></div>
+                        </article>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">تحلیل روند و مقایسه</span><h2>روند مالی؛ امسال در برابر سال قبل</h2><p>مقایسه ماه‌به‌ماه بر مبنای اسناد قطعی. سال جاری فقط تا پایان ماه جاری نمایش داده می‌شود؛ ماه‌های آینده حذف شده‌اند.</p></div><a class="ed-link" href="/Finance/Journals">مشاهده اسناد حسابداری ←</a></div>
+        <article class="ed-panel ed-trend-panel ed-line-panel">
+            @if (Model.FinancialTrend.All(x => (x.NetSales ?? 0m) == 0m && (x.CostOfGoodsSold ?? 0m) == 0m && (x.OperatingProfit ?? 0m) == 0m && (x.PreviousYearNetSales ?? 0m) == 0m && (x.PreviousYearCostOfGoodsSold ?? 0m) == 0m && (x.PreviousYearOperatingProfit ?? 0m) == 0m))
+            { <div class="ed-empty">برای دوره‌های مقایسه‌ای، گردش قطعی با نگاشت تحلیلی کافی وجود ندارد؛ نمودار ساختگی نمایش داده نمی‌شود.</div> }
+            else
+            {
+                <div class="ed-trend-legend ed-line-legend"><span><i class="sales"></i> فروش امسال</span><span><i class="sales previous"></i> فروش سال قبل</span><span><i class="cogs"></i> بهای تمام‌شده امسال</span><span><i class="cogs previous"></i> بهای تمام‌شده سال قبل</span><span><i class="profit"></i> سود عملیاتی امسال</span><span><i class="profit previous"></i> سود عملیاتی سال قبل</span></div>
+                <div class="ed-svg-chart-wrap">
+                    <svg class="ed-svg-chart" viewBox="0 0 760 250" role="img" aria-label="مقایسه ماهانه فروش، بهای تمام‌شده و سود عملیاتی امسال و سال قبل">
+                        @for (var grid = 0; grid < 5; grid++) { <line x1="38" y1="@(24 + grid * 48)" x2="742" y2="@(24 + grid * 48)" class="ed-chart-gridline" /> }
+                        @{
+                            string Points(Func<OverviewModel.MonthlyFinancialTrend, decimal?> selector, bool profit) =>
+                                string.Join(" ", Model.FinancialTrend.Select((item, index) => new { item, index, value = selector(item) })
+                                    .Where(point => point.value.HasValue)
+                                    .Select(point => {
+                                        var x = 42 + (Model.FinancialTrend.Count <= 1 ? 0 : point.index * 696d / (Model.FinancialTrend.Count - 1));
+                                        var value = point.value!.Value;
+                                        var y = profit ? 120d - (double)(value / trendMaximum) * 92d : 218d - (double)(Math.Abs(value) / trendMaximum) * 190d;
+                                        return $"{x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)},{y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}";
+                                    }));
+                        }
+                        <polyline points="@Points(x => x.PreviousYearNetSales, false)" class="ed-line sales previous" /><polyline points="@Points(x => x.NetSales, false)" class="ed-line sales" />
+                        <polyline points="@Points(x => x.PreviousYearCostOfGoodsSold, false)" class="ed-line cogs previous" /><polyline points="@Points(x => x.CostOfGoodsSold, false)" class="ed-line cogs" />
+                        <polyline points="@Points(x => x.PreviousYearOperatingProfit, true)" class="ed-line profit previous" /><polyline points="@Points(x => x.OperatingProfit, true)" class="ed-line profit" />
+                    </svg>
+                    <div class="ed-chart-labels">@foreach (var item in Model.FinancialTrend) { <span>@item.MonthLabel</span> }</div>
+                </div>
+                <div class="ed-trend-foot"><span>خط پیوسته: سال انتخابی؛ خط‌چین: سال قبل؛ فقط تا ماه @Model.TrendThroughMonth</span><a href="/Finance/Statements?FiscalYear=@Model.FinancialFiscalYear">جزئیات صورت‌های مالی</a></div>
+            }
         </article>
-        <article class="management-panel"><div class="management-panel-head"><div><span>Priority</span><h3>توزیع اولویت‌ها</h3></div></div>
-            @if (Model.RequestPriorities.Count == 0) { <div class="management-empty">داده‌ای برای نمایش وجود ندارد.</div> }
-            else { <div class="management-bars">@foreach (var row in Model.RequestPriorities) { var percent = Model.TotalRequests == 0 ? 0 : Math.Max(3, (int)Math.Round(row.Count * 100d / Model.TotalRequests)); <div class="management-bar-row"><span>@row.Priority</span><div class="management-bar priority-bar"><i style="width:@percent%"></i></div><strong>@row.Count</strong></div> }</div> }
-        </article>
-    </div>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>03 · ساختار سازمانی</span><h2>توزیع کارکنان بین واحدها</h2></div><span class="management-muted">نمایش بر اساس پرونده‌های موجود</span></div>
-    <article class="management-panel department-panel">
-        @if (Model.DepartmentBreakdown.Count == 0) { <div class="management-empty">پس از ثبت یا انتقال پرونده‌های پرسنلی، نمودار واحدها در این قسمت نمایش داده می‌شود.</div> }
-        else { <div class="department-bars">@foreach (var row in Model.DepartmentBreakdown) { <div class="department-row"><div><strong>@row.Department</strong><span>@row.Count نفر</span></div><div class="department-track"><i style="width:@row.Percent%"></i></div></div> }</div> }
-    </article>
-</section>
-<section class="management-section">
-    <div class="management-section-heading"><div><span>04 · پروژه و فروش</span><h2>عملکرد پروژه‌ها و پیگیری مشتریان</h2></div></div>
-    <div class="management-kpis">
-        <article class="management-kpi"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong><small>در شرکت فعال</small></article>
-        <article class="management-kpi"><span>وظایف باز</span><strong>@Model.OpenTasks</strong><small>در پروژه‌ها</small></article>
-        <article class="management-kpi kpi-review"><span>وظایف عقب‌افتاده</span><strong>@Model.OverdueTasks</strong><small>موعد انجام گذشته</small></article>
-        <article class="management-kpi"><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>اقدام‌های برنامه‌ریزی‌شده</small></article>
-        <article class="management-kpi kpi-review"><span>پیگیری‌های معوق</span><strong>@Model.OverdueFollowUps</strong><small>نیازمند اقدام</small></article>
-    </div>
-    <article class="management-panel pipeline-panel">
-        <div><span>Sales pipeline</span><h3>فرصت‌های فروش</h3><p>ارزش وزنی قیف فقط در صورت یکسان‌بودن واحد پول محاسبه می‌شود.</p></div>
-        <div class="pipeline-value"><small>فرصت‌های باز</small><strong>@Model.OpenOpportunities</strong></div>
-        <div class="pipeline-value"><small>ارزش وزنی قیف</small><strong>@Model.WeightedPipeline.ToString("N0")</strong><small>@Model.CurrencyCode</small></div>
-    </article>
-</section>
+    </section>
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">عملکرد بین‌واحدی</span><h2>مقایسه روندهای عملیاتی</h2><p>مقایسه تعداد سفارش‌های تولید، سفارش‌های خرید، پیش‌فاکتورهای فروش و درخواست‌های خدماتی با ماه متناظر سال قبل.</p></div></div>
+        @if (Model.MonthComparison is not null)
+        {
+            <div class="ed-month-comparison">
+                @foreach (var metric in monthlyComparisonCards)
+                {
+                    var delta = metric.Current - metric.Previous;
+                    var percent = metric.Previous == 0 ? (metric.Current == 0 ? 0m : (decimal?)null) : (decimal)(metric.Current - metric.Previous) * 100m / metric.Previous;
+                    <article class="ed-month-card">
+                        <span>@metric.Title</span>
+                        <strong>@metric.Current.ToString("N0") <small>@metric.Unit</small></strong>
+                        <div class="ed-month-compare"><span>@Model.MonthComparison.CurrentMonthLabel</span><b>@(delta > 0 ? "▲" : delta < 0 ? "▼" : "●") @Math.Abs(delta).ToString("N0")</b><span>نسبت به @Model.MonthComparison.PreviousMonthLabel</span></div>
+                        <small class="ed-month-percent">@(percent.HasValue ? $"{(delta > 0 ? "+" : "")}{percent.Value.ToString("N1")}٪" : metric.Current > 0 ? "ماه قبل مبنای مقایسه ندارد" : "بدون تغییر")</small>
+                    </article>
+                }
+            </div>
+        }
+        <div class="ed-operational-trends">
+            @foreach (var chart in operationalCharts)
+            {
+                var max = Math.Max(1, Model.OperationalTrend.SelectMany(x => new[] { chart.Current(x), chart.Previous(x) }).DefaultIfEmpty(1).Max());
+                string OpPoints(Func<OverviewModel.OperationalMonthlyTrend, int> selector) =>
+                    string.Join(" ", Model.OperationalTrend.Select((item, index) => {
+                        var x = 28 + (Model.OperationalTrend.Count <= 1 ? 0 : index * 304d / (Model.OperationalTrend.Count - 1));
+                        var y = 112d - selector(item) * 92d / max;
+                        return $"{x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)},{y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}";
+                    }));
+                <article class="ed-panel ed-operational-chart"><div class="ed-panel-head"><div><h3><span class="ed-op-icon">@chart.Icon</span>@chart.Title</h3><p>واحد شمارش: @chart.Unit</p></div></div>
+                    @if (Model.OperationalTrend.Count == 0 || Model.OperationalTrend.All(x => chart.Current(x) == 0 && chart.Previous(x) == 0))
+                    { <div class="ed-empty">داده کافی برای مقایسه این شاخص ثبت نشده است.</div> }
+                    else
+                    {
+                        <div class="ed-op-legend"><span><i class="current"></i>@Model.FinancialFiscalYear</span><span><i class="previous"></i>@(Model.FinancialFiscalYear - 1)</span></div>
+                        <svg class="ed-op-svg" viewBox="0 0 360 150" role="img" aria-label="مقایسه ماهانه @chart.Title">
+                            @for (var grid = 0; grid < 4; grid++) { <line x1="18" y1="@(20 + grid * 30)" x2="342" y2="@(20 + grid * 30)" class="ed-chart-gridline" /> }
+                            <polyline points="@OpPoints(chart.Previous)" class="ed-line op-previous" /><polyline points="@OpPoints(chart.Current)" class="ed-line op-current" />
+                        </svg>
+                        <div class="ed-chart-labels">@foreach (var item in Model.OperationalTrend) { <span>@item.MonthLabel</span> }</div>
+                    }
+                </article>
+            }
+        </div>
+    </section>
+<section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">عملیات و تولید</span><h2>پایش تولید و کیفیت</h2></div><a class="ed-link" href="/Manufacturing/Orders">سفارش‌های تولید ←</a></div>
+        <div class="ed-panel">
+            <div class="ed-production-summary">
+                <div class="ed-mini"><span>سفارش‌های باز</span><strong>@Model.ProductionOpenOrders.ToString("N0")</strong></div>
+                <div class="ed-mini"><span>در حال تولید</span><strong>@Model.ProductionInProgressOrders.ToString("N0")</strong></div>
+                <div class="ed-mini"><span>توقف کنترل کیفیت</span><strong style="color:@(Model.ProductionQualityHoldOrders > 0 ? "#c84c4c" : "#26364b")">@Model.ProductionQualityHoldOrders.ToString("N0")</strong></div>
+                <div class="ed-mini"><span>BOM تأییدشده</span><strong>@Model.ProductionApprovedBoms.ToString("N0")</strong></div>
+            </div>
+            <div class="ed-grid equal">
+                <div><div class="ed-panel-head"><div><h3>توزیع وضعیت سفارش‌های تولید</h3><p>تعداد سفارش‌ها به تفکیک وضعیت</p></div></div>
+                    @if (Model.ProductionStatusBreakdown.Count == 0) { <div class="ed-empty">سفارشی برای نمایش ثبت نشده است.</div> }
+                    else { <div class="ed-bars">@foreach (var row in Model.ProductionStatusBreakdown) { <div class="ed-bar-row"><span class="ed-bar-label">@row.Label</span><div class="ed-track"><div class="ed-fill green" style="width:@row.Percent%"></div></div><b class="ed-bar-value">@row.Count</b></div> }</div> }
+                </div>
+                <div><div class="ed-panel-head"><div><h3>خروجی تولید و کیفیت</h3><p>مقادیر تجمیعی به تفکیک واحد محصول</p></div></div>
+                    <div class="ed-stat-grid"><div class="ed-stat"><span>محصول سالم</span><strong style="font-size:14px">@Model.ProductionGoodQuantitySummary</strong></div><div class="ed-stat"><span>ضایعات</span><strong style="font-size:14px">@Model.ProductionScrapQuantitySummary</strong></div><div class="ed-stat"><span>بازده تولید</span><strong style="font-size:14px">@Model.ProductionYieldSummary</strong></div><div class="ed-stat"><span>توقف کیفی</span><strong>@Model.ProductionQualityHoldOrders.ToString("N0")</strong></div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">میز خدمت و تجربه مشتری</span><h2>درخواست‌ها، پروژه‌ها و فروش</h2></div><a class="ed-link" href="/Requests">مرکز درخواست‌ها ←</a></div>
+        <div class="ed-grid">
+            <article class="ed-panel">
+                <div class="ed-panel-head"><div><h3>درخواست‌ها بر اساس وضعیت</h3><p>@Model.TotalRequests.ToString("N0") درخواست ثبت‌شده</p></div></div>
+                @if (Model.RequestStatuses.Count == 0) { <div class="ed-empty">درخواستی برای نمایش وجود ندارد.</div> }
+                else { <div class="ed-bars">@foreach (var row in Model.RequestStatuses) { var pct = (int)Math.Round(row.Count * 100d / requestTotal); <div class="ed-bar-row"><span class="ed-bar-label">@row.Status</span><div class="ed-track"><div class="ed-fill" style="width:@pct%"></div></div><b class="ed-bar-value">@row.Count</b></div> }</div> }
+                <div class="ed-stat-grid" style="margin-top:15px"><div class="ed-stat"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong></div><div class="ed-stat @(Model.UnassignedRequests > 0 ? "warn" : "")"><span>بدون مسئول</span><strong>@Model.UnassignedRequests</strong></div></div>
+            </article>
+            <article class="ed-panel">
+                <div class="ed-panel-head"><div><h3>پروژه‌ها و پیگیری مشتریان</h3><p>وضعیت جاری وظایف و فرصت‌های فروش</p></div></div>
+                <div class="ed-stat-grid">
+                    <div class="ed-stat"><span>پروژه‌های فعال</span><strong>@Model.ActiveProjects</strong></div>
+                    <div class="ed-stat"><span>وظایف باز</span><strong>@Model.OpenTasks</strong></div>
+                    <div class="ed-stat @(Model.OverdueTasks > 0 ? "warn" : "")"><span>وظایف عقب‌افتاده</span><strong>@Model.OverdueTasks</strong></div>
+                    <div class="ed-stat"><span>پیگیری امروز</span><strong>@Model.FollowUpsToday</strong></div>
+                    <div class="ed-stat @(Model.OverdueFollowUps > 0 ? "warn" : "")"><span>پیگیری معوق مشتری</span><strong>@Model.OverdueFollowUps</strong></div>
+                    <div class="ed-stat"><span>فرصت‌های باز فروش</span><strong>@Model.OpenOpportunities</strong></div>
+                </div>
+                <p style="font-size:10px;color:#7b8795;margin:12px 0 0">ارزش وزنی قیف: <b>@Model.WeightedPipeline.ToString("N0") @Model.CurrencyCode</b></p>
+            </article>
+        </div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">پیگیری روزانه و تداوم خدمت</span><h2>آخرین درخواست‌ها و وضعیت پشتیبان‌گیری</h2><p>آخرین فعالیت‌های ثبت‌شده در شرکت فعال و وضعیت فایل پشتیبان پایگاه داده روی سرور.</p></div></div>
+        <div class="ed-activity-grid">
+            <article class="ed-panel">
+                <div class="ed-panel-head"><div><h3>آخرین درخواست‌های سازمان</h3><p>۸ درخواست جدیدتر ثبت‌شده در سامانه</p></div><a class="ed-link" href="/Requests">همه درخواست‌ها ←</a></div>
+                @if (Model.RecentRequests.Count == 0)
+                {
+                    <div class="ed-empty">درخواستی برای نمایش وجود ندارد.</div>
+                }
+                else
+                {
+                    <div class="ed-recent-list">
+                        @foreach (var item in Model.RecentRequests)
+                        {
+                            <a class="ed-recent-row" href="/Requests/Details?code=@Uri.EscapeDataString(item.Code)">
+                                <span class="ed-recent-code">@item.Code</span>
+                                <span class="ed-recent-main"><strong>@item.Subject</strong><small>@(string.IsNullOrWhiteSpace(item.Department) ? "بدون واحد سازمانی" : item.Department) · @item.CreatedAtPersian</small></span>
+                                <span class="ed-recent-state">@item.Status</span>
+                                <span class="ed-recent-priority">@item.Priority</span>
+                            </a>
+                        }
+                    </div>
+                }
+            </article>
+            <article class="ed-panel ed-backup-panel">
+                <div class="ed-panel-head"><div><h3>پشتیبان‌گیری پایگاه داده</h3><p>آخرین فایل کامل پشتیبان در مخزن سرور</p></div><span class="ed-backup-icon">▣</span></div>
+                @if (Model.BackupStatusAvailable)
+                {
+                    <div class="ed-backup-status"><i></i><strong>فایل پشتیبان موجود است</strong></div>
+                    <div class="ed-backup-metric"><span>آخرین زمان ثبت فایل</span><strong>@Model.BackupLastCreatedAtPersian</strong></div>
+                    <div class="ed-backup-metric"><span>حجم فایل آخر</span><strong>@Model.BackupSizeLabel</strong></div>
+                    <small class="ed-backup-note">این شاخص زمان و حجم فایل را نشان می‌دهد و جایگزین آزمون بازیابی نسخه پشتیبان نیست.</small>
+                }
+                else
+                {
+                    <div class="ed-empty">وضعیت فایل پشتیبان از مسیر تنظیم‌شده قابل خواندن نیست؛ صحت پشتیبان‌گیری تأیید نشده است.</div>
+                }
+            </article>
+        </div>
+    </section>
+
+    <section class="ed-section">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">دسترسی سریع</span><h2>ورود مستقیم به حوزه‌های مدیریتی</h2></div></div>
+        <nav class="ed-shortcuts" aria-label="دسترسی سریع داشبورد">
+            <a class="ed-shortcut" href="/Finance/Statements"><i>٪</i><span>مالی و حسابداری</span></a>
+            <a class="ed-shortcut" href="/Finance/AuditedReports"><i>✓</i><span>گزارش حسابرسی</span></a>
+            <a class="ed-shortcut" href="/Manufacturing/Orders"><i>⚙</i><span>تولید و کیفیت</span></a>
+            <a class="ed-shortcut" href="/Personnel"><i>♙</i><span>منابع انسانی</span></a>
+            <a class="ed-shortcut" href="/CRM/Customers"><i>◎</i><span>فروش و مشتریان</span></a>
+            <a class="ed-shortcut" href="/Projects"><i>▦</i><span>پروژه‌ها و وظایف</span></a>
+        </nav>
+    </section>
+
+    <details class="ed-excel">
+        <summary>داده‌های تکمیلی مدیریت از Excel (مستقل از اطلاعات زنده سامانه)</summary>
+        @if (!string.IsNullOrWhiteSpace(Model.DashboardExcelNotice)) { <div class="alert success" style="margin-top:10px">@Model.DashboardExcelNotice</div> }
+        @if (!string.IsNullOrWhiteSpace(Model.DashboardExcelError)) { <div class="alert error" style="margin-top:10px">@Model.DashboardExcelError</div> }
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="ed-btn" href="/Reports/Overview?handler=DownloadExcelTemplate">دریافت قالب Excel</a>@if (Model.LatestDashboardImport is not null) { <a class="ed-btn" href="/Reports/Overview?handler=DownloadExcel&amp;id=@Model.LatestDashboardImport.Id">دریافت آخرین فایل بارگذاری‌شده</a> }</div>
+        <form method="post" asp-page-handler="UploadExcel" enctype="multipart/form-data">
+            <label asp-for="DashboardExcelFile">انتخاب فایل تکمیل‌شده (.xlsx)</label>
+            <input asp-for="DashboardExcelFile" type="file" accept=".xlsx" required />
+            <button class="ed-btn primary" type="submit">بارگذاری و اعتبارسنجی</button>
+            <small>حداکثر حجم ۱۰ مگابایت؛ حداکثر ۱۰۰ شاخص. این اطلاعات جایگزین مقادیر زنده پایگاه داده نمی‌شوند.</small>
+        </form>
+        @if (Model.LatestDashboardImport is not null)
+        {
+            <div style="margin-top:14px"><b style="font-size:11px">@Model.LatestDashboardImport.OriginalFileName</b><div class="management-table-wrap"><table class="data-table"><thead><tr><th>شاخص</th><th>مقدار</th><th>واحد</th><th>دوره</th><th>توضیحات</th></tr></thead><tbody>@foreach (var metric in Model.LatestDashboardImport.Metrics) { <tr><td>@metric.Name</td><td>@metric.Value.ToString("N2")</td><td>@metric.Unit</td><td>@metric.Period</td><td>@metric.Note</td></tr> }</tbody></table></div></div>
+        }
+    </details>
+</div>

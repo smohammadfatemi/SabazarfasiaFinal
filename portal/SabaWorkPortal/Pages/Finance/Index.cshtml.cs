@@ -25,6 +25,19 @@ public sealed class IndexModel(
     public IReadOnlyList<MonthlyJournalPoint> MonthlyJournalCounts { get; private set; } = [];
     public int MonthlyJournalMaximum { get; private set; }
 
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        return new JsonResult(new {
+            page = "finance-journals",
+            postedJournalsThisPeriod = PostedJournalsThisPeriod,
+            monthlyJournalCounts = MonthlyJournalCounts,
+            monthlyJournalMaximum = MonthlyJournalMaximum,
+            refreshedAt = DateTime.UtcNow.ToString("o")
+        });
+    }
+
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
@@ -63,7 +76,9 @@ public sealed class IndexModel(
                     date.ToDateTime(TimeOnly.MinValue)))
                 .ToDictionary(group => group.Key, group => group.Count());
             var monthNames = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
-            MonthlyJournalCounts = Enumerable.Range(1, 12)
+            // Show only elapsed months in the active Persian fiscal year; never plot future months as zero.
+            var throughMonth = Math.Clamp(today.Month, 1, 12);
+            MonthlyJournalCounts = Enumerable.Range(1, throughMonth)
                 .Select(month => new MonthlyJournalPoint(month, monthNames[month - 1],
                     counts.GetValueOrDefault(month)))
                 .ToArray();

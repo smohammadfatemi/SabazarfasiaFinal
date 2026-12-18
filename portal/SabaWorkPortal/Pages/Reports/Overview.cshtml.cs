@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,19 +14,42 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Reports;
 
 [Authorize]
-public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menuPermissions) : PageModel
+public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menuPermissions, IConfiguration configuration) : PageModel
 {
     public sealed record RequestStatusRow(string Status, int Count);
+    public sealed record RecentRequestRow(string Code, string Subject, string Department, string Status, string Priority, string CreatedAtPersian);
     public sealed record PriorityRow(string Priority, int Count);
     public sealed record ProductionStatusSlice(string Label, int Count, int Percent);
     public sealed record DepartmentRow(string Department, int Count, int Percent);
+    public sealed record PersonnelStatusSlice(string Label, int Count);
+    public sealed record MonthlyFinancialTrend(int Month, string MonthLabel, decimal? NetSales, decimal? CostOfGoodsSold, decimal? OperatingProfit,
+        decimal? PreviousYearNetSales, decimal? PreviousYearCostOfGoodsSold, decimal? PreviousYearOperatingProfit);
+    public sealed record OperationalMonthlyTrend(int Month, string MonthLabel,
+        int ProductionCurrent, int ProductionPrevious,
+        int PurchaseCurrent, int PurchasePrevious,
+        int SalesCurrent, int SalesPrevious,
+        int RequestsCurrent, int RequestsPrevious);
+    public sealed record MonthlyComparison(string CurrentMonthLabel, string PreviousMonthLabel,
+        int ProductionCurrent, int ProductionPrevious, int PurchaseCurrent, int PurchasePrevious,
+        int SalesCurrent, int SalesPrevious, int RequestsCurrent, int RequestsPrevious);
+    public MonthlyComparison? MonthComparison { get; private set; }
+    public IReadOnlyList<OperationalMonthlyTrend> OperationalTrend { get; private set; } = [];
+    public int TrendThroughMonth { get; private set; }
+    public IReadOnlyList<MonthlyFinancialTrend> FinancialTrend { get; private set; } = [];
+    public IReadOnlyList<int> AvailableFiscalYears { get; private set; } = [];
+    [BindProperty(SupportsGet = true)] public int? SelectedFiscalYear { get; set; }
     public IReadOnlyList<DepartmentRow> DepartmentBreakdown { get; private set; } = [];
+    public IReadOnlyList<PersonnelStatusSlice> PersonnelStatusBreakdown { get; private set; } = [];
     public int TotalPersonnel { get; private set; }
     public int ActivePersonnel { get; private set; }
     public int FormerPersonnel { get; private set; }
     public int PersonnelStatusReview { get; private set; }
     public int NewHiresLast30Days { get; private set; }
     public IReadOnlyList<RequestStatusRow> RequestStatuses { get; private set; } = [];
+    public IReadOnlyList<RecentRequestRow> RecentRequests { get; private set; } = [];
+    public bool BackupStatusAvailable { get; private set; }
+    public string BackupLastCreatedAtPersian { get; private set; } = "وضعیت در دسترس نیست";
+    public string BackupSizeLabel { get; private set; } = "—";
     public IReadOnlyList<PriorityRow> RequestPriorities { get; private set; } = [];
     public int TotalRequests { get; private set; }
     public int OpenRequests { get; private set; }
@@ -45,6 +71,31 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int OpenOpportunities { get; private set; }
     public decimal WeightedPipeline { get; private set; }
     public string CurrencyCode { get; private set; } = "واحد پول ثبت‌شده در فرصت‌ها";
+    public AuditedFinancialFigureSet? FinancialSnapshot { get; private set; }
+    public int FinancialFiscalYear { get; private set; }
+    public string FinancialSnapshotStatus { get; private set; } = "اطلاعات دفتر کل برای این سال در دسترس نیست";
+    public string DataRefreshedAtPersian { get; private set; } = "-";
+    public sealed record HeavyTransactionRow(int Id, string Number, DateOnly JournalDate, decimal Amount, DateTime? PostedAtUtc, string PostedAtPersian, string Description);
+    public HeavyTransactionRow? HeavyTransactionToday { get; private set; }
+    public HeavyTransactionRow? HeavyTransactionMonth { get; private set; }
+    public HeavyTransactionRow? HeavyTransactionYear { get; private set; }
+    public decimal HeavyTransactionThresholdRial { get; private set; }
+    public int FinanceJournalTotalCount { get; private set; }
+    public int FinancePostedJournalCount { get; private set; }
+    public int FinanceUnbalancedPostedJournalCount { get; private set; }
+    public bool FinanceJournalInfrastructureReady { get; private set; }
+
+
+    private const long MaxDashboardExcelBytes = 10 * 1024 * 1024;
+    private static readonly JsonSerializerOptions DashboardExcelJsonOptions = new(JsonSerializerDefaults.Web);
+    public sealed record DashboardExcelImport(string Id, string OriginalFileName, long SizeBytes,
+        DateTime UploadedAtUtc, string Sha256, string UploadedByUserId,
+        IReadOnlyList<ManagementDashboardMetric> Metrics);
+    public DashboardExcelImport? LatestDashboardImport { get; private set; }
+    public string? DashboardExcelNotice { get; private set; }
+    public string? DashboardExcelError { get; private set; }
+    [BindProperty] public IFormFile? DashboardExcelFile { get; set; }
+
     [BindProperty(SupportsGet = true)] public int? TimeZoneOffsetMinutes { get; set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
@@ -69,12 +120,35 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var now = DateTime.UtcNow;
         var offsetMinutes = TimeZoneOffsetMinutes ?? 0;
         if (offsetMinutes is < -840 or > 840) return BadRequest("اختلاف ساعت مرورگر معتبر نیست.");
-        // JavaScript getTimezoneOffset is UTC minus local time. Convert the user's
-        // local midnight boundaries back to UTC before querying persisted UTC dates.
+        // Apply one Persian fiscal-year window to time-based operational indicators.
+        // Browser offset converts local Jalali midnight boundaries to persisted UTC.
         var localNow = now.AddMinutes(-offsetMinutes);
+        var persianCalendar = new PersianCalendar();
+        var currentFiscalYear = persianCalendar.GetYear(localNow);
+        AvailableFiscalYears = Enumerable.Range(Math.Max(1399, currentFiscalYear - 6),
+            currentFiscalYear - Math.Max(1399, currentFiscalYear - 6) + 1).Reverse().ToArray();
+        FinancialFiscalYear = SelectedFiscalYear ?? currentFiscalYear;
+        if (FinancialFiscalYear < 1399 || FinancialFiscalYear > currentFiscalYear)
+            return BadRequest("سال مالی انتخاب‌شده معتبر نیست.");
+        SelectedFiscalYear = FinancialFiscalYear;
+        var localPeriodStart = persianCalendar.ToDateTime(FinancialFiscalYear, 1, 1, 0, 0, 0, 0);
+        var localPeriodEnd = persianCalendar.ToDateTime(FinancialFiscalYear + 1, 1, 1, 0, 0, 0, 0);
+        var periodStartUtc = DateTime.SpecifyKind(localPeriodStart.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var periodEndUtc = DateTime.SpecifyKind(localPeriodEnd.AddMinutes(offsetMinutes), DateTimeKind.Utc);
         var localDayStartUtc = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
         var nextLocalDayStartUtc = localDayStartUtc.AddDays(1);
-        var requests = db.ServiceRequests.AsNoTracking();
+        await LoadHeavyTransactionsAsync(companyId.Value, localNow, offsetMinutes, cancellationToken);
+        await LoadAccountingJournalReadinessAsync(companyId.Value, cancellationToken);
+        FinancialSnapshot = await AuditedReportLedgerSnapshotService.GetAsync(
+            db, companyId.Value, FinancialFiscalYear, cancellationToken);
+        FinancialSnapshotStatus = FinancialSnapshot is null
+            ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
+            : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
+        await LoadFinancialTrendAsync(companyId.Value, FinancialFiscalYear, cancellationToken);
+        await LoadOperationalTrendAsync(companyId.Value, FinancialFiscalYear, currentFiscalYear, persianCalendar.GetMonth(localNow), offsetMinutes, cancellationToken);
+        var requests = db.ServiceRequests.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value
+                && x.CreatedAt >= periodStartUtc && x.CreatedAt < periodEndUtc);
         TotalRequests = await requests.CountAsync(cancellationToken);
         OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
         CriticalRequests = await requests.CountAsync(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
@@ -84,18 +158,34 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
         RequestStatuses = requestStatusCounts
             .Select(x => new RequestStatusRow(x.Status.ToString(), x.Count)).ToList();
+        var recentRequestRows = await requests
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Take(8)
+            .Select(x => new { x.TicketCode, x.Subject, x.Department, x.Status, x.Priority, x.CreatedAt })
+            .ToListAsync(cancellationToken);
+        RecentRequests = recentRequestRows.Select(x => new RecentRequestRow(
+            x.TicketCode, x.Subject, x.Department, x.Status.ToString(), x.Priority.ToString(),
+            FormatPersianDateTime(DateTime.SpecifyKind(x.CreatedAt, DateTimeKind.Utc)))).ToList();
         var requestPriorityCounts = await requests.GroupBy(x => x.Priority)
             .Select(g => new { Priority = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
         RequestPriorities = requestPriorityCounts
             .Select(x => new PriorityRow(x.Priority.ToString(), x.Count)).ToList();
 
-        var tasks = db.ProjectTasks.AsNoTracking();
+        var projectsInPeriod = db.Projects.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value
+                && x.DateStart < periodEndUtc && (x.DateEnd == null || x.DateEnd >= periodStartUtc));
+        var projectIdsInPeriod = projectsInPeriod.Select(x => x.Id);
+        var tasks = db.ProjectTasks.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value && projectIdsInPeriod.Contains(x.ProjectId));
         OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
-        OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده" && x.DueAt != null && x.DueAt < now, cancellationToken);
-        ActiveProjects = await db.Projects.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
+        OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده"
+            && x.DueAt != null && x.DueAt >= periodStartUtc && x.DueAt < periodEndUtc && x.DueAt < now, cancellationToken);
+        ActiveProjects = await projectsInPeriod.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         var productionOrders = db.ProductionOrders.AsNoTracking()
-            .Where(x => x.CompanyId == companyId.Value);
+            .Where(x => x.CompanyId == companyId.Value
+                && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc);
         ProductionOpenOrders = await productionOrders.CountAsync(x =>
             x.Status == ProductionOrderStatus.Planned
             || x.Status == ProductionOrderStatus.Released
@@ -147,11 +237,28 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 && x.Status == ManufacturingBomStatus.Approved, cancellationToken);
         // HR indicators are read from the portal's own tenant-scoped personnel records.
         // Tadbir remains an external finance source and is not a dependency for HR reporting.
-        var personnel = db.Personnel.AsNoTracking();
+        var personnel = db.Personnel.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
         TotalPersonnel = await personnel.CountAsync(cancellationToken);
         ActivePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active, cancellationToken);
         FormerPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated, cancellationToken);
         PersonnelStatusReview = await personnel.CountAsync(x => !x.EmploymentStatusConfirmed, cancellationToken);
+        var personnelStatusRows = await personnel
+            .GroupBy(x => x.EmploymentStatus)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .OrderBy(x => x.Status)
+            .ToListAsync(cancellationToken);
+        PersonnelStatusBreakdown = personnelStatusRows.Select(x => new PersonnelStatusSlice(
+            x.Status switch
+            {
+                PersonnelEmploymentStatus.Active => "همکاری فعال",
+                PersonnelEmploymentStatus.OnLeave => "مرخصی",
+                PersonnelEmploymentStatus.Suspended => "تعلیق همکاری",
+                PersonnelEmploymentStatus.Terminated => "خاتمه همکاری",
+                PersonnelEmploymentStatus.Inactive => "غیرفعال",
+                PersonnelEmploymentStatus.PendingReview => "نیازمند تعیین وضعیت",
+                _ => "سایر وضعیت‌ها"
+            }, x.Count)).ToList();
         var hireDateFloor = DateOnly.FromDateTime(now.AddDays(-30));
         NewHiresLast30Days = await personnel.CountAsync(x => x.HireDate != null && x.HireDate >= hireDateFloor, cancellationToken);
         var departmentRows = await personnel
@@ -165,17 +272,23 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 largestDepartment == 0 ? 0 : Math.Max(6, (int)Math.Round(x.Count * 100d / largestDepartment))))
             .ToList();
 
-        var customers = db.CrmCustomers.AsNoTracking();
-        OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
-        FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
+        var customers = db.CrmCustomers.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
+        OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null
+            && x.NextFollowUpAt >= periodStartUtc && x.NextFollowUpAt < periodEndUtc
+            && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
+        FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc
+            && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
-            .Where(x => x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
+            .Where(x => x.CompanyId == companyId.Value
+                && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc
+                && x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
         OpenOpportunities = await opportunities.CountAsync(cancellationToken);
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
         var currencies = await opportunities.Where(x => x.Amount != null)
-            .Select(x => x.CurrencyCode).Distinct().Take(2).ToListAsync(cancellationToken);
+            .Select(x => x.CurrencyCode).Distinct().OrderBy(x => x).Take(2).ToListAsync(cancellationToken);
         if (currencies.Count == 1 && !string.IsNullOrWhiteSpace(currencies[0]))
         {
             CurrencyCode = currencies[0]!;
@@ -193,7 +306,387 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             WeightedPipeline = 0;
         }
 
+        DataRefreshedAtPersian = FormatPersianDateTime(DateTime.UtcNow);
+        LoadBackupStatus();
+        await LoadLatestDashboardImportAsync(companyId.Value, cancellationToken);
         return Page();
+    }
+
+
+    private void LoadBackupStatus()
+    {
+        var backupDirectory = configuration["Portal:BackupDirectory"] ?? @"E:\SabaWorkPortal_Backups";
+        try
+        {
+            if (!Directory.Exists(backupDirectory)) return;
+            var latest = Directory.EnumerateFiles(backupDirectory, "*.bak", SearchOption.TopDirectoryOnly)
+                .Select(path => new FileInfo(path))
+                .Where(file => file.Exists && file.Length > 0)
+                .OrderByDescending(file => file.LastWriteTimeUtc)
+                .FirstOrDefault();
+            if (latest is null) return;
+            BackupStatusAvailable = true;
+            BackupLastCreatedAtPersian = FormatPersianDateTime(latest.LastWriteTimeUtc);
+            BackupSizeLabel = latest.Length >= 1024L * 1024 * 1024
+                ? $"{latest.Length / (1024d * 1024 * 1024):N2} گیگابایت"
+                : $"{latest.Length / (1024d * 1024):N0} مگابایت";
+        }
+        catch (IOException)
+        {
+            BackupStatusAvailable = false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            BackupStatusAvailable = false;
+        }
+    }
+
+
+
+    private async Task LoadAccountingJournalReadinessAsync(int companyId, CancellationToken ct)
+    {
+        var journals = db.FinanceJournals.AsNoTracking().Where(x => x.CompanyId == companyId);
+        FinanceJournalTotalCount = await journals.CountAsync(ct);
+        FinancePostedJournalCount = await journals.CountAsync(x => x.Status == FinanceJournalStatus.Posted, ct);
+        FinanceUnbalancedPostedJournalCount = await journals.CountAsync(
+            x => x.Status == FinanceJournalStatus.Posted && x.TotalDebit != x.TotalCredit, ct);
+        FinanceJournalInfrastructureReady = FinanceJournalTotalCount > 0
+            && FinancePostedJournalCount > 0 && FinanceUnbalancedPostedJournalCount == 0;
+    }
+
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        var finance = FinancialSnapshot;
+        return new JsonResult(new {
+            page = "dashboard",
+            fiscalYear = FinancialFiscalYear,
+            previousFiscalYear = FinancialFiscalYear - 1,
+            throughMonth = TrendThroughMonth,
+            refreshedAt = DataRefreshedAtPersian,
+            metrics = new[] {
+                new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                new { label = "درخواست باز", value = (decimal?)OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" }
+            },
+            financialTrend = FinancialTrend,
+            operationalTrend = OperationalTrend
+        });
+    }
+
+    private async Task LoadHeavyTransactionsAsync(int companyId, DateTime localNow, int offsetMinutes, CancellationToken ct)
+    {
+        // آستانه از پیکربندی قابل تغییر است؛ هیچ مبلغی در نما به‌صورت ساختگی تولید نمی‌شود.
+        HeavyTransactionThresholdRial = Math.Max(0m,
+            configuration.GetValue<decimal>("Dashboard:HeavyTransactionThresholdRial", 1_000_000_000m));
+        var localDayStart = DateTime.SpecifyKind(localNow.Date.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var localMonthStart = new PersianCalendar().ToDateTime(
+            new PersianCalendar().GetYear(localNow), new PersianCalendar().GetMonth(localNow), 1, 0, 0, 0, 0)
+            .AddMinutes(offsetMinutes);
+        var localYearStart = new PersianCalendar().ToDateTime(
+            new PersianCalendar().GetYear(localNow), 1, 1, 0, 0, 0, 0).AddMinutes(offsetMinutes);
+        var dayStartUtc = DateTime.SpecifyKind(localDayStart, DateTimeKind.Utc);
+        var monthStartUtc = DateTime.SpecifyKind(localMonthStart, DateTimeKind.Utc);
+        var yearStartUtc = DateTime.SpecifyKind(localYearStart, DateTimeKind.Utc);
+        var tomorrowUtc = dayStartUtc.AddDays(1);
+        var nextMonthUtc = DateTime.SpecifyKind(localMonthStart.AddMonths(1), DateTimeKind.Utc);
+        var nextYearUtc = DateTime.SpecifyKind(localYearStart.AddYears(1), DateTimeKind.Utc);
+
+        IQueryable<FinanceJournal> posted = db.FinanceJournals.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.Status == FinanceJournalStatus.Posted
+                && x.TotalDebit >= HeavyTransactionThresholdRial && x.PostedAtUtc != null);
+
+        async Task<HeavyTransactionRow?> LatestAsync(DateTime fromUtc, DateTime toUtc)
+        {
+            var row = await posted.Where(x => x.PostedAtUtc >= fromUtc && x.PostedAtUtc < toUtc)
+                .OrderByDescending(x => x.PostedAtUtc).ThenByDescending(x => x.Id)
+                .Select(x => new { x.Id, x.Number, x.JournalDate, x.TotalDebit, x.PostedAtUtc, x.Description })
+                .FirstOrDefaultAsync(ct);
+            return row is null ? null : new HeavyTransactionRow(row.Id, row.Number, row.JournalDate,
+                row.TotalDebit, row.PostedAtUtc, FormatPersianDateTime(row.PostedAtUtc!.Value), row.Description);
+        }
+
+        HeavyTransactionToday = await LatestAsync(dayStartUtc, tomorrowUtc);
+        HeavyTransactionMonth = await LatestAsync(monthStartUtc, nextMonthUtc);
+        HeavyTransactionYear = await LatestAsync(yearStartUtc, nextYearUtc);
+    }
+
+    private async Task LoadFinancialTrendAsync(int companyId, int fiscalYear, CancellationToken ct)
+    {
+        var calendar = new PersianCalendar();
+        var currentLocal = DateTime.UtcNow.AddMinutes(-(TimeZoneOffsetMinutes ?? 0));
+        var lastMonth = fiscalYear == calendar.GetYear(currentLocal) ? calendar.GetMonth(currentLocal) : 12;
+        var roles = new[] { FinanceAnalysisRole.NetSales, FinanceAnalysisRole.CostOfGoodsSold, FinanceAnalysisRole.OperatingExpenses };
+        var current = await LoadFinancialYearMonthlyRowsAsync(companyId, fiscalYear, roles, ct);
+        var previous = fiscalYear > 1399
+            ? await LoadFinancialYearMonthlyRowsAsync(companyId, fiscalYear - 1, roles, ct)
+            : new Dictionary<int, (decimal Sales, decimal Cogs, decimal Profit)>();
+        var rows = new List<MonthlyFinancialTrend>(lastMonth);
+        var names = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        for (var month = 1; month <= lastMonth; month++)
+        {
+            var hasCurrent = current.TryGetValue(month, out var now);
+            var hasPrevious = previous.TryGetValue(month, out var before);
+            rows.Add(new MonthlyFinancialTrend(month, names[month - 1],
+                hasCurrent ? now.Sales : null, hasCurrent ? now.Cogs : null, hasCurrent ? now.Profit : null,
+                hasPrevious ? before.Sales : null, hasPrevious ? before.Cogs : null, hasPrevious ? before.Profit : null));
+        }
+        FinancialTrend = rows;
+    }
+
+    private async Task<Dictionary<int, (decimal Sales, decimal Cogs, decimal Profit)>> LoadFinancialYearMonthlyRowsAsync(
+        int companyId, int fiscalYear, FinanceAnalysisRole[] roles, CancellationToken ct)
+    {
+        var calendar = new PersianCalendar();
+        var fromDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear, 1, 1, 0, 0, 0, 0));
+        var toDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear + 1, 1, 1, 0, 0, 0, 0).AddDays(-1));
+        var mappings = await db.FinanceAccountAnalysisMappings.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && roles.Contains(x.Role)
+                && x.EffectiveFrom <= toDate && (x.EffectiveTo == null || x.EffectiveTo >= fromDate))
+            .OrderBy(x => x.AccountId).ThenByDescending(x => x.EffectiveFrom).ToListAsync(ct);
+        var activeMappings = mappings.GroupBy(x => new { x.AccountId, x.Role })
+            .Select(g => g.OrderByDescending(x => x.EffectiveFrom).First()).ToList();
+        var rolesByAccount = activeMappings.GroupBy(x => x.AccountId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Role).Distinct().ToArray());
+        if (rolesByAccount.Count == 0) return [];
+        var ids = rolesByAccount.Keys.ToArray();
+        var accounts = await db.FinanceAccounts.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && ids.Contains(x.Id))
+            .Select(x => new { x.Id, x.Nature }).ToDictionaryAsync(x => x.Id, x => x.Nature, ct);
+        var closingIds = (from line in db.FinanceJournalLines.AsNoTracking()
+            join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId } equals new { account.CompanyId, AccountId = account.Id }
+            where line.CompanyId == companyId && account.CompanyId == companyId
+                && account.AccountType == FinanceAccountType.Memorandum && (account.Code == "712" || account.Code == "713")
+            select line.JournalId).Distinct();
+        var openingIds = (from line in db.FinanceJournalLines.AsNoTracking()
+            join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId } equals new { account.CompanyId, AccountId = account.Id }
+            where line.CompanyId == companyId && account.CompanyId == companyId
+                && account.AccountType == FinanceAccountType.Memorandum && account.Code == "711"
+            select line.JournalId).Distinct();
+        var monthlyRows = await (from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && journal.JournalDate >= fromDate && journal.JournalDate <= toDate
+                && ids.Contains(line.AccountId) && !closingIds.Contains(journal.Id) && !openingIds.Contains(journal.Id)
+            group line by new { journal.JournalDate, line.AccountId } into grouped
+            select new { grouped.Key.JournalDate, grouped.Key.AccountId, Debit = grouped.Sum(x => x.Debit), Credit = grouped.Sum(x => x.Credit) })
+            .ToListAsync(ct);
+        var calendarMonthRows = monthlyRows.Select(x => new
+        {
+            Month = calendar.GetMonth(x.JournalDate.ToDateTime(TimeOnly.MinValue)),
+            x.AccountId, x.Debit, x.Credit
+        }).ToList();
+        var result = new Dictionary<int, (decimal Sales, decimal Cogs, decimal Profit)>();
+        foreach (var monthRows in calendarMonthRows.GroupBy(x => x.Month))
+        {
+            decimal sales = 0m, cogs = 0m, expenses = 0m;
+            foreach (var item in monthRows)
+            {
+                if (!accounts.TryGetValue(item.AccountId, out var nature) ||
+                    !rolesByAccount.TryGetValue(item.AccountId, out var mappedRoles)) continue;
+                var signed = nature == FinanceAccountNature.Debit ? item.Debit - item.Credit : item.Credit - item.Debit;
+                foreach (var role in mappedRoles)
+                {
+                    if (role == FinanceAnalysisRole.NetSales) sales += signed;
+                    else if (role == FinanceAnalysisRole.CostOfGoodsSold) cogs += signed;
+                    else if (role == FinanceAnalysisRole.OperatingExpenses) expenses += signed;
+                }
+            }
+            result[monthRows.Key] = (sales, cogs, sales - cogs - expenses);
+        }
+        return result;
+    }
+
+    private async Task LoadOperationalTrendAsync(int companyId, int selectedYear, int currentYear, int currentMonth, int offsetMinutes, CancellationToken ct)
+    {
+        var calendar = new PersianCalendar();
+        TrendThroughMonth = selectedYear == currentYear ? currentMonth : 12;
+        var startCurrent = calendar.ToDateTime(selectedYear, 1, 1, 0, 0, 0, 0);
+        var endCurrent = calendar.ToDateTime(selectedYear, TrendThroughMonth, calendar.GetDaysInMonth(selectedYear, TrendThroughMonth), 23, 59, 59, 999);
+        var startPrevious = calendar.ToDateTime(selectedYear - 1, 1, 1, 0, 0, 0, 0);
+        var startUtc = DateTime.SpecifyKind(startPrevious.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var endUtc = DateTime.SpecifyKind(endCurrent.AddMinutes(offsetMinutes), DateTimeKind.Utc);
+        var productionDates = await db.ProductionOrders.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.CreatedAtUtc >= startUtc && x.CreatedAtUtc <= endUtc)
+            .Select(x => x.CreatedAtUtc).ToListAsync(ct);
+        var purchaseDates = await db.PurchaseOrders.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.CreatedAtUtc >= startUtc && x.CreatedAtUtc <= endUtc)
+            .Select(x => x.CreatedAtUtc).ToListAsync(ct);
+        var salesDates = await db.CrmQuotations.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IssueDateUtc >= startUtc && x.IssueDateUtc <= endUtc)
+            .Select(x => x.IssueDateUtc).ToListAsync(ct);
+        var requestDates = await db.ServiceRequests.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.CreatedAt >= startUtc && x.CreatedAt <= endUtc)
+            .Select(x => x.CreatedAt).ToListAsync(ct);
+        int JalaliMonth(DateTime value) => calendar.GetMonth(value);
+        int JalaliYear(DateTime value) => calendar.GetYear(value);
+        var labels = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        var production = productionDates.ToArray();
+        var purchases = purchaseDates.ToArray();
+        var sales = salesDates.ToArray();
+        var requests = requestDates.ToArray();
+        var result = new List<OperationalMonthlyTrend>();
+        for (var month = 1; month <= TrendThroughMonth; month++)
+        {
+            int Count(DateTime[] values, int year) => values.Count(x => JalaliYear(x) == year && JalaliMonth(x) == month);
+            result.Add(new OperationalMonthlyTrend(month, labels[month - 1],
+                Count(production, selectedYear), Count(production, selectedYear - 1),
+                Count(purchases, selectedYear), Count(purchases, selectedYear - 1),
+                Count(sales, selectedYear), Count(sales, selectedYear - 1),
+                Count(requests, selectedYear), Count(requests, selectedYear - 1)));
+        }
+        OperationalTrend = result;
+        var previousMonth = TrendThroughMonth == 1 ? 12 : TrendThroughMonth - 1;
+        var previousMonthYear = TrendThroughMonth == 1 ? selectedYear - 1 : selectedYear;
+        int CurrentCount(DateTime[] values) => values.Count(x => JalaliYear(x) == selectedYear && JalaliMonth(x) == TrendThroughMonth);
+        int PreviousCount(DateTime[] values) => values.Count(x => JalaliYear(x) == previousMonthYear && JalaliMonth(x) == previousMonth);
+        var labelsForComparison = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        MonthComparison = new MonthlyComparison(labelsForComparison[TrendThroughMonth - 1], labelsForComparison[previousMonth - 1],
+            CurrentCount(production), PreviousCount(production),
+            CurrentCount(purchases), PreviousCount(purchases),
+            CurrentCount(sales), PreviousCount(sales),
+            CurrentCount(requests), PreviousCount(requests));
+    }
+
+    private static string DashboardExcelRoot(int companyId) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        "SabaWorkPortal", "ManagementDashboard", companyId.ToString(CultureInfo.InvariantCulture));
+
+    private async Task LoadLatestDashboardImportAsync(int companyId, CancellationToken cancellationToken)
+    {
+        LatestDashboardImport = null;
+        var root = DashboardExcelRoot(companyId);
+        if (!Directory.Exists(root)) return;
+        var records = new List<DashboardExcelImport>();
+        foreach (var path in Directory.GetFiles(root, "*.dashboard.json", SearchOption.TopDirectoryOnly))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var record = JsonSerializer.Deserialize<DashboardExcelImport>(
+                    await System.IO.File.ReadAllTextAsync(path, cancellationToken), DashboardExcelJsonOptions);
+                if (record is not null && Guid.TryParseExact(record.Id, "N", out _) &&
+                    System.IO.File.Exists(Path.Combine(root, record.Id + ".xlsx")))
+                    records.Add(record);
+            }
+            catch (JsonException) { }
+        }
+        LatestDashboardImport = records.OrderByDescending(x => x.UploadedAtUtc).FirstOrDefault();
+    }
+
+    public async Task<IActionResult> OnGetDownloadExcelTemplateAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        return File(ManagementDashboardExcelService.CreateTemplate(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "Management-Dashboard-Template.xlsx");
+    }
+
+    public async Task<IActionResult> OnPostUploadExcelAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+
+        var file = DashboardExcelFile;
+        if (file is null || file.Length == 0)
+        {
+            DashboardExcelError = "فایل Excel را انتخاب کنید.";
+            return Page();
+        }
+        if (file.Length > MaxDashboardExcelBytes)
+        {
+            DashboardExcelError = "حداکثر حجم فایل Excel ده مگابایت است.";
+            return Page();
+        }
+        if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            DashboardExcelError = "فقط فایل استاندارد .xlsx پذیرفته می‌شود.";
+            return Page();
+        }
+
+        await using (var signatureStream = file.OpenReadStream())
+        {
+            var signature = new byte[2];
+            if (await signatureStream.ReadAsync(signature, cancellationToken) != 2 ||
+                signature[0] != 0x50 || signature[1] != 0x4B)
+            {
+                DashboardExcelError = "ساختار فایل XLSX معتبر نیست.";
+                return Page();
+            }
+        }
+
+        IReadOnlyList<ManagementDashboardMetric> metrics;
+        try
+        {
+            await using var input = file.OpenReadStream();
+            metrics = ManagementDashboardExcelService.Read(input);
+        }
+        catch (InvalidDataException ex)
+        {
+            DashboardExcelError = ex.Message;
+            return Page();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DashboardExcelError = "خواندن فایل Excel ناموفق بود؛ قالب نمونه را دریافت و دوباره تکمیل کنید.";
+            return Page();
+        }
+
+        var root = DashboardExcelRoot(companyId);
+        Directory.CreateDirectory(root);
+        var id = Guid.NewGuid().ToString("N");
+        var workbookPath = Path.Combine(root, id + ".xlsx");
+        var metadataPath = Path.Combine(root, id + ".dashboard.json");
+        try
+        {
+            await using (var output = new FileStream(workbookPath, FileMode.CreateNew, FileAccess.Write,
+                FileShare.None, 81920, FileOptions.Asynchronous))
+                await file.CopyToAsync(output, cancellationToken);
+
+            await using var hashStream = System.IO.File.OpenRead(workbookPath);
+            var sha = Convert.ToHexString(await SHA256.HashDataAsync(hashStream, cancellationToken));
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "unknown";
+            var originalName = Path.GetFileName(file.FileName);
+            if (originalName.Length > 180) originalName = originalName[..180];
+            var record = new DashboardExcelImport(id, originalName, file.Length, DateTime.UtcNow,
+                sha, userId, metrics);
+            await System.IO.File.WriteAllTextAsync(metadataPath,
+                JsonSerializer.Serialize(record, DashboardExcelJsonOptions), cancellationToken);
+            LatestDashboardImport = record;
+            DashboardExcelNotice = $"فایل با موفقیت اعتبارسنجی و ثبت شد؛ {metrics.Count:N0} شاخص تکمیلی بارگذاری شد.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            foreach (var item in new[] { workbookPath, metadataPath })
+                if (System.IO.File.Exists(item)) System.IO.File.Delete(item);
+            DashboardExcelError = "ذخیره فایل انجام نشد؛ داده‌های زنده پایگاه داده بدون تغییر باقی ماند.";
+        }
+
+        return Page();
+    }
+
+    public async Task<IActionResult> OnGetDownloadExcelAsync(string id, CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0 ||
+            !Guid.TryParseExact(id, "N", out _)) return NotFound();
+
+        var path = Path.Combine(DashboardExcelRoot(companyId), id + ".xlsx");
+        if (!System.IO.File.Exists(path)) return NotFound();
+        var record = LatestDashboardImport?.Id == id ? LatestDashboardImport : null;
+        var name = record?.OriginalFileName ?? "Management-Dashboard.xlsx";
+        return PhysicalFile(path,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
     }
 
     public async Task<IActionResult> OnGetExportAsync(CancellationToken cancellationToken)
@@ -209,6 +702,14 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         summary.Cell(1, 2).Value = "مقدار";
         var metrics = new (string Name, string Value, decimal? Numeric)[]
         {
+            ("سال مالی داشبورد", FinancialFiscalYear.ToString(System.Globalization.CultureInfo.InvariantCulture), FinancialFiscalYear),
+            ("وضعیت محاسبه مالی", FinancialSnapshotStatus, null),
+            ("جمع دارایی‌ها", FinancialSnapshot?.TotalAssets.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.TotalAssets),
+            ("جمع بدهی‌ها", FinancialSnapshot?.TotalLiabilities.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.TotalLiabilities),
+            ("حقوق مالکانه", FinancialSnapshot?.TotalEquity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.TotalEquity),
+            ("فروش خالص", FinancialSnapshot?.NetSales.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.NetSales),
+            ("بهای تمام‌شده کالای فروش‌رفته", FinancialSnapshot?.CostOfGoodsSold.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.CostOfGoodsSold),
+            ("سود خالص", FinancialSnapshot?.NetProfit.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "داده موجود نیست", FinancialSnapshot?.NetProfit),
             ("کل درخواست‌ها", TotalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), TotalRequests),
             ("درخواست‌های باز", OpenRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), OpenRequests),
             ("درخواست‌های فوری", CriticalRequests.ToString(System.Globalization.CultureInfo.InvariantCulture), CriticalRequests),
@@ -264,6 +765,18 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         return File(output.ToArray(),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"Saba-Company-Operations-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
+    }
+
+    private static string FormatPersianDateTime(DateTime utc)
+    {
+        TimeZoneInfo zone;
+        try { zone = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time"); }
+        catch (TimeZoneNotFoundException) { zone = TimeZoneInfo.Utc; }
+        catch (InvalidTimeZoneException) { zone = TimeZoneInfo.Utc; }
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);
+        var calendar = new PersianCalendar();
+        var culture = CultureInfo.GetCultureInfo("fa-IR");
+        return $"{calendar.GetYear(local).ToString("0000", culture)}/{calendar.GetMonth(local).ToString("00", culture)}/{calendar.GetDayOfMonth(local).ToString("00", culture)} {local.ToString("HH:mm", culture)}";
     }
 
     private static string ProductionStatusLabel(ProductionOrderStatus status) => status switch

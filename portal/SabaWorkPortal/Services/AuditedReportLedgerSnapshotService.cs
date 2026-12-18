@@ -181,4 +181,101 @@ public static class AuditedReportLedgerSnapshotService
             operatingProfit,
             incomeStatement.NetProfit);
     }
+
+    public static async Task<FinanceStatementResult?> GetStatementResultAsync(
+        PortalDbContext db,
+        int companyId,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken ct)
+    {
+        if (companyId <= 0 || fromDate > toDate) return null;
+
+        var usedAccountIds = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted && journal.JournalDate <= toDate
+            select line.AccountId)
+            .Distinct().ToArrayAsync(ct);
+
+        var accounts = await db.FinanceAccounts.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsPosting &&
+                (x.IsActive || usedAccountIds.Contains(x.Id)))
+            .OrderBy(x => x.Code).ToListAsync(ct);
+        if (accounts.Count == 0) return null;
+
+        var posted =
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && usedAccountIds.Contains(line.AccountId) && journal.JournalDate <= toDate
+            select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
+
+        // Exclude repeated annual opening vouchers (711) and technical closing
+        // vouchers (712/713), exactly as the executive dashboard snapshot does.
+        var openingJournalRows =
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId }
+                equals new { account.CompanyId, AccountId = account.Id }
+            where line.CompanyId == companyId && journal.CompanyId == companyId
+                && account.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && account.AccountType == FinanceAccountType.Memorandum && account.Code == "711"
+            select new { JournalId = journal.Id, journal.JournalDate };
+
+        var firstOpeningDate = await openingJournalRows
+            .Select(x => x.JournalDate).OrderBy(x => x).FirstOrDefaultAsync(ct);
+        var subsequentOpeningJournalIds = openingJournalRows
+            .Where(x => x.JournalDate > firstOpeningDate)
+            .Select(x => x.JournalId).Distinct();
+
+        var openingJournalIds = openingJournalRows.Select(x => x.JournalId).Distinct();
+        var closingJournalIds =
+            (from line in db.FinanceJournalLines.AsNoTracking()
+             join account in db.FinanceAccounts.AsNoTracking()
+                on new { line.CompanyId, AccountId = line.AccountId }
+                equals new { account.CompanyId, AccountId = account.Id }
+             where line.CompanyId == companyId && account.CompanyId == companyId
+                && account.AccountType == FinanceAccountType.Memorandum
+                && (account.Code == "712" || account.Code == "713")
+             select line.JournalId).Distinct();
+
+        var statementPosted = posted
+            .Where(x => !closingJournalIds.Contains(x.JournalId))
+            .Where(x => !subsequentOpeningJournalIds.Contains(x.JournalId));
+        var incomePosted = statementPosted
+            .Where(x => !openingJournalIds.Contains(x.JournalId));
+
+        var movements = await statementPosted
+            .GroupBy(x => new { x.AccountId, IsOpening = x.JournalDate < fromDate })
+            .Select(g => new
+            {
+                g.Key.AccountId,
+                g.Key.IsOpening,
+                Debit = g.Sum(x => x.Debit),
+                Credit = g.Sum(x => x.Credit)
+            }).ToListAsync(ct);
+        var periodMovements = await incomePosted.Where(x => x.JournalDate >= fromDate)
+            .GroupBy(x => x.AccountId)
+            .Select(g => new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
+            .ToListAsync(ct);
+
+        var openingData = movements.Where(x => x.IsOpening)
+            .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+        var closingPeriodData = movements.Where(x => !x.IsOpening)
+            .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+        var incomePeriodData = periodMovements
+            .Select(x => new FinanceTrialBalanceMovement(x.AccountId, x.Debit, x.Credit)).ToArray();
+
+        return FinanceStatementCalculator.Calculate(
+            accounts, openingData.Concat(closingPeriodData), incomePeriodData);
+    }
+
 }

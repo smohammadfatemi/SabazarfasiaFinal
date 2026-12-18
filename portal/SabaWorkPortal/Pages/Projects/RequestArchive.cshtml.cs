@@ -90,6 +90,25 @@ public sealed class RequestArchiveModel(ICompanyScope companyScope, PortalDbCont
         return Page();
     }
 
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken ct)
+    {
+        var pageResult = await OnGetAsync(ct);
+        if (pageResult is not PageResult) return pageResult;
+        return new JsonResult(new {
+            page = "requests",
+            total = Total,
+            completed = Completed,
+            inProgress = InProgress,
+            overdue = Overdue,
+            blocked = Blocked,
+            pending = Pending,
+            completedPercent = CompletedPercent,
+            pendingPercent = PendingPercent,
+            overduePercent = OverduePercent,
+            refreshedAt = DateTime.UtcNow.ToString("o")
+        });
+    }
+
     public async Task<IActionResult> OnPostCreateAsync(CancellationToken ct)
     {
         if (!await CanManageAsync(ct)) return Forbid();

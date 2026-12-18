@@ -1,0 +1,184 @@
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { BaseChartDirective } from 'ng2-charts';
+import { ChartData, ChartOptions } from 'chart.js';
+
+type Metric = { label: string; value: number | null; unit?: string; href?: string; tone?: string };
+type Trend = { month: number; monthLabel: string; netSales: number | null; costOfGoodsSold: number | null; operatingProfit: number | null; previousYearNetSales: number | null; previousYearCostOfGoodsSold: number | null; previousYearOperatingProfit: number | null };
+type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
+type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string; interpretation?: string; unavailableReason?: string; formula?: string };
+type RequestStats = { total: number; completed: number; inProgress: number; overdue: number; blocked: number; pending: number; completedPercent: number; pendingPercent: number; overduePercent: number; refreshedAt?: string };
+type AnalyticsPayload = {
+  page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
+  metrics?: Metric[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
+  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number; overview?: boolean; selectedCategoryLabel?: string; previousPeriodLabel?: string; mappingFiscalPeriodId?: number;
+  postedJournalsThisPeriod?: number; monthlyJournalCounts?: { month: number; name: string; count: number }[]; monthlyJournalMaximum?: number;
+  totalCount?: number; activeCount?: number; onLeaveCount?: number; suspendedCount?: number; inactiveCount?: number; terminatedCount?: number; pendingReviewCount?: number;
+  departments?: { name: string; count: number }[]; hiringTrend?: { label: string; count: number }[];
+  fromDate?: string; toDate?: string; totalOpeningDebit?: number; totalOpeningCredit?: number; totalPeriodDebit?: number; totalPeriodCredit?: number; totalDebitBalance?: number; totalCreditBalance?: number;
+  rows?: { accountId: number; code: string; name: string; debitBalance: number; creditBalance: number }[];
+  projectDays?: number; ganttPhases?: { name: string; offsetDays: number; durationDays: number; progressPercent: number }[];
+  total?: number; completed?: number; inProgress?: number; overdue?: number; blocked?: number; pending?: number; completedPercent?: number; pendingPercent?: number; overduePercent?: number;
+};
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [BaseChartDirective],
+  templateUrl: './app.component.html',
+  styleUrl: './app.component.css'
+})
+export class AppComponent implements OnInit {
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  page = 'dashboard';
+  payload: AnalyticsPayload = { page: 'dashboard' };
+  readonly numberFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
+  readonly chartOptions: ChartOptions<'line'> = {
+    responsive: true, maintainAspectRatio: false, animation: { duration: 650 },
+    interaction: { intersect: false, mode: 'index' },
+    plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 12, font: { family: 'Tahoma, sans-serif', size: 10 } } },
+      tooltip: { rtl: true, titleFont: { family: 'Tahoma' }, bodyFont: { family: 'Tahoma' } } },
+    scales: { x: { grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 9 }, maxRotation: 0 } },
+      y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 }, maxTicksLimit: 4 } } }
+  };
+  financialData: ChartData<'line'> = { labels: [], datasets: [] };
+  operationalData: ChartData<'line'>[] = [];
+  visibleMetrics: Metric[] = [];
+  ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
+  requestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
+  requestStatusData: ChartData<'bar'> = { labels: [], datasets: [] };
+  financeJournalData: ChartData<'bar'> = { labels: [], datasets: [] };
+  maxJournalMonth = '—';
+  averageJournalsPerMonth = 0;
+  personnelStatusData: ChartData<'doughnut'> = { labels: [], datasets: [] };
+  departmentData: ChartData<'bar'> = { labels: [], datasets: [] };
+  hiringData: ChartData<'line'> = { labels: [], datasets: [] };
+  trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };
+  ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
+  readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
+  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
+  readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'Tahoma', size: 9 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 10 } } } } };
+  readonly ratioChartOptions: ChartOptions<'bar'> = {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false }, tooltip: { rtl: true } },
+    scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 } } },
+      y: { grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 10 } } } }
+  };
+
+  ngOnInit(): void {
+    const host = document.querySelector('app-root');
+    this.page = host?.getAttribute('data-page') ?? 'dashboard';
+    const raw = document.getElementById('portal-analytics-data')?.textContent ?? '{}';
+    try { this.payload = JSON.parse(raw) as AnalyticsPayload; }
+    catch { this.payload = { page: this.page }; }
+    if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else if (this.page === 'project-gantt') this.prepareProjectGantt(); else this.prepareDashboard();
+    host?.classList.add('analytics-ready');
+    window.setInterval(() => void this.refreshLiveData(), 60_000);
+  }
+
+  get hasFinancialTrend(): boolean {
+    return (this.payload.financialTrend ?? []).some(x =>
+      [x.netSales, x.costOfGoodsSold, x.operatingProfit, x.previousYearNetSales, x.previousYearCostOfGoodsSold, x.previousYearOperatingProfit]
+        .some(value => value !== null && value !== undefined && Number(value) !== 0));
+  }
+
+  private prepareDashboard(): void {
+    this.visibleMetrics = (this.payload.metrics ?? []).filter(metric =>
+      metric.value !== null && metric.value !== undefined && Number.isFinite(metric.value));
+    const trends = this.payload.financialTrend ?? [];
+    this.financialData = {
+      labels: trends.map(x => x.monthLabel),
+      datasets: [
+        { label: 'فروش امسال', data: trends.map(x => x.netSales), borderColor: '#e87532', backgroundColor: '#e8753220', fill: true, tension: .38, pointRadius: 2, borderWidth: 2 },
+        { label: 'فروش سال قبل', data: trends.map(x => x.previousYearNetSales), borderColor: '#e8753280', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 },
+        { label: 'سود عملیاتی', data: trends.map(x => x.operatingProfit), borderColor: '#27866d', tension: .35, pointRadius: 2, borderWidth: 2 },
+        { label: 'سود عملیاتی سال قبل', data: trends.map(x => x.previousYearOperatingProfit), borderColor: '#27866d80', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 }
+      ]
+    };
+    const op = this.payload.operationalTrend ?? [];
+    const configs: { title: string; current: keyof OpTrend; previous: keyof OpTrend; color: string }[] = [
+      { title: 'تولید', current: 'productionCurrent', previous: 'productionPrevious', color: '#e87532' },
+      { title: 'خرید', current: 'purchaseCurrent', previous: 'purchasePrevious', color: '#27866d' },
+      { title: 'پیش‌فاکتور فروش', current: 'salesCurrent', previous: 'salesPrevious', color: '#5487b6' },
+      { title: 'درخواست‌ها', current: 'requestsCurrent', previous: 'requestsPrevious', color: '#9578b7' }
+    ];
+    this.operationalData = configs.filter(c => op.some(x =>
+      Number(x[c.current] ?? 0) !== 0 || Number(x[c.previous] ?? 0) !== 0)).map(c => ({
+      labels: op.map(x => x.monthLabel),
+      datasets: [
+        { label: String(this.payload.fiscalYear ?? 'سال جاری'), data: op.map(x => Number(x[c.current])), borderColor: c.color, backgroundColor: c.color + '20', fill: true, tension: .35, pointRadius: 1.5, borderWidth: 1.8 },
+        { label: String(this.payload.previousFiscalYear ?? 'سال قبل'), data: op.map(x => Number(x[c.previous])), borderColor: c.color + '80', borderDash: [4, 3], tension: .35, pointRadius: 0, borderWidth: 1.2 }
+      ]
+    }));
+  }
+
+  private preparePersonnel(): void {
+    const p = this.payload;
+    this.personnelStatusData = { labels: ['فعال','مرخصی','تعلیق','غیرفعال','خاتمه همکاری','نیازمند بازبینی'], datasets: [{ data: [p.activeCount ?? 0,p.onLeaveCount ?? 0,p.suspendedCount ?? 0,p.inactiveCount ?? 0,p.terminatedCount ?? 0,p.pendingReviewCount ?? 0], backgroundColor: ['#329765','#e8a23d','#8570c2','#9aa4b2','#d36b63','#5487b6'], borderWidth: 0 }] };
+    const departments = p.departments ?? [];
+    this.departmentData = { labels: departments.map(x => x.name), datasets: [{ label: 'تعداد کارکنان', data: departments.map(x => x.count), backgroundColor: '#e87532', borderRadius: 5, barThickness: 12 }] };
+    const hiring = p.hiringTrend ?? [];
+    this.hiringData = { labels: hiring.map(x => x.label), datasets: [{ label: 'جذب و استخدام', data: hiring.map(x => x.count), borderColor: '#27866d', backgroundColor: '#27866d20', fill: true, tension: .35, pointRadius: 2, borderWidth: 2 }] };
+  }
+
+  private prepareProjectGantt(): void {
+    const phases = this.payload.ganttPhases ?? [];
+    this.ganttData = { labels: phases.map(x => x.name), datasets: [
+      { label: 'فاصله از شروع پروژه (روز)', data: phases.map(x => x.offsetDays), backgroundColor: 'transparent', borderWidth: 0, stack: 'gantt', barThickness: 15 },
+      { label: 'پیشرفت واقعی (روز)', data: phases.map(x => x.durationDays * Math.max(0, Math.min(100, x.progressPercent)) / 100), backgroundColor: '#27866d', borderWidth: 0, stack: 'gantt', barThickness: 15 },
+      { label: 'باقی‌مانده برنامه (روز)', data: phases.map(x => x.durationDays * (1 - Math.max(0, Math.min(100, x.progressPercent)) / 100)), backgroundColor: '#e87532', borderWidth: 0, stack: 'gantt', barThickness: 15 }
+    ] };
+  }
+
+  private prepareTrialBalance(): void {
+    const rows = this.payload.rows ?? [];
+    this.trialBalanceData = { labels: rows.map(x => x.code + ' · ' + x.name), datasets: [
+      { label: 'مانده بدهکار', data: rows.map(x => x.debitBalance), backgroundColor: '#e87532', borderRadius: 4, barThickness: 10 },
+      { label: 'مانده بستانکار', data: rows.map(x => x.creditBalance), backgroundColor: '#27866d', borderRadius: 4, barThickness: 10 }
+    ] };
+  }
+
+  private prepareFinanceJournals(): void {
+    const months = this.payload.monthlyJournalCounts ?? [];
+    this.financeJournalData = { labels: months.map(x => x.name), datasets: [{ label: 'تعداد اسناد قطعی', data: months.map(x => x.count), backgroundColor: '#e87532', borderRadius: 5, barThickness: 13 }] };
+    const peak = [...months].sort((a, b) => b.count - a.count)[0];
+    this.maxJournalMonth = peak && peak.count > 0 ? peak.name : '—';
+    this.averageJournalsPerMonth = months.length ? months.reduce((sum, x) => sum + x.count, 0) / months.length : 0;
+  }
+
+  private prepareRequests(): void {
+    const s = this.payload;
+    const values = [s.completed ?? 0, s.inProgress ?? 0, s.blocked ?? 0, s.overdue ?? 0];
+    this.requestData = { labels: ['تکمیل‌شده', 'در حال اجرا', 'متوقف', 'معوق'], datasets: [{ data: values, backgroundColor: ['#27866d', '#e87532', '#718096', '#c84c4c'], borderWidth: 0, hoverOffset: 5 }] };
+    this.requestStatusData = { labels: ['تکمیل‌شده', 'در حال اجرا', 'متوقف', 'معوق'], datasets: [{ label: 'تعداد درخواست', data: values, backgroundColor: ['#27866d', '#e87532', '#718096', '#c84c4c'], borderRadius: 5, barThickness: 15 }] };
+  }
+
+  private prepareRatios(): void {
+    const ratios = (this.payload.ratios ?? []).filter(x => x.isAvailable && x.value !== null).slice(0, 10);
+    this.ratioData = {
+      labels: ratios.map(x => x.name),
+      datasets: [{ label: 'مقدار شاخص', data: ratios.map(x => x.value as number), backgroundColor: ratios.map((_, i) => ['#e87532','#27866d','#5487b6','#9578b7'][i % 4]), borderRadius: 5, barThickness: 12 }]
+    };
+  }
+
+  private async refreshLiveData(): Promise<void> {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('handler', 'LiveData');
+      const response = await fetch(url.toString(), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } });
+      if (!response.ok) return;
+      const next = await response.json() as AnalyticsPayload;
+      this.payload = next;
+      if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else if (this.page === 'project-gantt') this.prepareProjectGantt(); else this.prepareDashboard();
+      this.changeDetector.detectChanges();
+    } catch { /* Keep the last verified server snapshot visible during transient outages. */ }
+  }
+
+  ratioMeterWidth(ratio: Ratio): number {
+    if (ratio.value === null) return 0;
+    const scale = ratio.unit === '%' ? 100 : ratio.unit === 'برابر' ? 5 : ratio.unit === 'بار در دوره' ? 12 : 0;
+    return scale > 0 ? Math.min(100, Math.abs(ratio.value) / scale * 100) : 0;
+  }
+
+  format(value: number | null | undefined): string { return value === null || value === undefined ? '—' : this.numberFormat.format(value); }
+  trackByLabel(_index: number, item: Metric): string { return item.label; }
+}

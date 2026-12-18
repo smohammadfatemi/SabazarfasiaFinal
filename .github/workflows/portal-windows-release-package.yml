@@ -8,12 +8,13 @@ on:
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/analytics-ui/**'
       - 'portal/deploy/**'
       - 'portal/ARCHITECTURE_FA.md'
       - 'docs/enterprise-portal-product-architecture-fa.md'
       - '.github/workflows/portal-windows-release-package.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation]
+    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/executive-dashboard-audit-20261216]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
@@ -29,6 +30,14 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Angular analytics assets
+        working-directory: portal/analytics-ui
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -45,6 +54,7 @@ jobs:
         run: |
           if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
           if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
+          foreach ($asset in @('wwwroot/analytics/main.js','wwwroot/analytics/styles.css')) { if (-not (Test-Path (Join-Path './artifacts/WorkPortal' $asset))) { throw "Angular analytics asset is missing: $asset" } }
           $releaseNotesPath = './artifacts/WorkPortal/wwwroot/release-notes.json'
           if (-not (Test-Path $releaseNotesPath)) { throw 'Published release-notes.json is missing.' }
           $releaseNotes = Get-Content $releaseNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json

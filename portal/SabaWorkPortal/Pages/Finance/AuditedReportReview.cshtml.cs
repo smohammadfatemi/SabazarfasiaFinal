@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ClosedXML.Excel;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Finance;
 
 [Authorize]
-[RequestSizeLimit(256 * 1024)]
+[RequestSizeLimit(5 * 1024 * 1024)]
 public sealed class AuditedReportReviewModel(
     ICompanyScope companyScope,
     MenuPermissionService menuPermissions) : PageModel
@@ -22,6 +23,7 @@ public sealed class AuditedReportReviewModel(
 
     [BindProperty(SupportsGet = true)] public int FiscalYear { get; set; }
     [BindProperty(SupportsGet = true)] public string? ReportId { get; set; }
+    [BindProperty] public IFormFile? ExcelReferenceFile { get; set; }
     [BindProperty] public string? Opinion { get; set; }
     [BindProperty] public string? ReviewerNote { get; set; }
     [BindProperty] public string? TotalAssets { get; set; }
@@ -94,6 +96,59 @@ public sealed class AuditedReportReviewModel(
         return Page();
     }
 
+    public async Task<IActionResult> OnPostImportExcelAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
+        if (FiscalYear is < 1300 or > 1500 || !Guid.TryParseExact(ReportId, "N", out _)) return NotFound();
+        if (!await LoadReportAsync(companyId, ct)) return NotFound();
+        LatestVersion = GetLatestVersion(YearRoot(companyId));
+
+        if (ExcelReferenceFile is null || ExcelReferenceFile.Length == 0)
+        {
+            Error = "فایل Excel تکمیل‌شده را انتخاب کنید.";
+            return Page();
+        }
+        if (ExcelReferenceFile.Length > 5 * 1024 * 1024 ||
+            !string.Equals(Path.GetExtension(ExcelReferenceFile.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            Error = "فقط فایل XLSX با حجم حداکثر ۵ مگابایت پذیرفته می‌شود.";
+            return Page();
+        }
+
+        try
+        {
+            var imported = AuditedExcelTemplateService.Read(
+                ExcelReferenceFile.OpenReadStream(), FiscalYear, PageCount);
+            var importedNotes = new List<string>();
+            foreach (var figure in imported)
+            {
+                SetValue(figure.Key, figure.Amount.ToString(CultureInfo.InvariantCulture));
+                SetPage(figure.Key, figure.Page.ToString(CultureInfo.InvariantCulture));
+                if (!string.IsNullOrWhiteSpace(figure.Note))
+                    importedNotes.Add($"{figure.Key}: {figure.Note}");
+            }
+
+            if (importedNotes.Count > 0)
+            {
+                var existing = ReviewerNote?.Trim();
+                ReviewerNote = string.Join(Environment.NewLine,
+                    new[] { existing, string.Join(Environment.NewLine, importedNotes) }
+                        .Where(x => !string.IsNullOrWhiteSpace(x)));
+            }
+
+            ModelState.Clear();
+            Notice = "۱۱ رقم و شماره صفحه از Excel خوانده شد. لطفاً مقادیر را در فرم زیر بازبینی و سپس ذخیره کنید.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Error = ex is InvalidDataException
+                ? ex.Message
+                : "خواندن فایل Excel انجام نشد؛ PDF و مرجع قبلی بدون تغییر باقی ماند.";
+        }
+
+        return Page();
+    }
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();

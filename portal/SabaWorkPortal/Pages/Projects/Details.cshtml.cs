@@ -200,6 +200,23 @@ public class DetailsModel(PortalDbContext db) : PageModel
             taskUsers.GetValueOrDefault(x.AssigneeId, "کاربر نامشخص"), x.DueAt, x.Status, x.Priority.ToString())).ToList();
     }
 
+    public async Task<IActionResult> OnGetLiveDataAsync(int id)
+    {
+        var pageResult = await OnGetAsync(id);
+        if (pageResult is not PageResult) return pageResult;
+        var end = ProjectEnd?.Date ?? (Phases.Count > 0 ? Phases.Max(x => x.PlannedEnd.Date) : ProjectStart.Date.AddDays(1));
+        return new JsonResult(new {
+            page = "project-gantt",
+            projectDays = Math.Max(1, (end - ProjectStart.Date).TotalDays + 1),
+            ganttPhases = Phases.Select(x => new {
+                name = x.Name,
+                offsetDays = Math.Max(0, (x.PlannedStart.Date - ProjectStart.Date).TotalDays),
+                durationDays = Math.Max(1, (x.PlannedEnd.Date - x.PlannedStart.Date).TotalDays + 1),
+                progressPercent = x.ProgressPercent
+            })
+        });
+    }
+
     public async Task<IActionResult> OnGetAsync(int id)
     {
         if (await ActiveRoleAsync() is null && !User.IsInRole("SuperAdmin")) return Forbid();
