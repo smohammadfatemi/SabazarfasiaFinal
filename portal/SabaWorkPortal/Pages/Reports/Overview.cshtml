@@ -284,6 +284,17 @@
 .exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-visual-grid),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-ratio-section),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-line-panel),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-operational-trends){display:none}
 </style>
 
+<style>
+/* Remove standalone numeric KPI tiles only after the Angular dashboard has initialized. */
+.exec-dashboard:has(app-root.analytics-ready) .ed-kpis{display:none!important}
+.exec-dashboard:has(app-root.analytics-ready) .ed-sales-management>.ed-panel{
+  border-color:#dce7f1;box-shadow:0 10px 26px #24324712;border-radius:17px
+}
+.exec-dashboard:has(app-root.analytics-ready) .ed-sales-management .ed-panel h3{color:#244361}
+.exec-dashboard:has(app-root.analytics-ready) .ed-sales-management table thead th{background:#f2f7fc;color:#35506d}
+</style>
+
+
 <div class="exec-dashboard" dir="rtl">
     <header class="ed-top">
         <div class="ed-title">
