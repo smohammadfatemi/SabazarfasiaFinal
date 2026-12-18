@@ -320,17 +320,6 @@
         </div>
     </header>
 
-    <section class="ed-section">
-        <div class="ed-section-head"><div><span class="ed-eyebrow">نمای کلان عملکرد</span><h2>پنج شاخص اصلی مدیریت</h2><p>مقادیر مالی از دفتر کل قطعی؛ شاخص‌های عملیاتی در بازه سال انتخابی؛ وضعیت نیروی انسانی به‌صورت تصویر جاری سازمان</p></div><a class="ed-link" href="/Finance/Statements">جزئیات مالی ←</a></div>
-        <div class="ed-kpis">
-            <article class="ed-kpi"><div class="ed-kpi-label"><span>فروش خالص</span><i class="ed-kpi-icon">↗</i></div><strong>@(finance?.NetSales.ToString("N0") ?? "—")</strong><small>@(finance is null ? "اطلاعات قطعی مالی موجود نیست" : "مبنای دفتر کل قطعی")</small></article>
-            <article class="ed-kpi"><div class="ed-kpi-label"><span>سود خالص</span><i class="ed-kpi-icon">٪</i></div><strong>@(finance?.NetProfit.ToString("N0") ?? "—")</strong><small>@(finance is null ? "نیازمند تکمیل اطلاعات مالی" : finance.NetProfit < 0 ? "هشدار: نتیجه مالی منفی" : "نتیجه دوره مالی")</small></article>
-            <article class="ed-kpi"><div class="ed-kpi-label"><span>جمع دارایی‌ها</span><i class="ed-kpi-icon">▣</i></div><strong>@(finance?.TotalAssets.ToString("N0") ?? "—")</strong><small>صورت وضعیت مالی</small></article>
-            <article class="ed-kpi"><div class="ed-kpi-label"><span>سفارش‌های باز تولید</span><i class="ed-kpi-icon">⚙</i></div><strong>@Model.ProductionOpenOrders.ToString("N0")</strong><small>@Model.ProductionInProgressOrders.ToString("N0") در حال اجرا</small></article>
-            <article class="ed-kpi"><div class="ed-kpi-label"><span>درخواست‌های باز</span><i class="ed-kpi-icon">▤</i></div><strong>@Model.OpenRequests.ToString("N0")</strong><small>از مجموع @Model.TotalRequests.ToString("N0") درخواست</small></article>
-        </div>
-    </section>
-
     <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
         page = "dashboard",
         fiscalYear = Model.FinancialFiscalYear,
@@ -342,7 +331,7 @@
                 new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
                 new { label = "سفارش باز تولید", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                new { label = "فاکتورهای فروش تدبیر", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirInvoiceCount : (decimal?)null, unit = Model.TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" }
+                new { label = "فاکتورهای فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirInvoiceCount : (decimal?)null, unit = Model.TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" }
             },
             domainGroups = new[] {
                 new {
@@ -376,17 +365,17 @@
                 },
                 new {
                     key = "sales", title = "فروش و مشتریان",
-                    subtitle = Model.TadbirSalesConnected ? "وب‌سرویس زنده تدبیر · سال مالی انتخاب‌شده" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
+                    subtitle = Model.TadbirSalesConnected ? "منبع داده متصل · سال مالی انتخاب‌شده" : "CRM مستقل پورتال · منبع فروش در دسترس نیست",
                     summary = Model.TadbirSalesConnected
-                        ? "منبع زنده تدبیر · فقط خواندنی و بدون کپی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
+                        ? "منبع فروش متصل · فقط خواندنی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
                         : Model.TadbirSalesStatus,
                     metrics = new[] {
-                        new { label = "فاکتورهای فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirInvoiceCount : (decimal?)null, unit = "سند · تدبیر", href = "/Sales/Registers?kind=invoices", tone = "sales" },
-                        new { label = "سفارش‌های فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirSalesOrderCount : (decimal?)null, unit = "سفارش · تدبیر", href = "/Sales/Registers?kind=orders", tone = "sales" },
-                        new { label = "مشتریان فعال", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirCustomerCount : (decimal?)null, unit = "مشتری · تدبیر", href = "/Sales/Registers?kind=customers", tone = "sales" },
-                        new { label = "کالا و خدمات", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirProductCount : (decimal?)null, unit = "قلم · تدبیر", href = "/Sales/Registers?kind=products", tone = "sales" },
-                        new { label = "دریافت‌ها", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirReceiptCount : (decimal?)null, unit = "سند دریافت · تدبیر", href = "/Sales/Registers?kind=receipts", tone = "sales" },
-                        new { label = "ارسال‌ها", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirShipmentCount : (decimal?)null, unit = "سند ارسال · تدبیر", href = "/Sales/Registers?kind=shipments", tone = "sales" },
+                        new { label = "فاکتورهای فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirInvoiceCount : (decimal?)null, unit = "سند", href = "/Sales/Registers?kind=invoices", tone = "sales" },
+                        new { label = "سفارش‌های فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirSalesOrderCount : (decimal?)null, unit = "سفارش", href = "/Sales/Registers?kind=orders", tone = "sales" },
+                        new { label = "مشتریان فعال", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirCustomerCount : (decimal?)null, unit = "مشتری", href = "/Sales/Registers?kind=customers", tone = "sales" },
+                        new { label = "کالا و خدمات", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirProductCount : (decimal?)null, unit = "قلم", href = "/Sales/Registers?kind=products", tone = "sales" },
+                        new { label = "دریافت‌ها", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirReceiptCount : (decimal?)null, unit = "سند دریافت", href = "/Sales/Registers?kind=receipts", tone = "sales" },
+                        new { label = "ارسال‌ها", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirShipmentCount : (decimal?)null, unit = "سند ارسال", href = "/Sales/Registers?kind=shipments", tone = "sales" },
                         new { label = "فرصت‌های باز CRM", value = (decimal?)Model.OpenOpportunities, unit = "فرصت · پورتال", href = "/CRM/Opportunities", tone = "sales" },
                         new { label = "ارزش وزنی قیف CRM", value = (decimal?)Model.WeightedPipeline, unit = Model.CurrencyCode, href = "/CRM/SalesReport", tone = "sales" }
                     }
