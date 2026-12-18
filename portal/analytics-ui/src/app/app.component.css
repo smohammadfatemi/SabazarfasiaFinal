@@ -166,3 +166,35 @@
   .analytics-shell.dashboard-mode .metric-card:hover,
   .analytics-shell.dashboard-mode .domain-overview-card:hover{transform:none}
 }
+
+/* Executive dashboard: numbers belong in charts and tables, not standalone KPI tiles. */
+.analytics-shell.dashboard-mode .metric-strip{display:none!important}
+.analytics-shell.dashboard-mode .domain-overview-grid{gap:14px}
+.analytics-shell.dashboard-mode .domain-overview-card{
+  border-radius:17px;border-color:#dfe8f1;
+  background:linear-gradient(145deg,#fff 0%,#f7faff 65%,#fff8f1 100%);
+  box-shadow:0 9px 26px #23364b12;overflow:hidden;
+}
+.analytics-shell.dashboard-mode .domain-overview-card header h3{font-size:15px;color:#213b59}
+.analytics-shell.dashboard-mode .domain-overview-card header p{font-size:10px;color:#77879a}
+.analytics-shell.dashboard-mode .domain-metric-grid{gap:8px}
+.analytics-shell.dashboard-mode .domain-metric{
+  border-radius:11px;border-color:#e5ebf2;background:#fff;
+  min-height:58px;display:flex;flex-direction:column;justify-content:center;
+}
+.analytics-shell.dashboard-mode .domain-metric strong{display:none!important}
+.analytics-shell.dashboard-mode .domain-metric span{font-size:11px;font-weight:800;color:#30465f}
+.analytics-shell.dashboard-mode .domain-metric small{font-size:9px;color:#8290a1}
+.analytics-shell.dashboard-mode .chart-card{
+  border-radius:17px;border-color:#dce6f0;
+  background:linear-gradient(155deg,#fff 0%,#fbfdff 100%);
+  box-shadow:0 10px 26px #20354c12;padding:15px;
+}
+.analytics-shell.dashboard-mode .chart-card h3{font-size:13px;color:#203b58}
+.analytics-shell.dashboard-mode .chart-card header p{font-size:10px}
+.analytics-shell.dashboard-mode .chart-area{height:245px}
+.analytics-shell.dashboard-mode .mini-chart-area{height:112px}
+.analytics-shell.dashboard-mode .mini-chart:nth-child(4n+1){border-top:4px solid #ef7c35}
+.analytics-shell.dashboard-mode .mini-chart:nth-child(4n+2){border-top:4px solid #13a486}
+.analytics-shell.dashboard-mode .mini-chart:nth-child(4n+3){border-top:4px solid #4388df}
+.analytics-shell.dashboard-mode .mini-chart:nth-child(4n){border-top:4px solid #936bd4}
