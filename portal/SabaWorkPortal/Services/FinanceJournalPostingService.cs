@@ -54,6 +54,20 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
         if (validAccounts != accountIds.Length)
             throw new InvalidOperationException("Every journal line must use an active posting account in the active company.");
 
+        var detailMappings = await db.FinanceAccountDetailMappings.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.FiscalPeriodId == journal.FiscalPeriodId
+                && accountIds.Contains(x.AccountId))
+            .ToListAsync(cancellationToken);
+        foreach (var line in lines)
+        {
+            var allowed = detailMappings.Where(x => x.AccountId == line.AccountId).ToArray();
+            if (allowed.Length == 0) continue;
+            if (allowed.Any(x => x.IsRequired) && line.DetailAccountId is null)
+                throw new InvalidOperationException("A detail account is required for this general-ledger account in the selected fiscal period.");
+            if (line.DetailAccountId is int detailId && !allowed.Any(x => x.DetailAccountId == detailId))
+                throw new InvalidOperationException("The selected detail account is not permitted for this account and fiscal period.");
+        }
+
         var debit = decimal.Round(lines.Sum(x => x.Debit), 4, MidpointRounding.AwayFromZero);
         var credit = decimal.Round(lines.Sum(x => x.Credit), 4, MidpointRounding.AwayFromZero);
         if (debit <= 0 || debit != credit)
@@ -117,6 +131,7 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
                 var reversalLine = lines[index];
                 if (sourceLine.LineNumber != reversalLine.LineNumber
                     || sourceLine.AccountId != reversalLine.AccountId
+                    || sourceLine.DetailAccountId != reversalLine.DetailAccountId
                     || sourceLine.Debit != reversalLine.Credit
                     || sourceLine.Credit != reversalLine.Debit
                     || sourceLine.CurrencyCode != reversalLine.CurrencyCode

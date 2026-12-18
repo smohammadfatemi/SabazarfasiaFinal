@@ -88,6 +88,7 @@ public sealed class FinanceJournalLine
     public int JournalId { get; set; }
     public int LineNumber { get; set; }
     public int AccountId { get; set; }
+    public int? DetailAccountId { get; set; }
     [MaxLength(500)] public string? Description { get; set; }
     [Precision(19, 4)] public decimal Debit { get; set; }
     [Precision(19, 4)] public decimal Credit { get; set; }

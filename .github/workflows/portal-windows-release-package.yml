@@ -4,7 +4,7 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/tadbir-sales-parity-20261217, feature/executive-dashboard-breadcrumb-20261218]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/tadbir-sales-parity-20261217, feature/executive-dashboard-breadcrumb-20261218, feature/finance-ledger-trialbalance-20261218]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
@@ -15,7 +15,7 @@ on:
       - 'docs/enterprise-portal-product-architecture-fa.md'
       - '.github/workflows/portal-windows-release-package.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/executive-dashboard-audit-20261216]
+    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/executive-dashboard-audit-20261216, feature/executive-dashboard-breadcrumb-20261218]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'

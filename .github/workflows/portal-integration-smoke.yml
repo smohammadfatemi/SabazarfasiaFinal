@@ -2,7 +2,7 @@ name: Portal SQL Server integration smoke test
 
 on:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-ledger-trialbalance-20261218]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
@@ -10,7 +10,7 @@ on:
       - 'portal/deploy/Test-PortalHttpHealth.ps1'
       - '.github/workflows/portal-integration-smoke.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module]
+    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/executive-dashboard-breadcrumb-20261218]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'

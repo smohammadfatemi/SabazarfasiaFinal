@@ -125,6 +125,8 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<MaintenanceReturnToService> MaintenanceReturnToServices => Set<MaintenanceReturnToService>();
     public DbSet<FinanceFiscalPeriod> FinanceFiscalPeriods => Set<FinanceFiscalPeriod>();
     public DbSet<FinanceAccount> FinanceAccounts => Set<FinanceAccount>();
+    public DbSet<FinanceDetailAccount> FinanceDetailAccounts => Set<FinanceDetailAccount>();
+    public DbSet<FinanceAccountDetailMapping> FinanceAccountDetailMappings => Set<FinanceAccountDetailMapping>();
     public DbSet<FinanceAccountAnalysisMapping> FinanceAccountAnalysisMappings => Set<FinanceAccountAnalysisMapping>();
     public DbSet<FinanceCostCenter> FinanceCostCenters => Set<FinanceCostCenter>();
     public DbSet<FinanceJournal> FinanceJournals => Set<FinanceJournal>();
@@ -156,6 +158,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     {
         base.OnModelCreating(builder);
         ConfigureFinanceTreasury(builder);
+        ConfigureFinanceDetails(builder);
         builder.Entity<ControlledDocument>(entity =>
         {
             entity.HasIndex(x => new { x.CompanyId, x.DocumentCode, x.Version }).IsUnique();

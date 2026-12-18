@@ -126,6 +126,37 @@
             </table>
         </div>
     }
+    <div class="section-heading">
+        <div><h2>ØªØ±Ø§Ø² Ø¢Ø²Ù…Ø§ÛŒØ´ÛŒ ØªÙØµÛŒÙ„ÛŒ</h2><p>Ú¯Ø±Ø¯Ø´ Ùˆ Ù…Ø§Ù†Ø¯Ù‡ ØªÙØµÛŒÙ„ÛŒâ€ŒÙ‡Ø§ÛŒ Ø¯Ø§Ø±Ø§ÛŒ Ø³Ù†Ø¯ Ù‚Ø·Ø¹ÛŒ Ø¯Ø± Ø¯ÙˆØ±Ù‡ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡.</p></div>
+        <span class="status-pill status-info">@Model.DetailRows.Count.ToString("N0") ØªÙØµÛŒÙ„ÛŒ</span>
+    </div>
+    @if (Model.DetailRows.Count == 0)
+    {
+        <div class="empty-state"><strong>Ø¯Ø± Ø§ÛŒÙ† Ø¨Ø§Ø²Ù‡ Ú¯Ø±Ø¯Ø´ ØªÙØµÛŒÙ„ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</strong></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Ú©Ø¯ ØªÙØµÛŒÙ„ÛŒ</th><th>Ù†Ø§Ù… ØªÙØµÛŒÙ„ÛŒ</th><th>Ø§ÙˆÙ„ Ø¯ÙˆØ±Ù‡ Ø¨Ø¯Ù‡Ú©Ø§Ø±</th><th>Ø§ÙˆÙ„ Ø¯ÙˆØ±Ù‡ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±</th><th>Ú¯Ø±Ø¯Ø´ Ø¨Ø¯Ù‡Ú©Ø§Ø±</th><th>Ú¯Ø±Ø¯Ø´ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±</th><th>Ù…Ø§Ù†Ø¯Ù‡ Ø¨Ø¯Ù‡Ú©Ø§Ø±</th><th>Ù…Ø§Ù†Ø¯Ù‡ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±</th></tr></thead>
+                <tbody>
+                @foreach (var detail in Model.DetailRows)
+                {
+                    <tr>
+                        <td><a asp-page="/Finance/Ledger" asp-route-DetailAccountId="@detail.DetailAccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate">@detail.Code</a></td>
+                        <td>@detail.Name</td>
+                        <td>@detail.OpeningDebit.ToString("N0")</td>
+                        <td>@detail.OpeningCredit.ToString("N0")</td>
+                        <td>@detail.PeriodDebit.ToString("N0")</td>
+                        <td>@detail.PeriodCredit.ToString("N0")</td>
+                        <td>@detail.DebitBalance.ToString("N0")</td>
+                        <td>@detail.CreditBalance.ToString("N0")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
     @if (Model.TotalPeriodDebit != Model.TotalPeriodCredit || Model.TotalOpeningDebit != Model.TotalOpeningCredit || Model.TotalDebitBalance != Model.TotalCreditBalance)
     {
         <p class="validation-message">هشدار کنترلی: جمع بدهکار و بستانکار برابر نیست. پیش از بستن دوره، اسناد و مانده‌های افتتاحیه را بررسی کنید.</p>

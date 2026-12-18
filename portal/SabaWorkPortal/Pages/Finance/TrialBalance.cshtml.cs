@@ -21,6 +21,8 @@ public sealed class TrialBalanceModel(
     public DateOnly ToDate { get; set; } = PersianFiscalCalendar.Today(DateTime.UtcNow);
 
     public IReadOnlyList<FinanceTrialBalanceRow> Rows { get; private set; } = [];
+    public sealed record FinanceDetailTrialBalanceRow(int DetailAccountId, string Code, string Name, decimal OpeningDebit, decimal OpeningCredit, decimal PeriodDebit, decimal PeriodCredit, decimal DebitBalance, decimal CreditBalance);
+    public IReadOnlyList<FinanceDetailTrialBalanceRow> DetailRows { get; private set; } = [];
     public decimal TotalOpeningDebit { get; private set; }
     public decimal TotalOpeningCredit { get; private set; }
     public decimal TotalPeriodDebit { get; private set; }
@@ -160,6 +162,50 @@ public sealed class TrialBalanceModel(
                 || x.DebitBalance != 0m || x.CreditBalance != 0m)
             .ToArray();
 
+        var detailMovementTotals = await (
+            from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId }
+                equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == companyId && line.DetailAccountId != null
+                && journal.CompanyId == companyId
+                && journal.Status == FinanceJournalStatus.Posted
+                && journal.JournalDate <= ToDate
+                && usedAccountIds.Contains(line.AccountId)
+                && !closingJournalIds.Contains(journal.Id)
+                && !subsequentOpeningJournalIds.Contains(journal.Id)
+                && (!openingJournalIds.Contains(journal.Id) || journal.JournalDate < FromDate)
+            group line by new { DetailAccountId = line.DetailAccountId!.Value, IsOpening = journal.JournalDate < FromDate } into grouped
+            select new
+            {
+                grouped.Key.DetailAccountId,
+                grouped.Key.IsOpening,
+                Debit = grouped.Sum(x => x.Debit),
+                Credit = grouped.Sum(x => x.Credit)
+            }).ToListAsync(cancellationToken);
+
+        var detailIds = detailMovementTotals.Select(x => x.DetailAccountId).Distinct().ToArray();
+        var detailAccounts = await db.FinanceDetailAccounts.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && detailIds.Contains(x.Id))
+            .OrderBy(x => x.Code).ToListAsync(cancellationToken);
+        var detailTotals = detailMovementTotals.GroupBy(x => x.DetailAccountId)
+            .ToDictionary(g => g.Key, g => new
+            {
+                OpeningDebit = g.Where(x => x.IsOpening).Sum(x => x.Debit),
+                OpeningCredit = g.Where(x => x.IsOpening).Sum(x => x.Credit),
+                PeriodDebit = g.Where(x => !x.IsOpening).Sum(x => x.Debit),
+                PeriodCredit = g.Where(x => !x.IsOpening).Sum(x => x.Credit)
+            });
+        DetailRows = detailAccounts.Select(detail =>
+        {
+            var total = detailTotals[detail.Id];
+            var openingNet = total.OpeningDebit - total.OpeningCredit;
+            var closingNet = openingNet + total.PeriodDebit - total.PeriodCredit;
+            return new FinanceDetailTrialBalanceRow(detail.Id, detail.Code, detail.Name,
+                Math.Max(0m, openingNet), Math.Max(0m, -openingNet),
+                total.PeriodDebit, total.PeriodCredit,
+                Math.Max(0m, closingNet), Math.Max(0m, -closingNet));
+        }).ToArray();
         TotalOpeningDebit = Rows.Sum(x => x.OpeningDebitBalance);
         TotalOpeningCredit = Rows.Sum(x => x.OpeningCreditBalance);
         TotalPeriodDebit = Rows.Sum(x => x.PeriodDebit);
