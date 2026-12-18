@@ -49,6 +49,18 @@ export class AppComponent implements OnInit {
   tadbirInvoiceCountData: ChartData<'bar'> = { labels: [], datasets: [] };
   tadbirInvoiceAmountData: ChartData<'bar'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
+  readonly dashboardChartChoices = [
+    { key: 'financial', label: 'روند مالی و سودآوری' },
+    { key: 'ops-production', label: 'روند تولید' },
+    { key: 'ops-purchase', label: 'روند خرید' },
+    { key: 'ops-sales', label: 'روند پیش‌فاکتور فروش' },
+    { key: 'ops-requests', label: 'روند درخواست‌ها' },
+    { key: 'sales-count', label: 'تعداد فاکتورهای فروش' },
+    { key: 'sales-amount', label: 'مبلغ فروش' },
+    { key: 'sales-customers', label: 'رتبه‌بندی مشتریان' },
+    { key: 'sales-products', label: 'رتبه‌بندی محصولات' }
+  ] as const;
+  selectedDashboardCharts = new Set<string>(this.dashboardChartChoices.map(x => x.key));
   ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
   requestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   requestStatusData: ChartData<'bar'> = { labels: [], datasets: [] };
@@ -183,6 +195,15 @@ export class AppComponent implements OnInit {
     if (ratio.value === null) return 0;
     const scale = ratio.unit === '%' ? 100 : ratio.unit === 'برابر' ? 5 : ratio.unit === 'بار در دوره' ? 12 : 0;
     return scale > 0 ? Math.min(100, Math.abs(ratio.value) / scale * 100) : 0;
+  }
+
+  isDashboardChartSelected(key: string): boolean { return this.selectedDashboardCharts.has(key); }
+
+  setDashboardChartSelected(key: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement | null)?.checked === true;
+    const next = new Set(this.selectedDashboardCharts);
+    if (checked) next.add(key); else next.delete(key);
+    this.selectedDashboardCharts = next;
   }
 
   format(value: number | null): string { return value === null ? '—' : this.numberFormat.format(value); }
