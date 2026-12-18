@@ -103,6 +103,14 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
         journal.Status = FinanceJournalStatus.Posted;
         journal.PostedByUserId = userId;
         journal.PostedAtUtc = DateTime.UtcNow;
+        if (journal.ReversalOfJournalId is int originalJournalId) {
+            var original = await db.FinanceJournals.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == originalJournalId, cancellationToken) ?? throw new InvalidOperationException("The original journal for this reversal was not found in the active company.");
+            if (original.Status != FinanceJournalStatus.Posted) throw new InvalidOperationException("Only a currently posted original journal can be reversed.");
+            var duplicatePostedReversal = await db.FinanceJournals.AnyAsync(x => x.CompanyId == companyId && x.ReversalOfJournalId == originalJournalId && x.Id != journal.Id && x.Status == FinanceJournalStatus.Posted, cancellationToken);
+            if (duplicatePostedReversal) throw new InvalidOperationException("A posted reversal already exists for the original journal.");
+            original.Status = FinanceJournalStatus.Reversed;
+            db.FinanceAuditEvents.Add(new FinanceAuditEvent { CompanyId = companyId, EntityType = nameof(FinanceJournal), EntityId = original.Id.ToString(), ActionKey = "ReversalPosted", PreviousValue = string.Concat("Status=Posted;ReversalJournalId=", journal.Id), NewValue = string.Concat("Status=Reversed;ReversalJournalId=", journal.Id), UserId = userId, OccurredAtUtc = DateTime.UtcNow });
+        }
         db.FinanceAuditEvents.Add(new FinanceAuditEvent
         {
             CompanyId = companyId, EntityType = nameof(FinanceJournal),

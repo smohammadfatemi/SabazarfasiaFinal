@@ -129,6 +129,8 @@
                         { <form method="post" asp-page-handler="Approve"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">تأیید سند</button></form> }
                         @if (j.Status == FinanceJournalStatus.Approved)
                         { <form method="post" asp-page-handler="Post"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small button-primary" type="submit">ثبت قطعی</button></form> }
+                        @if (j.Status == FinanceJournalStatus.Posted && j.SourceModule != "Tadbir")
+                        { <form method="post" asp-page-handler="Reverse"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small button-secondary" type="submit">ایجاد سند برگشت</button></form> }
                     </td>
                 </tr>
             }

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -390,6 +391,30 @@ public sealed class JournalsModel(
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostReverseAsync(int id, CancellationToken cancellationToken)
+    {
+        if (!await CanAccessAsync(cancellationToken)) return Forbid();
+        var role = await menuPermissions.GetCurrentRoleAsync(User, cancellationToken);
+        if (role is not ("SuperAdmin" or "CompanyAdmin" or "FinanceManager")) return Forbid();
+        var companyId = RequireCompanyId(); var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var original = await db.FinanceJournals.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == id, cancellationToken);
+        if (original is null) return NotFound();
+        if (original.Status != FinanceJournalStatus.Posted || original.SourceModule == "Tadbir" || original.ReversalOfJournalId.HasValue) return BadRequest("فقط سند قطعی ثبت‌شده در پورتال قابل برگشت است؛ اسناد آرشیوی تدبیر فقط‌خواندنی هستند.");
+        if (await db.FinanceJournals.AnyAsync(x => x.CompanyId == companyId && x.ReversalOfJournalId == original.Id, cancellationToken)) return BadRequest("برای این سند قبلاً سند برگشت ایجاد شده است.");
+        var period = await db.FinanceFiscalPeriods.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == original.FiscalPeriodId && x.Status == FinancePeriodStatus.Open && original.JournalDate >= x.StartDate && original.JournalDate <= x.EndDate, cancellationToken);
+        if (period is null) return BadRequest("دوره مالی سند اصلی بسته است یا تاریخ آن خارج از دوره معتبر قرار دارد.");
+        var originalLines = await db.FinanceJournalLines.Where(x => x.CompanyId == companyId && x.JournalId == original.Id).OrderBy(x => x.LineNumber).ToListAsync(cancellationToken);
+        if (originalLines.Count < 2) return BadRequest("سند اصلی ردیف کافی برای برگشت ندارد.");
+        var now = DateTime.UtcNow;
+        var reversal = new FinanceJournal { CompanyId = companyId, Number = string.Concat("REV-", original.Id, "-", now.ToString("yyyyMMddHHmmss")), JournalDate = original.JournalDate, FiscalPeriodId = original.FiscalPeriodId, Description = string.Concat("برگشت سند ", original.Number, " - ", original.Description), SourceModule = "Finance", SourceDocumentType = "JournalReversal", SourceDocumentId = original.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), ReversalOfJournalId = original.Id, Status = FinanceJournalStatus.Draft, CreatedByUserId = userId, CreatedAtUtc = now, TotalDebit = original.TotalCredit, TotalCredit = original.TotalDebit };
+        db.FinanceJournals.Add(reversal); await db.SaveChangesAsync(cancellationToken);
+        foreach (var line in originalLines) db.FinanceJournalLines.Add(new FinanceJournalLine { CompanyId = companyId, JournalId = reversal.Id, LineNumber = line.LineNumber, AccountId = line.AccountId, Description = string.Concat("برگشت: ", line.Description), Debit = line.Credit, Credit = line.Debit, CurrencyCode = line.CurrencyCode, ExchangeRate = line.ExchangeRate, ForeignDebit = line.ForeignCredit, ForeignCredit = line.ForeignDebit, CostCenterId = line.CostCenterId, ProjectId = line.ProjectId, CounterpartyCode = line.CounterpartyCode, CounterpartyName = line.CounterpartyName, DueDate = line.DueDate });
+        db.FinanceAuditEvents.Add(new FinanceAuditEvent { CompanyId = companyId, EntityType = nameof(FinanceJournal), EntityId = reversal.Id.ToString(), ActionKey = "ReversalDraftCreated", PreviousValue = string.Concat("OriginalJournalId=", original.Id, ";Number=", original.Number), NewValue = string.Concat("ReversalOfJournalId=", original.Id, ";Debit=", reversal.TotalDebit, ";Credit=", reversal.TotalCredit), UserId = userId, OccurredAtUtc = now });
+        await db.SaveChangesAsync(cancellationToken); await transaction.CommitAsync(cancellationToken);
+        TempData["FinanceMessage"] = string.Concat("پیش‌نویس برگشت سند ", original.Number, " ایجاد شد؛ برای قطعی‌شدن باید گردش تأیید مستقل را طی کند."); return RedirectToPage();
+    }
     public async Task<IActionResult> OnPostPostAsync(int id, CancellationToken cancellationToken)
     {
         if (!await CanAccessAsync(cancellationToken)) return Forbid();
