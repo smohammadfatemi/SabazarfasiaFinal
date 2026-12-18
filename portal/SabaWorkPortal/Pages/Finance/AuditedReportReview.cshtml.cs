@@ -89,6 +89,8 @@ public sealed class AuditedReportReviewModel(
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct)) return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return RedirectToPage("/Companies/Select");
+        if (string.IsNullOrWhiteSpace(ReportId) || FiscalYear == 0)
+            return RedirectToPage("/Finance/AuditedReports");
         if (FiscalYear is < 1300 or > 1500 || !Guid.TryParseExact(ReportId, "N", out _)) return NotFound();
         if (!await LoadReportAsync(companyId, ct)) return NotFound();
         LatestVersion = GetLatestVersion(YearRoot(companyId));
