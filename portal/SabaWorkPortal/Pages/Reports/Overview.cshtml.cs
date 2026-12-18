@@ -417,7 +417,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 },
                 new {
                     key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
-                    summary = $"بازده تولید به تفکیک واحد: {ProductionYieldSummary} · محصول سالم: {ProductionGoodQuantitySummary} · ضایعات: {ProductionScrapQuantitySummary}",
+                    summary = "روند تولید، بازده، محصول سالم و ضایعات در نمودارهای عملیاتی و گزارش تفصیلی تولید بررسی می‌شوند.",
                     metrics = new[] {
                         new { label = "سفارش باز", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "در حال تولید", value = (decimal?)ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
@@ -436,9 +436,9 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 },
                 new {
                     key = "sales", title = "فروش و مشتریان",
-                    subtitle = TadbirSalesConnected ? $"وب‌سرویس زنده تدبیر · دوره {TadbirFiscalPeriodId}" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
+                    subtitle = TadbirSalesConnected ? "وب‌سرویس زنده تدبیر · دوره مالی فعال" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
                     summary = TadbirSalesConnected
-                        ? $"منبع زنده تدبیر · فقط خواندنی و بدون کپی · قراردادها: {TadbirContractCount} · تسویه‌ها: {TadbirSettlementCount} · برگشت‌ها: {TadbirReturnLinkCount}"
+                        ? "منبع زنده تدبیر · فقط خواندنی و بدون کپی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
                         : TadbirSalesStatus,
                     metrics = new[] {
                         new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = "سند · تدبیر", href = "/Sales/Registers?kind=invoices", tone = "sales" },
