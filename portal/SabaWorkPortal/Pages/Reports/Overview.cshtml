@@ -284,9 +284,18 @@
 .ed-chart-labels{display:flex;justify-content:space-between;gap:3px;overflow:hidden;padding:5px 3px 0}
 .ed-chart-labels span{flex:1;min-width:0;text-align:center;color:#7b8999;font-size:9px;white-space:nowrap}
 
-/* Angular owns all management visualizations; retain legacy markup only as a no-JS fallback. */
-.exec-dashboard .ed-visual-grid,.exec-dashboard .ed-ratio-section,.exec-dashboard .ed-line-panel,.exec-dashboard .ed-operational-trends{display:none}
-.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-visual-grid),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-ratio-section),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-line-panel),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-operational-trends){display:none}
+/* Angular hides superseded dashboard blocks only after a successful mount; keep the Razor fallback intact. */
+.exec-dashboard:has(app-root.analytics-ready) .ed-kpis,
+.exec-dashboard:has(app-root.analytics-ready) .ed-heavy-grid,
+.exec-dashboard:has(app-root.analytics-ready) .ed-production-summary,
+.exec-dashboard:has(app-root.analytics-ready) .ed-stat-grid,
+.exec-dashboard:has(app-root.analytics-ready) .ed-accounting-counts{display:none!important}
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-kpis),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-heavy-grid),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-visual-grid),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-ratio-section),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-line-panel),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-operational-trends){display:none!important}
 </style>
 
 <div class="exec-dashboard" dir="rtl">
