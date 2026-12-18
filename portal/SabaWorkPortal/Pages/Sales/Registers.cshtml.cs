@@ -131,7 +131,7 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
                 Rows = items.Select(x => ParseRow(Kind, x.GetRawText()))
                     .Where(x => x is not null).Select(x => x!).ToArray();
                 TotalRows = Rows.Count;
-                SnapshotLabel = $"داده زنده تدبیر · دوره مالی {FiscalPeriodId} · فقط خواندنی · {TotalRows:N0} ردیف در صفحه";
+                SnapshotLabel = $"داده زنده فروش · دوره مالی {FiscalPeriodId} · فقط خواندنی · {TotalRows:N0} ردیف در صفحه";
                 IsLiveData = true;
                 return Page();
             }
