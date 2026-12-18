@@ -383,6 +383,7 @@ public sealed class JournalsModel(
         byte[] expectedVersion;
         try { expectedVersion = Convert.FromBase64String(rowVersion); }
         catch (FormatException) { return BadRequest("نسخه سند معتبر نیست؛ صفحه را تازه‌سازی کنید."); }
+        if (expectedVersion.Length != 8) return BadRequest("نسخه سند ناقص است؛ صفحه را تازه‌سازی کنید.");
         var journal = await db.FinanceJournals.SingleOrDefaultAsync(
             x => x.CompanyId == companyId && x.Id == id, cancellationToken);
         if (journal is null) return NotFound();
@@ -594,12 +595,13 @@ public sealed class JournalsModel(
         if (original is null) return NotFound();
         if (original.Status != FinanceJournalStatus.Posted || original.SourceModule == "Tadbir" || original.SourceDocumentType == "FixedAssetDepreciation" || original.ReversalOfJournalId.HasValue) return BadRequest("فقط سند قطعی پورتال قابل برگشت است؛ اسناد آرشیوی تدبیر فقط‌خواندنی‌اند و برگشت استهلاک دارایی باید از گردش اختصاصی دارایی انجام شود.");
         if (await db.FinanceJournals.AnyAsync(x => x.CompanyId == companyId && x.ReversalOfJournalId == original.Id, cancellationToken)) return BadRequest("برای این سند قبلاً سند برگشت ایجاد شده است.");
-        var period = await db.FinanceFiscalPeriods.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == original.FiscalPeriodId && x.Status == FinancePeriodStatus.Open && original.JournalDate >= x.StartDate && original.JournalDate <= x.EndDate, cancellationToken);
-        if (period is null) return BadRequest("دوره مالی سند اصلی بسته است یا تاریخ آن خارج از دوره معتبر قرار دارد.");
+        var reversalDate = PersianFiscalCalendar.Today(DateTime.UtcNow);
+        var period = await db.FinanceFiscalPeriods.SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Status == FinancePeriodStatus.Open && reversalDate >= x.StartDate && reversalDate <= x.EndDate, cancellationToken);
+        if (period is null) return BadRequest("برای تاریخ جاری دوره مالی باز وجود ندارد؛ ابتدا دوره مالی معتبر را تعریف یا باز کنید.");
         var originalLines = await db.FinanceJournalLines.Where(x => x.CompanyId == companyId && x.JournalId == original.Id).OrderBy(x => x.LineNumber).ToListAsync(cancellationToken);
         if (originalLines.Count < 2) return BadRequest("سند اصلی ردیف کافی برای برگشت ندارد.");
         var now = DateTime.UtcNow;
-        var reversal = new FinanceJournal { CompanyId = companyId, Number = string.Concat("REV-", original.Id, "-", now.ToString("yyyyMMddHHmmss")), JournalDate = original.JournalDate, FiscalPeriodId = original.FiscalPeriodId, Description = string.Concat("برگشت سند ", original.Number, " - ", original.Description), SourceModule = "Finance", SourceDocumentType = "JournalReversal", SourceDocumentId = original.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), ReversalOfJournalId = original.Id, Status = FinanceJournalStatus.Draft, CreatedByUserId = userId, CreatedAtUtc = now, TotalDebit = original.TotalCredit, TotalCredit = original.TotalDebit };
+        var reversal = new FinanceJournal { CompanyId = companyId, Number = string.Concat("REV-", original.Id, "-", now.ToString("yyyyMMddHHmmss")), JournalDate = reversalDate, FiscalPeriodId = period.Id, Description = string.Concat("برگشت سند ", original.Number, " - ", original.Description), SourceModule = "Finance", SourceDocumentType = "JournalReversal", SourceDocumentId = original.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), ReversalOfJournalId = original.Id, Status = FinanceJournalStatus.Draft, CreatedByUserId = userId, CreatedAtUtc = now, TotalDebit = original.TotalCredit, TotalCredit = original.TotalDebit };
         db.FinanceJournals.Add(reversal); await db.SaveChangesAsync(cancellationToken);
         foreach (var line in originalLines) db.FinanceJournalLines.Add(new FinanceJournalLine { CompanyId = companyId, JournalId = reversal.Id, LineNumber = line.LineNumber, AccountId = line.AccountId, Description = string.Concat("برگشت: ", line.Description), Debit = line.Credit, Credit = line.Debit, CurrencyCode = line.CurrencyCode, ExchangeRate = line.ExchangeRate, ForeignDebit = line.ForeignCredit, ForeignCredit = line.ForeignDebit, CostCenterId = line.CostCenterId, ProjectId = line.ProjectId, CounterpartyCode = line.CounterpartyCode, CounterpartyName = line.CounterpartyName, DueDate = line.DueDate });
         db.FinanceAuditEvents.Add(new FinanceAuditEvent { CompanyId = companyId, EntityType = nameof(FinanceJournal), EntityId = reversal.Id.ToString(), ActionKey = "ReversalDraftCreated", PreviousValue = string.Concat("OriginalJournalId=", original.Id, ";Number=", original.Number), NewValue = string.Concat("ReversalOfJournalId=", original.Id, ";Debit=", reversal.TotalDebit, ";Credit=", reversal.TotalCredit), UserId = userId, OccurredAtUtc = now });
