@@ -65,7 +65,7 @@ export class AppComponent implements OnInit {
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
   financeAuditData: ChartData<'doughnut'> = { labels: [], datasets: [] };
-  dashboardRatioData: ChartData<'bar'> = { labels: [], datasets: [] };
+  dashboardRatioCharts: Array<{ unit: string; label: string; data: ChartData<'bar'> }> = [];
   dashboardRequestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   dashboardProductionData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   dashboardPersonnelData: ChartData<'doughnut'> = { labels: [], datasets: [] };
@@ -223,11 +223,22 @@ export class AppComponent implements OnInit {
       labels: ['اسناد قطعی متوازن', 'اسناد قطعی نامتوازن'],
       datasets: [{ data: [Math.max(0, (audit?.postedJournals ?? 0) - (audit?.unbalancedPostedJournals ?? 0)), audit?.unbalancedPostedJournals ?? 0], backgroundColor: ['#27866d', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }]
     };
-    const ratios = this.availableExecutiveRatios;
-    this.dashboardRatioData = {
-      labels: ratios.map(x => x.name),
-      datasets: [{ label: 'درصد', data: ratios.map(x => x.value as number), backgroundColor: ['#e87532', '#27866d', '#5487b6', '#9578b7'], borderRadius: 9, borderSkipped: false, barThickness: 18 }]
-    };
+    const groupedRatios = new Map<string, ExecutiveRatio[]>();
+    for (const ratio of this.availableExecutiveRatios) {
+      const unit = ratio.unit || 'بدون واحد';
+      const items = groupedRatios.get(unit) ?? [];
+      items.push(ratio);
+      groupedRatios.set(unit, items);
+    }
+    const ratioPalette = ['#e87532', '#27866d', '#5487b6', '#9578b7', '#d4a044', '#c84c4c'];
+    this.dashboardRatioCharts = [...groupedRatios.entries()].map(([unit, items], groupIndex) => ({
+      unit,
+      label: unit === '%' ? 'نسبت‌های درصدی' : unit === 'برابر' ? 'نسبت‌های ضریبی' : unit === 'بار در دوره' ? 'نسبت‌های گردش' : 'شاخص‌ها بر حسب ' + unit,
+      data: {
+        labels: items.map(x => x.name),
+        datasets: [{ label: unit, data: items.map(x => x.value as number), backgroundColor: items.map((_, i) => ratioPalette[(i + groupIndex) % ratioPalette.length]), borderRadius: 9, borderSkipped: false, barThickness: 18 }]
+      }
+    }));
     const requests = (this.payload.requestStatuses ?? []).filter(x => x.count > 0);
     this.dashboardRequestData = { labels: requests.map(x => x.status), datasets: [{ data: requests.map(x => x.count), backgroundColor: ['#e87532', '#27866d', '#5487b6', '#9578b7', '#d4a044', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }] };
     const production = (this.payload.productionStatusBreakdown ?? []).filter(x => x.count > 0);
