@@ -6,11 +6,15 @@ type Metric = { label: string; value: number | null; unit?: string; href?: strin
 type DashboardGroup = { key: string; title: string; subtitle: string; summary?: string; metrics: Metric[] };
 type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
 type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
+type TadbirMonth = { month: number; monthLabel: string; invoiceCount: number; invoiceTotal: number; discountTotal: number };
+type TadbirCustomer = { customerId: number; customerName: string; invoiceCount: number; invoiceTotal: number };
+type TadbirProduct = { productCode: string; productName: string; quantity: number; netSales: number };
 type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string; interpretation?: string; unavailableReason?: string; formula?: string };
 type RequestStats = { total: number; completed: number; inProgress: number; overdue: number; blocked: number; pending: number; completedPercent: number; pendingPercent: number; overduePercent: number; refreshedAt?: string };
 type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
   metrics?: Metric[]; domainGroups?: DashboardGroup[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
+  tadbirMonthlySales?: TadbirMonth[]; tadbirTopCustomers?: TadbirCustomer[]; tadbirTopProducts?: TadbirProduct[];
   ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number; overview?: boolean; selectedCategoryLabel?: string; previousPeriodLabel?: string; mappingFiscalPeriodId?: number; category?: string; fiscalPeriodId?: number; showUnavailable?: boolean; categoryOptions?: { key: string; label: string; count: number }[];
   postedJournalsThisPeriod?: number; monthlyJournalCounts?: { month: number; name: string; count: number }[]; monthlyJournalMaximum?: number;
   totalCount?: number; activeCount?: number; onLeaveCount?: number; suspendedCount?: number; inactiveCount?: number; terminatedCount?: number; pendingReviewCount?: number;
@@ -42,6 +46,8 @@ export class AppComponent implements OnInit {
       y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 }, maxTicksLimit: 4 } } }
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
+  tadbirInvoiceCountData: ChartData<'bar'> = { labels: [], datasets: [] };
+  tadbirInvoiceAmountData: ChartData<'bar'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
   ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
   requestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
@@ -88,6 +94,13 @@ export class AppComponent implements OnInit {
         { label: 'سود عملیاتی سال قبل', data: trends.map(x => x.previousYearOperatingProfit), borderColor: '#27866d80', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 }
       ]
     };
+    const sales = this.payload.tadbirMonthlySales ?? [];
+    this.tadbirInvoiceCountData = { labels: sales.map(x => x.monthLabel), datasets: [
+      { label: 'تعداد فاکتورهای فروش', data: sales.map(x => x.invoiceCount), backgroundColor: '#e87532', borderRadius: 6, barThickness: 18 }
+    ] };
+    this.tadbirInvoiceAmountData = { labels: sales.map(x => x.monthLabel), datasets: [
+      { label: 'مبلغ فاکتورهای فروش', data: sales.map(x => x.invoiceTotal), backgroundColor: '#27866d', borderRadius: 6, barThickness: 18 }
+    ] };
     const op = this.payload.operationalTrend ?? [];
     const configs: { title: string; current: keyof OpTrend; previous: keyof OpTrend; color: string }[] = [
       { title: 'تولید', current: 'productionCurrent', previous: 'productionPrevious', color: '#e87532' },
