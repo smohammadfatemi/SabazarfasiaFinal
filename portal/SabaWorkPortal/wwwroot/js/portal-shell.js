@@ -149,11 +149,14 @@
     // The route currently being rendered is authoritative. Stored accordion state
     // is only a fallback when no active route can be identified; this prevents
     // navigating to a child page from reopening a stale, unrelated submenu.
-    const restoreGroupIndex = activeGroupIndex >= 0
-      ? activeGroupIndex
-      : (Number.isInteger(savedNavState?.groupIndex) &&
-          savedNavState.groupIndex >= 0 && savedNavState.groupIndex < topGroups.length
-          ? savedNavState.groupIndex : -1);
+    const isLandingPage = window.location.pathname === "/";
+    const restoreGroupIndex = isLandingPage
+      ? -1
+      : (activeGroupIndex >= 0
+        ? activeGroupIndex
+        : (Number.isInteger(savedNavState?.groupIndex) &&
+            savedNavState.groupIndex >= 0 && savedNavState.groupIndex < topGroups.length
+            ? savedNavState.groupIndex : -1));
     const restoreSubgroupIndex = activeSubgroupIndex >= 0
       ? activeSubgroupIndex
       : (restoreGroupIndex === savedNavState?.groupIndex
