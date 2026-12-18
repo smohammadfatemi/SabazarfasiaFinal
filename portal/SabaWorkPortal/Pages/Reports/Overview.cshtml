@@ -418,7 +418,7 @@
                 },
                 new {
                     key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
-                    summary = $"بازده تولید به تفکیک واحد: {Model.ProductionYieldSummary} · محصول سالم: {Model.ProductionGoodQuantitySummary} · ضایعات: {Model.ProductionScrapQuantitySummary}",
+                    summary = "روند تولید، بازده، محصول سالم و ضایعات در نمودارهای عملیاتی و گزارش تفصیلی تولید بررسی می‌شوند.",
                     metrics = new[] {
                         new { label = "سفارش باز", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
                         new { label = "در حال تولید", value = (decimal?)Model.ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
@@ -439,7 +439,7 @@
                     key = "sales", title = "فروش و مشتریان",
                     subtitle = Model.TadbirSalesConnected ? $"وب‌سرویس زنده تدبیر · دوره {Model.TadbirFiscalPeriodId}" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
                     summary = Model.TadbirSalesConnected
-                        ? $"منبع زنده تدبیر · فقط خواندنی و بدون کپی · قراردادها: {Model.TadbirContractCount} · تسویه‌ها: {Model.TadbirSettlementCount} · برگشت‌ها: {Model.TadbirReturnLinkCount}"
+                        ? "منبع زنده تدبیر · فقط خواندنی و بدون کپی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
                         : Model.TadbirSalesStatus,
                     metrics = new[] {
                         new { label = "فاکتورهای فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirInvoiceCount : (decimal?)null, unit = "سند · تدبیر", href = "/Sales/Registers?kind=invoices", tone = "sales" },
