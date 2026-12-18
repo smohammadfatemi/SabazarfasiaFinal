@@ -72,7 +72,7 @@ export class AppComponent implements OnInit {
   hiringData: ChartData<'line'> = { labels: [], datasets: [] };
   trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };
   ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
-  readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
+  readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 6, padding: 6, font: { family: 'Vazirmatn, Tahoma', size: 8 } } }, tooltip: { rtl: true } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
   readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
   readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 10 } } } } };
   readonly ratioChartOptions: ChartOptions<'bar'> = {
@@ -88,6 +88,7 @@ export class AppComponent implements OnInit {
     const raw = document.getElementById('portal-analytics-data')?.textContent ?? '{}';
     try { this.payload = JSON.parse(raw) as AnalyticsPayload; }
     catch { this.payload = { page: this.page }; }
+    if (this.page === 'dashboard') this.restoreDashboardChartSelection();
     if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else if (this.page === 'project-gantt') this.prepareProjectGantt(); else this.prepareDashboard();
     host?.classList.add('analytics-ready');
     // Fetch the authoritative server snapshot immediately; the embedded JSON is only a first-paint fallback.
@@ -197,6 +198,22 @@ export class AppComponent implements OnInit {
     return scale > 0 ? Math.min(100, Math.abs(ratio.value) / scale * 100) : 0;
   }
 
+  private dashboardChartStorageKey(): string {
+    const userId = document.body?.dataset['dashboardUser'] || 'anonymous';
+    return 'saba-dashboard-charts:' + userId;
+  }
+
+  private restoreDashboardChartSelection(): void {
+    try {
+      const rawSelection = localStorage.getItem(this.dashboardChartStorageKey());
+      if (!rawSelection) return;
+      const saved = JSON.parse(rawSelection) as unknown;
+      if (!Array.isArray(saved)) return;
+      const allowed = new Set<string>(this.dashboardChartChoices.map(x => x.key));
+      this.selectedDashboardCharts = new Set(saved.filter((key): key is string => typeof key === 'string' && allowed.has(key)));
+    } catch { /* Keep all verified charts visible if browser storage is unavailable. */ }
+  }
+
   isDashboardChartSelected(key: string): boolean { return this.selectedDashboardCharts.has(key); }
 
   setDashboardChartSelected(key: string, event: Event): void {
@@ -204,6 +221,7 @@ export class AppComponent implements OnInit {
     const next = new Set(this.selectedDashboardCharts);
     if (checked) next.add(key); else next.delete(key);
     this.selectedDashboardCharts = next;
+    try { localStorage.setItem(this.dashboardChartStorageKey(), JSON.stringify([...next])); } catch {}
   }
 
   format(value: number | null): string { return value === null ? '—' : this.numberFormat.format(value); }
