@@ -64,6 +64,7 @@
                 {
                     <tr data-journal-line>
                         <td><select asp-for="Input.Lines[i].AccountId" asp-items="Model.AccountOptions"><option value="0">انتخاب حساب</option></select></td>
+                        <td><select asp-for="Input.Lines[i].DetailAccountId" asp-items="Model.DetailAccountOptions"><option value="">Ø¨Ø¯ÙˆÙ† ØªÙØµÛŒÙ„ÛŒ</option></select></td>
                         <td><select asp-for="Input.Lines[i].CurrencyCode"><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option><option value="AED">درهم</option></select></td>
                         <td><input asp-for="Input.Lines[i].ExchangeRate" type="number" min="0.00000001" step="0.00000001" /></td>
                         <td><input asp-for="Input.Lines[i].ForeignDebit" type="number" min="0" step="0.0001" /></td>

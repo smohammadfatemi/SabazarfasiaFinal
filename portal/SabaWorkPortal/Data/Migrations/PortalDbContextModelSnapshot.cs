@@ -1951,6 +1951,59 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("FinanceAccountAnalysisMappings");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceAccountDetailMapping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DetailAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FiscalPeriodId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("RequiresReview")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("SourceDetailAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SourceFiscalPeriodId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "AccountId");
+
+                    b.HasIndex("CompanyId", "DetailAccountId");
+
+                    b.HasIndex("CompanyId", "FiscalPeriodId", "AccountId", "DetailAccountId")
+                        .IsUnique();
+
+                    b.ToTable("FinanceAccountDetailMappings");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceAuditEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -2774,6 +2827,65 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("FinanceCostCenters");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceDetailAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("ParentDetailAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequiresReview")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("SourceDetailAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SourceFiscalPeriodId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "ParentDetailAccountId");
+
+                    b.ToTable("FinanceDetailAccounts", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceDetailAccounts_Level", "[Level] BETWEEN 1 AND 8");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceExchangeRate", b =>
                 {
                     b.Property<int>("Id")
@@ -3128,6 +3240,9 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int?>("DetailAccountId")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
@@ -3157,6 +3272,8 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasIndex("CompanyId", "AccountId");
 
                     b.HasIndex("CompanyId", "CostCenterId");
+
+                    b.HasIndex("CompanyId", "DetailAccountId");
 
                     b.HasIndex("CompanyId", "ProjectId");
 
@@ -9166,6 +9283,30 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceAccountDetailMapping", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "AccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceDetailAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "DetailAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceFiscalPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "FiscalPeriodId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceBankAccount", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.FinanceAccount", null)
@@ -9357,6 +9498,15 @@ namespace SabaWorkPortal.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceDetailAccount", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceDetailAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ParentDetailAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceFixedAsset", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.FinanceAccount", null)
@@ -9401,6 +9551,12 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasOne("SabaWorkPortal.Models.FinanceCostCenter", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "CostCenterId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceDetailAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "DetailAccountId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 

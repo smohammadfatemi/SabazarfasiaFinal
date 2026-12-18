@@ -39,6 +39,7 @@ public sealed class JournalsModel(
     public IReadOnlyList<FinanceJournal> Journals { get; private set; } = [];
     public IReadOnlyList<SelectListItem> PeriodOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AccountOptions { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> DetailAccountOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> CostCenterOptions { get; private set; } = [];
     public int ImportedDocumentCount { get; private set; }
     public int ImportedLineCount { get; private set; }
@@ -56,6 +57,7 @@ public sealed class JournalsModel(
     public sealed class JournalLineInput : IValidatableObject
     {
         public int AccountId { get; set; }
+        public int? DetailAccountId { get; set; }
         [StringLength(500)] public string? Description { get; set; }
         [StringLength(3, MinimumLength = 3)] public string CurrencyCode { get; set; } = "IRR";
         public decimal ExchangeRate { get; set; } = 1m;
@@ -78,6 +80,31 @@ public sealed class JournalsModel(
         }
     }
 
+    private async Task ValidateDetailSelectionsAsync(int companyId, int fiscalPeriodId, List<JournalLineInput> lines, CancellationToken ct)
+    {
+        var detailIds = lines.Where(x => x.DetailAccountId.HasValue)
+            .Select(x => x.DetailAccountId!.Value).Distinct().ToArray();
+        var validDetailIds = await db.FinanceDetailAccounts.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive && detailIds.Contains(x.Id))
+            .Select(x => x.Id).ToListAsync(ct);
+        if (validDetailIds.Count != detailIds.Length)
+            ModelState.AddModelError("Input.Lines", "Ø­Ø³Ø§Ø¨ ØªÙØµÛŒÙ„ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ Ù…Ø¹ØªØ¨Ø± ÛŒØ§ ÙØ¹Ø§Ù„ Ù†ÛŒØ³Øª.");
+
+        var accountIds = lines.Select(x => x.AccountId).Distinct().ToArray();
+        var mappings = await db.FinanceAccountDetailMappings.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.FiscalPeriodId == fiscalPeriodId
+                && accountIds.Contains(x.AccountId))
+            .ToListAsync(ct);
+        foreach (var line in lines)
+        {
+            var allowed = mappings.Where(x => x.AccountId == line.AccountId).ToArray();
+            if (allowed.Any(x => x.IsRequired) && line.DetailAccountId is null)
+                ModelState.AddModelError("Input.Lines", "Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ø­Ø³Ø§Ø¨ Ø¯Ø± Ø¯ÙˆØ±Ù‡ Ù…Ø§Ù„ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ØŒ Ø«Ø¨Øª ØªÙØµÛŒÙ„ÛŒ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.");
+            if (line.DetailAccountId is int detailId
+                && (allowed.Length == 0 || !allowed.Any(x => x.DetailAccountId == detailId)))
+                ModelState.AddModelError("Input.Lines", "ØªÙØµÛŒÙ„ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ø­Ø³Ø§Ø¨ Ùˆ Ø¯ÙˆØ±Ù‡ Ù…Ø§Ù„ÛŒ Ù…Ø¬Ø§Ø² Ù†ÛŒØ³Øª.");
+        }
+    }
     private int RequireCompanyId() => companyScope.CompanyId is > 0 and int id
         ? id : throw new InvalidOperationException("ابتدا شرکت فعال را انتخاب کنید.");
 
@@ -94,6 +121,12 @@ public sealed class JournalsModel(
 
         AccountOptions = await db.FinanceAccounts.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.IsActive && x.IsPosting)
+            .OrderBy(x => x.Code)
+            .Select(x => new SelectListItem(x.Code + " - " + x.Name, x.Id.ToString()))
+            .ToListAsync(ct);
+
+        DetailAccountOptions = await db.FinanceDetailAccounts.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive)
             .OrderBy(x => x.Code)
             .Select(x => new SelectListItem(x.Code + " - " + x.Name, x.Id.ToString()))
             .ToListAsync(ct);
@@ -163,7 +196,7 @@ public sealed class JournalsModel(
                     Description = SelectedJournal.Description,
                     Lines = editLines.Select(x => new JournalLineInput
                     {
-                        AccountId = x.AccountId, Description = x.Description,
+                        AccountId = x.AccountId, DetailAccountId = x.DetailAccountId, Description = x.Description,
                         CurrencyCode = x.CurrencyCode, ExchangeRate = x.ExchangeRate,
                         ForeignDebit = x.ForeignDebit, ForeignCredit = x.ForeignCredit,
                         CostCenterId = x.CostCenterId, ProjectId = x.ProjectId,
@@ -246,6 +279,8 @@ public sealed class JournalsModel(
             .Select(x => x.Id).ToListAsync(cancellationToken);
         if (validAccountIds.Count != accountIds.Length || lines.Any(x => x.AccountId <= 0))
             ModelState.AddModelError("Input.Lines", "تمام ردیف‌ها باید به حساب ثبت‌پذیر و فعال شرکت متصل باشند.");
+
+        await ValidateDetailSelectionsAsync(companyId, Input.FiscalPeriodId, lines, cancellationToken);
 
         var costCenterIds = lines.Where(x => x.CostCenterId.HasValue).Select(x => x.CostCenterId!.Value).Distinct().ToArray();
         var validCostCenterIds = await db.FinanceCostCenters
@@ -340,6 +375,7 @@ public sealed class JournalsModel(
                 JournalId = journal.Id,
                 LineNumber = lineNumber,
                 AccountId = line.AccountId,
+                DetailAccountId = line.DetailAccountId,
                 Description = string.IsNullOrWhiteSpace(line.Description) ? Input.Description.Trim() : line.Description.Trim(),
                 Debit = debit,
                 Credit = credit,
@@ -418,6 +454,8 @@ public sealed class JournalsModel(
             .Select(x => x.Id).ToListAsync(cancellationToken);
         if (validAccountIds.Count != accountIds.Length || lines.Any(x => x.AccountId <= 0))
             ModelState.AddModelError("Input.Lines", "تمام ردیف‌ها باید به حساب ثبت‌پذیر و فعال شرکت متصل باشند.");
+
+        await ValidateDetailSelectionsAsync(companyId, Input.FiscalPeriodId, lines, cancellationToken);
 
         var costCenterIds = lines.Where(x => x.CostCenterId.HasValue).Select(x => x.CostCenterId!.Value).Distinct().ToArray();
         var validCostCenterIds = await db.FinanceCostCenters
@@ -506,6 +544,7 @@ public sealed class JournalsModel(
             {
                 CompanyId = companyId, JournalId = journal.Id, LineNumber = lineNumber,
                 AccountId = line.AccountId,
+                DetailAccountId = line.DetailAccountId,
                 Description = string.IsNullOrWhiteSpace(line.Description) ? Input.Description.Trim() : line.Description.Trim(),
                 Debit = debit, Credit = credit, CurrencyCode = currency, ExchangeRate = line.ExchangeRate,
                 ForeignDebit = line.ForeignDebit, ForeignCredit = line.ForeignCredit,
@@ -626,7 +665,7 @@ public sealed class JournalsModel(
         var now = DateTime.UtcNow;
         var reversal = new FinanceJournal { CompanyId = companyId, Number = string.Concat("REV-", original.Id, "-", now.ToString("yyyyMMddHHmmss")), JournalDate = reversalDate, FiscalPeriodId = period.Id, Description = string.Concat("برگشت سند ", original.Number, " - ", original.Description), SourceModule = "Finance", SourceDocumentType = "JournalReversal", SourceDocumentId = original.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), ReversalOfJournalId = original.Id, Status = FinanceJournalStatus.Draft, CreatedByUserId = userId, CreatedAtUtc = now, TotalDebit = original.TotalCredit, TotalCredit = original.TotalDebit };
         db.FinanceJournals.Add(reversal); await db.SaveChangesAsync(cancellationToken);
-        foreach (var line in originalLines) db.FinanceJournalLines.Add(new FinanceJournalLine { CompanyId = companyId, JournalId = reversal.Id, LineNumber = line.LineNumber, AccountId = line.AccountId, Description = string.Concat("برگشت: ", line.Description), Debit = line.Credit, Credit = line.Debit, CurrencyCode = line.CurrencyCode, ExchangeRate = line.ExchangeRate, ForeignDebit = line.ForeignCredit, ForeignCredit = line.ForeignDebit, CostCenterId = line.CostCenterId, ProjectId = line.ProjectId, CounterpartyCode = line.CounterpartyCode, CounterpartyName = line.CounterpartyName, DueDate = line.DueDate });
+        foreach (var line in originalLines) db.FinanceJournalLines.Add(new FinanceJournalLine { CompanyId = companyId, JournalId = reversal.Id, LineNumber = line.LineNumber, AccountId = line.AccountId, Description = string.Concat("برگشت: ", line.Description), Debit = line.Credit, Credit = line.Debit, CurrencyCode = line.CurrencyCode, ExchangeRate = line.ExchangeRate, ForeignDebit = line.ForeignCredit, ForeignCredit = line.ForeignDebit, CostCenterId = line.CostCenterId, ProjectId = line.ProjectId, DetailAccountId = line.DetailAccountId, CounterpartyCode = line.CounterpartyCode, CounterpartyName = line.CounterpartyName, DueDate = line.DueDate });
         db.FinanceAuditEvents.Add(new FinanceAuditEvent { CompanyId = companyId, EntityType = nameof(FinanceJournal), EntityId = reversal.Id.ToString(), ActionKey = "ReversalDraftCreated", PreviousValue = string.Concat("OriginalJournalId=", original.Id, ";Number=", original.Number), NewValue = string.Concat("ReversalOfJournalId=", original.Id, ";Debit=", reversal.TotalDebit, ";Credit=", reversal.TotalCredit), UserId = userId, OccurredAtUtc = now });
         await db.SaveChangesAsync(cancellationToken); await transaction.CommitAsync(cancellationToken);
         TempData["FinanceMessage"] = string.Concat("پیش‌نویس برگشت سند ", original.Number, " ایجاد شد؛ برای قطعی‌شدن باید گردش تأیید مستقل را طی کند."); return RedirectToPage();

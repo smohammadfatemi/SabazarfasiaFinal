@@ -19,6 +19,9 @@ public sealed class LedgerModel(
     public int AccountId { get; set; }
 
     [BindProperty(SupportsGet = true)]
+    public int? DetailAccountId { get; set; }
+
+    [BindProperty(SupportsGet = true)]
     public DateOnly FromDate { get; set; } = PersianFiscalCalendar.CurrentYear(DateTime.UtcNow).Start;
 
     [BindProperty(SupportsGet = true)]
@@ -33,6 +36,8 @@ public sealed class LedgerModel(
     public decimal ClosingDebit { get; private set; }
     public decimal ClosingCredit { get; private set; }
     public IReadOnlyList<SelectListItem> AccountOptions { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> DetailAccountOptions { get; private set; } = [];
+    public string DetailAccountName { get; private set; } = string.Empty;
     public IReadOnlyList<LedgerEntryRow> Entries { get; private set; } = [];
 
     public sealed record LedgerEntryRow(
@@ -68,31 +73,51 @@ public sealed class LedgerModel(
             .Select(x => new SelectListItem(x.Code + " - " + x.Name, x.Id.ToString()))
             .ToListAsync(cancellationToken);
 
-        if (FromDate > ToDate)
+        DetailAccountOptions = await db.FinanceDetailAccounts.AsNoTracking()
+ .Where(x => x.CompanyId == companyId && x.IsActive)
+ .OrderBy(x => x.Code)
+            .Select(x => new SelectListItem(x.Code + ((char)32) + ((char)45) + ((char)32) + x.Name, x.Id.ToString()))
+ .ToListAsync(cancellationToken);
+
+ if (FromDate > ToDate)
         {
             ModelState.AddModelError(nameof(FromDate), "تاریخ شروع نباید پس از تاریخ پایان باشد.");
             return Page();
         }
 
-        if (AccountId <= 0)
+        if (AccountId <= 0 && !DetailAccountId.HasValue)
             return Page();
 
-        var account = await db.FinanceAccounts.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == AccountId && x.IsPosting, cancellationToken);
-        if (account is null)
-            return NotFound();
-
-        AccountCode = account.Code;
-        AccountName = account.Name;
+        if (AccountId > 0)
+        {
+            var account = await db.FinanceAccounts.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == AccountId && x.IsPosting, cancellationToken);
+            if (account is null) return NotFound();
+            AccountCode = account.Code;
+            AccountName = account.Name;
+        }
+        else
+        {
+            AccountCode = "Ù‡Ù…Ù‡ Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§";
+            AccountName = "Ú¯Ø±Ø¯Ø´ ØªÙØµÛŒÙ„ÛŒ";
+        }
+        if (DetailAccountId is int selectedDetailId)
+        {
+            var detail = await db.FinanceDetailAccounts.AsNoTracking().SingleOrDefaultAsync(
+                x => x.CompanyId == companyId && x.Id == selectedDetailId && x.IsActive, cancellationToken);
+            if (detail is null) return NotFound();
+            DetailAccountName = detail.Code + " - " + detail.Name;
+        }
 
         var openingNet = await (
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId }
                 equals new { journal.CompanyId, JournalId = journal.Id }
-            where line.CompanyId == companyId && line.AccountId == AccountId
+            where line.CompanyId == companyId && (AccountId <= 0 || line.AccountId == AccountId)
                 && journal.CompanyId == companyId && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate < FromDate
+ && (!DetailAccountId.HasValue || line.DetailAccountId == DetailAccountId.Value)
             select line.Debit - line.Credit).SumAsync(cancellationToken);
 
         OpeningDebit = Math.Max(0m, openingNet);
@@ -103,9 +128,10 @@ public sealed class LedgerModel(
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId }
                 equals new { journal.CompanyId, JournalId = journal.Id }
-            where line.CompanyId == companyId && line.AccountId == AccountId
+            where line.CompanyId == companyId && (AccountId <= 0 || line.AccountId == AccountId)
                 && journal.CompanyId == companyId && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate >= FromDate && journal.JournalDate <= ToDate
+ && (!DetailAccountId.HasValue || line.DetailAccountId == DetailAccountId.Value)
             orderby journal.JournalDate, journal.Number, line.LineNumber
             select new
             {
