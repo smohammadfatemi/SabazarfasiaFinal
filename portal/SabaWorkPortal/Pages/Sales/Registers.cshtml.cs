@@ -140,7 +140,7 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
         TotalRows = 0;
         Rows = [];
         IsLiveData = false;
-        SnapshotLabel = "اتصال زنده وب‌سرویس تدبیر در مرکز اتصال فعال نشده یا پاسخ معتبر دریافت نشده است؛ هیچ داده‌ای از تدبیر کپی یا از آرشیو منتقل‌شده خوانده نمی‌شود.";
+        SnapshotLabel = "اتصال امن منبع فروش در مرکز یکپارچه‌سازی فعال نشده یا پاسخ معتبر دریافت نشده است؛ داده آرشیوی به‌عنوان اطلاعات جاری نمایش داده نمی‌شود.";
         return Page();
     }
 
