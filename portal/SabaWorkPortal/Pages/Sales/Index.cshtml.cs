@@ -39,7 +39,7 @@ public sealed class IndexModel(PortalDbContext db, TadbirSalesBridgeClient tadbi
             using var summary = await tadbir.GetAsync("summary", FiscalPeriodId, null, 1, 1, ct);
             if (summary is null || !summary.RootElement.TryGetProperty("values", out var values))
             {
-                SnapshotLabel = "اتصال زنده فروش تدبیر هنوز فعال نشده است؛ اطلاعات آرشیوی با داده عملیاتی مخلوط نمی‌شوند.";
+                SnapshotLabel = "اتصال امن منبع فروش هنوز فعال نشده است؛ اطلاعات آرشیوی با داده عملیاتی مخلوط نمی‌شوند.";
                 return Page();
             }
 
@@ -73,11 +73,11 @@ public sealed class IndexModel(PortalDbContext db, TadbirSalesBridgeClient tadbi
                 .Select(x => (x.Key, x.Sum(y => y.Total))).ToArray();
 
             HasSnapshot = true;
-            SnapshotLabel = $"اتصال زنده به تدبیر · دوره مالی {FiscalPeriodId} · فقط خواندنی · آمار کل از پایگاه مبدأ";
+            SnapshotLabel = $"اتصال زنده منبع فروش · دوره مالی {FiscalPeriodId} · فقط خواندنی · آمار کل از پایگاه مبدأ";
         }
         catch (Exception)
         {
-            SnapshotLabel = "وب‌سرویس تدبیر پاسخ‌گو نیست؛ آخرین داده معتبر نمایش داده نمی‌شود تا اطلاعات کهنه به‌عنوان داده زنده تلقی نشوند.";
+            SnapshotLabel = "منبع فروش پاسخ‌گو نیست؛ آخرین داده معتبر نمایش داده نمی‌شود تا اطلاعات کهنه به‌عنوان داده زنده تلقی نشوند.";
         }
 
         return Page();
