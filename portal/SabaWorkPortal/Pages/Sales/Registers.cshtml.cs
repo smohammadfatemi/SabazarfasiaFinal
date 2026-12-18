@@ -154,6 +154,14 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
             decimal D(string key) => r.TryGetProperty(key, out var v) &&
                 (v.TryGetDecimal(out var n) || decimal.TryParse(v.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out n)) ? n : 0;
             int I(string key) => r.TryGetProperty(key, out var v) && v.TryGetInt32(out var n) ? n : 0;
+            string SafeName(string key, string identityKey, string fallback)
+            {
+                var value = S(key);
+                if (string.IsNullOrWhiteSpace(value)) return fallback;
+                if (value.Contains('?') || value.Contains('\uFFFD') || value.Any(character => "±„¹ƒ‰†‡‚…".Contains(character)))
+                    return $"نام ناخوانا در منبع · شناسه {S(identityKey) ?? "—"}";
+                return value;
+            }
             bool B(string key)
             {
                 if (!r.TryGetProperty(key, out var v)) return false;
@@ -179,23 +187,23 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
 
             return kind switch
             {
-                "customers" => new(S("Id") ?? "—", S("Name") ?? "—",
+                "customers" => new(S("Id") ?? "—", SafeName("Name", "Id", "مشتری"),
                     string.Join(" · ", new[] { S("City"), S("Province") }.Where(x => !string.IsNullOrWhiteSpace(x))),
                     S("Credit") is null ? "—" : D("Credit").ToString("N0"),
                     B("Active") ? "فعال" : "غیرفعال",
                     S("Address") ?? "", S("PhoneNo") ?? S("MobileNo") ?? ""),
-                "products" => new(S("Code") ?? S("Id") ?? "—", S("Name") ?? "—",
+                "products" => new(S("Code") ?? S("Id") ?? "—", SafeName("Name", "Code", "کالا"),
                     "—", $"موجودی {D("Inventory"):N0} · قیمت پایه {D("UnitPrice"):N0}",
                     "کد کالا: " + (S("Code") ?? "—"),
                     S("MDesc") ?? "", "گروه: " + string.Join("/", new[] { S("G1"), S("G2"), S("G3") }.Where(x => !string.IsNullOrWhiteSpace(x)))),
-                "orders" => new(S("SONo") ?? S("Id") ?? "—", S("CustomerName") ?? "طرف حساب ثبت‌نشده",
+                "orders" => new(S("SONo") ?? S("Id") ?? "—", SafeName("CustomerName", "CustomerId", "طرف حساب ثبت‌نشده"),
                     Date("SODate"), D("Total").ToString("N0"),
                     B("Committed") ? "تأییدشده" : "تأییدنشده", S("SODesc") ?? "", "مشتری: " + (S("CustomerId") ?? "—")),
-                "invoices" => new(S("FactorNo") ?? S("Id") ?? "—", S("CustomerName") ?? "طرف حساب ثبت‌نشده",
+                "invoices" => new(S("FactorNo") ?? S("Id") ?? "—", SafeName("CustomerName", "CustomerId", "طرف حساب ثبت‌نشده"),
                     Date("SPDate"), D("Total").ToString("N0"),
                     $"کد نوع {I("FactorType")} · " + (B("Cancelled") ? "ابطال‌شده" : B("Committed") ? "تأییدشده" : "تأییدنشده"),
                     S("SPDesc") ?? "", "شناسه ارز: " + (S("CurrencyId") ?? "—")),
-                "shipments" => new(S("ShipmentNo") ?? S("Id") ?? "—", S("CustomerName") ?? "طرف حساب ثبت‌نشده",
+                "shipments" => new(S("ShipmentNo") ?? S("Id") ?? "—", SafeName("CustomerName", "CustomerId", "طرف حساب ثبت‌نشده"),
                     Date("ShipmentDate"), "—",
                     I("Cancelled") == 1 ? "ابطال‌شده" : I("Committed") == 1 ? "تأییدشده" : "تأییدنشده",
                     S("ShipmentDesc") ?? "", "روش ارسال: " + (S("SendWay") ?? "—")),
@@ -206,15 +214,15 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
                     "—", $"{D("Val1"):N0} · {D("Val2"):N0}", "نوع قیمت: " + (S("Type") ?? "—"), "", "دوره: " + (S("FPId") ?? "—")),
                 "contracts" => new(S("ContNo") ?? S("Id") ?? "—", S("Subject") ?? "قرارداد فروش",
                     Date("ContDate"), D("TotalCost").ToString("N0"), S("Status") ?? "—", S("ContDesc") ?? "", "مشتری: " + (S("CustId") ?? "—")),
-                "balances" => new(S("FactorNo") ?? S("SPId") ?? "—", S("CustomerName") ?? "مشتری",
+                "balances" => new(S("FactorNo") ?? S("SPId") ?? "—", SafeName("CustomerName", "CustomerId", "مشتری"),
                     Date("SPDate"), (D("Cash") + D("Check1") + D("PreCash") + D("PreCheck")).ToString("N0"),
                     "مانده و پیش‌دریافت", "وضعیت تسویه فاکتور", "سررسید: " + Date("ExpDate")),
-                "checks" => new(S("ChkId") ?? "—", S("CustomerName") ?? "چک مرتبط با فاکتور",
+                "checks" => new(S("ChkId") ?? "—", SafeName("CustomerName", "CustomerId", "چک مرتبط با فاکتور"),
                     Date("SPDate"), "—", "شناسه چک مبدأ", "ارتباط چک با فاکتور فروش", "فاکتور: " + (S("FactorNo") ?? "—")),
                 "receipt-lines" => new(S("PNo") ?? S("PayId") ?? "—", S("PDesc") ?? "ردیف دریافت",
                     Date("PDate"), "—", "نوع دریافت: " + (S("PayType") ?? "—"),
                     "ردیف تخصیص رسید", "شناسه چک: " + (S("CheckId") ?? "—")),
-                "customer-discounts" => new(S("MerchId") ?? "—", S("CustomerName") ?? "مشتری",
+                "customer-discounts" => new(S("MerchId") ?? "—", SafeName("CustomerName", "CustId", "مشتری"),
                     "—", D("Discount").ToString("N2"), "تخفیف اختصاصی مشتری",
                     "کالا: " + (S("Name") ?? "—"), "کد کالا: " + (S("Code") ?? "—")),
                 "stock-orders" => new(S("RONo") ?? S("Id") ?? "—", S("RcvrName") ?? "درخواست خروج انبار",
