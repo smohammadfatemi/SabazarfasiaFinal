@@ -3,7 +3,7 @@ import { BaseChartDirective } from 'ng2-charts';
 import { ChartData, ChartOptions } from 'chart.js';
 
 type Metric = { label: string; value: number | null; unit?: string; href?: string; tone?: string };
-type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
+type Trend = { month: number; monthLabel: string; netSales: number | null; costOfGoodsSold: number | null; operatingProfit: number | null; previousYearNetSales: number | null; previousYearCostOfGoodsSold: number | null; previousYearOperatingProfit: number | null };
 type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
 type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string; interpretation?: string; unavailableReason?: string; formula?: string };
 type RequestStats = { total: number; completed: number; inProgress: number; overdue: number; blocked: number; pending: number; completedPercent: number; pendingPercent: number; overduePercent: number; refreshedAt?: string };
@@ -42,6 +42,7 @@ export class AppComponent implements OnInit {
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
+  visibleMetrics: Metric[] = [];
   ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
   requestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   requestStatusData: ChartData<'bar'> = { labels: [], datasets: [] };
@@ -74,7 +75,15 @@ export class AppComponent implements OnInit {
     window.setInterval(() => void this.refreshLiveData(), 60_000);
   }
 
+  get hasFinancialTrend(): boolean {
+    return (this.payload.financialTrend ?? []).some(x =>
+      [x.netSales, x.costOfGoodsSold, x.operatingProfit, x.previousYearNetSales, x.previousYearCostOfGoodsSold, x.previousYearOperatingProfit]
+        .some(value => value !== null && value !== undefined && Number(value) !== 0));
+  }
+
   private prepareDashboard(): void {
+    this.visibleMetrics = (this.payload.metrics ?? []).filter(metric =>
+      metric.value !== null && metric.value !== undefined && Number.isFinite(metric.value));
     const trends = this.payload.financialTrend ?? [];
     this.financialData = {
       labels: trends.map(x => x.monthLabel),
@@ -92,7 +101,8 @@ export class AppComponent implements OnInit {
       { title: 'پیش‌فاکتور فروش', current: 'salesCurrent', previous: 'salesPrevious', color: '#5487b6' },
       { title: 'درخواست‌ها', current: 'requestsCurrent', previous: 'requestsPrevious', color: '#9578b7' }
     ];
-    this.operationalData = configs.map(c => ({
+    this.operationalData = configs.filter(c => op.some(x =>
+      Number(x[c.current] ?? 0) !== 0 || Number(x[c.previous] ?? 0) !== 0)).map(c => ({
       labels: op.map(x => x.monthLabel),
       datasets: [
         { label: String(this.payload.fiscalYear ?? 'سال جاری'), data: op.map(x => Number(x[c.current])), borderColor: c.color, backgroundColor: c.color + '20', fill: true, tension: .35, pointRadius: 1.5, borderWidth: 1.8 },
@@ -169,6 +179,6 @@ export class AppComponent implements OnInit {
     return scale > 0 ? Math.min(100, Math.abs(ratio.value) / scale * 100) : 0;
   }
 
-  format(value: number | null): string { return value === null ? '—' : this.numberFormat.format(value); }
+  format(value: number | null | undefined): string { return value === null || value === undefined ? '—' : this.numberFormat.format(value); }
   trackByLabel(_index: number, item: Metric): string { return item.label; }
 }
