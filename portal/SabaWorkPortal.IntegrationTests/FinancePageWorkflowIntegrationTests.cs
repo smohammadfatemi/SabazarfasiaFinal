@@ -113,6 +113,17 @@ public sealed class FinancePageWorkflowIntegrationTests
                 Assert.NotEmpty(trial.Rows);
                 Assert.True(trial.TotalPeriodDebit > 0m);
                 Assert.Equal(trial.TotalPeriodDebit, trial.TotalPeriodCredit);
+                Assert.NotEmpty(trial.DetailRows);
+                var detailLedger = new LedgerModel(db, scope, menu)
+                {
+                    DetailAccountId = trial.DetailRows[0].DetailAccountId,
+                    FromDate = new DateOnly(2026, 3, 21),
+                    ToDate = new DateOnly(2026, 12, 15)
+                };
+                ConfigurePage(detailLedger);
+                var detailLedgerResult = await detailLedger.OnGetAsync(CancellationToken.None);
+                Assert.IsType<PageResult>(detailLedgerResult);
+                Assert.NotEmpty(detailLedger.Entries);
                 Assert.True(trial.Rows.All(x => x.OpeningDebitBalance != 0m || x.OpeningCreditBalance != 0m
                     || x.PeriodDebit != 0m || x.PeriodCredit != 0m
                     || x.DebitBalance != 0m || x.CreditBalance != 0m));
