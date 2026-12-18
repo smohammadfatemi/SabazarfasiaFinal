@@ -298,7 +298,7 @@ app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? fiscalYe
         var invoiceRows = await ReadRowsAsync(connection, """
             SELECT SPDate, Total, Discount
             FROM dbo.__SPFactor__
-            WHERE FPId=@fp AND ISNULL(Cancelled,0)=0 AND ISNULL(Committed,0)=1
+            WHERE FPId=@fp AND ISNULL(Cancelled,0)=0
               AND SPDate>=@startDate AND SPDate<@endDate
             """, fp, startDate, endDate, ct);
 
@@ -319,7 +319,7 @@ app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? fiscalYe
                    COUNT_BIG(*) AS InvoiceCount,
                    COALESCE(SUM(Total),0) AS InvoiceTotal
             FROM dbo.__SPFactor__
-            WHERE FPId=@fp AND ISNULL(Cancelled,0)=0 AND ISNULL(Committed,0)=1
+            WHERE FPId=@fp AND ISNULL(Cancelled,0)=0
               AND SPDate>=@startDate AND SPDate<@endDate
               AND ISNULL(CustomerId,0)>0
               AND NULLIF(LTRIM(RTRIM(CustomerName)),'') IS NOT NULL
@@ -334,7 +334,7 @@ app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? fiscalYe
             FROM dbo.__SPArticle__ a
             INNER JOIN dbo.__SPFactor__ f ON f.Id=a.SPId AND f.FPId=a.FPId
             LEFT JOIN dbo.__Merchandise__ m ON m.Id=a.MerchandiseId AND m.FPId=a.FPId
-            WHERE a.FPId=@fp AND ISNULL(f.Cancelled,0)=0 AND ISNULL(f.Committed,0)=1
+            WHERE a.FPId=@fp AND ISNULL(f.Cancelled,0)=0
               AND f.SPDate>=@startDate AND f.SPDate<@endDate
             GROUP BY m.Code, m.Name
             ORDER BY SUM(a.NetPrice) DESC, m.Code
