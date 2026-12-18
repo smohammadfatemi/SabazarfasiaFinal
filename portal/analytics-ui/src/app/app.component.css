@@ -389,3 +389,15 @@
   .analytics-shell.dashboard-mode .dashboard-recent-code{flex-basis:100%}
   .analytics-shell.dashboard-mode .dashboard-ratio-list{grid-template-columns:1fr}
 }
+
+/* Executive dashboard refinement: hide empty zero-value tiles and collapse chart preferences. */
+.analytics-shell.dashboard-mode .dashboard-chart-picker{padding:10px 14px}
+.analytics-shell.dashboard-mode .dashboard-chart-picker>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.analytics-shell.dashboard-mode .dashboard-chart-picker>summary::-webkit-details-marker{display:none}
+.analytics-shell.dashboard-mode .dashboard-chart-picker>summary>span:first-child{display:flex;flex-direction:column;gap:3px}
+.analytics-shell.dashboard-mode .dashboard-chart-picker>summary strong{font-size:12px;color:#34445a}
+.analytics-shell.dashboard-mode .dashboard-chart-picker>summary small{font-size:9px;color:#8793a1}
+.analytics-shell.dashboard-mode .dashboard-picker-toggle{padding:6px 10px;border:1px solid #edc5a7;border-radius:9px;background:#fff7f0;color:#a94e1c;font-size:10px;font-weight:850;white-space:nowrap}
+.analytics-shell.dashboard-mode .dashboard-chart-picker[open]>summary{margin-bottom:10px}
+.analytics-shell.dashboard-mode .dashboard-chart-picker:not([open]){box-shadow:none;background:#fff}
+@media(max-width:680px){.analytics-shell.dashboard-mode .dashboard-chart-picker>summary{align-items:flex-start;flex-direction:column}}
