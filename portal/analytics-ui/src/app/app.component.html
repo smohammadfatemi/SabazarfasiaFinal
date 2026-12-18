@@ -4,25 +4,12 @@
       <div><span class="eyebrow">پایش و تحلیل زنده مدیریت</span><h2>نمای لحظه‌ای مدیریت</h2><p>شاخص‌های کلیدی، روندهای مقایسه‌ای و عملکرد حوزه‌های سازمان · داده‌های شرکت فعال</p></div>
       <span class="live-pill"><i></i> زنده · {{ payload.refreshedAt || 'آخرین دریافت سرور' }}</span>
     </div>
-    <div class="metric-strip">
-      @for (metric of (payload.metrics ?? []); track metric.label) {
-        <a class="metric-card" [class]="metric.tone || ''" [href]="metric.href || '#'" [attr.aria-label]="metric.label">
-          <span>{{ metric.label }}</span><strong>{{ format(metric.value) }}</strong><small>{{ metric.unit || 'شاخص جاری' }}</small>
-        </a>
-      }
-    </div>
-    <div class="domain-overview-grid" aria-label="شاخص‌های حوزه‌ای مدیریت">
+    <div class="domain-overview-grid" aria-label="حوزه‌های کلیدی مدیریت">
       @for (group of (payload.domainGroups ?? []); track group.key) {
         <article class="domain-overview-card" [attr.data-domain]="group.key">
           <header><div><h3>{{ group.title }}</h3><p>{{ group.subtitle }}</p></div></header>
           @if (group.summary) { <p class="domain-summary">{{ group.summary }}</p> }
-          <div class="domain-metric-grid">
-            @for (metric of group.metrics; track metric.label) {
-              <a class="domain-metric" [href]="metric.href || '#'" [class]="metric.tone || ''">
-                <span>{{ metric.label }}</span><strong>{{ format(metric.value) }}</strong><small>{{ metric.unit || 'شاخص جاری' }}</small>
-              </a>
-            }
-          </div>
+          <a class="domain-overview-link" [href]="group.key === 'sales' ? '/Sales' : group.key === 'finance' ? '/Finance/Statements' : group.key === 'production' ? '/Manufacturing' : group.key === 'quality' ? '/Manufacturing' : group.key === 'export' ? '/Sales' : '/Reports/Builder'">مشاهده جزئیات حوزه ←</a>
         </article>
       }
     </div>
