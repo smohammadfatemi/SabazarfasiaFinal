@@ -146,17 +146,17 @@ export class AppComponent implements OnInit {
   get hasDashboardPersonnelData(): boolean { return (this.payload.personnelStatusBreakdown ?? []).some(item => item.count > 0); }
 
   get availableTopMetrics(): Metric[] {
-    return (this.payload.metrics ?? []).filter(metric => metric.value !== null && metric.value !== undefined);
+    return (this.payload.metrics ?? []).filter(metric => metric.value !== null && metric.value !== undefined && Number.isFinite(metric.value) && metric.value !== 0);
   }
 
   get availableDomainGroups(): DashboardGroup[] {
     return (this.payload.domainGroups ?? [])
-      .map(group => ({ ...group, metrics: group.metrics.filter(metric => metric.value !== null && metric.value !== undefined) }))
+      .map(group => ({ ...group, metrics: group.metrics.filter(metric => metric.value !== null && metric.value !== undefined && Number.isFinite(metric.value) && metric.value !== 0) }))
       .filter(group => group.metrics.length > 0);
   }
 
   get availableExecutiveRatios(): ExecutiveRatio[] {
-    return (this.payload.executiveRatios ?? []).filter(ratio => ratio.isAvailable && ratio.value !== null);
+    return (this.payload.executiveRatios ?? []).filter(ratio => ratio.isAvailable && ratio.value !== null && Number.isFinite(ratio.value) && ratio.value !== 0);
   }
 
   get hasSelectedOperationalCharts(): boolean {
@@ -361,12 +361,15 @@ export class AppComponent implements OnInit {
   private restoreDashboardChartSelection(): void {
     try {
       const rawSelection = localStorage.getItem(this.dashboardChartStorageKey());
-      if (!rawSelection) return;
+      if (!rawSelection) {
+        this.selectedDashboardCharts = new Set(['financial', 'financial-ratios', 'finance-audit', 'sales-amount', 'sales-customers']);
+        return;
+      }
       const saved = JSON.parse(rawSelection) as unknown;
       if (!Array.isArray(saved)) return;
       const allowed = new Set<string>(this.dashboardChartChoices.map(x => x.key));
       this.selectedDashboardCharts = new Set(saved.filter((key): key is string => typeof key === 'string' && allowed.has(key)));
-    } catch { /* Keep all verified charts visible if browser storage is unavailable. */ }
+    } catch { this.selectedDashboardCharts = new Set(['financial', 'financial-ratios', 'finance-audit', 'sales-amount', 'sales-customers']); }
   }
 
   isDashboardChartSelected(key: string): boolean { return this.selectedDashboardCharts.has(key); }
