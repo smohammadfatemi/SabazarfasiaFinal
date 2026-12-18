@@ -7,7 +7,7 @@
     var requestTotal = Math.Max(1, Model.TotalRequests);
     var productionTotal = Math.Max(1, Model.ProductionStatusBreakdown.Sum(x => x.Count));
     var alertCount = (Model.CriticalRequests > 0 ? 1 : 0) + (Model.ProductionQualityHoldOrders > 0 ? 1 : 0) + (Model.OverdueTasks > 0 ? 1 : 0) + (Model.OverdueFollowUps > 0 ? 1 : 0) + (finance?.NetProfit < 0 ? 1 : 0) + (Model.PersonnelStatusReview > 0 ? 1 : 0);
-    var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales), Math.Abs(x.CostOfGoodsSold), Math.Abs(x.OperatingProfit), Math.Abs(x.PreviousYearNetSales), Math.Abs(x.PreviousYearCostOfGoodsSold), Math.Abs(x.PreviousYearOperatingProfit) }).DefaultIfEmpty(1m).Max());
+    var trendMaximum = Math.Max(1m, Model.FinancialTrend.SelectMany(x => new[] { Math.Abs(x.NetSales ?? 0m), Math.Abs(x.CostOfGoodsSold ?? 0m), Math.Abs(x.OperatingProfit ?? 0m), Math.Abs(x.PreviousYearNetSales ?? 0m), Math.Abs(x.PreviousYearCostOfGoodsSold ?? 0m), Math.Abs(x.PreviousYearOperatingProfit ?? 0m) }).DefaultIfEmpty(1m).Max());
     var monthlyComparisonCards = Model.MonthComparison is null ? Array.Empty<(string Title, int Current, int Previous, string Unit)>() : new[] {
         (Title: "تولید", Current: Model.MonthComparison.ProductionCurrent, Previous: Model.MonthComparison.ProductionPrevious, Unit: "سفارش"),
         (Title: "خرید", Current: Model.MonthComparison.PurchaseCurrent, Previous: Model.MonthComparison.PurchasePrevious, Unit: "سفارش"),
@@ -279,14 +279,22 @@
 .ed-chart-labels{display:flex;justify-content:space-between;gap:3px;overflow:hidden;padding:5px 3px 0}
 .ed-chart-labels span{flex:1;min-width:0;text-align:center;color:#7b8999;font-size:9px;white-space:nowrap}
 
-/* Angular owns all management visualizations; retain legacy markup only as a no-JS fallback. */
-.exec-dashboard .ed-visual-grid,.exec-dashboard .ed-ratio-section,.exec-dashboard .ed-line-panel,.exec-dashboard .ed-operational-trends{display:none}
-.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-visual-grid),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-ratio-section),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-line-panel),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-operational-trends){display:none}
+/* Keep the server-rendered fallback visible until Angular has mounted successfully. */
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-visual-grid),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-ratio-section),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-line-panel),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-operational-trends){display:none!important}
 </style>
 
 <style>
-/* Remove standalone numeric KPI tiles only after the Angular dashboard has initialized. */
-.exec-dashboard:has(app-root.analytics-ready) .ed-kpis{display:none!important}
+/* Hide superseded number tiles only after the Angular dashboard has initialized. */
+.exec-dashboard:has(app-root.analytics-ready) .ed-kpis,
+.exec-dashboard:has(app-root.analytics-ready) .ed-heavy-grid,
+.exec-dashboard:has(app-root.analytics-ready) .ed-production-summary,
+.exec-dashboard:has(app-root.analytics-ready) .ed-stat-grid,
+.exec-dashboard:has(app-root.analytics-ready) .ed-accounting-counts{display:none!important}
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-kpis),
+.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-heavy-grid){display:none!important}
 .exec-dashboard:has(app-root.analytics-ready) .ed-sales-management>.ed-panel{
   border-color:#dce7f1;box-shadow:0 10px 26px #24324712;border-radius:17px
 }
@@ -580,7 +588,7 @@
     <section class="ed-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">تحلیل روند و مقایسه</span><h2>روند مالی؛ امسال در برابر سال قبل</h2><p>مقایسه ماه‌به‌ماه بر مبنای اسناد قطعی. سال جاری فقط تا پایان ماه جاری نمایش داده می‌شود؛ ماه‌های آینده حذف شده‌اند.</p></div><a class="ed-link" href="/Finance/Journals">مشاهده اسناد حسابداری ←</a></div>
         <article class="ed-panel ed-trend-panel ed-line-panel">
-            @if (Model.FinancialTrend.All(x => x.NetSales == 0m && x.CostOfGoodsSold == 0m && x.OperatingProfit == 0m && x.PreviousYearNetSales == 0m && x.PreviousYearCostOfGoodsSold == 0m && x.PreviousYearOperatingProfit == 0m))
+            @if (Model.FinancialTrend.All(x => (x.NetSales ?? 0m) == 0m && (x.CostOfGoodsSold ?? 0m) == 0m && (x.OperatingProfit ?? 0m) == 0m && (x.PreviousYearNetSales ?? 0m) == 0m && (x.PreviousYearCostOfGoodsSold ?? 0m) == 0m && (x.PreviousYearOperatingProfit ?? 0m) == 0m))
             { <div class="ed-empty">برای دوره‌های مقایسه‌ای، گردش قطعی با نگاشت تحلیلی کافی وجود ندارد؛ نمودار ساختگی نمایش داده نمی‌شود.</div> }
             else
             {
@@ -589,13 +597,15 @@
                     <svg class="ed-svg-chart" viewBox="0 0 760 250" role="img" aria-label="مقایسه ماهانه فروش، بهای تمام‌شده و سود عملیاتی امسال و سال قبل">
                         @for (var grid = 0; grid < 5; grid++) { <line x1="38" y1="@(24 + grid * 48)" x2="742" y2="@(24 + grid * 48)" class="ed-chart-gridline" /> }
                         @{
-                            string Points(Func<OverviewModel.MonthlyFinancialTrend, decimal> selector, bool profit) =>
-                                string.Join(" ", Model.FinancialTrend.Select((item, index) => {
-                                    var x = 42 + (Model.FinancialTrend.Count <= 1 ? 0 : index * 696d / (Model.FinancialTrend.Count - 1));
-                                    var value = selector(item);
-                                    var y = profit ? 120d - (double)(value / trendMaximum) * 92d : 218d - (double)(Math.Abs(value) / trendMaximum) * 190d;
-                                    return $"{x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)},{y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}";
-                                }));
+                            string Points(Func<OverviewModel.MonthlyFinancialTrend, decimal?> selector, bool profit) =>
+                                string.Join(" ", Model.FinancialTrend.Select((item, index) => new { item, index, value = selector(item) })
+                                    .Where(point => point.value.HasValue)
+                                    .Select(point => {
+                                        var x = 42 + (Model.FinancialTrend.Count <= 1 ? 0 : point.index * 696d / (Model.FinancialTrend.Count - 1));
+                                        var value = point.value!.Value;
+                                        var y = profit ? 120d - (double)(value / trendMaximum) * 92d : 218d - (double)(Math.Abs(value) / trendMaximum) * 190d;
+                                        return $"{x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)},{y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}";
+                                    }));
                         }
                         <polyline points="@Points(x => x.PreviousYearNetSales, false)" class="ed-line sales previous" /><polyline points="@Points(x => x.NetSales, false)" class="ed-line sales" />
                         <polyline points="@Points(x => x.PreviousYearCostOfGoodsSold, false)" class="ed-line cogs previous" /><polyline points="@Points(x => x.CostOfGoodsSold, false)" class="ed-line cogs" />
@@ -753,11 +763,3 @@
         }
     </details>
 </div>
-
-
-/* The executive view is chart-led: hide legacy standalone number tiles after Angular loads. */
-.exec-dashboard:has(app-root.analytics-ready) .ed-kpis,
-.exec-dashboard:has(app-root.analytics-ready) .ed-heavy-grid,
-.exec-dashboard:has(app-root.analytics-ready) .ed-production-summary,
-.exec-dashboard:has(app-root.analytics-ready) .ed-stat-grid,
-.exec-dashboard:has(app-root.analytics-ready) .ed-accounting-counts{display:none!important}
