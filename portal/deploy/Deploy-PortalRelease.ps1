@@ -48,6 +48,19 @@ function Test-HttpEndpoint {
     }
 }
 
+function Wait-ForIisWorkerExit {
+    param([Parameter(Mandatory)][string]$AppPoolName, [int]$TimeoutSeconds = 90)
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    do {
+        $workers = @(Get-CimInstance Win32_Process -Filter "Name='w3wp.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -match ('-ap\s+"' + [regex]::Escape($AppPoolName) + '"') })
+        if ($workers.Count -eq 0) { return }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $deadline)
+    $processIds = ($workers | ForEach-Object { $_.ProcessId }) -join ','
+    throw "IIS worker process for application pool '$AppPoolName' did not exit within $TimeoutSeconds seconds. PID(s): $processIds"
+}
+
 if (-not (Get-Command $SqlCmdPath -ErrorAction SilentlyContinue)) { throw "sqlcmd was not found: $SqlCmdPath" }
 if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { throw 'curl.exe is required for post-deployment health checks.' }
 Import-Module WebAdministration -ErrorAction Stop
@@ -55,8 +68,12 @@ Import-Module WebAdministration -ErrorAction Stop
 $PackagePath = (Resolve-Path -LiteralPath $PackagePath -ErrorAction Stop).Path
 $manifestPath = Join-Path $PackagePath 'deployment-manifest.json'
 $migrationPath = Join-Path $PackagePath 'database\Apply-Migrations.sql'
-foreach ($required in @((Join-Path $PackagePath 'SabaWorkPortal.dll'), (Join-Path $PackagePath 'web.config'), $manifestPath, $migrationPath)) {
+foreach ($required in @((Join-Path $PackagePath 'SabaWorkPortal.dll'), (Join-Path $PackagePath 'web.config'), $manifestPath, $migrationPath, (Join-Path $PackagePath 'wwwroot\analytics\main.js'), (Join-Path $PackagePath 'wwwroot\analytics\styles.css'), (Join-Path $PackagePath 'wwwroot\css\finance-ratios.css'))) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Release package is incomplete: $required" }
+}
+if ((Get-Item (Join-Path $PackagePath 'wwwroot\analytics\main.js')).Length -lt 10000 -or
+    (Get-Item (Join-Path $PackagePath 'wwwroot\analytics\styles.css')).Length -lt 1000) {
+    throw 'Angular analytics bundles are unexpectedly small; refusing an incomplete release package.'
 }
 
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
@@ -186,6 +203,7 @@ try {
             throw "Application Pool '$appPoolName' did not stop in time for a consistent backup."
         }
     }
+    Wait-ForIisWorkerExit -AppPoolName $appPoolName -TimeoutSeconds 90
 
     Compress-Archive -Path (Join-Path $oldPath '*') -DestinationPath $siteBackupFile -CompressionLevel Optimal -Force
     if (-not (Test-Path -LiteralPath $siteBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $siteBackupFile).Length -lt 1024) {
@@ -293,6 +311,7 @@ try {
             throw "Application Pool '$appPoolName' did not stop before the final backup and migration."
         }
     }
+    Wait-ForIisWorkerExit -AppPoolName $appPoolName -TimeoutSeconds 90
 
     # Refresh file backups after the final stop so DB rows and file assets share one quiescent window.
     if (Test-Path -LiteralPath $dpRoot -PathType Container) {
@@ -349,6 +368,14 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
     New-Item -ItemType Directory -Path $releasePath -Force | Out-Null
     & robocopy.exe $PackagePath $releasePath /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NP /XD (Join-Path $PackagePath 'database') (Join-Path $PackagePath 'deploy')
     if ($LASTEXITCODE -ge 8) { throw "Copying release package failed (robocopy exit $LASTEXITCODE)." }
+    $releaseAnalyticsMain = Join-Path $releasePath 'wwwroot\analytics\main.js'
+    $releaseAnalyticsStyles = Join-Path $releasePath 'wwwroot\analytics\styles.css'
+    if (-not (Test-Path -LiteralPath $releaseAnalyticsMain -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $releaseAnalyticsStyles -PathType Leaf) -or
+        (Get-Item -LiteralPath $releaseAnalyticsMain).Length -lt 10000 -or
+        (Get-Item -LiteralPath $releaseAnalyticsStyles).Length -lt 1000) {
+        throw 'Angular analytics assets were not copied completely; refusing to switch IIS to this release.'
+    }
 
     # Preserve instance-specific configuration and existing log history.
     # Preserve custom local fonts when a package does not yet ship a bundled font set.
