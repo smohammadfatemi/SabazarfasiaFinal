@@ -138,7 +138,7 @@
       const nested = [...group.querySelectorAll(".nav-group-links details.nav-subgroup")];
       const activeLink = group.querySelector("a.side-link.active");
       const activeSubgroup = activeLink?.closest("details.nav-subgroup") || null;
-      const routeActivatesGroup = Boolean(activeLink) || group.classList.contains("has-active");
+      const routeActivatesGroup = Boolean(activeLink && activeLink.getAttribute("href") !== "/") || group.classList.contains("has-active");
       group.open = routeActivatesGroup;
       nested.forEach(subgroup => {
         subgroup.open = routeActivatesGroup && activeSubgroup === subgroup;
