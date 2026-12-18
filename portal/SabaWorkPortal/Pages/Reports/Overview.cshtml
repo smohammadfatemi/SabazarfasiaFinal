@@ -753,3 +753,11 @@
         }
     </details>
 </div>
+
+
+/* The executive view is chart-led: hide legacy standalone number tiles after Angular loads. */
+.exec-dashboard:has(app-root.analytics-ready) .ed-kpis,
+.exec-dashboard:has(app-root.analytics-ready) .ed-heavy-grid,
+.exec-dashboard:has(app-root.analytics-ready) .ed-production-summary,
+.exec-dashboard:has(app-root.analytics-ready) .ed-stat-grid,
+.exec-dashboard:has(app-root.analytics-ready) .ed-accounting-counts{display:none!important}
