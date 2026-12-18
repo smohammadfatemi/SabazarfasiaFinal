@@ -216,9 +216,9 @@
       <section class="dashboard-panel-section">
         <header><div><span class="eyebrow">عملکرد تولید</span><h2>خروجی تولید و کیفیت</h2></div><a href="/Manufacturing/Orders">گزارش تولید ←</a></header>
         <div class="dashboard-summary-grid">
-          @if (payload.productionMetrics?.goodQuantitySummary && payload.productionMetrics.goodQuantitySummary !== '—') { <article><span>محصول سالم</span><strong>{{ payload.productionMetrics.goodQuantitySummary }}</strong></article> }
-          @if (payload.productionMetrics?.scrapQuantitySummary && payload.productionMetrics.scrapQuantitySummary !== '—') { <article><span>ضایعات</span><strong>{{ payload.productionMetrics.scrapQuantitySummary }}</strong></article> }
-          @if (payload.productionMetrics?.yieldSummary && payload.productionMetrics.yieldSummary !== '—') { <article><span>بازده تولید</span><strong>{{ payload.productionMetrics.yieldSummary }}</strong></article> }
+          @if (payload.productionMetrics?.goodQuantitySummary && payload.productionMetrics?.goodQuantitySummary !== '—') { <article><span>محصول سالم</span><strong>{{ payload.productionMetrics?.goodQuantitySummary }}</strong></article> }
+          @if (payload.productionMetrics?.scrapQuantitySummary && payload.productionMetrics?.scrapQuantitySummary !== '—') { <article><span>ضایعات</span><strong>{{ payload.productionMetrics?.scrapQuantitySummary }}</strong></article> }
+          @if (payload.productionMetrics?.yieldSummary && payload.productionMetrics?.yieldSummary !== '—') { <article><span>بازده تولید</span><strong>{{ payload.productionMetrics?.yieldSummary }}</strong></article> }
           @if ((payload.productionMetrics?.qualityHoldOrders ?? 0) > 0) { <article class="dashboard-warning"><span>توقف کیفی</span><strong>{{ format(payload.productionMetrics?.qualityHoldOrders) }} سفارش</strong></article> }
         </div>
       </section>
@@ -379,7 +379,7 @@
             <header><div><h3>{{ ratio.name }}</h3><small>{{ ratio.code }}</small></div><span>{{ ratio.unit }}</span></header>
             @if (ratio.isAvailable && ratio.value !== null) { <strong class="ratio-value">{{ format(ratio.value) }}</strong> }
             @else { <strong class="ratio-value ratio-value--missing">قابل محاسبه نیست</strong> }
-            @if (ratio.value !== null && ratioMeterWidth(ratio) > 0) { <div class="ratio-meter" role="img" [attr.aria-label]="'مقیاس نسبی مقدار ' + ratio.name"><span [style.width.%]="ratioMeterWidth(ratio)"></span></div><small class="ratio-meter-caption">مقیاس نمایشی مقدار؛ نه ارزیابی مطلوبیت شاخص</small> }
+            @if (ratio.isAvailable && ratio.value !== null && ratioMeterWidth(ratio) > 0) { <div class="ratio-meter" role="img" [attr.aria-label]="'مقیاس نسبی مقدار ' + ratio.name"><span [style.width.%]="ratioMeterWidth(ratio)"></span></div><small class="ratio-meter-caption">مقیاس نمایشی مقدار؛ نه ارزیابی مطلوبیت شاخص</small> }
             <p>{{ ratio.isAvailable ? ratio.interpretation : (ratio.unavailableReason || 'داده کافی برای محاسبه موجود نیست.') }}</p>
             @if (!payload.overview) {
               <details><summary>فرمول و مبنای محاسبه</summary><p dir="auto">{{ ratio.formula || 'فرمول ثبت نشده است.' }}</p><small>مبنای محاسبه: اسناد قطعی دوره انتخاب‌شده.</small></details>

@@ -119,6 +119,7 @@ export class AppComponent implements OnInit {
     catch { this.payload = { page: this.page }; }
     if (this.page === 'dashboard') this.restoreDashboardChartSelection();
     if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else if (this.page === 'project-gantt') this.prepareProjectGantt(); else this.prepareDashboard();
+    host?.classList.add('analytics-ready');
     // The embedded payload and live endpoint are built by the same server-side method.
     void this.refreshLiveData();
     window.setInterval(() => void this.refreshLiveData(), 60_000);
