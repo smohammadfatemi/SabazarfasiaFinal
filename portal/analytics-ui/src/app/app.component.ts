@@ -15,6 +15,7 @@ type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
   metrics?: Metric[]; domainGroups?: DashboardGroup[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
   tadbirMonthlySales?: TadbirMonth[]; tadbirTopCustomers?: TadbirCustomer[]; tadbirTopProducts?: TadbirProduct[];
+  dataQuality?: { financeReady: boolean; postedJournals: number; unbalancedPostedJournals: number; salesConnected: boolean; refreshedAt?: string };
   ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number; overview?: boolean; selectedCategoryLabel?: string; previousPeriodLabel?: string; mappingFiscalPeriodId?: number; category?: string; fiscalPeriodId?: number; showUnavailable?: boolean; categoryOptions?: { key: string; label: string; count: number }[];
   postedJournalsThisPeriod?: number; monthlyJournalCounts?: { month: number; name: string; count: number }[]; monthlyJournalMaximum?: number;
   totalCount?: number; activeCount?: number; onLeaveCount?: number; suspendedCount?: number; inactiveCount?: number; terminatedCount?: number; pendingReviewCount?: number;
@@ -46,11 +47,13 @@ export class AppComponent implements OnInit {
       y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 }, maxTicksLimit: 4 } } }
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
+  financeAuditData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   tadbirInvoiceCountData: ChartData<'bar'> = { labels: [], datasets: [] };
   tadbirInvoiceAmountData: ChartData<'bar'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
   readonly dashboardChartChoices = [
     { key: 'financial', label: 'روند مالی و سودآوری' },
+    { key: 'finance-audit', label: 'سلامت و توازن اسناد مالی' },
     { key: 'ops-production', label: 'روند تولید' },
     { key: 'ops-purchase', label: 'روند خرید' },
     { key: 'ops-sales', label: 'روند پیش‌فاکتور فروش' },
@@ -97,6 +100,11 @@ export class AppComponent implements OnInit {
   }
 
   private prepareDashboard(): void {
+    const audit = this.payload.dataQuality;
+    this.financeAuditData = {
+      labels: ['اسناد قطعی متوازن', 'اسناد قطعی نامتوازن'],
+      datasets: [{ data: [audit?.postedJournals ?? 0, audit?.unbalancedPostedJournals ?? 0], backgroundColor: ['#27866d', '#c84c4c'], borderWidth: 0, hoverOffset: 7 }]
+    };
     const trends = this.payload.financialTrend ?? [];
     this.financialData = {
       labels: trends.map(x => x.monthLabel),
