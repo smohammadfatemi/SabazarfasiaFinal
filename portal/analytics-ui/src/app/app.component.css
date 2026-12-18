@@ -232,3 +232,7 @@
 .dashboard-chart-option:has(input:checked){border-color:#efbd98;background:#fff5ed;color:#9e4e23}
 @media(max-width:900px){.dashboard-chart-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.dashboard-chart-options{grid-template-columns:1fr}}
+
+
+.finance-audit-area{height:225px;position:relative;max-width:440px;margin-inline:auto}
+@media(max-width:720px){.finance-audit-area{height:190px}}
