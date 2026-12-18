@@ -1,7 +1,7 @@
-@page "/PhoneDirectory"
+@page "/PhoneDirectory/Personal"
 @model SabaWorkPortal.Pages.PhoneDirectory.IndexModel
 @{
-    ViewData["Title"] = "دفتر تلفن من";
+    ViewData["Title"] = "دفتر تلفن شخصی";
 }
 <section class="page-head personal-directory-head">
     <div><span class="management-eyebrow">MY CONTACTS</span><h1>دفتر تلفن من</h1><p>مخاطبان شخصی شما؛ خصوصی و مستقل از پرونده‌های منابع انسانی</p></div>
@@ -22,7 +22,7 @@
             <label><span>ایمیل</span><input asp-for="Email" maxlength="254" type="email" dir="ltr" /></label>
             <div class="personal-directory-actions">
                 <button class="btn primary" type="submit">@(Model.ContactId is null ? "ذخیره مخاطب" : "ذخیره تغییرات")</button>
-                @if(Model.ContactId is not null){<a class="btn secondary" asp-page="/Directory/Index">انصراف</a>}
+                @if(Model.ContactId is not null){<a class="btn secondary" asp-page="/PhoneDirectory/Index">انصراف</a>}
             </div>
         </div>
         <details class="personal-directory-extra">
