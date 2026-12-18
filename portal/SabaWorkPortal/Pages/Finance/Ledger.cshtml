@@ -34,7 +34,7 @@
     </form>
     <div asp-validation-summary="All" class="validation-message"></div>
 </section>
-@if (Model.AccountId > 0 && !string.IsNullOrWhiteSpace(Model.AccountCode))
+@if ((Model.AccountId > 0 && !string.IsNullOrWhiteSpace(Model.AccountCode)) || Model.DetailAccountId.HasValue)
 {
     <section class="content-card">
         <div class="section-heading">
