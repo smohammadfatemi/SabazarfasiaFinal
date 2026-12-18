@@ -300,6 +300,10 @@
 }
 .exec-dashboard:has(app-root.analytics-ready) .ed-sales-management .ed-panel h3{color:#244361}
 .exec-dashboard:has(app-root.analytics-ready) .ed-sales-management table thead th{background:#f2f7fc;color:#35506d}
+
+/* Collapse empty operational panels and let the remaining panels use the full row. */
+.exec-dashboard .ed-grid,.exec-dashboard .ed-visual-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
+@@media(max-width:760px){.exec-dashboard .ed-grid,.exec-dashboard .ed-visual-grid{grid-template-columns:1fr}}
 </style>
 
 
@@ -471,9 +475,13 @@
         </div>
     </section>
 
+    @if (requestDonutTotal > 0 || productionDonutTotal > 0 || Model.TotalPersonnel > 0)
+    {
     <section class="ed-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">ترکیب و توزیع شاخص‌ها</span><h2>نمای تحلیلی واحدها</h2><p>سهم هر وضعیت در کل داده‌های ثبت‌شده؛ برای مشاهده جزئیات به فهرست همان حوزه بروید.</p></div></div>
         <div class="ed-visual-grid">
+            @if (requestDonutTotal > 0)
+            {
             <article class="ed-panel ed-donut-panel">
                 <div class="ed-panel-head"><div><h3>ترکیب وضعیت درخواست‌ها</h3><p>@Model.TotalRequests.ToString("N0") درخواست ثبت‌شده</p></div><a class="ed-link" href="/Requests">جزئیات ←</a></div>
                 @if (requestDonutTotal == 0)
@@ -495,6 +503,9 @@
                     </div>
                 }
             </article>
+            }
+            @if (productionDonutTotal > 0)
+            {
             <article class="ed-panel ed-donut-panel">
                 <div class="ed-panel-head"><div><h3>ترکیب سفارش‌های تولید</h3><p>@productionDonutTotal.ToString("N0") سفارش در همه وضعیت‌ها</p></div><a class="ed-link" href="/Manufacturing/Orders">جزئیات ←</a></div>
                 @if (productionDonutTotal == 0)
@@ -515,6 +526,9 @@
                     </div>
                 }
             </article>
+            }
+            @if (Model.TotalPersonnel > 0)
+            {
             <article class="ed-panel ed-donut-panel">
                 <div class="ed-panel-head"><div><h3>وضعیت اشتغال کارکنان</h3><p>بر پایه پرونده‌های پرسنلی شرکت</p></div><a class="ed-link" href="/Personnel">جزئیات ←</a></div>
                 @if (Model.TotalPersonnel == 0)
@@ -536,8 +550,10 @@
                     </div>
                 }
             </article>
+            }
         </div>
     </section>
+    }
 
     <section class="ed-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">تحلیل عملکرد</span><h2>وضعیت مالی و ساختار سرمایه</h2><p>@Model.FinancialSnapshotStatus</p></div><a class="ed-link" href="/Finance/AuditedReports">تطبیق گزارش حسابرسی ←</a></div>
@@ -682,15 +698,22 @@
         </div>
     </section>
 
+    @if (Model.RequestStatuses.Any(x => x.Count > 0) || Model.ActiveProjects > 0 || Model.OpenTasks > 0 || Model.OverdueTasks > 0 || Model.FollowUpsToday > 0 || Model.OverdueFollowUps > 0 || Model.OpenOpportunities > 0 || Model.WeightedPipeline != 0)
+    {
     <section class="ed-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">میز خدمت و تجربه مشتری</span><h2>درخواست‌ها، پروژه‌ها و فروش</h2></div><a class="ed-link" href="/Requests">مرکز درخواست‌ها ←</a></div>
         <div class="ed-grid">
+            @if (Model.RequestStatuses.Any(x => x.Count > 0))
+            {
             <article class="ed-panel">
                 <div class="ed-panel-head"><div><h3>درخواست‌ها بر اساس وضعیت</h3><p>@Model.TotalRequests.ToString("N0") درخواست ثبت‌شده</p></div></div>
                 @if (Model.RequestStatuses.Count == 0) { <div class="ed-empty">درخواستی برای نمایش وجود ندارد.</div> }
                 else { <div class="ed-bars">@foreach (var row in Model.RequestStatuses) { var pct = (int)Math.Round(row.Count * 100d / requestTotal); <div class="ed-bar-row"><span class="ed-bar-label">@row.Status</span><div class="ed-track"><div class="ed-fill" style="width:@pct%"></div></div><b class="ed-bar-value">@row.Count</b></div> }</div> }
                 <div class="ed-stat-grid" style="margin-top:15px"><div class="ed-stat"><span>درخواست فوری</span><strong>@Model.CriticalRequests</strong></div><div class="ed-stat @(Model.UnassignedRequests > 0 ? "warn" : "")"><span>بدون مسئول</span><strong>@Model.UnassignedRequests</strong></div></div>
             </article>
+            }
+            @if (Model.ActiveProjects > 0 || Model.OpenTasks > 0 || Model.OverdueTasks > 0 || Model.FollowUpsToday > 0 || Model.OverdueFollowUps > 0 || Model.OpenOpportunities > 0 || Model.WeightedPipeline != 0)
+            {
             <article class="ed-panel">
                 <div class="ed-panel-head"><div><h3>پروژه‌ها و پیگیری مشتریان</h3><p>وضعیت جاری وظایف و فرصت‌های فروش</p></div></div>
                 <div class="ed-stat-grid">
@@ -703,14 +726,18 @@
                 </div>
                 <p style="font-size:10px;color:#7b8795;margin:12px 0 0">ارزش وزنی قیف: <b>@Model.WeightedPipeline.ToString("N0") @Model.CurrencyCode</b></p>
             </article>
+            }
         </div>
     </section>
+    }
 
+    @if (Model.RecentRequests.Count > 0)
+    {
     <section class="ed-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">پیگیری روزانه و تداوم خدمت</span><h2>آخرین درخواست‌های سازمان</h2><p>درخواست‌های تازه ثبت‌شده و وضعیت پیگیری آن‌ها در شرکت فعال.</p></div></div>
         <div class="ed-activity-grid ed-activity-grid--single">
             <article class="ed-panel">
-                <div class="ed-panel-head"><div><h3>آخرین درخواست‌های سازمان</h3><p>۸ درخواست جدیدتر ثبت‌شده در سامانه</p></div><a class="ed-link" href="/Requests">همه درخواست‌ها ←</a></div>
+                <div class="ed-panel-head"><div><h3>آخرین درخواست‌های سازمان</h3><p>@Model.RecentRequests.Count.ToString("N0") درخواست اخیر ثبت‌شده در سامانه</p></div><a class="ed-link" href="/Requests">همه درخواست‌ها ←</a></div>
                 @if (Model.RecentRequests.Count == 0)
                 {
                     <div class="ed-empty">درخواستی برای نمایش وجود ندارد.</div>
@@ -733,6 +760,7 @@
             
         </div>
     </section>
+    }
 
     <section class="ed-section">
         <div class="ed-section-head"><div><span class="ed-eyebrow">دسترسی سریع</span><h2>ورود مستقیم به حوزه‌های مدیریتی</h2></div></div>
