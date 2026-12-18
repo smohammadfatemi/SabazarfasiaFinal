@@ -193,7 +193,7 @@
                 }
                 @if (visibleMenuKeys.Contains("Sales"))
                 {
-                <details class="nav-group">
+                <details class="nav-group @(path.StartsWith("/Sales", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")">
                     <summary><span class="group-icon">♧</span><span>@L("عملیات فروش", "Sales Operations")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
 <details class="nav-subgroup">
