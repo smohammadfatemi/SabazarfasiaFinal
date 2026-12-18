@@ -540,11 +540,14 @@ public sealed class JournalsModel(
         if (!await CanAccessAsync(cancellationToken)) return Forbid();
         var companyId = RequireCompanyId();
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var journal = await db.FinanceJournals.SingleOrDefaultAsync(
             x => x.CompanyId == companyId && x.Id == id, cancellationToken);
         if (journal is null) return NotFound();
         if (journal.Status != FinanceJournalStatus.Draft || journal.CreatedByUserId != userId)
-            return BadRequest("فقط ایجادکننده سند پیش‌نویس می‌تواند آن را برای تأیید ارسال کند.");
+            return BadRequest("\u0641\u0642\u0637 \u0627\u06CC\u062C\u0627\u062F\u06A9\u0646\u0646\u062F\u0647 \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u067E\u06CC\u0634\u200C\u0646\u0648\u06CC\u0633 \u0633\u0646\u062F \u0631\u0627 \u0628\u0631\u0627\u06CC \u062A\u0623\u06CC\u06CC\u062F \u0627\u0631\u0633\u0627\u0644 \u06A9\u0646\u062F.");
 
         journal.Status = FinanceJournalStatus.Submitted;
         journal.SubmittedByUserId = userId;
@@ -552,12 +555,20 @@ public sealed class JournalsModel(
         db.FinanceAuditEvents.Add(new FinanceAuditEvent
         {
             CompanyId = companyId, EntityType = nameof(FinanceJournal), EntityId = id.ToString(),
-            ActionKey = "Submitted", UserId = userId!, OccurredAtUtc = DateTime.UtcNow
+            ActionKey = "Submitted", UserId = userId, OccurredAtUtc = DateTime.UtcNow
         });
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            TempData["FinanceError"] = "\u0648\u0636\u0639\u06CC\u062A \u0633\u0646\u062F \u0647\u0645\u200C\u0632\u0645\u0627\u0646 \u062A\u0648\u0633\u0637 \u06A9\u0627\u0631\u0628\u0631 \u062F\u06CC\u06AF\u0631\u06CC \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F\u0647 \u0627\u0633\u062A\u061B \u0635\u0641\u062D\u0647 \u0631\u0627 \u062A\u0627\u0632\u0647\u200C\u0633\u0627\u0632\u06CC \u0648 \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.";
+        }
         return RedirectToPage();
     }
-
     public async Task<IActionResult> OnPostApproveAsync(int id, CancellationToken cancellationToken)
     {
         if (!await CanAccessAsync(cancellationToken)) return Forbid();
@@ -566,11 +577,14 @@ public sealed class JournalsModel(
 
         var companyId = RequireCompanyId();
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var journal = await db.FinanceJournals.SingleOrDefaultAsync(
             x => x.CompanyId == companyId && x.Id == id, cancellationToken);
         if (journal is null) return NotFound();
         if (journal.Status != FinanceJournalStatus.Submitted || journal.CreatedByUserId == userId)
-            return BadRequest("تأیید سند توسط ایجادکننده آن مجاز نیست و سند باید در وضعیت ارسال‌شده باشد.");
+            return BadRequest("\u062A\u0623\u06CC\u06CC\u062F \u0633\u0646\u062F \u0627\u0631\u0633\u0627\u0644\u06CC \u0641\u0642\u0637 \u062A\u0648\u0633\u0637 \u06A9\u0627\u0631\u0628\u0631 \u062F\u0627\u0631\u0627\u06CC \u0645\u062C\u0648\u0632 \u0645\u0627\u0644\u06CC \u0648 \u063A\u06CC\u0631 \u0627\u0632 \u0627\u06CC\u062C\u0627\u062F\u06A9\u0646\u0646\u062F\u0647 \u0627\u0645\u06A9\u0627\u0646\u200C\u067E\u0630\u06CC\u0631 \u0627\u0633\u062A.");
 
         journal.Status = FinanceJournalStatus.Approved;
         journal.ApprovedByUserId = userId;
@@ -578,12 +592,20 @@ public sealed class JournalsModel(
         db.FinanceAuditEvents.Add(new FinanceAuditEvent
         {
             CompanyId = companyId, EntityType = nameof(FinanceJournal), EntityId = id.ToString(),
-            ActionKey = "Approved", UserId = userId!, OccurredAtUtc = DateTime.UtcNow
+            ActionKey = "Approved", UserId = userId, OccurredAtUtc = DateTime.UtcNow
         });
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            TempData["FinanceError"] = "\u0648\u0636\u0639\u06CC\u062A \u0633\u0646\u062F \u0647\u0645\u200C\u0632\u0645\u0627\u0646 \u062A\u0648\u0633\u0637 \u06A9\u0627\u0631\u0628\u0631 \u062F\u06CC\u06AF\u0631\u06CC \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F\u0647 \u0627\u0633\u062A\u061B \u0635\u0641\u062D\u0647 \u0631\u0627 \u062A\u0627\u0632\u0647\u200C\u0633\u0627\u0632\u06CC \u0648 \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.";
+        }
         return RedirectToPage();
     }
-
     public async Task<IActionResult> OnPostReverseAsync(int id, CancellationToken cancellationToken)
     {
         if (!await CanAccessAsync(cancellationToken)) return Forbid();

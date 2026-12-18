@@ -510,6 +510,99 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("CompanyUserGroupMembers");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ControlledDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("DocumentCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTime?>("EffectiveAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<DateTime?>("SupersededAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UploadedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "DocumentCode", "Version")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "IsCurrent", "Status");
+
+                    b.ToTable("ControlledDocuments");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.CorrespondenceAttachment", b =>
                 {
                     b.Property<long>("Id")
@@ -1464,6 +1557,65 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("CrmTargetGroups");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.DocumentChangeRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AppliedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("AssignedControllerUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ControlledDocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequestedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "AssignedControllerUserId", "Status");
+
+                    b.HasIndex("CompanyId", "Status", "RequestedAtUtc");
+
+                    b.ToTable("DocumentChangeRequests");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.EmployeeSuggestion", b =>
                 {
                     b.Property<int>("Id")
@@ -1905,6 +2057,207 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("FinanceBankAccounts");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceBankReconciliation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("BookBalance")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("Difference")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("ReconciliationNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal>("StatementClosingBalance")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<int>("StatementId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "ReconciliationNumber")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "StatementId");
+
+                    b.ToTable("FinanceBankReconciliations");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceBankStatement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BankAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ClosingBalance")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImportedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SourceFileName")
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("StatementNumber")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("nvarchar(48)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "BankAccountId", "StatementNumber")
+                        .IsUnique();
+
+                    b.ToTable("FinanceBankStatements", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceBankStatements_DateRange", "[PeriodEnd] >= [PeriodStart]");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceBankStatementLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Credit")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal>("Debit")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ExternalReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("JournalId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("JournalLineId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("MatchedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MatchedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("PaymentDocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("RunningBalance")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<int>("StatementId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("TransactionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ValueDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "JournalId");
+
+                    b.HasIndex("CompanyId", "JournalLineId");
+
+                    b.HasIndex("CompanyId", "PaymentDocumentId");
+
+                    b.HasIndex("CompanyId", "StatementId", "LineNumber")
+                        .IsUnique();
+
+                    b.ToTable("FinanceBankStatementLines", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceBankStatementLines_OneSided", "([Debit] >= 0 AND [Credit] >= 0 AND NOT ([Debit] > 0 AND [Credit] > 0) AND ([Debit] > 0 OR [Credit] > 0))");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceBudget", b =>
                 {
                     b.Property<int>("Id")
@@ -2006,6 +2359,378 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasFilter("[CostCenterId] IS NOT NULL");
 
                     b.ToTable("FinanceBudgetLines");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCashTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CashboxId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CounterCashboxId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CounterpartyName")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("JournalId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("JournalLineId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int?>("PaymentDocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PostedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("TransactionDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "CashboxId");
+
+                    b.HasIndex("CompanyId", "CounterCashboxId");
+
+                    b.HasIndex("CompanyId", "JournalId");
+
+                    b.HasIndex("CompanyId", "JournalLineId");
+
+                    b.HasIndex("CompanyId", "Number")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "PaymentDocumentId");
+
+                    b.ToTable("FinanceCashTransactions", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceCashTransactions_Amount_Positive", "[Amount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCashbox", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("CustodianUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("GeneralLedgerAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "GeneralLedgerAccountId");
+
+                    b.ToTable("FinanceCashboxes");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCheck", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<int?>("BankAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BankName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("BranchCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("BranchName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("CheckBookId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CheckNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DrawerOrPayee")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("IssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("JournalId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PaymentDocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SayadNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Series")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "JournalId");
+
+                    b.HasIndex("CompanyId", "PaymentDocumentId");
+
+                    b.HasIndex("CompanyId", "SayadNumber")
+                        .IsUnique()
+                        .HasFilter("[SayadNumber] IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "BankAccountId", "CheckNumber")
+                        .IsUnique()
+                        .HasFilter("[CheckBookId] IS NULL AND [BankAccountId] IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "CheckBookId", "CheckNumber")
+                        .IsUnique()
+                        .HasFilter("[CheckBookId] IS NOT NULL");
+
+                    b.ToTable("FinanceChecks", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceChecks_Amount_Positive", "[Amount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCheckBook", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BankAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BookNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("BranchName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("EndNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateOnly?>("IssuedDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("NextNumber")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Series")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("StartNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "BankAccountId", "BookNumber")
+                        .IsUnique();
+
+                    b.ToTable("FinanceCheckBooks");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCheckStatusHistory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ChangedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CheckId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "CheckId", "ChangedAtUtc");
+
+                    b.ToTable("FinanceCheckStatusHistories");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceCostCenter", b =>
@@ -2352,7 +3077,9 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasIndex("CompanyId", "Number")
                         .IsUnique();
 
-                    b.HasIndex("CompanyId", "ReversalOfJournalId");
+                    b.HasIndex("CompanyId", "ReversalOfJournalId")
+                        .IsUnique()
+                        .HasFilter("[ReversalOfJournalId] IS NOT NULL");
 
                     b.HasIndex("CompanyId", "FiscalPeriodId", "JournalDate", "Status");
 
@@ -2521,8 +3248,6 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasAlternateKey("CompanyId", "Id");
 
                     b.HasIndex("CompanyId", "BankAccountId");
 
@@ -3099,6 +3824,73 @@ namespace SabaWorkPortal.Data.Migrations
 
                             t.HasCheckConstraint("CK_InventoryMovements_Type_Valid", "[Type] IN (1, 2, 3, 4)");
                         });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.KnowledgeArticle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("PublishedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Tags")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "IsPinned", "UpdatedAtUtc");
+
+                    b.HasIndex("CompanyId", "IsPublished", "Category");
+
+                    b.ToTable("KnowledgeArticles");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.MaintenanceAsset", b =>
@@ -4130,23 +4922,64 @@ namespace SabaWorkPortal.Data.Migrations
 
             modelBuilder.Entity("SabaWorkPortal.Models.PersonalDirectoryContact", b =>
                 {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<int>("CompanyId").HasColumnType("int");
-                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("Department").HasMaxLength(120).HasColumnType("nvarchar(120)");
-                    b.Property<string>("Email").HasMaxLength(254).HasColumnType("nvarchar(254)");
-                    b.Property<string>("FullName").IsRequired().HasMaxLength(160).HasColumnType("nvarchar(160)");
-                    b.Property<string>("MobilePhone").HasMaxLength(40).HasColumnType("nvarchar(40)");
-                    b.Property<string>("Notes").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<string>("Organization").HasMaxLength(160).HasColumnType("nvarchar(160)");
-                    b.Property<string>("OwnerUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<string>("Position").HasMaxLength(120).HasColumnType("nvarchar(120)");
-                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("WorkPhone").HasMaxLength(40).HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("MobilePhone")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Organization")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("OwnerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WorkPhone")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.HasKey("Id");
+
                     b.HasIndex("CompanyId", "OwnerUserId", "FullName");
-                    b.ToTable("PersonalDirectoryContacts");
+
+                    b.ToTable("PersonalDirectoryContacts", (string)null);
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.PersonnelEmploymentOrder", b =>
@@ -4592,29 +5425,6 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("PortalModules");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.KnowledgeArticle", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<string>("Category").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
-                    b.Property<int>("CompanyId").HasColumnType("int");
-                    b.Property<string>("Content").IsRequired().HasColumnType("nvarchar(max)");
-                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("CreatedByUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<bool>("IsPinned").HasColumnType("bit");
-                    b.Property<bool>("IsPublished").HasColumnType("bit");
-                    b.Property<DateTime?>("PublishedAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("Summary").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
-                    b.Property<string>("Tags").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("UpdatedByUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.HasKey("Id");
-                    b.HasIndex("CompanyId", "IsPinned", "UpdatedAtUtc");
-                    b.HasIndex("CompanyId", "IsPublished", "Category");
-                    b.ToTable("KnowledgeArticles");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.PortalNote", b =>
@@ -6923,6 +7733,222 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("PurchaseRequestLines");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DeliveryTerms")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("DiscountTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("GrandTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("OrderDateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("OwnerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("PaymentTerms")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("QuotationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RequestedDeliveryDateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "CustomerId");
+
+                    b.HasIndex("CompanyId", "OrderNumber")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "QuotationId");
+
+                    b.HasIndex("CompanyId", "Status", "OrderDateUtc");
+
+                    b.ToTable("SalesOrders");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrderEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ActionKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("ActorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SalesOrderId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "SalesOrderId", "OccurredAtUtc");
+
+                    b.ToTable("SalesOrderEvents");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrderLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("InventoryItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ProductCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ProductNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("SalesOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "InventoryItemId");
+
+                    b.HasIndex("CompanyId", "SalesOrderId", "LineNumber")
+                        .IsUnique();
+
+                    b.ToTable("SalesOrderLines");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ServiceRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -8049,129 +9075,6 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Navigation("Customer");
                 });
 
-            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrder", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<int>("CompanyId").HasColumnType("int");
-                    b.Property<string>("OrderNumber").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
-                    b.Property<int>("CustomerId").HasColumnType("int");
-                    b.Property<int?>("QuotationId").HasColumnType("int");
-                    b.Property<int>("Source").HasColumnType("int");
-                    b.Property<int>("Status").HasColumnType("int");
-                    b.Property<string>("CurrencyCode").IsRequired().HasMaxLength(3).HasColumnType("nvarchar(3)");
-                    b.Property<DateTime>("OrderDateUtc").HasColumnType("datetime2");
-                    b.Property<DateTime?>("RequestedDeliveryDateUtc").HasColumnType("datetime2");
-                    b.Property<string>("PaymentTerms").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<string>("DeliveryTerms").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<string>("Notes").IsRequired().HasMaxLength(4000).HasColumnType("nvarchar(4000)");
-                    b.Property<string>("OwnerUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<string>("CreatedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<decimal>("Subtotal").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
-                    b.Property<decimal>("DiscountTotal").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
-                    b.Property<decimal>("TaxTotal").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
-                    b.Property<decimal>("GrandTotal").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
-                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
-                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.HasAlternateKey("CompanyId", "Id");
-                    b.HasIndex("CompanyId", "CustomerId");
-                    b.HasIndex("CompanyId", "QuotationId");
-                    b.HasIndex("CompanyId", "OrderNumber").IsUnique();
-                    b.HasIndex("CompanyId", "Status", "OrderDateUtc");
-                    b.ToTable("SalesOrders");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrderLine", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<int>("CompanyId").HasColumnType("int");
-                    b.Property<int>("SalesOrderId").HasColumnType("int");
-                    b.Property<int>("LineNumber").HasColumnType("int");
-                    b.Property<int?>("InventoryItemId").HasColumnType("int");
-                    b.Property<string>("ProductCode").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)");
-                    b.Property<string>("ProductNameSnapshot").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<string>("Unit").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
-                    b.Property<string>("Description").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<decimal>("Quantity").HasPrecision(18, 4).HasColumnType("decimal(18,4)");
-                    b.Property<decimal>("UnitPrice").HasPrecision(18, 4).HasColumnType("decimal(18,4)");
-                    b.Property<decimal>("DiscountAmount").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
-                    b.Property<decimal>("TaxAmount").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
-                    b.Property<decimal>("LineTotal").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
-                    b.HasKey("Id");
-                    b.HasAlternateKey("CompanyId", "Id");
-                    b.HasIndex("CompanyId", "InventoryItemId");
-                    b.HasIndex("CompanyId", "SalesOrderId", "LineNumber").IsUnique();
-                    b.ToTable("SalesOrderLines");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrderEvent", b =>
-                {
-                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-                    b.Property<int>("CompanyId").HasColumnType("int");
-                    b.Property<int>("SalesOrderId").HasColumnType("int");
-                    b.Property<string>("ActorUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<string>("ActionKey").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
-                    b.Property<int?>("PreviousStatus").HasColumnType("int");
-                    b.Property<int?>("NewStatus").HasColumnType("int");
-                    b.Property<string>("Comment").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
-                    b.Property<DateTime>("OccurredAtUtc").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.HasIndex("CompanyId", "SalesOrderId", "OccurredAtUtc");
-                    b.ToTable("SalesOrderEvents");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrder", b =>
-                {
-                    b.HasOne("SabaWorkPortal.Models.CrmCustomer", "Customer")
-                        .WithMany()
-                        .HasForeignKey("CompanyId", "CustomerId")
-                        .HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("SabaWorkPortal.Models.CrmQuotation", null)
-                        .WithMany()
-                        .HasForeignKey("CompanyId", "QuotationId")
-                        .HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Customer");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrderLine", b =>
-                {
-                    b.HasOne("SabaWorkPortal.Models.InventoryItem", "InventoryItem")
-                        .WithMany()
-                        .HasForeignKey("CompanyId", "InventoryItemId")
-                        .HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("SabaWorkPortal.Models.SalesOrder", "SalesOrder")
-                        .WithMany("Lines")
-                        .HasForeignKey("CompanyId", "SalesOrderId")
-                        .HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("InventoryItem");
-                    b.Navigation("SalesOrder");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrderEvent", b =>
-                {
-                    b.HasOne("SabaWorkPortal.Models.SalesOrder", "SalesOrder")
-                        .WithMany("Events")
-                        .HasForeignKey("CompanyId", "SalesOrderId")
-                        .HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("SalesOrder");
-                });
-
             modelBuilder.Entity("SabaWorkPortal.Models.CrmQuotation", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.CrmCustomer", "Customer")
@@ -8273,6 +9176,54 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceBankReconciliation", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceBankStatement", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "StatementId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceBankStatement", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceBankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "BankAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceBankStatementLine", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournal", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "JournalId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournalLine", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "JournalLineId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinancePaymentDocument", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PaymentDocumentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceBankStatement", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "StatementId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceBudget", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.FinanceFiscalPeriod", null)
@@ -8304,6 +9255,97 @@ namespace SabaWorkPortal.Data.Migrations
                         .HasForeignKey("CompanyId", "CostCenterId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCashTransaction", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceCashbox", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CashboxId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceCashbox", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CounterCashboxId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournal", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "JournalId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournalLine", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "JournalLineId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinancePaymentDocument", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PaymentDocumentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCashbox", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "GeneralLedgerAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCheck", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceBankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "BankAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceCheckBook", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CheckBookId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceJournal", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "JournalId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinancePaymentDocument", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PaymentDocumentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCheckBook", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceBankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "BankAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.FinanceCheckStatusHistory", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.FinanceCheck", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CheckId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.FinanceCostCenter", b =>
@@ -9249,6 +10291,56 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Navigation("PurchaseRequest");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrder", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.CrmCustomer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CustomerId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.CrmQuotation", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "QuotationId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrderEvent", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.SalesOrder", "SalesOrder")
+                        .WithMany("Events")
+                        .HasForeignKey("CompanyId", "SalesOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SalesOrder");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrderLine", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.InventoryItem", "InventoryItem")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "InventoryItemId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.SalesOrder", "SalesOrder")
+                        .WithMany("Lines")
+                        .HasForeignKey("CompanyId", "SalesOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InventoryItem");
+
+                    b.Navigation("SalesOrder");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ServiceRequestMessage", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.ServiceRequest", null)
@@ -9486,6 +10578,13 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Navigation("Lines");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrder", b =>
+                {
+                    b.Navigation("Events");
+
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.SupplierInvoice", b =>
                 {
                     b.Navigation("Lines");
@@ -9495,63 +10594,6 @@ namespace SabaWorkPortal.Data.Migrations
                 {
                     b.Navigation("Allocations");
                 });
-            modelBuilder.Entity("SabaWorkPortal.Models.SalesOrder", b =>
-                {
-                    b.Navigation("Events");
-                    b.Navigation("Lines");
-                });
-
-
-
-            modelBuilder.Entity("SabaWorkPortal.Models.ControlledDocument", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<int>("CompanyId").HasColumnType("int");
-                    b.Property<string>("DocumentCode").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
-                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<string>("DocumentType").IsRequired().HasMaxLength(24).HasColumnType("nvarchar(24)");
-                    b.Property<string>("Version").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
-                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("nvarchar(32)");
-                    b.Property<string>("OriginalFileName").IsRequired().HasMaxLength(260).HasColumnType("nvarchar(260)");
-                    b.Property<string>("StoredFileName").IsRequired().HasMaxLength(180).HasColumnType("nvarchar(180)");
-                    b.Property<string>("ContentType").IsRequired().HasMaxLength(120).HasColumnType("nvarchar(120)");
-                    b.Property<string>("Sha256").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)");
-                    b.Property<long>("FileSize").HasColumnType("bigint");
-                    b.Property<string>("UploadedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<string>("ApprovedByUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<DateTime>("UploadedAtUtc").HasColumnType("datetime2");
-                    b.Property<DateTime?>("ApprovedAtUtc").HasColumnType("datetime2");
-                    b.Property<DateTime?>("EffectiveAtUtc").HasColumnType("datetime2");
-                    b.Property<DateTime?>("SupersededAtUtc").HasColumnType("datetime2");
-                    b.Property<bool>("IsCurrent").HasColumnType("bit");
-                    b.HasKey("Id");
-                    b.HasIndex("CompanyId", "DocumentCode", "Version").IsUnique();
-                    b.HasIndex("CompanyId", "IsCurrent", "Status");
-                    b.ToTable("ControlledDocuments");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.DocumentChangeRequest", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<int>("CompanyId").HasColumnType("int");
-                    b.Property<int>("ControlledDocumentId").HasColumnType("int");
-                    b.Property<string>("ChangeReason").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("nvarchar(32)");
-                    b.Property<string>("RequestedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<string>("ApprovedByUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<string>("AssignedControllerUserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<string>("DecisionNote").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<DateTime>("RequestedAtUtc").HasColumnType("datetime2");
-                    b.Property<DateTime?>("DecidedAtUtc").HasColumnType("datetime2");
-                    b.Property<DateTime?>("AppliedAtUtc").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.HasIndex("CompanyId", "AssignedControllerUserId", "Status");
-                    b.HasIndex("CompanyId", "Status", "RequestedAtUtc");
-                    b.ToTable("DocumentChangeRequests");
-                });
-
 #pragma warning restore 612, 618
         }
     }
