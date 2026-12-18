@@ -99,6 +99,13 @@ public sealed class JournalsModel(
             .ToListAsync(ct);
     }
 
+    public async Task<IActionResult> OnGetDetailsAsync(int id, CancellationToken cancellationToken)
+    {
+        if (id <= 0) return NotFound();
+        SelectedJournalId = id;
+        return await OnGetAsync(cancellationToken);
+    }
+
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         if (!await CanAccessAsync(cancellationToken)) return Forbid();
