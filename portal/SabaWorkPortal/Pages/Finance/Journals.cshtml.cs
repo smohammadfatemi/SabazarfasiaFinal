@@ -102,12 +102,12 @@ public sealed class JournalsModel(
     public async Task<IActionResult> OnGetDetailsAsync(int id, CancellationToken cancellationToken)
     {
         if (id <= 0) return NotFound();
-        SelectedJournalId = id;
-        return await OnGetAsync(cancellationToken);
+        return await OnGetAsync(cancellationToken, id);
     }
 
-    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken, int? id = null)
     {
+        if (id is > 0) SelectedJournalId = id;
         if (!await CanAccessAsync(cancellationToken)) return Forbid();
         var companyId = RequireCompanyId();
         await LoadListsAsync(companyId, cancellationToken);
