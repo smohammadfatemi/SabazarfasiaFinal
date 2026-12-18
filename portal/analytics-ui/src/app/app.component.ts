@@ -103,7 +103,7 @@ export class AppComponent implements OnInit {
     const audit = this.payload.dataQuality;
     this.financeAuditData = {
       labels: ['اسناد قطعی متوازن', 'اسناد قطعی نامتوازن'],
-      datasets: [{ data: [audit?.postedJournals ?? 0, audit?.unbalancedPostedJournals ?? 0], backgroundColor: ['#27866d', '#c84c4c'], borderWidth: 0, hoverOffset: 7 }]
+      datasets: [{ data: [Math.max(0, (audit?.postedJournals ?? 0) - (audit?.unbalancedPostedJournals ?? 0)), audit?.unbalancedPostedJournals ?? 0], backgroundColor: ['#27866d', '#c84c4c'], borderWidth: 0, hoverOffset: 7 }]
     };
     const trends = this.payload.financialTrend ?? [];
     this.financialData = {
