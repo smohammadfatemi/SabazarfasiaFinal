@@ -491,7 +491,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 }
             },
             financialTrend = FinancialTrend,
-            operationalTrend = OperationalTrend
+            operationalTrend = OperationalTrend,
+            tadbirMonthlySales = TadbirMonthlySales,
+            tadbirTopCustomers = TadbirTopCustomers,
+            tadbirTopProducts = TadbirTopProducts
         });
     }
 
