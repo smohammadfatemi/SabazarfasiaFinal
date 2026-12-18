@@ -1,4 +1,5 @@
 name: Build Windows IIS deployment package
+# Build the full migration-aware IIS bundle for the active Portal release branch.
 
 on:
   workflow_dispatch:
