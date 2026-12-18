@@ -476,6 +476,8 @@ public sealed class JournalsModel(
 
         if (!ModelState.IsValid)
         {
+            EditingJournalId = id;
+            EditRowVersion = rowVersion;
             await LoadListsAsync(companyId, cancellationToken);
             while (Input.Lines.Count < 2) Input.Lines.Add(new JournalLineInput());
             return Page();
