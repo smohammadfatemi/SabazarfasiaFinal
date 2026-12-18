@@ -28,6 +28,43 @@
         }
       </div>
     </div>
+    <section class="sales-analytics-section">
+      <div class="analytics-heading sales-analytics-heading">
+        <div><span class="eyebrow">فروش زنده تدبیر · فقط خواندنی</span><h2>عملکرد فروش و مشتریان برتر</h2>
+          <p>سال مالی {{ format(payload.fiscalYear ?? 0) }} · اطلاعات تا پایان ماه {{ format(payload.throughMonth ?? 0) }} · بدون ثبت یا تغییر در تدبیر</p></div>
+        <a class="domain-overview-link" href="/Sales">ورود به عملیات فروش ←</a>
+      </div>
+      @if ((payload.tadbirMonthlySales?.length ?? 0) > 0) {
+        <div class="sales-chart-grid">
+          <article class="chart-card"><header><div><h3>تعداد فاکتورهای فروش به تفکیک ماه</h3><p>مقایسه ماه‌های سپری‌شده سال مالی</p></div></header>
+            <div class="sales-chart-area"><canvas baseChart [type]="'bar'" [data]="tadbirInvoiceCountData" [options]="ratioChartOptions"></canvas></div>
+          </article>
+          <article class="chart-card"><header><div><h3>مبلغ فاکتورهای فروش به تفکیک ماه</h3><p>مبالغ به ریال · داده قطعی منبع فروش</p></div></header>
+            <div class="sales-chart-area"><canvas baseChart [type]="'bar'" [data]="tadbirInvoiceAmountData" [options]="ratioChartOptions"></canvas></div>
+          </article>
+        </div>
+      } @else { <div class="chart-empty">داده ماهانه فروش برای سال و دوره انتخاب‌شده در دسترس نیست.</div> }
+      <div class="sales-ranking-grid">
+        <article class="chart-card"><header><div><h3>۱۰ مشتری برتر بر اساس مبلغ خرید</h3><p>تعداد فاکتور و مبلغ خرید در دوره انتخابی</p></div><a href="/Sales/Registers?kind=customers">دفتر مشتریان ←</a></header>
+          @if ((payload.tadbirTopCustomers?.length ?? 0) > 0) {
+            <div class="sales-table-wrap"><table><thead><tr><th>رتبه</th><th>شناسه</th><th>مشتری</th><th>تعداد فاکتور</th><th>مبلغ خرید (ریال)</th></tr></thead><tbody>
+              @for (customer of (payload.tadbirTopCustomers ?? []); track customer.customerId; let i = $index) {
+                <tr><td>{{ format(i + 1) }}</td><td>{{ format(customer.customerId) }}</td><td class="sales-name-cell">{{ customer.customerName }}</td><td>{{ format(customer.invoiceCount) }}</td><td>{{ format(customer.invoiceTotal) }}</td></tr>
+              }
+            </tbody></table></div>
+          } @else { <div class="chart-empty">مشتری برتری برای این دوره ثبت نشده است.</div> }
+        </article>
+        <article class="chart-card"><header><div><h3>۱۰ محصول برتر بر اساس مبلغ فروش</h3><p>مقدار فروش و مبلغ خالص فروش</p></div><a href="/Sales/Registers?kind=products">کاتالوگ کالا ←</a></header>
+          @if ((payload.tadbirTopProducts?.length ?? 0) > 0) {
+            <div class="sales-table-wrap"><table><thead><tr><th>رتبه</th><th>کد کالا</th><th>محصول</th><th>مقدار</th><th>مبلغ فروش (ریال)</th></tr></thead><tbody>
+              @for (product of (payload.tadbirTopProducts ?? []); track product.productCode; let i = $index) {
+                <tr><td>{{ format(i + 1) }}</td><td>{{ product.productCode }}</td><td class="sales-name-cell">{{ product.productName }}</td><td>{{ format(product.quantity) }}</td><td>{{ format(product.netSales) }}</td></tr>
+              }
+            </tbody></table></div>
+          } @else { <div class="chart-empty">محصولی برای این دوره در داده فروش یافت نشد.</div> }
+        </article>
+      </div>
+    </section>
   } @else if (page === 'personnel') {
     <div class="analytics-heading"><div><span class="eyebrow">ANGULAR PEOPLE ANALYTICS</span><h2>تحلیل سرمایه‌های انسانی</h2><p>وضعیت پرونده‌ها، توزیع واحدها و روند جذب ۱۲ ماه اخیر</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
     <div class="metric-strip personnel-metrics">
