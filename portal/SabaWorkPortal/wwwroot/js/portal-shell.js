@@ -138,31 +138,11 @@
     const saveNavState = (groupIndex, subgroupIndex = -1) => {
       try { sessionStorage.setItem(navStateKey, JSON.stringify({ groupIndex, subgroupIndex })); } catch {}
     };
-    const savedNavState = readNavState();
-    const activeLink = document.querySelector(".sidebar-nav a.active");
-    let activeGroupIndex = activeLink
-      ? topGroups.findIndex(group => group.contains(activeLink))
-      : topGroups.findIndex(group => group.classList.contains("has-active"));
-    let activeSubgroupIndex = -1;
-    if (activeGroupIndex >= 0) {
-      const nested = [...topGroups[activeGroupIndex].querySelectorAll(".nav-group-links details.nav-subgroup")];
-      activeSubgroupIndex = nested.findIndex(group => group.contains(activeLink));
-    }
-    // The route currently being rendered is authoritative. Stored accordion state
-    // is only a fallback when no active route can be identified; this prevents
-    // navigating to a child page from reopening a stale, unrelated submenu.
-    const isLandingPage = window.location.pathname === "/";
-    const restoreGroupIndex = isLandingPage
-      ? -1
-      : (activeGroupIndex >= 0
-        ? activeGroupIndex
-        : (Number.isInteger(savedNavState?.groupIndex) &&
-            savedNavState.groupIndex >= 0 && savedNavState.groupIndex < topGroups.length
-            ? savedNavState.groupIndex : -1));
-    const restoreSubgroupIndex = activeSubgroupIndex >= 0
-      ? activeSubgroupIndex
-      : (restoreGroupIndex === savedNavState?.groupIndex
-          ? Number(savedNavState?.subgroupIndex ?? -1) : -1);
+    // Every full-page load starts with all navigation categories collapsed.
+    // Users explicitly open a category when they need it.
+    try { sessionStorage.removeItem(navStateKey); } catch {}
+    const restoreGroupIndex = -1;
+    const restoreSubgroupIndex = -1;
     const closeNestedGroups = parent => parent.querySelectorAll("details.nav-subgroup[open]").forEach(child => { child.open = false; });
     topGroups.forEach((group, groupIndex) => {
       const nested = [...group.querySelectorAll(".nav-group-links details.nav-subgroup")];

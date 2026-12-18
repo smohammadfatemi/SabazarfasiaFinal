@@ -12,7 +12,7 @@
     <section class="dashboard-chart-picker" aria-label="انتخاب نمودارهای داشبورد">
       <header><div><h3>چیدمان نمودارها</h3><p>با انتخاب هر مورد، نمودار یا تحلیل مربوط به آن نمایش داده می‌شود.</p></div><span>قابل تنظیم برای هر کاربر</span></header>
       <div class="dashboard-chart-options">
-        @for (option of dashboardChartChoices; track option.key) {
+        @for (option of availableDashboardChartChoices; track option.key) {
           <label class="dashboard-chart-option">
             <input type="checkbox" [checked]="isDashboardChartSelected(option.key)" (change)="setDashboardChartSelected(option.key, $event)" />
             <span>{{ option.label }}</span>
@@ -21,22 +21,19 @@
       </div>
     </section>
     <div class="chart-grid">
-      @if (isDashboardChartSelected('financial')) {
+      @if (isDashboardChartSelected('financial') && hasFinancialTrend) {
       <article class="chart-card financial-chart">
         <header><div><h3>روند مالی مقایسه‌ای</h3><p>فروش و سود عملیاتی · {{ (payload.throughMonth ?? 0) > 0 ? 'تا ماه ' + format(payload.throughMonth) : 'دوره انتخابی' }}</p></div><a href="/Finance/Statements">جزئیات</a></header>
-        @if (hasFinancialTrend) { <div class="chart-area"><canvas baseChart [type]="'line'" [data]="financialData" [options]="chartOptions"></canvas></div> }
-        @else { <div class="chart-empty">برای این دوره گردش مالی قابل اتکایی ثبت نشده است.</div> }
+        <div class="chart-area"><canvas baseChart [type]="'line'" [data]="financialData" [options]="chartOptions"></canvas></div>
       </article>
       }
-      @if (isDashboardChartSelected('finance-audit')) {
+      @if (isDashboardChartSelected('finance-audit') && hasFinanceAuditData) {
       <article class="chart-card finance-audit-chart">
         <header><div><h3>سلامت و توازن اسناد مالی</h3><p>کنترل اسناد قطعی ثبت‌شده · ردیابی به دفتر اسناد</p></div><a href="/Finance/Journals">جزئیات</a></header>
-        @if (payload.dataQuality?.financeReady && (payload.dataQuality?.postedJournals ?? 0) > 0) {
-          <div class="finance-audit-area"><canvas baseChart [type]="'doughnut'" [data]="financeAuditData" [options]="requestDoughnutOptions"></canvas></div>
-        } @else { <div class="chart-empty">داده قطعی کافی برای کنترل توازن اسناد وجود ندارد.</div> }
+        <div class="finance-audit-area"><canvas baseChart [type]="'doughnut'" [data]="financeAuditData" [options]="requestDoughnutOptions"></canvas></div>
       </article>
       }
-      @if (operationalData.length > 0) {
+      @if (hasSelectedOperationalCharts) {
         <div class="ops-grid">
           @for (chart of operationalData; track chart.key) {
             @if (isDashboardChartSelected(chart.key)) {
@@ -47,10 +44,9 @@
             }
           }
         </div>
-      } @else {
-        <div class="chart-empty">برای مقایسه عملیاتی، داده ثبت‌شده‌ای در دوره‌های انتخابی وجود ندارد.</div>
       }
     </div>
+    @if (hasSalesAnalyticsData) {
     <section class="sales-analytics-section">
       <div class="analytics-heading sales-analytics-heading">
         <div><span class="eyebrow">تحلیل فروش و مشتریان</span><h2>عملکرد فروش و مشتریان برتر</h2>
@@ -70,9 +66,9 @@
           </article>
           }
         </div>
-      } @else { <div class="chart-empty">داده ماهانه فروش برای سال و دوره انتخاب‌شده در دسترس نیست.</div> }
+      }
       <div class="sales-ranking-grid">
-        @if (isDashboardChartSelected('sales-customers')) {
+        @if (isDashboardChartSelected('sales-customers') && (payload.tadbirTopCustomers?.length ?? 0) > 0) {
         <article class="chart-card"><header><div><h3>۱۰ مشتری برتر بر اساس مبلغ خرید</h3><p>تعداد فاکتور و مبلغ خرید در دوره انتخابی</p></div><a href="/Sales/Registers?kind=customers">دفتر مشتریان ←</a></header>
           @if ((payload.tadbirTopCustomers?.length ?? 0) > 0) {
             <div class="sales-table-wrap"><table><thead><tr><th>رتبه</th><th>شناسه</th><th>مشتری</th><th>تعداد فاکتور</th><th>مبلغ خرید (ریال)</th></tr></thead><tbody>
@@ -83,7 +79,7 @@
           } @else { <div class="chart-empty">مشتری برتری برای این دوره ثبت نشده است.</div> }
         </article>
         }
-        @if (isDashboardChartSelected('sales-products')) {
+        @if (isDashboardChartSelected('sales-products') && (payload.tadbirTopProducts?.length ?? 0) > 0) {
         <article class="chart-card"><header><div><h3>۱۰ محصول برتر بر اساس مبلغ فروش</h3><p>مقدار فروش و مبلغ خالص فروش</p></div><a href="/Sales/Registers?kind=products">کاتالوگ کالا ←</a></header>
           @if ((payload.tadbirTopProducts?.length ?? 0) > 0) {
             <div class="sales-table-wrap"><table><thead><tr><th>رتبه</th><th>کد کالا</th><th>محصول</th><th>مقدار</th><th>مبلغ فروش (ریال)</th></tr></thead><tbody>
@@ -96,6 +92,7 @@
         }
       </div>
     </section>
+    }
   } @else if (page === 'personnel') {
     <div class="analytics-heading"><div><span class="eyebrow">ANGULAR PEOPLE ANALYTICS</span><h2>تحلیل سرمایه‌های انسانی</h2><p>وضعیت پرونده‌ها، توزیع واحدها و روند جذب ۱۲ ماه اخیر</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
     <div class="metric-strip personnel-metrics">

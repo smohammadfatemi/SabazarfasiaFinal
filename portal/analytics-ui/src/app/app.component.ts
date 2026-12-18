@@ -105,6 +105,35 @@ export class AppComponent implements OnInit {
         .some(value => value !== null && value !== undefined && Number(value) !== 0));
   }
 
+  get hasFinanceAuditData(): boolean {
+    const audit = this.payload.dataQuality;
+    return !!audit?.financeReady && (audit.postedJournals ?? 0) > 0;
+  }
+
+  get hasSalesAnalyticsData(): boolean {
+    return (this.payload.tadbirMonthlySales?.length ?? 0) > 0
+      || (this.payload.tadbirTopCustomers?.length ?? 0) > 0
+      || (this.payload.tadbirTopProducts?.length ?? 0) > 0;
+  }
+
+  get hasSelectedOperationalCharts(): boolean {
+    return this.operationalData.some(chart => this.isDashboardChartSelected(chart.key));
+  }
+
+  get availableDashboardChartChoices(): ReadonlyArray<{ key: string; label: string }> {
+    const available = new Set<string>();
+    if (this.hasFinancialTrend) available.add('financial');
+    if (this.hasFinanceAuditData) available.add('finance-audit');
+    this.operationalData.forEach(chart => available.add(chart.key));
+    if ((this.payload.tadbirMonthlySales?.length ?? 0) > 0) {
+      available.add('sales-count');
+      available.add('sales-amount');
+    }
+    if ((this.payload.tadbirTopCustomers?.length ?? 0) > 0) available.add('sales-customers');
+    if ((this.payload.tadbirTopProducts?.length ?? 0) > 0) available.add('sales-products');
+    return this.dashboardChartChoices.filter(option => available.has(option.key));
+  }
+
   private prepareDashboard(): void {
     const audit = this.payload.dataQuality;
     this.financeAuditData = {

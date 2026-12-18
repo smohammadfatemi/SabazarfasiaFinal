@@ -303,3 +303,17 @@
 .ratio-angular-card header h3{font-size:12px}
 .ratio-angular-card p{font-size:10px;line-height:1.7}
 .ratio-chart-area{height:240px}
+
+/* Data-aware executive layout: unavailable charts are omitted, remaining charts fill the available space. */
+.analytics-shell.dashboard-mode .domain-overview-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.analytics-shell.dashboard-mode .domain-overview-card{flex:1 1 calc(25% - 12px);max-width:calc(25% - 9px);min-width:240px}
+.analytics-shell.dashboard-mode .dashboard-chart-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.analytics-shell.dashboard-mode .chart-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
+.analytics-shell.dashboard-mode .ops-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.analytics-shell.dashboard-mode .sales-chart-grid,.analytics-shell.dashboard-mode .sales-ranking-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+@media(max-width:1100px){.analytics-shell.dashboard-mode .domain-overview-card{flex:1 1 calc(33.333% - 12px);max-width:calc(33.333% - 9px)}}
+@media(max-width:820px){.analytics-shell.dashboard-mode .domain-overview-card{flex:1 1 calc(50% - 10px);max-width:calc(50% - 8px)}}
+@media(max-width:560px){
+  .analytics-shell.dashboard-mode .domain-overview-card{flex:1 1 100%;max-width:100%}
+  .analytics-shell.dashboard-mode .chart-grid,.analytics-shell.dashboard-mode .ops-grid,.analytics-shell.dashboard-mode .dashboard-chart-options,.analytics-shell.dashboard-mode .sales-chart-grid,.analytics-shell.dashboard-mode .sales-ranking-grid{grid-template-columns:1fr}
+}
