@@ -1,0 +1,80 @@
+@page
+@model SabaWorkPortal.Pages.Sales.RegistersModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<section class="page-head crm-head">
+    <p class="eyebrow">فروش · @(Model.IsLiveData ? "وب‌سرویس زنده تدبیر" : "اتصال زنده غیرفعال")</p>
+    <h1>@Model.Title</h1>
+    <p>@(Model.IsLiveData ? "این اطلاعات مستقیماً از وب‌سرویس زنده تدبیر خوانده می‌شود؛ هیچ داده‌ای کپی یا در تدبیر ویرایش نمی‌شود." : "برای نمایش این دفتر، اتصال احرازشده وب‌سرویس در مرکز اتصال لازم است؛ هیچ نسخه کپی‌شده یا آرشیوی نمایش داده نمی‌شود.")</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" href="/Sales">داشبورد فروش</a>
+        @if (Model.Kind == "orders") { <a class="btn primary" href="/Sales/Orders">ثبت سفارش در پورتال</a> }
+        @if (User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin")) { <a class="btn secondary" href="/Admin/Integrations">مرکز اتصال</a> }
+    </div>
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">فیلتر دفتر</span><h2>@(Model.IsLiveData ? "جست‌وجو در اطلاعات زنده تدبیر" : "وضعیت اتصال زنده تدبیر")</h2></div>
+        <span class="ticket-status">@Model.Rows.Count.ToString("N0") ردیف در این صفحه</span>
+    </div>
+    <p class="crm-voip-note">@Model.SnapshotLabel</p>
+    <form method="get" class="filter-bar">
+        <input type="hidden" name="kind" value="@Model.Kind" />
+        <label>دوره مالی مبدأ
+            <input type="number" name="fiscalPeriodId" value="@Model.FiscalPeriodId" min="1" />
+        </label>
+        <label>جست‌وجو
+            <input type="search" name="search" value="@Model.Search" placeholder="@Model.SearchPlaceholder" />
+        </label>
+        <button class="btn primary" type="submit">اعمال فیلتر</button>
+    </form>
+</section>
+
+<section class="form-panel crm-list">
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty-state">
+            <strong>@(Model.IsLiveData ? "برای فیلتر انتخاب‌شده رکوردی یافت نشد." : "اتصال زنده تدبیر هنوز آماده نمایش اطلاعات نیست.")</strong>
+            <p>@(Model.IsLiveData ? "برای این دوره و فیلتر رکوردی ثبت نشده است." : "پس از ثبت توکن معتبر در مرکز اتصال و یکپارچه‌سازی، اطلاعات زنده نمایش داده می‌شود. هیچ داده‌ای از تدبیر کپی نمی‌شود و آرشیو منتقل‌شده نیز خوانده نخواهد شد.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead>
+                    <tr>@foreach (var heading in Model.ColumnHeaders) { <th>@heading</th> }</tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td><strong>@row.Key</strong></td>
+                        <td>@row.Name</td>
+                        <td>@row.Date</td>
+                        <td>@row.Amount</td>
+                        <td>@row.Status</td>
+                        <td>@row.Description</td>
+                        <td>@row.Extra</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="crm-dashboard-actions" style="justify-content:space-between;margin-top:16px">
+            <span class="crm-voip-note">@(Model.IsLiveData ? "نمایش مستقیم وب‌سرویس تدبیر" : $"صفحه {Model.PageNumber} · {Model.Rows.Count} ردیف در این صفحه")</span>
+            <div>
+                @if (Model.HasPreviousPage)
+                {
+                    <a class="btn secondary" href="/Sales/Registers?kind=@Model.Kind&fiscalPeriodId=@Model.FiscalPeriodId&search=@Model.Search&page=@(Model.PageNumber - 1)">قبلی</a>
+                }
+                @if (Model.HasNextPage)
+                {
+                    <a class="btn secondary" href="/Sales/Registers?kind=@Model.Kind&fiscalPeriodId=@Model.FiscalPeriodId&search=@Model.Search&page=@(Model.PageNumber + 1)">بعدی</a>
+                }
+            </div>
+        </div>
+    }
+</section>

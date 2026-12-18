@@ -7,6 +7,8 @@ namespace SabaWorkPortal.Tests;
 public sealed class PortalMenuCatalogTests
 {
     [Theory]
+    [InlineData("/Sales", "Sales")]
+    [InlineData("/Sales/Registers", "Sales")]
     [InlineData("/CRM/Quotations", "Quotations")]
     [InlineData("/CRM/QuotationDetails", "Quotations")]
     [InlineData("/CRM/QuotationDetails/42", "Quotations")]
@@ -45,6 +47,7 @@ public sealed class PortalMenuCatalogTests
     [Fact]
     public void Admin_and_personnel_permission_labels_are_persian()
     {
+        Assert.Contains(PortalMenuCatalog.All, x => x.Key == "Sales" && x.Title == "عملیات فروش و اسناد تجاری" && x.Group == "فروش و ارتباط با مشتری");
         Assert.Contains(PortalMenuCatalog.All, x => x.Key == "Integrations" && x.Title == "مرکز اتصال و یکپارچگی" && x.Group == "مدیریت سازمان");
         Assert.Contains(PortalMenuCatalog.All, x => x.Key == "Personnel" && x.Title == "فهرست کارکنان" && x.Group == "منابع انسانی");
         Assert.Contains(PortalMenuCatalog.All, x => x.Key == "PersonnelIntegration" && x.Title == "یکپارچه‌سازی منابع انسانی" && x.Group == "منابع انسانی");

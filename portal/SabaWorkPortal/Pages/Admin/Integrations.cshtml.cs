@@ -112,6 +112,69 @@ public sealed class IntegrationsModel(
             .ToListAsync(cancellationToken);
     }
 
+    private async Task EnsureTadbirBridgeConnectionAsync(CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("SuperAdmin") || CompanyId is not int companyId)
+            return;
+
+        var apiKey = Environment.GetEnvironmentVariable("TADBIR_BRIDGE_API_KEY");
+        if (string.IsNullOrWhiteSpace(apiKey) || apiKey.Length < 32)
+            return;
+
+        const string host = "192.168.10.18";
+        const string endpoint = "http://192.168.10.18:8085/health";
+        var connection = await db.CompanyIntegrationConnections
+            .SingleOrDefaultAsync(x => x.CompanyId == companyId
+                && x.Kind == CompanyIntegrationKind.RestApi
+                && x.Host == host && x.Port == 8085, cancellationToken);
+
+        var isNew = connection is null;
+        connection ??= new CompanyIntegrationConnection
+        {
+            CompanyId = companyId,
+            CreatedByUserId = UserId,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        // Avoid re-encrypting the key, re-testing the bridge, and writing to SQL on
+        // every page refresh. Reconcile only when configuration or test state changes.
+        var storedKey = secrets.TryUnprotect(connection.ProtectedSecret);
+        var configurationChanged = isNew
+            || connection.Name != "وب‌سرویس زنده فروش تدبیر"
+            || connection.EndpointUrl != endpoint
+            || connection.AuthMode != CompanyIntegrationAuthMode.Bearer
+            || !string.Equals(storedKey, apiKey, StringComparison.Ordinal);
+        var needsTest = configurationChanged
+            || !connection.IsEnabled
+            || connection.LastTestSucceeded != true;
+
+        if (!needsTest)
+            return;
+
+        connection.Name = "وب‌سرویس زنده فروش تدبیر";
+        connection.Kind = CompanyIntegrationKind.RestApi;
+        connection.Host = host;
+        connection.Port = 8085;
+        connection.UseTls = false;
+        connection.EndpointUrl = endpoint;
+        connection.AuthMode = CompanyIntegrationAuthMode.Bearer;
+        if (configurationChanged)
+            connection.ProtectedSecret = secrets.Protect(apiKey);
+        connection.BaseDistinguishedName = null;
+        connection.UserPrincipalSuffix = null;
+        connection.UpdatedAtUtc = DateTime.UtcNow;
+
+        var result = await tester.TestAsync(connection, apiKey, cancellationToken);
+        connection.LastTestedAtUtc = DateTime.UtcNow;
+        connection.LastTestSucceeded = result.Succeeded;
+        connection.LastTestSummary = result.Summary;
+        connection.IsEnabled = result.Succeeded;
+
+        if (isNew)
+            db.CompanyIntegrationConnections.Add(connection);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IActionResult> OnGetAsync(int? editId, CancellationToken cancellationToken)
     {
         if (!await IsCompanyAdminAsync(cancellationToken))
@@ -140,6 +203,7 @@ public sealed class IntegrationsModel(
             }
         }
 
+        await EnsureTadbirBridgeConnectionAsync(cancellationToken);
         await LoadConnectionsAsync(cancellationToken);
         return Page();
     }
@@ -190,14 +254,20 @@ public sealed class IntegrationsModel(
         else
         {
             if (!Uri.TryCreate(Input.EndpointUrl, UriKind.Absolute, out var endpoint)
-                || endpoint.Scheme != Uri.UriSchemeHttps
                 || !string.IsNullOrEmpty(endpoint.UserInfo))
-                ModelState.AddModelError("Input.EndpointUrl", "نشانی وب‌سرویس باید HTTPS باشد و اطلاعات ورود نباید داخل URL قرار گیرد.");
+                ModelState.AddModelError("Input.EndpointUrl", "نشانی وب‌سرویس معتبر نیست و اطلاعات ورود نباید داخل URL قرار گیرد.");
             else
             {
+                var temporaryTadbirHttp = endpoint.Scheme == Uri.UriSchemeHttp
+                    && endpoint.Host == "192.168.10.18" && endpoint.Port == 8085
+                    && endpoint.AbsolutePath == "/health" && string.IsNullOrEmpty(endpoint.Query);
+                if (endpoint.Scheme != Uri.UriSchemeHttps && !temporaryTadbirHttp)
+                    ModelState.AddModelError("Input.EndpointUrl", "HTTP فقط برای وب‌سرویس موقت تدبیر در 192.168.10.18:8085 مجاز است؛ سایر وب‌سرویس‌ها باید HTTPS باشند.");
+                if (temporaryTadbirHttp && Input.AuthMode != CompanyIntegrationAuthMode.Bearer)
+                    ModelState.AddModelError("Input.AuthMode", "برای اتصال موقت تدبیر فقط احراز هویت Bearer مجاز است.");
                 Input.Host = endpoint.DnsSafeHost;
-                Input.Port = endpoint.IsDefaultPort ? 443 : endpoint.Port;
-                Input.UseTls = true;
+                Input.Port = endpoint.IsDefaultPort ? 80 : endpoint.Port;
+                Input.UseTls = endpoint.Scheme == Uri.UriSchemeHttps;
             }
 
             if (Input.AuthMode == CompanyIntegrationAuthMode.UserCredentials)

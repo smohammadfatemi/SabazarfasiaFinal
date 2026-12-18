@@ -83,7 +83,7 @@ public sealed class RatiosModel(
             return RedirectToPage("/Companies/Select");
 
         // Default the optional quarterly comparison to the current Persian year, not a stale hard-coded year.
-        ReportYear ??= PersianFiscalCalendar.Today(DateTime.UtcNow).Year;
+        ReportYear ??= PersianFiscalCalendar.CurrentYear(DateTime.UtcNow).PersianYear;
 
         FiscalPeriods = await db.FinanceFiscalPeriods.AsNoTracking()
             .Where(p => p.CompanyId == companyId && db.FinanceJournals.Any(j =>

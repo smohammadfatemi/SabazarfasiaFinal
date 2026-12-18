@@ -1004,3 +1004,25 @@ html[lang="fa"] .app-content table.table :is(input,select,button,a) {
 .app-sidebar .side-link.active{text-decoration:none!important}
 @media(max-width:1050px){.exec-dashboard .ed-ratio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.exec-dashboard .ed-ratio-grid{grid-template-columns:1fr}.exec-dashboard .ed-ratio-card{justify-content:flex-start}}
+
+
+/* Sidebar interaction: no underline; a soft elevated hover state. */
+.app-sidebar .sidebar-nav a.side-link,
+.app-sidebar .sidebar-nav .nav-group>summary,
+.app-sidebar .sidebar-nav .nav-subgroup>summary{
+  text-decoration:none!important;
+  border-bottom:0!important;
+  transition:background .18s ease,box-shadow .18s ease,color .18s ease,transform .18s ease;
+}
+.app-sidebar .sidebar-nav a.side-link:hover,
+.app-sidebar .sidebar-nav .nav-group>summary:hover,
+.app-sidebar .sidebar-nav .nav-subgroup>summary:hover{
+  background:linear-gradient(100deg,rgba(234,137,46,.13),rgba(234,137,46,.035))!important;
+  box-shadow:0 5px 16px rgba(38,54,75,.11)!important;
+  color:#8b4513!important;
+  text-decoration:none!important;
+}
+.app-sidebar .sidebar-nav a.side-link.active{
+  text-decoration:none!important;
+  box-shadow:inset -3px 0 0 var(--brand,#e8892e),0 3px 12px rgba(38,54,75,.07)!important;
+}

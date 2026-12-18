@@ -128,42 +128,71 @@
       }
       if (kind === "letters") input.value = input.value.replace(/[^\p{L}\p{M}\s\u200c'-]/gu, "");
     });
-    // Start with every navigation group collapsed. The user explicitly opens a
-    // group; opening another group closes the previous one. Active links remain
-    // highlighted without expanding their parent automatically on page load.
-    const domainGroups = [...document.querySelectorAll(".sidebar-nav details.nav-group")];
-    const currentPath = window.location.pathname.toLowerCase().replace(/\/+$/,"") || "/";
-    const childMatchesCurrentRoute = (link) => {
-      const href = link.getAttribute("href");
-      if (!href) return false;
-      try {
-        const target = new URL(href, window.location.origin).pathname.toLowerCase().replace(/\/+$/,"") || "/";
-        return target !== "/" && (currentPath === target || currentPath.startsWith(target + "/"));
-      } catch { return false; }
+    // Preserve the expanded navigation branch across full-page navigation.
+    // A fresh session starts collapsed; moving between child pages keeps its parent active.
+    const topGroups = [...document.querySelectorAll(".sidebar-nav > details.nav-group")];
+    const navStateKey = "saba.sidebar.openBranch.v2";
+    const readNavState = () => {
+      try { return JSON.parse(sessionStorage.getItem(navStateKey) || "null"); } catch { return null; }
     };
-    const activeGroup = currentPath === "/" ? null : domainGroups.find(group => {
-      const prefix = (group.dataset.routePrefix || "").toLowerCase().replace(/\/+$/,"");
-      const prefixMatches = prefix && (currentPath === prefix || currentPath.startsWith(prefix + "/"));
-      return prefixMatches ||
-        group.querySelector(".nav-group-links > .side-link.active") ||
-        [...group.querySelectorAll(".nav-group-links > .side-link")].some(childMatchesCurrentRoute);
-    });
-    const closeOtherGroups = (selected) => domainGroups.forEach(other => {
-      if (other !== selected && other.open) other.open = false;
-    });
-    domainGroups.forEach(group => {
-      // Keep the home page fully collapsed, but retain the active parent on
-      // nested pages after this initializer runs (it executes after deferred nav scripts).
-      group.open = group === activeGroup;
+    const saveNavState = (groupIndex, subgroupIndex = -1) => {
+      try { sessionStorage.setItem(navStateKey, JSON.stringify({ groupIndex, subgroupIndex })); } catch {}
+    };
+    const savedNavState = readNavState();
+    const activeLink = document.querySelector(".sidebar-nav a.active");
+    let activeGroupIndex = activeLink ? topGroups.findIndex(group => group.contains(activeLink)) : -1;
+    let activeSubgroupIndex = -1;
+    if (activeGroupIndex >= 0) {
+      const nested = [...topGroups[activeGroupIndex].querySelectorAll(".nav-group-links details.nav-subgroup")];
+      activeSubgroupIndex = nested.findIndex(group => group.contains(activeLink));
+    }
+    // The route currently being rendered is authoritative. Stored accordion state
+    // is only a fallback when no active route can be identified; this prevents
+    // navigating to a child page from reopening a stale, unrelated submenu.
+    const restoreGroupIndex = activeGroupIndex >= 0
+      ? activeGroupIndex
+      : (Number.isInteger(savedNavState?.groupIndex) &&
+          savedNavState.groupIndex >= 0 && savedNavState.groupIndex < topGroups.length
+          ? savedNavState.groupIndex : -1);
+    const restoreSubgroupIndex = activeSubgroupIndex >= 0
+      ? activeSubgroupIndex
+      : (restoreGroupIndex === savedNavState?.groupIndex
+          ? Number(savedNavState?.subgroupIndex ?? -1) : -1);
+    const closeNestedGroups = parent => parent.querySelectorAll("details.nav-subgroup[open]").forEach(child => { child.open = false; });
+    topGroups.forEach((group, groupIndex) => {
+      const nested = [...group.querySelectorAll(".nav-group-links details.nav-subgroup")];
+      group.open = groupIndex === restoreGroupIndex;
+      nested.forEach((subgroup, subgroupIndex) => {
+        subgroup.open = group.open && subgroupIndex === restoreSubgroupIndex;
+        subgroup.addEventListener("toggle", () => {
+          if (!subgroup.open) return;
+          nested.forEach(other => { if (other !== subgroup) other.open = false; });
+          saveNavState(groupIndex, subgroupIndex);
+        });
+        const subSummary = subgroup.querySelector(":scope > summary");
+        subSummary?.addEventListener("keydown", event => {
+          if (event.key === "Escape" && subgroup.open) {
+            subgroup.open = false;
+            subSummary.focus();
+          }
+        });
+      });
       group.addEventListener("toggle", () => {
-        if (group.open) closeOtherGroups(group);
+        if (group.open) {
+          topGroups.forEach((other, otherIndex) => {
+            if (other !== group) { other.open = false; closeNestedGroups(other); }
+          });
+          saveNavState(groupIndex, nested.findIndex(x => x.open));
+        } else {
+          closeNestedGroups(group);
+          if (readNavState()?.groupIndex === groupIndex) {
+            try { sessionStorage.removeItem(navStateKey); } catch {}
+          }
+        }
       });
       const summary = group.querySelector(":scope > summary");
       summary?.addEventListener("keydown", event => {
-        if (event.key === "Escape" && group.open) {
-          group.open = false;
-          summary.focus();
-        }
+        if (event.key === "Escape" && group.open) { group.open = false; summary.focus(); }
       });
     });
     // Desktop context shortcuts on navigation links and workspace tiles.

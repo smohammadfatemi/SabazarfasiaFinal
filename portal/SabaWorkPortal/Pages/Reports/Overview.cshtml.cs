@@ -14,7 +14,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Reports;
 
 [Authorize]
-public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menuPermissions, IConfiguration configuration) : PageModel
+public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menuPermissions, IConfiguration configuration, TadbirSalesBridgeClient tadbirSales) : PageModel
 {
     public sealed record RequestStatusRow(string Status, int Count);
     public sealed record RecentRequestRow(string Code, string Subject, string Department, string Status, string Priority, string CreatedAtPersian);
@@ -47,9 +47,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int NewHiresLast30Days { get; private set; }
     public IReadOnlyList<RequestStatusRow> RequestStatuses { get; private set; } = [];
     public IReadOnlyList<RecentRequestRow> RecentRequests { get; private set; } = [];
-    public bool BackupStatusAvailable { get; private set; }
-    public string BackupLastCreatedAtPersian { get; private set; } = "وضعیت در دسترس نیست";
-    public string BackupSizeLabel { get; private set; } = "—";
     public IReadOnlyList<PriorityRow> RequestPriorities { get; private set; } = [];
     public int TotalRequests { get; private set; }
     public int OpenRequests { get; private set; }
@@ -57,6 +54,12 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int UnassignedRequests { get; private set; }
     public int ActiveProjects { get; private set; }
     public int ProductionOpenOrders { get; private set; }
+    public int PurchaseOrderCount { get; private set; }
+    public int InventoryItemCount { get; private set; }
+    public int PurchaseRequestCount { get; private set; }
+    public int InventoryMovementCount { get; private set; }
+    public int MaintenanceAssetCount { get; private set; }
+    public int MaintenanceWorkOrderCount { get; private set; }
     public int ProductionInProgressOrders { get; private set; }
     public int ProductionQualityHoldOrders { get; private set; }
     public int ProductionApprovedBoms { get; private set; }
@@ -71,6 +74,24 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int OpenOpportunities { get; private set; }
     public decimal WeightedPipeline { get; private set; }
     public string CurrencyCode { get; private set; } = "واحد پول ثبت‌شده در فرصت‌ها";
+    public bool TadbirSalesConnected { get; private set; }
+    public int TadbirFiscalPeriodId { get; private set; }
+    public string TadbirSalesStatus { get; private set; } = "اتصال زنده تدبیر برای سال انتخاب‌شده تنظیم نشده است";
+    public long TadbirInvoiceCount { get; private set; }
+    public long TadbirSalesOrderCount { get; private set; }
+    public long TadbirCustomerCount { get; private set; }
+    public long TadbirProductCount { get; private set; }
+    public long TadbirShipmentCount { get; private set; }
+    public long TadbirSettlementCount { get; private set; }
+    public long TadbirReceiptCount { get; private set; }
+    public long TadbirContractCount { get; private set; }
+    public long TadbirReturnLinkCount { get; private set; }
+    public sealed record TadbirMonthlySalesRow(int Month, string MonthLabel, long InvoiceCount, decimal InvoiceTotal, decimal DiscountTotal);
+    public sealed record TadbirTopCustomerRow(int CustomerId, string CustomerName, long InvoiceCount, decimal InvoiceTotal);
+    public sealed record TadbirTopProductRow(string ProductCode, string ProductName, decimal Quantity, decimal NetSales);
+    public IReadOnlyList<TadbirMonthlySalesRow> TadbirMonthlySales { get; private set; } = [];
+    public IReadOnlyList<TadbirTopCustomerRow> TadbirTopCustomers { get; private set; } = [];
+    public IReadOnlyList<TadbirTopProductRow> TadbirTopProducts { get; private set; } = [];
     public AuditedFinancialFigureSet? FinancialSnapshot { get; private set; }
     public int FinancialFiscalYear { get; private set; }
     public string FinancialSnapshotStatus { get; private set; } = "اطلاعات دفتر کل برای این سال در دسترس نیست";
@@ -144,8 +165,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         FinancialSnapshotStatus = FinancialSnapshot is null
             ? "برای این سال داده دفتر کل یا نگاشت تحلیلی کافی ثبت نشده است"
             : "محاسبه‌شده از اسناد قطعی دفتر کل شرکت فعال";
+        await LoadTadbirSalesSummaryAsync(cancellationToken);
         await LoadFinancialTrendAsync(companyId.Value, FinancialFiscalYear, cancellationToken);
         await LoadOperationalTrendAsync(companyId.Value, FinancialFiscalYear, currentFiscalYear, persianCalendar.GetMonth(localNow), offsetMinutes, cancellationToken);
+        await LoadTadbirSalesManagementAsync(cancellationToken);
         var requests = db.ServiceRequests.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAt >= periodStartUtc && x.CreatedAt < periodEndUtc);
@@ -183,6 +206,22 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده"
             && x.DueAt != null && x.DueAt >= periodStartUtc && x.DueAt < periodEndUtc && x.DueAt < now, cancellationToken);
         ActiveProjects = await projectsInPeriod.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
+        PurchaseOrderCount = await db.PurchaseOrders.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
+            cancellationToken);
+        InventoryItemCount = await db.InventoryItems.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value, cancellationToken);
+        InventoryMovementCount = await db.InventoryMovements.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value && x.OccurredAtUtc >= periodStartUtc && x.OccurredAtUtc < periodEndUtc,
+            cancellationToken);
+        PurchaseRequestCount = await db.PurchaseRequests.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
+            cancellationToken);
+        MaintenanceAssetCount = await db.MaintenanceAssets.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value, cancellationToken);
+        MaintenanceWorkOrderCount = await db.MaintenanceWorkOrders.AsNoTracking().CountAsync(
+            x => x.CompanyId == companyId.Value && x.OpenedAtUtc >= periodStartUtc && x.OpenedAtUtc < periodEndUtc,
+            cancellationToken);
         var productionOrders = db.ProductionOrders.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc);
@@ -307,40 +346,9 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         }
 
         DataRefreshedAtPersian = FormatPersianDateTime(DateTime.UtcNow);
-        LoadBackupStatus();
         await LoadLatestDashboardImportAsync(companyId.Value, cancellationToken);
         return Page();
     }
-
-
-    private void LoadBackupStatus()
-    {
-        var backupDirectory = configuration["Portal:BackupDirectory"] ?? @"E:\SabaWorkPortal_Backups";
-        try
-        {
-            if (!Directory.Exists(backupDirectory)) return;
-            var latest = Directory.EnumerateFiles(backupDirectory, "*.bak", SearchOption.TopDirectoryOnly)
-                .Select(path => new FileInfo(path))
-                .Where(file => file.Exists && file.Length > 0)
-                .OrderByDescending(file => file.LastWriteTimeUtc)
-                .FirstOrDefault();
-            if (latest is null) return;
-            BackupStatusAvailable = true;
-            BackupLastCreatedAtPersian = FormatPersianDateTime(latest.LastWriteTimeUtc);
-            BackupSizeLabel = latest.Length >= 1024L * 1024 * 1024
-                ? $"{latest.Length / (1024d * 1024 * 1024):N2} گیگابایت"
-                : $"{latest.Length / (1024d * 1024):N0} مگابایت";
-        }
-        catch (IOException)
-        {
-            BackupStatusAvailable = false;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            BackupStatusAvailable = false;
-        }
-    }
-
 
 
     private async Task LoadAccountingJournalReadinessAsync(int companyId, CancellationToken ct)
@@ -366,16 +374,281 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             throughMonth = TrendThroughMonth,
             refreshedAt = DataRefreshedAtPersian,
             metrics = new[] {
-                new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
-                new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-                new { label = "درخواست باز", value = (decimal?)OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" }
+                new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش · پورتال", href = "/Manufacturing/Orders", tone = "operations" },
+                new { label = "سفارش‌های خرید", value = (decimal?)PurchaseOrderCount, unit = "سفارش · سال مالی انتخاب‌شده", href = "/Procurement/Orders", tone = "procurement" },
+                new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = TadbirSalesConnected ? "سند زنده تدبیر" : TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" },
+                new { label = "اقلام انبار", value = (decimal?)InventoryItemCount, unit = "قلم کالا و مواد", href = "/Warehouse", tone = "inventory" },
+                new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست سازمانی", href = "/Requests", tone = "operations" }
+            },
+            domainGroups = new[] {
+                new {
+                    key = "finance", title = "مالی و سودآوری", subtitle = "دفتر کل قطعی · مبالغ به ریال",
+                    summary = "مبنای شاخص‌ها اسناد قطعی و صورت‌های مالی شرکت فعال است؛ ارقام تخمینی جایگزین داده حسابداری نمی‌شوند.",
+                    metrics = new[] {
+                        new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
+                        new { label = "بهای تمام‌شده", value = (decimal?)finance?.CostOfGoodsSold, unit = "ریال", href = "/Finance/Costing", tone = "finance" },
+                        new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
+                        new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال", href = "/Finance/Statements", tone = "finance" }
+                    }
+                },
+                new {
+                    key = "procurement", title = "خرید و تأمین", subtitle = "سفارش‌های خرید و زنجیره تأمین",
+                    summary = "شاخص‌ها از سفارش‌های خرید ثبت‌شده در پورتال و در محدوده سال مالی انتخاب‌شده محاسبه می‌شوند.",
+                    metrics = new[] {
+                        new { label = "درخواست خرید", value = (decimal?)PurchaseRequestCount, unit = "درخواست · سال جاری", href = "/Procurement/Requests", tone = "procurement" },
+                        new { label = "سفارش خرید", value = (decimal?)PurchaseOrderCount, unit = "سفارش · سال جاری", href = "/Procurement/Orders", tone = "procurement" }
+                    }
+                },
+                new {
+                    key = "inventory", title = "انبار و موجودی", subtitle = "کالاها و مواد اولیه",
+                    summary = "تعداد اقلام شناسنامه‌دار انبار در شرکت فعال؛ موجودی مقداری و ارزش ریالی باید از گردش‌های انبار و روش قیمت‌گذاری استخراج شود.",
+                    metrics = new[] {
+                        new { label = "اقلام ثبت‌شده", value = (decimal?)InventoryItemCount, unit = "قلم", href = "/Warehouse", tone = "inventory" },
+                        new { label = "گردش انبار", value = (decimal?)InventoryMovementCount, unit = "سند گردش · سال جاری", href = "/Warehouse/Lots", tone = "inventory" }
+                    }
+                },
+                new {
+                    key = "maintenance", title = "نگهداری و تعمیرات", subtitle = "دارایی‌های فنی و دستورکارها",
+                    summary = "نمای کلی دارایی‌های تحت نگهداری و دستورکارهای ایجادشده در سال مالی انتخاب‌شده.",
+                    metrics = new[] {
+                        new { label = "دارایی فنی", value = (decimal?)MaintenanceAssetCount, unit = "دارایی", href = "/Maintenance/Assets", tone = "operations" },
+                        new { label = "دستورکار تعمیرات", value = (decimal?)MaintenanceWorkOrderCount, unit = "دستورکار · سال جاری", href = "/Maintenance/WorkOrders", tone = "operations" }
+                    }
+                },
+                new {
+                    key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
+                    summary = "روند تولید، بازده، محصول سالم و ضایعات در نمودارهای عملیاتی و گزارش تفصیلی تولید بررسی می‌شوند.",
+                    metrics = new[] {
+                        new { label = "سفارش باز", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                        new { label = "در حال تولید", value = (decimal?)ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                        new { label = "BOM تأییدشده", value = (decimal?)ProductionApprovedBoms, unit = "فرمول ساخت", href = "/Manufacturing", tone = "operations" }
+                    }
+                },
+                new {
+                    key = "quality", title = "کیفیت و عدم انطباق", subtitle = "شاخص‌های QC و محصول",
+                    summary = "بازده تولید از نسبت محصول سالم به مجموع محصول سالم و ضایعات محاسبه شده است؛ شاخص‌های بازرسی نهایی، دوباره‌کاری و مرجوعی تا اتصال فرم‌های QC خالی می‌مانند.",
+                    metrics = new[] {
+                        new { label = "توقف کیفی", value = (decimal?)ProductionQualityHoldOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "quality" },
+                        new { label = "نرخ قبولی QC", value = (decimal?)null, unit = "نیازمند ثبت نتایج کنترل کیفیت", href = "/Manufacturing", tone = "quality" },
+                        new { label = "دوباره‌کاری", value = (decimal?)null, unit = "نیازمند فرم دوباره‌کاری", href = "/Manufacturing", tone = "quality" },
+                        new { label = "مرجوعی و شکایت", value = (decimal?)null, unit = "نیازمند اتصال شکایات و مرجوعی", href = "/CRM", tone = "quality" }
+                    }
+                },
+                new {
+                    key = "sales", title = "فروش و مشتریان",
+                    subtitle = TadbirSalesConnected ? "وب‌سرویس زنده تدبیر · دوره مالی فعال" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
+                    summary = TadbirSalesConnected
+                        ? "منبع زنده تدبیر · فقط خواندنی و بدون کپی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
+                        : TadbirSalesStatus,
+                    metrics = new[] {
+                        new { label = "فاکتورهای فروش", value = TadbirSalesConnected ? (decimal?)TadbirInvoiceCount : (decimal?)null, unit = "سند · تدبیر", href = "/Sales/Registers?kind=invoices", tone = "sales" },
+                        new { label = "سفارش‌های فروش", value = TadbirSalesConnected ? (decimal?)TadbirSalesOrderCount : (decimal?)null, unit = "سفارش · تدبیر", href = "/Sales/Registers?kind=orders", tone = "sales" },
+                        new { label = "مشتریان فعال", value = TadbirSalesConnected ? (decimal?)TadbirCustomerCount : (decimal?)null, unit = "مشتری · تدبیر", href = "/Sales/Registers?kind=customers", tone = "sales" },
+                        new { label = "کالا و خدمات", value = TadbirSalesConnected ? (decimal?)TadbirProductCount : (decimal?)null, unit = "قلم · تدبیر", href = "/Sales/Registers?kind=products", tone = "sales" },
+                        new { label = "دریافت‌ها", value = TadbirSalesConnected ? (decimal?)TadbirReceiptCount : (decimal?)null, unit = "سند دریافت · تدبیر", href = "/Sales/Registers?kind=receipts", tone = "sales" },
+                        new { label = "ارسال‌ها", value = TadbirSalesConnected ? (decimal?)TadbirShipmentCount : (decimal?)null, unit = "سند ارسال · تدبیر", href = "/Sales/Registers?kind=shipments", tone = "sales" },
+                        new { label = "فرصت‌های باز CRM", value = (decimal?)OpenOpportunities, unit = "فرصت · پورتال", href = "/CRM/Opportunities", tone = "sales" },
+                        new { label = "ارزش وزنی قیف CRM", value = (decimal?)WeightedPipeline, unit = CurrencyCode, href = "/CRM/SalesReport", tone = "sales" }
+                    }
+                },
+                new {
+                    key = "people", title = "منابع انسانی", subtitle = "وضعیت سرمایه انسانی شرکت",
+                    summary = "اطلاعات از پرونده‌های پرسنلی پورتال خوانده می‌شود و وابستگی مستقیم به پایگاه داده تدبیر ندارد.",
+                    metrics = new[] {
+                        new { label = "کل پرونده‌ها", value = (decimal?)TotalPersonnel, unit = "پرسنل", href = "/Personnel", tone = "people" },
+                        new { label = "همکاری فعال", value = (decimal?)ActivePersonnel, unit = "پرسنل", href = "/Personnel/Analytics", tone = "people" },
+                        new { label = "نیازمند بازبینی", value = (decimal?)PersonnelStatusReview, unit = "پرونده", href = "/Personnel/Analytics", tone = "quality" },
+                        new { label = "جذب ۳۰ روز اخیر", value = (decimal?)NewHiresLast30Days, unit = "نفر", href = "/Personnel/Analytics", tone = "people" }
+                    }
+                },
+                new {
+                    key = "projects", title = "پروژه‌ها و اقدامات", subtitle = "پیشرفت، وظایف و تأخیرها",
+                    summary = "وضعیت پروژه‌ها و وظایف فعال شرکت؛ برای مشاهده برنامه و گانت به صفحه پروژه مراجعه کنید.",
+                    metrics = new[] {
+                        new { label = "پروژه فعال", value = (decimal?)ActiveProjects, unit = "پروژه", href = "/Projects", tone = "operations" },
+                        new { label = "وظایف باز", value = (decimal?)OpenTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "operations" },
+                        new { label = "وظایف معوق", value = (decimal?)OverdueTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "quality" }
+                    }
+                },
+                new {
+                    key = "export", title = "صادرات و بازارهای هدف", subtitle = "عملکرد بازار خارجی",
+                    summary = "تا ثبت اسناد صادرات، مشتریان خارجی و بازار هدف، هیچ حجم یا حاشیه سودی تخمین زده نمی‌شود.",
+                    metrics = new[] {
+                        new { label = "حجم صادرات", value = (decimal?)null, unit = "داده صادراتی ثبت نشده", href = "/Sales", tone = "export" },
+                        new { label = "حاشیه سود صادرات", value = (decimal?)null, unit = "نیازمند بهای تمام‌شده صادراتی", href = "/Finance/Costing", tone = "export" },
+                        new { label = "نرخ تبدیل استعلام", value = (decimal?)null, unit = "نیازمند گردش استعلام صادرات", href = "/CRM/PriceRequests", tone = "export" }
+                    }
+                },
+                new {
+                    key = "management", title = "پایش و هشدارهای مدیریتی", subtitle = "موارد نیازمند پیگیری",
+                    summary = "موارد باز و معوق برای اقدام مدیران؛ برای مشاهده جزئیات روی هر شاخص کلیک کنید.",
+                    metrics = new[] {
+                        new { label = "درخواست‌های باز", value = (decimal?)OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" },
+                        new { label = "درخواست بحرانی", value = (decimal?)CriticalRequests, unit = "درخواست", href = "/Requests", tone = "quality" },
+                        new { label = "وظایف معوق", value = (decimal?)OverdueTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "quality" },
+                        new { label = "پروژه فعال", value = (decimal?)ActiveProjects, unit = "پروژه", href = "/Projects", tone = "operations" }
+                    }
+                }
             },
             financialTrend = FinancialTrend,
-            operationalTrend = OperationalTrend
+            operationalTrend = OperationalTrend,
+            tadbirMonthlySales = TadbirMonthlySales,
+            tadbirTopCustomers = TadbirTopCustomers,
+            tadbirTopProducts = TadbirTopProducts
         });
     }
+
+    private async Task LoadTadbirSalesSummaryAsync(CancellationToken ct)
+    {
+        var configuredPeriod = configuration.GetValue<int?>($"Dashboard:TadbirFiscalPeriods:{FinancialFiscalYear}");
+        TadbirFiscalPeriodId = configuredPeriod ?? (FinancialFiscalYear == 1405 ? 21 : 0);
+        if (TadbirFiscalPeriodId <= 0)
+        {
+            TadbirSalesStatus = $"شناسه دوره مالی تدبیر برای سال {FinancialFiscalYear} تنظیم نشده است.";
+            return;
+        }
+
+        try
+        {
+            using var document = await tadbirSales.GetAsync("summary", TadbirFiscalPeriodId, null, 1, 1, ct);
+            if (document is null ||
+                !document.RootElement.TryGetProperty("source", out var source) ||
+                source.GetString() != "live-read-only" ||
+                !document.RootElement.TryGetProperty("values", out var values) ||
+                values.ValueKind != JsonValueKind.Object)
+            {
+                TadbirSalesStatus = "اتصال زنده تدبیر در دسترس نیست؛ شاخص‌های فروش بدون عددسازی خالی می‌مانند.";
+                return;
+            }
+
+            TadbirCustomerCount = ReadTadbirSummaryCount(values, "CustomerCount");
+            TadbirProductCount = ReadTadbirSummaryCount(values, "ProductCount");
+            TadbirSalesOrderCount = ReadTadbirSummaryCount(values, "SalesOrderCount");
+            TadbirInvoiceCount = ReadTadbirSummaryCount(values, "InvoiceCount");
+            TadbirShipmentCount = ReadTadbirSummaryCount(values, "ShipmentCount");
+            TadbirSettlementCount = ReadTadbirSummaryCount(values, "SettlementCount");
+            TadbirReceiptCount = ReadTadbirSummaryCount(values, "ReceiptCount");
+            TadbirContractCount = ReadTadbirSummaryCount(values, "ContractCount");
+            TadbirReturnLinkCount = ReadTadbirSummaryCount(values, "ReturnLinkCount");
+            TadbirSalesConnected = true;
+            TadbirSalesStatus = $"وب‌سرویس زنده تدبیر · دوره مالی {TadbirFiscalPeriodId} · فقط خواندنی";
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            TadbirSalesStatus = "پاسخ وب‌سرویس تدبیر در زمان مجاز دریافت نشد.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        {
+            TadbirSalesStatus = "خواندن خلاصه فروش تدبیر ناموفق بود؛ اطلاعاتی کپی یا حدس زده نمی‌شود.";
+        }
+    }
+
+    private async Task LoadTadbirSalesManagementAsync(CancellationToken ct)
+    {
+        if (!TadbirSalesConnected || TadbirFiscalPeriodId <= 0) return;
+        try
+        {
+            using var document = await tadbirSales.GetAsync(
+                "management", TadbirFiscalPeriodId, null, 1, 12, ct, TrendThroughMonth, FinancialFiscalYear);
+            if (document is null ||
+                !document.RootElement.TryGetProperty("source", out var source) ||
+                source.GetString() != "live-read-only")
+                return;
+
+            if (document.RootElement.TryGetProperty("monthly", out var monthly) && monthly.ValueKind == JsonValueKind.Array)
+            {
+                TadbirMonthlySales = monthly.EnumerateArray().Select(row =>
+                {
+                    var month = ReadJsonInt(row, "month");
+                    return new TadbirMonthlySalesRow(
+                        month,
+                        month is >= 1 and <= 12 ? PersianMonthName(month) : "—",
+                        ReadJsonLong(row, "invoiceCount"),
+                        ReadJsonDecimal(row, "invoiceTotal"),
+                        ReadJsonDecimal(row, "discountTotal"));
+                }).Where(x => x.Month is >= 1 and <= 12).OrderBy(x => x.Month).ToArray();
+            }
+
+            if (document.RootElement.TryGetProperty("topCustomers", out var customers) && customers.ValueKind == JsonValueKind.Array)
+            {
+                TadbirTopCustomers = customers.EnumerateArray().Select(row =>
+                {
+                    var customerId = ReadJsonInt(row, "CustomerId");
+                    var sourceName = ReadJsonString(row, "CustomerName");
+                    var displayName = IsUnreadableLegacyText(sourceName)
+                        ? $"نام ناخوانا در منبع · شناسه {customerId}"
+                        : sourceName;
+                    return new TadbirTopCustomerRow(customerId, displayName,
+                        ReadJsonLong(row, "InvoiceCount"), ReadJsonDecimal(row, "InvoiceTotal"));
+                }).ToArray();
+            }
+
+            if (document.RootElement.TryGetProperty("topProducts", out var products) && products.ValueKind == JsonValueKind.Array)
+            {
+                TadbirTopProducts = products.EnumerateArray().Select(row =>
+                {
+                    var code = ReadJsonString(row, "Code");
+                    var sourceName = ReadJsonString(row, "Name");
+                    var displayName = IsUnreadableLegacyText(sourceName)
+                        ? "نام ناخوانا در منبع"
+                        : sourceName;
+                    return new TadbirTopProductRow(code, displayName,
+                        ReadJsonDecimal(row, "Quantity"), ReadJsonDecimal(row, "NetSales"));
+                }).ToArray();
+            }
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Dashboard remains available; the live-only report stays empty on timeout.
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        {
+            // Never substitute sample or guessed sales values.
+        }
+    }
+
+    private static string PersianMonthName(int month) => month switch
+    {
+        1 => "فروردین", 2 => "اردیبهشت", 3 => "خرداد", 4 => "تیر",
+        5 => "مرداد", 6 => "شهریور", 7 => "مهر", 8 => "آبان",
+        9 => "آذر", 10 => "دی", 11 => "بهمن", 12 => "اسفند",
+        _ => "—"
+    };
+
+    private static bool TryGetJsonProperty(JsonElement row, string name, out JsonElement value)
+    {
+        if (row.TryGetProperty(name, out value)) return true;
+        foreach (var property in row.EnumerateObject())
+        {
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = property.Value;
+                return true;
+            }
+        }
+        value = default;
+        return false;
+    }
+
+    private static int ReadJsonInt(JsonElement row, string name) =>
+        TryGetJsonProperty(row, name, out var value) && value.TryGetInt32(out var number) ? number : 0;
+
+    private static long ReadJsonLong(JsonElement row, string name) =>
+        TryGetJsonProperty(row, name, out var value) && value.TryGetInt64(out var number) ? Math.Max(0, number) : 0;
+
+    private static decimal ReadJsonDecimal(JsonElement row, string name) =>
+        TryGetJsonProperty(row, name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number) ? number : 0m;
+
+    private static string ReadJsonString(JsonElement row, string name) =>
+        TryGetJsonProperty(row, name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+
+    private static bool IsUnreadableLegacyText(string value) =>
+        string.IsNullOrWhiteSpace(value) || value.Contains('?') || value.Contains('\uFFFD')
+        || value.Any(character => "±„¹ƒ‰†‡‚…".Contains(character));
+
+    private static long ReadTadbirSummaryCount(JsonElement values, string name) =>
+        values.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
+        value.TryGetInt64(out var count) ? Math.Max(0, count) : 0;
 
     private async Task LoadHeavyTransactionsAsync(int companyId, DateTime localNow, int offsetMinutes, CancellationToken ct)
     {

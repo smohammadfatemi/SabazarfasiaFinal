@@ -3,14 +3,19 @@ import { BaseChartDirective } from 'ng2-charts';
 import { ChartData, ChartOptions } from 'chart.js';
 
 type Metric = { label: string; value: number | null; unit?: string; href?: string; tone?: string };
+type DashboardGroup = { key: string; title: string; subtitle: string; summary?: string; metrics: Metric[] };
 type Trend = { month: number; monthLabel: string; netSales: number; costOfGoodsSold: number; operatingProfit: number; previousYearNetSales: number; previousYearCostOfGoodsSold: number; previousYearOperatingProfit: number };
 type OpTrend = { month: number; monthLabel: string; productionCurrent: number; productionPrevious: number; purchaseCurrent: number; purchasePrevious: number; salesCurrent: number; salesPrevious: number; requestsCurrent: number; requestsPrevious: number };
+type TadbirMonth = { month: number; monthLabel: string; invoiceCount: number; invoiceTotal: number; discountTotal: number };
+type TadbirCustomer = { customerId: number; customerName: string; invoiceCount: number; invoiceTotal: number };
+type TadbirProduct = { productCode: string; productName: string; quantity: number; netSales: number };
 type Ratio = { code: string; name: string; value: number | null; unit: string; isAvailable: boolean; category: string; interpretation?: string; unavailableReason?: string; formula?: string };
 type RequestStats = { total: number; completed: number; inProgress: number; overdue: number; blocked: number; pending: number; completedPercent: number; pendingPercent: number; overduePercent: number; refreshedAt?: string };
 type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
-  metrics?: Metric[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
-  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number; overview?: boolean; selectedCategoryLabel?: string; previousPeriodLabel?: string; mappingFiscalPeriodId?: number;
+  metrics?: Metric[]; domainGroups?: DashboardGroup[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
+  tadbirMonthlySales?: TadbirMonth[]; tadbirTopCustomers?: TadbirCustomer[]; tadbirTopProducts?: TadbirProduct[];
+  ratios?: Ratio[]; availableRatioCount?: number; unavailableRatioCount?: number; overview?: boolean; selectedCategoryLabel?: string; previousPeriodLabel?: string; mappingFiscalPeriodId?: number; category?: string; fiscalPeriodId?: number; showUnavailable?: boolean; categoryOptions?: { key: string; label: string; count: number }[];
   postedJournalsThisPeriod?: number; monthlyJournalCounts?: { month: number; name: string; count: number }[]; monthlyJournalMaximum?: number;
   totalCount?: number; activeCount?: number; onLeaveCount?: number; suspendedCount?: number; inactiveCount?: number; terminatedCount?: number; pendingReviewCount?: number;
   departments?: { name: string; count: number }[]; hiringTrend?: { label: string; count: number }[];
@@ -35,12 +40,14 @@ export class AppComponent implements OnInit {
   readonly chartOptions: ChartOptions<'line'> = {
     responsive: true, maintainAspectRatio: false, animation: { duration: 650 },
     interaction: { intersect: false, mode: 'index' },
-    plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 12, font: { family: 'Tahoma, sans-serif', size: 10 } } },
-      tooltip: { rtl: true, titleFont: { family: 'Tahoma' }, bodyFont: { family: 'Tahoma' } } },
-    scales: { x: { grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 9 }, maxRotation: 0 } },
-      y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 }, maxTicksLimit: 4 } } }
+    plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 12, font: { family: 'Vazirmatn, Tahoma, sans-serif', size: 10 } } },
+      tooltip: { rtl: true, titleFont: { family: 'Vazirmatn, Tahoma' }, bodyFont: { family: 'Vazirmatn, Tahoma' } } },
+    scales: { x: { grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 }, maxRotation: 0 } },
+      y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 }, maxTicksLimit: 4 } } }
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
+  tadbirInvoiceCountData: ChartData<'bar'> = { labels: [], datasets: [] };
+  tadbirInvoiceAmountData: ChartData<'bar'> = { labels: [], datasets: [] };
   operationalData: ChartData<'line'>[] = [];
   ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
   requestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
@@ -54,13 +61,13 @@ export class AppComponent implements OnInit {
   trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };
   ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: false } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
-  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
-  readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'Tahoma', size: 9 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 10 } } } } };
+  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
+  readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 10 } } } } };
   readonly ratioChartOptions: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',
     plugins: { legend: { display: false }, tooltip: { rtl: true } },
-    scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Tahoma', size: 9 } } },
-      y: { grid: { display: false }, ticks: { font: { family: 'Tahoma', size: 10 } } } }
+    scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 } } },
+      y: { grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 10 } } } }
   };
 
   ngOnInit(): void {
@@ -71,6 +78,8 @@ export class AppComponent implements OnInit {
     catch { this.payload = { page: this.page }; }
     if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else if (this.page === 'project-gantt') this.prepareProjectGantt(); else this.prepareDashboard();
     host?.classList.add('analytics-ready');
+    // Fetch the authoritative server snapshot immediately; the embedded JSON is only a first-paint fallback.
+    void this.refreshLiveData();
     window.setInterval(() => void this.refreshLiveData(), 60_000);
   }
 
@@ -85,6 +94,13 @@ export class AppComponent implements OnInit {
         { label: 'سود عملیاتی سال قبل', data: trends.map(x => x.previousYearOperatingProfit), borderColor: '#27866d80', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 }
       ]
     };
+    const sales = this.payload.tadbirMonthlySales ?? [];
+    this.tadbirInvoiceCountData = { labels: sales.map(x => x.monthLabel), datasets: [
+      { label: 'تعداد فاکتورهای فروش', data: sales.map(x => x.invoiceCount), backgroundColor: '#e87532', borderRadius: 6, barThickness: 18 }
+    ] };
+    this.tadbirInvoiceAmountData = { labels: sales.map(x => x.monthLabel), datasets: [
+      { label: 'مبلغ فاکتورهای فروش', data: sales.map(x => x.invoiceTotal), backgroundColor: '#27866d', borderRadius: 6, barThickness: 18 }
+    ] };
     const op = this.payload.operationalTrend ?? [];
     const configs: { title: string; current: keyof OpTrend; previous: keyof OpTrend; color: string }[] = [
       { title: 'تولید', current: 'productionCurrent', previous: 'productionPrevious', color: '#e87532' },

@@ -415,3 +415,62 @@ body[data-theme="green"]{--brand:#19866c;--brand-dark:#116b56;--brand-soft:#e5f6
   box-shadow:inset -3px 0 #ee8b2b,0 3px 12px rgba(31,52,75,.055);
 }
 .sidebar-nav .nav-group[open] > summary{box-shadow:0 3px 12px rgba(31,52,75,.055)}
+
+/* Nested sales navigation groups */
+.nav-subgroup{margin:3px 7px 5px;border:1px solid #eceff2;border-radius:9px;background:#fcfcfd;overflow:hidden}
+.nav-subgroup>summary{list-style:none;display:flex;align-items:center;min-height:34px;padding:6px 10px;cursor:pointer;font-size:11px;font-weight:800;color:#697586}
+.nav-subgroup>summary::-webkit-details-marker{display:none}
+.nav-subgroup[open]>summary{background:#fff0f0;color:#d9343c}
+.nav-subgroup-links{display:grid;gap:2px;padding:4px 0 7px}
+.nav-subgroup-links .side-link{margin-inline:8px;min-height:34px;font-size:11px}
+
+.product-autocomplete{position:relative}
+.product-search-results{position:absolute;z-index:30;inset-inline:0;top:calc(100% - 2px);display:grid;max-height:260px;overflow:auto;border:1px solid #e4e8ed;border-radius:10px;background:#fff;box-shadow:0 12px 30px #18283b1a}
+.product-search-results:empty{display:none}
+.product-search-option{display:block;width:100%;padding:9px 12px;border:0;border-bottom:1px solid #f0f2f4;background:#fff;text-align:right;font:inherit;font-size:12px;color:#344256;cursor:pointer}
+.product-search-option:hover,.product-search-option:focus{background:#fff2e9;color:#9e4d21}
+
+
+/* Nested sales navigation, keeping the original top-level sidebar hierarchy. */
+.nav-subgroup{margin:3px 0 4px 10px;border-right:2px solid #f0e2d8;border-radius:9px;overflow:hidden}
+.nav-subgroup>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:35px;padding:6px 9px;color:#5d6877;font-size:11px;font-weight:800;cursor:pointer;user-select:none;background:#fffaf6}
+.nav-subgroup>summary::-webkit-details-marker{display:none}
+.nav-subgroup>summary:hover,.nav-subgroup[open]>summary{background:#fff0e5;color:#cf6228}
+.nav-subgroup>summary .group-chevron{font-size:14px}
+.nav-subgroup[open]>summary .group-chevron{transform:rotate(180deg)}
+.nav-subgroup-links{display:grid;gap:2px;padding:3px 0 6px}
+.nav-subgroup-links .side-link{margin-right:10px;min-height:34px;padding:5px 8px;font-size:11px}
+.nav-subgroup-links .side-icon{width:21px;height:21px;font-size:12px}
+.nav-group.has-active>summary{border-right:3px solid var(--brand)}
+@media(max-width:820px){.nav-subgroup>summary{min-height:38px}.nav-subgroup-links .side-link{min-height:38px}}
+
+
+/* Sidebar interaction polish: no underline; soft hover elevation and persistent active branch. */
+.sidebar-nav a,.sidebar-nav a:hover,.sidebar-nav a:focus-visible{text-decoration:none!important}
+.sidebar-nav .side-link{border:1px solid transparent;box-shadow:none;transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
+.sidebar-nav .side-link:hover,.sidebar-nav .side-link:focus-visible{background:#fff7f0;color:var(--brand-dark);border-color:#f3dfcf;box-shadow:0 5px 16px rgba(48,58,72,.12),0 1px 3px rgba(48,58,72,.08);transform:translateY(-1px);outline:none}
+.sidebar-nav .side-link.active{background:linear-gradient(105deg,#fff0e4,#fff9f4);color:var(--brand-dark);border-color:#f0d6c2;box-shadow:0 3px 12px rgba(48,58,72,.09),inset -3px 0 var(--brand)}
+.sidebar-nav .nav-group>summary,.sidebar-nav .nav-subgroup>summary{text-decoration:none!important;transition:background .18s ease,box-shadow .18s ease,transform .18s ease}
+.sidebar-nav .nav-group>summary:hover,.sidebar-nav .nav-subgroup>summary:hover{background:#fff8f2;box-shadow:0 5px 16px rgba(48,58,72,.10);transform:translateY(-1px)}
+.sidebar-nav .nav-group[open]>summary,.sidebar-nav .nav-subgroup[open]>summary{background:var(--brand-soft);color:var(--brand-dark);box-shadow:inset -3px 0 var(--brand)}
+
+
+/* One typography source of truth for the entire portal shell and Angular islands. */
+html,body,button,input,select,textarea,.sidebar,.sidebar-nav,.sidebar-nav *,
+.main-content,.main-content *,main,main *,.page-header,.page-header *,
+.page-title,.page-subtitle,.card,.card *,table,th,td,
+.portal-analytics-host,.portal-analytics-host *{
+  font-family:"Vazirmatn",Tahoma,sans-serif!important;
+  font-synthesis:none;
+}
+.sidebar-nav .side-link,.sidebar-nav .nav-group>summary,
+.sidebar-nav .nav-subgroup>summary,.sidebar-nav .side-link *{
+  font-family:"Vazirmatn",Tahoma,sans-serif!important;
+  font-size:14px;
+  font-weight:500;
+}
+.page-header h1,.page-header h2,.page-title{
+  font-family:"Vazirmatn",Tahoma,sans-serif!important;
+  font-weight:700;
+  letter-spacing:0;
+}

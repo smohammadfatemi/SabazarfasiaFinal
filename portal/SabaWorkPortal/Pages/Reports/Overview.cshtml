@@ -132,7 +132,7 @@
 .ed-filter{display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid var(--ed-line);border-radius:11px;background:#fff}
 .ed-filter label{font-size:10px;font-weight:850;color:#64748b}
 .ed-filter select{min-width:76px;border:1px solid #e8edf2;border-radius:8px;padding:7px 8px;background:#fff;color:#34465a;font:inherit;font-size:11px}
-.ed-activity-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.75fr);gap:13px}
+.ed-activity-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.75fr);gap:13px}.ed-activity-grid--single{grid-template-columns:minmax(0,1fr)}
 .ed-recent-list{display:grid;gap:6px}
 .ed-recent-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid #edf0f3;border-radius:10px;background:#fff;text-decoration:none;color:#405168;transition:.15s}
 .ed-recent-row:hover{border-color:#edb18a;background:#fffaf6}
@@ -142,12 +142,7 @@
 .ed-recent-main small{font-size:9px;color:#8995a3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed-recent-state,.ed-recent-priority{font-size:9px;color:#687789;background:#f5f7f9;border-radius:7px;padding:5px 7px;white-space:nowrap}
 .ed-recent-priority{background:#fff3e9;color:#a95a2b}
-.ed-backup-panel{display:flex;flex-direction:column;gap:13px}
-.ed-backup-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#eef8f3;color:#258362;font-size:17px}
-.ed-backup-note{font-size:9px;color:#8995a3;line-height:1.6}.ed-backup-status{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #dcefe5;background:#f4faf6;border-radius:10px;color:#247451;font-size:11px}
-.ed-backup-status i{width:8px;height:8px;border-radius:50%;background:#2f9b7b;box-shadow:0 0 0 4px #2f9b7b18}
-.ed-backup-metric{display:flex;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid #eef1f4;font-size:10px;color:#7a8796}
-.ed-backup-metric strong{color:#34465a;text-align:left;font-size:10px}
+
 
 /* Executive BI visual system: calm white canvas, strong hierarchy, zero page overflow */
 .exec-dashboard{width:100%;max-width:100%;min-width:0;overflow-x:clip;background:#fff;border:1px solid #e7edf3;border-radius:22px;padding:22px;box-shadow:0 12px 38px rgba(27,45,68,.055);--ed-ink:#1d2d42;--ed-muted:#748397;--ed-line:#e6ecf2;--ed-orange:#d96e2b;--ed-orange-dark:#a94c19}
@@ -289,6 +284,17 @@
 .exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-visual-grid),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-ratio-section),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-line-panel),.exec-dashboard:has(app-root.analytics-ready) .ed-section:has(.ed-operational-trends){display:none}
 </style>
 
+<style>
+/* Remove standalone numeric KPI tiles only after the Angular dashboard has initialized. */
+.exec-dashboard:has(app-root.analytics-ready) .ed-kpis{display:none!important}
+.exec-dashboard:has(app-root.analytics-ready) .ed-sales-management>.ed-panel{
+  border-color:#dce7f1;box-shadow:0 10px 26px #24324712;border-radius:17px
+}
+.exec-dashboard:has(app-root.analytics-ready) .ed-sales-management .ed-panel h3{color:#244361}
+.exec-dashboard:has(app-root.analytics-ready) .ed-sales-management table thead th{background:#f2f7fc;color:#35506d}
+</style>
+
+
 <div class="exec-dashboard" dir="rtl">
     <header class="ed-top">
         <div class="ed-title">
@@ -332,14 +338,84 @@
         throughMonth = Model.TrendThroughMonth,
         refreshedAt = Model.DataRefreshedAtPersian,
         metrics = new[] {
-            new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-            new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
-            new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
-            new { label = "سفارش باز تولید", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
-            new { label = "درخواست باز", value = (decimal?)Model.OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" }
-        },
+                new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سفارش باز تولید", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                new { label = "فاکتورهای فروش تدبیر", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirInvoiceCount : (decimal?)null, unit = Model.TadbirSalesStatus, href = "/Sales/Registers?kind=invoices", tone = "sales" }
+            },
+            domainGroups = new[] {
+                new {
+                    key = "finance", title = "مالی و سودآوری", subtitle = "دفتر کل قطعی · مبالغ به ریال",
+                    summary = "مبنای شاخص‌ها اسناد قطعی و صورت‌های مالی شرکت فعال است؛ ارقام تخمینی جایگزین داده حسابداری نمی‌شوند.",
+                    metrics = new[] {
+                        new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
+                        new { label = "بهای تمام‌شده", value = (decimal?)finance?.CostOfGoodsSold, unit = "ریال", href = "/Finance/Costing", tone = "finance" },
+                        new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال", href = "/Finance/Statements", tone = "finance" },
+                        new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال", href = "/Finance/Statements", tone = "finance" }
+                    }
+                },
+                new {
+                    key = "production", title = "تولید و بهره‌وری", subtitle = "سفارش‌ها، BOM و خروجی تولید",
+                    summary = "روند تولید، بازده، محصول سالم و ضایعات در نمودارهای عملیاتی و گزارش تفصیلی تولید بررسی می‌شوند.",
+                    metrics = new[] {
+                        new { label = "سفارش باز", value = (decimal?)Model.ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                        new { label = "در حال تولید", value = (decimal?)Model.ProductionInProgressOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                        new { label = "BOM تأییدشده", value = (decimal?)Model.ProductionApprovedBoms, unit = "فرمول ساخت", href = "/Manufacturing", tone = "operations" }
+                    }
+                },
+                new {
+                    key = "quality", title = "کیفیت و عدم انطباق", subtitle = "شاخص‌های QC و محصول",
+                    summary = "بازده تولید از نسبت محصول سالم به مجموع محصول سالم و ضایعات محاسبه شده است؛ شاخص‌های بازرسی نهایی، دوباره‌کاری و مرجوعی تا اتصال فرم‌های QC خالی می‌مانند.",
+                    metrics = new[] {
+                        new { label = "توقف کیفی", value = (decimal?)Model.ProductionQualityHoldOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "quality" },
+                        new { label = "نرخ قبولی QC", value = (decimal?)null, unit = "نیازمند ثبت نتایج کنترل کیفیت", href = "/Manufacturing", tone = "quality" },
+                        new { label = "دوباره‌کاری", value = (decimal?)null, unit = "نیازمند فرم دوباره‌کاری", href = "/Manufacturing", tone = "quality" },
+                        new { label = "مرجوعی و شکایت", value = (decimal?)null, unit = "نیازمند اتصال شکایات و مرجوعی", href = "/CRM", tone = "quality" }
+                    }
+                },
+                new {
+                    key = "sales", title = "فروش و مشتریان",
+                    subtitle = Model.TadbirSalesConnected ? "وب‌سرویس زنده تدبیر · سال مالی انتخاب‌شده" : "CRM پورتال · اتصال تدبیر در دسترس نیست",
+                    summary = Model.TadbirSalesConnected
+                        ? "منبع زنده تدبیر · فقط خواندنی و بدون کپی · جزئیات قرارداد، تسویه و برگشت در دفاتر فروش."
+                        : Model.TadbirSalesStatus,
+                    metrics = new[] {
+                        new { label = "فاکتورهای فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirInvoiceCount : (decimal?)null, unit = "سند · تدبیر", href = "/Sales/Registers?kind=invoices", tone = "sales" },
+                        new { label = "سفارش‌های فروش", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirSalesOrderCount : (decimal?)null, unit = "سفارش · تدبیر", href = "/Sales/Registers?kind=orders", tone = "sales" },
+                        new { label = "مشتریان فعال", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirCustomerCount : (decimal?)null, unit = "مشتری · تدبیر", href = "/Sales/Registers?kind=customers", tone = "sales" },
+                        new { label = "کالا و خدمات", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirProductCount : (decimal?)null, unit = "قلم · تدبیر", href = "/Sales/Registers?kind=products", tone = "sales" },
+                        new { label = "دریافت‌ها", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirReceiptCount : (decimal?)null, unit = "سند دریافت · تدبیر", href = "/Sales/Registers?kind=receipts", tone = "sales" },
+                        new { label = "ارسال‌ها", value = Model.TadbirSalesConnected ? (decimal?)Model.TadbirShipmentCount : (decimal?)null, unit = "سند ارسال · تدبیر", href = "/Sales/Registers?kind=shipments", tone = "sales" },
+                        new { label = "فرصت‌های باز CRM", value = (decimal?)Model.OpenOpportunities, unit = "فرصت · پورتال", href = "/CRM/Opportunities", tone = "sales" },
+                        new { label = "ارزش وزنی قیف CRM", value = (decimal?)Model.WeightedPipeline, unit = Model.CurrencyCode, href = "/CRM/SalesReport", tone = "sales" }
+                    }
+                },
+                new {
+                    key = "export", title = "صادرات و بازارهای هدف", subtitle = "عملکرد بازار خارجی",
+                    summary = "تا ثبت اسناد صادرات، مشتریان خارجی و بازار هدف، هیچ حجم یا حاشیه سودی تخمین زده نمی‌شود.",
+                    metrics = new[] {
+                        new { label = "حجم صادرات", value = (decimal?)null, unit = "داده صادراتی ثبت نشده", href = "/Sales", tone = "export" },
+                        new { label = "حاشیه سود صادرات", value = (decimal?)null, unit = "نیازمند بهای تمام‌شده صادراتی", href = "/Finance/Costing", tone = "export" },
+                        new { label = "نرخ تبدیل استعلام", value = (decimal?)null, unit = "نیازمند گردش استعلام صادرات", href = "/CRM/PriceRequests", tone = "export" }
+                    }
+                },
+                new {
+                    key = "management", title = "پایش و هشدارهای مدیریتی", subtitle = "موارد نیازمند پیگیری",
+                    summary = "موارد باز و معوق برای اقدام مدیران؛ برای مشاهده جزئیات روی هر شاخص کلیک کنید.",
+                    metrics = new[] {
+                        new { label = "درخواست‌های باز", value = (decimal?)Model.OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" },
+                        new { label = "درخواست بحرانی", value = (decimal?)Model.CriticalRequests, unit = "درخواست", href = "/Requests", tone = "quality" },
+                        new { label = "وظایف معوق", value = (decimal?)Model.OverdueTasks, unit = "وظیفه", href = "/Projects/TaskDesk", tone = "quality" },
+                        new { label = "پروژه فعال", value = (decimal?)Model.ActiveProjects, unit = "پروژه", href = "/Projects", tone = "operations" }
+                    }
+                }
+            },
         financialTrend = Model.FinancialTrend,
-        operationalTrend = Model.OperationalTrend
+        operationalTrend = Model.OperationalTrend,
+        tadbirMonthlySales = Model.TadbirMonthlySales,
+        tadbirTopCustomers = Model.TadbirTopCustomers,
+        tadbirTopProducts = Model.TadbirTopProducts
     }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
     <app-root data-page="dashboard"></app-root>
     <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
@@ -625,8 +701,8 @@
     </section>
 
     <section class="ed-section">
-        <div class="ed-section-head"><div><span class="ed-eyebrow">پیگیری روزانه و تداوم خدمت</span><h2>آخرین درخواست‌ها و وضعیت پشتیبان‌گیری</h2><p>آخرین فعالیت‌های ثبت‌شده در شرکت فعال و وضعیت فایل پشتیبان پایگاه داده روی سرور.</p></div></div>
-        <div class="ed-activity-grid">
+        <div class="ed-section-head"><div><span class="ed-eyebrow">پیگیری روزانه و تداوم خدمت</span><h2>آخرین درخواست‌های سازمان</h2><p>درخواست‌های تازه ثبت‌شده و وضعیت پیگیری آن‌ها در شرکت فعال.</p></div></div>
+        <div class="ed-activity-grid ed-activity-grid--single">
             <article class="ed-panel">
                 <div class="ed-panel-head"><div><h3>آخرین درخواست‌های سازمان</h3><p>۸ درخواست جدیدتر ثبت‌شده در سامانه</p></div><a class="ed-link" href="/Requests">همه درخواست‌ها ←</a></div>
                 @if (Model.RecentRequests.Count == 0)
@@ -648,20 +724,7 @@
                     </div>
                 }
             </article>
-            <article class="ed-panel ed-backup-panel">
-                <div class="ed-panel-head"><div><h3>پشتیبان‌گیری پایگاه داده</h3><p>آخرین فایل کامل پشتیبان در مخزن سرور</p></div><span class="ed-backup-icon">▣</span></div>
-                @if (Model.BackupStatusAvailable)
-                {
-                    <div class="ed-backup-status"><i></i><strong>فایل پشتیبان موجود است</strong></div>
-                    <div class="ed-backup-metric"><span>آخرین زمان ثبت فایل</span><strong>@Model.BackupLastCreatedAtPersian</strong></div>
-                    <div class="ed-backup-metric"><span>حجم فایل آخر</span><strong>@Model.BackupSizeLabel</strong></div>
-                    <small class="ed-backup-note">این شاخص زمان و حجم فایل را نشان می‌دهد و جایگزین آزمون بازیابی نسخه پشتیبان نیست.</small>
-                }
-                else
-                {
-                    <div class="ed-empty">وضعیت فایل پشتیبان از مسیر تنظیم‌شده قابل خواندن نیست؛ صحت پشتیبان‌گیری تأیید نشده است.</div>
-                }
-            </article>
+            
         </div>
     </section>
 
