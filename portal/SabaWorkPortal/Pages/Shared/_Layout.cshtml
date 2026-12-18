@@ -142,12 +142,11 @@
                     </div>
                 </details>
                 }
-                @if (visibleMenuKeys.Contains("CRM") || visibleMenuKeys.Contains("Sales"))
+                @if (visibleMenuKeys.Contains("CRM"))
                 {
                 <details class="nav-group">
-                    <summary><span class="group-icon">♧</span><span>@L("فروش و مشتریان", "Sales & Customers")</span><span class="group-chevron">⌄</span></summary>
+                    <summary><span class="group-icon">♧</span><span>@L("مدیریت ارتباط با مشتری (CRM)", "Customer Relationship Management (CRM)")</span><span class="group-chevron">⌄</span></summary>
                     <div class="nav-group-links">
-                        @if (visibleMenuKeys.Contains("CRM")) {
 <details class="nav-subgroup">
                             <summary><span>@L("مشتریان و بازار", "Customers & Market")</span><span class="group-chevron">⌄</span></summary>
                             <div class="nav-subgroup-links">
@@ -166,8 +165,14 @@
                                 }
                             </div>
                         </details>
-                        }
-                        @if (visibleMenuKeys.Contains("Sales")) {
+                    </div>
+                </details>
+                }
+                @if (visibleMenuKeys.Contains("Sales"))
+                {
+                <details class="nav-group">
+                    <summary><span class="group-icon">♧</span><span>@L("عملیات فروش", "Sales Operations")</span><span class="group-chevron">⌄</span></summary>
+                    <div class="nav-group-links">
 <details class="nav-subgroup">
                             <summary><span>@L("سفارش و فاکتور", "Orders & Invoices")</span><span class="group-chevron">⌄</span></summary>
                             <div class="nav-subgroup-links">
@@ -216,7 +221,6 @@
                                 <a class="side-link" href="/Sales/Registers?kind=costs"><span class="side-icon">∑</span><span>@L("هزینه‌های جانبی فاکتور", "Invoice Extra Costs")</span></a>
                             </div>
                         </details>
-                        }
                     </div>
                 </details>
                 }
