@@ -182,6 +182,90 @@ public sealed class FinanceJournalPostingServiceTests
         await db.Entry(candidate).ReloadAsync();
         Assert.Equal(FinanceJournalStatus.Approved, candidate.Status);
     }
+    [Fact]
+    public async Task PostAsync_rejects_review_only_account_detail_mapping()
+    {
+        await using var db = CreateDb();
+        await SeedBaseAsync(db);
+        db.FinanceDetailAccounts.Add(new FinanceDetailAccount
+        {
+            Id = 901, CompanyId = CompanyId, Code = "TEST-DETAIL-REVIEW",
+            Name = "Review only", Level = 1, IsActive = true
+        });
+        db.FinanceAccountDetailMappings.Add(new FinanceAccountDetailMapping
+        {
+            CompanyId = CompanyId, FiscalPeriodId = 1, AccountId = 1,
+            DetailAccountId = 901, IsRequired = false, RequiresReview = true,
+            ReviewNote = "Historical mapping awaiting review."
+        });
+        await db.SaveChangesAsync();
+
+        var journal = await SeedJournalAsync(db, FinanceJournalStatus.Approved, "maker", "checker",
+            (1, 100m, 0m), (2, 0m, 100m));
+        var firstLine = await db.FinanceJournalLines.SingleAsync(x => x.JournalId == journal.Id && x.LineNumber == 1);
+        firstLine.DetailAccountId = 901;
+        await db.SaveChangesAsync();
+
+        var service = new FinanceJournalPostingService(db, new TestCompanyScope(CompanyId));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.PostAsync(journal.Id, "poster"));
+        Assert.Equal(FinanceJournalStatus.Approved,
+            (await db.FinanceJournals.SingleAsync(x => x.Id == journal.Id)).Status);
+    }
+
+    [Fact]
+    public async Task PostAsync_rejects_detail_account_marked_for_review()
+    {
+        await using var db = CreateDb();
+        await SeedBaseAsync(db);
+        db.FinanceDetailAccounts.Add(new FinanceDetailAccount
+        {
+            Id = 902, CompanyId = CompanyId, Code = "TEST-DETAIL-ACCOUNT-REVIEW",
+            Name = "Detail account awaiting review", Level = 1, IsActive = true, RequiresReview = true
+        });
+        db.FinanceAccountDetailMappings.Add(new FinanceAccountDetailMapping
+        {
+            CompanyId = CompanyId, FiscalPeriodId = 1, AccountId = 1,
+            DetailAccountId = 902, IsRequired = false, RequiresReview = false
+        });
+        await db.SaveChangesAsync();
+
+        var journal = await SeedJournalAsync(db, FinanceJournalStatus.Approved, "maker", "checker",
+            (1, 100m, 0m), (2, 0m, 100m));
+        var firstLine = await db.FinanceJournalLines.SingleAsync(x => x.JournalId == journal.Id && x.LineNumber == 1);
+        firstLine.DetailAccountId = 902;
+        await db.SaveChangesAsync();
+
+        var service = new FinanceJournalPostingService(db, new TestCompanyScope(CompanyId));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.PostAsync(journal.Id, "poster"));
+        Assert.Equal(FinanceJournalStatus.Approved,
+            (await db.FinanceJournals.SingleAsync(x => x.Id == journal.Id)).Status);
+    }
+    [Fact]
+    public async Task PostAsync_rejects_detail_without_account_period_mapping()
+    {
+        await using var db = CreateDb();
+        await SeedBaseAsync(db);
+        db.FinanceDetailAccounts.Add(new FinanceDetailAccount
+        {
+            Id = 903, CompanyId = CompanyId, Code = "TEST-DETAIL-UNMAPPED",
+            Name = "Unmapped detail", Level = 1, IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var journal = await SeedJournalAsync(db, FinanceJournalStatus.Approved, "maker", "checker",
+            (1, 100m, 0m), (2, 0m, 100m));
+        var firstLine = await db.FinanceJournalLines.SingleAsync(x => x.JournalId == journal.Id && x.LineNumber == 1);
+        firstLine.DetailAccountId = 903;
+        await db.SaveChangesAsync();
+
+        var service = new FinanceJournalPostingService(db, new TestCompanyScope(CompanyId));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.PostAsync(journal.Id, "poster"));
+        Assert.Equal(FinanceJournalStatus.Approved,
+            (await db.FinanceJournals.SingleAsync(x => x.Id == journal.Id)).Status);
+    }
     private static PortalDbContext CreateDb()
     {
         var options = new DbContextOptionsBuilder<PortalDbContext>()

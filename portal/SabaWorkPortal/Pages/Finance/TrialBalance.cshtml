@@ -127,18 +127,18 @@
         </div>
     }
     <div class="section-heading">
-        <div><h2>ØªØ±Ø§Ø² Ø¢Ø²Ù…Ø§ÛŒØ´ÛŒ ØªÙØµÛŒÙ„ÛŒ</h2><p>Ú¯Ø±Ø¯Ø´ Ùˆ Ù…Ø§Ù†Ø¯Ù‡ ØªÙØµÛŒÙ„ÛŒâ€ŒÙ‡Ø§ÛŒ Ø¯Ø§Ø±Ø§ÛŒ Ø³Ù†Ø¯ Ù‚Ø·Ø¹ÛŒ Ø¯Ø± Ø¯ÙˆØ±Ù‡ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡.</p></div>
-        <span class="status-pill status-info">@Model.DetailRows.Count.ToString("N0") ØªÙØµÛŒÙ„ÛŒ</span>
+        <div><h2>تراز آزمایشی تفصیلی</h2><p>گردش و مانده تفصیلی‌های دارای سند قطعی در دوره انتخاب‌شده.</p></div>
+        <span class="status-pill status-info">@Model.DetailRows.Count.ToString("N0") تفصیلی</span>
     </div>
     @if (Model.DetailRows.Count == 0)
     {
-        <div class="empty-state"><strong>Ø¯Ø± Ø§ÛŒÙ† Ø¨Ø§Ø²Ù‡ Ú¯Ø±Ø¯Ø´ ØªÙØµÛŒÙ„ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</strong></div>
+            <div class="empty-state"><strong>در این بازه گردش تفصیلی ثبت نشده است.</strong></div>
     }
     else
     {
         <div class="table-wrap">
             <table class="data-table">
-                <thead><tr><th>Ú©Ø¯ ØªÙØµÛŒÙ„ÛŒ</th><th>Ù†Ø§Ù… ØªÙØµÛŒÙ„ÛŒ</th><th>Ø§ÙˆÙ„ Ø¯ÙˆØ±Ù‡ Ø¨Ø¯Ù‡Ú©Ø§Ø±</th><th>Ø§ÙˆÙ„ Ø¯ÙˆØ±Ù‡ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±</th><th>Ú¯Ø±Ø¯Ø´ Ø¨Ø¯Ù‡Ú©Ø§Ø±</th><th>Ú¯Ø±Ø¯Ø´ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±</th><th>Ù…Ø§Ù†Ø¯Ù‡ Ø¨Ø¯Ù‡Ú©Ø§Ø±</th><th>Ù…Ø§Ù†Ø¯Ù‡ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±</th></tr></thead>
+                <thead><tr><th>کد تفصیلی</th><th>نام تفصیلی</th><th>اول دوره بدهکار</th><th>اول دوره بستانکار</th><th>گردش بدهکار</th><th>گردش بستانکار</th><th>مانده بدهکار</th><th>مانده بستانکار</th></tr></thead>
                 <tbody>
                 @foreach (var detail in Model.DetailRows)
                 {

@@ -85,7 +85,7 @@ public sealed class JournalsModel(
         var detailIds = lines.Where(x => x.DetailAccountId.HasValue)
             .Select(x => x.DetailAccountId!.Value).Distinct().ToArray();
         var validDetailIds = await db.FinanceDetailAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsActive && detailIds.Contains(x.Id))
+            .Where(x => x.CompanyId == companyId && x.IsActive && !x.RequiresReview && detailIds.Contains(x.Id))
             .Select(x => x.Id).ToListAsync(ct);
         if (validDetailIds.Count != detailIds.Length)
             ModelState.AddModelError("Input.Lines", "Ø­Ø³Ø§Ø¨ ØªÙØµÛŒÙ„ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ Ù…Ø¹ØªØ¨Ø± ÛŒØ§ ÙØ¹Ø§Ù„ Ù†ÛŒØ³Øª.");
@@ -100,9 +100,14 @@ public sealed class JournalsModel(
             var allowed = mappings.Where(x => x.AccountId == line.AccountId).ToArray();
             if (allowed.Any(x => x.IsRequired) && line.DetailAccountId is null)
                 ModelState.AddModelError("Input.Lines", "Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ø­Ø³Ø§Ø¨ Ø¯Ø± Ø¯ÙˆØ±Ù‡ Ù…Ø§Ù„ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ØŒ Ø«Ø¨Øª ØªÙØµÛŒÙ„ÛŒ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.");
-            if (line.DetailAccountId is int detailId
-                && (allowed.Length == 0 || !allowed.Any(x => x.DetailAccountId == detailId)))
-                ModelState.AddModelError("Input.Lines", "ØªÙØµÛŒÙ„ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ø­Ø³Ø§Ø¨ Ùˆ Ø¯ÙˆØ±Ù‡ Ù…Ø§Ù„ÛŒ Ù…Ø¬Ø§Ø² Ù†ÛŒØ³Øª.");
+            if (line.DetailAccountId is int detailId)
+            {
+                var selectedMapping = allowed.SingleOrDefault(x => x.DetailAccountId == detailId);
+                if (selectedMapping is null)
+                    ModelState.AddModelError("Input.Lines", "تفصیلی انتخاب‌شده برای این حساب و دوره مالی مجاز نیست.");
+                else if (selectedMapping.RequiresReview)
+                    ModelState.AddModelError("Input.Lines", "نگاشت این تفصیلی نیازمند بازبینی است و برای سند جدید قابل استفاده نیست.");
+            }
         }
     }
     private int RequireCompanyId() => companyScope.CompanyId is > 0 and int id
@@ -126,7 +131,9 @@ public sealed class JournalsModel(
             .ToListAsync(ct);
 
         DetailAccountOptions = await db.FinanceDetailAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.IsActive)
+            .Where(x => x.CompanyId == companyId && x.IsActive && !x.RequiresReview
+                && db.FinanceAccountDetailMappings.Any(m => m.CompanyId == companyId
+                    && m.DetailAccountId == x.Id && !m.RequiresReview))
             .OrderBy(x => x.Code)
             .Select(x => new SelectListItem(x.Code + " - " + x.Name, x.Id.ToString()))
             .ToListAsync(ct);
