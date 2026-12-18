@@ -22,8 +22,8 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public sealed record ProductionStatusSlice(string Label, int Count, int Percent);
     public sealed record DepartmentRow(string Department, int Count, int Percent);
     public sealed record PersonnelStatusSlice(string Label, int Count);
-    public sealed record MonthlyFinancialTrend(int Month, string MonthLabel, decimal NetSales, decimal CostOfGoodsSold, decimal OperatingProfit,
-        decimal PreviousYearNetSales, decimal PreviousYearCostOfGoodsSold, decimal PreviousYearOperatingProfit);
+    public sealed record MonthlyFinancialTrend(int Month, string MonthLabel, decimal? NetSales, decimal? CostOfGoodsSold, decimal? OperatingProfit,
+        decimal? PreviousYearNetSales, decimal? PreviousYearCostOfGoodsSold, decimal? PreviousYearOperatingProfit);
     public sealed record OperationalMonthlyTrend(int Month, string MonthLabel,
         int ProductionCurrent, int ProductionPrevious,
         int PurchaseCurrent, int PurchasePrevious,
@@ -354,6 +354,29 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             && FinancePostedJournalCount > 0 && FinanceUnbalancedPostedJournalCount == 0;
     }
 
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        var finance = FinancialSnapshot;
+        return new JsonResult(new {
+            page = "dashboard",
+            fiscalYear = FinancialFiscalYear,
+            previousFiscalYear = FinancialFiscalYear - 1,
+            throughMonth = TrendThroughMonth,
+            refreshedAt = DataRefreshedAtPersian,
+            metrics = new[] {
+                new { label = "فروش خالص", value = (decimal?)finance?.NetSales, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سود خالص", value = (decimal?)finance?.NetProfit, unit = "ریال · دفتر کل قطعی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "جمع دارایی‌ها", value = (decimal?)finance?.TotalAssets, unit = "ریال · صورت وضعیت مالی", href = "/Finance/Statements", tone = "finance" },
+                new { label = "سفارش باز تولید", value = (decimal?)ProductionOpenOrders, unit = "سفارش", href = "/Manufacturing/Orders", tone = "operations" },
+                new { label = "درخواست باز", value = (decimal?)OpenRequests, unit = "درخواست", href = "/Requests", tone = "operations" }
+            },
+            financialTrend = FinancialTrend,
+            operationalTrend = OperationalTrend
+        });
+    }
+
     private async Task LoadHeavyTransactionsAsync(int companyId, DateTime localNow, int offsetMinutes, CancellationToken ct)
     {
         // آستانه از پیکربندی قابل تغییر است؛ هیچ مبلغی در نما به‌صورت ساختگی تولید نمی‌شود.
@@ -405,10 +428,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var names = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
         for (var month = 1; month <= lastMonth; month++)
         {
-            current.TryGetValue(month, out var now);
-            previous.TryGetValue(month, out var before);
-            rows.Add(new MonthlyFinancialTrend(month, names[month - 1], now.Sales, now.Cogs, now.Profit,
-                before.Sales, before.Cogs, before.Profit));
+            var hasCurrent = current.TryGetValue(month, out var now);
+            var hasPrevious = previous.TryGetValue(month, out var before);
+            rows.Add(new MonthlyFinancialTrend(month, names[month - 1],
+                hasCurrent ? now.Sales : null, hasCurrent ? now.Cogs : null, hasCurrent ? now.Profit : null,
+                hasPrevious ? before.Sales : null, hasPrevious ? before.Cogs : null, hasPrevious ? before.Profit : null));
         }
         FinancialTrend = rows;
     }
@@ -460,10 +484,10 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             x.AccountId, x.Debit, x.Credit
         }).ToList();
         var result = new Dictionary<int, (decimal Sales, decimal Cogs, decimal Profit)>();
-        for (var month = 1; month <= 12; month++)
+        foreach (var monthRows in calendarMonthRows.GroupBy(x => x.Month))
         {
             decimal sales = 0m, cogs = 0m, expenses = 0m;
-            foreach (var item in calendarMonthRows.Where(x => x.Month == month))
+            foreach (var item in monthRows)
             {
                 if (!accounts.TryGetValue(item.AccountId, out var nature) ||
                     !rolesByAccount.TryGetValue(item.AccountId, out var mappedRoles)) continue;
@@ -475,7 +499,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                     else if (role == FinanceAnalysisRole.OperatingExpenses) expenses += signed;
                 }
             }
-            result[month] = (sales, cogs, sales - cogs - expenses);
+            result[monthRows.Key] = (sales, cogs, sales - cogs - expenses);
         }
         return result;
     }

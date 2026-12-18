@@ -1,5 +1,6 @@
 @page "{id:int}"
 @model SabaWorkPortal.Pages.Projects.DetailsModel
+@using System.Text.Json
 <section class="page-head project-control-head">
     <div class="project-breadcrumb"><a href="/Projects">پروژه‌ها</a><span>←</span><span>کنترل پروژه</span></div>
     <p class="eyebrow">PROJECT CONTROL CENTER</p>
@@ -50,6 +51,20 @@
         }
         </div>
     }
+
+        <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
+            page = "project-gantt",
+            projectDays = Math.Max(1, ((Model.ProjectEnd?.Date ?? (Model.Phases.Count > 0 ? Model.Phases.Max(x => x.PlannedEnd.Date) : Model.ProjectStart.Date.AddDays(1))) - Model.ProjectStart.Date).TotalDays + 1),
+            ganttPhases = Model.Phases.Select(x => new {
+                name = x.Name,
+                offsetDays = Math.Max(0, (x.PlannedStart.Date - Model.ProjectStart.Date).TotalDays),
+                durationDays = Math.Max(1, (x.PlannedEnd.Date - x.PlannedStart.Date).TotalDays + 1),
+                progressPercent = x.ProgressPercent
+            })
+        }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+        <app-root data-page="project-gantt"></app-root>
+        <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
+        <script src="~/analytics/main.js" asp-append-version="true"></script>
 
     @if (Model.Phases.Count > 0)
     {

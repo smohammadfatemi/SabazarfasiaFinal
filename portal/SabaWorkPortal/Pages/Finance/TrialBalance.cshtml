@@ -1,5 +1,6 @@
 @page
 @model SabaWorkPortal.Pages.Finance.TrialBalanceModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "تراز آزمایشی";
 }
@@ -31,6 +32,23 @@
     <article class="stat-card"><span>مانده پایان دوره بستانکار</span><strong>@Model.TotalCreditBalance.ToString("N0")</strong><small>ریال</small></article>
 </section>
 <section class="content-card">
+    <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
+        page = "trial-balance",
+        fromDate = Model.FromDate.ToString("yyyy-MM-dd"),
+        toDate = Model.ToDate.ToString("yyyy-MM-dd"),
+        totalOpeningDebit = Model.TotalOpeningDebit,
+        totalOpeningCredit = Model.TotalOpeningCredit,
+        totalPeriodDebit = Model.TotalPeriodDebit,
+        totalPeriodCredit = Model.TotalPeriodCredit,
+        totalDebitBalance = Model.TotalDebitBalance,
+        totalCreditBalance = Model.TotalCreditBalance,
+        rows = Model.Rows.OrderByDescending(x => Math.Max(x.DebitBalance, x.CreditBalance)).Take(10)
+            .Select(x => new { x.AccountId, x.Code, x.Name, x.DebitBalance, x.CreditBalance })
+    }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+    <app-root data-page="trial-balance"></app-root>
+    <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
+    <script src="~/analytics/main.js" asp-append-version="true"></script>
+
     <div class="section-heading">
         <div><h2>جزئیات تراز حساب‌ها</h2><p>مانده پایان دوره از مانده افتتاحیه به‌علاوه گردش همین دوره محاسبه می‌شود.</p></div>
         <span class="status-pill status-info">اسناد قطعی‌شده</span>

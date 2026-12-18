@@ -35,6 +35,25 @@ public sealed class AnalyticsModel(PortalDbContext db) : PageModel
     public sealed record DepartmentMetric(string Name, int Count);
     public sealed record MonthMetric(string Label, int Count);
 
+    public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
+    {
+        var pageResult = await OnGetAsync(cancellationToken);
+        if (pageResult is not PageResult) return pageResult;
+        return new JsonResult(new {
+            page = "personnel",
+            totalCount = TotalCount,
+            activeCount = ActiveCount,
+            onLeaveCount = OnLeaveCount,
+            suspendedCount = SuspendedCount,
+            inactiveCount = InactiveCount,
+            terminatedCount = TerminatedCount,
+            pendingReviewCount = PendingReviewCount,
+            departments = Departments,
+            hiringTrend = HiringTrend,
+            refreshedAt = DateTime.UtcNow.ToString("o")
+        });
+    }
+
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         if (db.CurrentCompanyId is not int companyId) return Forbid();
