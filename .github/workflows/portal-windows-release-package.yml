@@ -14,7 +14,7 @@ on:
       - 'docs/enterprise-portal-product-architecture-fa.md'
       - '.github/workflows/portal-windows-release-package.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/executive-dashboard-audit-20261216]
+    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/executive-dashboard-audit-20261216, feature/tadbir-sales-parity-20261217]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
