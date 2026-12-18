@@ -21,6 +21,9 @@ public sealed class JournalsModel(
 {
     [BindProperty] public JournalInput Input { get; set; } = new();
     [BindProperty(SupportsGet = true)] public int? SelectedJournalId { get; set; }
+    [BindProperty(SupportsGet = true)] public bool EditSelected { get; set; }
+    [BindProperty] public string? EditRowVersion { get; set; }
+    public int? EditingJournalId { get; private set; }
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
     [BindProperty(SupportsGet = true)] public string? StatusFilter { get; set; }
     [BindProperty(SupportsGet = true)] public DateOnly? FromDate { get; set; }
@@ -145,6 +148,33 @@ public sealed class JournalsModel(
             SelectedJournal = await db.FinanceJournals.AsNoTracking()
                 .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == SelectedJournalId.Value, cancellationToken);
             if (SelectedJournal is null) return NotFound();
+            if (EditSelected && SelectedJournal.Status == FinanceJournalStatus.Draft
+                && SelectedJournal.CreatedByUserId == User.FindFirstValue(ClaimTypes.NameIdentifier)
+                && SelectedJournal.SourceModule != "Tadbir")
+            {
+                var editLines = await db.FinanceJournalLines.AsNoTracking()
+                    .Where(x => x.CompanyId == companyId && x.JournalId == SelectedJournal.Id)
+                    .OrderBy(x => x.LineNumber).ToListAsync(cancellationToken);
+                Input = new JournalInput
+                {
+                    Number = SelectedJournal.Number,
+                    JournalDate = SelectedJournal.JournalDate,
+                    FiscalPeriodId = SelectedJournal.FiscalPeriodId,
+                    Description = SelectedJournal.Description,
+                    Lines = editLines.Select(x => new JournalLineInput
+                    {
+                        AccountId = x.AccountId, Description = x.Description,
+                        CurrencyCode = x.CurrencyCode, ExchangeRate = x.ExchangeRate,
+                        ForeignDebit = x.ForeignDebit, ForeignCredit = x.ForeignCredit,
+                        CostCenterId = x.CostCenterId, ProjectId = x.ProjectId,
+                        CounterpartyCode = x.CounterpartyCode, CounterpartyName = x.CounterpartyName,
+                        DueDate = x.DueDate
+                    }).ToList()
+                };
+                while (Input.Lines.Count < 2) Input.Lines.Add(new JournalLineInput());
+                EditingJournalId = SelectedJournal.Id;
+                EditRowVersion = Convert.ToBase64String(SelectedJournal.RowVersion);
+            }
             SelectedLines = await (
                 from line in db.FinanceJournalLines.AsNoTracking()
                 join account in db.FinanceAccounts.AsNoTracking()
@@ -341,6 +371,165 @@ public sealed class JournalsModel(
         TempData["FinanceMessage"] = "سند چندردیفه با موفقیت به‌صورت پیش‌نویس ثبت شد.";
         return RedirectToPage();
     }
+
+    public async Task<IActionResult> OnPostUpdateAsync(int id, string? rowVersion, CancellationToken cancellationToken)
+    {
+        if (!await CanAccessAsync(cancellationToken)) return Forbid();
+
+        var companyId = RequireCompanyId();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+        if (string.IsNullOrWhiteSpace(rowVersion)) return BadRequest("نسخه سند برای کنترل هم‌زمانی ارسال نشده است.");
+        byte[] expectedVersion;
+        try { expectedVersion = Convert.FromBase64String(rowVersion); }
+        catch (FormatException) { return BadRequest("نسخه سند معتبر نیست؛ صفحه را تازه‌سازی کنید."); }
+        var journal = await db.FinanceJournals.SingleOrDefaultAsync(
+            x => x.CompanyId == companyId && x.Id == id, cancellationToken);
+        if (journal is null) return NotFound();
+        if (journal.Status != FinanceJournalStatus.Draft || journal.CreatedByUserId != userId
+            || journal.SourceModule == "Tadbir" || journal.ReversalOfJournalId.HasValue)
+            return BadRequest("فقط ایجادکننده می‌تواند پیش‌نویس عادی پورتال را ویرایش کند.");
+        db.Entry(journal).Property(x => x.RowVersion).OriginalValue = expectedVersion;
+
+        Input.Lines ??= [];
+        var lines = Input.Lines
+            .Where(x => x.AccountId > 0 || x.ForeignDebit > 0m || x.ForeignCredit > 0m)
+            .ToList();
+
+        if (lines.Count < 2)
+            ModelState.AddModelError("Input.Lines", "سند حسابداری باید حداقل دو ردیف معتبر داشته باشد.");
+
+        var period = await db.FinanceFiscalPeriods.SingleOrDefaultAsync(
+            x => x.CompanyId == companyId && x.Id == Input.FiscalPeriodId && x.Status == FinancePeriodStatus.Open,
+            cancellationToken);
+
+        if (period is null || Input.JournalDate < period.StartDate || Input.JournalDate > period.EndDate)
+            ModelState.AddModelError(nameof(Input.FiscalPeriodId), "تاریخ سند باید داخل یک دوره مالی باز باشد.");
+
+        var journalNumber = Input.Number?.Trim() ?? "";
+        if (journalNumber.Length > 0 && await db.FinanceJournals.AnyAsync(
+            x => x.CompanyId == companyId && x.Id != id && x.Number == journalNumber, cancellationToken))
+            ModelState.AddModelError(nameof(Input.Number), "شماره سند در این شرکت قبلاً استفاده شده است.");
+
+        var accountIds = lines.Select(x => x.AccountId).Where(x => x > 0).Distinct().ToArray();
+        var validAccountIds = await db.FinanceAccounts
+            .Where(x => x.CompanyId == companyId && accountIds.Contains(x.Id) && x.IsActive && x.IsPosting)
+            .Select(x => x.Id).ToListAsync(cancellationToken);
+        if (validAccountIds.Count != accountIds.Length || lines.Any(x => x.AccountId <= 0))
+            ModelState.AddModelError("Input.Lines", "تمام ردیف‌ها باید به حساب ثبت‌پذیر و فعال شرکت متصل باشند.");
+
+        var costCenterIds = lines.Where(x => x.CostCenterId.HasValue).Select(x => x.CostCenterId!.Value).Distinct().ToArray();
+        var validCostCenterIds = await db.FinanceCostCenters
+            .Where(x => x.CompanyId == companyId && costCenterIds.Contains(x.Id) && x.IsActive)
+            .Select(x => x.Id).ToListAsync(cancellationToken);
+        if (validCostCenterIds.Count != costCenterIds.Length)
+            ModelState.AddModelError("Input.Lines", "مرکز هزینه انتخاب‌شده معتبر یا فعال نیست.");
+
+        var projectIds = lines.Where(x => x.ProjectId.HasValue).Select(x => x.ProjectId!.Value).Distinct().ToArray();
+        var validProjectIds = await db.Projects
+            .Where(x => x.CompanyId == companyId && projectIds.Contains(x.Id))
+            .Select(x => x.Id).ToListAsync(cancellationToken);
+        if (validProjectIds.Count != projectIds.Length)
+            ModelState.AddModelError("Input.Lines", "پروژه انتخاب‌شده به شرکت فعال تعلق ندارد.");
+
+        var foreignCurrencies = lines
+            .Select(x => (x.CurrencyCode ?? "").Trim().ToUpperInvariant())
+            .Where(x => x.Length == 3 && x != "IRR")
+            .Distinct()
+            .ToArray();
+        var approvedRateRows = await db.FinanceExchangeRates.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsApproved
+                && foreignCurrencies.Contains(x.CurrencyCode) && x.EffectiveDate <= Input.JournalDate)
+            .OrderBy(x => x.CurrencyCode)
+            .ThenByDescending(x => x.EffectiveDate)
+            .ToListAsync(cancellationToken);
+        var approvedRates = approvedRateRows
+            .GroupBy(x => x.CurrencyCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(x => x.Key, x => x.First().RateToBase, StringComparer.OrdinalIgnoreCase);
+        decimal totalDebit = 0m;
+        decimal totalCredit = 0m;
+        foreach (var line in lines)
+        {
+            var currency = (line.CurrencyCode ?? "").Trim().ToUpperInvariant();
+            if (currency.Length != 3 || line.ExchangeRate <= 0m
+                || line.ForeignDebit < 0m || line.ForeignCredit < 0m
+                || (line.ForeignDebit > 0m && line.ForeignCredit > 0m)
+                || (line.ForeignDebit == 0m && line.ForeignCredit == 0m))
+            {
+                ModelState.AddModelError("Input.Lines", "هر ردیف باید فقط یک طرف بدهکار یا بستانکار و نرخ ارز معتبر داشته باشد.");
+                continue;
+            }
+
+            if (currency == "IRR" && line.ExchangeRate != 1m)
+                ModelState.AddModelError("Input.Lines", "نرخ ارز برای ردیف ریالی باید یک باشد.");
+            if (currency != "IRR" && (!approvedRates.TryGetValue(currency, out var approvedRate) || approvedRate != line.ExchangeRate))
+                ModelState.AddModelError("Input.Lines", $"برای ارز {currency} در تاریخ سند، نرخ مصوب معتبر ثبت نشده یا با نرخ واردشده مطابقت ندارد.");
+
+            totalDebit += decimal.Round(line.ForeignDebit * line.ExchangeRate, 4, MidpointRounding.AwayFromZero);
+            totalCredit += decimal.Round(line.ForeignCredit * line.ExchangeRate, 4, MidpointRounding.AwayFromZero);
+        }
+
+        totalDebit = decimal.Round(totalDebit, 4, MidpointRounding.AwayFromZero);
+        totalCredit = decimal.Round(totalCredit, 4, MidpointRounding.AwayFromZero);
+        if (totalDebit <= 0m || totalDebit != totalCredit)
+            ModelState.AddModelError("Input.Lines", "جمع بدهکار و بستانکار سند باید برابر و بزرگ‌تر از صفر باشد.");
+
+        if (!ModelState.IsValid)
+        {
+            await LoadListsAsync(companyId, cancellationToken);
+            while (Input.Lines.Count < 2) Input.Lines.Add(new JournalLineInput());
+            return Page();
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var previous = $"Number={journal.Number};Date={journal.JournalDate};Description={journal.Description};Debit={journal.TotalDebit};Credit={journal.TotalCredit}";
+        journal.Number = journalNumber;
+        journal.JournalDate = Input.JournalDate;
+        journal.FiscalPeriodId = period!.Id;
+        journal.Description = Input.Description.Trim();
+        journal.TotalDebit = totalDebit;
+        journal.TotalCredit = totalCredit;
+        var oldLines = await db.FinanceJournalLines
+            .Where(x => x.CompanyId == companyId && x.JournalId == journal.Id).ToListAsync(cancellationToken);
+        db.FinanceJournalLines.RemoveRange(oldLines);
+        var lineNumber = 0;
+        foreach (var line in lines)
+        {
+            lineNumber++;
+            var currency = (line.CurrencyCode ?? "").Trim().ToUpperInvariant();
+            var debit = decimal.Round(line.ForeignDebit * line.ExchangeRate, 4, MidpointRounding.AwayFromZero);
+            var credit = decimal.Round(line.ForeignCredit * line.ExchangeRate, 4, MidpointRounding.AwayFromZero);
+            db.FinanceJournalLines.Add(new FinanceJournalLine
+            {
+                CompanyId = companyId, JournalId = journal.Id, LineNumber = lineNumber,
+                AccountId = line.AccountId,
+                Description = string.IsNullOrWhiteSpace(line.Description) ? Input.Description.Trim() : line.Description.Trim(),
+                Debit = debit, Credit = credit, CurrencyCode = currency, ExchangeRate = line.ExchangeRate,
+                ForeignDebit = line.ForeignDebit, ForeignCredit = line.ForeignCredit,
+                CostCenterId = line.CostCenterId, ProjectId = line.ProjectId,
+                CounterpartyCode = string.IsNullOrWhiteSpace(line.CounterpartyCode) ? null : line.CounterpartyCode.Trim(),
+                CounterpartyName = string.IsNullOrWhiteSpace(line.CounterpartyName) ? null : line.CounterpartyName.Trim(),
+                DueDate = line.DueDate
+            });
+        }
+        db.FinanceAuditEvents.Add(new FinanceAuditEvent
+        {
+            CompanyId = companyId, EntityType = nameof(FinanceJournal), EntityId = journal.Id.ToString(),
+            ActionKey = "DraftUpdated", PreviousValue = previous,
+            NewValue = $"Number={journal.Number};Lines={lines.Count};Debit={totalDebit};Credit={totalCredit}",
+            UserId = userId, OccurredAtUtc = DateTime.UtcNow
+        });
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateConcurrencyException)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Conflict("این پیش‌نویس در نشست دیگری تغییر کرده است؛ اطلاعات را تازه‌سازی و دوباره بررسی کنید.");
+        }
+        await tx.CommitAsync(cancellationToken);
+        TempData["FinanceMessage"] = "پیش‌نویس سند با ثبت تغییرات و کنترل نسخه ذخیره شد.";
+        return RedirectToPage();
+    }
+
 
     public async Task<IActionResult> OnPostSubmitAsync(int id, CancellationToken cancellationToken)
     {
