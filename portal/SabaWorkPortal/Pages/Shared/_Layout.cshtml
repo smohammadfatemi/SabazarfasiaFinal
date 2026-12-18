@@ -315,7 +315,8 @@
                     <details class="nav-group @(path.StartsWith("/PhoneDirectory", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")">
                         <summary><span class="group-icon">☎</span><span>@L("دفترچه تلفن سازمان", "Company Directory")</span><span class="group-chevron">⌄</span></summary>
                         <div class="nav-group-links">
-                            <a class="side-link @(path.StartsWith("/PhoneDirectory", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/PhoneDirectory"><span class="side-icon">☎</span><span>@L("تلفن‌های داخلی و تماس", "Phone Directory")</span></a>
+                            <a class="side-link @(path.Equals("/PhoneDirectory", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/PhoneDirectory"><span class="side-icon">☎</span><span>@L("دفتر تلفن همکاران", "Company Phone Directory")</span></a>
+                            <a class="side-link @(path.StartsWith("/PhoneDirectory/Personal", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/PhoneDirectory/Personal"><span class="side-icon">▣</span><span>@L("مخاطبان شخصی من", "My Personal Contacts")</span></a>
                         </div>
                     </details>
                 }
