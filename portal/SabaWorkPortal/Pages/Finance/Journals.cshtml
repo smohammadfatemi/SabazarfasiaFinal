@@ -37,8 +37,13 @@
 </section>
 }
 <section class="content-card">
-    <div class="section-heading"><div><h2>ایجاد سند جدید</h2><p>حداقل دو ردیف لازم است. جمع بدهکار و بستانکار باید دقیقاً برابر باشد.</p></div><span class="status-pill status-info">پیش‌نویس</span></div>
-    <form method="post" asp-page-handler="Create" id="financeJournalForm">
+    <div class="section-heading"><div><h2>@(Model.EditingJournalId.HasValue ? "ویرایش پیش‌نویس سند" : "ایجاد سند جدید")</h2><p>حداقل دو ردیف لازم است. جمع بدهکار و بستانکار باید دقیقاً برابر باشد. فقط پیش‌نویسِ ایجادشده توسط کاربر قابل ویرایش است.</p></div><span class="status-pill status-info">پیش‌نویس</span></div>
+    <form method="post" asp-page-handler="@(Model.EditingJournalId.HasValue ? "Update" : "Create")" id="financeJournalForm">
+        @if (Model.EditingJournalId.HasValue)
+        {
+            <input type="hidden" name="id" value="@Model.EditingJournalId.Value" />
+            <input type="hidden" name="rowVersion" value="@Model.EditRowVersion" />
+        }
         <div asp-validation-summary="All" class="validation-message"></div>
         <div class="form-grid">
             <label>شماره سند<input asp-for="Input.Number" maxlength="40" required /></label>
@@ -73,7 +78,7 @@
             </table>
         </div>
         <p class="form-help">نرخ ارز خارجی باید از نرخ تأییدشده در تاریخ سند گرفته شود. سند پیش از تأیید قطعی، در دفتر کل اثر نمی‌گذارد.</p>
-        <div class="form-actions"><button class="button button-primary" type="submit">ذخیره پیش‌نویس سند</button></div>
+        <div class="form-actions"><button class="button button-primary" type="submit">@(Model.EditingJournalId.HasValue ? "ذخیره تغییرات پیش‌نویس" : "ذخیره پیش‌نویس سند")</button></div>
     </form>
 </section>
 <section class="content-card">
@@ -124,7 +129,10 @@
                     <td class="action-cell">
                         <a class="button button-small button-secondary" asp-page="/Finance/JournalDetails" asp-route-id="@j.Id">جزئیات</a>
                         @if (j.Status == FinanceJournalStatus.Draft && j.CreatedByUserId == User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
-                        { <form method="post" asp-page-handler="Submit"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">ارسال برای تأیید</button></form> }
+                        {
+                            <a class="button button-small button-secondary" asp-page="/Finance/Journals" asp-route-SelectedJournalId="@j.Id" asp-route-EditSelected="true">ویرایش پیش‌نویس</a>
+                            <form method="post" asp-page-handler="Submit"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">ارسال برای تأیید</button></form>
+                        }
                         @if (j.Status == FinanceJournalStatus.Submitted)
                         { <form method="post" asp-page-handler="Approve"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">تأیید سند</button></form> }
                         @if (j.Status == FinanceJournalStatus.Approved)
