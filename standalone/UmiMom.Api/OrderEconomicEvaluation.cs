@@ -62,8 +62,8 @@ public sealed record OrderEconomicCreateRequest(string? Code, string? Title, str
 
 public sealed record OrderEconomicResult(Guid Id, string Code, int Version, string CurrencyCode,
     decimal ContributionMarginPerUnit, decimal TotalContribution, decimal RelevantCostTotal,
-    decimal ExpectedOrderProfit, decimal BreakEvenQuantity, decimal MarginOfSafetyQuantity,
-    decimal MarginOfSafetyPercent, decimal MinimumEconomicUnitPrice, decimal ContributionPerBottleneckHour,
+    decimal ExpectedOrderProfit, decimal? BreakEvenQuantity, decimal? MarginOfSafetyQuantity,
+    decimal? MarginOfSafetyPercent, decimal MinimumEconomicUnitPrice, decimal ContributionPerBottleneckHour,
     decimal WorkingCapitalNeed, decimal AvailableLiquidity, bool LiquidityFeasible,
     string RecommendedDecision, IReadOnlyList<string> DecisionReasons, string ApprovalStatus,
     bool RequiresHumanApproval, string ModelVersion);
@@ -83,9 +83,9 @@ public sealed class OrderEconomicEvaluationService
         var contribution = cm * x.Quantity;
         var relevantCosts = x.IncrementalFixedCost + x.OpportunityCost + x.FinancingCost + x.ExpectedRiskLoss;
         var profit = contribution - relevantCosts;
-        var breakEven = cm > 0 ? relevantCosts / cm : 0m;
-        var marginOfSafety = cm > 0 ? x.Quantity - breakEven : 0m;
-        var marginPercent = cm > 0 ? marginOfSafety / x.Quantity : 0m;
+        decimal? breakEven = cm > 0 ? relevantCosts / cm : null;
+        decimal? marginOfSafety = breakEven.HasValue ? x.Quantity - breakEven.Value : null;
+        decimal? marginPercent = marginOfSafety.HasValue ? marginOfSafety.Value / x.Quantity : null;
         var minimumPrice = x.VariableUnitCost + (relevantCosts + x.TargetProfit) / x.Quantity;
         var contributionPerBottleneckHour = contribution / x.BottleneckHoursRequired;
         var liquidityFeasible = x.AvailableLiquidity >= x.WorkingCapitalNeed;
@@ -122,7 +122,7 @@ public sealed class OrderEconomicEvaluationService
         }
 
         return new OrderEconomicResult(x.Id, x.Code, x.Version, x.CurrencyCode, cm, contribution,
-            relevantCosts, profit, cm > 0m ? breakEven : 0m, marginOfSafety, marginPercent,
+            relevantCosts, profit, breakEven, marginOfSafety, marginPercent,
             minimumPrice, contributionPerBottleneckHour, x.WorkingCapitalNeed, x.AvailableLiquidity,
             liquidityFeasible, decision, reasons, "PENDING_HUMAN_APPROVAL", true, x.ModelVersion);
     }

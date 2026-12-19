@@ -16,7 +16,7 @@ app.MapGet("/api/umi-mom/health", () => Results.Ok(new { status = "ok", product 
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<UmiMomDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
 }
 
 app.MapGet("/api/umi-mom/projects", async (UmiMomDbContext db, CancellationToken ct) =>

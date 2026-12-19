@@ -4,7 +4,7 @@ This project is independent of the Portal host and starts with its own SQLite da
 
 Run: `dotnet run --project standalone/UmiMom.Api`
 
-Default database: `data/umi-mom.db` beside application binaries. Set `UMIMOM_DATA_DIR` to choose a durable data directory.
+Default database: `data/umi-mom.db` beside application binaries. Set `UMIMOM_DATA_DIR` to choose a durable data directory. EF Core migrations are applied at startup; the migration history is stored in the product database.
 
 ## Endpoints
 - GET /api/umi-mom/health
@@ -18,7 +18,7 @@ Default database: `data/umi-mom.db` beside application binaries. Set `UMIMOM_DAT
 
 ## Current independent slices
 - Versioned project feasibility cases, scenario probabilities, period cash-flow drivers, expected NPV, probability/expected loss, weighted CVaR and liquidity deficit.
-- Versioned order-economic assessment based on the DOC04 contribution-margin, relevant-cost, break-even, margin-of-safety and minimum-price formulas, with explicit liquidity/capacity/delivery gates.
+- Versioned order-economic assessment mapped to DOC04: contribution margin, relevant costs, expected order profit, break-even, margin of safety, minimum economic price, bottleneck contribution, liquidity/capacity/delivery gates and human-approval-required recommendation.
 
 ## Security and commercial boundary
-This is an early independent product API, not yet a production-secured public service. Authentication/RBAC, database migrations and upgrade runner, backup/restore orchestration, encrypted secrets, optional external connector adapters, immutable human approval workflow and remaining industrial domains are still required. Do not expose it to an untrusted network. External systems are not required to run it.
+This is an early independent product API, not yet a production-secured public service. Authentication/RBAC, encrypted secrets, backup/restore orchestration, optional external connector adapters, immutable human approval signatures and remaining industrial domains are still required. Do not expose it to an untrusted network. External systems are not required to run it.

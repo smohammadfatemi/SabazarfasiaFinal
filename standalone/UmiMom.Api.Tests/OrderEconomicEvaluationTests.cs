@@ -3,7 +3,6 @@ using Xunit;
 public sealed class OrderEconomicEvaluationTests
 {
     private readonly OrderEconomicEvaluationService _service = new();
-
     private static OrderEconomicCase Sample() => new()
     {
         Code = "ORD-001", Title = "Sample order", CurrencyCode = "IRR", Quantity = 1000m,
@@ -46,10 +45,14 @@ public sealed class OrderEconomicEvaluationTests
     }
 
     [Fact]
-    public void Rejects_NonPositive_Contribution_Margin()
+    public void Rejects_NonPositive_Contribution_Margin_And_Does_Not_Fabricate_BreakEven()
     {
         var item = Sample(); item.NetUnitPrice = 300000m;
-        Assert.Equal("REJECT", _service.Evaluate(item).RecommendedDecision);
+        var result = _service.Evaluate(item);
+        Assert.Equal("REJECT", result.RecommendedDecision);
+        Assert.Null(result.BreakEvenQuantity);
+        Assert.Null(result.MarginOfSafetyQuantity);
+        Assert.Null(result.MarginOfSafetyPercent);
     }
 
     [Fact]
