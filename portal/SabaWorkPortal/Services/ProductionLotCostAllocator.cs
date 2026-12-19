@@ -32,7 +32,7 @@ public static class ProductionLotCostAllocator
         ArgumentNullException.ThrowIfNull(outputs);
 
         if (sources.Any(x => string.IsNullOrWhiteSpace(x.SourceType) || x.SourceId <= 0 ||
-            !Enum.IsDefined(x.Category) || x.Amount < 0 || !IsCurrency(x.CurrencyCode)))
+            !Enum.IsDefined(x.Category) || x.Amount < 0 || decimal.Round(x.Amount, 2) != x.Amount || !IsCurrency(x.CurrencyCode)))
             throw new ArgumentException("اطلاعات منبع هزینه نامعتبر است.", nameof(sources));
         if (sources.GroupBy(x => (x.SourceType.Trim(), x.SourceId)).Any(g => g.Count() > 1))
             throw new ArgumentException("منبع هزینه تکراری است.", nameof(sources));
@@ -64,14 +64,33 @@ public static class ProductionLotCostAllocator
                     continue;
                 }
 
-                var sourceAllocated = 0m;
-                for (var index = 0; index < orderedOutputs.Length; index++)
+                // Largest-remainder allocation in minor currency units avoids negative residuals
+                // and guarantees that every source amount is fully reconciled after rounding.
+                var totalMinorUnits = decimal.Round(source.Amount * 100m, 0, MidpointRounding.AwayFromZero);
+                var shares = orderedOutputs.Select(output =>
                 {
-                    var output = orderedOutputs[index];
-                    var amount = index == orderedOutputs.Length - 1
-                        ? decimal.Round(source.Amount - sourceAllocated, 2, MidpointRounding.AwayFromZero)
-                        : decimal.Round(source.Amount * output.Quantity / totalOutputQuantity, 2, MidpointRounding.AwayFromZero);
-                    sourceAllocated += amount;
+                    var exactMinorUnits = totalMinorUnits * output.Quantity / totalOutputQuantity;
+                    var baseMinorUnits = decimal.Floor(exactMinorUnits);
+                    return new
+                    {
+                        Output = output,
+                        BaseMinorUnits = baseMinorUnits,
+                        Remainder = exactMinorUnits - baseMinorUnits
+                    };
+                }).ToArray();
+                var remainingMinorUnits = (int)(totalMinorUnits - shares.Sum(x => x.BaseMinorUnits));
+                var extraCentLotIds = shares.OrderByDescending(x => x.Remainder)
+                    .ThenBy(x => x.Output.FinishedLotId)
+                    .Take(remainingMinorUnits)
+                    .Select(x => x.Output.FinishedLotId)
+                    .ToHashSet();
+
+                foreach (var share in shares)
+                {
+                    var minorUnits = share.BaseMinorUnits +
+                        (extraCentLotIds.Contains(share.Output.FinishedLotId) ? 1m : 0m);
+                    var amount = minorUnits / 100m;
+                    var output = share.Output;
 
                     if (!output.IsReleased)
                     {

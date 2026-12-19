@@ -1,4 +1,4 @@
-﻿using SabaWorkPortal.Models;
+using SabaWorkPortal.Models;
 using SabaWorkPortal.Services;
 using Xunit;
 
@@ -77,5 +77,22 @@ public sealed class ProductionLotCostAllocatorTests
             new ProductionCostOutputTarget(101, 1m, true),
             new ProductionCostOutputTarget(101, 2m, true)]));
     }
-}
+
+    [Fact]
+    public void Allocate_LargestRemainderNeverCreatesNegativeCent()
+    {
+        var result = ProductionLotCostAllocator.Allocate(
+            [new ProductionCostSource("MaterialIssue", 12, ProductionCostCategory.Material, "IRR", 0.02m, "Ù…ÙˆØ§Ø¯")],
+            [
+                new ProductionCostOutputTarget(101, 1m, true),
+                new ProductionCostOutputTarget(102, 1m, true),
+                new ProductionCostOutputTarget(103, 1m, true),
+                new ProductionCostOutputTarget(104, 1m, true)
+            ]);
+
+        Assert.Equal(0.02m, result.AllocatedCostByCurrency["IRR"]);
+        Assert.Equal(0m, result.WorkInProcessCostByCurrency["IRR"]);
+        Assert.All(result.Allocations, x => Assert.True(x.AllocatedAmount >= 0m));
+        Assert.Equal(0.02m, result.Allocations.Sum(x => x.AllocatedAmount));
+    }}
 
