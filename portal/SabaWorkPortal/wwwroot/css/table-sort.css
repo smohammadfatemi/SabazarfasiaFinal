@@ -1,0 +1,7 @@
+/* Accessible sorting indicators and focus states */
+table thead th.sortable-column{cursor:pointer;user-select:none;position:relative;padding-inline-end:1.6rem;transition:background-color .15s ease}
+table thead th.sortable-column:hover,table thead th.sortable-column:focus-visible{background:color-mix(in srgb,var(--brand,#ef861b) 10%,transparent);outline:2px solid color-mix(in srgb,var(--brand,#ef861b) 45%,transparent);outline-offset:-2px}
+table thead th.sortable-column::after{content:"\2195";position:absolute;inset-inline-end:.45rem;opacity:.48;font-size:.85em}
+table thead th.sortable-column[aria-sort="ascending"]::after{content:"\2191";opacity:1;color:var(--brand,#ef861b)}
+table thead th.sortable-column[aria-sort="descending"]::after{content:"\2193";opacity:1;color:var(--brand,#ef861b)}
+table thead th.sortable-column[aria-sort="ascending"],table thead th.sortable-column[aria-sort="descending"]{background:color-mix(in srgb,var(--brand,#ef861b) 8%,transparent)}

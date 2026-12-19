@@ -1,0 +1,234 @@
+@page
+@model SabaWorkPortal.Pages.Finance.JournalsModel
+@using System.Globalization
+@using System.Security.Claims
+@{
+    ViewData["Title"] = "اسناد حسابداری";
+    var fa = CultureInfo.GetCultureInfo("fa-IR");
+}
+<section class="page-header">
+    <div><span class="eyebrow">مالی / حسابداری مالی / اسناد</span><h1>اسناد حسابداری</h1><p>ثبت سند چندردیفه، کنترل توازن، ارسال برای تأیید، تصویب و ثبت قطعی در دفتر مالی پورتال.</p></div>
+    <div class="page-actions">
+        <a class="button button-secondary" asp-page="/Finance/ImportedDocuments">آرشیو اسناد منتقل‌شده از تدبیر</a>
+        <a class="button button-secondary" asp-page="/Finance/Index">داشبورد مالی</a>
+    </div>
+</section>
+@if (TempData["FinanceMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
+@if (TempData["FinanceError"] is string errorMessage) { <div class="alert alert-danger" role="alert">@errorMessage</div> }
+@if (Model.ImportedDocumentCount > 0)
+{
+    <section class="content-card finance-import-summary" aria-labelledby="tadbirArchiveTitle">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">آرشیو مستقل و فقط‌خواندنی</span>
+            <h2 id="tadbirArchiveTitle">اسناد تاریخی منتقل‌شده از تدبیر</h2>
+            <p>این اسناد به‌صورت کپی مستقل در پورتال نگهداری می‌شوند؛ هیچ اتصال زنده یا وابستگی اجرایی به تدبیر ندارند و تا پایان تطبیق، در دفتر جاری ثبت نمی‌شوند.</p>
+        </div>
+        <a class="button button-secondary" asp-page="/Finance/ImportedDocuments">مشاهده آرشیو اسناد</a>
+    </div>
+    <div class="stats-grid">
+        <article class="stat-card"><span>اسناد حسابداری معتبر</span><strong>@Model.ImportedDocumentCount.ToString("N0", fa)</strong><small>بدون رکوردهای خالی سیستمی</small></article>
+        <article class="stat-card"><span>ردیف‌های سند</span><strong>@Model.ImportedLineCount.ToString("N0", fa)</strong><small>جزئیات قابل بررسی و تطبیق</small></article>
+        <article class="stat-card"><span>وضعیت انتقال</span><strong>کپی مستقل</strong><small>بدون همگام‌سازی با تدبیر</small></article>
+    </div>
+    @if (Model.ImportedAtUtc is DateTime importedAt)
+    {
+        <p class="form-help">زمان ثبت نسخه آرشیوی: @SabaWorkPortal.Services.PersianDateFormatter.Format(SabaWorkPortal.Services.PersianFiscalCalendar.TehranNow(importedAt))</p>
+    }
+</section>
+}
+<section class="content-card">
+    <div class="section-heading"><div><h2>@(Model.EditingJournalId.HasValue ? "ویرایش پیش‌نویس سند" : "ایجاد سند جدید")</h2><p>حداقل دو ردیف لازم است. جمع بدهکار و بستانکار باید دقیقاً برابر باشد. فقط پیش‌نویسِ ایجادشده توسط کاربر قابل ویرایش است.</p></div><span class="status-pill status-info">پیش‌نویس</span></div>
+    <form method="post" asp-page-handler="@(Model.EditingJournalId.HasValue ? "Update" : "Create")" id="financeJournalForm">
+        @if (Model.EditingJournalId.HasValue)
+        {
+            <input type="hidden" name="id" value="@Model.EditingJournalId.Value" />
+            <input type="hidden" name="rowVersion" value="@Model.EditRowVersion" />
+        }
+        <div asp-validation-summary="All" class="validation-message"></div>
+        <div class="form-grid">
+            <label>شماره سند<input asp-for="Input.Number" maxlength="40" required /></label>
+            <label>تاریخ سند<input asp-for="Input.JournalDate" type="date" required /></label>
+            <label class="form-span-2">دوره مالی<select asp-for="Input.FiscalPeriodId" asp-items="Model.PeriodOptions"><option value="">انتخاب دوره مالی باز</option></select></label>
+            <label class="form-span-2">شرح سند<input asp-for="Input.Description" maxlength="500" required /></label>
+        </div>
+        <div class="section-heading" style="margin-top:1.5rem">
+            <div><h3>ردیف‌های سند</h3><p>برای هر ردیف حساب، ارز، مبلغ، مرکز هزینه و شرح مستقل تعیین کنید.</p></div>
+            <button class="button button-secondary" type="button" id="addJournalLine">افزودن ردیف</button>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table finance-journal-entry-table">
+                <thead><tr><th>حساب</th><th>ارز</th><th>نرخ</th><th>بدهکار</th><th>بستانکار</th><th>مرکز هزینه</th><th>شناسه پروژه</th><th>شرح ردیف</th><th>سررسید</th><th></th></tr></thead>
+                <tbody id="journalLines">
+                @for (var i = 0; i < Model.Input.Lines.Count; i++)
+                {
+                    <tr data-journal-line>
+                        <td><select asp-for="Input.Lines[i].AccountId" asp-items="Model.AccountOptions"><option value="0">انتخاب حساب</option></select></td>
+                        <td><select asp-for="Input.Lines[i].DetailAccountId" asp-items="Model.DetailAccountOptions"><option value="">Ø¨Ø¯ÙˆÙ† ØªÙØµÛŒÙ„ÛŒ</option></select></td>
+                        <td><select asp-for="Input.Lines[i].CurrencyCode"><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option><option value="AED">درهم</option></select></td>
+                        <td><input asp-for="Input.Lines[i].ExchangeRate" type="number" min="0.00000001" step="0.00000001" /></td>
+                        <td><input asp-for="Input.Lines[i].ForeignDebit" type="number" min="0" step="0.0001" /></td>
+                        <td><input asp-for="Input.Lines[i].ForeignCredit" type="number" min="0" step="0.0001" /></td>
+                        <td><select asp-for="Input.Lines[i].CostCenterId" asp-items="Model.CostCenterOptions"><option value="">بدون مرکز هزینه</option></select></td>
+                        <td><input asp-for="Input.Lines[i].ProjectId" type="number" min="1" placeholder="شناسه پروژه" /></td>
+                        <td><input asp-for="Input.Lines[i].Description" maxlength="500" /></td>
+                        <td><input asp-for="Input.Lines[i].DueDate" type="date" /></td>
+                        <td><button class="button button-small button-secondary" type="button" data-remove-journal-line aria-label="حذف ردیف">حذف</button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p class="form-help">نرخ ارز خارجی باید از نرخ تأییدشده در تاریخ سند گرفته شود. سند پیش از تأیید قطعی، در دفتر کل اثر نمی‌گذارد.</p>
+        <div class="form-actions"><button class="button button-primary" type="submit">@(Model.EditingJournalId.HasValue ? "ذخیره تغییرات پیش‌نویس" : "ذخیره پیش‌نویس سند")</button></div>
+    </form>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>اسناد دفتر مالی</h2><p>اسناد ثبت‌شده و سوابق منتقل‌شده؛ منشأ هر سند در فهرست مشخص است. اسناد منتقل‌شده از تدبیر فقط‌خواندنی هستند.</p></div></div>
+    <form method="get" class="form-grid finance-journal-filters" aria-label="فیلتر اسناد حسابداری">
+        <label>جست‌وجوی شماره یا شرح
+            <input type="search" name="Search" value="@Model.Search" maxlength="80" placeholder="شماره سند یا بخشی از شرح" />
+        </label>
+        <label>وضعیت سند
+            <select name="StatusFilter">
+                <option value="">همه وضعیت‌ها</option>
+                <option value="Draft" selected="@(Model.StatusFilter == "Draft")">پیش‌نویس</option>
+                <option value="Submitted" selected="@(Model.StatusFilter == "Submitted")">در انتظار تأیید</option>
+                <option value="Approved" selected="@(Model.StatusFilter == "Approved")">تأییدشده</option>
+                <option value="Posted" selected="@(Model.StatusFilter == "Posted")">قطعی‌شده</option>
+                <option value="Reversed" selected="@(Model.StatusFilter == "Reversed")">برگشت‌خورده</option>
+            </select>
+        </label>
+        <div class="form-actions">
+            <button class="button button-primary" type="submit">اعمال فیلتر</button>
+            <a class="button button-secondary" asp-page="/Finance/Journals">پاک‌کردن فیلتر</a>
+        </div>
+    </form>
+    <p class="form-help">تعداد اسناد مطابق فیلتر: @Model.TotalJournalCount.ToString("N0", fa) · صفحه @Model.PageNumber.ToString("N0", fa) از @Model.TotalPages.ToString("N0", fa)</p>
+    @if (Model.Journals.Count == 0)
+    {
+        <div class="empty-state"><strong>هنوز سندی در دفتر مالی ثبت نشده است.</strong><p>در صورت وجود سوابق منتقل‌شده، آن‌ها در آرشیو مستقل اسناد تدبیر قابل مشاهده خواهند بود.</p><a asp-page="/Finance/ImportedDocuments">مشاهده آرشیو اسناد تدبیر</a></div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>شماره</th><th>تاریخ</th><th>شرح</th><th>منشأ</th><th>وضعیت</th><th>بدهکار</th><th>بستانکار</th><th>عملیات</th></tr></thead>
+            <tbody>
+            @foreach (var j in Model.Journals)
+            {
+                var statusLabel = j.Status switch
+                {
+                    FinanceJournalStatus.Draft => "پیش‌نویس",
+                    FinanceJournalStatus.Submitted => "در انتظار تأیید",
+                    FinanceJournalStatus.Approved => "تأییدشده",
+                    FinanceJournalStatus.Posted => "قطعی‌شده",
+                    FinanceJournalStatus.Reversed => "برگشت‌خورده",
+                    _ => "نامشخص"
+                };
+                <tr>
+                    <td>@j.Number</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(j.JournalDate.ToDateTime(TimeOnly.MinValue))</td><td>@j.Description</td><td>@(j.SourceModule == "Tadbir" ? "آرشیو تدبیر · فقط‌خواندنی" : "ثبت‌شده در پورتال")</td><td>@statusLabel</td>
+                    <td>@j.TotalDebit.ToString("N0", fa)</td><td>@j.TotalCredit.ToString("N0", fa)</td>
+                    <td class="action-cell">
+                        <a class="button button-small button-secondary" asp-page="/Finance/JournalDetails" asp-route-id="@j.Id">جزئیات</a>
+                        @if (j.Status == FinanceJournalStatus.Draft && j.CreatedByUserId == User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
+                        {
+                            <a class="button button-small button-secondary" asp-page="/Finance/Journals" asp-route-SelectedJournalId="@j.Id" asp-route-EditSelected="true">ویرایش پیش‌نویس</a>
+                            <form method="post" asp-page-handler="Submit"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">ارسال برای تأیید</button></form>
+                        }
+                        @if (j.Status == FinanceJournalStatus.Submitted)
+                        { <form method="post" asp-page-handler="Approve"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small" type="submit">تأیید سند</button></form> }
+                        @if (j.Status == FinanceJournalStatus.Approved)
+                        { <form method="post" asp-page-handler="Post"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small button-primary" type="submit">ثبت قطعی</button></form> }
+                        @if (j.Status == FinanceJournalStatus.Posted && j.SourceModule != "Tadbir" && j.SourceDocumentType != "FixedAssetDepreciation")
+                        { <form method="post" asp-page-handler="Reverse"><input type="hidden" name="id" value="@j.Id" /><button class="button button-small button-secondary" type="submit">ایجاد سند برگشت</button></form> }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+        <nav class="pagination" aria-label="صفحه‌بندی اسناد">
+            @if (Model.PageNumber > 1)
+            {
+                <a class="button button-secondary" asp-page="/Finance/Journals" asp-route-Search="@Model.Search" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber - 1)">صفحه قبل</a>
+            }
+            @if (Model.PageNumber < Model.TotalPages)
+            {
+                <a class="button button-secondary" asp-page="/Finance/Journals" asp-route-Search="@Model.Search" asp-route-StatusFilter="@Model.StatusFilter" asp-route-PageNumber="@(Model.PageNumber + 1)">صفحه بعد</a>
+            }
+        </nav>
+    }
+</section>
+@if (Model.SelectedJournal is not null)
+{
+    <section class="content-card finance-journal-detail" aria-labelledby="selectedJournalTitle">
+        <div class="section-heading">
+            <div><h2 id="selectedJournalTitle">جزئیات سند @Model.SelectedJournal.Number</h2><p>@Model.SelectedJournal.Description</p></div>
+            <a class="button button-secondary" asp-page="/Finance/Journals">بستن جزئیات</a>
+        </div>
+        <div class="stats-grid">
+            <article class="stat-card"><span>تاریخ سند</span><strong>@SabaWorkPortal.Services.PersianDateFormatter.Format(Model.SelectedJournal.JournalDate.ToDateTime(TimeOnly.MinValue))</strong></article>
+            <article class="stat-card"><span>وضعیت</span><strong>@Model.SelectedJournal.Status</strong></article>
+            <article class="stat-card"><span>جمع بدهکار</span><strong>@Model.SelectedJournal.TotalDebit.ToString("N0", fa)</strong><small>ریال</small></article>
+            <article class="stat-card"><span>جمع بستانکار</span><strong>@Model.SelectedJournal.TotalCredit.ToString("N0", fa)</strong><small>ریال</small></article>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>ردیف</th><th>حساب</th><th>شرح</th><th>ارز</th><th>نرخ</th><th>بدهکار</th><th>بستانکار</th><th>مرکز هزینه</th><th>پروژه</th></tr></thead>
+                <tbody>
+                @foreach (var line in Model.SelectedLines)
+                {
+                    <tr>
+                        <td>@line.LineNumber</td><td>@line.AccountCode · @line.AccountName</td><td>@line.Description</td>
+                        <td>@line.CurrencyCode</td><td>@line.ExchangeRate.ToString("N4", fa)</td>
+                        <td>@line.Debit.ToString("N0", fa)</td><td>@line.Credit.ToString("N0", fa)</td>
+                        <td>@(line.CostCenterId?.ToString(fa) ?? "—")</td><td>@(line.ProjectId?.ToString(fa) ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+@section Scripts {
+<script>
+(() => {
+    const body = document.getElementById("journalLines");
+    const add = document.getElementById("addJournalLine");
+    if (!body || !add) return;
+    const nextIndex = () => body.querySelectorAll("tr[data-journal-line]").length;
+    const reindexLines = () => {
+        body.querySelectorAll("tr[data-journal-line]").forEach((row, index) => {
+            row.querySelectorAll("[name]").forEach(el => {
+                el.name = el.name.replace(/Input\.Lines\[\d+\]/, "Input.Lines[" + index + "]");
+                if (el.id) el.id = el.id.replace(/Input_Lines_\d+__/, "Input_Lines_" + index + "__");
+            });
+            row.querySelectorAll("label[for]").forEach(el => {
+                el.htmlFor = el.htmlFor.replace(/Input_Lines_\d+__/, "Input_Lines_" + index + "__");
+            });
+        });
+    };
+    add.addEventListener("click", () => {
+        const source = body.querySelector("tr[data-journal-line]:last-child");
+        if (!source) return;
+        const clone = source.cloneNode(true);
+        const index = nextIndex();
+        clone.querySelectorAll("[name]").forEach(el => {
+            el.name = el.name.replace(/Input\.Lines\[\d+\]/, "Input.Lines[" + index + "]");
+            if (el.id) el.id = el.id.replace(/Input_Lines_\d+__/, "Input_Lines_" + index + "__");
+            if (el.tagName === "SELECT") el.selectedIndex = 0;
+            else if (el.type === "number") el.value = el.name.endsWith(".ExchangeRate") ? "1" : "0";
+            else el.value = "";
+        });
+        clone.querySelectorAll("label[for]").forEach(el => { el.htmlFor = el.htmlFor.replace(/Input_Lines_\d+__/, "Input_Lines_" + index + "__"); });
+        body.appendChild(clone);
+    });
+    body.addEventListener("click", event => {
+        const button = event.target.closest("[data-remove-journal-line]");
+        if (!button || body.querySelectorAll("tr[data-journal-line]").length <= 2) return;
+        button.closest("tr").remove();
+        reindexLines();
+    });
+    document.getElementById("financeJournalForm")?.addEventListener("submit", reindexLines);
+})();
+</script>
+}

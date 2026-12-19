@@ -1,0 +1,125 @@
+﻿@page
+@model SabaWorkPortal.Pages.Warehouse.IndexModel
+<section class="page-head">
+    <p class="eyebrow">WAREHOUSE & INVENTORY</p>
+    <h1>انبار و کنترل موجودی</h1>
+    <p>کارتابل کالاها، محل‌های انبار، گردش ثبت‌شده و مانده موجودی در شرکت فعال</p>
+<div class="crm-dashboard-actions no-print">
+    <a class="btn primary" href="/Warehouse/Lots">&#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1576;&#1670; &#1605;&#1608;&#1575;&#1583;</a>
+    <a class="btn secondary" href="/Warehouse?handler=Export">&#x62f;&#x631;&#x6cc;&#x627;&#x641;&#x62a; &#x62e;&#x631;&#x648;&#x62c;&#x6cc; Excel</a>
+    <button class="btn secondary" type="button" onclick="window.print()">&#x686;&#x627;&#x67e; &#x635;&#x641;&#x62d;&#x647;</button>
+</div>
+</section>
+
+@if (Model.Notice is not null)
+{
+    <div class="form-message success" role="status">@Model.Notice</div>
+}
+<div asp-validation-summary="ModelOnly" class="form-message error"></div>
+
+<section class="project-roadmap-summary">
+    <div><strong>@Model.Items.Count</strong><span>قلم کالا</span></div>
+    <div><strong>@Model.Locations.Count</strong><span>محل انبار</span></div>
+    <div><strong>@Model.RecentMovements.Count</strong><span>گردش اخیر</span></div>
+    <div><strong>@Model.LowStockCount</strong><span>کالای زیر نقطه سفارش</span></div>
+</section>
+
+@if (Model.CanManageCatalog)
+{
+    <section class="form-panel">
+        <h2>تعریف کالای جدید</h2>
+        <form method="post" asp-page-handler="CreateItem" class="crm-register-grid">
+            <label>کد کالا (SKU)<input asp-for="ItemSku" maxlength="64" required /></label>
+            <label>نام کالا<input asp-for="ItemName" maxlength="200" required /></label>
+            <label>واحد شمارش<input asp-for="ItemUnit" maxlength="30" placeholder="عدد، کیلوگرم، کارتن..." required /></label>
+            <label>نقطه سفارش<input asp-for="ItemReorderPoint" type="number" min="0" step="0.001" required /></label>
+            <button class="btn primary" type="submit">ثبت کالا</button>
+        </form>
+    </section>
+
+    <section class="form-panel">
+        <h2>تعریف محل انبار</h2>
+        <form method="post" asp-page-handler="CreateLocation" class="crm-register-grid">
+            <label>کد محل<input asp-for="LocationCode" maxlength="32" required /></label>
+            <label>نام محل<input asp-for="LocationName" maxlength="120" required /></label>
+            <label>توضیحات<input asp-for="LocationDescription" maxlength="500" /></label>
+            <button class="btn primary" type="submit">ثبت محل انبار</button>
+        </form>
+    </section>
+}
+
+<section class="form-panel">
+    <h2>&#1583;&#1601;&#1578;&#1585; &#1581;&#1585;&#1705;&#1578; &#1576;&#1670;&#8204;&#1607;&#1575;</h2>
+    <p class="ticket-meta">&#1585;&#1587;&#1740;&#1583; &#1608; &#1581;&#1608;&#1575;&#1604;&#1607; &#1605;&#1608;&#1575;&#1583; &#1576;&#1575;&#1740;&#1583; &#1575;&#1586; &#1605;&#1587;&#1740;&#1585; &#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1576;&#1670; &#1579;&#1576;&#1578; &#1588;&#1608;&#1606;&#1583; &#1578;&#1575; &#1588;&#1606;&#1575;&#1587;&#1607; &#1605;&#1581;&#1605;&#1608;&#1604;&#1607; &#1608; &#1587;&#1606;&#1583; &#1605;&#1585;&#1580;&#1593; &#1581;&#1601;&#1592; &#1588;&#1608;&#1583;.</p>
+    <a class="btn primary" href="/Warehouse/Lots">&#1608;&#1585;&#1608;&#1583; &#1576;&#1607; &#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1576;&#1670;&#8204;&#1607;&#1575;</a>
+</section>
+
+<section class="form-panel">
+    <div class="section-heading">
+        <div><h2>خلاصه موجودی کالاها</h2><p class="ticket-meta">مانده بر اساس مجموع ورودها و خروج‌های ثبت‌شده در تمام محل‌ها</p></div>
+        <span class="ticket-status">@Model.ItemStocks.Count قلم</span>
+    </div>
+    <div class="crm-customer-table-wrap">
+        <table class="crm-customer-table">
+            <thead><tr><th>کد</th><th>کالا</th><th>واحد</th><th>موجودی کل</th><th>نقطه سفارش</th><th>وضعیت</th></tr></thead>
+            <tbody>
+            @if (Model.ItemStocks.Count == 0)
+            {
+                <tr><td colspan="6">هنوز کالایی تعریف نشده است.</td></tr>
+            }
+            @foreach (var item in Model.ItemStocks)
+            {
+                <tr>
+                    <td>@item.Sku</td><td>@item.Name</td><td>@item.Unit</td>
+                    <td><strong>@item.OnHand.ToString("N3")</strong></td>
+                    <td>@item.ReorderPoint.ToString("N3")</td>
+                    <td>@(item.IsLow ? "نیازمند تأمین" : "عادی")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="form-panel">
+    <h2>مانده به تفکیک محل انبار</h2>
+    <div class="crm-customer-table-wrap">
+        <table class="crm-customer-table">
+            <thead><tr><th>کد کالا</th><th>کالا</th><th>محل انبار</th><th>واحد</th><th>مانده</th></tr></thead>
+            <tbody>
+            @if (Model.LocationBalances.Count == 0)
+            {
+                <tr><td colspan="5">گردشی برای نمایش مانده ثبت نشده است.</td></tr>
+            }
+            @foreach (var row in Model.LocationBalances)
+            {
+                <tr><td>@row.Sku</td><td>@row.ItemName</td><td>@row.LocationName</td><td>@row.Unit</td><td><strong>@row.OnHand.ToString("N3")</strong></td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="form-panel">
+    <div class="section-heading"><div><h2>دفتر گردش موجودی</h2><p class="ticket-meta">۱۰۰ گردش آخر، به ترتیب زمان ثبت</p></div></div>
+    <div class="crm-customer-table-wrap">
+        <table class="crm-customer-table">
+            <thead><tr><th>زمان</th><th>مرجع</th><th>کالا</th><th>محل</th><th>نوع</th><th>مقدار</th></tr></thead>
+            <tbody>
+            @if (Model.RecentMovements.Count == 0)
+            {
+                <tr><td colspan="6">هنوز گردش موجودی ثبت نشده است.</td></tr>
+            }
+            @foreach (var row in Model.RecentMovements)
+            {
+                <tr>
+                    <td>@row.OccurredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                    <td>@row.ReferenceNumber</td><td>@row.Sku — @row.ItemName</td><td>@row.LocationName</td>
+                    <td>@(row.Type switch { InventoryMovementType.Receipt => "ورود", InventoryMovementType.Issue => "خروج", InventoryMovementType.AdjustmentIncrease => "افزایش اصلاحی", _ => "کاهش اصلاحی" })</td>
+                    <td>@row.Quantity.ToString("N3")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

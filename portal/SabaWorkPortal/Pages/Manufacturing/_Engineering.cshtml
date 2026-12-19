@@ -1,0 +1,28 @@
+@model SabaWorkPortal.Pages.Manufacturing.IndexModel
+
+<section class="form-panel manufacturing-panel" id="bom">
+    <h2>۱. فرمول ساخت نسخه‌دار</h2>
+    <p>فرمول پیش‌نویس را ایجاد کنید، مواد را اضافه کنید و پس از بازبینی تأیید نمایید. نسخه تأییدشده در دستور تولید ثابت می‌ماند.</p>
+    @if (Model.CanManage)
+    {
+    <form method="post" asp-page-handler="CreateBom" class="crm-register-grid">
+        <label>محصول نهایی<select asp-for="ProductItemId" required><option value="">انتخاب محصول</option>@foreach(var item in Model.Items){<option value="@item.Id">@item.Sku — @item.Name</option>}</select></label>
+        <label>ماده اولیه اول<select asp-for="ComponentItemId" required><option value="">انتخاب ماده</option>@foreach(var item in Model.Items){<option value="@item.Id">@item.Sku — @item.Name</option>}</select></label>
+        <label>نسخه فرمول<input asp-for="BomVersion" required maxlength="40" /></label>
+        <label>مقدار خروجی مبنا<input asp-for="BomOutputQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>مقدار ماده برای خروجی مبنا<input asp-for="ComponentQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>درصد ضایعات مجاز<input asp-for="ScrapAllowancePercent" type="number" min="0" max="100" step="0.0001" /></label>
+        <button class="btn primary" type="submit">ایجاد فرمول پیش‌نویس</button>
+    </form>
+    <form method="post" asp-page-handler="AddBomLine" class="crm-register-grid">
+        <label>فرمول پیش‌نویس<select asp-for="BomId" required><option value="">انتخاب فرمول</option>@foreach(var bom in Model.Boms.Where(x=>x.Status==ManufacturingBomStatus.Draft)){<option value="@bom.Id">@bom.ProductSku · @bom.Version</option>}</select></label>
+        <label>ماده دیگر<select asp-for="LineComponentItemId" required><option value="">انتخاب ماده</option>@foreach(var item in Model.Items){<option value="@item.Id">@item.Sku — @item.Name</option>}</select></label>
+        <label>مقدار ماده<input asp-for="LineQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+        <label>درصد ضایعات مجاز<input asp-for="LineScrapPercent" type="number" min="0" max="100" step="0.0001" /></label>
+        <button class="btn secondary" type="submit">افزودن ردیف ماده</button>
+    </form>
+    }
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>محصول</th><th>نسخه</th><th>مقدار مبنا</th><th>تعداد مواد</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+    @foreach(var bom in Model.Boms){<tr><td>@bom.ProductSku — @bom.ProductName</td><td>@bom.Version</td><td>@bom.OutputQuantity</td><td>@bom.ComponentCount</td><td>@bom.Status</td><td>@if(Model.CanManage && bom.Status==ManufacturingBomStatus.Draft){<form method="post" asp-page-handler="ApproveBom"><input type="hidden" name="bomId" value="@bom.Id"/><button class="btn primary" type="submit">تأیید نسخه</button></form>}</td></tr>}
+    </tbody></table></div>
+</section>

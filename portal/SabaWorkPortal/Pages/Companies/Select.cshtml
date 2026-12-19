@@ -1,0 +1,31 @@
+@page
+@model SabaWorkPortal.Pages.Companies.SelectModel
+<section class="page-head">
+    <h1>انتخاب شرکت</h1>
+    <p>یکی از شرکت‌هایی را انتخاب کنید که عضویت فعال در آن دارید.</p>
+</section>
+@if (User.IsInRole("SuperAdmin"))
+{
+    <div class="form-panel" style="margin-bottom:1rem"><strong>مدیریت شرکت‌ها</strong><p>برای افزودن شرکت جدید و تعریف مدیر اولیه، از پنل مدیر کل استفاده کنید.</p><a class="btn primary" href="/SuperAdmin/Companies">ایجاد و مدیریت شرکت‌ها</a></div>
+}
+<div class="form-panel">
+    @if (Model.Companies.Count == 0)
+    {
+        <p>برای حساب شما عضویت فعال در هیچ شرکتی ثبت نشده است. با مدیر سامانه تماس بگیرید.</p>
+    }
+    else
+    {
+        <form method="post">
+            <label for="companyId">شرکت فعال</label>
+            <select id="companyId" name="companyId" required>
+                <option value="">انتخاب کنید</option>
+                @foreach (var company in Model.Companies)
+                {
+                    <option value="@company.Id">@company.Name (@company.Code)</option>
+                }
+            </select>
+            <button class="btn primary" type="submit">ورود به شرکت انتخاب‌شده</button>
+            <div asp-validation-summary="All" class="validation"></div>
+        </form>
+    }
+</div>

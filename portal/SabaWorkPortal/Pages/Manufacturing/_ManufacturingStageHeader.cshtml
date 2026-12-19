@@ -1,0 +1,8 @@
+@model SabaWorkPortal.Pages.Manufacturing.IndexModel
+<section class="page-head manufacturing-head">
+    <p class="eyebrow">MANUFACTURING · INDUSTRIAL ENGINEERING</p>
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["Description"]</p>
+</section>
+@if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
+<div asp-validation-summary="ModelOnly" class="form-message error"></div>

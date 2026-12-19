@@ -1,0 +1,149 @@
+@page
+@model SabaWorkPortal.Pages.CRM.SalesReportModel
+<section class="page-head crm-head">
+    <p class="eyebrow">CRM · گزارش مدیریتی فروش</p>
+    <h1>عملکرد کارشناسان و پیگیری مشتریان</h1>
+    <p>گزارش تجمیعی فعالیت‌های ثبت‌شده و مشتریان تخصیص‌یافته در شرکت فعال.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" href="/CRM">دفتر مشتریان</a>
+        <a class="btn secondary" href="/CRM/Calls">تحلیل تماس‌های VoIP</a>
+        <a class="btn secondary" href="/CRM/SalesReport?handler=Export&amp;days=@Model.Days">خروجی Excel / CSV</a>
+        <a class="btn secondary" href="/CRM/SalesReport?handler=Excel&amp;days=@Model.Days">دانلود گزارش Excel</a>
+    </div>
+</section>
+<section class="crm-metrics">
+    <article><span>کل مشتریان تخصیص‌یافته</span><strong>@Model.TotalCustomers</strong><small>بر اساس مسئول ثبت‌شده در پرونده</small></article>
+    <article><span>فعالیت‌های ثبت‌شده</span><strong>@Model.TotalActivities</strong><small>در بازه انتخابی</small></article>
+    <article><span>تماس‌های واردشده و متصل به مشتری</span><strong>@Model.LinkedImportedCallsInPeriod</strong><small>CDRهای Issabel در بازه گزارش</small></article>
+    <article><span>پاسخ‌داده‌شده (CDR مرتبط)</span><strong>@Model.LinkedAnsweredVoipCalls</strong><small>تماس‌های پاسخ‌داده‌شده</small></article>
+    <article class="crm-metric-due"><span>تماس‌های بی‌پاسخ (CDR مرتبط)</span><strong>@Model.LinkedMissedVoipCalls</strong><small>نیازمند بازبینی پیگیری</small></article>
+    <article><span>مشتریان جدید در بازه</span><strong>@Model.NewCustomersInPeriod</strong><small>ثبت‌شده طی بازه گزارش</small></article>
+    <article><span>رویدادهای تبدیل ثبت‌شده</span><strong>@Model.ConvertedLeadsInPeriod</strong><small>تعداد تماس‌های CRM با نتیجه «تبدیل»؛ نه تعداد مشتریان یکتا</small></article>
+    <article><span>کل درخواست‌های قیمت</span><strong>@Model.PriceRequestsInPeriod</strong><small>رکوردهای مستقل در بازه گزارش</small></article>
+    <article><span>پیش‌نویس قیمت</span><strong>@Model.DraftPriceRequests</strong><small>در انتظار تکمیل</small></article>
+    <article><span>درخواست‌های ارسال‌شده</span><strong>@Model.SubmittedPriceRequests</strong><small>در انتظار اعلام قیمت</small></article>
+    <article><span>قیمت‌های اعلام‌شده</span><strong>@Model.QuotedPriceRequests</strong><small>در انتظار پاسخ مشتری</small></article>
+    <article><span>پیشنهادهای پذیرفته‌شده</span><strong>@Model.AcceptedPriceRequests</strong><small>نتیجه مثبت مشتری</small></article>
+    <article><span>پیشنهادهای ردشده</span><strong>@Model.RejectedPriceRequests</strong><small>نیازمند تحلیل علت رد</small></article>
+    <article><span>پیشنهادهای منقضی</span><strong>@Model.ExpiredPriceRequests</strong><small>نیازمند بازبینی</small></article>
+    <article><span>درخواست‌های لغوشده</span><strong>@Model.CancelledPriceRequests</strong><small>خارج‌شده از چرخه فروش</small></article>
+    <article class="crm-metric-due"><span>مشتریان دارای پیگیری سررسیدشده</span><strong>@Model.OverdueCustomers</strong><small>نیازمند اقدام</small></article>
+    <article><span>کارشناسان دارای سابقه</span><strong>@Model.ActiveStaff</strong><small>دارای مشتری یا فعالیت</small></article>
+    <article class="crm-metric-due"><span>مشتریان بدون فعالیت ۳۰ روز اخیر</span><strong>@Model.CustomersWithoutRecentActivity</strong><small>مشتریان بدون فعالیت اخیر یا بدون سابقه تماس CRM</small></article>
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">تقسیم‌بندی عملیاتی بانک مشتریان</span><h2>دسترسی سریع به گروه‌های قابل پیگیری</h2></div>
+        <a class="btn secondary" href="/CRM">مشاهده بانک کامل مشتریان</a>
+    </div>
+    <p class="crm-voip-note">این میانبرها گروه‌های پویا بر اساس وضعیت و موعد پیگیری هستند؛ با تغییر اطلاعات مشتری، عضویت در هر گروه نیز خودکار تغییر می‌کند. این‌ها جایگزین گروه‌های هدف ذخیره‌شده و کمپین بازاریابی نیستند.</p>
+    <div class="crm-pipeline-cards">
+        <a class="crm-pipeline-card lead" href="/CRM?status=Lead"><span>سرنخ‌ها</span><small>مخاطبان در مرحله آغاز ارتباط</small></a>
+        <a class="crm-pipeline-card active" href="/CRM?status=Active"><span>مشتریان فعال</span><small>مشتریان در حال تعامل</small></a>
+        <a class="crm-pipeline-card inactive" href="/CRM?status=Inactive"><span>مشتریان غیرفعال</span><small>مناسب بازبینی و فعال‌سازی مجدد</small></a>
+        <a class="crm-pipeline-card action" href="/CRM?dueOnly=true"><span>پیگیری‌های معوق</span><small>موعدهای گذشته و نیازمند اقدام</small></a>
+        <a class="crm-pipeline-card action" href="/CRM?staleOnly=true"><span>بدون فعالیت ۳۰ روز</span><small>مخاطبان نیازمند تماس مجدد</small></a>
+        <a class="crm-pipeline-card" href="/CRM?upcomingOnly=true"><span>برنامه ۷ روز آینده</span><small>پیگیری‌های زمان‌بندی‌شده</small></a>
+    </div>
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">قیف اولیه مشتریان</span><h2>وضعیت فعلی مشتریان ایجادشده در بازه گزارش</h2></div>
+        <span class="ticket-status">@Model.Days روز اخیر</span>
+    </div>
+    <div class="crm-metrics">
+        <article><span>سرنخ‌های جدید</span><strong>@Model.NewLeadCustomersInPeriod</strong><small>وضعیت فعلی: سرنخ</small></article>
+        <article><span>مشتریان فعال جدید</span><strong>@Model.NewActiveCustomersInPeriod</strong><small>وضعیت فعلی: فعال</small></article>
+        <article><span>مشتریان غیرفعال جدید</span><strong>@Model.NewInactiveCustomersInPeriod</strong><small>وضعیت فعلی: غیرفعال</small></article>
+        <article><span>کل مشتریان ایجادشده</span><strong>@Model.NewCustomersInPeriod</strong><small>مجموع همین سه وضعیت</small></article>
+    </div>
+    <p class="crm-voip-note">این بخش وضعیت کنونی مشتریانی را نشان می‌دهد که در بازه انتخابی ایجاد شده‌اند؛ تاریخچه تغییر وضعیت در دسترس نیست، بنابراین نرخ تبدیل تاریخی یا نرخ عبور بین مراحل محاسبه نمی‌شود.</p>
+</section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">ارزش تجاری پیشنهادها</span><h2>مبالغ قیمت‌های اعلام‌شده و پذیرفته‌شده</h2></div>
+        <span class="ticket-status">@Model.Days روز اخیر</span>
+    </div>
+    @if (Model.PriceValueByCurrency.Count == 0)
+    {
+        <div class="empty-state"><strong>در این بازه مبلغ قابل گزارش ثبت نشده است.</strong><p>پس از صدور پیشنهاد قیمت با مبلغ و ارز معتبر، جمع مبالغ در این قسمت نمایش داده می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>ارز</th><th>مجموع پیشنهادهای اعلام‌شده</th><th>مجموع پیشنهادهای پذیرفته‌شده</th></tr></thead>
+                <tbody>
+                @foreach (var value in Model.PriceValueByCurrency)
+                {
+                    <tr>
+                        <td><strong>@value.CurrencyCode</strong></td>
+                        <td>@value.QuotedAmount.ToString("N2")</td>
+                        <td>@value.AcceptedAmount.ToString("N2")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="crm-voip-note">مبالغ بر اساس ارز جداگانه جمع می‌شوند؛ هیچ تبدیل ارزی یا برآورد درآمد انجام نمی‌شود. مبالغ اعلام‌شده شامل پیشنهادهای پذیرفته‌شده نیز هست، زیرا وضعیت پذیرفته‌شده از چرخه «قیمت اعلام‌شده» به مرحله بعد منتقل شده است.</p>
+</section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">بازه گزارش</span><h2>مقایسه عملکرد تیم</h2></div>
+        <form method="get" class="crm-search">
+            <label for="days">بازه زمانی</label>
+            <select id="days" name="days">
+                <option value="7" selected="@(Model.Days == 7)">۷ روز</option>
+                <option value="30" selected="@(Model.Days == 30)">۳۰ روز</option>
+                <option value="90" selected="@(Model.Days == 90)">۹۰ روز</option>
+            </select>
+            <button type="submit" class="btn secondary">اعمال</button>
+        </form>
+    </div>
+    @if (Model.Staff.Count == 0)
+    {
+        <div class="empty-state"><strong>هنوز فعالیت یا مشتری تخصیص‌یافته‌ای ثبت نشده است</strong><p>با ثبت مشتری و فعالیت در CRM، گزارش کارشناسان در این بخش ظاهر می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>کارشناس</th><th>مشتری جدید</th><th>مشتریان</th><th>تماس CDR مرتبط</th><th>پاسخ‌داده</th><th>بی‌پاسخ</th><th>پیگیری تماس بی‌پاسخ ثبت‌شده</th><th>رویداد تبدیل ثبت‌شده</th><th>درخواست قیمت</th><th>پیش‌نویس</th><th>ارسال‌شده</th><th>قیمت اعلام‌شده</th><th>پذیرفته‌شده</th><th>ردشده</th><th>منقضی</th><th>لغوشده</th><th>کل فعالیت‌ها</th><th>تماس‌ها</th><th>جلسات</th><th>موعدهای پیگیری ثبت‌شده</th><th>پیگیری‌های معوق</th><th>بدون فعالیت ۳۰ روز</th></tr></thead>
+                <tbody>
+                @foreach (var person in Model.Staff)
+                {
+                    <tr>
+                        <td><strong>@person.Name</strong></td>
+                        <td>@person.NewCustomers</td>
+                        <td>@person.Customers</td>
+                        <td>@person.ImportedCalls</td>
+                        <td>@person.AnsweredVoipCalls</td>
+                        <td>@person.MissedVoipCalls</td>
+                        <td>@person.MissedCallFollowUps</td>
+                        <td>@person.ConvertedLeads</td>
+                        <td>@person.PriceRequests</td>
+                        <td>@person.DraftPriceRequests</td>
+                        <td>@person.SubmittedPriceRequests</td>
+                        <td>@person.QuotedPriceRequests</td>
+                        <td>@person.AcceptedPriceRequests</td>
+                        <td>@person.RejectedPriceRequests</td>
+                        <td>@person.ExpiredPriceRequests</td>
+                        <td>@person.CancelledPriceRequests</td>
+                        <td>@person.Activities</td>
+                        <td>@person.Calls</td>
+                        <td>@person.Meetings</td>
+                        <td>@person.FollowUpsSet</td>
+                        <td><span class="crm-followup @(person.OverdueCustomers > 0 ? "is-due" : "")">@person.OverdueCustomers</span></td>
+                        <td><span class="crm-followup @(person.NoRecentActivity > 0 ? "is-due" : "")">@person.NoRecentActivity</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="crm-voip-note">تماس‌های CDR بر اساس مسئول فعلی پرونده مشتری گروه‌بندی شده‌اند، نه الزاماً کاربری که تماس را پاسخ داده است. پیگیری تماس بی‌پاسخ بر اساس کاربری که فعالیت پیگیری را ثبت کرده شمارش می‌شود؛ این دو معیار را نباید معادل عملکرد اپراتور تلفن دانست.</p>
+    <p class="crm-voip-note">مبنای گزارش، فعالیت‌هایی است که در CRM ثبت شده‌اند؛ تماس‌های واردشده از Issabel، در صورت اتصال به پرونده مشتری، جداگانه شمارش می‌شوند. این آمار معیار قطعی فروش یا درآمد نیست.</p>
+</section>

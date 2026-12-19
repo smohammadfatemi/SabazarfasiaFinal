@@ -1,0 +1,197 @@
+:root{--ratio-orange:#ea580c;--ratio-orange-deep:#9a3412;--ratio-orange-soft:#fff7ed;--ratio-ink:#172033;--ratio-muted:#64748b;--ratio-line:#e8edf3;--ratio-shadow:0 12px 32px rgba(15,23,42,.055)}
+.ratio-shell{direction:rtl;max-width:1560px;margin:0 auto;padding:24px 22px 48px;color:var(--ratio-ink)}
+.ratio-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:28px;overflow:hidden;padding:34px 38px;border:1px solid #fed7aa;border-radius:28px;background:radial-gradient(circle at 8% 20%,rgba(251,146,60,.17),transparent 27%),linear-gradient(115deg,#fff 0%,#fffaf5 58%,#fff1e6 100%);box-shadow:var(--ratio-shadow)}
+.ratio-hero:after{content:"";position:absolute;left:-55px;bottom:-100px;width:260px;height:260px;border:1px solid rgba(234,88,12,.13);border-radius:50%;box-shadow:0 0 0 28px rgba(234,88,12,.035),0 0 0 58px rgba(234,88,12,.025);pointer-events:none}
+.ratio-hero__copy{position:relative;z-index:1;max-width:850px}.ratio-eyebrow{display:inline-block;margin-bottom:9px;color:var(--ratio-orange-deep);font-size:.73rem;font-weight:900;letter-spacing:.14em}
+.ratio-hero h1{margin:0 0 10px;font-size:clamp(1.7rem,3vw,2.55rem);font-weight:950;letter-spacing:-.035em}.ratio-hero p,.ratio-section-heading p{margin:0;color:var(--ratio-muted);line-height:2}
+.ratio-hero__meta{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px}
+.ratio-period-chip,.ratio-source-chip,.ratio-count{display:inline-flex;align-items:center;justify-content:center;padding:9px 15px;border:1px solid #fed7aa;border-radius:999px;background:#fff;color:var(--ratio-orange-deep);font-size:.86rem;font-weight:850;white-space:nowrap}.ratio-source-chip{border-color:#dbe4ee;color:#475569}
+.ratio-filter{display:flex;align-items:end;flex-wrap:wrap;gap:14px;margin:20px 0;padding:17px 20px;border:1px solid var(--ratio-line);border-radius:20px;background:#fff;box-shadow:0 7px 20px rgba(15,23,42,.035)}
+.ratio-filter__period{display:grid;gap:7px;min-width:min(350px,100%);font-weight:850}.ratio-filter select{min-height:46px;padding:9px 13px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:var(--ratio-ink);font:inherit}
+.ratio-toggle{display:inline-flex;align-items:center;gap:9px;min-height:46px;color:#475569;font-size:.9rem}.ratio-toggle input{width:18px;height:18px;accent-color:var(--ratio-orange)}
+.ratio-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid transparent;border-radius:12px;text-decoration:none;font:inherit;font-weight:850;cursor:pointer;transition:transform .16s,box-shadow .16s}.ratio-button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(234,88,12,.14)}.ratio-button--primary{background:linear-gradient(135deg,#f97316,#c2410c);color:#fff}.ratio-button--secondary{background:var(--ratio-orange-soft);border-color:#fdba74;color:var(--ratio-orange-deep)}
+.ratio-health-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 24px}.ratio-health-card{position:relative;min-width:0;padding:19px 20px;border:1px solid var(--ratio-line);border-radius:19px;background:linear-gradient(180deg,#fff,#fcfdff);box-shadow:0 6px 18px rgba(15,23,42,.025)}.ratio-health-card:before{content:"";position:absolute;right:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:#fb923c}
+.ratio-health-card>span{display:block;color:var(--ratio-muted);font-size:.82rem;line-height:1.8}.ratio-health-card strong{display:block;margin:8px 0 5px;font-size:1.65rem;font-weight:950;font-variant-numeric:tabular-nums}.ratio-health-card strong small{color:var(--ratio-muted);font-size:.8rem;font-weight:700}.ratio-health-card p{margin:0;color:var(--ratio-muted);font-size:.79rem;line-height:1.8}.ratio-health-card a,.ratio-footer a{color:var(--ratio-orange-deep);font-weight:850;text-decoration:none}
+
+.ratio-section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:16px 0}.ratio-section-heading h2{margin:0 0 6px;font-size:1.48rem;font-weight:950}.ratio-section-heading .ratio-eyebrow{margin-bottom:5px}
+.ratio-empty{padding:34px;border:1px dashed #fdba74;border-radius:20px;background:#fffaf5;text-align:center}.ratio-empty h2,.ratio-empty h3{margin:0 0 9px;font-size:1.22rem}.ratio-empty p{margin:0 0 12px;color:var(--ratio-muted);line-height:1.9}
+.ratio-footer{display:flex;justify-content:space-between;gap:16px;margin-top:25px;padding:16px 4px 0;border-top:1px solid var(--ratio-line);color:var(--ratio-muted);font-size:.81rem;line-height:1.9}
+@media(max-width:1100px){.ratio-health-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.ratio-shell{padding:14px 10px 30px}.ratio-hero{align-items:flex-start;flex-direction:column;padding:22px}.ratio-health-grid{grid-template-columns:1fr}.ratio-section-heading,.ratio-footer{align-items:flex-start;flex-direction:column}}
+
+
+/* Manufacturing financial and operational KPI block */
+.ratio-manufacturing-panel {
+    margin: 1.5rem 0 2rem;
+    padding: clamp(1rem, 2.2vw, 1.6rem);
+    border: 1px solid #f0d7bd;
+    border-radius: 1.25rem;
+    background: linear-gradient(145deg, #fffaf5 0%, #ffffff 58%, #fff6ed 100%);
+    box-shadow: 0 14px 34px rgba(115, 67, 28, .07);
+}
+.ratio-manufacturing-panel .ratio-section-heading { margin-top: 0; }
+.ratio-manufacturing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+    gap: .85rem;
+}
+.ratio-manufacturing-card {
+    min-width: 0;
+    padding: 1.05rem 1.1rem;
+    border: 1px solid #f1dfcf;
+    border-radius: .95rem;
+    background: rgba(255,255,255,.94);
+    box-shadow: 0 5px 16px rgba(87, 57, 34, .045);
+}
+.ratio-manufacturing-card > span {
+    display: block;
+    min-height: 2.6em;
+    color: #76543a;
+    font-size: .88rem;
+    font-weight: 700;
+}
+.ratio-manufacturing-card > strong {
+    display: block;
+    margin: .4rem 0;
+    color: #a84f12;
+    font-size: clamp(1.45rem, 2.4vw, 2rem);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.ratio-manufacturing-card > strong small {
+    margin-inline-start: .25rem;
+    color: #8a684f;
+    font-size: .75rem;
+}
+.ratio-manufacturing-card > small {
+    display: block;
+    color: #766b62;
+    font-size: .78rem;
+    line-height: 1.7;
+}
+.ratio-manufacturing-costs {
+    margin-top: 1.2rem;
+    padding: 1rem;
+    border-radius: .9rem;
+    background: #fff;
+    border: 1px solid #f1dfcf;
+}
+.ratio-manufacturing-costs h3 { margin: 0 0 .35rem; color: #713c18; }
+.ratio-manufacturing-costs > p { color: #75685e; font-size: .85rem; }
+@media (max-width: 640px) {
+    .ratio-manufacturing-panel { padding: .85rem; }
+    .ratio-manufacturing-card { padding: .9rem; }
+}
+
+
+/* Cash flow statement and reconciliation */
+.ratio-cashflow-panel {
+    margin: 1.5rem 0 2rem;
+    padding: clamp(1rem, 2.2vw, 1.6rem);
+    border: 1px solid #d9e5ef;
+    border-radius: 1.25rem;
+    background: linear-gradient(145deg, #f7fbff 0%, #ffffff 62%, #f2f7fc 100%);
+    box-shadow: 0 14px 34px rgba(34, 69, 103, .06);
+}
+.ratio-cashflow-panel .ratio-section-heading { margin-top: 0; }
+.ratio-cashflow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: .8rem;
+}
+.ratio-cashflow-grid article {
+    padding: 1rem;
+    border: 1px solid #dce7f0;
+    border-radius: .9rem;
+    background: #fff;
+}
+.ratio-cashflow-grid article span {
+    display: block;
+    min-height: 2.4em;
+    color: #52697d;
+    font-size: .86rem;
+    font-weight: 700;
+}
+.ratio-cashflow-grid article strong {
+    display: block;
+    margin-top: .4rem;
+    color: #164f7b;
+    font-size: clamp(1.2rem, 2vw, 1.65rem);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.ratio-cashflow-audit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .7rem 1.5rem;
+    margin-top: 1rem;
+    padding: .9rem 1rem;
+    border-radius: .8rem;
+    background: #eaf2f8;
+    color: #405b70;
+}
+.ratio-cashflow-note {
+    margin: .9rem 0 0;
+    color: #687784;
+    font-size: .8rem;
+    line-height: 1.9;
+}
+@media (max-width: 640px) {
+    .ratio-cashflow-panel { padding: .85rem; }
+    .ratio-cashflow-audit { display: grid; gap: .4rem; }
+}
+
+
+/* Compact, animated visual scale for ratio cards */
+.ratio-meter{height:9px;margin:12px 0 5px;overflow:hidden;border-radius:999px;background:linear-gradient(90deg,#f1f5f9,#e2e8f0);box-shadow:inset 0 1px 2px rgba(15,23,42,.08)}
+.ratio-meter span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#fdba74,#f97316,#c2410c);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.ratio-meter-caption{display:block;margin:0 0 9px;color:#94a3b8;font-size:.7rem;line-height:1.6}
+.ratio-kpi-card .ratio-meter{margin-top:8px}
+
+
+/* Compact cash-flow statement: readable single-column ledger rows. */
+.ratio-cashflow-grid{grid-template-columns:minmax(0,1fr);gap:.45rem}
+.ratio-cashflow-grid article{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,auto);align-items:center;gap:12px;padding:.62rem .9rem;border-radius:.65rem;min-width:0}
+.ratio-cashflow-grid article span{min-height:0;font-size:.82rem;line-height:1.55}
+.ratio-cashflow-grid article strong{margin:0;text-align:left;font-size:1.05rem;white-space:nowrap}
+.ratio-cashflow-audit{margin-top:.65rem;padding:.65rem .85rem;font-size:.78rem}
+.ratio-cashflow-note{font-size:.76rem;line-height:1.7}
+@media(max-width:640px){.ratio-cashflow-grid article{grid-template-columns:minmax(0,1fr);gap:3px}.ratio-cashflow-grid article strong{text-align:right;font-size:1rem}}
+
+
+/* Quarterly report filter: the outer section and inner form share the
+   ratio-filter class; keep the outer wrapper as a card and let the form
+   occupy the full card width instead of shrinking to its content. */
+main.ratio-shell > section.ratio-filter {
+    display: block;
+    width: 100%;
+}
+main.ratio-shell > section.ratio-filter > form.ratio-filter {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+    align-items: end;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+main.ratio-shell > section.ratio-filter > form.ratio-filter .ratio-filter__period {
+    min-width: 0;
+    width: 100%;
+}
+main.ratio-shell > section.ratio-filter > form.ratio-filter .ratio-button {
+    white-space: nowrap;
+}
+@media(max-width:760px) {
+    main.ratio-shell > section.ratio-filter > form.ratio-filter {
+        grid-template-columns: minmax(0,1fr);
+    }
+    main.ratio-shell > section.ratio-filter > form.ratio-filter .ratio-button {
+        width: 100%;
+    }
+}
+
+/* Angular now owns ratio category navigation once the analytics component is ready. */

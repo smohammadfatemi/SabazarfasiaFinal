@@ -1,0 +1,9 @@
+@page "/Manufacturing/Orders"
+@model SabaWorkPortal.Pages.Manufacturing.IndexModel
+@{
+    ViewData["Title"] = "برنامه و دستورهای تولید";
+    ViewData["Description"] = "ایجاد دستور از فرمول تأییدشده، آزادسازی و کنترل وضعیت سفارش ساخت.";
+}
+<partial name="_ManufacturingStageHeader" model="Model" />
+<partial name="_ManufacturingNav" model="Model" />
+<partial name="_Orders" model="Model" />

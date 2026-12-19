@@ -1,0 +1,42 @@
+@page
+@model SabaWorkPortal.Pages.Procurement.ReceiptsModel
+@{
+    ViewData["Title"] = "Goods receipts";
+}
+<div class="container-fluid py-3" dir="rtl">
+    <h1 class="h4 mb-3">&#1585;&#1587;&#1740;&#1583; &#1705;&#1575;&#1604;&#1575; &#1608; &#1608;&#1585;&#1608;&#1583; &#1576;&#1607; &#1575;&#1606;&#1576;&#1575;&#1585;</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+    <section class="card mb-4"><div class="card-body">
+        <h2 class="h6">&#1605;&#1608;&#1575;&#1585;&#1583; &#1576;&#1575;&#1586; &#1587;&#1601;&#1575;&#1585;&#1588; &#1576;&#1585;&#1575;&#1740; &#1585;&#1587;&#1740;&#1583;</h2>
+        <div class="table-responsive"><table class="table table-sm table-striped align-middle"><thead><tr><th>&#1587;&#1601;&#1575;&#1585;&#1588;</th><th>&#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</th><th>&#1705;&#1575;&#1604;&#1575;</th><th>&#1605;&#1602;&#1583;&#1575;&#1585; &#1587;&#1601;&#1575;&#1585;&#1588;</th><th>&#1583;&#1585;&#1740;&#1575;&#1601;&#1578; &#1588;&#1583;&#1607;</th><th>&#1576;&#1575;&#1602;&#1740;&#8204;&#1605;&#1575;&#1606;&#1583;&#1607;</th><th>&#1607;&#1586;&#1740;&#1606;&#1607; &#1608;&#1575;&#1581;&#1583;</th><th>&#1579;&#1576;&#1578; &#1585;&#1587;&#1740;&#1583;</th></tr></thead><tbody>
+        @foreach(var x in Model.OpenLines){<tr><td>@x.OrderNumber</td><td>@x.Supplier</td><td>@x.Item (@x.Unit)</td><td>@x.Ordered</td><td>@x.Received</td><td><strong>@x.Outstanding</strong></td><td>@x.UnitCost.ToString("N6") @x.Currency</td><td>
+            @if (x.IsStockItem) {
+            <form method="post" asp-page-handler="Receive" class="d-flex flex-wrap gap-1">
+                <input type="hidden" name="orderId" value="@x.OrderId" /><input type="hidden" name="lineId" value="@x.LineId" />
+                <input class="form-control form-control-sm" style="max-width:110px" type="number" name="quantity" min="0.000001" max="@x.Outstanding" step="0.000001" placeholder="&#1605;&#1602;&#1583;&#1575;&#1585;" required />
+                <select class="form-select form-select-sm" style="max-width:150px" name="locationId" required><option value="">&#1605;&#1581;&#1604; &#1575;&#1606;&#1576;&#1575;&#1585;</option>@foreach(var l in Model.Locations){<option value="@l.Id">@l.Code - @l.Name</option>}</select>
+                <input class="form-control form-control-sm" style="max-width:140px" name="supplierDeliveryNote" maxlength="80" placeholder="&#1588;&#1605;&#1575;&#1585;&#1607; &#1576;&#1575;&#1585;&#1606;&#1575;&#1605;&#1607;" />
+                <input class="form-control form-control-sm" style="max-width:140px" name="supplierLotCode" maxlength="80" placeholder="&#1576;&#1670; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;" />
+                <input class="form-control form-control-sm" style="max-width:140px" type="date" name="expiryDate" />
+                <button class="btn btn-sm btn-primary" type="submit">&#1579;&#1576;&#1578; &#1608;&#1585;&#1608;&#1583;</button>
+            </form>
+            } else {
+            <form method="post" asp-page-handler="ConfirmService" class="d-flex flex-wrap gap-1">
+                <input type="hidden" name="orderId" value="@x.OrderId" /><input type="hidden" name="lineId" value="@x.LineId" />
+                <input class="form-control form-control-sm" style="min-width:220px" name="acceptanceEvidence" maxlength="2000" placeholder="&#1587;&#1606;&#1583; &#1578;&#1575;&#1740;&#1740;&#1583; &#1575;&#1606;&#1580;&#1575;&#1605; &#1582;&#1583;&#1605;&#1578;" required />
+                <button class="btn btn-sm btn-outline-success" type="submit">&#1578;&#1575;&#1740;&#1740;&#1583; &#1583;&#1585;&#1740;&#1575;&#1601;&#1578; &#1582;&#1583;&#1605;&#1578;</button>
+            </form>
+            }
+        </td></tr>}
+        </tbody></table></div>
+        @if(Model.OpenLines.Count==0){<p class="text-muted mb-0">&#1587;&#1601;&#1575;&#1585;&#1588; &#1587;&#1575;&#1604;&#1605; &#1576;&#1575;&#1586; &#1576;&#1585;&#1575;&#1740; &#1585;&#1587;&#1740;&#1583; &#1605;&#1608;&#1580;&#1608;&#1583; &#1606;&#1740;&#1587;&#1578;.</p>}
+    </div></section>
+    <section class="card"><div class="card-body">
+        <h2 class="h6">&#1587;&#1575;&#1576;&#1602;&#1607; &#1585;&#1587;&#1740;&#1583;&#1607;&#1575;</h2>
+        <div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th>&#1588;&#1605;&#1575;&#1585;&#1607; &#1585;&#1587;&#1740;&#1583;</th><th>&#1587;&#1601;&#1575;&#1585;&#1588;</th><th>&#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</th><th>&#1576;&#1575;&#1585;&#1606;&#1575;&#1605;&#1607;</th><th>&#1578;&#1593;&#1583;&#1575;&#1583; &#1585;&#1583;&#1740;&#1601;</th><th>&#1605;&#1580;&#1605;&#1608;&#1593; &#1605;&#1602;&#1583;&#1575;&#1585;</th><th>&#1608;&#1590;&#1593;&#1740;&#1578; &#1705;&#1740;&#1601;&#1740;</th><th>&#1578;&#1575;&#1585;&#1740;&#1582;</th></tr></thead><tbody>
+        @foreach(var x in Model.Receipts){<tr><td>@x.Number</td><td>@x.OrderNumber</td><td>@x.Supplier</td><td>@x.DeliveryNote</td><td>@x.Lines</td><td>@x.Quantity</td><td>@x.Status</td><td>@x.ReceivedAt.ToString("yyyy/MM/dd HH:mm")</td></tr>}
+        </tbody></table></div>
+        <small class="text-muted">&#1607;&#1585; &#1576;&#1670; &#1583;&#1585; &#1607;&#1606;&#1711;&#1575;&#1605; &#1608;&#1585;&#1608;&#1583; &#1576;&#1575; &#1608;&#1590;&#1593;&#1740;&#1578; &#1711;&#1585;&#1606;&#1578;&#1740;&#1606;&#1607; &#1579;&#1576;&#1578; &#1605;&#1740;&#8204;&#1588;&#1608;&#1583; &#1608; &#1578;&#1575; &#1578;&#1575;&#1740;&#1740;&#1583; &#1705;&#1740;&#1601;&#1740;&#1578; &#1608;&#1575;&#1581;&#1583; &#1705;&#1740;&#1601;&#1740;&#1578; &#1608;&#1575;&#1585;&#1583; &#1605;&#1608;&#1580;&#1608;&#1583;&#1740; &#1602;&#1575;&#1576;&#1604; &#1605;&#1589;&#1585;&#1601; &#1606;&#1740;&#1587;&#1578;.</small>
+    </div></section>
+</div>

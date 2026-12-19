@@ -1,0 +1,91 @@
+@page
+@model SabaWorkPortal.Pages.Finance.TadbirModel
+@using System.Globalization
+@using SabaWorkPortal.Services
+@{
+    ViewData["Title"] = "آرشیو مستقل اطلاعات مالی";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">مالی / انتقال داده</span>
+        <h1>آرشیو مستقل اطلاعات مالی</h1>
+        <p>سوابق مالی نگهداری‌شده در پایگاه پورتال؛ مستقل از سامانه منبع.</p>
+    </div>
+    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به داشبورد مالی</a>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>اتصال مالی و دریافت اطلاعات مرجع</h2><p>این اتصال توسط سرویس داخلی پورتال و با دسترسی فقط‌خواندنی اجرا می‌شود؛ فعال‌سازی، آزمون و قطع آن از مرکز یکپارچه‌سازی در اختیار مدیر شرکت است.</p></div>
+    <a class="button button-secondary" href="/Admin/Integrations">مدیریت اتصال / قطع و وصل</a></div>
+    @if (Model.LiveConnection is { Configured: true } connection)
+    {
+        <p><strong>@(connection.IsEnabled ? "اتصال فعال" : "اتصال غیرفعال")</strong> · @connection.Host:@connection.Port · @(connection.LastTestSucceeded == true ? "آزمون امنیتی موفق" : "آزمون تأیید نشده")</p>
+        @if (Model.LiveOverview is { } live)
+        {
+            <div class="stats-grid">
+                <article class="stat-card"><span>دوره‌های مالی مبدأ</span><strong>@live.FiscalPeriods.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong></article>
+                <article class="stat-card"><span>سرفصل‌های حساب</span><strong>@live.Accounts.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong></article>
+                <article class="stat-card"><span>حساب‌های تفصیلی</span><strong>@live.DetailAccounts.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong></article>
+                <article class="stat-card"><span>اسناد مبدأ</span><strong>@live.Transactions.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong></article>
+                <article class="stat-card"><span>ردیف‌های اسناد</span><strong>@live.JournalLines.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong></article>
+                <article class="stat-card"><span>مراکز هزینه</span><strong>@live.CostCenters.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong></article>
+            </div>
+            <small>داده‌ها در زمان بازکردن این صفحه مستقیماً از منبع مالی خوانده شده‌اند؛ هیچ تغییری در مبدأ انجام نمی‌شود.</small>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.LiveError)) { <p class="alert warning">@Model.LiveError</p> }
+        else { <p>برای مشاهده آمار لحظه‌ای، اتصال را در مرکز یکپارچه‌سازی فعال و آزمون آن را موفق کنید.</p> }
+    }
+    else
+    {
+        <p>موتور اتصال هنوز در پورتال تعریف نشده است. مدیر شرکت می‌تواند اتصال SQL فقط‌خواندنی را ایجاد و پس از آزمون فعال کند.</p>
+    }
+</section>
+@if (Model.LatestBatch is null)
+{
+    <section class="content-card empty-state">
+        <h2>آماده‌سازی انتقال اطلاعات</h2>
+        <p>@Model.StatusMessage</p>
+        <p>پس از انتقال کنترل‌شده، اسناد، ردیف‌ها، سرفصل‌ها، تفصیلی‌ها، دوره‌ها و اطلاعات خزانه‌داری در همین آرشیو قابل جست‌وجو و راستی‌آزمایی خواهند بود.</p>
+    </section>
+}
+else
+{
+    <section class="stats-grid">
+        <article class="stat-card"><span>اسناد حسابداری</span><strong>@Model.JournalCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong><small>نسخه تاریخی فقط‌خواندنی</small></article>
+        <article class="stat-card"><span>ردیف اسناد</span><strong>@Model.JournalLineCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong><small>با حفظ شناسه‌های مبدأ</small></article>
+        <article class="stat-card"><span>جدول‌های منتقل‌شده</span><strong>@Model.LatestBatch.ImportedTableCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong><small>از پایگاه مبدأ</small></article>
+        <article class="stat-card"><span>کل ردیف‌های منتقل‌شده</span><strong>@Model.LatestBatch.ImportedRowCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong><small>با کنترل تعداد</small></article>
+    </section>
+    <section class="content-card">
+        <div class="section-heading">
+            <div><h2>مشخصات انتقال</h2><p>این نسخه مستقل است و برای مشاهده سوابق به سامانه منبع وابستگی ندارد.</p></div>
+            <span class="status-pill status-success">انتقال ثبت‌شده</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <tbody>
+                    <tr><th>سامانه مبدأ</th><td>@Model.LatestBatch.SourceSystem</td></tr>
+                    <tr><th>پایگاه مبدأ</th><td>@Model.LatestBatch.SourceDatabase</td></tr>
+                    <tr><th>زمان برداشت</th><td>@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(Model.LatestBatch.SourceSnapshotAtUtc), includeTime: true)</td></tr>
+                    <tr><th>زمان ورود به پورتال</th><td>@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(Model.LatestBatch.ImportedAtUtc), includeTime: true)</td></tr>
+                    <tr><th>شناسه کنترل انتقال</th><td><code>@Model.LatestBatch.Sha256</code></td></tr>
+                    <tr><th>وضعیت</th><td>@Model.LatestBatch.Status</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p><a class="button button-primary" asp-page="/Finance/ImportedDocuments">مشاهده و جست‌وجوی اسناد حسابداری منتقل‌شده</a></p>
+    </section>
+    <section class="content-card">
+        <div class="section-heading"><div><h2>موجودی داده‌های منتقل‌شده</h2><p>تعداد رکوردهای هر جدول در همین نسخه انتقالی.</p></div></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>جدول مبدأ</th><th>تعداد رکورد</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.TableCounts)
+                {
+                    <tr><td><code>@item.TableName</code></td><td>@item.Count.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

@@ -1,0 +1,57 @@
+@page
+@model SabaWorkPortal.Pages.Requests.DetailsModel
+@if (Model.Ticket is null)
+{
+    <section class="page-head"><h1>درخواست پیدا نشد</h1><a href="/Requests">بازگشت به درخواست‌ها</a></section>
+}
+else
+{
+    <section class="page-head">
+        <p class="eyebrow">پیگیری درخواست خدمات فناوری اطلاعات</p>
+        <h1>@Model.Ticket.Subject</h1>
+        <p>@Model.Ticket.TicketCode</p>
+        <a class="btn" href="/Requests">بازگشت به فهرست</a>
+    </section>
+    <section class="form-panel">
+        <h2>جزئیات درخواست</h2>
+        <dl>
+            <dt>نوع درخواست</dt><dd>@Model.Ticket.Category</dd>
+            <dt>اولویت</dt><dd>@Model.Ticket.Priority</dd>
+            <dt>وضعیت فعلی</dt><dd>@Model.Ticket.Status.ToString().Replace('_',' ')</dd>
+            <dt>واحد</dt><dd>@Model.Ticket.Department</dd>
+            <dt>دستگاه / دارایی</dt><dd>@(string.IsNullOrWhiteSpace(Model.Ticket.DeviceOrAsset) ? "ثبت نشده" : Model.Ticket.DeviceOrAsset)</dd>
+            <dt>کارشناس مسئول</dt><dd>@(Model.TechnicianName ?? "هنوز تخصیص نیافته")</dd>
+            <dt>تاریخ ثبت</dt><dd>@SabaWorkPortal.Services.PersianDateFormatter.Format(Model.Ticket.CreatedAt.ToLocalTime(), true)</dd>
+            @if (Model.Ticket.ClosedAt.HasValue) { <dt>تاریخ پایان</dt><dd>@SabaWorkPortal.Services.PersianDateFormatter.Format(Model.Ticket.ClosedAt.Value.ToLocalTime(), true)</dd> }
+        </dl>
+        <h3>شرح درخواست</h3>
+        <p>@Model.Ticket.Description</p>
+    </section>
+    <section class="form-panel">
+        <h2>تاریخچه پیگیری</h2>
+        @if (Model.History.Count == 0) { <p class="empty-state">هنوز تغییر وضعیت یا یادداشت قابل نمایش ثبت نشده است.</p> }
+        else
+        {
+            <ol>
+            @foreach (var item in Model.History)
+            {
+                <li><strong>@SabaWorkPortal.Services.PersianDateFormatter.Format(item.At.ToLocalTime(), true)</strong><p>@item.Description</p></li>
+            }
+            </ol>
+        }
+    </section>
+    @if (Model.Ticket.Status is not SabaWorkPortal.Models.TicketStatus.حل_شده and not SabaWorkPortal.Models.TicketStatus.بسته)
+    {
+        <section class="form-panel">
+            <h2>ارسال یادداشت تکمیلی</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.Feedback)) { <p class="empty-state" role="status">@Model.Feedback</p> }
+            <p>اگر اطلاعات جدیدی دارید یا نیاز به توضیح بیشتر است، یادداشت خود را برای تیم فناوری اطلاعات ارسال کنید.</p>
+            <form method="post" asp-page-handler="AddNote">
+                <input type="hidden" name="code" value="@Model.Ticket.TicketCode" />
+                <label for="Note">یادداشت (۵ تا ۱۰۰۰ نویسه)</label>
+                <textarea id="Note" name="Note" rows="5" maxlength="1000" required placeholder="توضیحات تکمیلی خود را بنویسید..."></textarea>
+                <button class="btn" type="submit">ثبت یادداشت</button>
+            </form>
+        </section>
+    }
+}

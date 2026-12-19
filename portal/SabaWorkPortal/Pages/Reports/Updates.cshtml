@@ -1,0 +1,92 @@
+@page
+@model SabaWorkPortal.Pages.Reports.UpdatesModel
+@using SabaWorkPortal.Services
+@{
+    ViewData["Title"] = "تغییرات و نسخه‌های سامانه";
+    string StatusLabel(string? status) => status?.ToLowerInvariant() switch
+    {
+        "development" => "در حال توسعه؛ هنوز روی سرور اصلی نصب نشده",
+        "deployed" => "نصب و تأییدشده روی سرور اصلی",
+        _ => "ثبت‌شده در سوابق نسخه"
+    };
+}
+<section class="page-head management-head">
+    <div>
+        <span class="management-eyebrow">دفتر رسمی تغییرات سامانه</span>
+        <h1>تغییرات و نسخه‌های سامانه</h1>
+        <p>در این بخش، قابلیت‌های افزوده‌شده، اصلاحات، تغییرات ساختاری و وضعیت واقعی استقرار هر نسخه را مشاهده می‌کنید.</p>
+    </div>
+    <nav class="release-breadcrumb" aria-label="مسیر صفحه"><a href="/Reports/Overview">گزارش‌های مدیریتی</a><span aria-hidden="true">/</span><span>تغییرات و نسخه‌ها</span></nav>
+</section>
+<style>
+.release-status{display:inline-flex;align-items:center;border-radius:999px;padding:6px 11px;font-size:.78rem;font-weight:700;margin-top:8px}
+.release-status.development{background:#fff1e6;color:#9a3412;border:1px solid #fed7aa}
+.release-status.deployed{background:#ecfdf5;color:#166534;border:1px solid #bbf7d0}
+.release-status.recorded{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.release-guide{border:1px solid #fed7aa;background:#fffaf5;border-radius:14px;padding:14px 16px;margin:0 0 18px;line-height:1.9}
+.release-card{margin-bottom:16px;min-width:0;width:100%;box-sizing:border-box}\n.release-breadcrumb{display:flex;align-items:center;gap:8px;align-self:flex-start;white-space:nowrap;font-size:12px;color:#8a7772}\n.release-breadcrumb a{color:var(--brand-dark,#a94f12);font-weight:800;text-decoration:none}\n.release-breadcrumb a:hover{text-decoration:underline}
+.release-latest{width:100%;box-sizing:border-box;min-width:0;margin:0 0 16px;padding:18px 20px;border:1px solid #dbe5ed;background:linear-gradient(125deg,#fff,#f7fafc)}
+.release-latest-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#64748b;font-size:12px}
+.release-latest-meta strong{color:#0f766e;font-size:12px;font-weight:800}
+.release-change-time{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;color:#475569;font-family:inherit;font-size:12px;font-weight:700;line-height:1.8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.release-commit-ref{color:#8793a2;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.release-latest h2{margin:10px 0 5px;font-size:1.15rem}
+.release-latest p{margin:0;line-height:1.9;color:#526174}
+.release-latest .release-status{margin-top:12px}
+.release-guide{margin:0 0 12px}
+@@media(max-width:700px){.release-change-time{margin-inline-start:0;width:100%;font-size:11px}.release-card-head{gap:8px}.release-breadcrumb{white-space:normal}}
+</style>
+<section class="release-guide">
+    <strong>راهنمای وضعیت نسخه‌ها</strong>
+    <p>«در حال توسعه» یعنی تغییر در مخزن توسعه ثبت شده اما هنوز روی Portal نصب و تأیید نشده است. فقط برچسب «نصب و تأییدشده روی سرور اصلی» به معنی استقرار عملیاتی است. این صفحه پس از انتقال نسخه به سرور، سوابق همان نسخه را نمایش می‌دهد.</p>
+</section>
+<section class="panel release-latest" aria-label="آخرین به‌روزرسانی">
+    @if (Model.LatestRelease is not null)
+    {
+        <div class="release-latest-meta">
+            <span>آخرین به‌روزرسانی ثبت‌شده</span>
+            <strong>نسخه @Model.LatestRelease.Version</strong>
+            <time class="release-change-time" datetime="@((Model.LatestRelease.LastCommitAtUtc ?? Model.LatestRelease.ReleasedAtUtc).ToString("O"))">@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(Model.LatestRelease.LastCommitAtUtc ?? Model.LatestRelease.ReleasedAtUtc), includeTime: true)</time>
+            @if (!string.IsNullOrWhiteSpace(Model.LatestRelease.CommitSha)) { <small class="release-commit-ref" dir="ltr">Commit @Model.LatestRelease.CommitSha[..Math.Min(7, Model.LatestRelease.CommitSha.Length)]</small> }
+        </div>
+        <h2>@Model.LatestRelease.Title</h2>
+        <p>@Model.LatestRelease.Summary</p>
+        <span class="release-status @(Model.LatestRelease.Status?.ToLowerInvariant() switch { "development" => "development", "deployed" => "deployed", _ => "recorded" })">@StatusLabel(Model.LatestRelease.Status)</span>
+    }
+</section>
+
+@if (Model.Releases.Count == 0)
+{
+    <section class="panel"><p class="management-muted">هنوز گزارشی برای نسخه‌های منتشرشده ثبت نشده است.</p></section>
+}
+else
+{
+    <div class="release-timeline">
+        @foreach (var release in Model.Releases)
+        {
+            <article class="panel release-card">
+                <header class="release-card-head">
+                    <div>
+                        <span class="release-version">نسخه @release.Version</span>
+                        <div><span class="release-status @(release.Status?.ToLowerInvariant() switch { "development" => "development", "deployed" => "deployed", _ => "recorded" })">@StatusLabel(release.Status)</span></div>
+                        <h2>@release.Title</h2>
+                        <p>@release.Summary</p>
+                    </div>
+                    <time class="release-change-time" datetime="@((release.LastCommitAtUtc ?? release.ReleasedAtUtc).ToString("O"))">@PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(release.LastCommitAtUtc ?? release.ReleasedAtUtc), includeTime: true)</time>
+                </header>
+                @if ((release.Added?.Count ?? 0) > 0)
+                {
+                    <section class="release-change-group"><h3><span class="release-dot added"></span> امکانات و قابلیت‌های افزوده‌شده</h3><ul>@foreach (var item in (release.Added ?? Array.Empty<string>())) { <li>@item</li> }</ul></section>
+                }
+                @if ((release.Fixed?.Count ?? 0) > 0)
+                {
+                    <section class="release-change-group"><h3><span class="release-dot fixed"></span> اصلاحات و رفع اشکال</h3><ul>@foreach (var item in (release.Fixed ?? Array.Empty<string>())) { <li>@item</li> }</ul></section>
+                }
+                @if ((release.Changed?.Count ?? 0) > 0)
+                {
+                    <section class="release-change-group"><h3><span class="release-dot changed"></span> تغییرات ساختاری و بهبودها</h3><ul>@foreach (var item in (release.Changed ?? Array.Empty<string>())) { <li>@item</li> }</ul></section>
+                }
+            </article>
+        }
+    </div>
+}

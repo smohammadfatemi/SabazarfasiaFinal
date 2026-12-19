@@ -1,0 +1,81 @@
+@page
+@model SabaWorkPortal.Pages.Finance.ImportedDocumentsModel
+@using System.Globalization
+@using SabaWorkPortal.Services
+@{
+    ViewData["Title"] = "اسناد حسابداری منتقل‌شده";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">مالی / اسناد حسابداری / آرشیو انتقالی</span>
+        <h1>اسناد حسابداری منتقل‌شده از تدبیر</h1>
+        <p>نسخه تاریخی مستقل؛ فقط‌خواندنی و بدون اتصال زنده به سامانه مبدأ.</p>
+    </div>
+    <a class="button button-secondary" asp-page="/Finance/Tadbir">جزئیات انتقال</a>
+</section>
+@if (Model.Selected is not null)
+{
+    <section class="content-card">
+        <div class="section-heading">
+            <div><h2>سند شماره @Model.Selected.Number.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</h2><p>@Model.Selected.Description</p></div>
+            <span class="status-pill status-success">نسخه تاریخی</span>
+        </div>
+        <div class="stats-grid">
+            <article class="stat-card"><span>تاریخ</span><strong>@(Model.Selected.Date is DateTime d ? SabaWorkPortal.Services.PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(d)) : "—")</strong></article>
+            <article class="stat-card"><span>دوره مبدأ</span><strong>@Model.Selected.PeriodId</strong></article>
+            <article class="stat-card"><span>تعداد ردیف</span><strong>@Model.Lines.Count.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</strong></article>
+            <article class="stat-card"><span>وضعیت مبدأ</span><strong>@(Model.Selected.Committed && Model.Selected.Balanced ? "قطعی و تراز" : "نیازمند بررسی")</strong></article>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>ردیف</th><th>کد حساب</th><th>تفصیلی مبدأ</th><th>مرکز هزینه</th><th>پروژه</th><th>شرح</th><th>بدهکار</th><th>بستانکار</th></tr></thead>
+                <tbody>
+                @foreach (var line in Model.Lines)
+                {
+                    <tr><td>@line.Number</td><td><code>@line.AccountCode</code></td><td>@line.DetailAccountId</td><td>@line.CostCenterId</td><td>@line.ProjectId</td><td>@line.Description</td><td>@line.Debit.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</td><td>@line.Credit.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p><a class="button button-secondary" asp-page="/Finance/ImportedDocuments">بازگشت به فهرست اسناد</a></p>
+    </section>
+}
+else if (Model.Error is not null)
+{
+    <section class="content-card empty-state"><h2>اسناد هنوز منتقل نشده‌اند</h2><p>@Model.Error</p></section>
+}
+else
+{
+    <section class="content-card">
+        <form method="get" class="filter-bar">
+            <label for="q">جست‌وجو در شماره سند و شرح</label>
+            <input id="q" name="q" value="@Model.Search" placeholder="شماره سند یا بخشی از شرح..." />
+            <button class="button button-primary" type="submit">جست‌وجو</button>
+            <a class="button button-secondary" asp-page="/Finance/ImportedDocuments">پاک‌کردن</a>
+        </form>
+        <p>تعداد اسناد: @Model.TotalCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR")) — هر سند برای مشاهده ردیف‌ها باز می‌شود.</p>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>شماره</th><th>تاریخ</th><th>دوره</th><th>شرح</th><th>ردیف</th><th>وضعیت مبدأ</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var doc in Model.Documents)
+                {
+                    <tr>
+                        <td>@doc.Number.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</td>
+                        <td>@(doc.Date is DateTime d ? SabaWorkPortal.Services.PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(d)) : "—")</td>
+                        <td>@doc.PeriodId</td>
+                        <td>@doc.Description</td>
+                        <td>@doc.LineCount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"))</td>
+                        <td>@(doc.Committed && doc.Balanced ? "قطعی و تراز" : "نیازمند بررسی")</td>
+                        <td><a asp-page="/Finance/ImportedDocuments" asp-route-id="@doc.SourceId">مشاهده سند</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination" aria-label="صفحه‌بندی">
+            @if (Model.PageNumber > 1) { <a asp-page="/Finance/ImportedDocuments" asp-route-q="@Model.Search" asp-route-page="@(Model.PageNumber - 1)">قبلی</a> }
+            @if (Model.PageNumber * 50 < Model.TotalCount) { <a asp-page="/Finance/ImportedDocuments" asp-route-q="@Model.Search" asp-route-page="@(Model.PageNumber + 1)">بعدی</a> }
+        </nav>
+    </section>
+}

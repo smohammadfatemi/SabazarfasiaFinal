@@ -1,0 +1,55 @@
+@page
+@model SabaWorkPortal.Pages.Procurement.InvoicesModel
+@{
+    ViewData["Title"] = "Supplier invoices";
+}
+<div class="container-fluid py-3" dir="rtl">
+    <h1 class="h4 mb-3">&#1601;&#1575;&#1705;&#1578;&#1608;&#1585; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1711;&#1575;&#1606; &#1608; &#1578;&#1591;&#1576;&#1740;&#1602; &#1587;&#1607;&#8204;&#1591;&#1585;&#1601;&#1607;</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+    <section class="card mb-4"><div class="card-body">
+        <h2 class="h6">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1587;&#1601;&#1575;&#1585;&#1588; &#1582;&#1585;&#1740;&#1583;</h2>
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-6"><label class="form-label">&#1587;&#1601;&#1575;&#1585;&#1588;</label><select class="form-select" name="orderId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1705;&#1606;&#1740;&#1583;</option>@foreach(var o in Model.Orders){<option value="@o.Id" selected="@(Model.SelectedOrderId == o.Id)">@o.Number - @o.Supplier - @o.Status</option>}</select></div>
+            <div class="col-auto"><button class="btn btn-outline-primary" type="submit">&#1606;&#1605;&#1575;&#1740;&#1588; &#1585;&#1583;&#1740;&#1601;&#8204;&#1607;&#1575;</button></div>
+        </form>
+    </div></section>
+    @if(Model.SelectedOrderId.HasValue && Model.OrderLines.Count > 0) {
+    <section class="card mb-4"><div class="card-body">
+        <h2 class="h6">&#1579;&#1576;&#1578; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585; &#1608; &#1578;&#1591;&#1576;&#1740;&#1602; &#1576;&#1575; &#1587;&#1601;&#1575;&#1585;&#1588; &#1608; &#1583;&#1585;&#1740;&#1575;&#1601;&#1578; &#1602;&#1575;&#1576;&#1604; &#1602;&#1576;&#1608;&#1604;</h2>
+        <form method="post" asp-page-handler="Register">
+            <input type="hidden" name="PurchaseOrderId" value="@Model.SelectedOrderId" />
+            <div class="row g-2 mb-3">
+                <div class="col-md-4"><label class="form-label">&#1588;&#1605;&#1575;&#1585;&#1607; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</label><input class="form-control" name="SupplierInvoiceNumber" maxlength="80" required /></div>
+                <div class="col-md-3"><label class="form-label">&#1578;&#1575;&#1585;&#1740;&#1582; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585;</label><input class="form-control" type="date" name="InvoiceDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                <div class="col-md-3"><label class="form-label">&#1587;&#1585;&#1585;&#1587;&#1740;&#1583;</label><input class="form-control" type="date" name="DueDate" /></div>
+            </div>
+            <div class="table-responsive"><table class="table table-sm table-striped align-middle">
+                <thead><tr><th>&#1585;&#1583;&#1740;&#1601; &#1587;&#1601;&#1575;&#1585;&#1588;</th><th>&#1605;&#1602;&#1583;&#1575;&#1585; &#1587;&#1601;&#1575;&#1585;&#1588;</th><th>&#1608;&#1575;&#1581;&#1583; &#1602;&#1740;&#1605;&#1578; &#1587;&#1601;&#1575;&#1585;&#1588;</th><th>&#1605;&#1602;&#1583;&#1575;&#1585; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585;</th><th>&#1602;&#1740;&#1605;&#1578; &#1608;&#1575;&#1581;&#1583; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585;</th><th>&#1578;&#1582;&#1601;&#1740;&#1601;</th><th>&#1605;&#1575;&#1604;&#1740;&#1575;&#1578;</th></tr></thead>
+                <tbody>
+                @for(var i=0;i<Model.OrderLines.Count;i++){var x=Model.OrderLines[i];var input=Model.Lines[i];<tr>
+                    <td>@x.Description (@x.Unit)<input type="hidden" name="Lines[@i].PurchaseOrderLineId" value="@x.Id" /></td><td>@x.Ordered</td><td>@x.UnitPrice.ToString("N6")</td>
+                    <td><input class="form-control form-control-sm" style="min-width:100px" type="number" step="0.000001" min="0" name="Lines[@i].InvoicedQuantity" value="0" /></td>
+                    <td><input class="form-control form-control-sm" style="min-width:110px" type="number" step="0.000001" min="0" name="Lines[@i].UnitPrice" value="@input.UnitPrice" required /></td>
+                    <td><input class="form-control form-control-sm" style="min-width:100px" type="number" step="0.01" min="0" name="Lines[@i].DiscountAmount" value="0" /></td>
+                    <td><input class="form-control form-control-sm" style="min-width:100px" type="number" step="0.01" min="0" name="Lines[@i].TaxAmount" value="0" /></td>
+                </tr>}
+                </tbody></table></div>
+            <p class="small text-muted">&#1605;&#1602;&#1575;&#1583;&#1740;&#1585; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585; &#1585;&#1575; &#1608;&#1575;&#1585;&#1583; &#1705;&#1606;&#1740;&#1583;. &#1585;&#1583;&#1740;&#1601;&#8204;&#1607;&#1575;&#1740; &#1576;&#1583;&#1608;&#1606; &#1605;&#1602;&#1583;&#1575;&#1585; &#1589;&#1601;&#1585; &#1606;&#1575;&#1583;&#1740;&#1583;&#1607; &#1711;&#1585;&#1601;&#1578;&#1607; &#1605;&#1740;&#8204;&#1588;&#1608;&#1606;&#1583;. &#1578;&#1591;&#1576;&#1740;&#1602; &#1578;&#1606;&#1607;&#1575; &#1576;&#1585; &#1575;&#1587;&#1575;&#1587; &#1585;&#1587;&#1740;&#1583; &#1705;&#1740;&#1601;&#1740;&#1578;&#8204;&#1570;&#1740;&#1740;&#1583;&#1588;&#1583;&#1607; &#1740;&#1575; &#1578;&#1575;&#1740;&#1740;&#1583; &#1582;&#1583;&#1605;&#1578; &#1575;&#1606;&#1580;&#1575;&#1605; &#1605;&#1740;&#8204;&#1588;&#1608;&#1583;.</p>
+            <button class="btn btn-primary" type="submit">&#1579;&#1576;&#1578; &#1608; &#1575;&#1580;&#1585;&#1575;&#1740; &#1578;&#1591;&#1576;&#1740;&#1602; &#1587;&#1607;&#8204;&#1591;&#1585;&#1601;&#1607;</button>
+        </form>
+    </div></section>
+    }
+    <section class="card"><div class="card-body">
+        <h2 class="h6">&#1587;&#1575;&#1576;&#1602;&#1607; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585;&#1607;&#1575;</h2>
+        <div class="table-responsive"><table class="table table-sm table-striped align-middle"><thead><tr><th>&#1588;&#1605;&#1575;&#1585;&#1607; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585;</th><th>&#1587;&#1601;&#1575;&#1585;&#1588;</th><th>&#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</th><th>&#1605;&#1576;&#1604;&#1594;</th><th>&#1608;&#1590;&#1593;&#1740;&#1578;</th><th>&#1606;&#1578;&#1740;&#1580;&#1607; &#1578;&#1591;&#1576;&#1740;&#1602;</th><th>&#1593;&#1605;&#1604;&#1740;&#1575;&#1578;</th></tr></thead><tbody>
+        @foreach(var x in Model.Invoices){<tr><td>@x.Number</td><td>@x.OrderNumber</td><td>@x.Supplier</td><td>@x.Total.ToString("N2") @x.Currency</td><td>@if(x.Status==SupplierInvoiceStatus.Matched){<span>&#1605;&#1591;&#1575;&#1576;&#1602;</span>}else if(x.Status==SupplierInvoiceStatus.Disputed){<span class="text-warning">&#1605;&#1594;&#1575;&#1740;&#1585;&#1578;</span>}else if(x.Status==SupplierInvoiceStatus.Approved){<span class="text-success">&#1578;&#1575;&#1740;&#1740;&#1583; &#1605;&#1575;&#1604;&#1740;</span>}else{<span class="text-danger">&#1585;&#1583; &#1588;&#1583;&#1607;</span>}</td><td>@x.MatchSummary</td><td>
+            @if(x.Status==SupplierInvoiceStatus.Matched){<form method="post" asp-page-handler="Approve" class="d-flex gap-1"><input type="hidden" name="id" value="@x.Id" /><input class="form-control form-control-sm" name="approvalComment" maxlength="1000" placeholder="&#1588;&#1585;&#1581; &#1578;&#1575;&#1740;&#1740;&#1583;" /><button class="btn btn-sm btn-success" type="submit">&#1578;&#1575;&#1740;&#1740;&#1583; &#1605;&#1575;&#1604;&#1740;</button></form>}
+            else if(x.Status==SupplierInvoiceStatus.Disputed){<form method="post" asp-page-handler="Reject" class="d-flex gap-1"><input type="hidden" name="id" value="@x.Id" /><input class="form-control form-control-sm" name="rejectionReason" minlength="10" maxlength="1000" placeholder="&#1583;&#1604;&#1740;&#1604; &#1585;&#1583; &#1608; &#1575;&#1589;&#1604;&#1575;&#1581; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585;" required /><button class="btn btn-sm btn-outline-danger" type="submit">&#1585;&#1583; &#1601;&#1575;&#1705;&#1578;&#1608;&#1585;</button></form>}
+            else if(x.Status==SupplierInvoiceStatus.Approved){<span class="text-success">&#1578;&#1575;&#1740;&#1740;&#1583; &#1588;&#1583;&#1607; &#1608; &#1570;&#1605;&#1575;&#1583;&#1607; &#1579;&#1576;&#1578; &#1576;&#1583;&#1607;&#1740;</span>}
+            else if(x.Status==SupplierInvoiceStatus.Rejected){<span class="text-danger">&#1585;&#1583; &#1588;&#1583;&#1607; - &#1575;&#1605;&#1705;&#1575;&#1606; &#1579;&#1576;&#1578; &#1605;&#1580;&#1583;&#1583; &#1662;&#1587; &#1575;&#1586; &#1575;&#1589;&#1604;&#1575;&#1581;</span>}
+        </td></tr>}
+        </tbody></table></div>
+        @if(Model.Invoices.Count==0){<p class="text-muted">&#1601;&#1575;&#1705;&#1578;&#1608;&#1585;&#1740; &#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607; &#1575;&#1587;&#1578;.</p>}
+    </div></section>
+</div>

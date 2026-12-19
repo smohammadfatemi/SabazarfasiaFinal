@@ -1,0 +1,92 @@
+@page
+@model SabaWorkPortal.Pages.Maintenance.SparePartsModel
+@{
+    ViewData["Title"] = "\u0642\u0637\u0639\u0627\u062a \u06cc\u062f\u06a9\u06cc \u0648 \u0645\u0635\u0631\u0641 \u0627\u0646\u0628\u0627\u0631";
+}
+<section class="page-header">
+    <div>
+        <h1>&#1605;&#1589;&#1585;&#1601; &#1602;&#1591;&#1593;&#1575;&#1578; &#1740;&#1583;&#1705;&#1740; &#1583;&#1585; &#1583;&#1587;&#1578;&#1608;&#1585;&#1705;&#1575;&#1585;</h1>
+        <p>&#1589;&#1585;&#1601; &#1602;&#1591;&#1593;&#1607; &#1575;&#1586; &#1604;&#1608;&#1578; &#1570;&#1586;&#1575;&#1583;&#1588;&#1583;&#1607; &#1576;&#1575; &#1705;&#1606;&#1578;&#1585;&#1604; &#1605;&#1608;&#1580;&#1608;&#1583;&#1740;&#1548; &#1585;&#1586;&#1585;&#1608; &#1608; &#1587;&#1740;&#1575;&#1587;&#1578; FIFO / FEFO</p>
+    </div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice))
+{
+    <div class="alert alert-info" role="status">@Model.Notice</div>
+}
+<section class="portal-card">
+    <h2>&#1579;&#1576;&#1578; &#1582;&#1585;&#1608;&#1580; &#1602;&#1591;&#1593;&#1607; &#1576;&#1585;&#1575;&#1740; &#1583;&#1587;&#1578;&#1608;&#1585;&#1705;&#1575;&#1585;</h2>
+    <form method="post" asp-page-handler="Issue" class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="WorkOrderId" class="form-label">&#1583;&#1587;&#1578;&#1608;&#1585;&#1705;&#1575;&#1585; &#1583;&#1585; &#1581;&#1575;&#1604; &#1575;&#1580;&#1585;&#1575;</label>
+            <select asp-for="WorkOrderId" class="form-select" required>
+                <option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1583;&#1587;&#1578;&#1608;&#1585;&#1705;&#1575;&#1585;</option>
+                @foreach (var w in Model.WorkOrders) { <option value="@w.Id">@w.Number â€” @w.AssetCode / @w.AssetName</option> }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="ItemId" class="form-label">&#1705;&#1575;&#1604;&#1575; / &#1602;&#1591;&#1593;&#1607;</label>
+            <select asp-for="ItemId" id="spareItem" class="form-select" required>
+                <option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1705;&#1575;&#1604;&#1575;</option>
+                @foreach (var item in Model.Items) { <option value="@item.Id">@item.Sku â€” @item.Name (@item.Unit)</option> }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="LotId" class="form-label">&#1604;&#1608;&#1578; &#1605;&#1608;&#1580;&#1608;&#1583;&#1740;</label>
+            <select asp-for="LotId" id="spareLot" class="form-select" required>
+                <option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1604;&#1608;&#1578;</option>
+                @foreach (var lot in Model.Lots)
+                {
+                    <option value="@lot.Id" data-item="@lot.ItemId">@lot.LotCode â€” &#1583;&#1585;&#1740;&#1575;&#1601;&#1578; @lot.ReceivedAtUtc.ToString("yyyy/MM/dd") â€” &#1606;&#1585;&#1582; @lot.UnitCost.ToString("N3") @lot.CurrencyCode</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="LocationId" class="form-label">&#1605;&#1705;&#1575;&#1606; &#1575;&#1606;&#1576;&#1575;&#1585;</label>
+            <select asp-for="LocationId" class="form-select" required>
+                <option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1605;&#1705;&#1575;&#1606;</option>
+                @foreach (var location in Model.Locations) { <option value="@location.Id">@location.Code â€” @location.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Quantity" class="form-label">&#1605;&#1602;&#1583;&#1575;&#1585; &#1605;&#1589;&#1585;&#1601;</label>
+            <input asp-for="Quantity" class="form-control" type="number" min="0.000001" step="0.000001" required />
+        </div>
+        <div class="col-12"><button type="submit" class="btn btn-primary">&#1579;&#1576;&#1578; &#1582;&#1585;&#1608;&#1580; &#1608; &#1575;&#1585;&#1578;&#1576;&#1575;&#1591; &#1576;&#1607; &#1583;&#1587;&#1578;&#1608;&#1585;&#1705;&#1575;&#1585;</button></div>
+    </form>
+</section>
+<section class="portal-card mt-4">
+    <h2>&#1587;&#1608;&#1575;&#1576;&#1602; &#1605;&#1589;&#1585;&#1601; &#1602;&#1591;&#1593;&#1575;&#1578;</h2>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr>
+                <th>&#1588;&#1605;&#1575;&#1585;&#1607; &#1583;&#1587;&#1578;&#1608;&#1585;&#1705;&#1575;&#1585;</th><th>&#1705;&#1575;&#1604;&#1575;</th><th>&#1604;&#1608;&#1578;</th><th>&#1605;&#1705;&#1575;&#1606; &#1575;&#1606;&#1576;&#1575;&#1585;</th><th>&#1605;&#1602;&#1583;&#1575;&#1585;</th><th>&#1606;&#1585;&#1582; &#1608;&#1575;&#1581;&#1583; / &#1607;&#1586;&#1740;&#1606;&#1607;</th><th>&#1586;&#1605;&#1575;&#1606; &#1605;&#1589;&#1585;&#1601; (UTC)</th>
+            </tr></thead>
+            <tbody>
+            @if (Model.Issues.Count == 0) { <tr><td colspan="7">&#1607;&#1740;&#1670; &#1605;&#1589;&#1585;&#1601;&#1740; &#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607; &#1575;&#1587;&#1578;.</td></tr> }
+            else { @foreach (var issue in Model.Issues) { <tr>
+                <td>@issue.WorkOrderNumber</td><td>@issue.ItemName</td><td>@issue.LotCode</td><td>@issue.LocationName</td>
+                <td>@issue.Quantity.ToString("N3")</td><td>@issue.UnitCost.ToString("N3") @issue.CurrencyCode</td><td>@issue.IssuedAtUtc.ToString("yyyy/MM/dd HH:mm")</td>
+            </tr> } }
+            </tbody>
+        </table>
+    </div>
+</section>
+@section Scripts {
+<script>
+(() => {
+    const item = document.getElementById('spareItem');
+    const lot = document.getElementById('spareLot');
+    if (!item || !lot) return;
+    const filterLots = () => {
+        const selected = item.value;
+        for (const option of lot.options) {
+            if (!option.value) { option.hidden = false; continue; }
+            option.hidden = !!selected && option.dataset.item !== selected;
+        }
+        if (lot.selectedOptions.length && lot.selectedOptions[0].hidden) lot.value = '';
+    };
+    item.addEventListener('change', filterLots);
+    filterLots();
+})();
+</script>
+}

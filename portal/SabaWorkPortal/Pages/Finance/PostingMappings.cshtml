@@ -1,0 +1,109 @@
+@page
+@model SabaWorkPortal.Pages.Finance.PostingMappingsModel
+@{
+    ViewData["Title"] = "نگاشت حساب‌های کنترلی ERP";
+}
+<section class="page-header finance-hero" dir="rtl">
+    <div>
+        <span class="eyebrow">مدیریت مالی / یکپارچگی ERP</span>
+        <h1>نگاشت حساب‌های کنترلی ERP</h1>
+        <p>حساب‌های کنترل ثبت خودکار اسناد خرید و پرداخت را مستقل از طبقه‌بندی نسبت‌های مالی تعیین کنید.</p>
+    </div>
+    <div class="page-actions">
+        <a class="button button-secondary" asp-page="/Finance/Payables">بازگشت به پرداختنی‌ها</a>
+    </div>
+</section>
+
+<div class="content-card" dir="rtl">
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="alert alert-success">@Model.Notice</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-danger">@Model.Error</div>
+    }
+
+    <div class="alert alert-info">
+        این چهار نگاشت برای ثبت خودکار فاکتور خرید در دفتر کل استفاده می‌شوند. طبقه‌بندی ۲٬۸۰۰+ نگاشت نسبت‌های مالی جایگزین حساب کنترل نیست. برای هر نقش در هر تاریخ مؤثر باید دقیقاً یک حساب ثبت‌پذیر تعیین شود.
+    </div>
+
+    @if (Model.FiscalPeriodOptions.Count == 0)
+    {
+        <div class="empty-state">
+            <strong>دوره مالی باز برای تنظیم نگاشت وجود ندارد.</strong>
+            <p>ابتدا در تنظیمات مالی یک دوره مالی باز ایجاد یا فعال کنید.</p>
+            <a asp-page="/Finance/Setup">رفتن به تنظیمات مالی</a>
+        </div>
+    }
+    else
+    {
+        <div class="section-heading">
+            <div>
+                <h2>وضعیت حساب‌های کنترلی</h2>
+                <p>دوره انتخاب‌شده: @Model.SelectedPeriodLabel</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>نقش حساب</th><th>حساب مؤثر</th><th>وضعیت</th><th>یادداشت</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.Mappings)
+                {
+                    <tr>
+                        <td>@row.RoleLabel</td>
+                        <td>@row.AccountLabel</td>
+                        <td>
+                            @if (row.ActiveMappingCount == 1)
+                            {
+                                <span class="status-pill status-success">تنظیم‌شده</span>
+                            }
+                            else if (row.ActiveMappingCount == 0)
+                            {
+                                <span class="status-pill status-warning">نیازمند تنظیم</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill status-danger">مغایرت</span>
+                            }
+                        </td>
+                        <td>@(row.Note ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section-heading mt-4">
+            <div>
+                <h2>ثبت یا اصلاح نگاشت</h2>
+                <p>تغییر نگاشت با تاریخ شروع دوره انجام می‌شود و سوابق دوره‌های قبل حفظ می‌شوند.</p>
+            </div>
+        </div>
+        <form method="post" asp-page-handler="Save" class="form-grid">
+            <div class="form-field">
+                <label asp-for="FiscalPeriodId">دوره مالی باز</label>
+                <select asp-for="FiscalPeriodId" asp-items="Model.FiscalPeriodOptions" class="form-select" required></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="SelectedRole">نقش حساب کنترلی</label>
+                <select asp-for="SelectedRole" asp-items="Model.RoleOptions" class="form-select" required></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="AccountId">حساب کل ثبت‌پذیر</label>
+                <select asp-for="AccountId" asp-items="Model.AccountOptions" class="form-select" required>
+                    <option value="">انتخاب حساب فعال</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label asp-for="Note">یادداشت / مبنای انتخاب</label>
+                <input asp-for="Note" class="form-control" maxlength="500" />
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="button button-primary">ذخیره نگاشت مؤثر از ابتدای دوره</button>
+            </div>
+        </form>
+    }
+</div>

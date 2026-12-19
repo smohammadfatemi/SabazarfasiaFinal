@@ -1,0 +1,168 @@
+@page
+@model SabaWorkPortal.Pages.Finance.TrialBalanceModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "تراز آزمایشی";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">FINANCE · GENERAL LEDGER CONTROL</span>
+        <h1>تراز آزمایشی</h1>
+        <p>مانده افتتاحیه، گردش دوره و مانده پایان دوره برای حساب‌های تفصیلی ثبت‌پذیر؛ فقط بر اساس اسناد قطعی‌شده.</p>
+    </div>
+    <div class="page-actions">
+        <a class="button button-secondary" href="/Finance">بازگشت به مالی</a>
+        <a class="button button-secondary" href="/Finance/Ledger">دفتر کل</a>
+    </div>
+</section>
+<section class="content-card">
+    <form method="get" class="form-grid finance-report-filter">
+        <label>از تاریخ<input asp-for="FromDate" type="date" required /></label>
+        <label>تا تاریخ<input asp-for="ToDate" type="date" required /></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">تهیه گزارش</button></div>
+    </form>
+    <div asp-validation-summary="All" class="validation-message"></div>
+</section>
+<section class="stats-grid">
+    <article class="stat-card"><span>مانده افتتاحیه بدهکار</span><strong>@Model.TotalOpeningDebit.ToString("N0")</strong><small>ریال</small></article>
+    <article class="stat-card"><span>مانده افتتاحیه بستانکار</span><strong>@Model.TotalOpeningCredit.ToString("N0")</strong><small>ریال</small></article>
+    <article class="stat-card"><span>گردش بدهکار دوره</span><strong>@Model.TotalPeriodDebit.ToString("N0")</strong><small>ریال</small></article>
+    <article class="stat-card"><span>گردش بستانکار دوره</span><strong>@Model.TotalPeriodCredit.ToString("N0")</strong><small>ریال</small></article>
+    <article class="stat-card"><span>مانده پایان دوره بدهکار</span><strong>@Model.TotalDebitBalance.ToString("N0")</strong><small>ریال</small></article>
+    <article class="stat-card"><span>مانده پایان دوره بستانکار</span><strong>@Model.TotalCreditBalance.ToString("N0")</strong><small>ریال</small></article>
+</section>
+<section class="content-card">
+    <script type="application/json" id="portal-analytics-data">@Html.Raw(JsonSerializer.Serialize(new {
+        page = "trial-balance",
+        fromDate = Model.FromDate.ToString("yyyy-MM-dd"),
+        toDate = Model.ToDate.ToString("yyyy-MM-dd"),
+        totalOpeningDebit = Model.TotalOpeningDebit,
+        totalOpeningCredit = Model.TotalOpeningCredit,
+        totalPeriodDebit = Model.TotalPeriodDebit,
+        totalPeriodCredit = Model.TotalPeriodCredit,
+        totalDebitBalance = Model.TotalDebitBalance,
+        totalCreditBalance = Model.TotalCreditBalance,
+        rows = Model.Rows.OrderByDescending(x => Math.Max(x.DebitBalance, x.CreditBalance)).Take(10)
+            .Select(x => new { x.AccountId, x.Code, x.Name, x.DebitBalance, x.CreditBalance })
+    }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+    <app-root data-page="trial-balance"></app-root>
+    <link rel="stylesheet" href="~/analytics/styles.css" asp-append-version="true" />
+    <script src="~/analytics/main.js" asp-append-version="true"></script>
+
+    <div class="section-heading">
+        <div><h2>جزئیات تراز حساب‌ها</h2><p>مانده پایان دوره از مانده افتتاحیه به‌علاوه گردش همین دوره محاسبه می‌شود.</p></div>
+        <span class="status-pill status-info">اسناد قطعی‌شده</span>
+    </div>
+    @{
+        var chartRows = Model.Rows
+            .OrderByDescending(x => Math.Max(x.DebitBalance, x.CreditBalance))
+            .Take(10).ToArray();
+        var chartMax = chartRows.Select(x => Math.Max(x.DebitBalance, x.CreditBalance))
+            .DefaultIfEmpty(0m).Max();
+    }
+    @if (chartRows.Length > 0)
+    {
+        <div class="finance-balance-visual" aria-label="نمودار مانده ده حساب با بیشترین مبلغ">
+            <div class="finance-balance-visual__heading">
+                <strong>نمای گرافیکی مانده حساب‌ها</strong>
+                <span>۱۰ حساب با بیشترین مانده پایان دوره</span>
+            </div>
+            @foreach (var item in chartRows)
+            {
+                var debitSide = item.DebitBalance >= item.CreditBalance;
+                var amount = Math.Max(item.DebitBalance, item.CreditBalance);
+                var width = chartMax > 0m ? Math.Max(2m, amount / chartMax * 100m) : 0m;
+                <a class="finance-balance-bar" asp-page="/Finance/Ledger"
+                   asp-route-AccountId="@item.AccountId" asp-route-FromDate="@Model.FromDate"
+                   asp-route-ToDate="@Model.ToDate" title="مشاهده گردش حساب @item.Code">
+                    <span class="finance-balance-bar__label"><b>@item.Code · @item.Name</b><strong>@amount.ToString("N0") ریال</strong></span>
+                    <span class="finance-balance-bar__track"><i class="@(debitSide ? "is-debit" : "is-credit")" style="width:@(width.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"></i></span>
+                    <small>@(debitSide ? "مانده بدهکار" : "مانده بستانکار") · مشاهده گردش حساب</small>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty-state"><strong>برای بازه انتخاب‌شده گردش قطعی ثبت نشده است.</strong><p>پس از ثبت و قطعی‌سازی اسناد حسابداری، تراز آزمایشی در این بخش نمایش داده می‌شود.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>کد حساب</th><th>عنوان حساب</th>
+                        <th>افتتاحیه بدهکار</th><th>افتتاحیه بستانکار</th>
+                        <th>گردش بدهکار</th><th>گردش بستانکار</th>
+                        <th>پایان دوره بدهکار</th><th>پایان دوره بستانکار</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td><a asp-page="/Finance/Ledger" asp-route-AccountId="@row.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate">@row.Code</a></td><td>@row.Name</td>
+                        <td>@row.OpeningDebitBalance.ToString("N0")</td>
+                        <td>@row.OpeningCreditBalance.ToString("N0")</td>
+                        <td>@row.PeriodDebit.ToString("N0")</td>
+                        <td>@row.PeriodCredit.ToString("N0")</td>
+                        <td>@row.DebitBalance.ToString("N0")</td>
+                        <td>@row.CreditBalance.ToString("N0")</td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="2">جمع</th>
+                        <th>@Model.TotalOpeningDebit.ToString("N0")</th>
+                        <th>@Model.TotalOpeningCredit.ToString("N0")</th>
+                        <th>@Model.TotalPeriodDebit.ToString("N0")</th>
+                        <th>@Model.TotalPeriodCredit.ToString("N0")</th>
+                        <th>@Model.TotalDebitBalance.ToString("N0")</th>
+                        <th>@Model.TotalCreditBalance.ToString("N0")</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+    <div class="section-heading">
+        <div><h2>ØªØ±Ø§Ø² Ø¢Ø²Ù…Ø§ÛŒØ´ÛŒ ØªÙØµÛŒÙ„ÛŒ</h2><p>Ú¯Ø±Ø¯Ø´ Ùˆ Ù…Ø§Ù†Ø¯Ù‡ ØªÙØµÛŒÙ„ÛŒâ€ŒÙ‡Ø§ÛŒ Ø¯Ø§Ø±Ø§ÛŒ Ø³Ù†Ø¯ Ù‚Ø·Ø¹ÛŒ Ø¯Ø± Ø¯ÙˆØ±Ù‡ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡.</p></div>
+        <span class="status-pill status-info">@Model.DetailRows.Count.ToString("N0") ØªÙØµÛŒÙ„ÛŒ</span>
+    </div>
+    @if (Model.DetailRows.Count == 0)
+    {
+        <div class="empty-state"><strong>Ø¯Ø± Ø§ÛŒÙ† Ø¨Ø§Ø²Ù‡ Ú¯Ø±Ø¯Ø´ ØªÙØµÛŒÙ„ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</strong></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Ú©Ø¯ ØªÙØµÛŒÙ„ÛŒ</th><th>Ù†Ø§Ù… ØªÙØµÛŒÙ„ÛŒ</th><th>Ø§ÙˆÙ„ Ø¯ÙˆØ±Ù‡ Ø¨Ø¯Ù‡Ú©Ø§Ø±</th><th>Ø§ÙˆÙ„ Ø¯ÙˆØ±Ù‡ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±</th><th>Ú¯Ø±Ø¯Ø´ Ø¨Ø¯Ù‡Ú©Ø§Ø±</th><th>Ú¯Ø±Ø¯Ø´ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±</th><th>Ù…Ø§Ù†Ø¯Ù‡ Ø¨Ø¯Ù‡Ú©Ø§Ø±</th><th>Ù…Ø§Ù†Ø¯Ù‡ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±</th></tr></thead>
+                <tbody>
+                @foreach (var detail in Model.DetailRows)
+                {
+                    <tr>
+                        <td><a asp-page="/Finance/Ledger" asp-route-DetailAccountId="@detail.DetailAccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate">@detail.Code</a></td>
+                        <td>@detail.Name</td>
+                        <td>@detail.OpeningDebit.ToString("N0")</td>
+                        <td>@detail.OpeningCredit.ToString("N0")</td>
+                        <td>@detail.PeriodDebit.ToString("N0")</td>
+                        <td>@detail.PeriodCredit.ToString("N0")</td>
+                        <td>@detail.DebitBalance.ToString("N0")</td>
+                        <td>@detail.CreditBalance.ToString("N0")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.TotalPeriodDebit != Model.TotalPeriodCredit || Model.TotalOpeningDebit != Model.TotalOpeningCredit || Model.TotalDebitBalance != Model.TotalCreditBalance)
+    {
+        <p class="validation-message">هشدار کنترلی: جمع بدهکار و بستانکار برابر نیست. پیش از بستن دوره، اسناد و مانده‌های افتتاحیه را بررسی کنید.</p>
+    }
+    else if (Model.Rows.Count > 0)
+    {
+        <p class="success-message">کنترل توازن افتتاحیه، گردش دوره و مانده پایان دوره برقرار است.</p>
+    }
+</section>

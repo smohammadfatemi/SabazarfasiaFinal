@@ -1,0 +1,42 @@
+@page
+@model SabaWorkPortal.Pages.CRM.IndexModel
+<section class="page-head crm-head">
+  <p class="eyebrow">مدیریت ارتباط با مشتریان</p>
+  <h1>مرکز مدیریت مشتریان و فروش</h1>
+  <p>هر فعالیت در بخش مستقل خودش انجام می‌شود؛ از پرونده مشتری تا فرصت فروش، پیگیری، تماس و گزارش‌ها.</p>
+  <div class="crm-dashboard-actions">
+    <a class="btn primary" href="/CRM/Customers">دفتر مشتریان و ثبت مخاطب</a>
+    <a class="btn secondary" href="/CRM/Opportunities">فرصت‌های فروش</a>
+    <a class="btn secondary" href="/CRM/FollowUps">میز پیگیری‌ها</a>
+    <a class="btn secondary" href="/CRM/Calls">مرکز تماس</a>
+  </div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
+<section class="crm-metrics crm-overview-metrics">
+  <article><span>کل مشتریان</span><strong>@Model.TotalCustomers</strong><small>پرونده‌های ثبت‌شده در شرکت فعال</small><a href="/CRM/Customers">مشاهده دفتر مشتریان ←</a></article>
+  <article class="crm-metric-due"><span>پیگیری‌های سررسیدشده</span><strong>@Model.FollowUpsDue</strong><small>نیازمند اقدام فوری</small><a href="/CRM/FollowUps?bucket=overdue">رفتن به صف پیگیری ←</a></article>
+  <article><span>پیگیری‌های ۷ روز آینده</span><strong>@Model.FollowUpsNext7Days</strong><small>برنامه هفته پیش‌رو</small><a href="/CRM/FollowUps?bucket=upcoming">مشاهده برنامه ←</a></article>
+  <article><span>پیگیری‌های امروز</span><strong>@Model.FollowUpsToday</strong><small>اقدامات زمان‌بندی‌شده امروز</small><a href="/CRM/FollowUps?bucket=today">کارهای امروز ←</a></article>
+</section>
+<section class="form-panel crm-hub-panel">
+ <div class="crm-panel-heading"><div><span class="crm-step">فضاهای کاری مستقل</span><h2>ماژول‌های ارتباط با مشتریان</h2></div><p>برای جلوگیری از شلوغی، هر حوزه در صفحه و میزکار جداگانه قرار گرفته است.</p></div>
+ <div class="crm-hub-grid">
+  <a href="/CRM/Customers"><strong>دفتر مشتریان</strong><span>ثبت، پرونده، جستجو، دسته‌بندی و ورود و خروج Excel</span></a>
+  <a href="/CRM/Opportunities"><strong>فرصت‌های فروش</strong><span>مراحل فروش، ارزش فرصت و مسئول پیگیری</span></a>
+  <a href="/CRM/FollowUps"><strong>میز پیگیری</strong><span>امروز، سررسیدشده، آینده و اقدامات کاربران</span></a>
+  <a href="/CRM/TargetGroups"><strong>گروه‌های هدف</strong><span>تقسیم‌بندی مخاطبان و بازار هدف</span></a>
+  <a href="/CRM/Campaigns"><strong>کمپین‌های بازاریابی</strong><span>مدیریت و پایش فعالیت‌های بازاریابی</span></a>
+  <a href="/CRM/PriceRequests"><strong>درخواست قیمت</strong><span>ثبت و پیگیری درخواست‌های قیمت و پیش‌فاکتور</span></a>
+  <a href="/CRM/Calls"><strong>مرکز تماس</strong><span>سوابق تماس و ارتباط تلفنی</span></a>
+  <a href="/CRM/SalesReport"><strong>گزارش فروش</strong><span>نمایش شاخص‌ها و گزارش عملکرد</span></a>
+ </div>
+</section>
+<section class="form-panel crm-pipeline-panel">
+ <div class="section-heading"><div><span class="crm-step">Sales Pipeline</span><h2>نمای کلی وضعیت مشتریان</h2></div></div>
+ <div class="crm-pipeline-cards">
+  <a class="crm-pipeline-card lead" href="/CRM/Customers?status=Lead"><span>سرنخ‌ها</span><strong>@Model.LeadCustomers</strong><small>مخاطبان در شروع ارتباط</small></a>
+  <a class="crm-pipeline-card active" href="/CRM/Customers?status=Active"><span>مشتریان فعال</span><strong>@Model.ActiveCustomers</strong><small>مشتریان در حال تعامل</small></a>
+  <a class="crm-pipeline-card inactive" href="/CRM/Customers?status=Inactive"><span>غیرفعال</span><strong>@Model.InactiveCustomers</strong><small>نیازمند بازبینی</small></a>
+  <a class="crm-pipeline-card action" href="/CRM/Customers?needsActionOnly=true"><span>نیازمند اقدام</span><strong>@Model.CustomersNeedingAction</strong><small>بدون موعد یا با پیگیری عقب‌افتاده</small></a>
+ </div>
+</section>

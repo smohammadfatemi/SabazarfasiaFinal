@@ -1,0 +1,41 @@
+@page
+@model SabaWorkPortal.Pages.ProductionPlanning.PlanningModel
+@{
+    ViewData["Title"] = "برنامه اصلی تولید MPS";
+}
+<section dir="rtl" class="planning-page">
+    <h1>برنامه‌ریزی تولید | برنامه اصلی تولید (MPS)</h1>
+    <p>تقاضاهای معتبر را با موجودی محصول نهایی، موعد تحویل و اولویت سفارش‌ها تطبیق دهید و برنامه تولید قابل‌کنترل بسازید.</p>
+    @await Html.PartialAsync("_PlanningNav")
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
+    <div class="planning-panel">
+        <h3>محاسبه برنامه اصلی تولید</h3>
+        @if (Model.CanManage) {
+        <form method="post" asp-page-handler="CalculateMps" class="planning-form">
+            <label>شروع افق برنامه (شمسی) <input asp-for="HorizonStart" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required /></label>
+            <label>پایان افق برنامه (شمسی) <input asp-for="HorizonEnd" inputmode="numeric" placeholder="۱۴۰۵/۰۲/۰۱" required /></label>
+            <div style="align-self:end"><button type="submit">محاسبه برنامه تولید</button></div>
+        </form>
+        } else { <p>برای محاسبه و تأیید برنامه، دسترسی مدیر برنامه‌ریزی لازم است.</p> }
+    </div>
+    <div class="planning-panel">
+        <h3>نسخه‌های برنامه تولید</h3>
+        <div class="planning-table-wrap"><table class="planning-table">
+            <thead><tr><th>شماره نسخه</th><th>شروع افق</th><th>پایان افق</th><th>تعداد تقاضا</th><th>کل تقاضا</th><th>مقدار برنامه</th><th>کمبود مواد</th><th>وضعیت</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Runs) {
+                <tr><td>@r.RunNumber</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(r.HorizonStartUtc)</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(r.HorizonEndUtc)</td><td>@r.DemandCount</td><td>@r.TotalDemandQuantity.ToString("N3")</td><td>@r.PlannedQuantity.ToString("N3")</td><td>@r.MaterialShortageQuantity.ToString("N3")</td><td>@r.Status</td></tr>
+                @if (Model.CanManage && r.Status == SabaWorkPortal.Models.ProductionPlanningRunStatus.Calculated) {
+                    <tr><td colspan="8">
+                        <form method="post" asp-page-handler="Approve">
+                            <input type="hidden" name="PlanningRunId" value="@r.Id" />
+                            <button type="submit">تأیید نسخه و ایجاد سفارش‌های تولید</button>
+                            <span>تأیید فقط پس از اعتبارسنجی BOM، کمبود مواد و ظرفیت انجام می‌شود.</span>
+                        </form>
+                    </td></tr>
+                }
+            }
+            </tbody>
+        </table></div>
+    </div>
+</section>

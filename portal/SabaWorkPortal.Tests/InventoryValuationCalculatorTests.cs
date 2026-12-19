@@ -20,7 +20,7 @@ public sealed class InventoryValuationCalculatorTests
         Assert.Equal(1800m, result.ExtendedCost);
         Assert.Equal(120m, result.UnitCost);
         Assert.Equal("IRR", result.CurrencyCode);
-        Assert.Equal(2, result.Allocations.Count);
+        Assert.Collection(result.Allocations, _ => { }, _ => { });
         Assert.Equal(10m, result.Allocations[0].Quantity);
         Assert.Equal(5m, result.Allocations[1].Quantity);
     }
@@ -49,6 +49,15 @@ public sealed class InventoryValuationCalculatorTests
         var result = InventoryValuationCalculator.Calculate(Layers(), 5m, InventoryValuationMethod.SpecificIdentification, 2);
         Assert.Equal(800m, result.ExtendedCost);
         Assert.Equal(160m, result.UnitCost);
+    }
+
+    [Fact]
+    public void AnyValuation_RejectsZeroCostLayersToPreventUnderstatedProductionCost()
+    {
+        var layers = Layers();
+        layers[0] = layers[0] with { UnitCost = 0m };
+        Assert.Throws<InvalidOperationException>(() =>
+            InventoryValuationCalculator.Calculate(layers, 5m, InventoryValuationMethod.FIFO, 1));
     }
 
     [Fact]

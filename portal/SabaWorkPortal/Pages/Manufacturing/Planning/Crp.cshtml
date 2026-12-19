@@ -1,0 +1,118 @@
+@page
+@model SabaWorkPortal.Pages.ProductionPlanning.PlanningModel
+@{
+    ViewData["Title"] = "برنامه‌ریزی ظرفیت و مسیر ساخت CRP";
+}
+<section dir="rtl" class="planning-page">
+    <h1>برنامه‌ریزی تولید | ظرفیت و مسیر ساخت (CRP)</h1>
+    <p>ظرفیت واقعی مراکز کاری، تقویم شیفت‌ها، زمان استاندارد عملیات و گلوگاه‌ها را با برنامه تولید تطبیق دهید.</p>
+    @await Html.PartialAsync("_PlanningNav")
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
+
+    <div class="planning-panel">
+        <h3>محاسبه بار ظرفیت برای نسخه MPS</h3>
+        <p>محاسبه فقط روی نسخه محاسبه‌شده انجام می‌شود و بار هر عملیات را در روز و مرکز کاری ثبت می‌کند.</p>
+        @if (Model.CanManage) {
+        <form method="post" asp-page-handler="CalculateCrp" class="planning-form">
+            <label>نسخه برنامه
+                <select asp-for="PlanningRunId" required>
+                    <option value="">انتخاب نسخه محاسبه‌شده</option>
+                    @foreach (var r in Model.Runs.Where(x => x.Status == SabaWorkPortal.Models.ProductionPlanningRunStatus.Calculated)) {
+                        <option value="@r.Id">@r.RunNumber - @r.PlannedQuantity.ToString("N2")</option>
+                    }
+                </select>
+            </label>
+            <div style="align-self:end"><button type="submit">محاسبه و ثبت بار ظرفیت</button></div>
+        </form>
+        }
+        <div class="planning-table-wrap"><table class="planning-table">
+            <thead><tr><th>مرکز کاری</th><th>تاریخ</th><th>زمان موردنیاز (دقیقه)</th><th>ظرفیت در دسترس</th><th>اضافه‌بار</th></tr></thead>
+            <tbody>
+            @foreach (var load in Model.CapacityLoads) {
+                var center = Model.WorkCenters.FirstOrDefault(x => x.Id == load.WorkCenterId);
+                <tr><td>@(center?.Name ?? load.WorkCenterId.ToString())</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(load.WorkDateUtc)</td><td>@load.RequiredMinutes.ToString("N1")</td><td>@load.AvailableMinutes.ToString("N1")</td><td>@load.OverloadMinutes.ToString("N1")</td></tr>
+            }
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="planning-panel">
+        <h3>تقویم کاری و شیفت‌ها</h3>
+        @if (Model.CanManage) {
+        <form method="post" asp-page-handler="SaveCalendarDay" class="planning-form">
+            <label>تاریخ (شمسی) <input asp-for="CalendarDate" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required /></label>
+            <label>نوع روز
+                <select asp-for="CalendarIsWorkingDay"><option value="true">روز کاری</option><option value="false">تعطیل</option></select>
+            </label>
+            <label>ظرفیت در دسترس (دقیقه) <input asp-for="CalendarAvailableMinutes" type="number" min="0" max="1440" step=".01" required /></label>
+            <label>الگوی شیفت <input asp-for="CalendarShiftPattern" maxlength="80" placeholder="مثلاً دو شیفت صبح و عصر" /></label>
+            <div style="align-self:end"><button type="submit">ثبت روز کاری</button></div>
+        </form>
+        }
+        <div class="planning-table-wrap"><table class="planning-table">
+            <thead><tr><th>تاریخ</th><th>وضعیت روز</th><th>ظرفیت دقیقه</th><th>الگوی شیفت</th></tr></thead>
+            <tbody>
+            @foreach (var d in Model.CalendarDays) {
+                <tr><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(d.WorkDate.ToDateTime(TimeOnly.MinValue))</td><td>@(d.IsWorkingDay ? "کاری" : "تعطیل")</td><td>@d.AvailableMinutes.ToString("N1")</td><td>@d.ShiftPattern</td></tr>
+            }
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="planning-panel">
+        <h3>تعریف مراکز کاری</h3>
+        @if (Model.CanManage) {
+        <form method="post" asp-page-handler="CreateWorkCenter" class="planning-form">
+            <label>کد مرکز کاری <input asp-for="WorkCenterCode" maxlength="32" required /></label>
+            <label>نام مرکز کاری <input asp-for="WorkCenterName" maxlength="120" required /></label>
+            <label>&#1583;&#1575;&#1585;&#1575;&#1740; &#1578;&#1593;&#1605;&#1740;&#1585;&#1575;&#1578;&#1740; &#1605;&#1585;&#1578;&#1576;&#1591;
+                <select asp-for="WorkCenterMaintenanceAssetId"><option value="">&#1605;&#1585;&#1705;&#1586; &#1576;&#1583;&#1608;&#1606; &#1575;&#1585;&#1578;&#1576;&#1575;&#1591;</option>@foreach (var asset in Model.AvailableMaintenanceAssets) { <option value="@asset.Id">@asset.AssetCode - @asset.Name</option> }</select>
+            </label>
+            <label>دقیقه در هر شیفت <input asp-for="MinutesPerShift" type="number" min="1" step=".01" required /></label>
+            <label>تعداد شیفت روزانه <input asp-for="ShiftsPerDay" type="number" min="1" max="4" required /></label>
+            <label>روز کاری در هفته <input asp-for="WorkingDaysPerWeek" type="number" min="1" max="7" required /></label>
+            <div style="align-self:end"><button type="submit">ثبت مرکز کاری</button></div>
+        </form>
+        }
+        <div class="planning-table-wrap"><table class="planning-table">
+            <thead><tr><th>کد</th><th>نام مرکز</th><th>ظرفیت روزانه</th></tr></thead><tbody>
+            @foreach (var w in Model.WorkCenters) { <tr><td>@w.Code</td><td>@w.Name</td><td>@((w.MinutesPerShift*w.ShiftsPerDay).ToString("N1")) دقیقه</td></tr> }
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="planning-panel">
+        <h3>تعریف مسیر ساخت و عملیات</h3>
+        @if (Model.CanManage) {
+        <form method="post" asp-page-handler="CreateRouting" class="planning-form">
+            <label>محصول
+                <select asp-for="RoutingProductItemId" required><option value="">انتخاب محصول</option>@foreach (var p in Model.Products) { <option value="@p.Id">@p.Sku - @p.Name</option> }</select>
+            </label>
+            <label>مرکز کاری
+                <select asp-for="RoutingWorkCenterId" required><option value="">انتخاب مرکز کاری</option>@foreach (var w in Model.WorkCenters) { <option value="@w.Id">@w.Code - @w.Name</option> }</select>
+            </label>
+            <label>کد عملیات <input asp-for="OperationCode" maxlength="32" required /></label>
+            <label>عنوان عملیات <input asp-for="OperationName" maxlength="120" required /></label>
+            <label>ترتیب عملیات <input asp-for="OperationSequence" type="number" min="1" required /></label>
+            <label>زمان آماده‌سازی (دقیقه) <input asp-for="SetupMinutes" type="number" min="0" step=".01" required /></label>
+            <label>زمان اجرای هر واحد (دقیقه) <input asp-for="RunMinutesPerUnit" type="number" min=".0001" step=".0001" required /></label>
+            <div style="align-self:end"><button type="submit">ثبت عملیات مسیر ساخت</button></div>
+        </form>
+        }
+    </div>
+
+    <div class="planning-grid">
+        <div class="planning-panel">
+            <h3>مراکز کاری فعال</h3>
+            <div class="planning-table-wrap"><table class="planning-table"><thead><tr><th>کد</th><th>نام</th><th>ظرفیت هر شیفت</th></tr></thead><tbody>
+            @foreach (var w in Model.WorkCenters) { <tr><td>@w.Code</td><td>@w.Name</td><td>@w.MinutesPerShift.ToString("N1") دقیقه</td></tr> }
+            </tbody></table></div>
+        </div>
+        <div class="planning-panel">
+            <h3>عملیات مسیر ساخت</h3>
+            <div class="planning-table-wrap"><table class="planning-table"><thead><tr><th>شناسه محصول</th><th>مرکز کاری</th><th>ترتیب</th><th>عملیات</th><th>دقیقه/واحد</th></tr></thead><tbody>
+            @foreach (var r in Model.Routings) { <tr><td>@r.ProductItemId</td><td>@r.WorkCenterId</td><td>@r.Sequence</td><td>@r.OperationName</td><td>@r.RunMinutesPerUnit.ToString("N3")</td></tr> }
+            </tbody></table></div>
+        </div>
+    </div>
+</section>
