@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace SabaWorkPortal.Models;
 
@@ -74,6 +74,8 @@ public sealed class UmiMomOrderEvaluation
     public decimal OtherVariableCost { get; set; }
     public decimal AttributableFixedCost { get; set; }
     public decimal OpportunityCost { get; set; }
+    public decimal IncrementalFinanceCost { get; set; }
+    public decimal ExpectedRiskLoss { get; set; }
     public decimal SharedOverheadDisclosure { get; set; }
     public decimal ContributionMargin { get; set; }
     public decimal IncrementalNetValue { get; set; }

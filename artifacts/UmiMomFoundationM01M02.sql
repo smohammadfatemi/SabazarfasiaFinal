@@ -8333,3 +8333,48 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161134_UmiMomEconomicRiskCost'
+)
+BEGIN
+    ALTER TABLE [UmiMomOrderEvaluations] DROP CONSTRAINT [CK_UmiMomOrderEvaluations_NonNegativeInputs];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161134_UmiMomEconomicRiskCost'
+)
+BEGIN
+    ALTER TABLE [UmiMomOrderEvaluations] ADD [ExpectedRiskLoss] decimal(18,4) NOT NULL DEFAULT 0.0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161134_UmiMomEconomicRiskCost'
+)
+BEGIN
+    ALTER TABLE [UmiMomOrderEvaluations] ADD [IncrementalFinanceCost] decimal(18,4) NOT NULL DEFAULT 0.0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161134_UmiMomEconomicRiskCost'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [UmiMomOrderEvaluations] ADD CONSTRAINT [CK_UmiMomOrderEvaluations_NonNegativeInputs] CHECK ([Revenue] >= 0 AND [VariableMaterialCost] >= 0 AND [VariableLaborCost] >= 0 AND [VariableEnergyCost] >= 0 AND [OtherVariableCost] >= 0 AND [AttributableFixedCost] >= 0 AND [OpportunityCost] >= 0 AND [IncrementalFinanceCost] >= 0 AND [ExpectedRiskLoss] >= 0 AND [SharedOverheadDisclosure] >= 0)');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161134_UmiMomEconomicRiskCost'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261219161134_UmiMomEconomicRiskCost', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

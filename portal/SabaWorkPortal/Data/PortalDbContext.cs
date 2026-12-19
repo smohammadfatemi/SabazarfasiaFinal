@@ -783,7 +783,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<UmiMomOrderEvaluation>().Property(x => x.ModelVersion).HasMaxLength(80).IsRequired();
         builder.Entity<UmiMomOrderEvaluation>().Property(x => x.AssumptionsJson).HasMaxLength(4000).IsRequired();
         builder.Entity<UmiMomOrderEvaluation>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
-        foreach (var property in new[] { "Revenue", "VariableMaterialCost", "VariableLaborCost", "VariableEnergyCost", "OtherVariableCost", "AttributableFixedCost", "OpportunityCost", "SharedOverheadDisclosure", "ContributionMargin", "IncrementalNetValue", "BreakEvenQuantity", "MarginOfSafetyPercent" })
+        foreach (var property in new[] { "Revenue", "VariableMaterialCost", "VariableLaborCost", "VariableEnergyCost", "OtherVariableCost", "AttributableFixedCost", "OpportunityCost", "IncrementalFinanceCost", "ExpectedRiskLoss", "SharedOverheadDisclosure", "ContributionMargin", "IncrementalNetValue", "BreakEvenQuantity", "MarginOfSafetyPercent" })
             builder.Entity<UmiMomOrderEvaluation>().Property<decimal>(property).HasPrecision(18, 4);
         builder.Entity<UmiMomOrderEvaluation>().Property<decimal?>(x => x.NetPresentValue).HasPrecision(18, 4);
         builder.Entity<UmiMomOrderEvaluation>().Property<decimal?>(x => x.PeakCashDeficit).HasPrecision(18, 4);
@@ -792,7 +792,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<UmiMomOrderEvaluation>().HasOne<CrmOpportunity>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CrmOpportunityId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<UmiMomOrderEvaluation>().HasIndex(x => new { x.CompanyId, x.EvaluationCode }).IsUnique();
         builder.Entity<UmiMomOrderEvaluation>().HasIndex(x => new { x.CompanyId, x.Status, x.CreatedAtUtc });
-        builder.Entity<UmiMomOrderEvaluation>().ToTable(t => t.HasCheckConstraint("CK_UmiMomOrderEvaluations_NonNegativeInputs", "[Revenue] >= 0 AND [VariableMaterialCost] >= 0 AND [VariableLaborCost] >= 0 AND [VariableEnergyCost] >= 0 AND [OtherVariableCost] >= 0 AND [AttributableFixedCost] >= 0 AND [OpportunityCost] >= 0 AND [SharedOverheadDisclosure] >= 0"));
+        builder.Entity<UmiMomOrderEvaluation>().ToTable(t => t.HasCheckConstraint("CK_UmiMomOrderEvaluations_NonNegativeInputs", "[Revenue] >= 0 AND [VariableMaterialCost] >= 0 AND [VariableLaborCost] >= 0 AND [VariableEnergyCost] >= 0 AND [OtherVariableCost] >= 0 AND [AttributableFixedCost] >= 0 AND [OpportunityCost] >= 0 AND [IncrementalFinanceCost] >= 0 AND [ExpectedRiskLoss] >= 0 AND [SharedOverheadDisclosure] >= 0"));
         builder.Entity<UmiMomOrderEvaluation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         builder.Entity<UmiMomCashFlowProjection>().HasAlternateKey(x => new { x.CompanyId, x.Id });

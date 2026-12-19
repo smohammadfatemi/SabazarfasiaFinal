@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +29,8 @@ public sealed class IndexModel(PortalDbContext db, UmiMomEconomicEvaluationServi
         [Range(typeof(decimal), "0", "9999999999999999")] public decimal OtherVariableCost { get; set; }
         [Range(typeof(decimal), "0", "9999999999999999")] public decimal AttributableFixedCost { get; set; }
         [Range(typeof(decimal), "0", "9999999999999999")] public decimal OpportunityCost { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal FinanceCost { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal ExpectedRiskLoss { get; set; }
         [Range(typeof(decimal), "0", "9999999999999999")] public decimal SharedOverheadDisclosure { get; set; }
         [Range(typeof(decimal), "0.0001", "9999999999999999")] public decimal Quantity { get; set; } = 1;
     }
@@ -47,7 +49,7 @@ public sealed class IndexModel(PortalDbContext db, UmiMomEconomicEvaluationServi
 
         var result = economics.Evaluate(new(Input.Revenue, Input.MaterialCost, Input.LaborCost,
             Input.EnergyCost, Input.OtherVariableCost, Input.AttributableFixedCost,
-            Input.OpportunityCost, Input.SharedOverheadDisclosure, Input.Quantity,
+            Input.OpportunityCost, Input.FinanceCost, Input.ExpectedRiskLoss, Input.SharedOverheadDisclosure, Input.Quantity,
             null, null, null));
 
         db.UmiMomOrderEvaluations.Add(new UmiMomOrderEvaluation
@@ -62,6 +64,8 @@ public sealed class IndexModel(PortalDbContext db, UmiMomEconomicEvaluationServi
             OtherVariableCost = Input.OtherVariableCost,
             AttributableFixedCost = Input.AttributableFixedCost,
             OpportunityCost = Input.OpportunityCost,
+            IncrementalFinanceCost = Input.FinanceCost,
+            ExpectedRiskLoss = Input.ExpectedRiskLoss,
             SharedOverheadDisclosure = Input.SharedOverheadDisclosure,
             ContributionMargin = result.ContributionMargin,
             IncrementalNetValue = result.IncrementalNetValue,
