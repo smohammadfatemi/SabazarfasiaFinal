@@ -148,6 +148,18 @@ app.MapPost("/api/umi-mom/scenarios/{scenarioId:guid}/periods", async (Guid scen
     return Results.Created($"/api/umi-mom/periods/{p.Id}", new { p.Id, p.PeriodNumber, p.NetCashFlow });
 });
 
+app.MapPost("/api/umi-mom/scenarios/{scenarioId:guid}/loan-schedule/preview", async (Guid scenarioId, LoanScheduleRequest request, UmiMomDbContext db, CancellationToken ct) =>
+{
+    var scenario = await db.Scenarios.AsNoTracking().Include(x => x.Project).SingleOrDefaultAsync(x => x.Id == scenarioId, ct);
+    if (scenario is null) return Results.NotFound();
+    if (request.TotalPeriods > scenario.Project.HorizonPeriods)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["TotalPeriods"] = ["Loan tenor cannot exceed the scenario evaluation horizon."] });
+    try { return Results.Ok(LoanAmortizationCalculator.Calculate(request)); }
+    catch (ArgumentOutOfRangeException ex)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { [ex.ParamName ?? "loan"] = [ex.Message] });
+    }
+});
 app.MapGet("/api/umi-mom/projects/{projectId:guid}/evaluation", async (Guid projectId, UmiMomDbContext db, InvestmentEvaluationService evaluator, CancellationToken ct) =>
 {
     var p = await db.Projects.AsNoTracking().Include(x => x.Scenarios).ThenInclude(x => x.Periods).SingleOrDefaultAsync(x => x.Id == projectId, ct);
