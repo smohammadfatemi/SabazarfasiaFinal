@@ -7,6 +7,7 @@ on:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
       - 'standalone/**'
+      - 'standalone/optimizer/**'
       - 'docs/umi-mom-architecture.md'
       - 'docs/umi-mom-module2-order-economics.md'
       - 'docs/umi-mom-module1-market-intelligence.md'
@@ -17,6 +18,7 @@ on:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
       - 'standalone/**'
+      - 'standalone/optimizer/**'
       - 'docs/umi-mom-architecture.md'
       - 'docs/umi-mom-module2-order-economics.md'
       - 'docs/umi-mom-module1-market-intelligence.md'
@@ -67,7 +69,21 @@ jobs:
       - run: dotnet list standalone/UmiMom.Api/UmiMom.Api.csproj package --vulnerable --include-transitive
       - run: dotnet build standalone/UmiMom.Api/UmiMom.Api.csproj --no-restore --configuration Release
       - run: dotnet test standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
-  source-package-integrity:
+  python-optimizer:
+    name: Python SciPy MILP optimizer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: standalone/optimizer/requirements.txt
+      - name: Install pinned optimizer dependencies
+        run: pip install -r standalone/optimizer/requirements.txt
+      - name: Run scheduling and validation tests
+        working-directory: standalone/optimizer
+        run: pytest -q  source-package-integrity:
     name: Verify source package and architecture assets
     runs-on: ubuntu-latest
     steps:
@@ -86,6 +102,8 @@ jobs:
               'standalone/UmiMom.Api/OrderEconomicEvaluation.cs',
               'standalone/UmiMom.Api/MarketIntelligence.cs',
               'standalone/UmiMom.Api.Tests/MarketDemandForecastTests.cs',
+              'standalone/optimizer/umi_mom_optimizer/solver.py',
+              'standalone/optimizer/tests/test_solver.py',
               'standalone/UmiMom.Api.Tests/OrderEconomicEvaluationTests.cs',
               'docs/umi-mom-architecture.md',
           ]
