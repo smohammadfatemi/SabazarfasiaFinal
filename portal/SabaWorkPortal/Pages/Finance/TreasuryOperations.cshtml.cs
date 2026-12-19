@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.VisualBasic.FileIO;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -244,15 +245,22 @@ public sealed class TreasuryOperationsModel(PortalDbContext db, ICompanyScope co
             return await InvalidAsync("فایل CSV، دوره شمسی و مانده‌های صورت‌حساب را بررسی کنید (حداکثر ۵ مگابایت).",ct);
         var bank=await db.FinanceBankAccounts.SingleOrDefaultAsync(x=>x.CompanyId==c&&x.Id==Statement.BankAccountId&&x.IsActive,ct); if(bank is null||string.IsNullOrWhiteSpace(Statement.StatementNumber))return await InvalidAsync("حساب بانکی و شماره صورت‌حساب معتبر الزامی است.",ct);
         if(await db.FinanceBankStatements.AnyAsync(x=>x.CompanyId==c&&x.BankAccountId==bank.Id&&x.StatementNumber==Statement.StatementNumber,ct))return await InvalidAsync("شماره صورت‌حساب بانکی تکراری است.",ct);
-        var parsed=new List<FinanceBankStatementLine>(); using(var reader=new StreamReader(StatementCsv.OpenReadStream()))
+        var parsed=new List<FinanceBankStatementLine>();
+        try
         {
-            string? line; var number=0; while((line=await reader.ReadLineAsync(ct)) is not null){number++;if(string.IsNullOrWhiteSpace(line))continue;if(number==1&&line.Contains("date",StringComparison.OrdinalIgnoreCase))continue;
-                var p=line.Split(','); if(p.Length<5||!TryJalali(p[0],out var date)||!decimal.TryParse(p[3],NumberStyles.Number,CultureInfo.InvariantCulture,out var debit)||!decimal.TryParse(p[4],NumberStyles.Number,CultureInfo.InvariantCulture,out var credit)||debit<0||credit<0||(debit>0&&credit>0)||(debit==0&&credit==0))return await InvalidAsync("ساختار ردیف "+number+" معتبر نیست؛ ستون‌ها: تاریخ شمسی، مرجع، شرح، بدهکار، بستانکار و مانده اختیاری.",ct);
+            using var reader=new StreamReader(StatementCsv.OpenReadStream(),System.Text.Encoding.UTF8,detectEncodingFromByteOrderMarks:true);
+            foreach(var p in ParseCsvRecords(reader))
+            {
+                var number=parsed.Count+1;
+                if(p.All(string.IsNullOrWhiteSpace))continue;
+                if(number==1&&p[0].Contains("date",StringComparison.OrdinalIgnoreCase))continue;
+                if(p.Length<5||!TryJalali(p[0],out var date)||!decimal.TryParse(p[3],NumberStyles.Number,CultureInfo.InvariantCulture,out var debit)||!decimal.TryParse(p[4],NumberStyles.Number,CultureInfo.InvariantCulture,out var credit)||debit<0||credit<0||(debit>0&&credit>0)||(debit==0&&credit==0))return await InvalidAsync("ساختار ردیف "+number+" معتبر نیست؛ ستون‌ها: تاریخ شمسی، مرجع، شرح، بدهکار، بستانکار و مانده اختیاری.",ct);
                 decimal? balance=null;if(p.Length>5&&!string.IsNullOrWhiteSpace(p[5])){if(!decimal.TryParse(p[5],NumberStyles.Number,CultureInfo.InvariantCulture,out var b))return await InvalidAsync("مانده ردیف "+number+" معتبر نیست.",ct);balance=b;}
                 parsed.Add(new FinanceBankStatementLine{CompanyId=c,LineNumber=parsed.Count+1,TransactionDate=date,ExternalReference=p[1].Trim(),Description=p[2].Trim(),Debit=debit,Credit=credit,RunningBalance=balance});
                 if(parsed.Count>20000)return await InvalidAsync("تعداد ردیف‌ها بیش از سقف ۲۰٬۰۰۰ است.",ct);
             }
         }
+        catch(MalformedLineException){return await InvalidAsync("ساختار نقل‌قول‌ها در فایل CSV معتبر نیست.",ct);}
         if(parsed.Count==0)return await InvalidAsync("صورت‌حساب هیچ ردیف معتبری ندارد.",ct);
         await using var tx=await db.Database.BeginTransactionAsync(ct);
         var s=new FinanceBankStatement{CompanyId=c,BankAccountId=bank.Id,StatementNumber=Statement.StatementNumber,PeriodStart=start,PeriodEnd=end,OpeningBalance=Statement.OpeningBalance,ClosingBalance=Statement.ClosingBalance,Status=FinanceBankStatementStatus.Imported,SourceFileName=Path.GetFileName(StatementCsv.FileName),ImportedByUserId=UserId};
@@ -342,6 +350,18 @@ public sealed class TreasuryOperationsModel(PortalDbContext db, ICompanyScope co
     }
 
     private async Task<IActionResult> InvalidAsync(string message,CancellationToken ct){Error=message;await LoadAsync(ct);return Page();}
+    internal static List<string[]> ParseCsvRecords(TextReader reader)
+    {
+        using var parser=new TextFieldParser(reader);
+        parser.TextFieldType=FieldType.Delimited;
+        parser.SetDelimiters(",");
+        parser.HasFieldsEnclosedInQuotes=true;
+        parser.TrimWhiteSpace=false;
+        var records=new List<string[]>();
+        while(!parser.EndOfData) records.Add(parser.ReadFields()??Array.Empty<string>());
+        return records;
+    }
+
     private static bool TryJalali(string? value,out DateOnly date)
     {
         date=default;if(string.IsNullOrWhiteSpace(value))return false;
