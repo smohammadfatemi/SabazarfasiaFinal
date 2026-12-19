@@ -137,7 +137,8 @@ public sealed class OpportunitiesModel(PortalDbContext db) : PageModel
         var customer = await db.CrmCustomers.FirstOrDefaultAsync(x => x.Id == CustomerId);
         if (customer is null) return RedirectToPage(new { error = "notfound" });
         var now = DateTime.UtcNow;
-        db.CrmOpportunities.Add(new CrmOpportunity
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var opportunity = new CrmOpportunity
         {
             CustomerId = customer.Id, Title = Title, Description = Description,
             Amount = Amount, CurrencyCode = Amount.HasValue ? CurrencyCode : null,
@@ -145,7 +146,8 @@ public sealed class OpportunitiesModel(PortalDbContext db) : PageModel
             ExpectedCloseAtUtc = ExpectedCloseAt?.ToUniversalTime(),
             OwnerUserId = UserId, Source = Source, Competitor = Competitor,
             CreatedAtUtc = now, UpdatedAtUtc = now
-        });
+        };
+        db.CrmOpportunities.Add(opportunity);
         db.CrmActivities.Add(new CrmActivity
         {
             CustomerId = customer.Id, UserId = UserId, ActivityType = "فرصت فروش",
@@ -158,6 +160,15 @@ public sealed class OpportunitiesModel(PortalDbContext db) : PageModel
             EntityId = Title, OccurredAt = now
         });
         await db.SaveChangesAsync();
+        db.CrmOpportunityStageEvents.Add(new CrmOpportunityStageEvent
+        {
+            OpportunityId = opportunity.Id, FromStage = null, ToStage = InitialStage,
+            OccurredAtUtc = now, ChangedByUserId = UserId, AmountSnapshot = opportunity.Amount,
+            CurrencyCodeSnapshot = opportunity.CurrencyCode, ProbabilityPercentSnapshot = opportunity.ProbabilityPercent,
+            ExpectedCloseAtUtcSnapshot = opportunity.ExpectedCloseAtUtc, SourceSnapshot = opportunity.Source
+        });
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return RedirectToPage(new { notice = "created" });
     }
 
@@ -177,6 +188,7 @@ public sealed class OpportunitiesModel(PortalDbContext db) : PageModel
             return RedirectToPage(new { error = "loss-reason" });
 
         var previousStage = opportunity.Stage;
+        var transitionAtUtc = DateTime.UtcNow;
         opportunity.Stage = stage;
         opportunity.ProbabilityPercent = stage switch
         {
@@ -197,6 +209,15 @@ public sealed class OpportunitiesModel(PortalDbContext db) : PageModel
             UserId = UserId, ActionKey = "crm.opportunity.stage-changed",
             Description = $"مرحله فرصت فروش از {previousStage} به {stage} تغییر کرد.",
             EntityType = "CrmOpportunity", EntityId = id.ToString(), OccurredAt = DateTime.UtcNow
+        });
+        db.CrmOpportunityStageEvents.Add(new CrmOpportunityStageEvent
+        {
+            CompanyId = opportunity.CompanyId, OpportunityId = opportunity.Id,
+            FromStage = previousStage, ToStage = stage, OccurredAtUtc = transitionAtUtc,
+            ChangedByUserId = UserId, LossReason = stage == CrmOpportunityStage.Lost ? lossReason : "",
+            AmountSnapshot = opportunity.Amount, CurrencyCodeSnapshot = opportunity.CurrencyCode,
+            ProbabilityPercentSnapshot = opportunity.ProbabilityPercent,
+            ExpectedCloseAtUtcSnapshot = opportunity.ExpectedCloseAtUtc, SourceSnapshot = opportunity.Source
         });
         await db.SaveChangesAsync();
         return RedirectToPage(new { notice = "stage-updated" });

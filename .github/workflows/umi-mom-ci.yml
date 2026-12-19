@@ -1,0 +1,161 @@
+name: UMI-MOM standalone product CI
+on:
+  push:
+    branches: [feature/umi-mom-foundation-20261219]
+    paths:
+      - 'portal/umi-mom-ui/**'
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - 'standalone/**'
+      - 'standalone/optimizer/**'
+      - 'docs/umi-mom-architecture.md'
+      - 'docs/umi-mom-module2-order-economics.md'
+      - 'docs/umi-mom-module1-market-intelligence.md'
+      - 'docs/umi-mom-module3-scheduling.md'
+      - 'docs/umi-mom-optional-data-connectors.md'
+      - 'docs/umi-mom-authentication-and-roles.md'
+      - 'docs/umi-mom-project-financial-evaluation.md'
+      - '.github/workflows/umi-mom-ci.yml'
+  pull_request:
+    paths:
+      - 'portal/umi-mom-ui/**'
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - 'standalone/**'
+      - 'standalone/optimizer/**'
+      - 'docs/umi-mom-architecture.md'
+      - 'docs/umi-mom-module2-order-economics.md'
+      - 'docs/umi-mom-module1-market-intelligence.md'
+      - 'docs/umi-mom-module3-scheduling.md'
+      - 'docs/umi-mom-optional-data-connectors.md'
+      - 'docs/umi-mom-authentication-and-roles.md'
+      - 'docs/umi-mom-project-financial-evaluation.md'
+      - '.github/workflows/umi-mom-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: umi-mom-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  angular-product-ui:
+    name: Angular 20 standalone UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: portal/umi-mom-ui/package.json
+      - name: Install Angular dependencies
+        working-directory: portal/umi-mom-ui
+        run: npm install --no-audit --no-fund
+      - name: Build production UI
+        working-directory: portal/umi-mom-ui
+        run: npm run build
+  dotnet-regression:
+    name: Portal build and regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+      - run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
+      - run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
+  standalone-api:
+    name: Standalone API build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj
+      - run: dotnet list standalone/UmiMom.Api/UmiMom.Api.csproj package --vulnerable --include-transitive
+      - run: dotnet list standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj package --vulnerable --include-transitive
+      - run: dotnet build standalone/UmiMom.Api/UmiMom.Api.csproj --no-restore --configuration Release
+      - run: dotnet test standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
+  python-optimizer:
+    name: Python SciPy MILP optimizer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: standalone/optimizer/requirements.txt
+      - name: Install pinned optimizer dependencies
+        run: pip install -r standalone/optimizer/requirements.txt
+      - name: Run scheduling and validation tests
+        working-directory: standalone/optimizer
+        run: pytest -q
+  standalone-container:
+    name: Build standalone product containers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build independent optimizer image
+        run: docker build -t umi-mom-optimizer:test standalone/optimizer
+      - name: Build standalone API and Angular image
+        run: docker build -f standalone/UmiMom.Api/Dockerfile -t umi-mom-api:test .
+      - name: Validate standalone compose manifest
+        run: docker compose -f standalone/docker-compose.yml config --quiet
+  source-package-integrity:
+    name: Verify source package and architecture assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate product manifests and source inventory
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          root = pathlib.Path('.')
+          json.loads((root/'portal/umi-mom-ui/package.json').read_text(encoding='utf-8'))
+          json.loads((root/'portal/umi-mom-ui/angular.json').read_text(encoding='utf-8'))
+          required = [
+              'portal/umi-mom-ui/src/main.ts',
+              'portal/umi-mom-ui/src/app/app.component.ts',
+              'standalone/UmiMom.Api/Program.cs',
+              'standalone/UmiMom.Api/OrderEconomicEvaluation.cs',
+              'standalone/UmiMom.Api/MarketIntelligence.cs',
+              'standalone/UmiMom.Api/MarketOpportunities.cs',
+              'standalone/UmiMom.Api.Tests/MarketOpportunityScoringTests.cs',
+              'standalone/UmiMom.Api.Tests/MarketDemandForecastTests.cs',
+              'standalone/optimizer/umi_mom_optimizer/solver.py',
+              'standalone/optimizer/tests/test_solver.py',
+              'standalone/optimizer/pytest.ini',
+              'standalone/UmiMom.Api/SchedulingIntegration.cs',
+              'standalone/UmiMom.Api.Tests/UmiMomOptimizerClientTests.cs',
+              'standalone/UmiMom.Api/ExternalConnectors.cs',
+              'standalone/UmiMom.Api/Authentication.cs',
+              'standalone/UmiMom.Api.Tests/AuthenticationApiIntegrationTests.cs',
+              'standalone/UmiMom.Api.Tests/InvestmentFinancialMetricsTests.cs',
+              'docs/umi-mom-project-financial-evaluation.md',
+              'standalone/UmiMom.Api.Tests/StandaloneMigrationTests.cs',
+              'standalone/UmiMom.Api/UmiMom.Api.csproj',
+              'standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj',
+              'standalone/UmiMom.Api/README.md',
+              'standalone/README.md',
+              'portal/umi-mom-ui/src/app/app.component.html',
+              'portal/umi-mom-ui/src/app/app.component.css',
+              'docs/umi-mom-module1-market-intelligence.md',
+              'docs/umi-mom-module2-order-economics.md',
+              'docs/umi-mom-module3-scheduling.md',
+              'docs/umi-mom-optional-data-connectors.md',
+              'docs/umi-mom-authentication-and-roles.md',
+              'standalone/UmiMom.Api.Tests/ExternalConnectorPolicyTests.cs',
+              'standalone/.env.example',
+              'standalone/UmiMom.Api/Dockerfile',
+              'standalone/docker-compose.yml',
+              'standalone/UmiMom.Api.Tests/OrderEconomicEvaluationTests.cs',
+              'docs/umi-mom-architecture.md',
+          ]
+          missing = [p for p in required if not (root/p).is_file()]
+          if missing:
+              raise SystemExit('Missing required product files: ' + ', '.join(missing))
+          print('UMI-MOM product manifests and required files are valid.')
+          PY

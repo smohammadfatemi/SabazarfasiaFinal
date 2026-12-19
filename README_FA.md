@@ -28,3 +28,9 @@
 dotnet publish .\SabaZarfAsiaBackup.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 EXE در `publish` قرار می‌گیرد.
+
+## Tax calculation behavior
+- Period tax paid supplied explicitly is used as entered and reported as `manual`.
+- If tax paid is omitted, the project tax rate is used: project NPV tax = `max(0, revenue - variable operating cost - fixed operating cost - depreciation) * tax rate`; equity cash tax = `max(0, EBIT - interest) * tax rate` when interest is explicitly available. Depreciation must be explicit for automatic operating tax; interest is additionally required for the equity-tax calculation. Unknown values are never silently treated as zero.
+- The calculation trace is returned per period with operating and equity taxable income, rate, both tax amounts and method.
+- This is a transparent baseline tax model, not a jurisdiction-specific tax engine: loss carryforwards, tax depreciation rules, tax credits, deferred tax, non-deductible interest and VAT are not yet modeled. Validate the applicable tax policy before using outputs for a real investment decision.

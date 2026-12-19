@@ -1,0 +1,103 @@
+@page
+@model SabaWorkPortal.Pages.UMIMOM.FeasibilityModel
+@{
+    ViewData["Title"] = "امکان‌سنجی سرمایه‌گذاری صنعتی | UMI-MOM";
+}
+<style>
+    .umi-feas{direction:rtl;color:#253044}.umi-feas .hero,.umi-feas .panel{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin:0 0 16px}
+    .umi-feas .hero{background:#fff7ed;border-color:#fed7aa}.umi-feas .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+    .umi-feas label{display:block;font-weight:650;margin-bottom:5px}.umi-feas input,.umi-feas select,.umi-feas textarea{width:100%;min-height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px}
+    .umi-feas textarea{min-height:74px}.umi-feas .btn{background:#ea580c;color:#fff;border:0;border-radius:9px;padding:10px 18px;font-weight:700}
+    .umi-feas .muted{color:#64748b;font-size:.88rem}.umi-feas table{width:100%;border-collapse:collapse}.umi-feas th,.umi-feas td{padding:9px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap}
+    .umi-feas .scroll{overflow:auto}.umi-feas .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px}
+    .umi-feas .kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px}.umi-feas .kpi b{display:block;font-size:1.15rem}
+    .umi-feas .forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.umi-feas h2{font-size:1.1rem;margin:0 0 12px}
+</style>
+<div class="umi-feas">
+    <section class="hero">
+        <h1>امکان‌سنجی و ارزیابی اقتصادی پروژه‌های صنعتی</h1>
+        <p>مدل نسخه‌دار با سناریوهای احتمالی، جریان نقدی دوره‌ای، NPV، IRR، ریسک زیان، CVaR و نیاز نقدینگی. هر عدد از محرک‌های عملیاتی ثبت‌شده محاسبه می‌شود؛ داده ناقص به‌صورت خودکار صفر فرض نمی‌شود.</p>
+        <p class="muted">ثبت پرونده و سناریو، به‌تنهایی به معنی تأیید سرمایه‌گذاری نیست. تصمیم نهایی نیازمند بررسی و تصویب انسانی است.</p>
+    </section>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="forms">
+        <section class="panel">
+            <h2>۱. تعریف پرونده و نسخه تحلیل</h2>
+            <form method="post" asp-page-handler="CreateCase">
+                <div class="grid">
+                    <div><label asp-for="Case.CaseCode">کد پروژه</label><input asp-for="Case.CaseCode" maxlength="40" required /></div>
+                    <div><label asp-for="Case.Title">عنوان پروژه</label><input asp-for="Case.Title" maxlength="180" required /></div>
+                    <div><label asp-for="Case.CurrencyCode">ارز مبنا</label><input asp-for="Case.CurrencyCode" maxlength="3" required /></div>
+                    <div><label asp-for="Case.HorizonPeriods">تعداد دوره‌ها</label><input asp-for="Case.HorizonPeriods" type="number" min="2" max="120" required /></div>
+                    <div><label asp-for="Case.DiscountRatePerPeriod">نرخ تنزیل هر دوره</label><input asp-for="Case.DiscountRatePerPeriod" type="number" step="0.000001" min="-0.999999" required /></div>
+                    <div><label asp-for="Case.OpeningAvailableCash">وجه نقد قابل‌استفاده اولیه</label><input asp-for="Case.OpeningAvailableCash" type="number" min="0" step="0.01" required /></div>
+                    <div><label asp-for="Case.CvarConfidence">سطح اطمینان CVaR</label><input asp-for="Case.CvarConfidence" type="number" min="0.01" max="0.999999" step="0.000001" required /></div>
+                </div>
+                <div style="margin-top:10px"><label asp-for="Case.AssumptionsJson">فرضیات و مراجع مدل (JSON)</label><textarea asp-for="Case.AssumptionsJson" spellcheck="false"></textarea></div>
+                <p class="muted">برای تغییر مفروضات، نسخه جدید بسازید؛ نسخه قبلی به‌عنوان سابقه باقی می‌ماند.</p>
+                <button class="btn" type="submit">ایجاد نسخه پرونده</button>
+            </form>
+        </section>
+        <section class="panel">
+            <h2>۲. تعریف سناریو و احتمال وقوع</h2>
+            <form method="post" asp-page-handler="AddScenario">
+                <div class="grid">
+                    <div><label asp-for="Scenario.InvestmentCaseId">پرونده / نسخه</label><select asp-for="Scenario.InvestmentCaseId" required><option value="">انتخاب کنید</option>@foreach(var c in Model.Cases){<option value="@c.Id">@c.CaseCode – نسخه @c.Version – @c.Title</option>}</select></div>
+                    <div><label asp-for="Scenario.ScenarioCode">کد سناریو</label><input asp-for="Scenario.ScenarioCode" maxlength="40" required /></div>
+                    <div><label asp-for="Scenario.ScenarioName">نام سناریو</label><input asp-for="Scenario.ScenarioName" maxlength="120" required /></div>
+                    <div><label asp-for="Scenario.Probability">احتمال وقوع (۰ تا ۱)</label><input asp-for="Scenario.Probability" type="number" min="0.000001" max="1" step="0.000001" required /></div>
+                </div>
+                <p class="muted">مجموع احتمال تمام سناریوهای یک نسخه باید دقیقاً برابر یک باشد؛ تا آن زمان شاخص‌های ریسک محاسبه نمی‌شوند.</p>
+                <button class="btn" type="submit">ثبت سناریو</button>
+            </form>
+        </section>
+        <section class="panel">
+            <h2>۳. ثبت محرک‌های مالی هر دوره</h2>
+            <form method="post" asp-page-handler="AddPeriod">
+                <div class="grid">
+                    <div><label asp-for="Period.ScenarioId">سناریو</label><select asp-for="Period.ScenarioId" required><option value="">انتخاب کنید</option>@foreach(var c in Model.Cases){@foreach(var s in c.Scenarios){<option value="@s.Id">@c.CaseCode / @s.ScenarioCode</option>}}</select></div>
+                    <div><label asp-for="Period.PeriodNumber">شماره دوره</label><input asp-for="Period.PeriodNumber" type="number" min="1" required /></div>
+                    <div><label asp-for="Period.Revenue">درآمد فروش</label><input asp-for="Period.Revenue" type="number" min="0" step="0.01" /></div>
+                    <div><label asp-for="Period.VariableOperatingCost">هزینه متغیر عملیاتی</label><input asp-for="Period.VariableOperatingCost" type="number" min="0" step="0.01" /></div>
+                    <div><label asp-for="Period.FixedOperatingCost">هزینه ثابت عملیاتی</label><input asp-for="Period.FixedOperatingCost" type="number" min="0" step="0.01" /></div>
+                    <div><label asp-for="Period.CapitalExpenditure">سرمایه‌گذاری / مخارج سرمایه‌ای</label><input asp-for="Period.CapitalExpenditure" type="number" min="0" step="0.01" /></div>
+                    <div><label asp-for="Period.TaxPaid">مالیات پرداختی</label><input asp-for="Period.TaxPaid" type="number" min="0" step="0.01" /></div>
+                    <div><label asp-for="Period.ChangeInWorkingCapital">افزایش خالص سرمایه در گردش</label><input asp-for="Period.ChangeInWorkingCapital" type="number" step="0.01" /></div>
+                    <div><label asp-for="Period.OtherNetCashFlow">سایر جریان نقدی خالص</label><input asp-for="Period.OtherNetCashFlow" type="number" step="0.01" /></div>
+                </div>
+                <p class="muted">جریان نقدی خالص به‌صورت خودکار از درآمد منهای هزینه‌ها، سرمایه‌گذاری، مالیات و تغییر سرمایه در گردش به‌علاوه سایر جریان‌ها به‌دست می‌آید.</p>
+                <button class="btn" type="submit">ثبت محرک‌های دوره</button>
+            </form>
+        </section>
+    </div>
+    <section class="panel">
+        <h2>پرونده‌ها، نسخه‌ها و نتایج محاسبات</h2>
+        @if (Model.Cases.Count == 0) { <p>هنوز پرونده امکان‌سنجی ثبت نشده است.</p> }
+        @foreach (var c in Model.Cases)
+        {
+            <div style="border-top:1px solid #e5e7eb;padding:14px 0">
+                <h3>@c.CaseCode – @c.Title <span class="muted"> | نسخه @c.Version | @c.CurrencyCode</span></h3>
+                <p class="muted">افق @c.HorizonPeriods دوره | نرخ تنزیل @c.DiscountRatePerPeriod.ToString("P2") | سناریوها: @c.Scenarios.Count</p>
+                @if (Model.Results.TryGetValue(c.Id, out var result))
+                {
+                    <div class="kpis">
+                        <div class="kpi"><span>ارزش فعلی خالص مورد انتظار</span><b>@result.ExpectedNpv.ToString("N2")</b></div>
+                        <div class="kpi"><span>احتمال زیان</span><b>@result.ProbabilityOfLoss.ToString("P2")</b></div>
+                        <div class="kpi"><span>زیان مورد انتظار</span><b>@result.ExpectedLoss.ToString("N2")</b></div>
+                        <div class="kpi"><span>CVaR (@result.CvarConfidence.ToString("P0"))</span><b>@result.CvarLoss.ToString("N2")</b></div>
+                        <div class="kpi"><span>بدترین NPV سناریو</span><b>@result.WorstCaseNpv.ToString("N2")</b></div>
+                        <div class="kpi"><span>بهترین NPV سناریو</span><b>@result.BestCaseNpv.ToString("N2")</b></div>
+                    </div>
+                    <div class="scroll"><table><thead><tr><th>سناریو</th><th>احتمال</th><th>NPV</th><th>IRR</th><th>نیاز نقدینگی اوج</th></tr></thead><tbody>
+                    @foreach(var s in result.Scenarios){<tr><td>@s.Code</td><td>@s.Probability.ToString("P2")</td><td>@s.Npv.ToString("N2")</td><td>@(s.Irr?.ToString("P2") ?? "قابل محاسبه نیست")</td><td>@s.PeakCashDeficit.ToString("N2")</td></tr>}
+                    </tbody></table></div>
+                }
+                else
+                {
+                    <p class="muted">برای محاسبه، همه دوره‌های هر سناریو باید ثبت شوند و مجموع احتمال سناریوها برابر یک باشد. مقادیر ناقص یا احتمال نامعتبر با صفر جایگزین نمی‌شوند.</p>
+                }
+            </div>
+        }
+    </section>
+</div>
