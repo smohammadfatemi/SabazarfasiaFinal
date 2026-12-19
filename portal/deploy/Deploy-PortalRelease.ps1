@@ -48,6 +48,19 @@ function Test-HttpEndpoint {
     }
 }
 
+function Compress-ArchiveWithRetry {
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$DestinationPath, [int]$Attempts = 6)
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        try {
+            Compress-Archive -Path $Path -DestinationPath $DestinationPath -CompressionLevel Optimal -Force -ErrorAction Stop
+            return
+        }
+        catch {
+            if ($attempt -ge $Attempts) { throw }
+            Start-Sleep -Seconds ([Math]::Min(15, 2 * $attempt))
+        }
+    }
+}
 function Wait-ForIisWorkerExit {
     param([Parameter(Mandatory)][string]$AppPoolName, [int]$TimeoutSeconds = 90)
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -205,7 +218,7 @@ try {
     }
     Wait-ForIisWorkerExit -AppPoolName $appPoolName -TimeoutSeconds 90
 
-    Compress-Archive -Path (Join-Path $oldPath '*') -DestinationPath $siteBackupFile -CompressionLevel Optimal -Force
+    Compress-ArchiveWithRetry -Path (Join-Path $oldPath '*') -DestinationPath $siteBackupFile
     if (-not (Test-Path -LiteralPath $siteBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $siteBackupFile).Length -lt 1024) {
         throw 'Pre-release site file backup is missing or unexpectedly small.'
     }
@@ -235,7 +248,7 @@ try {
     }
 if (Test-Path -LiteralPath $dpRoot -PathType Container) {
         $dpBackupFile = Join-Path $backupRootFull "$SiteName-$stamp-pre-$($commit.Substring(0,8))-persistent.zip"
-        Compress-Archive -Path (Join-Path $dpRoot '*') -DestinationPath $dpBackupFile -CompressionLevel Optimal -Force
+        Compress-ArchiveWithRetry -Path (Join-Path $dpRoot '*') -DestinationPath $dpBackupFile
         if (-not (Test-Path -LiteralPath $dpBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $dpBackupFile).Length -lt 256) {
             throw 'Pre-release persistent data backup is missing or unexpectedly small.'
         }
@@ -315,7 +328,7 @@ try {
 
     # Refresh file backups after the final stop so DB rows and file assets share one quiescent window.
     if (Test-Path -LiteralPath $dpRoot -PathType Container) {
-        Compress-Archive -Path (Join-Path $dpRoot '*') -DestinationPath $dpBackupFile -CompressionLevel Optimal -Force
+        Compress-ArchiveWithRetry -Path (Join-Path $dpRoot '*') -DestinationPath $dpBackupFile
         if (-not (Test-Path -LiteralPath $dpBackupFile -PathType Leaf) -or (Get-Item -LiteralPath $dpBackupFile).Length -lt 256) {
             throw 'Final persistent data backup is missing or unexpectedly small.'
         }
@@ -410,7 +423,8 @@ function Get-FlatReleaseEntries {
         $shaProperty = $entry.PSObject.Properties['commitSha']
         $key = if ($null -ne $shaProperty -and -not [string]::IsNullOrWhiteSpace([string]$shaProperty.Value)) { 'sha:' + [string]$shaProperty.Value } else { 'version:' + [string]$entry.version }
         if ($entryIndexes.ContainsKey($key)) {
-            if ([string]$entry.status -eq 'deployed') { $mergedEntries[$entryIndexes[$key]] = $entry }
+            $statusProperty = $entry.PSObject.Properties['status']
+            if ($null -ne $statusProperty -and [string]$statusProperty.Value -eq 'deployed') { $mergedEntries[$entryIndexes[$key]] = $entry }
         }
         else { $entryIndexes[$key] = $mergedEntries.Count; $mergedEntries.Add($entry) }
     }
@@ -579,20 +593,28 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         if ($null -eq $currentEntry) { throw "Release history does not contain the deployed commit $commit." }
         $deployedAt = [DateTime]::UtcNow.ToString('o')
         foreach ($entry in $installedNotes) {
-            if ([string]$entry.commitSha -eq $commit) {
+            $commitProperty = $entry.PSObject.Properties['commitSha']
+            if ($null -ne $commitProperty -and [string]$commitProperty.Value -eq $commit) {
                 if ($null -eq $entry.PSObject.Properties['status']) { $entry | Add-Member -NotePropertyName status -NotePropertyValue 'deployed' }
                 else { $entry.status = 'deployed' }
                 $entry | Add-Member -NotePropertyName deployedCommitSha -NotePropertyValue $commit -Force
                 $entry | Add-Member -NotePropertyName deployedAtUtc -NotePropertyValue $deployedAt -Force
             }
         }
-        $installedNotesJson = ConvertTo-Json -InputObject $installedNotes -Depth 20
+        $installedNotesJson = ConvertTo-Json -InputObject ([object[]]$installedNotes) -Depth 20
         [IO.File]::WriteAllText($installedNotesPath, $installedNotesJson + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
         $verifiedParsed = Get-Content -LiteralPath $installedNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $verifiedNotes = @(Get-FlatReleaseEntries -Value $verifiedParsed)
         if ($verifiedNotes.Count -ne $installedNotes.Count) { throw 'Release history verification failed: entry count changed during serialization.' }
-        if (@($verifiedNotes | Where-Object { [string]$_.commitSha -eq $commit -and [string]$_.status -eq 'deployed' -and [string]$_.deployedCommitSha -eq $commit }).Count -ne 1) { throw 'Release history verification failed: active commit is not uniquely marked deployed.' }
-        if (@($verifiedNotes | Where-Object { [string]$_.commitSha -eq $commit -and [string]$_.deployedCommitSha -eq $commit }).Count -ne 1) { throw 'Release history verification failed: deployed commit SHA is missing or duplicated.' }
+        $verifiedCurrent = @($verifiedNotes | Where-Object {
+            $sha = $_.PSObject.Properties['commitSha']
+            $status = $_.PSObject.Properties['status']
+            $deployedSha = $_.PSObject.Properties['deployedCommitSha']
+            $null -ne $sha -and [string]$sha.Value -eq $commit -and
+                $null -ne $status -and [string]$status.Value -eq 'deployed' -and
+                $null -ne $deployedSha -and [string]$deployedSha.Value -eq $commit
+        })
+        if ($verifiedCurrent.Count -ne 1) { throw 'Release history verification failed: active commit is not uniquely marked deployed.' }
     }
     $result = [ordered]@{
         Status = 'SUCCESS'
