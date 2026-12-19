@@ -71,6 +71,30 @@ public sealed class StandaloneFeasibilityTests
     }
 
     [Fact]
+    public void Refuses_Automatic_Tax_When_Depreciation_Or_Interest_Is_Unknown()
+    {
+        var project = new InvestmentProject { HorizonPeriods = 2, TaxRate = 0.2m, Scenarios = [new InvestmentScenario { Code = "BASE", Probability = 1m, Periods = [
+            new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m, TaxPaid = 0m },
+            new InvestmentPeriod { PeriodNumber = 2, Revenue = 200m }
+        ] }] };
+        var result = _service.Evaluate(project);
+        Assert.False(result.IsComplete);
+        Assert.Contains(result.MissingInputs, x => x.Contains("depreciation and interest"));
+    }
+
+    [Fact]
+    public void Rejects_Tax_Rates_Outside_Zero_To_One()
+    {
+        var project = new InvestmentProject { HorizonPeriods = 2, TaxRate = 1.01m, Scenarios = [new InvestmentScenario { Code = "BASE", Probability = 1m, Periods = [
+            new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m, TaxPaid = 0m },
+            new InvestmentPeriod { PeriodNumber = 2, Revenue = 200m, TaxPaid = 0m }
+        ] }] };
+        var result = _service.Evaluate(project);
+        Assert.False(result.IsComplete);
+        Assert.Contains(result.MissingInputs, x => x.Contains("Tax rate"));
+    }
+
+    [Fact]
     public void Derives_Net_Cash_Flow_From_Explicit_Drivers()
     {
         var period = new InvestmentPeriod { Revenue = 500m, VariableOperatingCost = 180m, FixedOperatingCost = 70m,
