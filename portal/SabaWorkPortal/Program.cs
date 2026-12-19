@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Localization;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using System.Globalization;
@@ -96,6 +97,7 @@ builder.Services.Configure<ActiveDirectoryOptions>(builder.Configuration.GetSect
 builder.Services.AddScoped<IActiveDirectoryAuthenticator, ActiveDirectoryAuthenticator>();
 builder.Services.AddRazorPages();
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient("PortalWidgets", client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<IssabelCdrCsvParser>();
 builder.Services.AddScoped<IssabelCdrPreviewStore>();
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IssabelIntegrationOptions>, IssabelIntegrationOptionsValidator>();
@@ -230,6 +232,42 @@ app.MapGet("/culture/{culture}", (string culture, HttpContext context) =>
         returnUrl = "/";
     return Results.LocalRedirect(returnUrl);
 }).AllowAnonymous();
+app.MapGet("/api/widgets/weather", async (string province, IHttpClientFactory factory, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, CancellationToken ct) =>
+{
+    var locations = new Dictionary<string, (double Lat, double Lon)>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["tehran"]=(35.6892,51.3890),["alborz"]=(35.8400,50.9391),["isfahan"]=(32.6546,51.6680),
+        ["fars"]=(29.5918,52.5837),["razavi-khorasan"]=(36.2972,59.6067),["east-azerbaijan"]=(38.0962,46.2738),
+        ["west-azerbaijan"]=(37.5527,45.0761),["ardabil"]=(38.2498,48.2933),["bushehr"]=(28.9234,50.8203),
+        ["chaharmahal"]=(32.3256,50.8644),["south-khorasan"]=(32.8663,59.2211),["north-khorasan"]=(37.4747,57.3290),
+        ["khuzestan"]=(31.3183,48.6706),["zanjan"]=(36.6736,48.4787),["semnan"]=(35.5769,53.3950),
+        ["sistan"]=(29.4963,60.8629),["qazvin"]=(36.2688,50.0041),["qom"]=(34.6416,50.8746),
+        ["kurdistan"]=(35.3149,46.9988),["kerman"]=(30.2839,57.0834),["kermanshah"]=(34.3142,47.0650),
+        ["kohgiluyeh"]=(30.6682,51.5880),["golestan"]=(36.8390,54.4342),["gilan"]=(37.2808,49.5832),
+        ["lorestan"]=(33.4878,48.3558),["mazandaran"]=(36.5659,53.0586),["markazi"]=(34.0954,49.7013),
+        ["hormozgan"]=(27.1865,56.2808),["hamadan"]=(34.7992,48.5146),["yazd"]=(31.8974,54.3569),["ilam"]=(33.6374,46.4227)
+    };
+    if (!locations.TryGetValue(province ?? "", out var point)) return Results.BadRequest(new { error = "invalid_province" });
+    var key = "portal-weather-" + province.ToLowerInvariant();
+    if (!cache.TryGetValue<string>(key, out var json))
+    {
+        var url = $"https://api.open-meteo.com/v1/forecast?latitude={point.Lat.ToString(System.Globalization.CultureInfo.InvariantCulture)}&longitude={point.Lon.ToString(System.Globalization.CultureInfo.InvariantCulture)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=4&timezone=Asia%2FTehran&temperature_unit=celsius&wind_speed_unit=kmh";
+        try { json = await factory.CreateClient("PortalWidgets").GetStringAsync(url, ct); cache.Set(key, json, TimeSpan.FromMinutes(10)); }
+        catch { return Results.Problem("Weather provider is temporarily unavailable.", statusCode: 503); }
+    }
+    return Results.Content(json!, "application/json");
+}).AllowAnonymous().RequireRateLimiting("PortalRequests");
+
+app.MapGet("/api/widgets/exchange-rates", async (IHttpClientFactory factory, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, CancellationToken ct) =>
+{
+    const string key = "portal-exchange-rates";
+    if (!cache.TryGetValue<string>(key, out var json))
+    {
+        try { json = await factory.CreateClient("PortalWidgets").GetStringAsync("https://nerkhara.com/api/v1/latest.json", ct); cache.Set(key, json, TimeSpan.FromMinutes(2)); }
+        catch { return Results.Problem("Exchange-rate provider is temporarily unavailable.", statusCode: 503); }
+    }
+    return Results.Content(json!, "application/json");
+}).AllowAnonymous().RequireRateLimiting("PortalRequests");
 app.MapRazorPages().RequireRateLimiting("PortalRequests");
 
 app.Run();
