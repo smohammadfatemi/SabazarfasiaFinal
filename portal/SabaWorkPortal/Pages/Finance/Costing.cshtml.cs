@@ -186,7 +186,7 @@ public string CategoryName(ProductionCostCategory category) => category switch
                 .Where(x => x.ProductionOrderId == order.Id)
                 .Select(x => new CostSourceSnapshot("MaterialIssue", x.Id,
                     ProductionCostCategory.Material, x.CurrencyCode, x.ExtendedCost,
-                    $"Ã˜Â­Ã™Ë†Ã˜Â§Ã™â€žÃ™â€¡ Ã™â€¦Ã™Ë†Ã˜Â§Ã˜Â¯ #{x.Id} / Ã™â€šÃ™â€žÃ™â€¦ {x.ComponentItemId}"))
+                    $"حواله مواد #{x.Id} / قلم {x.ComponentItemId}"))
                 .Concat(directSources.Where(x => x.ProductionOrderId == order.Id)
                     .Select(x => new CostSourceSnapshot("ProductionCostEntry", x.Id,
                         x.Category, x.CurrencyCode, x.Amount, x.Description)))
@@ -435,7 +435,7 @@ public string CategoryName(ProductionCostCategory category) => category switch
                     && x.Currency.Equals(currency, StringComparison.OrdinalIgnoreCase)).ToArray();
                 var allocated = lotLines.Sum(x => x.Amount);
                 var wip = decimal.Round(total - allocated, 2, MidpointRounding.AwayFromZero);
-                if (wip < 0m) throw new InvalidOperationException("ØªØ®ØµÛŒØµ Ø¨Ù‡Ø§ÛŒ ØªÙ…Ø§Ù…â€ŒØ´Ø¯Ù‡ Ø§Ø² Ù…Ø¨Ù„Øº Ù…Ù†Ø§Ø¨Ø¹ Ø¨ÛŒØ´ØªØ± Ø´Ø¯Ù‡ Ø§Ø³Øª.");
+                if (wip < 0m) throw new InvalidOperationException("تخصیص بهای تمام‌شده از مبلغ منابع بیشتر شده است.");
 
                 var version = (await db.ProductionCostingSnapshots
                     .Where(x => x.CompanyId == companyId && x.ProductionOrderId == order.Id)
@@ -496,7 +496,7 @@ public string CategoryName(ProductionCostCategory category) => category switch
                         CurrencyCode = currency,
                         SourceAmount = remaining,
                         WorkInProcessAmount = remaining,
-                        Description = "Ù…Ø§Ù†Ø¯Ù‡ Ù‡Ù…ÛŒÙ† Ù…Ù†Ø¨Ø¹ Ø¯Ø± Ø¬Ø±ÛŒØ§Ù† Ø³Ø§Ø®Øª",
+                        Description = "مانده همین منبع در جریان ساخت",
                         CreatedAtUtc = DateTime.UtcNow
                     });
                 }
@@ -507,7 +507,7 @@ public string CategoryName(ProductionCostCategory category) => category switch
         if (savedCount == 0)
         {
             await tx.RollbackAsync(ct);
-            TempData["FinanceCostingError"] = "Ø¨Ø±Ø§ÛŒ Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ Ù‡Ø²ÛŒÙ†Ù‡ Ù‚Ø§Ø¨Ù„ Ø°Ø®ÛŒØ±Ù‡â€ŒØ§ÛŒ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯.";
+            TempData["FinanceCostingError"] = "برای سفارش‌های انتخاب‌شده هزینه قابل ذخیره‌ای وجود ندارد.";
             return RedirectToPage();
         }
 
@@ -525,7 +525,7 @@ public string CategoryName(ProductionCostCategory category) => category switch
         });
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        TempData["FinanceCostingNotice"] = $"Ù†Ø³Ø®Ù‡ Ù…Ø­Ø§Ø³Ø¨Ø§Øª Ø¨Ù‡Ø§ÛŒ ØªÙ…Ø§Ù…â€ŒØ´Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ {savedCount} Ø³ÙØ§Ø±Ø´/Ø§Ø±Ø² Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯Ø› Ù‡ÛŒÚ† Ø³Ù†Ø¯ Ø­Ø³Ø§Ø¨Ø¯Ø§Ø±ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.";
+        TempData["FinanceCostingNotice"] = $"نسخه محاسبات بهای تمام‌شده برای {savedCount} سفارش/ارز ذخیره شد؛ هیچ سند حسابداری ثبت نشده است.";
         return RedirectToPage();
     }
     private async Task<IActionResult> InvalidAsync(string message, CancellationToken ct)

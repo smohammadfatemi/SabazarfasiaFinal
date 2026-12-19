@@ -51,9 +51,31 @@
         </div>
         <div class="col-12">
             <section class="card"><div class="card-header fw-bold">گردش و وضعیت چک‌ها</div><div class="table-responsive"><table class="table table-sm table-striped align-middle mb-0"><thead><tr><th>شماره</th><th>نوع</th><th>مبلغ</th><th>سررسید</th><th>وضعیت فعلی</th><th>تغییر وضعیت</th></tr></thead><tbody>
-            @foreach(var x in Model.Checks){<tr><td>@x.CheckNumber<br/><small class="text-muted">@x.SayadNumber</small></td><td>@(x.Type==FinanceCheckType.Issued?"صادره":"دریافتی")</td><td>@x.Amount.ToString("N0") @x.CurrencyCode</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(x.DueDate.ToDateTime(TimeOnly.MinValue))</td><td>@x.Status</td><td><form method="post" asp-page-handler="ChangeCheckStatus" class="d-flex gap-1"><input type="hidden" name="SelectedCheckId" value="@x.Id"/><select class="form-select form-select-sm" name="NewCheckStatus">@foreach(var s in Enum.GetValues<FinanceCheckStatus>()){<option value="@((int)s)">@s</option>}</select><input class="form-control form-control-sm" name="StatusReference" placeholder="مرجع"/><input class="form-control form-control-sm" name="StatusReason" placeholder="علت"/><button class="btn btn-sm btn-outline-primary" disabled="@(!Model.CanManage)">ثبت</button></form></td></tr>}
+            @foreach(var x in Model.Checks){<tr><td>@x.CheckNumber<br/><small class="text-muted">@x.SayadNumber</small></td><td>@(x.Type==FinanceCheckType.Issued?"صادره":"دریافتی")</td><td>@x.Amount.ToString("N0") @x.CurrencyCode</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(x.DueDate.ToDateTime(TimeOnly.MinValue))</td><td>@(TreasuryOperationsModel.CheckStatusName(x.Status))</td><td><form method="post" asp-page-handler="ChangeCheckStatus" class="d-flex gap-1"><input type="hidden" name="SelectedCheckId" value="@x.Id"/><select class="form-select form-select-sm" name="NewCheckStatus">@foreach(var s in Enum.GetValues<FinanceCheckStatus>()){<option value="@((int)s)">@s</option>}</select><input class="form-control form-control-sm" name="StatusReference" placeholder="مرجع"/><input class="form-control form-control-sm" name="StatusReason" placeholder="علت"/><button class="btn btn-sm btn-outline-primary" disabled="@(!Model.CanManage)">ثبت</button></form></td></tr>}
             @if(Model.Checks.Count==0){<tr><td colspan="6" class="text-center text-muted">چکی ثبت نشده است.</td></tr>}
             </tbody></table></div></section>
+        </div>
+        <div class="col-12">
+            <section class="card"><div class="card-header fw-bold">تطبیق ریزتراکنش‌های بانکی با اسناد حسابداری</div>
+                <div class="table-responsive"><table class="table table-sm table-striped align-middle mb-0"><thead><tr><th>صورت‌حساب</th><th>ردیف</th><th>تاریخ</th><th>شرح / مرجع</th><th>بدهکار</th><th>بستانکار</th><th>سند حسابداری متناظر</th><th>عملیات</th></tr></thead><tbody>
+                @foreach (var line in Model.UnmatchedLines) { <tr>
+                    <td>@line.StatementNumber</td><td>@line.LineNumber</td>
+                    <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(line.TransactionDate.ToDateTime(TimeOnly.MinValue))</td>
+                    <td>@line.Description <small class="text-muted">@line.Reference</small></td>
+                    <td>@line.Debit.ToString("N0")</td><td>@line.Credit.ToString("N0")</td>
+                    <td><form method="post" asp-page-handler="MatchStatementLine" class="d-flex gap-1">
+                        <input type="hidden" name="SelectedStatementLineId" value="@line.Id"/>
+                        <select class="form-select form-select-sm" name="SelectedJournalLineId" required>
+                            <option value="">انتخاب ردیف سند قطعی</option>
+                            @foreach (var candidate in line.Candidates) { <option value="@candidate.Value">@candidate.Text</option> }
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary" disabled="@(!Model.CanManage || line.Candidates.Count == 0)">تطبیق</button>
+                    </form></td><td>@(line.Candidates.Count == 0 ? "سند متناظر پیدا نشد" : "آماده تطبیق")</td>
+                </tr> }
+                @if (Model.UnmatchedLines.Count == 0) { <tr><td colspan="8" class="text-center text-muted">ردیف تطبیق‌نیافته‌ای وجود ندارد.</td></tr> }
+                </tbody></table></div>
+                <div class="card-footer small text-muted">فقط اسناد قطعی همان شرکت و حساب بانکی، با مبلغ و جهت معکوس متناظر و تاریخ در بازه سه‌روزه پیشنهاد می‌شوند. هر ردیف سند فقط یک‌بار قابل استفاده است.</div>
+            </section>
         </div>
         <div class="col-xl-5">
             <section class="card h-100"><div class="card-header fw-bold">ورود صورت‌حساب بانکی (CSV)</div><div class="card-body">
@@ -72,11 +94,11 @@
         </div>
         <div class="col-xl-7">
             <section class="card h-100"><div class="card-header fw-bold">صورت‌حساب‌ها و مغایرت‌گیری</div><div class="table-responsive"><table class="table table-sm table-striped align-middle mb-0"><thead><tr><th>شماره</th><th>دوره</th><th>مانده بانک</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
-            @foreach(var s in Model.Statements){<tr><td>@s.StatementNumber</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(s.PeriodStart.ToDateTime(TimeOnly.MinValue)) تا @SabaWorkPortal.Services.PersianDateFormatter.Format(s.PeriodEnd.ToDateTime(TimeOnly.MinValue))</td><td>@s.ClosingBalance.ToString("N0")</td><td>@s.Status</td><td><form method="post" asp-page-handler="Reconcile"><input type="hidden" name="SelectedStatementId" value="@s.Id"/><button class="btn btn-sm btn-outline-primary" disabled="@(!Model.CanManage)">محاسبه مغایرت</button></form></td></tr>}
+            @foreach(var s in Model.Statements){<tr><td>@s.StatementNumber</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(s.PeriodStart.ToDateTime(TimeOnly.MinValue)) تا @SabaWorkPortal.Services.PersianDateFormatter.Format(s.PeriodEnd.ToDateTime(TimeOnly.MinValue))</td><td>@s.ClosingBalance.ToString("N0")</td><td>@(TreasuryOperationsModel.StatementStatusName(s.Status))</td><td><form method="post" asp-page-handler="Reconcile"><input type="hidden" name="SelectedStatementId" value="@s.Id"/><button class="btn btn-sm btn-outline-primary" disabled="@(!Model.CanManage)">محاسبه مغایرت</button></form></td></tr>}
             @if(Model.Statements.Count==0){<tr><td colspan="5" class="text-center text-muted">صورت‌حسابی وارد نشده است.</td></tr>}
             </tbody></table></div>
             <div class="table-responsive border-top"><table class="table table-sm mb-0"><thead><tr><th>شناسه تطبیق</th><th>مانده دفتر</th><th>اختلاف</th><th>وضعیت</th><th>تأیید</th></tr></thead><tbody>
-            @foreach(var r in Model.Reconciliations){<tr><td>@r.ReconciliationNumber</td><td>@r.BookBalance.ToString("N0")</td><td>@r.Difference.ToString("N0")</td><td>@r.Status</td><td><form method="post" asp-page-handler="ApproveReconciliation"><input type="hidden" name="SelectedReconciliationId" value="@r.Id"/><button class="btn btn-sm btn-outline-success" disabled="@(!Model.CanManage || r.Status!=FinanceBankReconciliationStatus.Completed || r.Difference!=0)">تأیید مستقل</button></form></td></tr>}
+            @foreach(var r in Model.Reconciliations){<tr><td>@r.ReconciliationNumber</td><td>@r.BookBalance.ToString("N0")</td><td>@r.Difference.ToString("N0")</td><td>@(TreasuryOperationsModel.ReconciliationStatusName(r.Status))</td><td><form method="post" asp-page-handler="ApproveReconciliation"><input type="hidden" name="SelectedReconciliationId" value="@r.Id"/><button class="btn btn-sm btn-outline-success" disabled="@(!Model.CanManage || r.Status!=FinanceBankReconciliationStatus.Completed || r.Difference!=0)">تأیید مستقل</button></form></td></tr>}
             @if(Model.Reconciliations.Count==0){<tr><td colspan="5" class="text-center text-muted">تطبیقی ثبت نشده است.</td></tr>}
             </tbody></table></div></section>
         </div>
