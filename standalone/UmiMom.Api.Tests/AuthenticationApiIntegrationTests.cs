@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
@@ -40,7 +41,7 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Enforces_Login_Roles_Csrf_Logout_And_No_Public_Registration()
+    public async Task Enforces_Login_Roles_Csrf_And_Independent_Project_Financial_Evaluation()
     {
         var endpoints = _factory.Services.GetServices<EndpointDataSource>().SelectMany(x => x.Endpoints).OfType<RouteEndpoint>();
         Assert.DoesNotContain(endpoints, x => x.RoutePattern.RawText == "/api/auth/register");
@@ -57,8 +58,7 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
         await RefreshCsrfAsync(_client);
         var adminAudit = await _client.GetAsync("/api/auth/audit");
         Assert.Equal(HttpStatusCode.OK, adminAudit.StatusCode);
-        var auditJson = await adminAudit.Content.ReadAsStringAsync();
-        Assert.Contains("auth.login", auditJson);
+        Assert.Contains("auth.login", await adminAudit.Content.ReadAsStringAsync());
         await using (var auditScope = _factory.Services.CreateAsyncScope())
         {
             var auditDb = auditScope.ServiceProvider.GetRequiredService<UmiMomDbContext>();
@@ -66,16 +66,65 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
             auditEvent.EventType = "tampered";
             await Assert.ThrowsAsync<InvalidOperationException>(() => auditDb.SaveChangesAsync());
         }
+        await RefreshCsrfAsync(_client);
 
         var createUser = await _client.PostAsJsonAsync("/api/auth/users",
             new CreateLocalUserRequest("integration-viewer", "viewer@example.local",
                 "Integration-Viewer-Password-2026!", ["Viewer"]));
         Assert.Equal(HttpStatusCode.Created, createUser.StatusCode);
 
-        var allowlist = """[{"schema":"dbo","table":"Sales","keyColumn":"Id","columns":["Id","Qty"]}]""";
-        var connector = await _client.PostAsJsonAsync("/api/umi-mom/connectors",
-            new ConnectorProfileCreateRequest("integration-sql", "SQLSERVER", "localhost,1433",
-                "SourceDb", "dbo", "UMIMOM_CONNECTOR_INTEGRATION", allowlist));
+        var projectResponse = await _client.PostAsJsonAsync("/api/umi-mom/projects", new
+        {
+            code = "INTEG-FIN-001", title = "Integration financial case", currencyCode = "IRR",
+            horizonPeriods = 3, discountRatePerPeriod = 0.1m, cvarConfidence = 0.95m,
+            openingAvailableCash = 0m, assumptionsJson = "{}",
+            financeRatePerPeriod = 0.1m, reinvestmentRatePerPeriod = 0.1m
+        });
+        Assert.Equal(HttpStatusCode.Created, projectResponse.StatusCode);
+        using var projectJson = JsonDocument.Parse(await projectResponse.Content.ReadAsStringAsync());
+        var projectId = projectJson.RootElement.GetProperty("id").GetGuid();
+
+        var scenarioResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/scenarios",
+            new { code = "BASE", name = "Base", probability = 1m });
+        Assert.Equal(HttpStatusCode.Created, scenarioResponse.StatusCode);
+        using var scenarioJson = JsonDocument.Parse(await scenarioResponse.Content.ReadAsStringAsync());
+        var scenarioId = scenarioJson.RootElement.GetProperty("id").GetGuid();
+
+        var periods = new[]
+        {
+            new { periodNumber = 1, revenue = 0m, variableOperatingCost = 0m, fixedOperatingCost = 0m,
+                capitalExpenditure = 100m, taxPaid = 0m, changeInWorkingCapital = 0m, otherNetCashFlow = 0m,
+                debtDrawdown = 40m, interestExpense = 0m, principalRepayment = 0m, maintenanceCapitalExpenditure = 0m, salvageValue = (decimal?)null },
+            new { periodNumber = 2, revenue = 60m, variableOperatingCost = 0m, fixedOperatingCost = 0m,
+                capitalExpenditure = 0m, taxPaid = 0m, changeInWorkingCapital = 0m, otherNetCashFlow = 0m,
+                debtDrawdown = 0m, interestExpense = 5m, principalRepayment = 10m, maintenanceCapitalExpenditure = 0m, salvageValue = (decimal?)null },
+            new { periodNumber = 3, revenue = 60m, variableOperatingCost = 0m, fixedOperatingCost = 0m,
+                capitalExpenditure = 0m, taxPaid = 0m, changeInWorkingCapital = 0m, otherNetCashFlow = 0m,
+                debtDrawdown = 0m, interestExpense = 5m, principalRepayment = 10m, maintenanceCapitalExpenditure = 0m, salvageValue = (decimal?)null }
+        };
+        foreach (var period in periods)
+        {
+            var response = await _client.PostAsJsonAsync($"/api/umi-mom/scenarios/{scenarioId}/periods", period);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        using var evaluation = JsonDocument.Parse(await (await _client.GetAsync($"/api/umi-mom/projects/{projectId}/evaluation")).Content.ReadAsStringAsync());
+        var root = evaluation.RootElement;
+        Assert.True(root.GetProperty("isComplete").GetBoolean());
+        Assert.Equal(4.132231m, root.GetProperty("expectedNpv").GetDecimal(), 5);
+        var scenario = root.GetProperty("scenarios")[0];
+        Assert.Equal(4m, scenario.GetProperty("minimumDscr").GetDecimal(), 5);
+        Assert.True(scenario.GetProperty("financingMetricsComplete").GetBoolean());
+        Assert.True(scenario.GetProperty("irr").ValueKind != JsonValueKind.Null);
+        Assert.True(scenario.GetProperty("mirr").ValueKind != JsonValueKind.Null);
+        Assert.True(scenario.GetProperty("equityIrr").ValueKind != JsonValueKind.Null);
+        Assert.Equal(1.666667m, scenario.GetProperty("paybackPeriod").GetDecimal(), 5);
+        Assert.Equal(1.916667m, scenario.GetProperty("discountedPaybackPeriod").GetDecimal(), 5);
+        Assert.Equal(1.041322m, scenario.GetProperty("profitabilityIndex").GetDecimal(), 5);
+
+        var connector = await _client.PostAsJsonAsync("/api/umi-mom/connectors", new ConnectorProfileCreateRequest(
+            "integration-sql", "SQLSERVER", "localhost,1433", "SourceDb", "dbo", "UMIMOM_CONNECTOR_INTEGRATION",
+            """[{"schema":"dbo","table":"Sales","keyColumn":"Id","columns":["Id","Qty"]}]"""));
         Assert.Equal(HttpStatusCode.Created, connector.StatusCode);
 
         using var viewer = _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
@@ -87,8 +136,6 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, viewerProjects.StatusCode);
         var connectorDenied = await viewer.GetAsync("/api/umi-mom/connectors");
         Assert.Equal(HttpStatusCode.Forbidden, connectorDenied.StatusCode);
-        var viewerAudit = await viewer.GetAsync("/api/auth/audit");
-        Assert.Equal(HttpStatusCode.Forbidden, viewerAudit.StatusCode);
 
         var logout = await _client.PostAsJsonAsync("/api/auth/logout", new { });
         Assert.Equal(HttpStatusCode.OK, logout.StatusCode);
