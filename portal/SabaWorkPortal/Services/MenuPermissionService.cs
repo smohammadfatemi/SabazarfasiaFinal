@@ -75,6 +75,8 @@ public static class PortalMenuCatalog
         new("RolePermissions", "نقش‌ها و دسترسی منوها", "مدیریت سامانه", "/Admin/RolePermissions")
     ];
 
+    public static bool IsKnownMenuKey(string menuKey) => All.Any(x => string.Equals(x.Key, menuKey, StringComparison.Ordinal));
+
     public static bool IsCrmArea(PathString path) =>
         path.StartsWithSegments(new PathString("/CRM"), StringComparison.OrdinalIgnoreCase);
 
@@ -156,6 +158,7 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
 
     public async Task<bool> CanAccessAsync(ClaimsPrincipal user, string menuKey, CancellationToken cancellationToken = default)
     {
+        if (!PortalMenuCatalog.IsKnownMenuKey(menuKey)) return false;
         if (user.IsInRole("SuperAdmin")) return true;
         var role = await GetCurrentRoleAsync(user, cancellationToken);
         if (role is null) return false;
