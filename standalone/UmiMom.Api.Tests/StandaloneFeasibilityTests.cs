@@ -10,8 +10,8 @@ public sealed class StandaloneFeasibilityTests
         var project = new InvestmentProject { HorizonPeriods = 2, DiscountRatePerPeriod = 0m, CvarConfidence = 0.9m,
             Scenarios =
             [
-                new InvestmentScenario { Code = "BASE", Probability = 0.7m, Periods = [new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m }, new InvestmentPeriod { PeriodNumber = 2, Revenue = 160m }] },
-                new InvestmentScenario { Code = "STRESS", Probability = 0.3m, Periods = [new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m }, new InvestmentPeriod { PeriodNumber = 2, Revenue = 70m }] }
+                new InvestmentScenario { Code = "BASE", Probability = 0.7m, Periods = [new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m, TaxPaid = 0m }, new InvestmentPeriod { PeriodNumber = 2, Revenue = 160m, TaxPaid = 0m }] },
+                new InvestmentScenario { Code = "STRESS", Probability = 0.3m, Periods = [new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m, TaxPaid = 0m }, new InvestmentPeriod { PeriodNumber = 2, Revenue = 70m, TaxPaid = 0m }] }
             ] };
         var result = _service.Evaluate(project);
         Assert.True(result.IsComplete);
@@ -30,6 +30,16 @@ public sealed class StandaloneFeasibilityTests
         Assert.False(result.IsComplete);
         Assert.Null(result.ExpectedNpv);
         Assert.NotEmpty(result.MissingInputs);
+    }
+
+    [Fact]
+    public void Does_Not_Assume_Zero_When_Tax_Is_Unknown()
+    {
+        var project = new InvestmentProject { HorizonPeriods = 2, Scenarios = [new InvestmentScenario { Code = "BASE", Probability = 1m, Periods = [new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m }, new InvestmentPeriod { PeriodNumber = 2, Revenue = 150m }] }] };
+        var result = _service.Evaluate(project);
+        Assert.False(result.IsComplete);
+        Assert.Null(result.ExpectedNpv);
+        Assert.Contains(result.MissingInputs, x => x.Contains("tax", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

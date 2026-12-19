@@ -106,13 +106,13 @@ app.MapPost("/api/umi-mom/projects", async (ProjectCreateRequest r, UmiMomDbCont
         string.IsNullOrWhiteSpace(r.CurrencyCode) || r.CurrencyCode.Trim().Length != 3 ||
         r.HorizonPeriods is < 2 or > 120 || r.DiscountRatePerPeriod is null ||
         r.DiscountRatePerPeriod <= -1m || r.DiscountRatePerPeriod > 10m ||
-        r.CvarConfidence is null or <= 0m or >= 1m || r.OpeningAvailableCash is null or < 0m || r.FinanceRatePerPeriod is <= -1m or > 10m || r.ReinvestmentRatePerPeriod is <= -1m or > 10m)
+        r.CvarConfidence is null or <= 0m or >= 1m || r.OpeningAvailableCash is null or < 0m || r.FinanceRatePerPeriod is <= -1m or > 10m || r.ReinvestmentRatePerPeriod is <= -1m or > 10m || r.TaxRate is < 0m or > 1m)
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["project"] = ["اطلاعات پرونده یا مفروضات مالی معتبر نیست."] });
     var code = r.Code.Trim().ToUpperInvariant();
     var version = (await db.Projects.Where(x => x.Code == code).Select(x => (int?)x.Version).MaxAsync(ct) ?? 0) + 1;
     var p = new InvestmentProject { Code = code, Title = r.Title.Trim(), CurrencyCode = r.CurrencyCode.Trim().ToUpperInvariant(),
         Version = version, HorizonPeriods = r.HorizonPeriods, DiscountRatePerPeriod = r.DiscountRatePerPeriod.Value,
-        CvarConfidence = r.CvarConfidence.Value, OpeningAvailableCash = r.OpeningAvailableCash.Value, FinanceRatePerPeriod = r.FinanceRatePerPeriod, ReinvestmentRatePerPeriod = r.ReinvestmentRatePerPeriod,
+        CvarConfidence = r.CvarConfidence.Value, OpeningAvailableCash = r.OpeningAvailableCash.Value, FinanceRatePerPeriod = r.FinanceRatePerPeriod, ReinvestmentRatePerPeriod = r.ReinvestmentRatePerPeriod, TaxRate = r.TaxRate,
         AssumptionsJson = r.AssumptionsJson ?? "{}" };
     db.Projects.Add(p); await db.SaveChangesAsync(ct);
     return Results.Created($"/api/umi-mom/projects/{p.Id}", new { p.Id, p.Code, p.Title, p.Version });
@@ -136,13 +136,13 @@ app.MapPost("/api/umi-mom/scenarios/{scenarioId:guid}/periods", async (Guid scen
     var s = await db.Scenarios.Include(x => x.Project).SingleOrDefaultAsync(x => x.Id == scenarioId, ct);
     if (s is null) return Results.NotFound();
     if (r.PeriodNumber < 1 || r.PeriodNumber > s.Project.HorizonPeriods || r.Revenue is null ||
-        r.VariableOperatingCost is null || r.FixedOperatingCost is null || r.CapitalExpenditure is null || r.TaxPaid is null || r.ChangeInWorkingCapital is null || r.OtherNetCashFlow is null ||
-        new[] { r.Revenue, r.VariableOperatingCost, r.FixedOperatingCost, r.CapitalExpenditure, r.TaxPaid, r.DebtDrawdown, r.InterestExpense, r.PrincipalRepayment, r.MaintenanceCapitalExpenditure, r.SalvageValue }.Any(x => x < 0m) || r.MaintenanceCapitalExpenditure > r.CapitalExpenditure)
+        r.VariableOperatingCost is null || r.FixedOperatingCost is null || r.CapitalExpenditure is null || r.ChangeInWorkingCapital is null || r.OtherNetCashFlow is null ||
+        new[] { r.Revenue, r.VariableOperatingCost, r.FixedOperatingCost, r.CapitalExpenditure, r.TaxPaid, r.DepreciationExpense, r.DebtDrawdown, r.InterestExpense, r.PrincipalRepayment, r.MaintenanceCapitalExpenditure, r.SalvageValue }.Any(x => x is < 0m) || r.MaintenanceCapitalExpenditure > r.CapitalExpenditure)
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["period"] = ["دوره یا محرک‌های مالی ناقص یا نامعتبر است؛ مقدار نامشخص نباید صفر فرض شود."] });
     if (await db.Periods.AnyAsync(x => x.ScenarioId == scenarioId && x.PeriodNumber == r.PeriodNumber, ct)) return Results.Conflict(new { error = "period_already_exists" });
     var p = new InvestmentPeriod { ScenarioId = scenarioId, PeriodNumber = r.PeriodNumber, Revenue = r.Revenue.Value,
         VariableOperatingCost = r.VariableOperatingCost.Value, FixedOperatingCost = r.FixedOperatingCost.Value,
-        CapitalExpenditure = r.CapitalExpenditure.Value, TaxPaid = r.TaxPaid.Value,
+        CapitalExpenditure = r.CapitalExpenditure.Value, TaxPaid = r.TaxPaid, DepreciationExpense = r.DepreciationExpense,
         ChangeInWorkingCapital = r.ChangeInWorkingCapital.Value, OtherNetCashFlow = r.OtherNetCashFlow.Value, DebtDrawdown = r.DebtDrawdown, InterestExpense = r.InterestExpense, PrincipalRepayment = r.PrincipalRepayment, MaintenanceCapitalExpenditure = r.MaintenanceCapitalExpenditure, SalvageValue = r.SalvageValue };
     db.Periods.Add(p); await db.SaveChangesAsync(ct);
     return Results.Created($"/api/umi-mom/periods/{p.Id}", new { p.Id, p.PeriodNumber, p.NetCashFlow });
@@ -164,10 +164,10 @@ app.Run();
 
 public partial class Program { }
 public sealed record ProjectCreateRequest(string? Code, string? Title, string? CurrencyCode, int HorizonPeriods,
-    decimal? DiscountRatePerPeriod, decimal? CvarConfidence, decimal? OpeningAvailableCash, string? AssumptionsJson, decimal? FinanceRatePerPeriod, decimal? ReinvestmentRatePerPeriod);
+    decimal? DiscountRatePerPeriod, decimal? CvarConfidence, decimal? OpeningAvailableCash, string? AssumptionsJson, decimal? FinanceRatePerPeriod, decimal? ReinvestmentRatePerPeriod, decimal? TaxRate);
 public sealed record ScenarioCreateRequest(string? Code, string? Name, decimal? Probability);
 public sealed record PeriodCreateRequest(int PeriodNumber, decimal? Revenue, decimal? VariableOperatingCost,
-    decimal? FixedOperatingCost, decimal? CapitalExpenditure, decimal? TaxPaid, decimal? ChangeInWorkingCapital, decimal? OtherNetCashFlow, decimal? DebtDrawdown, decimal? InterestExpense, decimal? PrincipalRepayment, decimal? MaintenanceCapitalExpenditure, decimal? SalvageValue);
+    decimal? FixedOperatingCost, decimal? CapitalExpenditure, decimal? TaxPaid, decimal? DepreciationExpense, decimal? ChangeInWorkingCapital, decimal? OtherNetCashFlow, decimal? DebtDrawdown, decimal? InterestExpense, decimal? PrincipalRepayment, decimal? MaintenanceCapitalExpenditure, decimal? SalvageValue);
 
 public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) : IdentityDbContext<IdentityUser, IdentityRole, string>(options)
 {
@@ -206,14 +206,14 @@ public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) :
         m.ApplyConfiguration(new ExternalConnectorProfileConfiguration());
         m.ApplyConfiguration(new ExternalDataSnapshotConfiguration());
         m.Entity<UmiMomSecurityAuditEvent>(b => { b.HasKey(x => x.Id); b.HasIndex(x => x.OccurredAtUtc); b.HasIndex(x => new { x.EventType, x.OccurredAtUtc }); b.Property(x => x.EventType).HasMaxLength(80).IsRequired(); b.Property(x => x.ActorUserId).HasMaxLength(450); b.Property(x => x.ActorUserName).HasMaxLength(120); b.Property(x => x.TargetUserId).HasMaxLength(450); b.Property(x => x.TargetUserName).HasMaxLength(120); b.Property(x => x.RemoteIp).HasMaxLength(64); b.Property(x => x.UserAgent).HasMaxLength(256); b.Property(x => x.DetailsJson).HasMaxLength(4000); });
-        m.Entity<InvestmentProject>(b => { b.HasKey(x=>x.Id); b.HasIndex(x=>new{x.Code,x.Version}).IsUnique(); b.Property(x=>x.Code).HasMaxLength(40).IsRequired(); b.Property(x=>x.Title).HasMaxLength(180).IsRequired(); b.Property(x=>x.CurrencyCode).HasMaxLength(3).IsRequired(); b.Property(x=>x.DiscountRatePerPeriod).HasPrecision(18,8); b.Property(x=>x.FinanceRatePerPeriod).HasPrecision(18,8); b.Property(x=>x.ReinvestmentRatePerPeriod).HasPrecision(18,8); b.Property(x=>x.CvarConfidence).HasPrecision(9,6); b.Property(x=>x.OpeningAvailableCash).HasPrecision(18,4); b.Property(x=>x.AssumptionsJson).HasMaxLength(8000); });
+        m.Entity<InvestmentProject>(b => { b.HasKey(x=>x.Id); b.HasIndex(x=>new{x.Code,x.Version}).IsUnique(); b.Property(x=>x.Code).HasMaxLength(40).IsRequired(); b.Property(x=>x.Title).HasMaxLength(180).IsRequired(); b.Property(x=>x.CurrencyCode).HasMaxLength(3).IsRequired(); b.Property(x=>x.DiscountRatePerPeriod).HasPrecision(18,8); b.Property(x=>x.FinanceRatePerPeriod).HasPrecision(18,8); b.Property(x=>x.ReinvestmentRatePerPeriod).HasPrecision(18,8); b.Property(x=>x.TaxRate).HasPrecision(9,6); b.Property(x=>x.CvarConfidence).HasPrecision(9,6); b.Property(x=>x.OpeningAvailableCash).HasPrecision(18,4); b.Property(x=>x.AssumptionsJson).HasMaxLength(8000); });
         m.Entity<InvestmentScenario>(b => { b.HasKey(x=>x.Id); b.HasIndex(x=>new{x.ProjectId,x.Code}).IsUnique(); b.Property(x=>x.Code).HasMaxLength(40).IsRequired(); b.Property(x=>x.Name).HasMaxLength(120).IsRequired(); b.Property(x=>x.Probability).HasPrecision(9,6); b.HasOne(x=>x.Project).WithMany(x=>x.Scenarios).HasForeignKey(x=>x.ProjectId).OnDelete(DeleteBehavior.Cascade); });
-        m.Entity<InvestmentPeriod>(b => { b.HasKey(x=>x.Id); b.HasIndex(x=>new{x.ScenarioId,x.PeriodNumber}).IsUnique(); foreach(var n in new[]{nameof(InvestmentPeriod.Revenue),nameof(InvestmentPeriod.VariableOperatingCost),nameof(InvestmentPeriod.FixedOperatingCost),nameof(InvestmentPeriod.CapitalExpenditure),nameof(InvestmentPeriod.TaxPaid),nameof(InvestmentPeriod.ChangeInWorkingCapital),nameof(InvestmentPeriod.OtherNetCashFlow)}) b.Property<decimal>(n).HasPrecision(18,4); b.Property(x=>x.DebtDrawdown).HasPrecision(18,4); b.Property(x=>x.InterestExpense).HasPrecision(18,4); b.Property(x=>x.PrincipalRepayment).HasPrecision(18,4); b.Property(x=>x.MaintenanceCapitalExpenditure).HasPrecision(18,4); b.Property(x=>x.SalvageValue).HasPrecision(18,4); b.HasOne(x=>x.Scenario).WithMany(x=>x.Periods).HasForeignKey(x=>x.ScenarioId).OnDelete(DeleteBehavior.Cascade); });
+        m.Entity<InvestmentPeriod>(b => { b.HasKey(x=>x.Id); b.HasIndex(x=>new{x.ScenarioId,x.PeriodNumber}).IsUnique(); foreach(var n in new[]{nameof(InvestmentPeriod.Revenue),nameof(InvestmentPeriod.VariableOperatingCost),nameof(InvestmentPeriod.FixedOperatingCost),nameof(InvestmentPeriod.CapitalExpenditure),nameof(InvestmentPeriod.ChangeInWorkingCapital),nameof(InvestmentPeriod.OtherNetCashFlow)}) b.Property<decimal>(n).HasPrecision(18,4); b.Property(x=>x.TaxPaid).HasPrecision(18,4); b.Property(x=>x.DepreciationExpense).HasPrecision(18,4); b.Property(x=>x.DebtDrawdown).HasPrecision(18,4); b.Property(x=>x.InterestExpense).HasPrecision(18,4); b.Property(x=>x.PrincipalRepayment).HasPrecision(18,4); b.Property(x=>x.MaintenanceCapitalExpenditure).HasPrecision(18,4); b.Property(x=>x.SalvageValue).HasPrecision(18,4); b.HasOne(x=>x.Scenario).WithMany(x=>x.Periods).HasForeignKey(x=>x.ScenarioId).OnDelete(DeleteBehavior.Cascade); });
     }
 }
-public sealed class InvestmentProject { public Guid Id{get;set;}=Guid.NewGuid(); public string Code{get;set;}=""; public string Title{get;set;}=""; public string CurrencyCode{get;set;}="IRR"; public int Version{get;set;}=1; public int HorizonPeriods{get;set;} public decimal DiscountRatePerPeriod{get;set;} public decimal CvarConfidence{get;set;}=.95m; public decimal OpeningAvailableCash{get;set;} public decimal? FinanceRatePerPeriod{get;set;} public decimal? ReinvestmentRatePerPeriod{get;set;} public string AssumptionsJson{get;set;}="{}"; public DateTime CreatedAtUtc{get;set;}=DateTime.UtcNow; public List<InvestmentScenario> Scenarios{get;set;}=[]; }
+public sealed class InvestmentProject { public Guid Id{get;set;}=Guid.NewGuid(); public string Code{get;set;}=""; public string Title{get;set;}=""; public string CurrencyCode{get;set;}="IRR"; public int Version{get;set;}=1; public int HorizonPeriods{get;set;} public decimal DiscountRatePerPeriod{get;set;} public decimal CvarConfidence{get;set;}=.95m; public decimal OpeningAvailableCash{get;set;} public decimal? FinanceRatePerPeriod{get;set;} public decimal? ReinvestmentRatePerPeriod{get;set;} public decimal? TaxRate{get;set;} public string AssumptionsJson{get;set;}="{}"; public DateTime CreatedAtUtc{get;set;}=DateTime.UtcNow; public List<InvestmentScenario> Scenarios{get;set;}=[]; }
 public sealed class InvestmentScenario { public Guid Id{get;set;}=Guid.NewGuid(); public Guid ProjectId{get;set;} public InvestmentProject Project{get;set;}=null!; public string Code{get;set;}=""; public string Name{get;set;}=""; public decimal Probability{get;set;} public List<InvestmentPeriod> Periods{get;set;}=[]; }
-public sealed class InvestmentPeriod { public Guid Id{get;set;}=Guid.NewGuid(); public Guid ScenarioId{get;set;} public InvestmentScenario Scenario{get;set;}=null!; public int PeriodNumber{get;set;} public decimal Revenue{get;set;} public decimal VariableOperatingCost{get;set;} public decimal FixedOperatingCost{get;set;} public decimal CapitalExpenditure{get;set;} public decimal TaxPaid{get;set;} public decimal ChangeInWorkingCapital{get;set;} public decimal OtherNetCashFlow{get;set;} public decimal? DebtDrawdown{get;set;} public decimal? InterestExpense{get;set;} public decimal? PrincipalRepayment{get;set;} public decimal? MaintenanceCapitalExpenditure{get;set;} public decimal? SalvageValue{get;set;} public decimal NetCashFlow=>Revenue-VariableOperatingCost-FixedOperatingCost-CapitalExpenditure-TaxPaid-ChangeInWorkingCapital+OtherNetCashFlow+(SalvageValue??0m); }
+public sealed class InvestmentPeriod { public Guid Id{get;set;}=Guid.NewGuid(); public Guid ScenarioId{get;set;} public InvestmentScenario Scenario{get;set;}=null!; public int PeriodNumber{get;set;} public decimal Revenue{get;set;} public decimal VariableOperatingCost{get;set;} public decimal FixedOperatingCost{get;set;} public decimal CapitalExpenditure{get;set;} public decimal? TaxPaid{get;set;} public decimal? DepreciationExpense{get;set;} public decimal ChangeInWorkingCapital{get;set;} public decimal OtherNetCashFlow{get;set;} public decimal? DebtDrawdown{get;set;} public decimal? InterestExpense{get;set;} public decimal? PrincipalRepayment{get;set;} public decimal? MaintenanceCapitalExpenditure{get;set;} public decimal? SalvageValue{get;set;} public decimal? NetCashFlow=>TaxPaid.HasValue ? Revenue-VariableOperatingCost-FixedOperatingCost-CapitalExpenditure-TaxPaid.Value-ChangeInWorkingCapital+OtherNetCashFlow+(SalvageValue??0m) : null; }
 
 public sealed class InvestmentEvaluationService
 {
@@ -225,7 +225,7 @@ public sealed class InvestmentEvaluationService
         if (p.DiscountRatePerPeriod <= -1m || p.DiscountRatePerPeriod > 10m) missing.Add("Discount rate is outside the supported range.");
         if (p.CvarConfidence <= 0m || p.CvarConfidence >= 1m) missing.Add("CVaR confidence must be between zero and one.");
         if (p.FinanceRatePerPeriod is <= -1m or > 10m) missing.Add("Finance rate is outside the supported range.");
-        if (p.ReinvestmentRatePerPeriod is <= -1m or > 10m) missing.Add("Reinvestment rate is outside the supported range.");
+        if (p.ReinvestmentRatePerPeriod is <= -1m or > 10m) missing.Add("Reinvestment rate is outside the supported range."); if (p.TaxRate is < 0m or > 1m) missing.Add("Tax rate must be between zero and one.");
         var total = p.Scenarios.Sum(x => x.Probability);
         if (Math.Abs(total - 1m) > .000001m || p.Scenarios.Any(x => x.Probability <= 0m || x.Probability > 1m))
             missing.Add($"Scenario probabilities total {total}; positive probabilities summing to one are required.");
@@ -236,10 +236,10 @@ public sealed class InvestmentEvaluationService
             if (periods.Length != p.HorizonPeriods || periods.Where((x, i) => x.PeriodNumber != i + 1).Any())
                 missing.Add($"Scenario {scenario.Code} must contain all {p.HorizonPeriods} consecutive periods.");
             if (periods.Any(x => x.Revenue < 0m || x.VariableOperatingCost < 0m || x.FixedOperatingCost < 0m ||
-                x.CapitalExpenditure < 0m || x.TaxPaid < 0m || x.DebtDrawdown < 0m || x.InterestExpense < 0m ||
+                x.CapitalExpenditure < 0m || x.TaxPaid is < 0m || x.DepreciationExpense is < 0m || x.DebtDrawdown is < 0m || x.InterestExpense is < 0m ||
                 x.PrincipalRepayment < 0m || x.MaintenanceCapitalExpenditure < 0m || x.SalvageValue < 0m))
                 missing.Add($"Scenario {scenario.Code} contains a negative non-negative financial driver.");
-            if (periods.Any(x => x.MaintenanceCapitalExpenditure > x.CapitalExpenditure))
+            if (periods.Any(x => x.TaxPaid is null)) missing.Add("Scenario has missing tax paid for one or more periods; evaluation is incomplete."); if (periods.Any(x => x.MaintenanceCapitalExpenditure > x.CapitalExpenditure))
                 missing.Add($"Scenario {scenario.Code} maintenance capex cannot exceed total capex.");
         }
         if (missing.Count > 0) return EvaluationResult.Incomplete(p.Id, missing);
@@ -247,7 +247,7 @@ public sealed class InvestmentEvaluationService
         var rows = p.Scenarios.Select(s =>
         {
             var periods = s.Periods.OrderBy(x => x.PeriodNumber).ToArray();
-            var flows = periods.Select(x => x.NetCashFlow).ToArray();
+            var flows = periods.Select(x => x.NetCashFlow!.Value).ToArray();
             var npv = flows.Select((v, i) => v / (decimal)Math.Pow(1d + (double)p.DiscountRatePerPeriod, i)).Sum();
             var cash = p.OpeningAvailableCash;
             var deficit = 0m;
@@ -262,12 +262,12 @@ public sealed class InvestmentEvaluationService
                 var debtServiceRatios = periods.Select(x =>
                 {
                     var debtService = x.InterestExpense!.Value + x.PrincipalRepayment!.Value;
-                    var cfads = x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - x.TaxPaid -
+                    var cfads = x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - x.TaxPaid!.Value -
                         x.ChangeInWorkingCapital - x.MaintenanceCapitalExpenditure!.Value;
                     return debtService > 0m ? (decimal?)(cfads / debtService) : null;
                 }).Where(x => x.HasValue).Select(x => x!.Value).ToArray();
                 if (debtServiceRatios.Length > 0) minimumDscr = debtServiceRatios.Min();
-                var equityFlows = periods.Select(x => x.NetCashFlow + x.DebtDrawdown!.Value -
+                var equityFlows = periods.Select(x => x.NetCashFlow!.Value + x.DebtDrawdown!.Value -
                     x.InterestExpense!.Value - x.PrincipalRepayment!.Value).ToArray();
                 equityIrr = TryIrr(equityFlows);
             }
