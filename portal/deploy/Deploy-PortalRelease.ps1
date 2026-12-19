@@ -377,13 +377,27 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
         throw 'Angular analytics assets were not copied completely; refusing to switch IIS to this release.'
     }
 
+function Get-FlatReleaseEntries {
+    param([object]$Value)
+    $flat = [Collections.Generic.List[object]]::new()
+    foreach ($item in $Value) {
+        if ($null -eq $item) { continue }
+        if ($item -is [System.Array]) {
+            foreach ($nested in (Get-FlatReleaseEntries -Value $item)) { $flat.Add($nested) }
+        }
+        else { $flat.Add($item) }
+    }
+    return $flat.ToArray()
+}
     # Merge the installed history with the package history; the installed copy is authoritative for deployment state.
     $packageNotesPath = Join-Path $releasePath 'wwwroot\release-notes.json'
     $previousNotesPath = Join-Path $oldPath 'wwwroot\release-notes.json'
-    $packageEntries = @(Get-Content -LiteralPath $packageNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+    $packageParsed = Get-Content -LiteralPath $packageNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $packageEntries = @(Get-FlatReleaseEntries -Value $packageParsed)
     $previousEntries = @()
     if (Test-Path -LiteralPath $previousNotesPath -PathType Leaf) {
-        $previousEntries = @(Get-Content -LiteralPath $previousNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+        $previousParsed = Get-Content -LiteralPath $previousNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $previousEntries = @(Get-FlatReleaseEntries -Value $previousParsed)
     }
     $mergedEntries = [Collections.Generic.List[object]]::new()
     $entryIndexes = @{}
@@ -400,7 +414,7 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
         }
         else { $entryIndexes[$key] = $mergedEntries.Count; $mergedEntries.Add($entry) }
     }
-    $mergedJson = ConvertTo-Json -InputObject @($mergedEntries) -Depth 20
+    $mergedJson = ConvertTo-Json -InputObject $mergedEntries.ToArray() -Depth 20
     [IO.File]::WriteAllText($packageNotesPath, $mergedJson + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
     # Preserve instance-specific configuration and existing log history.
     # Preserve custom local fonts when a package does not yet ship a bundled font set.
@@ -513,10 +527,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
     if (-not [string]::Equals($actualPhysicalPath, $expectedPhysicalPath, [StringComparison]::OrdinalIgnoreCase)) {
         throw "IIS physical-path verification failed. Expected '$expectedPhysicalPath'; found '$actualPhysicalPath'."
     }
-    if ($siteWasStarted -and (Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
-    if ($appPoolWasStarted) { Start-WebAppPool -Name $appPoolName }
+    if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Started') { Start-WebAppPool -Name $appPoolName }
+    if ((Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
 
-    if ($siteWasStarted -and $appPoolWasStarted) {
+    if ($siteSwitched) {
         $deadline = (Get-Date).AddSeconds(60)
         $ready = $false
         while ((Get-Date) -lt $deadline) {
@@ -554,9 +568,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         if (-not $dailyQuoteReady) { throw 'Daily quote API did not finish loading the curated Persian quote library.' }
     }
 
-    if ($siteWasStarted -and $appPoolWasStarted) {
+    if ($siteSwitched) {
         $installedNotesPath = Join-Path $releasePath 'wwwroot\release-notes.json'
-        $installedNotes = @(Get-Content -LiteralPath $installedNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+        $installedParsed = Get-Content -LiteralPath $installedNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $installedNotes = @(Get-FlatReleaseEntries -Value $installedParsed)
         $currentEntry = @($installedNotes | Where-Object {
             $property = $_.PSObject.Properties['commitSha']
             $null -ne $property -and [string]$property.Value -eq $commit
@@ -568,8 +583,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
             $entry | Add-Member -NotePropertyName deployedCommitSha -NotePropertyValue $commit -Force
             $entry | Add-Member -NotePropertyName deployedAtUtc -NotePropertyValue $deployedAt -Force
         }
-        $installedNotesJson = ConvertTo-Json -InputObject @($installedNotes) -Depth 20
+        $installedNotesJson = ConvertTo-Json -InputObject $installedNotes -Depth 20
         [IO.File]::WriteAllText($installedNotesPath, $installedNotesJson + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+        $verifiedParsed = Get-Content -LiteralPath $installedNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $verifiedNotes = @(Get-FlatReleaseEntries -Value $verifiedParsed)
+        if ($verifiedNotes.Count -ne $installedNotes.Count) { throw 'Release history verification failed: entry count changed during serialization.' }
+        if (@($verifiedNotes | Where-Object { [string]$_.status -ne 'deployed' }).Count -gt 0) { throw 'Release history verification failed: one or more entries are not marked deployed.' }
+        if (@($verifiedNotes | Where-Object { [string]$_.commitSha -eq $commit -and [string]$_.deployedCommitSha -eq $commit }).Count -ne 1) { throw 'Release history verification failed: deployed commit SHA is missing or duplicated.' }
     }
     $result = [ordered]@{
         Status = 'SUCCESS'
@@ -591,7 +611,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         PrivateDataBackupSha256 = $privateDataBackupHash
         LegacyMigrationCount = $legacyMigrations.Count
         DeployedAtUtc = [DateTime]::UtcNow.ToString('o')
-        ReadinessChecked = ($siteWasStarted -and $appPoolWasStarted)
+        ReadinessChecked = $true
     }
     $resultPath = Join-Path $BackupDirectory "release-$($commit.Substring(0,8))-$stamp.json"
     $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $resultPath -Encoding UTF8
@@ -641,8 +661,9 @@ catch {
             if (-not [string]::Equals($restoredPhysicalPath, $expectedOldPath, [StringComparison]::OrdinalIgnoreCase)) {
                 throw "IIS rollback verification failed. Expected '$expectedOldPath'; found '$restoredPhysicalPath'."
             }
-            if ($siteWasStarted) { Start-Website -Name $SiteName }
-            if ($appPoolWasStarted) { Start-WebAppPool -Name $appPoolName }
+            if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Started') { Start-WebAppPool -Name $appPoolName }
+            if ((Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
+            try { Test-HttpEndpoint -Url $HealthUrl -ExpectedCode '200' | Out-Null; Test-HttpEndpoint -Url $LoginUrl -ExpectedCode '200' | Out-Null } catch { Write-Warning "Previous release was restored but its health check needs attention: $_" }
         }
         catch { Write-Warning "Automatic IIS path rollback failed. Previous path: $oldPath. Error: $_" }
     }
