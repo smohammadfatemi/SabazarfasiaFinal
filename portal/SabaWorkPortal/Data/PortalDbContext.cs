@@ -78,6 +78,8 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<ProductionOperationEntry> ProductionOperationEntries => Set<ProductionOperationEntry>();
     public DbSet<ProductionOutput> ProductionOutputs => Set<ProductionOutput>();
     public DbSet<ProductionCostEntry> ProductionCostEntries => Set<ProductionCostEntry>();
+    public DbSet<ProductionCostingSnapshot> ProductionCostingSnapshots => Set<ProductionCostingSnapshot>();
+    public DbSet<ProductionCostingSnapshotLine> ProductionCostingSnapshotLines => Set<ProductionCostingSnapshotLine>();
     public DbSet<ProductionDemand> ProductionDemands => Set<ProductionDemand>();
     public DbSet<ProductionPlanningRun> ProductionPlanningRuns => Set<ProductionPlanningRun>();
     public DbSet<ProductionPlanningLine> ProductionPlanningLines => Set<ProductionPlanningLine>();
@@ -581,6 +583,13 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<ProductionCostEntry>().Property(x => x.Description).HasMaxLength(300).IsRequired();
         builder.Entity<ProductionCostEntry>().Property(x => x.RecordedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<ProductionCostEntry>().HasIndex(x => new { x.CompanyId, x.ProductionOrderId, x.Category, x.OccurredAtUtc });
+        builder.Entity<ProductionCostingSnapshot>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ProductionCostingSnapshot>().HasIndex(x => new { x.CompanyId, x.ProductionOrderId, x.Version }).IsUnique();
+        builder.Entity<ProductionCostingSnapshot>().HasOne<ProductionOrder>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ProductionOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionCostingSnapshotLine>().HasOne<ProductionCostingSnapshot>().WithMany(x => x.Lines).HasForeignKey(x => new { x.CompanyId, x.SnapshotId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProductionCostingSnapshotLine>().HasOne<ProductionOrder>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ProductionOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionCostingSnapshotLine>().HasOne<InventoryLot>().WithMany().HasForeignKey(x => new { x.CompanyId, x.FinishedLotId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionCostingSnapshotLine>().HasIndex(x => new { x.CompanyId, x.SnapshotId, x.FinishedLotId, x.SourceType, x.SourceId });
         // Production planning: tenant-safe demand, MPS, MRP and CRP snapshots.
         builder.Entity<ProductionDemand>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ProductionDemand>().Property(x => x.DemandNumber).HasMaxLength(48).IsRequired();

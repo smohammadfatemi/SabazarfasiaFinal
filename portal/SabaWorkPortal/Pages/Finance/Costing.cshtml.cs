@@ -389,6 +389,145 @@ public string CategoryName(ProductionCostCategory category) => category switch
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostSaveSnapshotAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct) || !await CanManageAsync(ct))
+            return Forbid();
+
+        await LoadAsync(ct);
+        var companyId = CompanyId;
+        var orders = await db.ProductionOrders.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.Status != ProductionOrderStatus.Cancelled)
+            .OrderByDescending(x => x.CreatedAtUtc).Take(100)
+            .Select(x => new { x.Id, x.OrderNumber }).ToListAsync(ct);
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var savedCount = 0;
+        foreach (var order in orders)
+        {
+            var material = await db.ProductionMaterialIssues.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.ProductionOrderId == order.Id)
+                .GroupBy(x => x.CurrencyCode)
+                .Select(g => new { Currency = g.Key, Amount = g.Sum(x => x.ExtendedCost) }).ToListAsync(ct);
+            var direct = await db.ProductionCostEntries.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.ProductionOrderId == order.Id)
+                .GroupBy(x => x.CurrencyCode)
+                .Select(g => new { Currency = g.Key, Amount = g.Sum(x => x.Amount) }).ToListAsync(ct);
+            var currencies = material.Select(x => x.Currency).Union(direct.Select(x => x.Currency))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+            foreach (var currency in currencies)
+            {
+                var total = material.Where(x => x.Currency == currency).Sum(x => x.Amount)
+                    + direct.Where(x => x.Currency == currency).Sum(x => x.Amount);
+                if (total <= 0m) continue;
+
+                var materialSourcesForCurrency = await db.ProductionMaterialIssues.AsNoTracking()
+                    .Where(x => x.CompanyId == companyId && x.ProductionOrderId == order.Id && x.CurrencyCode == currency)
+                    .Select(x => new { x.Id, Amount = x.ExtendedCost }).ToListAsync(ct);
+                var costSourcesForCurrency = await db.ProductionCostEntries.AsNoTracking()
+                    .Where(x => x.CompanyId == companyId && x.ProductionOrderId == order.Id && x.CurrencyCode == currency)
+                    .Select(x => new { x.Id, x.Amount, x.Category }).ToListAsync(ct);
+                var sourceTotals = materialSourcesForCurrency
+                    .Select(x => (Type: "MaterialIssue", Id: x.Id, Category: ProductionCostCategory.Material, Amount: x.Amount))
+                    .Concat(costSourcesForCurrency.Select(x => (Type: "ProductionCostEntry", Id: x.Id, Category: x.Category, Amount: x.Amount)))
+                    .ToDictionary(x => (x.Type, x.Id), x => x);                var lotLines = LotAllocations.Where(x => x.OrderNumber == order.OrderNumber
+                    && x.Currency.Equals(currency, StringComparison.OrdinalIgnoreCase)).ToArray();
+                var allocated = lotLines.Sum(x => x.Amount);
+                var wip = decimal.Round(total - allocated, 2, MidpointRounding.AwayFromZero);
+                if (wip < 0m) throw new InvalidOperationException("ØªØ®ØµÛŒØµ Ø¨Ù‡Ø§ÛŒ ØªÙ…Ø§Ù…â€ŒØ´Ø¯Ù‡ Ø§Ø² Ù…Ø¨Ù„Øº Ù…Ù†Ø§Ø¨Ø¹ Ø¨ÛŒØ´ØªØ± Ø´Ø¯Ù‡ Ø§Ø³Øª.");
+
+                var version = (await db.ProductionCostingSnapshots
+                    .Where(x => x.CompanyId == companyId && x.ProductionOrderId == order.Id)
+                    .Select(x => (int?)x.Version).MaxAsync(ct) ?? 0) + 1;
+                var snapshot = new ProductionCostingSnapshot
+                {
+                    CompanyId = companyId,
+                    ProductionOrderId = order.Id,
+                    Version = version,
+                    Status = ProductionCostingSnapshotStatus.Calculated,
+                    ValuationMethod = ActivePolicy?.ValuationMethod ?? InventoryValuationMethod.ActualLotCost,
+                    CurrencyCode = currency,
+                    TotalCost = total,
+                    AllocatedCost = allocated,
+                    WorkInProcessCost = wip,
+                    CalculatedByUserId = UserId,
+                    CalculatedAtUtc = DateTime.UtcNow
+                };
+                foreach (var lot in lotLines)
+                {
+                    snapshot.Lines.Add(new ProductionCostingSnapshotLine
+                    {
+                        CompanyId = companyId,
+                        ProductionOrderId = order.Id,
+                        SourceType = lot.SourceType,
+                        SourceId = lot.SourceId,
+                        Category = lot.Category,
+                        CurrencyCode = currency,
+                        SourceAmount = lot.Amount,
+                        AllocatedAmount = lot.Amount,
+                        FinishedLotId = db.ProductionOutputs.Where(x => x.CompanyId == companyId
+                            && x.ProductionOrderId == order.Id)
+                            .Join(db.InventoryLots, output => new { output.CompanyId, LotId = output.FinishedLotId },
+                                lotEntity => new { lotEntity.CompanyId, LotId = lotEntity.Id },
+                                (output, lotEntity) => new { output, lotEntity })
+                            .Where(x => x.lotEntity.LotCode == lot.LotCode)
+                            .Select(x => (long?)x.lotEntity.Id).FirstOrDefault(),
+                        OutputQuantity = lot.Quantity,
+                        UnitCost = lot.UnitCost,
+                        Description = lot.Description,
+                        CreatedAtUtc = DateTime.UtcNow
+                    });
+                }
+                var allocatedBySource = lotLines.GroupBy(x => (x.SourceType, x.SourceId))
+                    .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+                foreach (var source in sourceTotals.Values)
+                {
+                    var remaining = decimal.Round(source.Amount - allocatedBySource.GetValueOrDefault((source.Type, source.Id)),
+                        2, MidpointRounding.AwayFromZero);
+                    if (remaining <= 0m) continue;
+                    snapshot.Lines.Add(new ProductionCostingSnapshotLine
+                    {
+                        CompanyId = companyId,
+                        ProductionOrderId = order.Id,
+                        SourceType = source.Type,
+                        SourceId = source.Id,
+                        Category = source.Category,
+                        CurrencyCode = currency,
+                        SourceAmount = remaining,
+                        WorkInProcessAmount = remaining,
+                        Description = "Ù…Ø§Ù†Ø¯Ù‡ Ù‡Ù…ÛŒÙ† Ù…Ù†Ø¨Ø¹ Ø¯Ø± Ø¬Ø±ÛŒØ§Ù† Ø³Ø§Ø®Øª",
+                        CreatedAtUtc = DateTime.UtcNow
+                    });
+                }
+                db.ProductionCostingSnapshots.Add(snapshot);
+                savedCount++;
+            }
+        }
+        if (savedCount == 0)
+        {
+            await tx.RollbackAsync(ct);
+            TempData["FinanceCostingError"] = "Ø¨Ø±Ø§ÛŒ Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ Ù‡Ø²ÛŒÙ†Ù‡ Ù‚Ø§Ø¨Ù„ Ø°Ø®ÛŒØ±Ù‡â€ŒØ§ÛŒ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯.";
+            return RedirectToPage();
+        }
+
+        await db.SaveChangesAsync(ct);
+        db.FinanceAuditEvents.Add(new FinanceAuditEvent
+        {
+            CompanyId = companyId,
+            EntityType = nameof(ProductionCostingSnapshot),
+            EntityId = string.Join(",", db.ChangeTracker.Entries<ProductionCostingSnapshot>()
+                .Where(x => x.State == EntityState.Unchanged).Select(x => x.Entity.Id)),
+            ActionKey = "ProductionCostingSnapshotsCreated",
+            NewValue = $"Snapshots={savedCount}",
+            UserId = UserId,
+            OccurredAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        TempData["FinanceCostingNotice"] = $"Ù†Ø³Ø®Ù‡ Ù…Ø­Ø§Ø³Ø¨Ø§Øª Ø¨Ù‡Ø§ÛŒ ØªÙ…Ø§Ù…â€ŒØ´Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ {savedCount} Ø³ÙØ§Ø±Ø´/Ø§Ø±Ø² Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯Ø› Ù‡ÛŒÚ† Ø³Ù†Ø¯ Ø­Ø³Ø§Ø¨Ø¯Ø§Ø±ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.";
+        return RedirectToPage();
+    }
     private async Task<IActionResult> InvalidAsync(string message, CancellationToken ct)
     {
         TempData["FinanceCostingError"] = message;

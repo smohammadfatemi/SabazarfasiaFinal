@@ -222,7 +222,13 @@
         </div>
         <span class="status-pill status-info">ردیابی منبع تا محصول</span>
     </div>
-    @if (Model.LotAllocations.Count == 0 && Model.WorkInProcess.Count == 0)
+    @if (Model.CanManage)
+    {
+        <form method="post" asp-page-handler="SaveSnapshot" class="page-actions">
+            <button type="submit" class="button button-primary">Ø°Ø®ÛŒØ±Ù‡ Ù†Ø³Ø®Ù‡ Ù…Ø­Ø§Ø³Ø¨Ø§Øª Ø¨Ù‡Ø§ÛŒ ØªÙ…Ø§Ù…â€ŒØ´Ø¯Ù‡</button>
+            <span class="muted">Ù†Ø³Ø®Ù‡ Ù…Ø­Ø§Ø³Ø¨Ø§ØªÛŒ Ø°Ø®ÛŒØ±Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯Ø› Ø³Ù†Ø¯ Ø­Ø³Ø§Ø¨Ø¯Ø§Ø±ÛŒ Ø®ÙˆØ¯Ú©Ø§Ø± ØµØ§Ø¯Ø± Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯.</span>
+        </form>
+    }    @if (Model.LotAllocations.Count == 0 && Model.WorkInProcess.Count == 0)
     {
         <div class="empty-state">برای سفارش‌های قابل مشاهده هنوز ریزهزینه و بچ خروجی قابل تخصیص وجود ندارد.</div>
     }
