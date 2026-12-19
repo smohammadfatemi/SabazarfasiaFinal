@@ -24,6 +24,13 @@ public sealed class TreasuryOperationsModel(PortalDbContext db, ICompanyScope co
     [BindProperty] public string? StatusReference { get; set; }
     [BindProperty] public int SelectedStatementId { get; set; }
     [BindProperty] public int SelectedReconciliationId { get; set; }
+    [BindProperty] public long SelectedStatementLineId { get; set; }
+    [BindProperty] public long SelectedJournalLineId { get; set; }
+
+    public IReadOnlyList<StatementLineRow> UnmatchedLines { get; private set; } = [];
+    public sealed record StatementLineRow(long Id, string StatementNumber, int LineNumber,
+        DateOnly TransactionDate, string? Reference, string? Description, decimal Debit,
+        decimal Credit, IReadOnlyList<SelectListItem> Candidates);
 
     public bool CanManage { get; private set; }
     public IReadOnlyList<SelectListItem> BankOptions { get; private set; } = [];
@@ -73,6 +80,28 @@ public sealed class TreasuryOperationsModel(PortalDbContext db, ICompanyScope co
         public decimal ClosingBalance { get; set; }
     }
 
+    public static string CheckStatusName(FinanceCheckStatus value) => value switch
+    {
+        FinanceCheckStatus.Draft => "پیش‌نویس", FinanceCheckStatus.Issued => "صادرشده",
+        FinanceCheckStatus.Received => "دریافت‌شده", FinanceCheckStatus.Endorsed => "ظهرنویسی‌شده",
+        FinanceCheckStatus.Deposited => "واگذار‌شده به بانک", FinanceCheckStatus.Presented => "ارائه‌شده",
+        FinanceCheckStatus.Collected => "وصول‌شده", FinanceCheckStatus.Returned => "عودت‌شده",
+        FinanceCheckStatus.Bounced => "برگشت‌خورده", FinanceCheckStatus.Cancelled => "لغوشده",
+        FinanceCheckStatus.Voided => "باطل‌شده", _ => "نامشخص"
+    };
+    public static string StatementStatusName(FinanceBankStatementStatus value) => value switch
+    {
+        FinanceBankStatementStatus.Draft => "پیش‌نویس", FinanceBankStatementStatus.Imported => "واردشده",
+        FinanceBankStatementStatus.Reconciling => "در حال تطبیق", FinanceBankStatementStatus.Reconciled => "تطبیق‌شده",
+        FinanceBankStatementStatus.Closed => "بسته‌شده", _ => "نامشخص"
+    };
+    public static string ReconciliationStatusName(FinanceBankReconciliationStatus value) => value switch
+    {
+        FinanceBankReconciliationStatus.Draft => "پیش‌نویس", FinanceBankReconciliationStatus.InProgress => "در حال بررسی",
+        FinanceBankReconciliationStatus.Completed => "تکمیل‌شده", FinanceBankReconciliationStatus.Approved => "تأییدشده",
+        FinanceBankReconciliationStatus.Reopened => "بازگشایی‌شده", _ => "نامشخص"
+    };
+
     private async Task<bool> CanManageAsync(CancellationToken ct)
     {
         if (User.IsInRole("SuperAdmin")) return true;
@@ -91,6 +120,44 @@ public sealed class TreasuryOperationsModel(PortalDbContext db, ICompanyScope co
         Checks = await db.FinanceChecks.AsNoTracking().Where(x => x.CompanyId == c).OrderByDescending(x => x.CreatedAtUtc).Take(250).ToListAsync(ct);
         Statements = await db.FinanceBankStatements.AsNoTracking().Where(x => x.CompanyId == c).OrderByDescending(x => x.CreatedAtUtc).Take(100).ToListAsync(ct);
         Reconciliations = await db.FinanceBankReconciliations.AsNoTracking().Where(x => x.CompanyId == c).OrderByDescending(x => x.CreatedAtUtc).Take(100).ToListAsync(ct);
+
+        var unmatched = await (from line in db.FinanceBankStatementLines.AsNoTracking()
+            join statement in db.FinanceBankStatements.AsNoTracking()
+                on new { line.CompanyId, line.StatementId } equals new { statement.CompanyId, StatementId = statement.Id }
+            join bank in db.FinanceBankAccounts.AsNoTracking()
+                on new { statement.CompanyId, statement.BankAccountId } equals new { bank.CompanyId, BankAccountId = bank.Id }
+            where line.CompanyId == c && line.Status == FinanceBankStatementLineStatus.Unmatched
+            orderby statement.PeriodEnd descending, line.LineNumber
+            select new { line.Id, statement.StatementNumber, line.LineNumber, line.TransactionDate,
+                line.ExternalReference, line.Description, line.Debit, line.Credit, bank.GeneralLedgerAccountId })
+            .Take(200).ToListAsync(ct);
+
+        var lineRows = new List<StatementLineRow>();
+        foreach (var line in unmatched)
+        {
+            var candidates = await (from journalLine in db.FinanceJournalLines.AsNoTracking()
+                join journal in db.FinanceJournals.AsNoTracking()
+                    on new { journalLine.CompanyId, journalLine.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+                where journalLine.CompanyId == c
+                    && journalLine.AccountId == line.GeneralLedgerAccountId
+                    && journal.Status == FinanceJournalStatus.Posted
+                    && journal.JournalDate >= line.TransactionDate.AddDays(-3)
+                    && journal.JournalDate <= line.TransactionDate.AddDays(3)
+                    && journalLine.Debit == line.Credit
+                    && journalLine.Credit == line.Debit
+                    && !db.FinanceBankStatementLines.Any(m => m.CompanyId == c
+                        && m.Status == FinanceBankStatementLineStatus.Matched
+                        && m.JournalLineId == journalLine.Id)
+                orderby journal.JournalDate descending, journal.Number
+                select new { journalLine.Id, journal.Number, journal.JournalDate, journalLine.LineNumber, journalLine.Description })
+                .Take(30).ToListAsync(ct);
+            var options = candidates.Select(x => new SelectListItem(
+                $"{x.Number} | {PersianDateFormatter.Format(x.JournalDate.ToDateTime(TimeOnly.MinValue))} | ردیف {x.LineNumber} | {x.Description}",
+                x.Id.ToString())).ToArray();
+            lineRows.Add(new StatementLineRow(line.Id, line.StatementNumber, line.LineNumber,
+                line.TransactionDate, line.ExternalReference, line.Description, line.Debit, line.Credit, options));
+        }
+        UnmatchedLines = lineRows;
     }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
@@ -193,13 +260,73 @@ public sealed class TreasuryOperationsModel(PortalDbContext db, ICompanyScope co
         TempData["TreasuryNotice"]=$"صورت‌حساب وارد شد؛ {parsed.Count} ردیف برای تطبیق آماده است.";return RedirectToPage();
     }
 
+
+    public async Task<IActionResult> OnPostMatchStatementLineAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct) || !await CanManageAsync(ct))
+            return Forbid();
+
+        var c = CompanyId;
+        var line = await db.FinanceBankStatementLines.SingleOrDefaultAsync(
+            x => x.CompanyId == c && x.Id == SelectedStatementLineId, ct);
+        if (line is null) return NotFound();
+        if (line.Status != FinanceBankStatementLineStatus.Unmatched)
+            return await InvalidAsync("این ردیف قبلاً تطبیق یافته یا از تطبیق خارج شده است.", ct);
+
+        var statement = await db.FinanceBankStatements.SingleOrDefaultAsync(
+            x => x.CompanyId == c && x.Id == line.StatementId, ct);
+        if (statement is null) return NotFound();
+        var bank = await db.FinanceBankAccounts.SingleOrDefaultAsync(
+            x => x.CompanyId == c && x.Id == statement.BankAccountId && x.IsActive, ct);
+        if (bank is null) return await InvalidAsync("حساب بانکی فعال صورت‌حساب پیدا نشد.", ct);
+
+        var candidate = await (from journalLine in db.FinanceJournalLines
+            join journal in db.FinanceJournals
+                on new { journalLine.CompanyId, journalLine.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where journalLine.CompanyId == c && journalLine.Id == SelectedJournalLineId
+                && journalLine.AccountId == bank.GeneralLedgerAccountId
+                && journal.Status == FinanceJournalStatus.Posted
+                && journal.JournalDate >= line.TransactionDate.AddDays(-3)
+                && journal.JournalDate <= line.TransactionDate.AddDays(3)
+                && journalLine.Debit == line.Credit
+                && journalLine.Credit == line.Debit
+                && !db.FinanceBankStatementLines.Any(m => m.CompanyId == c
+                    && m.Status == FinanceBankStatementLineStatus.Matched
+                    && m.JournalLineId == journalLine.Id)
+            select new { journal.Id, Line = journalLine }).SingleOrDefaultAsync(ct);
+
+        if (candidate is null)
+            return await InvalidAsync("سند انتخاب‌شده با حساب بانکی، مبلغ، جهت گردش یا تاریخ ردیف صورت‌حساب مطابقت ندارد یا قبلاً استفاده شده است.", ct);
+
+        line.Status = FinanceBankStatementLineStatus.Matched;
+        line.JournalId = candidate.Id;
+        line.JournalLineId = candidate.Line.Id;
+        line.MatchedByUserId = UserId;
+        line.MatchedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        TempData["TreasuryNotice"] = "ردیف صورت‌حساب با ردیف سند حسابداری قطعی تطبیق داده شد.";
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostReconcileAsync(CancellationToken ct)
     {
         if(!await menuPermissions.CanAccessAsync(User,"Finance",ct)||!await CanManageAsync(ct))return Forbid();
         var c=CompanyId;var s=await db.FinanceBankStatements.SingleOrDefaultAsync(x=>x.CompanyId==c&&x.Id==SelectedStatementId,ct);if(s is null)return NotFound();
         var bank=await db.FinanceBankAccounts.SingleOrDefaultAsync(x=>x.CompanyId==c&&x.Id==s.BankAccountId,ct);if(bank is null)return await InvalidAsync("حساب بانکی صورت‌حساب پیدا نشد.",ct);
-        var lines=await (from line in db.FinanceJournalLines.AsNoTracking() join journal in db.FinanceJournals.AsNoTracking() on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId=journal.Id } where line.CompanyId==c && line.AccountId==bank.GeneralLedgerAccountId && journal.Status==FinanceJournalStatus.Posted && journal.JournalDate<=s.PeriodEnd select new { line.Debit, line.Credit }).ToListAsync(ct);
-        var bookBalance=lines.Sum(x=>x.Debit-x.Credit);var difference=s.ClosingBalance-bookBalance;
+        var unmatchedCount = await db.FinanceBankStatementLines.CountAsync(
+            x => x.CompanyId == c && x.StatementId == s.Id && x.Status == FinanceBankStatementLineStatus.Unmatched, ct);
+        if (unmatchedCount > 0)
+            return await InvalidAsync($"ابتدا تمام {unmatchedCount} ردیف تطبیق‌نیافته را با اسناد حسابداری تطبیق دهید یا تعیین تکلیف کنید.", ct);
+
+        var movements = await (from line in db.FinanceJournalLines.AsNoTracking()
+            join journal in db.FinanceJournals.AsNoTracking()
+                on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
+            where line.CompanyId == c && line.AccountId == bank.GeneralLedgerAccountId
+                && journal.Status == FinanceJournalStatus.Posted
+                && journal.JournalDate >= s.PeriodStart && journal.JournalDate <= s.PeriodEnd
+            select new { line.Debit, line.Credit }).ToListAsync(ct);
+        var bookBalance = s.OpeningBalance + movements.Sum(x => x.Debit - x.Credit);
+        var difference = s.ClosingBalance - bookBalance;
         var number="BR-"+s.Id+"-"+DateTime.UtcNow.ToString("yyyyMMddHHmmss",CultureInfo.InvariantCulture);
         var rec=new FinanceBankReconciliation{CompanyId=c,StatementId=s.Id,ReconciliationNumber=number,Status=FinanceBankReconciliationStatus.Completed,StatementClosingBalance=s.ClosingBalance,BookBalance=bookBalance,Difference=difference,CreatedByUserId=UserId,CompletedAtUtc=DateTime.UtcNow};
         db.FinanceBankReconciliations.Add(rec);s.Status=FinanceBankStatementStatus.Reconciled;await db.SaveChangesAsync(ct);
