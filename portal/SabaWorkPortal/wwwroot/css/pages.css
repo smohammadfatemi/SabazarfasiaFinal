@@ -473,7 +473,7 @@ body{background:radial-gradient(ellipse at 90% 0%,#fff0f1 0,transparent 32%),var
 .permission-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fff}
 .permission-option:has(input:checked){border-color:#f0a3a0;background:#fff5f4}
 @media print{
-  .app-sidebar,.app-topbar,.sidebar-overlay,.crm-dashboard-actions,.crm-no-print,.no-print,button,a.btn,form{display:none!important}
+  .app-sidebar,.app-topbar,.sidebar-overlay,.crm-dashboard-actions,.crm-no-print,.no-print,.ed-tools,.ed-excel,.management-actions,button,a.btn,a.ed-btn,form{display:none!important}
   body,.app-shell,.app-main,.page-content{background:#fff!important;color:#111!important}
   .app-main{margin:0!important;padding:0!important}
   .form-panel{box-shadow:none!important;border:1px solid #ddd!important;break-inside:avoid}
