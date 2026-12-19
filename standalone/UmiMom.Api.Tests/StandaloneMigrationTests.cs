@@ -35,6 +35,9 @@ public sealed class StandaloneMigrationTests
             ForecastQuantity = 100, LowerQuantity = 90, UpperQuantity = 110, Mae = 10, Rmse = 10,
             Wape = 0.1m, Bias = 0, TrainingObservations = 4, BacktestObservations = 3,
             ModelVersion = "test", SnapshotHash = new string('A', 64) });
+        db.ScheduleRuns.Add(new ScheduleRun { RequestJson = "{}", ResultJson = "{}", InputSnapshotHash = new string('B', 64),
+            OptimizerVersion = "test", SolverVersion = "test", Status = "OPTIMAL", Objective = "MINIMIZE_MAKESPAN",
+            Makespan = 5, ValidationPassed = true, RequiresHumanApproval = true, DispatchIssued = false });
         await db.SaveChangesAsync();
 
         Assert.Equal(1, await db.Projects.CountAsync());
@@ -42,6 +45,7 @@ public sealed class StandaloneMigrationTests
         Assert.Equal(1, await db.MarketSales.CountAsync());
         Assert.Equal(1, await db.MarketPrices.CountAsync());
         Assert.Equal(1, await db.MarketForecasts.CountAsync());
-        Assert.Equal(2, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(1, await db.ScheduleRuns.CountAsync());
+        Assert.Equal(3, (await db.Database.GetAppliedMigrationsAsync()).Count());
     }
 }

@@ -32,7 +32,6 @@ def _fits_calendar(start: int, duration: int, windows: list[tuple[int, int]]) ->
 def solve_schedule(request: ScheduleRequest) -> dict[str, Any]:
     choices: list[_Choice] = []
     operation_choices: dict[str, list[int]] = {}
-    operation_sequence: list[tuple[str, str, str]] = []
     calendars = {
         machine: [(window.start, window.end) for window in windows]
         for machine, windows in request.machine_calendars.items()
@@ -41,7 +40,6 @@ def solve_schedule(request: ScheduleRequest) -> dict[str, Any]:
     for job in request.jobs:
         previous_operation_id: str | None = None
         for operation_index, operation in enumerate(job.operations):
-            operation_sequence.append((job.job_id, operation.operation_id, previous_operation_id or ""))
             operation_choices[operation.operation_id] = []
             for machine, duration in operation.eligible_machines.items():
                 for start in range(operation.release_period, request.time_horizon - duration + 1):
@@ -213,7 +211,7 @@ def validate_schedule(request: ScheduleRequest, schedule: list[dict[str, Any]]) 
         for job in request.jobs
         for op in job.operations
     }
-    jobs = {job.job_id: job for job in request.jobs}
+    operation_owner = {op.operation_id: job.job_id for job in request.jobs for op in job.operations}
     by_id = {item["operation_id"]: item for item in schedule}
     windows = {
         machine: [(window.start, window.end) for window in values]
@@ -227,7 +225,12 @@ def validate_schedule(request: ScheduleRequest, schedule: list[dict[str, Any]]) 
         if item["machine"] not in op.eligible_machines:
             errors.append(f"{item['operation_id']} uses an ineligible machine.")
             continue
-        if item["duration"] != op.eligible_machines[item["machine"]]:
+        if item["job_id"] != operation_owner[item["operation_id"]]:
+            errors.append(f"{item['operation_id']} is assigned to the wrong job.")
+        if not isclose(float(item["labor_per_period"]), op.labor_per_period, rel_tol=1e-8, abs_tol=1e-8):
+            errors.append(f"{item['operation_id']} labor rate differs from the declared input.")
+        if not isclose(float(item["energy_per_period"]), op.energy_per_period, rel_tol=1e-8, abs_tol=1e-8):
+            errors.append(f"{item['operation_id']} energy rate differs from the declared input.")        if item["duration"] != op.eligible_machines[item["machine"]]:
             errors.append(f"{item['operation_id']} duration does not match the selected machine.")
         if item["start_period"] < op.release_period:
             errors.append(f"{item['operation_id']} starts before its release period.")
