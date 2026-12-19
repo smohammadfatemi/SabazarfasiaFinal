@@ -3305,6 +3305,9 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<int?>("BankAccountId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CashboxId")
+                        .HasColumnType("int");
+
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
@@ -3367,6 +3370,8 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId", "BankAccountId");
+
+                    b.HasIndex("CompanyId", "CashboxId");
 
                     b.HasIndex("CompanyId", "DocumentNumber")
                         .IsUnique();
@@ -9714,6 +9719,12 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasOne("SabaWorkPortal.Models.FinanceBankAccount", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "BankAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.FinanceCashbox", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CashboxId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 

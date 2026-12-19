@@ -143,6 +143,7 @@ public sealed class FinancePaymentDocument
     public DateOnly DocumentDate { get; set; }
     public DateOnly? DueDate { get; set; }
     public int? BankAccountId { get; set; }
+    public int? CashboxId { get; set; }
     [MaxLength(100)] public string? InstrumentNumber { get; set; }
     [MaxLength(160)] public string CounterpartyName { get; set; } = "";
     [MaxLength(80)] public string? CounterpartyCode { get; set; }
