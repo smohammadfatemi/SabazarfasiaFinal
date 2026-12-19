@@ -171,6 +171,7 @@ app.MapOrderEconomicEndpoints();
 app.MapMarketIntelligenceEndpoints();
 app.MapMarketOpportunityEndpoints();
 app.MapExternalConnectorEndpoints();
+app.MapLoanScheduleApplicationEndpoints();
 app.MapPlanningOptimizerEndpoints();
 app.Run();
 

@@ -13,6 +13,8 @@ public static class UmiMomAuthorizationPolicy
         }
         if (!IsUnder(path, "/api/umi-mom")) return false;
         if (user.IsInRole("Admin")) return true;
+        if (path.Contains("/loan-schedule/apply", StringComparison.OrdinalIgnoreCase))
+            return user.IsInRole("Planner");
         var roles = IsUnder(path, "/api/umi-mom/connectors") ? new[] { "DataAdmin" }
             : IsUnder(path, "/api/umi-mom/planning") ? new[] { "Planner" }
             : IsUnder(path, "/api/umi-mom/market") ? new[] { "Analyst", "DataAdmin" }
