@@ -12,3 +12,5 @@
 .auth-card label{display:block;font-size:12px;font-weight:700;color:#475569;margin:16px 0}
 .auth-card input{display:block;width:100%;margin-top:7px;padding:12px;border:1px solid #dce2e9;border-radius:9px;direction:ltr;text-align:left}
 .auth-card .primary{width:100%;margin-top:10px}.auth-error{color:#b91c1c!important;background:#fef2f2;padding:10px;border-radius:8px}
+
+.approval-panel{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid #e8a24a;border-radius:12px;background:#fffaf2}.approval-check{display:flex;align-items:flex-start;gap:10px;font-weight:600}.approval-check input{width:18px;height:18px;flex:0 0 auto;margin-top:3px}.approval-panel .helper{margin:0}
