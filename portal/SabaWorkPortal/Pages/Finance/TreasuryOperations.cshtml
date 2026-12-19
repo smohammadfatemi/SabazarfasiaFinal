@@ -3,14 +3,45 @@
 @{
     ViewData["Title"] = "عملیات خزانه‌داری";
 }
-<div class="container-fluid py-3" dir="rtl">
+<style>
+/* Razor-escaped media queries; responsive treasury layout */
+/* Treasury page layout: the shared shell uses CSS Grid, not Bootstrap. */
+.app-content .treasury-page{width:100%;max-width:1580px;min-width:0;margin-inline:auto;padding:22px clamp(16px,2.1vw,32px) 30px}
+.app-content .treasury-page .treasury-sections{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:stretch;width:100%;min-width:0}
+.app-content .treasury-page .treasury-sections>.col-xl-6{grid-column:span 6;min-width:0;width:auto;max-width:none}
+.app-content .treasury-page .treasury-sections>.col-xl-5{grid-column:span 5;min-width:0;width:auto;max-width:none}
+.app-content .treasury-page .treasury-sections>.col-xl-7{grid-column:span 7;min-width:0;width:auto;max-width:none}
+.app-content .treasury-page .treasury-sections>.col-12{grid-column:span 12;min-width:0;width:auto;max-width:none}
+.app-content .treasury-page .card{height:100%;margin:0;min-width:0}
+.app-content .treasury-page .card-body{padding:18px}
+.app-content .treasury-page form.row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:end}
+.app-content .treasury-page form.row>.col-12{grid-column:span 12}
+.app-content .treasury-page form.row>.col-md-6{grid-column:span 6}
+.app-content .treasury-page .table-responsive{width:100%;max-width:100%;overflow-x:auto}
+.app-content .treasury-page table{width:100%;min-width:760px}
+.app-content .treasury-page .table-responsive table td form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:320px}
+.app-content .treasury-page .table-responsive table td form select{flex:1 1 210px;min-width:180px}
+.app-content .treasury-page .table-responsive table td form input{flex:1 1 110px;min-width:90px}
+.app-content .treasury-page .btn{white-space:nowrap}
+@@media(max-width:1100px){
+ .app-content .treasury-page .treasury-sections>.col-xl-6,
+ .app-content .treasury-page .treasury-sections>.col-xl-5,
+ .app-content .treasury-page .treasury-sections>.col-xl-7{grid-column:span 12}
+}
+@@media(max-width:640px){
+ .app-content .treasury-page{padding-inline:12px}
+ .app-content .treasury-page form.row>.col-md-6{grid-column:span 12}
+ .app-content .treasury-page .card-body{padding:13px}
+}
+</style>
+\n<div class="container-fluid py-3 treasury-page" dir="rtl">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div><h1 class="h4 mb-1">عملیات خزانه‌داری</h1><p class="text-muted mb-0">دسته‌چک، گردش چک، ورود صورت‌حساب و مغایرت‌گیری بانکی</p></div>
         <a asp-page="/Finance/Index" class="btn btn-outline-secondary">بازگشت به مالی</a>
     </div>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
     @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger">@Model.Error</div> }
-    <div class="row g-3">
+    <div class="row g-3 treasury-sections">
         <div class="col-xl-6">
             <section class="card h-100"><div class="card-header fw-bold">ثبت دسته‌چک</div><div class="card-body">
                 <form method="post" asp-page-handler="CreateBook" class="row g-2">
