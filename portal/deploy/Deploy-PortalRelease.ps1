@@ -579,16 +579,19 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         if ($null -eq $currentEntry) { throw "Release history does not contain the deployed commit $commit." }
         $deployedAt = [DateTime]::UtcNow.ToString('o')
         foreach ($entry in $installedNotes) {
-            if ($null -eq $entry.PSObject.Properties['status']) { $entry | Add-Member -NotePropertyName status -NotePropertyValue 'deployed' } else { $entry.status = 'deployed' }
-            $entry | Add-Member -NotePropertyName deployedCommitSha -NotePropertyValue $commit -Force
-            $entry | Add-Member -NotePropertyName deployedAtUtc -NotePropertyValue $deployedAt -Force
+            if ([string]$entry.commitSha -eq $commit) {
+                if ($null -eq $entry.PSObject.Properties['status']) { $entry | Add-Member -NotePropertyName status -NotePropertyValue 'deployed' }
+                else { $entry.status = 'deployed' }
+                $entry | Add-Member -NotePropertyName deployedCommitSha -NotePropertyValue $commit -Force
+                $entry | Add-Member -NotePropertyName deployedAtUtc -NotePropertyValue $deployedAt -Force
+            }
         }
         $installedNotesJson = ConvertTo-Json -InputObject $installedNotes -Depth 20
         [IO.File]::WriteAllText($installedNotesPath, $installedNotesJson + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
         $verifiedParsed = Get-Content -LiteralPath $installedNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $verifiedNotes = @(Get-FlatReleaseEntries -Value $verifiedParsed)
         if ($verifiedNotes.Count -ne $installedNotes.Count) { throw 'Release history verification failed: entry count changed during serialization.' }
-        if (@($verifiedNotes | Where-Object { [string]$_.status -ne 'deployed' }).Count -gt 0) { throw 'Release history verification failed: one or more entries are not marked deployed.' }
+        if (@($verifiedNotes | Where-Object { [string]$_.commitSha -eq $commit -and [string]$_.status -eq 'deployed' -and [string]$_.deployedCommitSha -eq $commit }).Count -ne 1) { throw 'Release history verification failed: active commit is not uniquely marked deployed.' }
         if (@($verifiedNotes | Where-Object { [string]$_.commitSha -eq $commit -and [string]$_.deployedCommitSha -eq $commit }).Count -ne 1) { throw 'Release history verification failed: deployed commit SHA is missing or duplicated.' }
     }
     $result = [ordered]@{
