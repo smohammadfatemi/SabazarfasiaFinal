@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
@@ -315,17 +315,55 @@ app.MapGet("/api/v1/sales/management", async (int? fiscalPeriodId, int? fiscalYe
             }).ToArray();
 
         var topCustomers = await ReadRowsAsync(connection, """
-            SELECT TOP (10) CustomerId, CustomerName,
-                   COUNT_BIG(*) AS InvoiceCount,
-                   COALESCE(SUM(Total),0) AS InvoiceTotal
-            FROM dbo.__SPFactor__
-            WHERE FPId=@fp AND ISNULL(Cancelled,0)=0
-              AND SPDate>=@startDate AND SPDate<@endDate
-              AND ISNULL(CustomerId,0)>0
-              AND NULLIF(LTRIM(RTRIM(CustomerName)),'') IS NOT NULL
-            GROUP BY CustomerId, CustomerName
-            ORDER BY SUM(Total) DESC, CustomerName
-            """, fp, startDate, endDate, ct);
+    WITH FilteredInvoices AS
+    (
+        SELECT CustomerId, CustomerName, Total, SPDate, Id
+        FROM dbo.__SPFactor__
+        WHERE FPId=@fp AND ISNULL(Cancelled,0)=0
+          AND SPDate>=@startDate AND SPDate<@endDate
+          AND ISNULL(CustomerId,0)>0
+    ),
+    CustomerTotals AS
+    (
+        SELECT CustomerId, COUNT_BIG(*) AS InvoiceCount,
+               COALESCE(SUM(Total),0) AS InvoiceTotal
+        FROM FilteredInvoices
+        GROUP BY CustomerId
+    ),
+    CleanNames AS
+    (
+        SELECT CustomerId, CustomerName,
+               ROW_NUMBER() OVER
+               (
+                   PARTITION BY CustomerId
+                   ORDER BY COUNT_BIG(*) DESC, MAX(SPDate) DESC, CustomerName
+               ) AS rn
+        FROM FilteredInvoices
+        WHERE NULLIF(LTRIM(RTRIM(CustomerName)),'') IS NOT NULL
+          AND PATINDEX
+          (
+              N'%[' + NCHAR(177) + NCHAR(8222) + NCHAR(185) + NCHAR(402) +
+              NCHAR(8240) + NCHAR(8224) + NCHAR(8225) + NCHAR(8218) +
+              NCHAR(8230) + NCHAR(9578) + NCHAR(710) + NCHAR(63) + NCHAR(65533) + N']%',
+              CONVERT(nvarchar(4000), CustomerName)
+          ) = 0
+        GROUP BY CustomerId, CustomerName
+    ),
+    FallbackNames AS
+    (
+        SELECT CustomerId, CustomerName,
+               ROW_NUMBER() OVER (PARTITION BY CustomerId ORDER BY SPDate DESC, Id DESC) AS rn
+        FROM FilteredInvoices
+        WHERE NULLIF(LTRIM(RTRIM(CustomerName)),'') IS NOT NULL
+    )
+    SELECT TOP (10) totals.CustomerId,
+           COALESCE(clean.CustomerName, fallback.CustomerName) AS CustomerName,
+           totals.InvoiceCount, totals.InvoiceTotal
+    FROM CustomerTotals totals
+    LEFT JOIN CleanNames clean ON clean.CustomerId=totals.CustomerId AND clean.rn=1
+    LEFT JOIN FallbackNames fallback ON fallback.CustomerId=totals.CustomerId AND fallback.rn=1
+    ORDER BY totals.InvoiceTotal DESC, totals.CustomerId
+    """, fp, startDate, endDate, ct);
 
         var topProducts = await ReadRowsAsync(connection, """
             SELECT TOP (10) m.Code, m.Name,

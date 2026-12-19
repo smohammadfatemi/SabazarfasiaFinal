@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -76,7 +76,7 @@ public sealed class OrdersModel(PortalDbContext db, TadbirSalesBridgeClient tadb
                 return new
                 {
                     id = Read("Id"),
-                    name = IsUnreadableLegacyText(Read("Name")) ? $"نام ناخوانا در منبع · کد {Read("Code")}" : Read("Name"),
+                    name = LegacyTextQuality.NormalizeOrFallback(Read("Name"), Read("Code")),
                     sku = Read("Code"),
                     unit = string.IsNullOrWhiteSpace(Read("UnitId")) ? "عدد" : Read("UnitId")
                 };

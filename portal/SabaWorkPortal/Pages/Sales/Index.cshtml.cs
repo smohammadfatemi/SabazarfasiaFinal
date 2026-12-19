@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -97,7 +97,7 @@ public sealed class IndexModel(PortalDbContext db, TadbirSalesBridgeClient tadbi
             var date = ReadDate(root, "SPDate") ?? DateTime.MinValue;
             var number = ReadString(root, "FactorNo") ?? "—";
             return new ParsedDocument(number, date, date == DateTime.MinValue ? "—" : ToPersianDate(date),
-                ReadString(root, "CustomerName") ?? "مشتری ثبت‌نشده",
+                LegacyTextQuality.NormalizeOrFallback(ReadString(root, "CustomerName"), ReadString(root, "CustomerId") ?? ReadString(root, "Id")),
                 ReadInt(root, "FactorType"), ReadDecimal(root, "Total"),
                 ReadInt(root, "CurrencyId"), ReadBool(root, "Cancelled"),
                 ReadBool(root, "Committed"), ReadString(root, "SPDesc") ?? "");
