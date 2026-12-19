@@ -52,4 +52,11 @@ public sealed class UmiMomEconomicEvaluationServiceTests
         Assert.Equal(0m, result.BreakEvenQuantity);
         Assert.Equal(-20m, result.ContributionMargin);
     }
+
+    [Fact]
+    public void Allows_Negative_Npv_As_A_Valid_Negative_Economic_Outcome()
+    {
+        var result = _service.Evaluate(new(100m, 120m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 10m, -20m, 100m, 100m));
+        Assert.Equal(-20m, result.NetPresentValue);
+    }
 }

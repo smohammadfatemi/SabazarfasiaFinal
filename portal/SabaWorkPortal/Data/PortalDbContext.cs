@@ -796,11 +796,14 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<UmiMomOrderEvaluation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         builder.Entity<UmiMomCashFlowProjection>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        foreach (var property in new[] { "OpeningCash", "CertainInflows", "ProbabilisticInflows", "Outflows", "ClosingCash", "DiscountedNetCashFlow" })
+            builder.Entity<UmiMomCashFlowProjection>().Property<decimal>(property).HasPrecision(18, 4);
+        builder.Entity<UmiMomCashFlowProjection>().Property(x => x.DiscountRate).HasPrecision(18, 8);
         builder.Entity<UmiMomCashFlowProjection>().Property(x => x.ScenarioCode).HasMaxLength(40).IsRequired();
         builder.Entity<UmiMomCashFlowProjection>().HasOne(x => x.Evaluation).WithMany().HasForeignKey(x => new { x.CompanyId, x.EvaluationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<UmiMomCashFlowProjection>().HasIndex(x => new { x.CompanyId, x.EvaluationId, x.ScenarioCode, x.PeriodNumber }).IsUnique();
         builder.Entity<UmiMomCashFlowProjection>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
-        builder.Entity<UmiMomCashFlowProjection>().ToTable(t => t.HasCheckConstraint("CK_UmiMomCashFlowProjections_Period", "[PeriodNumber] >= 0"));
+        builder.Entity<UmiMomCashFlowProjection>().ToTable(t => t.HasCheckConstraint("CK_UmiMomCashFlowProjections_Period", "[PeriodNumber] >= 1 AND [CertainInflows] >= 0 AND [ProbabilisticInflows] >= 0 AND [Outflows] >= 0 AND [DiscountRate] > -1"));
 
         builder.Entity<UmiMomDecisionApproval>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<UmiMomDecisionApproval>().Property(x => x.SubjectType).HasMaxLength(80).IsRequired();

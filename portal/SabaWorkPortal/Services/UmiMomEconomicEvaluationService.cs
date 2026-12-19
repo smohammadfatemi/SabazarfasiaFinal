@@ -38,7 +38,7 @@ public sealed class UmiMomEconomicEvaluationService
             input.SharedOverheadDisclosure };
         if (values.Any(x => x < 0)) throw new ArgumentOutOfRangeException(nameof(input), "Financial amounts cannot be negative.");
         if (input.Quantity is <= 0) throw new ArgumentOutOfRangeException(nameof(input), "Quantity must be positive when supplied.");
-        if (input.NetPresentValue is < 0 || input.PeakCashDeficit is < 0 || input.WorkingCapitalNeed is < 0)
+        if (input.PeakCashDeficit is < 0 || input.WorkingCapitalNeed is < 0)
             throw new ArgumentOutOfRangeException(nameof(input), "Cash-flow metrics cannot be negative.");
 
         var variable = input.VariableMaterialCost + input.VariableLaborCost + input.VariableEnergyCost + input.OtherVariableCost;

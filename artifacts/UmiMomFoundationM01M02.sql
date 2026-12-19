@@ -8378,3 +8378,130 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    ALTER TABLE [UmiMomCashFlowProjections] DROP CONSTRAINT [CK_UmiMomCashFlowProjections_Period];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    DECLARE @var1 nvarchar(max);
+    SELECT @var1 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UmiMomCashFlowProjections]') AND [c].[name] = N'ProbabilisticInflows');
+    IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [UmiMomCashFlowProjections] DROP CONSTRAINT ' + @var1 + ';');
+    ALTER TABLE [UmiMomCashFlowProjections] ALTER COLUMN [ProbabilisticInflows] decimal(18,4) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    DECLARE @var2 nvarchar(max);
+    SELECT @var2 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UmiMomCashFlowProjections]') AND [c].[name] = N'Outflows');
+    IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [UmiMomCashFlowProjections] DROP CONSTRAINT ' + @var2 + ';');
+    ALTER TABLE [UmiMomCashFlowProjections] ALTER COLUMN [Outflows] decimal(18,4) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    DECLARE @var3 nvarchar(max);
+    SELECT @var3 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UmiMomCashFlowProjections]') AND [c].[name] = N'OpeningCash');
+    IF @var3 IS NOT NULL EXEC(N'ALTER TABLE [UmiMomCashFlowProjections] DROP CONSTRAINT ' + @var3 + ';');
+    ALTER TABLE [UmiMomCashFlowProjections] ALTER COLUMN [OpeningCash] decimal(18,4) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    DECLARE @var4 nvarchar(max);
+    SELECT @var4 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UmiMomCashFlowProjections]') AND [c].[name] = N'DiscountedNetCashFlow');
+    IF @var4 IS NOT NULL EXEC(N'ALTER TABLE [UmiMomCashFlowProjections] DROP CONSTRAINT ' + @var4 + ';');
+    ALTER TABLE [UmiMomCashFlowProjections] ALTER COLUMN [DiscountedNetCashFlow] decimal(18,4) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    DECLARE @var5 nvarchar(max);
+    SELECT @var5 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UmiMomCashFlowProjections]') AND [c].[name] = N'DiscountRate');
+    IF @var5 IS NOT NULL EXEC(N'ALTER TABLE [UmiMomCashFlowProjections] DROP CONSTRAINT ' + @var5 + ';');
+    ALTER TABLE [UmiMomCashFlowProjections] ALTER COLUMN [DiscountRate] decimal(18,8) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    DECLARE @var6 nvarchar(max);
+    SELECT @var6 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UmiMomCashFlowProjections]') AND [c].[name] = N'ClosingCash');
+    IF @var6 IS NOT NULL EXEC(N'ALTER TABLE [UmiMomCashFlowProjections] DROP CONSTRAINT ' + @var6 + ';');
+    ALTER TABLE [UmiMomCashFlowProjections] ALTER COLUMN [ClosingCash] decimal(18,4) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    DECLARE @var7 nvarchar(max);
+    SELECT @var7 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UmiMomCashFlowProjections]') AND [c].[name] = N'CertainInflows');
+    IF @var7 IS NOT NULL EXEC(N'ALTER TABLE [UmiMomCashFlowProjections] DROP CONSTRAINT ' + @var7 + ';');
+    ALTER TABLE [UmiMomCashFlowProjections] ALTER COLUMN [CertainInflows] decimal(18,4) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [UmiMomCashFlowProjections] ADD CONSTRAINT [CK_UmiMomCashFlowProjections_Period] CHECK ([PeriodNumber] >= 1 AND [CertainInflows] >= 0 AND [ProbabilisticInflows] >= 0 AND [Outflows] >= 0 AND [DiscountRate] > -1)');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219161852_UmiMomCashFlowPrecision'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261219161852_UmiMomCashFlowPrecision', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

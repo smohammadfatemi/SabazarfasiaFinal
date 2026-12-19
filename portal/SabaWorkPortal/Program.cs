@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -82,6 +82,7 @@ builder.Services.AddHttpClient<TadbirSalesBridgeClient>(client => client.Timeout
 builder.Services.AddScoped<TadbirFinanceReadService>();
 builder.Services.AddScoped<FinanceJournalPostingService>();
 builder.Services.AddScoped<UmiMomEconomicEvaluationService>();
+builder.Services.AddScoped<UmiMomCashFlowService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();
 builder.Services.AddHostedService<ActivityLogArchiveService>();
 builder.Services.AddSingleton<PortalBackupScheduleHostedService>();
