@@ -1,0 +1,73 @@
+@page
+@model SabaWorkPortal.Pages.Finance.CashboxesModel
+@{
+    ViewData["Title"] = "صندوق‌ها و گردش نقدی";
+}
+<section class="page-header">
+    <div><h1>صندوق‌ها و گردش نقدی</h1><p>تعریف صندوق، ثبت دریافت و پرداخت، گردش تأیید و اتصال به سند حسابداری.</p></div>
+    <div class="page-actions">
+        <a class="button button-secondary" asp-page="/Finance/ReceiptsPayments">دریافت و پرداخت</a>
+        <a class="button button-secondary" asp-page="/Finance/BankAccounts">حساب‌های بانکی</a>
+    </div>
+</section>
+@if (Model.Notice is not null) { <div class="alert alert-success">@Model.Notice</div> }
+@if (Model.Error is not null) { <div class="alert alert-danger">@Model.Error</div> }
+@if (Model.CanManage) {
+<section class="content-card">
+    <h2>تعریف صندوق</h2>
+    <form method="post" asp-page-handler="CreateCashbox" class="form-grid">
+        <label>کد صندوق<input asp-for="Code" required /></label>
+        <label>نام صندوق<input asp-for="Name" required /></label>
+        <label>ارز<input asp-for="Currency" maxlength="3" required /></label>
+        <label>حساب کل<select asp-for="AccountId" asp-items="Model.Accounts"><option value="">انتخاب حساب</option></select></label>
+        <button class="button button-primary" type="submit">ثبت صندوق</button>
+    </form>
+</section>
+}
+<section class="content-card">
+    <h2>فهرست صندوق‌ها</h2>
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>کد</th><th>صندوق</th><th>حساب کل</th><th>ارز</th><th>مانده ثبت‌شده</th><th>وضعیت</th></tr></thead>
+        <tbody>
+        @foreach (var b in Model.Cashboxes) { <tr><td>@b.Code</td><td>@b.Name</td><td>@b.LedgerCode - @b.LedgerName</td><td>@b.Currency</td><td>@b.Balance.ToString("N2")</td><td>@(b.Active ? "فعال" : "غیرفعال")</td></tr> }
+        @if (Model.Cashboxes.Count == 0) { <tr><td colspan="6">صندوقی تعریف نشده است.</td></tr> }
+        </tbody>
+    </table></div>
+</section>
+<section class="content-card">
+    <h2>ثبت دریافت یا پرداخت نقدی</h2>
+    <form method="post" asp-page-handler="CreateTransaction" class="form-grid">
+        <label>شماره گردش<input asp-for="Number" required /></label>
+        <label>صندوق<select asp-for="CashboxId" asp-items="Model.CashboxOptions"><option value="">انتخاب صندوق</option></select></label>
+        <label>نوع<select asp-for="Type"><option value="1">دریافت</option><option value="2">پرداخت</option></select></label>
+        <label>مبلغ<input asp-for="Amount" type="number" min="0.0001" step="0.0001" required /></label>
+        <label>ارز<input asp-for="Currency" maxlength="3" required /></label>
+        <label>طرف حساب<input asp-for="Party" /></label>
+        <label class="form-span-2">شرح<input asp-for="Description" /></label>
+        <button class="button button-primary" type="submit">ثبت پیش‌نویس</button>
+    </form>
+</section>
+<section class="content-card">
+    <h2>گردش‌های نقدی</h2>
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>شماره</th><th>صندوق</th><th>نوع</th><th>مبلغ</th><th>طرف حساب</th><th>وضعیت</th><th>سند</th><th>عملیات</th></tr></thead>
+        <tbody>
+        @foreach (var t in Model.Transactions) {
+        <tr><td>@t.Number</td><td>@t.Cashbox</td><td>@(t.Type == FinanceCashTransactionType.Receipt ? "دریافت" : "پرداخت")</td><td>@t.Amount.ToString("N2") @t.Currency</td><td>@t.Party</td><td>@t.Status</td><td>@t.Journal</td><td>
+            @if (t.Status == FinanceCashTransactionStatus.Draft) { <form method="post" asp-page-handler="Submit"><input type="hidden" name="id" value="@t.Id" /><button class="button button-secondary">ارسال تأیید</button></form> }
+            @if (Model.CanManage && t.Status == FinanceCashTransactionStatus.PendingApproval) { <form method="post" asp-page-handler="Approve"><input type="hidden" name="id" value="@t.Id" /><button class="button button-secondary">تأیید</button></form> }
+            @if (Model.CanManage && t.Status == FinanceCashTransactionStatus.Approved) {
+                <form method="post" asp-page-handler="Post">
+                    <label>سند قطعی<select name="JournalId" asp-items="Model.Journals"><option value="">انتخاب سند</option></select></label>
+                    <label>شناسه ردیف سند<input name="JournalLineId" type="number" min="1" required /></label>
+                    <input type="hidden" name="id" value="@t.Id" />
+                    <button class="button button-primary">اتصال و ثبت قطعی</button>
+                </form>
+            }
+        </td></tr>
+        }
+        @if (Model.Transactions.Count == 0) { <tr><td colspan="8">گردشی ثبت نشده است.</td></tr> }
+        </tbody>
+    </table></div>
+    <p>ثبت قطعی فقط با ردیف سند قطعی، حساب کل صندوق، مبلغ و جهت بدهکار/بستانکار منطبق انجام می‌شود.</p>
+</section>

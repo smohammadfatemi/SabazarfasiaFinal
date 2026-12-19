@@ -3,7 +3,7 @@ name: Portal EF Core migration model validation
 
 on:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-ledger-trialbalance-20261218]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-ledger-trialbalance-20261218, feature/finance-treasury-stage4-20261218]
     paths:
       - 'portal/SabaWorkPortal/Data/**'
       - 'portal/SabaWorkPortal/Models/**'
