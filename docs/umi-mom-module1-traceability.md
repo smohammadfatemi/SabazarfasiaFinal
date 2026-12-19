@@ -37,3 +37,14 @@ Source: `UMI_MOM_ماژول_اول_تحقیقات_بازار_و_هوشمندسا
 - Tests cover rolling-origin baseline choice, censored observations, exact seasonal lag, negative demand rejection, insufficient history, Jalali month boundaries and partial-month rejection.
 - Migration `20261219162714_UmiMomMarketHistoryPrice` generated; idempotent SQL script regenerated.
 - No migration applied to production. No GitHub push or Portal deployment.
+
+## CRM outcome evidence instrumentation (2026-12-19)
+
+- Confirmed CRM currently stores only the mutable current opportunity stage; the activity log text is not a normalized outcome dataset and cannot support reliable historical training labels.
+- Added `CrmOpportunityStageEvent` as a tenant-scoped, append-only transition ledger. Opportunity creation records the initial stage; every later stage change records from/to stage, UTC timestamp, actor, loss reason, and snapshots of amount, currency, probability, expected close date and source.
+- The event row is committed in the same transaction as opportunity creation. Stage-change event and opportunity mutation are saved together.
+- Composite CompanyId/OpportunityId foreign key prevents cross-company linkage; EF query filter and tenant write boundary are applied; update/delete is blocked.
+- No backfilled historical outcomes are fabricated. Existing CRM opportunities do not gain synthetic event rows; their legacy status must not be used as if its actual outcome date and prediction-time features were known.
+- Fixed-horizon win/loss model remains blocked until enough prospectively captured event histories and point-in-time feature snapshots accumulate and pass temporal validation.
+- Added two tests for tenant isolation/tenant assignment and append-only behavior. Full suite now: 509 passed, 0 failed, 0 skipped.
+- Migration `20261219163926_UmiMomCrmOpportunityStageEvents` generated and included in the idempotent SQL script. It has NOT been applied to any database. No GitHub push or Portal production deployment.

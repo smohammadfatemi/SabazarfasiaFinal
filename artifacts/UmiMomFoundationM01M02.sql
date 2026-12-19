@@ -8660,3 +8660,49 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163926_UmiMomCrmOpportunityStageEvents'
+)
+BEGIN
+    CREATE TABLE [CrmOpportunityStageEvents] (
+        [Id] bigint NOT NULL IDENTITY,
+        [CompanyId] int NOT NULL,
+        [OpportunityId] int NOT NULL,
+        [FromStage] int NULL,
+        [ToStage] int NOT NULL,
+        [OccurredAtUtc] datetime2 NOT NULL,
+        [ChangedByUserId] nvarchar(450) NOT NULL,
+        [LossReason] nvarchar(500) NOT NULL,
+        [AmountSnapshot] decimal(18,2) NULL,
+        [CurrencyCodeSnapshot] nvarchar(3) NULL,
+        [ProbabilityPercentSnapshot] int NOT NULL,
+        [ExpectedCloseAtUtcSnapshot] datetime2 NULL,
+        [SourceSnapshot] nvarchar(100) NOT NULL,
+        CONSTRAINT [PK_CrmOpportunityStageEvents] PRIMARY KEY ([Id]),
+        CONSTRAINT [AK_CrmOpportunityStageEvents_CompanyId_Id] UNIQUE ([CompanyId], [Id]),
+        CONSTRAINT [FK_CrmOpportunityStageEvents_CrmOpportunities_CompanyId_OpportunityId] FOREIGN KEY ([CompanyId], [OpportunityId]) REFERENCES [CrmOpportunities] ([CompanyId], [Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163926_UmiMomCrmOpportunityStageEvents'
+)
+BEGIN
+    CREATE INDEX [IX_CrmOpportunityStageEvents_CompanyId_OpportunityId_OccurredAtUtc] ON [CrmOpportunityStageEvents] ([CompanyId], [OpportunityId], [OccurredAtUtc]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163926_UmiMomCrmOpportunityStageEvents'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261219163926_UmiMomCrmOpportunityStageEvents', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
