@@ -145,7 +145,8 @@ public sealed class TenantWriteBoundaryTests
     [Fact]
     public void SaveChanges_RejectsWritesForEveryTenantOwnedEntityWithoutCompany()
     {
-        var tenantTypes = db.Model.GetEntityTypes()
+        using var modelContext = CreateContext(42);
+        var tenantTypes = modelContext.Model.GetEntityTypes()
             .Where(entityType => entityType.FindProperty("CompanyId") is not null)
             .Select(entityType => entityType.ClrType)
             .ToArray();
