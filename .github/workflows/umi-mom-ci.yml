@@ -1,0 +1,85 @@
+name: UMI-MOM standalone product CI
+
+on:
+  push:
+    branches:
+      - feature/umi-mom-foundation-20261219
+    paths:
+      - 'portal/umi-mom-ui/**'
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - 'standalone/**'
+      - 'docs/umi-mom-architecture.md'
+      - '.github/workflows/umi-mom-ci.yml'
+  pull_request:
+    paths:
+      - 'portal/umi-mom-ui/**'
+      - 'portal/SabaWorkPortal/**'
+      - 'portal/SabaWorkPortal.Tests/**'
+      - 'standalone/**'
+      - 'docs/umi-mom-architecture.md'
+      - '.github/workflows/umi-mom-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: umi-mom-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  angular-product-ui:
+    name: Angular 20 standalone UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: portal/umi-mom-ui/package.json
+      - name: Install Angular dependencies
+        working-directory: portal/umi-mom-ui
+        run: npm install --no-audit --no-fund
+      - name: Build production UI
+        working-directory: portal/umi-mom-ui
+        run: npm run build
+
+  dotnet-regression:
+    name: .NET build and regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+      - name: Build API and Portal host
+        run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
+      - name: Run regression and tenant isolation tests
+        run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
+
+  source-package-integrity:
+    name: Verify source package and architecture assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate workflow and Angular manifests
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          root = pathlib.Path('.')
+          json.loads((root/'portal/umi-mom-ui/package.json').read_text(encoding='utf-8'))
+          json.loads((root/'portal/umi-mom-ui/angular.json').read_text(encoding='utf-8'))
+          required = [
+              'portal/umi-mom-ui/src/main.ts',
+              'portal/umi-mom-ui/src/app/app.component.ts',
+              'docs/umi-mom-architecture.md',
+          ]
+          missing = [p for p in required if not (root/p).is_file()]
+          if missing:
+              raise SystemExit('Missing required product files: ' + ', '.join(missing))
+          print('UMI-MOM product manifests and required files are valid.')
+          PY
