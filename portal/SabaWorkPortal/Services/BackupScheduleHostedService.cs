@@ -52,7 +52,7 @@ public sealed class PortalBackupScheduleHostedService(
         if (now.TimeOfDay < s.RunAt.ToTimeSpan() || last.GetValueOrDefault(s.Kind) == date) return false;
         return s.Frequency switch
         {
-            "Daily" => true,
+            "Daily" => date.DayNumber % s.Interval == 0,
             "Weekly" => (date.DayNumber / 7) % s.Interval == 0 && now.DayOfWeek == DayOfWeek.Monday,
             "Monthly" => date.Day == 1 && ((date.Year * 12 + date.Month) % s.Interval == 0),
             _ => false
@@ -127,7 +127,7 @@ public sealed class PortalBackupScheduleHostedService(
                     break;
                 case PortalBackupKind.Application:
                     artifact = Path.Combine(folder, $"{stamp}.zip");
-                    await ZipDirectoryAsync(environment.ContentRootPath, artifact, ct, new[] { "bin", "obj", "App_Data/Backup" });
+                    await ZipDirectoryAsync(environment.ContentRootPath, artifact, ct, new[] { "bin", "obj", "App_Data/Backup", "appsettings", "Logs/", "Documents/" });
                     break;
                 case PortalBackupKind.Logs:
                     artifact = Path.Combine(folder, $"{stamp}.zip");
