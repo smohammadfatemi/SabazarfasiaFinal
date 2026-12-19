@@ -5,12 +5,22 @@ import { FormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 type Workspace='overview'|'market'|'feasibility'|'engineering'|'planning'|'execution'|'quality'|'maintenance'|'finance'|'optimization'|'data'|'governance';
 type Health={status:string;product:string;storageMode:string;version:string};
+type ProjectSummary={id:string;code:string;title:string;currencyCode:string;version:number;horizonPeriods:number;createdAtUtc:string};
+type ScenarioSummary={id:string;code:string;name:string;probability:number;periodCount:number};
+type Evaluation={isComplete:boolean;missingInputs:string[];expectedNpv:number|null;probabilityOfLoss:number|null;expectedLoss:number|null;cvarLoss:number|null;worstCaseNpv:number|null;bestCaseNpv:number|null;scenarios:{code:string;probability:number;npv:number;peakCashDeficit:number}[]};
 @Component({selector:'umi-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html',styleUrl:'./app.component.css'})
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
  readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly health=signal<Health|null>(null);
+ readonly projects=signal<ProjectSummary[]>([]); readonly scenarios=signal<ScenarioSummary[]>([]); readonly evaluation=signal<Evaluation|null>(null);
+ readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal(''); readonly saving=signal(false);
  readonly notice=signal('محیط مستقل آماده پیکربندی است.'); readonly caseCode=signal(''); readonly caseTitle=signal('');
  readonly currency=signal('IRR'); readonly horizon=signal(12); readonly discountRate=signal(0.025);
+ readonly openingCash=signal<number|null>(null); readonly cvarConfidence=signal(0.95);
+ readonly scenarioCode=signal('BASE'); readonly scenarioName=signal('سناریوی مبنا'); readonly scenarioProbability=signal<number|null>(1);
+ readonly periodNumber=signal(1); readonly revenue=signal<number|null>(null); readonly variableCost=signal<number|null>(null);
+ readonly fixedCost=signal<number|null>(null); readonly capex=signal<number|null>(null); readonly taxPaid=signal<number|null>(null);
+ readonly workingCapitalChange=signal<number|null>(null); readonly otherCashFlow=signal<number|null>(null);
  readonly connectorEnabled=signal(false); readonly selectedSource=signal('sqlserver');
  readonly sections:{key:Workspace;title:string;caption:string;icon:string}[]=[
  {key:'overview',title:'میز مدیریت',caption:'نمای کلان پروژه و شاخص‌ها',icon:'⌂'},
@@ -26,7 +36,23 @@ export class AppComponent implements OnInit{
  {key:'data',title:'مرکز داده و اتصال‌ها',caption:'بانک مستقل و منابع مجاز',icon:'⇄'},
  {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'}];
  readonly currentSection=computed(()=>this.sections.find(x=>x.key===this.active()));
- ngOnInit():void{this.http.get<Health>('/api/umi-mom/health').pipe(catchError(()=>of(null))).subscribe(x=>{this.health.set(x);this.apiOnline.set(!!x&&x.status==='ok');this.notice.set(x?'هسته مستقل و سرویس ذخیره‌سازی در دسترس است.':'رابط مستقل اجرا شده؛ سرویس API هنوز متصل نیست.');});}
+ ngOnInit():void{this.http.get<Health>('/api/umi-mom/health').pipe(catchError(()=>of(null))).subscribe(x=>{this.health.set(x);this.apiOnline.set(!!x&&x.status==='ok');this.notice.set(x?'هسته مستقل و سرویس ذخیره‌سازی در دسترس است.':'رابط مستقل اجرا شده؛ سرویس API هنوز متصل نیست.');if(x?.status==='ok')this.loadProjects();});}
+ loadProjects():void{this.http.get<ProjectSummary[]>('/api/umi-mom/projects').pipe(catchError(()=>of([]))).subscribe(x=>this.projects.set(x));}
+ loadScenarios(projectId:string):void{this.selectedProjectId.set(projectId);this.evaluation.set(null);if(!projectId){this.scenarios.set([]);this.selectedScenarioId.set('');return;}this.http.get<ScenarioSummary[]>('/api/umi-mom/projects/'+projectId+'/scenarios').pipe(catchError(()=>of([]))).subscribe(x=>{this.scenarios.set(x);this.selectedScenarioId.set(x[0]?.id??'');});}
  open(s:Workspace):void{this.active.set(s);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
- saveDraft():void{this.notice.set(this.caseCode().trim()&&this.caseTitle().trim()?'فرم اولیه آماده ارسال به هسته مستقل است؛ ثبت نهایی پس از اتصال API انجام می‌شود.':'برای ایجاد پرونده، کد و عنوان پروژه را وارد کنید.');}
+ saveDraft():void{
+  if(!this.caseCode().trim()||!this.caseTitle().trim()||this.openingCash()===null||this.openingCash()!<0){this.notice.set('کد، عنوان و وجه نقد اولیه باید صریحاً وارد شوند؛ مقدار نامشخص صفر فرض نمی‌شود.');return;}
+  this.saving.set(true);
+  this.http.post<{id:string;code:string;title:string;version:number}>('/api/umi-mom/projects',{code:this.caseCode().trim(),title:this.caseTitle().trim(),currencyCode:this.currency(),horizonPeriods:this.horizon(),discountRatePerPeriod:this.discountRate(),cvarConfidence:this.cvarConfidence(),openingAvailableCash:this.openingCash(),assumptionsJson:'{}'}).subscribe({next:p=>{this.saving.set(false);this.notice.set('پرونده '+p.code+' نسخه '+p.version+' در بانک مستقل ثبت شد.');this.caseCode.set('');this.caseTitle.set('');this.loadProjects();this.loadScenarios(p.id);},error:()=>{this.saving.set(false);this.notice.set('ثبت انجام نشد؛ اتصال API و اعتبار ورودی‌ها را بررسی کنید.');}});
+ }
+ createScenario():void{
+  if(!this.selectedProjectId()||!this.scenarioCode().trim()||!this.scenarioName().trim()||this.scenarioProbability()===null||this.scenarioProbability()!<=0||this.scenarioProbability()!>1){this.notice.set('پرونده، کد، نام و احتمال معتبر سناریو را وارد کنید.');return;}
+  this.http.post('/api/umi-mom/projects/'+this.selectedProjectId()+'/scenarios',{code:this.scenarioCode(),name:this.scenarioName(),probability:this.scenarioProbability()}).subscribe({next:()=>{this.notice.set('سناریو در بانک مستقل ثبت شد.');this.loadScenarios(this.selectedProjectId());},error:()=>this.notice.set('ثبت سناریو انجام نشد؛ کد تکراری یا اطلاعات نامعتبر است.')});
+ }
+ addPeriod():void{
+  const required=[this.revenue(),this.variableCost(),this.fixedCost(),this.capex(),this.taxPaid(),this.workingCapitalChange(),this.otherCashFlow()];
+  if(!this.selectedScenarioId()||required.some(x=>x===null)||required.slice(0,5).some(x=>(x??-1)<0)){this.notice.set('سناریو و تمام محرک‌های مالی دوره باید صریحاً وارد شوند؛ مقدار خالی صفر فرض نمی‌شود.');return;}
+  this.http.post('/api/umi-mom/scenarios/'+this.selectedScenarioId()+'/periods',{periodNumber:this.periodNumber(),revenue:this.revenue(),variableOperatingCost:this.variableCost(),fixedOperatingCost:this.fixedCost(),capitalExpenditure:this.capex(),taxPaid:this.taxPaid(),changeInWorkingCapital:this.workingCapitalChange(),otherNetCashFlow:this.otherCashFlow()}).subscribe({next:()=>{this.notice.set('محرک‌های دوره ثبت شد.');this.loadScenarios(this.selectedProjectId());this.runEvaluation();},error:()=>this.notice.set('ثبت دوره انجام نشد؛ شماره تکراری یا اطلاعات خارج از محدوده است.')});
+ }
+ runEvaluation():void{if(!this.selectedProjectId())return;this.http.get<Evaluation>('/api/umi-mom/projects/'+this.selectedProjectId()+'/evaluation').subscribe({next:r=>{this.evaluation.set(r);this.notice.set('محاسبه امکان‌سنجی با داده‌های ثبت‌شده انجام شد.');},error:()=>{this.evaluation.set(null);this.notice.set('محاسبه فعلاً ممکن نیست؛ دوره‌های تمام سناریوها و مجموع احتمال‌ها را کنترل کنید.');}});}
 }

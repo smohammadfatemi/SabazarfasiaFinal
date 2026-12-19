@@ -22,6 +22,13 @@ app.MapGet("/api/umi-mom/projects", async (UmiMomDbContext db, CancellationToken
     Results.Ok(await db.Projects.AsNoTracking().OrderByDescending(x => x.CreatedAtUtc)
         .Select(x => new { x.Id, x.Code, x.Title, x.CurrencyCode, x.Version, x.HorizonPeriods, x.CreatedAtUtc }).ToListAsync(ct)));
 
+app.MapGet("/api/umi-mom/projects/{projectId:guid}/scenarios", async (Guid projectId, UmiMomDbContext db, CancellationToken ct) =>
+{
+    if (!await db.Projects.AnyAsync(x => x.Id == projectId, ct)) return Results.NotFound();
+    return Results.Ok(await db.Scenarios.AsNoTracking().Where(x => x.ProjectId == projectId)
+        .OrderBy(x => x.Code).Select(x => new { x.Id, x.Code, x.Name, x.Probability, PeriodCount = x.Periods.Count })
+        .ToListAsync(ct));
+});
 app.MapPost("/api/umi-mom/projects", async (ProjectCreateRequest r, UmiMomDbContext db, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(r.Code) || r.Code.Trim().Length > 40 ||
@@ -29,13 +36,13 @@ app.MapPost("/api/umi-mom/projects", async (ProjectCreateRequest r, UmiMomDbCont
         string.IsNullOrWhiteSpace(r.CurrencyCode) || r.CurrencyCode.Trim().Length != 3 ||
         r.HorizonPeriods is < 2 or > 120 || r.DiscountRatePerPeriod is null ||
         r.DiscountRatePerPeriod <= -1m || r.DiscountRatePerPeriod > 10m ||
-        r.CvarConfidence is null or <= 0m or >= 1m || r.OpeningAvailableCash < 0m)
+        r.CvarConfidence is null or <= 0m or >= 1m || r.OpeningAvailableCash is null or < 0m)
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["project"] = ["اطلاعات پرونده یا مفروضات مالی معتبر نیست."] });
     var code = r.Code.Trim().ToUpperInvariant();
     var version = (await db.Projects.Where(x => x.Code == code).Select(x => (int?)x.Version).MaxAsync(ct) ?? 0) + 1;
     var p = new InvestmentProject { Code = code, Title = r.Title.Trim(), CurrencyCode = r.CurrencyCode.Trim().ToUpperInvariant(),
         Version = version, HorizonPeriods = r.HorizonPeriods, DiscountRatePerPeriod = r.DiscountRatePerPeriod.Value,
-        CvarConfidence = r.CvarConfidence.Value, OpeningAvailableCash = r.OpeningAvailableCash ?? 0m,
+        CvarConfidence = r.CvarConfidence.Value, OpeningAvailableCash = r.OpeningAvailableCash.Value,
         AssumptionsJson = r.AssumptionsJson ?? "{}" };
     db.Projects.Add(p); await db.SaveChangesAsync(ct);
     return Results.Created($"/api/umi-mom/projects/{p.Id}", new { p.Id, p.Code, p.Title, p.Version });
@@ -59,14 +66,14 @@ app.MapPost("/api/umi-mom/scenarios/{scenarioId:guid}/periods", async (Guid scen
     var s = await db.Scenarios.Include(x => x.Project).SingleOrDefaultAsync(x => x.Id == scenarioId, ct);
     if (s is null) return Results.NotFound();
     if (r.PeriodNumber < 1 || r.PeriodNumber > s.Project.HorizonPeriods || r.Revenue is null ||
-        r.VariableOperatingCost is null || r.FixedOperatingCost is null || r.CapitalExpenditure is null || r.TaxPaid is null ||
+        r.VariableOperatingCost is null || r.FixedOperatingCost is null || r.CapitalExpenditure is null || r.TaxPaid is null || r.ChangeInWorkingCapital is null || r.OtherNetCashFlow is null ||
         new[] { r.Revenue, r.VariableOperatingCost, r.FixedOperatingCost, r.CapitalExpenditure, r.TaxPaid }.Any(x => x < 0m))
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["period"] = ["دوره یا محرک‌های مالی ناقص یا نامعتبر است؛ مقدار نامشخص نباید صفر فرض شود."] });
     if (await db.Periods.AnyAsync(x => x.ScenarioId == scenarioId && x.PeriodNumber == r.PeriodNumber, ct)) return Results.Conflict(new { error = "period_already_exists" });
     var p = new InvestmentPeriod { ScenarioId = scenarioId, PeriodNumber = r.PeriodNumber, Revenue = r.Revenue.Value,
         VariableOperatingCost = r.VariableOperatingCost.Value, FixedOperatingCost = r.FixedOperatingCost.Value,
         CapitalExpenditure = r.CapitalExpenditure.Value, TaxPaid = r.TaxPaid.Value,
-        ChangeInWorkingCapital = r.ChangeInWorkingCapital ?? 0m, OtherNetCashFlow = r.OtherNetCashFlow ?? 0m };
+        ChangeInWorkingCapital = r.ChangeInWorkingCapital.Value, OtherNetCashFlow = r.OtherNetCashFlow.Value };
     db.Periods.Add(p); await db.SaveChangesAsync(ct);
     return Results.Created($"/api/umi-mom/periods/{p.Id}", new { p.Id, p.PeriodNumber, p.NetCashFlow });
 });
