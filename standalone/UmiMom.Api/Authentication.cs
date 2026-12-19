@@ -53,7 +53,7 @@ public static class UmiMomAuthenticationEndpoints
         endpoints.MapGet("/api/auth/csrf", (IAntiforgery antiforgery, HttpContext context) =>
         {
             var tokens = antiforgery.GetAndStoreTokens(context);
-            return Results.Ok(new { tokenIssued = !string.IsNullOrWhiteSpace(tokens.RequestToken) });
+            return Results.Ok(new { requestToken = tokens.RequestToken });
         }).AllowAnonymous();
 
         endpoints.MapPost("/api/auth/login", async (LoginRequest request,
