@@ -99,6 +99,44 @@ public sealed class PortalBackupScheduleHostedServiceTests
         }
     }
 
+    [Fact]
+    public async Task Backup_IsBlockedAndRecorded_WhenFreeSpaceIsBelowConfiguredMinimum()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "SabaBackupLowSpace", Guid.NewGuid().ToString("N"));
+        var content = Path.Combine(root, "site");
+        var backup = Path.Combine(root, "backup");
+        Directory.CreateDirectory(content);
+        await File.WriteAllTextAsync(Path.Combine(content, "Portal.dll"), "application");
+
+        try
+        {
+            var values = new Dictionary<string, string?>
+            {
+                ["Backup:Root"] = backup,
+                ["Backup:MinimumFreeSpaceMb"] = "1048576"
+            };
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+            using var services = new ServiceCollection().BuildServiceProvider();
+            var scheduler = new PortalBackupScheduleHostedService(
+                services.GetRequiredService<IServiceScopeFactory>(),
+                configuration,
+                new TestHostEnvironment(content),
+                NullLogger<PortalBackupScheduleHostedService>.Instance);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => scheduler.RunManualAsync(PortalBackupKind.Application));
+
+            var run = Assert.Single(await scheduler.ReadHistoryAsync());
+            Assert.False(run.Succeeded);
+            Assert.Contains("Insufficient free space", run.Error);
+            Assert.Null(run.Artifact);
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch { }
+        }
+    }
+
     private sealed class TestHostEnvironment(string contentRoot) : IHostEnvironment
     {
         public string ApplicationName { get; set; } = "SabaWorkPortal.Tests";

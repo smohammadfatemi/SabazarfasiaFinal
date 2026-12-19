@@ -103,6 +103,16 @@ public sealed class PortalBackupScheduleHostedService(
         {
             var root = Path.GetFullPath(configuration["Backup:Root"] ?? @"E:\SabaWorkPortal_Backups");
             var folder = Path.Combine(root, kind.ToString());
+            var driveRoot = Path.GetPathRoot(root);
+            if (string.IsNullOrWhiteSpace(driveRoot)) throw new IOException("Backup root has no drive root.");
+            var minimumFreeMb = Math.Clamp(configuration.GetValue<long?>("Backup:MinimumFreeSpaceMb") ?? 1024L, 1L, 1048576L);
+            var availableBytes = new DriveInfo(driveRoot).AvailableFreeSpace;
+            var requiredBytes = minimumFreeMb * 1024L * 1024L;
+            if (availableBytes < requiredBytes)
+            {
+                logger.LogCritical("Backup blocked for {Kind}: free space {AvailableBytes} bytes is below configured minimum {RequiredBytes} bytes on {DriveRoot}.", kind, availableBytes, requiredBytes, driveRoot);
+                throw new IOException($"Insufficient free space on backup volume. Available={availableBytes}; Required={requiredBytes}.");
+            }
             Directory.CreateDirectory(folder);
             var stamp = started.ToString("yyyyMMdd-HHmmss");
             switch (kind)
