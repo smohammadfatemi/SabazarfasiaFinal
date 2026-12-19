@@ -3,17 +3,19 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
-type Workspace='overview'|'market'|'feasibility'|'engineering'|'planning'|'execution'|'quality'|'maintenance'|'finance'|'optimization'|'data'|'governance';
+type Workspace='overview'|'market'|'feasibility'|'order-evaluation'|'engineering'|'planning'|'execution'|'quality'|'maintenance'|'finance'|'optimization'|'data'|'governance';
 type Health={status:string;product:string;storageMode:string;version:string};
 type ProjectSummary={id:string;code:string;title:string;currencyCode:string;version:number;horizonPeriods:number;createdAtUtc:string};
 type ScenarioSummary={id:string;code:string;name:string;probability:number;periodCount:number};
 type Evaluation={isComplete:boolean;missingInputs:string[];expectedNpv:number|null;probabilityOfLoss:number|null;expectedLoss:number|null;cvarLoss:number|null;worstCaseNpv:number|null;bestCaseNpv:number|null;scenarios:{code:string;probability:number;npv:number;peakCashDeficit:number}[]};
+type OrderResult={id:string;code:string;version:number;currencyCode:string;contributionMarginPerUnit:number;totalContribution:number;relevantCostTotal:number;expectedOrderProfit:number;breakEvenQuantity:number;marginOfSafetyQuantity:number;marginOfSafetyPercent:number;minimumEconomicUnitPrice:number;contributionPerBottleneckHour:number;workingCapitalNeed:number;availableLiquidity:number;liquidityFeasible:boolean;recommendedDecision:string;decisionReasons:string[];approvalStatus:string;requiresHumanApproval:boolean;modelVersion:string};
 @Component({selector:'umi-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html',styleUrl:'./app.component.css'})
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
  readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly health=signal<Health|null>(null);
  readonly projects=signal<ProjectSummary[]>([]); readonly scenarios=signal<ScenarioSummary[]>([]); readonly evaluation=signal<Evaluation|null>(null);
- readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal(''); readonly saving=signal(false);
+ readonly orderResult=signal<OrderResult|null>(null); readonly saving=signal(false);
+ readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal('');
  readonly notice=signal('محیط مستقل آماده پیکربندی است.'); readonly caseCode=signal(''); readonly caseTitle=signal('');
  readonly currency=signal('IRR'); readonly horizon=signal(12); readonly discountRate=signal(0.025);
  readonly openingCash=signal<number|null>(null); readonly cvarConfidence=signal(0.95);
@@ -21,11 +23,19 @@ export class AppComponent implements OnInit{
  readonly periodNumber=signal(1); readonly revenue=signal<number|null>(null); readonly variableCost=signal<number|null>(null);
  readonly fixedCost=signal<number|null>(null); readonly capex=signal<number|null>(null); readonly taxPaid=signal<number|null>(null);
  readonly workingCapitalChange=signal<number|null>(null); readonly otherCashFlow=signal<number|null>(null);
+ readonly orderCode=signal(''); readonly orderTitle=signal(''); readonly orderCurrency=signal('IRR');
+ readonly orderQuantity=signal<number|null>(null); readonly orderPrice=signal<number|null>(null); readonly orderVariableCost=signal<number|null>(null);
+ readonly orderFixedCost=signal<number|null>(null); readonly orderOpportunityCost=signal<number|null>(null); readonly orderFinancingCost=signal<number|null>(null);
+ readonly orderRiskLoss=signal<number|null>(null); readonly orderTargetProfit=signal<number|null>(null);
+ readonly orderWorkingCapital=signal<number|null>(null); readonly orderAvailableLiquidity=signal<number|null>(null);
+ readonly orderBottleneckHours=signal<number|null>(null); readonly orderBottleneckAvailable=signal<number|null>(null);
+ readonly orderCapacityFeasible=signal<boolean|null>(null); readonly orderDeliveryFeasible=signal<boolean|null>(null); readonly orderHardBlocker=signal<boolean|null>(null);
  readonly connectorEnabled=signal(false); readonly selectedSource=signal('sqlserver');
  readonly sections:{key:Workspace;title:string;caption:string;icon:string}[]=[
  {key:'overview',title:'میز مدیریت',caption:'نمای کلان پروژه و شاخص‌ها',icon:'⌂'},
  {key:'market',title:'هوشمندی بازار',caption:'تقاضا، قیمت و فرصت فروش',icon:'◎'},
- {key:'feasibility',title:'امکان‌سنجی اقتصادی',caption:'سرمایه‌گذاری و سناریوها',icon:'◇'},
+ {key:'feasibility',title:'امکان‌سنجی سرمایه‌گذاری',caption:'سرمایه‌گذاری و سناریوها',icon:'◇'},
+ {key:'order-evaluation',title:'ارزیابی اقتصادی سفارش',caption:'حاشیه مشارکت، سربه‌سر و گیت تصمیم',icon:'▤'},
  {key:'engineering',title:'مهندسی محصول و BOM',caption:'فرمول، مواد و مسیر ساخت',icon:'▦'},
  {key:'planning',title:'برنامه‌ریزی تولید',caption:'ماشین، ظرفیت و زمان‌بندی',icon:'◷'},
  {key:'execution',title:'کنترل عملیات',caption:'پیشرفت، توقف و باززمان‌بندی',icon:'▶'},
@@ -55,4 +65,10 @@ export class AppComponent implements OnInit{
   this.http.post('/api/umi-mom/scenarios/'+this.selectedScenarioId()+'/periods',{periodNumber:this.periodNumber(),revenue:this.revenue(),variableOperatingCost:this.variableCost(),fixedOperatingCost:this.fixedCost(),capitalExpenditure:this.capex(),taxPaid:this.taxPaid(),changeInWorkingCapital:this.workingCapitalChange(),otherNetCashFlow:this.otherCashFlow()}).subscribe({next:()=>{this.notice.set('محرک‌های دوره ثبت شد.');this.loadScenarios(this.selectedProjectId());this.runEvaluation();},error:()=>this.notice.set('ثبت دوره انجام نشد؛ شماره تکراری یا اطلاعات خارج از محدوده است.')});
  }
  runEvaluation():void{if(!this.selectedProjectId())return;this.http.get<Evaluation>('/api/umi-mom/projects/'+this.selectedProjectId()+'/evaluation').subscribe({next:r=>{this.evaluation.set(r);this.notice.set('محاسبه امکان‌سنجی با داده‌های ثبت‌شده انجام شد.');},error:()=>{this.evaluation.set(null);this.notice.set('محاسبه فعلاً ممکن نیست؛ دوره‌های تمام سناریوها و مجموع احتمال‌ها را کنترل کنید.');}});}
+ evaluateOrder():void{
+  const values=[this.orderQuantity(),this.orderPrice(),this.orderVariableCost(),this.orderFixedCost(),this.orderOpportunityCost(),this.orderFinancingCost(),this.orderRiskLoss(),this.orderTargetProfit(),this.orderWorkingCapital(),this.orderAvailableLiquidity(),this.orderBottleneckHours(),this.orderBottleneckAvailable()];
+  if(!this.orderCode().trim()||!this.orderTitle().trim()||values.some(v=>v===null)||values.some(v=>(v??-1)<0)||this.orderQuantity()===0||this.orderBottleneckHours()===0||this.orderCapacityFeasible()===null||this.orderDeliveryFeasible()===null||this.orderHardBlocker()===null){this.notice.set('تمام اطلاعات هزینه، مقدار، قیمت، نقدینگی، گلوگاه و گیت‌های تصمیم باید صریحاً تکمیل شوند.');return;}
+  this.saving.set(true);
+  this.http.post<OrderResult>('/api/umi-mom/orders',{code:this.orderCode(),title:this.orderTitle(),currencyCode:this.orderCurrency(),quantity:this.orderQuantity(),netUnitPrice:this.orderPrice(),variableUnitCost:this.orderVariableCost(),incrementalFixedCost:this.orderFixedCost(),opportunityCost:this.orderOpportunityCost(),financingCost:this.orderFinancingCost(),expectedRiskLoss:this.orderRiskLoss(),targetProfit:this.orderTargetProfit(),workingCapitalNeed:this.orderWorkingCapital(),availableLiquidity:this.orderAvailableLiquidity(),bottleneckHoursRequired:this.orderBottleneckHours(),bottleneckHoursAvailable:this.orderBottleneckAvailable(),capacityFeasible:this.orderCapacityFeasible(),deliveryFeasible:this.orderDeliveryFeasible(),hardBlocker:this.orderHardBlocker(),assumptionsJson:'{}'}).subscribe({next:r=>{this.orderResult.set(r);this.saving.set(false);this.notice.set('ارزیابی اقتصادی سفارش ثبت شد؛ پیشنهاد مدل نیازمند تصویب انسانی است.');},error:()=>{this.saving.set(false);this.notice.set('ثبت ارزیابی انجام نشد؛ داده‌ها یا اتصال API را بررسی کنید.');}});
+ }
 }

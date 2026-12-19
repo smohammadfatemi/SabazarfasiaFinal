@@ -8,6 +8,7 @@ on:
       - 'portal/SabaWorkPortal.Tests/**'
       - 'standalone/**'
       - 'docs/umi-mom-architecture.md'
+      - 'docs/umi-mom-module2-order-economics.md'
       - '.github/workflows/umi-mom-ci.yml'
   pull_request:
     paths:
@@ -16,6 +17,7 @@ on:
       - 'portal/SabaWorkPortal.Tests/**'
       - 'standalone/**'
       - 'docs/umi-mom-architecture.md'
+      - 'docs/umi-mom-module2-order-economics.md'
       - '.github/workflows/umi-mom-ci.yml'
   workflow_dispatch:
 permissions:
@@ -79,6 +81,8 @@ jobs:
               'portal/umi-mom-ui/src/main.ts',
               'portal/umi-mom-ui/src/app/app.component.ts',
               'standalone/UmiMom.Api/Program.cs',
+              'standalone/UmiMom.Api/OrderEconomicEvaluation.cs',
+              'standalone/UmiMom.Api.Tests/OrderEconomicEvaluationTests.cs',
               'docs/umi-mom-architecture.md',
           ]
           missing = [p for p in required if not (root/p).is_file()]
