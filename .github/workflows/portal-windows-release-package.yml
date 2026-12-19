@@ -32,6 +32,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -47,8 +49,9 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PORTAL_RELEASE_BASELINE_COMMIT: fa9a1fc218d8da97584c66f6c2080b04deca7911
         run: |
-          ./portal/deploy/New-PortalReleaseNotes.ps1 -RepositoryRoot . -ReleaseNotesPath ./portal/SabaWorkPortal/wwwroot/release-notes.json -CommitSha $env:GITHUB_SHA
+          ./portal/deploy/New-PortalReleaseNotes.ps1 -RepositoryRoot . -ReleaseNotesPath ./portal/SabaWorkPortal/wwwroot/release-notes.json -CommitSha $env:GITHUB_SHA -BaselineCommit $env:PORTAL_RELEASE_BASELINE_COMMIT
       - name: Restore
         run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
       - name: Build Release
