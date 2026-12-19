@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -286,7 +286,7 @@ public sealed class BudgetsModel(
         if (budget.IsApproved) return BadRequest("این نسخه بودجه قبلاً تأیید شده است.");
         if (!await db.FinanceFiscalPeriods.AnyAsync(x => x.CompanyId == CompanyId && x.Id == budget.FiscalPeriodId && x.Status == FinancePeriodStatus.Open, ct))
             return BadRequest("دوره مالی بودجه بسته شده است و امکان تأیید این نسخه وجود ندارد.");
-        if (budget.CreatedByUserId == UserId)
+        if (!SabaWorkPortal.Services.FinanceApprovalPolicy.IsIndependentApprover(budget.CreatedByUserId, UserId))
             return BadRequest("تأیید بودجه توسط ایجادکننده آن مجاز نیست؛ تأییدکننده دیگری باید آن را بررسی کند.");
         if (!await db.FinanceBudgetLines.AnyAsync(x => x.CompanyId == CompanyId && x.BudgetId == id, ct))
             return BadRequest("بودجه بدون ردیف قابل تأیید نیست.");

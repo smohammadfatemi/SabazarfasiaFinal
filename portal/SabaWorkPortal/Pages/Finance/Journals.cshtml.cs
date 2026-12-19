@@ -622,7 +622,7 @@ public sealed class JournalsModel(
         var journal = await db.FinanceJournals.SingleOrDefaultAsync(
             x => x.CompanyId == companyId && x.Id == id, cancellationToken);
         if (journal is null) return NotFound();
-        if (journal.Status != FinanceJournalStatus.Submitted || journal.CreatedByUserId == userId)
+        if (journal.Status != FinanceJournalStatus.Submitted || !SabaWorkPortal.Services.FinanceApprovalPolicy.IsIndependentApprover(journal.CreatedByUserId, userId))
             return BadRequest("\u062A\u0623\u06CC\u06CC\u062F \u0633\u0646\u062F \u0627\u0631\u0633\u0627\u0644\u06CC \u0641\u0642\u0637 \u062A\u0648\u0633\u0637 \u06A9\u0627\u0631\u0628\u0631 \u062F\u0627\u0631\u0627\u06CC \u0645\u062C\u0648\u0632 \u0645\u0627\u0644\u06CC \u0648 \u063A\u06CC\u0631 \u0627\u0632 \u0627\u06CC\u062C\u0627\u062F\u06A9\u0646\u0646\u062F\u0647 \u0627\u0645\u06A9\u0627\u0646\u200C\u067E\u0630\u06CC\u0631 \u0627\u0633\u062A.");
 
         journal.Status = FinanceJournalStatus.Approved;

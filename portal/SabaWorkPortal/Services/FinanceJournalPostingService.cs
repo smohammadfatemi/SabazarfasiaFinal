@@ -24,7 +24,7 @@ public sealed class FinanceJournalPostingService(PortalDbContext db, ICompanySco
 
         if (journal.Status != FinanceJournalStatus.Approved || journal.PostedAtUtc is not null)
             throw new InvalidOperationException("Only an approved, not-yet-posted journal can be posted.");
-        if (string.IsNullOrWhiteSpace(journal.ApprovedByUserId) || journal.ApprovedByUserId == journal.CreatedByUserId)
+        if (!FinanceApprovalPolicy.IsIndependentApprover(journal.CreatedByUserId, journal.ApprovedByUserId))
             throw new InvalidOperationException("A journal must be approved by a different user before posting.");
 
         var period = await db.FinanceFiscalPeriods.SingleOrDefaultAsync(
