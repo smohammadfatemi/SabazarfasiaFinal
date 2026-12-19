@@ -1,0 +1,142 @@
+@page
+@model SabaWorkPortal.Pages.Finance.ChecksModel
+@{
+    ViewData["Title"] = "چک‌ها و دفترچه‌های چک";
+    Layout = "_Layout";
+}
+
+<section class="page-header">
+    <div>
+        <h1>چک‌ها و دفترچه‌های چک</h1>
+        <p>مدیریت دفترچه، صدور و دریافت چک، گردش وضعیت و سوابق قابل پیگیری.</p>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger">@Model.Error</div> }
+
+<div class="finance-grid">
+    <section class="panel">
+        <h2>ثبت دفترچه چک</h2>
+        @if (Model.CanManage)
+        {
+            <form method="post" asp-page-handler="CreateBook" class="form-grid">
+                <label>حساب بانکی<select asp-for="Book.BankAccountId" asp-items="Model.BankAccounts"><option value="">انتخاب حساب</option></select></label>
+                <label>شماره دفترچه<input asp-for="Book.BookNumber" maxlength="40" required /></label>
+                <label>سری<input asp-for="Book.Series" maxlength="32" /></label>
+                <label>شماره شروع<input asp-for="Book.StartNumber" inputmode="numeric" required /></label>
+                <label>شماره پایان<input asp-for="Book.EndNumber" inputmode="numeric" required /></label>
+                <label>تاریخ تحویل (شمسی)<input asp-for="Book.IssuedDateJalali" placeholder="۱۴۰۵/۰۹/۲۸" /></label>
+                <label>شعبه<input asp-for="Book.BranchName" maxlength="120" /></label>
+                <button type="submit" class="btn btn-primary">ثبت دفترچه</button>
+            </form>
+        }
+        else
+        {
+            <p>برای ثبت یا تغییر دفترچه، دسترسی مدیر مالی لازم است.</p>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>ثبت چک صادره یا دریافتی</h2>
+        @if (Model.CanManage)
+        {
+            <form method="post" asp-page-handler="CreateCheck" class="form-grid">
+                <label>نوع چک<select asp-for="Check.Type"><option value="2">صادره</option><option value="1">دریافتی</option></select></label>
+                <label>دفترچه چک صادره<select asp-for="Check.CheckBookId" asp-items="Model.CheckBooks"><option value="">انتخاب دفترچه فعال</option></select></label>
+                <label>حساب بانکی چک دریافتی<select asp-for="Check.BankAccountId" asp-items="Model.BankAccounts"><option value="">انتخاب حساب</option></select></label>
+                <label>شماره چک دریافتی<input asp-for="Check.CheckNumber" maxlength="40" /></label>
+                <label>شناسه صیاد<input asp-for="Check.SayadNumber" maxlength="64" /></label>
+                <label>شماره سریال<input asp-for="Check.SerialNumber" maxlength="64" /></label>
+                <label>مبلغ<input asp-for="Check.Amount" type="number" min="0.01" step="0.0001" required /></label>
+                <label>ارز<input asp-for="Check.CurrencyCode" maxlength="3" required /></label>
+                <label>تاریخ صدور (شمسی)<input asp-for="Check.IssueDateJalali" placeholder="۱۴۰۵/۰۹/۲۸" /></label>
+                <label>تاریخ سررسید (شمسی)<input asp-for="Check.DueDateJalali" placeholder="۱۴۰۵/۱۰/۰۱" required /></label>
+                <label>صادرکننده / ذی‌نفع<input asp-for="Check.DrawerOrPayee" maxlength="160" /></label>
+                <label>نام بانک<input asp-for="Check.BankName" maxlength="120" /></label>
+                <label>شعبه<input asp-for="Check.BranchName" maxlength="120" /></label>
+                <label>کد شعبه<input asp-for="Check.BranchCode" maxlength="40" /></label>
+                <label class="span-2">شرح<input asp-for="Check.Description" maxlength="500" /></label>
+                <button type="submit" class="btn btn-primary">ثبت چک</button>
+            </form>
+        }
+    </section>
+</div>
+
+<section class="panel">
+    <h2>دفترچه‌های ثبت‌شده</h2>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>شماره دفترچه</th><th>بانک / حساب</th><th>سری</th><th>دامنه شماره</th><th>شماره بعدی</th><th>تعداد صادره</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <tbody>
+            @foreach (var book in Model.Books)
+            {
+                <tr>
+                    <td>@book.BookNumber</td><td>@book.BankName / @book.AccountTitle</td><td>@book.Series</td>
+                    <td>@book.StartNumber تا @book.EndNumber</td><td>@book.NextNumber</td><td>@book.IssuedCount</td><td>@Model.CheckBookStatusLabel(book.Status)</td>
+                    <td>
+                        @if (Model.CanManage && book.Status == FinanceCheckBookStatus.Active)
+                        {
+                            <form method="post" asp-page-handler="CloseBook" asp-route-id="@book.Id">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">بستن دفترچه</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>دفتر گردش چک‌ها</h2>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>نوع</th><th>شماره</th><th>دفترچه</th><th>بانک</th><th>ذی‌نفع / صادرکننده</th><th>مبلغ</th><th>سررسید شمسی</th><th>شناسه صیاد</th><th>وضعیت</th><th>تغییر وضعیت</th></tr></thead>
+            <tbody>
+            @foreach (var check in Model.Checks)
+            {
+                <tr>
+                    <td>@(check.Type == FinanceCheckType.Issued ? "صادره" : "دریافتی")</td>
+                    <td>@check.CheckNumber</td><td>@check.BookNumber</td><td>@check.BankName</td><td>@check.Counterparty</td>
+                    <td>@check.Amount.ToString("N2") @check.Currency</td><td>@check.DueDateJalali</td><td>@check.SayadNumber</td><td>@Model.CheckStatusLabel(check.Status)</td>
+                    <td>
+                        @if (Model.CanManage)
+                        {
+                            <form method="post" asp-page-handler="Transition" class="form-inline">
+                                <input type="hidden" name="TransitionCheckId" value="@check.Id" />
+                                <select name="NewStatus">
+                                    @foreach (var status in Enum.GetValues<FinanceCheckStatus>())
+                                    {
+                                        <option value="@((int)status)">@Model.CheckStatusLabel(status)</option>
+                                    }
+                                </select>
+                                <input name="EffectiveDateJalali" placeholder="تاریخ شمسی" />
+                                <input name="ReferenceNumber" placeholder="شماره مرجع" />
+                                <input name="StatusReason" placeholder="علت تغییر وضعیت" />
+                                <button type="submit" class="btn btn-sm btn-primary">ثبت گردش</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>سوابق گردش و تغییر وضعیت</h2>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>شماره چک</th><th>وضعیت قبلی</th><th>وضعیت جدید</th><th>تاریخ مؤثر شمسی</th><th>شماره مرجع</th><th>علت</th><th>ثبت سیستمی</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.History)
+            {
+                <tr><td>@item.CheckNumber</td><td>@Model.CheckStatusLabel(item.PreviousStatus)</td><td>@Model.CheckStatusLabel(item.NewStatus)</td><td>@item.EffectiveDateJalali</td><td>@item.ReferenceNumber</td><td>@item.Reason</td><td>@item.ChangedAtUtc.ToString("HH:mm")</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
