@@ -51,9 +51,11 @@ public sealed class StandaloneFeasibilityTests
         ] }] };
         var result = _service.Evaluate(project);
         Assert.True(result.IsComplete);
-        Assert.Equal(20m, result.ExpectedNpv);
-        Assert.Equal(20m, result.Scenarios[0].TaxTrace[1].TaxPaid);
-        Assert.Equal(80m, result.Scenarios[0].TaxTrace[1].TaxableIncome);
+        Assert.Equal(15m, result.ExpectedNpv);
+        Assert.Equal(25m, result.Scenarios[0].TaxTrace[1].TaxPaid);
+        Assert.Equal(100m, result.Scenarios[0].TaxTrace[1].TaxableIncome);
+        Assert.Equal(20m, result.Scenarios[0].TaxTrace[1].EquityTaxPaid);
+        Assert.Equal(80m, result.Scenarios[0].TaxTrace[1].EquityTaxableIncome);
         Assert.Equal("rate_based", result.Scenarios[0].TaxTrace[1].Method);
     }
 
@@ -79,7 +81,7 @@ public sealed class StandaloneFeasibilityTests
         ] }] };
         var result = _service.Evaluate(project);
         Assert.False(result.IsComplete);
-        Assert.Contains(result.MissingInputs, x => x.Contains("depreciation and interest"));
+        Assert.Contains(result.MissingInputs, x => x.Contains("depreciation"));
     }
 
     [Fact]
@@ -92,6 +94,20 @@ public sealed class StandaloneFeasibilityTests
         var result = _service.Evaluate(project);
         Assert.False(result.IsComplete);
         Assert.Contains(result.MissingInputs, x => x.Contains("Tax rate"));
+    }
+
+    [Fact]
+    public void Operating_Tax_Does_Not_Require_Interest_And_Floors_Losses_At_Zero()
+    {
+        var project = new InvestmentProject { HorizonPeriods = 2, TaxRate = 0.2m, Scenarios = [new InvestmentScenario { Code = "BASE", Probability = 1m, Periods = [
+            new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m, TaxPaid = 0m },
+            new InvestmentPeriod { PeriodNumber = 2, Revenue = 100m, DepreciationExpense = 120m }
+        ] }] };
+        var result = _service.Evaluate(project);
+        Assert.True(result.IsComplete);
+        Assert.Equal(0m, result.ExpectedNpv);
+        Assert.Equal(0m, result.Scenarios[0].TaxTrace[1].TaxPaid);
+        Assert.Null(result.Scenarios[0].TaxTrace[1].EquityTaxPaid);
     }
 
     [Fact]

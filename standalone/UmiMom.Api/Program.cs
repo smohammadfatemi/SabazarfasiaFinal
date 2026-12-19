@@ -240,7 +240,7 @@ public sealed class InvestmentEvaluationService
                 x.PrincipalRepayment < 0m || x.MaintenanceCapitalExpenditure < 0m || x.SalvageValue < 0m))
                 missing.Add($"Scenario {scenario.Code} contains a negative non-negative financial driver.");
             if (periods.Any(x => x.TaxPaid is null) && !p.TaxRate.HasValue) missing.Add("Scenario requires explicit tax paid or a project tax rate.");
-            if (p.TaxRate.HasValue && periods.Any(x => !x.TaxPaid.HasValue && (!x.DepreciationExpense.HasValue || !x.InterestExpense.HasValue))) missing.Add("Tax calculation requires depreciation and interest inputs.");
+            if (p.TaxRate.HasValue && periods.Any(x => !x.TaxPaid.HasValue && !x.DepreciationExpense.HasValue)) missing.Add("Automatic operating tax calculation requires depreciation.");
             if (periods.Any(x => x.MaintenanceCapitalExpenditure > x.CapitalExpenditure)) missing.Add($"Scenario {scenario.Code} maintenance capex cannot exceed total capex.");
         }
         if (missing.Count > 0) return EvaluationResult.Incomplete(p.Id, missing);
@@ -263,19 +263,19 @@ public sealed class InvestmentEvaluationService
                 var debtServiceRatios = periods.Select(x =>
                 {
                     var debtService = x.InterestExpense!.Value + x.PrincipalRepayment!.Value;
-                    var cfads = x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - ResolveTax(p, x) -
+                    var cfads = x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - ResolveEquityTax(p, x)!.Value -
                         x.ChangeInWorkingCapital - x.MaintenanceCapitalExpenditure!.Value;
                     return debtService > 0m ? (decimal?)(cfads / debtService) : null;
                 }).Where(x => x.HasValue).Select(x => x!.Value).ToArray();
                 if (debtServiceRatios.Length > 0) minimumDscr = debtServiceRatios.Min();
-                var equityFlows = periods.Select(x => NetCashFlow(p, x) + x.DebtDrawdown!.Value -
+                var equityFlows = periods.Select(x => NetCashFlow(p, x) + ResolveTax(p, x) - ResolveEquityTax(p, x)!.Value + x.DebtDrawdown!.Value -
                     x.InterestExpense!.Value - x.PrincipalRepayment!.Value).ToArray();
                 equityIrr = TryIrr(equityFlows);
             }
 
             var mirr = p.FinanceRatePerPeriod.HasValue && p.ReinvestmentRatePerPeriod.HasValue
                 ? TryMirr(flows, p.FinanceRatePerPeriod.Value, p.ReinvestmentRatePerPeriod.Value) : null;
-            var taxTrace = periods.Select(x => new PeriodTaxEvaluation(x.PeriodNumber, x.TaxPaid ?? ResolveTax(p, x), p.TaxRate, x.DepreciationExpense.HasValue && x.InterestExpense.HasValue ? x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - x.DepreciationExpense.Value - x.InterestExpense.Value : null, x.TaxPaid.HasValue ? "manual" : "rate_based")).ToArray();
+            var taxTrace = periods.Select(x => new PeriodTaxEvaluation(x.PeriodNumber, ResolveTax(p, x), ResolveEquityTax(p, x), p.TaxRate, x.DepreciationExpense.HasValue ? x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - x.DepreciationExpense.Value : null, x.DepreciationExpense.HasValue && x.InterestExpense.HasValue ? x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - x.DepreciationExpense.Value - x.InterestExpense.Value : null, x.TaxPaid.HasValue ? "manual" : "rate_based")).ToArray();
             return new ScenarioEvaluation(s.Code, s.Probability, npv, deficit, TryIrr(flows), mirr,
                 Payback(flows, null), Payback(flows, p.DiscountRatePerPeriod),
                 ProfitabilityIndex(flows, p.DiscountRatePerPeriod), minimumDscr, equityIrr, financingComplete, taxTrace);
@@ -289,7 +289,8 @@ public sealed class InvestmentEvaluationService
             rows.Min(x => x.Npv), rows.Max(x => x.Npv), rows);
     }
 
-    private static decimal ResolveTax(InvestmentProject project, InvestmentPeriod period) { if (period.TaxPaid.HasValue) return period.TaxPaid.Value; var taxableIncome = period.Revenue - period.VariableOperatingCost - period.FixedOperatingCost - period.DepreciationExpense!.Value - period.InterestExpense!.Value; return Math.Max(0m, taxableIncome) * project.TaxRate!.Value; }
+    private static decimal ResolveTax(InvestmentProject project, InvestmentPeriod period) { if (period.TaxPaid.HasValue) return period.TaxPaid.Value; var taxableIncome = period.Revenue - period.VariableOperatingCost - period.FixedOperatingCost - period.DepreciationExpense!.Value; return Math.Max(0m, taxableIncome) * project.TaxRate!.Value; }
+    private static decimal? ResolveEquityTax(InvestmentProject project, InvestmentPeriod period) { if (period.TaxPaid.HasValue) return period.TaxPaid.Value; if (!period.InterestExpense.HasValue) return null; var taxableIncome = period.Revenue - period.VariableOperatingCost - period.FixedOperatingCost - period.DepreciationExpense!.Value - period.InterestExpense.Value; return Math.Max(0m, taxableIncome) * project.TaxRate!.Value; }
     private static decimal NetCashFlow(InvestmentProject project, InvestmentPeriod period) => period.Revenue - period.VariableOperatingCost - period.FixedOperatingCost - period.CapitalExpenditure - ResolveTax(project, period) - period.ChangeInWorkingCapital + period.OtherNetCashFlow + (period.SalvageValue ?? 0m);
     private static decimal? TryIrr(IReadOnlyList<decimal> flows)
     {
@@ -369,6 +370,6 @@ public sealed class InvestmentEvaluationService
 public sealed record ScenarioEvaluation(string Code, decimal Probability, decimal Npv, decimal PeakCashDeficit,
     decimal? Irr, decimal? Mirr, decimal? PaybackPeriod, decimal? DiscountedPaybackPeriod,
     decimal? ProfitabilityIndex, decimal? MinimumDscr, decimal? EquityIrr, bool FinancingMetricsComplete, IReadOnlyList<PeriodTaxEvaluation> TaxTrace);
-public sealed record PeriodTaxEvaluation(int PeriodNumber, decimal TaxPaid, decimal? TaxRate, decimal? TaxableIncome, string Method);
+public sealed record PeriodTaxEvaluation(int PeriodNumber, decimal TaxPaid, decimal? EquityTaxPaid, decimal? TaxRate, decimal? TaxableIncome, decimal? EquityTaxableIncome, string Method);
 
 public sealed record EvaluationResult(Guid ProjectId,bool IsComplete,IReadOnlyList<string> MissingInputs,decimal? ExpectedNpv,decimal? ProbabilityOfLoss,decimal? ExpectedLoss,decimal? CvarLoss,decimal? WorstCaseNpv,decimal? BestCaseNpv,IReadOnlyList<ScenarioEvaluation> Scenarios){public static EvaluationResult Incomplete(Guid id,IReadOnlyList<string> missing)=>new(id,false,missing,null,null,null,null,null,null,[]);}
