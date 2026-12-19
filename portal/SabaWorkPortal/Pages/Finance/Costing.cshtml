@@ -152,3 +152,54 @@
         </div>
     }
 </section>
+
+<section class="content-card">
+    <div class="section-heading">
+        <div>
+            <h2>ØªØ®ØµÛŒØµ Ø¨Ù‡Ø§ÛŒ ØªÙ…Ø§Ù…â€ŒØ´Ø¯Ù‡ Ø¨Ù‡ Ø¨Ú† Ù…Ø­ØµÙˆÙ„</h2>
+            <p>Ù…Ø­Ø§Ø³Ø¨Ù‡ Ù†Ù…Ø§ÛŒØ´ÛŒ Ø§Ø² Ø±ÛŒØ²Ø­ÙˆØ§Ù„Ù‡â€ŒÙ‡Ø§ÛŒ Ù…ÙˆØ§Ø¯ Ùˆ Ù‡Ø²ÛŒÙ†Ù‡â€ŒÙ‡Ø§ÛŒ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡Ø› Ø¨Ú†â€ŒÙ‡Ø§ÛŒ Ø¯Ø± Ù‚Ø±Ù†Ø·ÛŒÙ†Ù‡ ÛŒØ§ Ø±Ø¯Ø´Ø¯Ù‡ Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ø¢Ù…Ø§Ø¯Ù‡ ÙØ±ÙˆØ´ Ù…Ù†Ø¸ÙˆØ± Ù†Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯. Ø§ÛŒÙ† Ú¯Ø²Ø§Ø±Ø´ Ø³Ù†Ø¯ Ø­Ø³Ø§Ø¨Ø¯Ø§Ø±ÛŒ Ø«Ø¨Øª Ù†Ù…ÛŒâ€ŒÚ©Ù†Ø¯.</p>
+        </div>
+        <span class="status-pill status-info">Ø±Ø¯ÛŒØ§Ø¨ÛŒ Ù…Ù†Ø¨Ø¹ ØªØ§ Ù…Ø­ØµÙˆÙ„</span>
+    </div>
+    @if (Model.LotAllocations.Count == 0 && Model.WorkInProcess.Count == 0)
+    {
+        <div class="empty-state">Ø¨Ø±Ø§ÛŒ Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ù‡Ù†ÙˆØ² Ø±ÛŒØ²Ù‡Ø²ÛŒÙ†Ù‡ Ùˆ Ø¨Ú† Ø®Ø±ÙˆØ¬ÛŒ Ù‚Ø§Ø¨Ù„ ØªØ®ØµÛŒØµ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯.</div>
+    }
+    else
+    {
+        @if (Model.LotAllocations.Count > 0)
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Ø³ÙØ§Ø±Ø´</th><th>Ù…Ø­ØµÙˆÙ„</th><th>Ø¨Ú† Ù…Ø­ØµÙˆÙ„</th><th>Ú¯Ø±ÙˆÙ‡ Ù‡Ø²ÛŒÙ†Ù‡</th><th>Ù…Ù†Ø¨Ø¹ Ù‡Ø²ÛŒÙ†Ù‡</th><th>Ù…Ø¨Ù„Øº ØªØ®ØµÛŒØµâ€ŒÛŒØ§ÙØªÙ‡</th><th>Ù…Ù‚Ø¯Ø§Ø± Ø¨Ú†</th><th>Ø¨Ù‡Ø§ÛŒ ÙˆØ§Ø­Ø¯</th><th>Ø§Ø±Ø²</th><th>Ø´Ø±Ø­ Ù…Ù†Ø¨Ø¹</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.LotAllocations)
+                    {
+                        <tr>
+                            <td>@row.OrderNumber</td><td>@row.Product</td><td>@row.LotCode</td>
+                            <td>@Model.CategoryName(row.Category)</td><td>@row.SourceType #@row.SourceId</td>
+                            <td>@row.Amount.ToString("N2")</td><td>@row.Quantity.ToString("N3")</td>
+                            <td>@row.UnitCost.ToString("N6")</td><td>@row.Currency</td><td>@row.Description</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (Model.WorkInProcess.Count > 0)
+        {
+            <h3>Ù…Ø§Ù†Ø¯Ù‡ Ø¯Ø± Ø¬Ø±ÛŒØ§Ù† Ø³Ø§Ø®Øª (WIP)</h3>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Ø³ÙØ§Ø±Ø´</th><th>Ø§Ø±Ø²</th><th>Ù‡Ø²ÛŒÙ†Ù‡ ØªØ®ØµÛŒØµâ€ŒÙ†ÛŒØ§ÙØªÙ‡ Ø¨Ù‡ Ø¨Ú† Ø¢Ø²Ø§Ø¯Ø´Ø¯Ù‡</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.WorkInProcess)
+                    {
+                        <tr><td>@row.OrderNumber</td><td>@row.Currency</td><td>@row.Amount.ToString("N2")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</section>

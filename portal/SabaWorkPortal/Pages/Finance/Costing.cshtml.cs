@@ -36,12 +36,18 @@ public sealed class CostingModel(
     public IReadOnlyList<SelectListItem> OrderOptions { get; private set; } = [];
     public IReadOnlyList<OrderCostRow> Orders { get; private set; } = [];
     public IReadOnlyList<CostEntryRow> Entries { get; private set; } = [];
+    public IReadOnlyList<LotCostRow> LotAllocations { get; private set; } = [];
+    public IReadOnlyList<WipCostRow> WorkInProcess { get; private set; } = [];
     public string? Notice { get; private set; }
     public string? Error { get; private set; }
 
     public sealed record CostRateRow(ManufacturingCostRateType Type, decimal Rate, string Currency, DateTime EffectiveFromUtc);
     public sealed record OrderCostRow(string Number, string Product, string Status, decimal Planned, decimal Good, decimal Produced, string CostByCurrency, string UnitCostByCurrency);
     public sealed record CostEntryRow(string OrderNumber, string Product, ProductionCostCategory Category, decimal Amount, string Currency, string Description, DateTime OccurredAtUtc);
+    public sealed record LotCostRow(string OrderNumber, string Product, string LotCode, ProductionCostCategory Category, string SourceType, long SourceId, decimal Amount, decimal Quantity, decimal UnitCost, string Currency, string Description);
+    public sealed record WipCostRow(string OrderNumber, string Currency, decimal Amount);
+    private sealed record CostSourceSnapshot(string SourceType, long SourceId, ProductionCostCategory Category, string Currency, decimal Amount, string Description);
+    private sealed record OutputLotSnapshot(long LotId, string LotCode, decimal Quantity, bool IsReleased);
 
     private int CompanyId => companyScope.CompanyId is > 0 and int id
         ? id : throw new InvalidOperationException("ابتدا شرکت فعال را انتخاب کنید.");
@@ -126,6 +132,8 @@ public string CategoryName(ProductionCostCategory category) => category switch
         {
             Orders = [];
             Entries = [];
+            LotAllocations = [];
+            WorkInProcess = [];
             return;
         }
 
@@ -151,6 +159,67 @@ public string CategoryName(ProductionCostCategory category) => category switch
             .GroupBy(x => new { x.ProductionOrderId, Currency = x.CurrencyCode })
             .ToDictionary(g => (g.Key.ProductionOrderId, g.Key.Currency),
                 g => g.Sum(x => x.Amount));
+
+        var materialSources = await db.ProductionMaterialIssues.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && ids.Contains(x.ProductionOrderId))
+            .Select(x => new { x.ProductionOrderId, x.Id, x.CurrencyCode, x.ExtendedCost, x.ComponentItemId })
+            .ToListAsync(ct);
+        var directSources = await db.ProductionCostEntries.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && ids.Contains(x.ProductionOrderId))
+            .Select(x => new { x.ProductionOrderId, x.Id, x.CurrencyCode, x.Amount, x.Category, x.Description })
+            .ToListAsync(ct);
+        var outputLots = await (
+            from output in db.ProductionOutputs.AsNoTracking()
+            join lot in db.InventoryLots.AsNoTracking()
+                on new { output.CompanyId, LotId = output.FinishedLotId }
+                equals new { lot.CompanyId, LotId = lot.Id }
+            where output.CompanyId == companyId && ids.Contains(output.ProductionOrderId)
+            select new { output.ProductionOrderId, LotId = lot.Id, lot.LotCode,
+                output.Quantity, lot.QualityStatus })
+            .ToListAsync(ct);
+
+        var lotRows = new List<LotCostRow>();
+        var wipRows = new List<WipCostRow>();
+        foreach (var order in orderHeaders)
+        {
+            var sourceSnapshots = materialSources
+                .Where(x => x.ProductionOrderId == order.Id)
+                .Select(x => new CostSourceSnapshot("MaterialIssue", x.Id,
+                    ProductionCostCategory.Material, x.CurrencyCode, x.ExtendedCost,
+                    $"Ã˜Â­Ã™Ë†Ã˜Â§Ã™â€žÃ™â€¡ Ã™â€¦Ã™Ë†Ã˜Â§Ã˜Â¯ #{x.Id} / Ã™â€šÃ™â€žÃ™â€¦ {x.ComponentItemId}"))
+                .Concat(directSources.Where(x => x.ProductionOrderId == order.Id)
+                    .Select(x => new CostSourceSnapshot("ProductionCostEntry", x.Id,
+                        x.Category, x.CurrencyCode, x.Amount, x.Description)))
+                .ToArray();
+            var orderLots = outputLots.Where(x => x.ProductionOrderId == order.Id)
+                .GroupBy(x => new { x.LotId, x.LotCode, x.QualityStatus })
+                .Select(g => new OutputLotSnapshot(g.Key.LotId, g.Key.LotCode, g.Sum(x => x.Quantity),
+                    g.Key.QualityStatus == InventoryLotQualityStatus.Released))
+                .ToArray();
+            if (sourceSnapshots.Length == 0) continue;
+
+            var allocation = ProductionLotCostAllocator.Allocate(
+                sourceSnapshots.Select(x => new ProductionCostSource(x.SourceType, x.SourceId,
+                    x.Category, x.Currency, x.Amount, x.Description)).ToArray(),
+                orderLots.Select(x => new ProductionCostOutputTarget(x.LotId, x.Quantity, x.IsReleased)).ToArray());
+
+            var sourceMap = sourceSnapshots.ToDictionary(x => (x.SourceType, x.SourceId));
+            var lotMap = orderLots.ToDictionary(x => x.LotId);
+            foreach (var row in allocation.Allocations)
+            {
+                var source = sourceMap[(row.SourceType, row.SourceId)];
+                var lot = lotMap[row.FinishedLotId];
+                lotRows.Add(new LotCostRow(order.OrderNumber, order.Product, lot.LotCode,
+                    row.Category, row.SourceType, row.SourceId, row.AllocatedAmount,
+                    row.OutputQuantity, row.UnitCost, row.CurrencyCode, source.Description));
+            }
+            foreach (var (currency, amount) in allocation.WorkInProcessCostByCurrency.Where(x => x.Value != 0m))
+                wipRows.Add(new WipCostRow(order.OrderNumber, currency, amount));
+        }
+        LotAllocations = lotRows.OrderBy(x => x.OrderNumber).ThenBy(x => x.LotCode)
+            .ThenBy(x => x.SourceType).ThenBy(x => x.SourceId).ToArray();
+        WorkInProcess = wipRows.OrderBy(x => x.OrderNumber).ThenBy(x => x.Currency).ToArray();
+
 
         Orders = orderHeaders.Select(order =>
         {
