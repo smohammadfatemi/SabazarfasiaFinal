@@ -389,6 +389,91 @@ public string CategoryName(ProductionCostCategory category) => category switch
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostCalculateOperationCostsAsync(CancellationToken ct)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", ct) || !await CanManageAsync(ct))
+            return Forbid();
+
+        var companyId = CompanyId;
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var operations = await db.ProductionOperationEntries
+            .Where(x => x.CompanyId == companyId && x.CompletedAtUtc != null)
+            .OrderBy(x => x.StartedAtUtc)
+            .ToListAsync(ct);
+        var existingOperationIds = await db.ProductionCostEntries.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.SourceOperationEntryId != null)
+            .Select(x => x.SourceOperationEntryId!.Value)
+            .ToHashSetAsync(ct);
+        var rateHistory = await db.ManufacturingCostRates.AsNoTracking()
+            .Where(x => x.CompanyId == companyId)
+            .OrderBy(x => x.EffectiveFromUtc)
+            .ToListAsync(ct);
+
+        var created = 0;
+        var skipped = 0;
+        foreach (var operation in operations)
+        {
+            if (existingOperationIds.Contains(operation.Id))
+            {
+                skipped++;
+                continue;
+            }
+
+            var effectiveRates = ManufacturingCostCalculator.SelectEffectiveRates(
+                rateHistory, operation.StartedAtUtc);
+            var calculated = ManufacturingCostCalculator.Calculate(
+                new ManufacturingOperationCostInput(
+                    operation.LaborMinutes,
+                    operation.MachineMinutes,
+                    operation.DowntimeMinutes,
+                    operation.EnergyKwh),
+                effectiveRates,
+                operation.OperationCode,
+                operation.OperationName);
+
+            foreach (var line in calculated)
+            {
+                db.ProductionCostEntries.Add(new ProductionCostEntry
+                {
+                    CompanyId = companyId,
+                    ProductionOrderId = operation.ProductionOrderId,
+                    Category = line.Category,
+                    Amount = line.Amount,
+                    QuantitySnapshot = line.Quantity,
+                    UnitRateSnapshot = line.UnitRate,
+                    CostRateId = line.CostRateId,
+                    SourceOperationEntryId = operation.Id,
+                    CurrencyCode = line.CurrencyCode,
+                    Description = line.Description.Length <= 300
+                        ? line.Description : line.Description[..300],
+                    RecordedByUserId = UserId,
+                    OccurredAtUtc = operation.StartedAtUtc
+                });
+                created++;
+            }
+            existingOperationIds.Add(operation.Id);
+        }
+
+        if (created > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            db.FinanceAuditEvents.Add(new FinanceAuditEvent
+            {
+                CompanyId = companyId,
+                EntityType = nameof(ProductionCostEntry),
+                EntityId = "operation-costs",
+                ActionKey = "ProductionOperationCostsCalculated",
+                NewValue = $"Created={created};SkippedOperations={skipped}",
+                UserId = UserId,
+                OccurredAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync(ct);
+        }
+        await tx.CommitAsync(ct);
+
+        TempData["FinanceCostingNotice"] = $"\u0645\u062d\u0627\u0633\u0628\u0647 \u0647\u0632\u06cc\u0646\u0647 \u0639\u0645\u0644\u06cc\u0627\u062a \u0627\u0646\u062c\u0627\u0645 \u0634\u062f: {created} \u0631\u062f\u06cc\u0641 \u0647\u0632\u06cc\u0646\u0647 \u062b\u0628\u062a \u0648 {skipped} \u0639\u0645\u0644\u06cc\u0627\u062a \u0642\u0628\u0644\u0627\u064b \u0645\u062d\u0627\u0633\u0628\u0647\u200c\u0634\u062f\u0647 \u0631\u062f \u0634\u062f.";
+        return RedirectToPage();
+    }
     public async Task<IActionResult> OnPostSaveSnapshotAsync(CancellationToken ct)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct) || !await CanManageAsync(ct))
