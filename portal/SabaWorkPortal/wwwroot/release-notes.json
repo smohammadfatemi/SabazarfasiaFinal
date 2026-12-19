@@ -12,10 +12,11 @@
       "رفع جابه‌جایی ستون‌های صورت‌حساب هنگام وجود ویرگول در شرح یا مرجع."
     ],
     "changed": [
-      "آزمون Release: 479 از 479 موفق؛ اصلاح با Commit 164caa64 ادغام شد و در انتظار نصب روی Portal است."
+      "آزمون کامل Release: 479 از 479 موفق؛ نسخه با Commit 164caa64 روی Portal اصلی نصب و کنترل سلامت و ورود آن موفق شد."
     ],
-    "status": "ready-for-deployment",
-    "commitSha": "164caa64c19f8e0aaa9c2a4844df54c133d46186"
+    "status": "deployed",
+    "commitSha": "164caa64c19f8e0aaa9c2a4844df54c133d46186",
+    "deployedAtUtc": "2026-12-19T13:45:00Z"
   },
   {
     "version": "2026.12.19.1",
