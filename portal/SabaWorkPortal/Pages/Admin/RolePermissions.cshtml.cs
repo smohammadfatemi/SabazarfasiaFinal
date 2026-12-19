@@ -18,7 +18,7 @@ public sealed class RolePermissionsModel(
 {
     public IReadOnlyList<PortalMenuDefinition> Menus => PortalMenuCatalog.All
         .Where(x => x.Key is not ("RolePermissions" or "Memberships" or "Branding")
-            && (SelectedRole == "CompanyAdmin" || x.Key != "CrmAdmin"))
+            && (SelectedRole == "CompanyAdmin" || x.Key is not ("CrmAdmin" or "Integrations" or "PersonnelIntegration" or "QuotationTemplates")))
         .ToArray();
 
     public IReadOnlyList<(string Key, string Title)> Roles { get; private set; } = [];
