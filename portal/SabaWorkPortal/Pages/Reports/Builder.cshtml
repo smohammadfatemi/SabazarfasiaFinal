@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model SabaWorkPortal.Pages.Reports.BuilderModel
 @using SabaWorkPortal.Services
 @{
@@ -39,6 +39,7 @@
     <div class="management-section-heading">
         <div><span>PREVIEW · @Model.Rows.Count.ToString("N0") ROWS</span><h2>@Model.ReportTitle</h2></div>
         <a class="btn secondary" href="@exportUrl">خروجی Excel</a>
+        <button type=button class=btn secondary no-print onclick=window.print()>السارال / وانبهان PDF</button>
     </div>
     <div class="table-wrap">
         <table class="data-table">
