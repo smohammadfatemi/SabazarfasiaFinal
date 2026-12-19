@@ -43,6 +43,34 @@ public sealed class StandaloneFeasibilityTests
     }
 
     [Fact]
+    public void Calculates_Tax_From_Taxable_Income_When_Tax_Paid_Is_Not_Provided()
+    {
+        var project = new InvestmentProject { HorizonPeriods = 2, TaxRate = 0.25m, Scenarios = [new InvestmentScenario { Code = "BASE", Probability = 1m, Periods = [
+            new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m, TaxPaid = 0m },
+            new InvestmentPeriod { PeriodNumber = 2, Revenue = 200m, VariableOperatingCost = 40m, FixedOperatingCost = 20m, DepreciationExpense = 40m, InterestExpense = 20m }
+        ] }] };
+        var result = _service.Evaluate(project);
+        Assert.True(result.IsComplete);
+        Assert.Equal(20m, result.ExpectedNpv);
+        Assert.Equal(20m, result.Scenarios[0].TaxTrace[1].TaxPaid);
+        Assert.Equal(80m, result.Scenarios[0].TaxTrace[1].TaxableIncome);
+        Assert.Equal("rate_based", result.Scenarios[0].TaxTrace[1].Method);
+    }
+
+    [Fact]
+    public void Explicit_Tax_Paid_Overrides_Rate_Based_Calculation()
+    {
+        var project = new InvestmentProject { HorizonPeriods = 2, TaxRate = 0.25m, Scenarios = [new InvestmentScenario { Code = "BASE", Probability = 1m, Periods = [
+            new InvestmentPeriod { PeriodNumber = 1, CapitalExpenditure = 100m, TaxPaid = 0m },
+            new InvestmentPeriod { PeriodNumber = 2, Revenue = 200m, VariableOperatingCost = 40m, FixedOperatingCost = 20m, TaxPaid = 10m }
+        ] }] };
+        var result = _service.Evaluate(project);
+        Assert.True(result.IsComplete);
+        Assert.Equal(30m, result.ExpectedNpv);
+        Assert.Equal("manual", result.Scenarios[0].TaxTrace[1].Method);
+    }
+
+    [Fact]
     public void Derives_Net_Cash_Flow_From_Explicit_Drivers()
     {
         var period = new InvestmentPeriod { Revenue = 500m, VariableOperatingCost = 180m, FixedOperatingCost = 70m,

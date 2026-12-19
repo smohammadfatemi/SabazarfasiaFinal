@@ -107,7 +107,7 @@ app.MapPost("/api/umi-mom/projects", async (ProjectCreateRequest r, UmiMomDbCont
         r.HorizonPeriods is < 2 or > 120 || r.DiscountRatePerPeriod is null ||
         r.DiscountRatePerPeriod <= -1m || r.DiscountRatePerPeriod > 10m ||
         r.CvarConfidence is null or <= 0m or >= 1m || r.OpeningAvailableCash is null or < 0m || r.FinanceRatePerPeriod is <= -1m or > 10m || r.ReinvestmentRatePerPeriod is <= -1m or > 10m || r.TaxRate is < 0m or > 1m)
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["project"] = ["اطلاعات پرونده یا مفروضات مالی معتبر نیست."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["project"] = ["Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ù¾Ø±ÙˆÙ†Ø¯Ù‡ ÛŒØ§ Ù…ÙØ±ÙˆØ¶Ø§Øª Ù…Ø§Ù„ÛŒ Ù…Ø¹ØªØ¨Ø± Ù†ÛŒØ³Øª."] });
     var code = r.Code.Trim().ToUpperInvariant();
     var version = (await db.Projects.Where(x => x.Code == code).Select(x => (int?)x.Version).MaxAsync(ct) ?? 0) + 1;
     var p = new InvestmentProject { Code = code, Title = r.Title.Trim(), CurrencyCode = r.CurrencyCode.Trim().ToUpperInvariant(),
@@ -123,7 +123,7 @@ app.MapPost("/api/umi-mom/projects/{projectId:guid}/scenarios", async (Guid proj
     if (!await db.Projects.AnyAsync(x => x.Id == projectId, ct)) return Results.NotFound();
     if (string.IsNullOrWhiteSpace(r.Code) || r.Code.Trim().Length > 40 || string.IsNullOrWhiteSpace(r.Name) ||
         r.Name.Trim().Length > 120 || r.Probability is null or <= 0m or > 1m)
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["scenario"] = ["مشخصات سناریو یا احتمال آن معتبر نیست."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["scenario"] = ["Ù…Ø´Ø®ØµØ§Øª Ø³Ù†Ø§Ø±ÛŒÙˆ ÛŒØ§ Ø§Ø­ØªÙ…Ø§Ù„ Ø¢Ù† Ù…Ø¹ØªØ¨Ø± Ù†ÛŒØ³Øª."] });
     var code = r.Code.Trim().ToUpperInvariant();
     if (await db.Scenarios.AnyAsync(x => x.ProjectId == projectId && x.Code == code, ct)) return Results.Conflict(new { error = "scenario_code_exists" });
     var s = new InvestmentScenario { ProjectId = projectId, Code = code, Name = r.Name.Trim(), Probability = r.Probability.Value };
@@ -138,7 +138,7 @@ app.MapPost("/api/umi-mom/scenarios/{scenarioId:guid}/periods", async (Guid scen
     if (r.PeriodNumber < 1 || r.PeriodNumber > s.Project.HorizonPeriods || r.Revenue is null ||
         r.VariableOperatingCost is null || r.FixedOperatingCost is null || r.CapitalExpenditure is null || r.ChangeInWorkingCapital is null || r.OtherNetCashFlow is null ||
         new[] { r.Revenue, r.VariableOperatingCost, r.FixedOperatingCost, r.CapitalExpenditure, r.TaxPaid, r.DepreciationExpense, r.DebtDrawdown, r.InterestExpense, r.PrincipalRepayment, r.MaintenanceCapitalExpenditure, r.SalvageValue }.Any(x => x is < 0m) || r.MaintenanceCapitalExpenditure > r.CapitalExpenditure)
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["period"] = ["دوره یا محرک‌های مالی ناقص یا نامعتبر است؛ مقدار نامشخص نباید صفر فرض شود."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["period"] = ["Ø¯ÙˆØ±Ù‡ ÛŒØ§ Ù…Ø­Ø±Ú©â€ŒÙ‡Ø§ÛŒ Ù…Ø§Ù„ÛŒ Ù†Ø§Ù‚Øµ ÛŒØ§ Ù†Ø§Ù…Ø¹ØªØ¨Ø± Ø§Ø³ØªØ› Ù…Ù‚Ø¯Ø§Ø± Ù†Ø§Ù…Ø´Ø®Øµ Ù†Ø¨Ø§ÛŒØ¯ ØµÙØ± ÙØ±Ø¶ Ø´ÙˆØ¯."] });
     if (await db.Periods.AnyAsync(x => x.ScenarioId == scenarioId && x.PeriodNumber == r.PeriodNumber, ct)) return Results.Conflict(new { error = "period_already_exists" });
     var p = new InvestmentPeriod { ScenarioId = scenarioId, PeriodNumber = r.PeriodNumber, Revenue = r.Revenue.Value,
         VariableOperatingCost = r.VariableOperatingCost.Value, FixedOperatingCost = r.FixedOperatingCost.Value,
@@ -239,15 +239,16 @@ public sealed class InvestmentEvaluationService
                 x.CapitalExpenditure < 0m || x.TaxPaid is < 0m || x.DepreciationExpense is < 0m || x.DebtDrawdown is < 0m || x.InterestExpense is < 0m ||
                 x.PrincipalRepayment < 0m || x.MaintenanceCapitalExpenditure < 0m || x.SalvageValue < 0m))
                 missing.Add($"Scenario {scenario.Code} contains a negative non-negative financial driver.");
-            if (periods.Any(x => x.TaxPaid is null)) missing.Add("Scenario has missing tax paid for one or more periods; evaluation is incomplete."); if (periods.Any(x => x.MaintenanceCapitalExpenditure > x.CapitalExpenditure))
-                missing.Add($"Scenario {scenario.Code} maintenance capex cannot exceed total capex.");
+            if (periods.Any(x => x.TaxPaid is null) && !p.TaxRate.HasValue) missing.Add("Scenario requires explicit tax paid or a project tax rate.");
+            if (p.TaxRate.HasValue && periods.Any(x => !x.TaxPaid.HasValue && (!x.DepreciationExpense.HasValue || !x.InterestExpense.HasValue))) missing.Add("Tax calculation requires depreciation and interest inputs.");
+            if (periods.Any(x => x.MaintenanceCapitalExpenditure > x.CapitalExpenditure)) missing.Add($"Scenario {scenario.Code} maintenance capex cannot exceed total capex.");
         }
         if (missing.Count > 0) return EvaluationResult.Incomplete(p.Id, missing);
 
         var rows = p.Scenarios.Select(s =>
         {
             var periods = s.Periods.OrderBy(x => x.PeriodNumber).ToArray();
-            var flows = periods.Select(x => x.NetCashFlow!.Value).ToArray();
+            var flows = periods.Select(x => NetCashFlow(p, x)).ToArray();
             var npv = flows.Select((v, i) => v / (decimal)Math.Pow(1d + (double)p.DiscountRatePerPeriod, i)).Sum();
             var cash = p.OpeningAvailableCash;
             var deficit = 0m;
@@ -262,21 +263,22 @@ public sealed class InvestmentEvaluationService
                 var debtServiceRatios = periods.Select(x =>
                 {
                     var debtService = x.InterestExpense!.Value + x.PrincipalRepayment!.Value;
-                    var cfads = x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - x.TaxPaid!.Value -
+                    var cfads = x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - ResolveTax(p, x) -
                         x.ChangeInWorkingCapital - x.MaintenanceCapitalExpenditure!.Value;
                     return debtService > 0m ? (decimal?)(cfads / debtService) : null;
                 }).Where(x => x.HasValue).Select(x => x!.Value).ToArray();
                 if (debtServiceRatios.Length > 0) minimumDscr = debtServiceRatios.Min();
-                var equityFlows = periods.Select(x => x.NetCashFlow!.Value + x.DebtDrawdown!.Value -
+                var equityFlows = periods.Select(x => NetCashFlow(p, x) + x.DebtDrawdown!.Value -
                     x.InterestExpense!.Value - x.PrincipalRepayment!.Value).ToArray();
                 equityIrr = TryIrr(equityFlows);
             }
 
             var mirr = p.FinanceRatePerPeriod.HasValue && p.ReinvestmentRatePerPeriod.HasValue
                 ? TryMirr(flows, p.FinanceRatePerPeriod.Value, p.ReinvestmentRatePerPeriod.Value) : null;
+            var taxTrace = periods.Select(x => new PeriodTaxEvaluation(x.PeriodNumber, x.TaxPaid ?? ResolveTax(p, x), p.TaxRate, x.DepreciationExpense.HasValue && x.InterestExpense.HasValue ? x.Revenue - x.VariableOperatingCost - x.FixedOperatingCost - x.DepreciationExpense.Value - x.InterestExpense.Value : null, x.TaxPaid.HasValue ? "manual" : "rate_based")).ToArray();
             return new ScenarioEvaluation(s.Code, s.Probability, npv, deficit, TryIrr(flows), mirr,
                 Payback(flows, null), Payback(flows, p.DiscountRatePerPeriod),
-                ProfitabilityIndex(flows, p.DiscountRatePerPeriod), minimumDscr, equityIrr, financingComplete);
+                ProfitabilityIndex(flows, p.DiscountRatePerPeriod), minimumDscr, equityIrr, financingComplete, taxTrace);
         }).ToArray();
 
         var expected = rows.Sum(x => x.Probability * x.Npv);
@@ -287,6 +289,8 @@ public sealed class InvestmentEvaluationService
             rows.Min(x => x.Npv), rows.Max(x => x.Npv), rows);
     }
 
+    private static decimal ResolveTax(InvestmentProject project, InvestmentPeriod period) { if (period.TaxPaid.HasValue) return period.TaxPaid.Value; var taxableIncome = period.Revenue - period.VariableOperatingCost - period.FixedOperatingCost - period.DepreciationExpense!.Value - period.InterestExpense!.Value; return Math.Max(0m, taxableIncome) * project.TaxRate!.Value; }
+    private static decimal NetCashFlow(InvestmentProject project, InvestmentPeriod period) => period.Revenue - period.VariableOperatingCost - period.FixedOperatingCost - period.CapitalExpenditure - ResolveTax(project, period) - period.ChangeInWorkingCapital + period.OtherNetCashFlow + (period.SalvageValue ?? 0m);
     private static decimal? TryIrr(IReadOnlyList<decimal> flows)
     {
         var signs = flows.Where(x => x != 0m).Select(Math.Sign).Distinct().Count();
@@ -364,6 +368,7 @@ public sealed class InvestmentEvaluationService
 }
 public sealed record ScenarioEvaluation(string Code, decimal Probability, decimal Npv, decimal PeakCashDeficit,
     decimal? Irr, decimal? Mirr, decimal? PaybackPeriod, decimal? DiscountedPaybackPeriod,
-    decimal? ProfitabilityIndex, decimal? MinimumDscr, decimal? EquityIrr, bool FinancingMetricsComplete);
+    decimal? ProfitabilityIndex, decimal? MinimumDscr, decimal? EquityIrr, bool FinancingMetricsComplete, IReadOnlyList<PeriodTaxEvaluation> TaxTrace);
+public sealed record PeriodTaxEvaluation(int PeriodNumber, decimal TaxPaid, decimal? TaxRate, decimal? TaxableIncome, string Method);
 
 public sealed record EvaluationResult(Guid ProjectId,bool IsComplete,IReadOnlyList<string> MissingInputs,decimal? ExpectedNpv,decimal? ProbabilityOfLoss,decimal? ExpectedLoss,decimal? CvarLoss,decimal? WorstCaseNpv,decimal? BestCaseNpv,IReadOnlyList<ScenarioEvaluation> Scenarios){public static EvaluationResult Incomplete(Guid id,IReadOnlyList<string> missing)=>new(id,false,missing,null,null,null,null,null,null,[]);}
