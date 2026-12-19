@@ -32,7 +32,7 @@ public static class UmiMomIdentityBootstrapper
         var admin = await users.FindByNameAsync(userName);
         if (admin is null)
         {
-            admin = new IdentityUser { UserName = userName, Email = userName.Contains('@') ? userName : null, EmailConfirmed = true };
+            admin = new IdentityUser { UserName = userName, Email = userName.Contains('@') ? userName : null, EmailConfirmed = false };
             var created = await users.CreateAsync(admin, password);
             if (!created.Succeeded)
                 throw new InvalidOperationException($"Could not create bootstrap administrator: {string.Join("; ", created.Errors.Select(x => x.Description))}");
@@ -102,7 +102,7 @@ public static class UmiMomAuthenticationEndpoints
             foreach (var role in requestedRoles)
                 if (!await roles.RoleExistsAsync(role))
                     return Results.BadRequest(new { error = "role_not_configured" });
-            var user = new IdentityUser { UserName = request.UserName.Trim(), Email = request.Email?.Trim(), EmailConfirmed = !string.IsNullOrWhiteSpace(request.Email) };
+            var user = new IdentityUser { UserName = request.UserName.Trim(), Email = request.Email?.Trim(), EmailConfirmed = false };
             var created = await users.CreateAsync(user, request.Password);
             if (!created.Succeeded)
                 return Results.ValidationProblem(created.Errors.ToDictionary(x => x.Code, x => new[] { x.Description }));

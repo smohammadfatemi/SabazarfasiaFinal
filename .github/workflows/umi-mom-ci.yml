@@ -67,6 +67,7 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet restore standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj
       - run: dotnet list standalone/UmiMom.Api/UmiMom.Api.csproj package --vulnerable --include-transitive
+      - run: dotnet list standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj package --vulnerable --include-transitive
       - run: dotnet build standalone/UmiMom.Api/UmiMom.Api.csproj --no-restore --configuration Release
       - run: dotnet test standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
   python-optimizer:

@@ -94,15 +94,23 @@ export class AppComponent implements OnInit{
  }
  login():void{
   this.authError.set('');
-  this.post<any>('/api/auth/login',{userName:this.authUserName(),password:this.authPassword(),rememberMe:true}).subscribe({next:r=>{
-   this.http.get('/api/auth/csrf').subscribe(t=;this.authenticated.set(true);this.authUserName.set(r.userName??this.authUserName());this.authRoles.set(r.roles??[]);this.authPassword.set('');this.authReady.set(true);this.http.get<{requestToken:string}>('/api/auth/csrf').subscribe(t=>{this.csrfToken.set(t.requestToken);this.loadProjects();});});
-   this.authPassword.set('');this.authReady.set(true);this.http.get<{requestToken:string}>('/api/auth/csrf').subscribe(t=>{this.csrfToken.set(t.requestToken);this.loadProjects();});
-  },error:()=>this.authError.set('\u0648\u0631\u0648\u062f \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f. \u0646\u0627\u0645 \u06a9\u0627\u0631\u0628\u0631\u06cc/\u0631\u0645\u0632 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc\u062f \u06cc\u0627 \u0628\u0627 \u0645\u062f\u06cc\u0631 \u0633\u0627\u0645\u0627\u0646\u0647 \u062a\u0645\u0627\u0633 \u0628\u06af\u06cc\u0631\u06cc\u062f.')});
+  this.post<any>('/api/auth/login',{userName:this.authUserName(),password:this.authPassword(),rememberMe:true}).subscribe({
+   next:r=>{
+    this.http.get<{requestToken:string}>('/api/auth/csrf').subscribe({
+     next:t=>{this.csrfToken.set(t.requestToken);this.authenticated.set(true);this.authUserName.set(r.userName??this.authUserName());this.authRoles.set(r.roles??[]);this.authPassword.set('');this.authReady.set(true);this.loadProjects();},
+     error:()=>{this.authError.set('Login succeeded, but security token refresh failed. Reload the page.');}
+    });
+   },
+   error:()=>this.authError.set('Sign-in failed. Check username and password.')
+  });
  }
  logout():void{
-  this.post('/api/auth/logout',{}).subscribe({next:()=>{this.authenticated.set(false);this.authRoles.set([]);this.authPassword.set('');this.http.get('/api/auth/csrf').subscribe(t=;this.authReady.set(true);},error:()=>{this.authenticated.set(false);this.authRoles.set([]);}});
- } private post<T>(url:string,body:unknown){return this.http.post<T>(url,body,{headers:{'X-XSRF-TOKEN':this.csrfToken()}});}
- loadProjects():void{this.http.get<ProjectSummary[]>('/api/umi-mom/projects').pipe(catchError(()=>of([]))).subscribe(x=>this.projects.set(x));}
+  this.post('/api/auth/logout',{}).subscribe({
+   next:()=>{this.authenticated.set(false);this.authRoles.set([]);this.authPassword.set('');this.http.get<{requestToken:string}>('/api/auth/csrf').subscribe({next:t=>this.csrfToken.set(t.requestToken),error:()=>this.csrfToken.set('')});},
+   error:()=>{this.authenticated.set(false);this.authRoles.set([]);this.authPassword.set('');this.csrfToken.set('');}
+  });
+ }
+ private post<T>(url:string,body:unknown){return this.http.post<T>(url,body,{headers:{'X-XSRF-TOKEN':this.csrfToken()}});}loadProjects():void{this.http.get<ProjectSummary[]>('/api/umi-mom/projects').pipe(catchError(()=>of([]))).subscribe(x=>this.projects.set(x));}
  loadScenarios(projectId:string):void{this.selectedProjectId.set(projectId);this.evaluation.set(null);if(!projectId){this.scenarios.set([]);this.selectedScenarioId.set('');return;}this.http.get<ScenarioSummary[]>('/api/umi-mom/projects/'+projectId+'/scenarios').pipe(catchError(()=>of([]))).subscribe(x=>{this.scenarios.set(x);this.selectedScenarioId.set(x[0]?.id??'');});}
  open(s:Workspace):void{this.active.set(s);if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
  saveDraft():void{
@@ -170,4 +178,4 @@ export class AppComponent implements OnInit{
   let columns:string[];try{columns=JSON.parse(this.connectorImportColumnsJson());if(!Array.isArray(columns)||columns.length===0||columns.some(x=>typeof x!=='string'))throw new Error();}catch{this.notice.set('\u0641\u0647\u0631\u0633\u062a \u0633\u062a\u0648\u0646\u200c\u0647\u0627 \u0628\u0627\u06cc\u062f \u0622\u0631\u0627\u06cc\u0647 JSON \u0645\u0639\u062a\u0628\u0631 \u0628\u0627\u0634\u062f.');return;}
   this.post<any>('/api/umi-mom/connectors/'+id+'/import',{schema:this.connectorImportSchema(),table:this.connectorImportTable(),columns,rowLimit:this.connectorRowLimit()}).subscribe({next:r=>{this.notice.set('\u0627\u0633\u0646\u067e\u200c\u0634\u0627\u062a \u0645\u0646\u0628\u0639 \u0628\u0627 \u062d\u0642 \u062e\u0648\u0627\u0646\u062f\u0646 \u0648 \u0647\u0634 \u0645\u0646\u0628\u0639 \u062b\u0628\u062a \u0634\u062f.');this.loadConnectorSnapshots();},error:()=>this.notice.set('\u0648\u0627\u0631\u062f\u0633\u0627\u0632\u06cc \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f\u061b \u062c\u062f\u0648\u0644/\u0633\u062a\u0648\u0646 \u0628\u0627\u06cc\u062f \u062f\u0631 Allowlist \u0628\u0627\u0634\u062f.')});
  }
- viewConnectorSnapshot(snapshotId:string):void{const id=this.connectorProfileId();if(id===null)return;this.http.get<any>('/api/umi-mom/connectors/'+id+'/snapshots/'+snapshotId).subscribe({next:r=>this.connectorSnapshotRows.set(r),error:()=>this.notice.set('\u062e\u0648\u0627\u0646\u062f\u0646 \u0627\u0633\u0646\u067e\u200c\u0634\u0627\u062a \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f.')});}}
+ viewConnectorSnapshot(snapshotId:string):void{const id=this.connectorProfileId();if(id===null)return;this.http.get<any>('/api/umi-mom/connectors/'+id+'/snapshots/'+snapshotId).subscribe({next:r=>this.connectorSnapshotRows.set(r),error:()=>this.notice.set('\u062e\u0648\u0627\u0646\u062f\u0646 \u0627\u0633\u0646\u067e\u200c\u0634\u0627\u062a \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f.')});}
