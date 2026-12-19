@@ -2505,7 +2505,9 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasIndex("CompanyId", "Number")
                         .IsUnique();
 
-                    b.HasIndex("CompanyId", "PaymentDocumentId");
+                    b.HasIndex("CompanyId", "PaymentDocumentId")
+                        .IsUnique()
+                        .HasFilter("[PaymentDocumentId] IS NOT NULL");
 
                     b.ToTable("FinanceCashTransactions", t =>
                         {

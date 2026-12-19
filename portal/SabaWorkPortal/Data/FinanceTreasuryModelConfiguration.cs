@@ -14,6 +14,7 @@ public partial class PortalDbContext
 
         builder.Entity<FinanceCashTransaction>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinanceCashTransaction>().HasIndex(x => new { x.CompanyId, x.Number }).IsUnique();
+        builder.Entity<FinanceCashTransaction>().HasIndex(x => new { x.CompanyId, x.PaymentDocumentId }).IsUnique().HasFilter("[PaymentDocumentId] IS NOT NULL");
         builder.Entity<FinanceCashTransaction>().HasOne<FinanceCashbox>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CashboxId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceCashTransaction>().HasOne<FinanceCashbox>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CounterCashboxId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceCashTransaction>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.JournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
