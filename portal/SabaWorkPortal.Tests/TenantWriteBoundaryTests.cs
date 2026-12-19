@@ -145,14 +145,10 @@ public sealed class TenantWriteBoundaryTests
     [Fact]
     public void SaveChanges_RejectsWritesForEveryTenantOwnedEntityWithoutCompany()
     {
-        var tenantTypes = new[]
-        {
-            typeof(ServiceRequest), typeof(WorkProject), typeof(ProjectTask), typeof(ProjectMember),
-            typeof(CompanyModuleSetting), typeof(UserCompanyMembership), typeof(PortalNotification),
-            typeof(PortalNote), typeof(PortalDirectMessage), typeof(PortalMessageAttachment),
-            typeof(PortalActivityLog), typeof(CrmCustomer), typeof(CrmActivity), typeof(VoipCall),
-            typeof(CrmPriceRequest), typeof(CrmTargetGroup), typeof(CrmOpportunity), typeof(CrmCampaign)
-        };
+        var tenantTypes = db.Model.GetEntityTypes()
+            .Where(entityType => entityType.FindProperty("CompanyId") is not null)
+            .Select(entityType => entityType.ClrType)
+            .ToArray();
 
         foreach (var tenantType in tenantTypes)
         {
@@ -170,14 +166,10 @@ public sealed class TenantWriteBoundaryTests
     public void TenantOwnedEntities_AllHaveFailClosedQueryFilters()
     {
         using var db = CreateContext(42);
-        var tenantTypes = new[]
-        {
-            typeof(ServiceRequest), typeof(WorkProject), typeof(ProjectTask), typeof(ProjectMember),
-            typeof(CompanyModuleSetting), typeof(UserCompanyMembership), typeof(PortalNotification),
-            typeof(PortalNote), typeof(PortalDirectMessage), typeof(PortalMessageAttachment),
-            typeof(PortalActivityLog), typeof(CrmCustomer), typeof(CrmActivity), typeof(VoipCall),
-            typeof(CrmPriceRequest), typeof(CrmTargetGroup), typeof(CrmOpportunity), typeof(CrmCampaign)
-        };
+        var tenantTypes = db.Model.GetEntityTypes()
+            .Where(entityType => entityType.FindProperty("CompanyId") is not null)
+            .Select(entityType => entityType.ClrType)
+            .ToArray();
 
         foreach (var type in tenantTypes)
         {
@@ -191,14 +183,10 @@ public sealed class TenantWriteBoundaryTests
     public void TenantOwnedCompanyIdProperties_AreConcurrencyTokens()
     {
         using var db = CreateContext(42);
-        var tenantTypes = new[]
-        {
-            typeof(ServiceRequest), typeof(WorkProject), typeof(ProjectTask), typeof(ProjectMember),
-            typeof(CompanyModuleSetting), typeof(PortalNotification), typeof(PortalNote),
-            typeof(PortalDirectMessage), typeof(PortalMessageAttachment), typeof(PortalActivityLog),
-            typeof(UserCompanyMembership), typeof(CrmCustomer), typeof(CrmActivity), typeof(VoipCall),
-            typeof(CrmPriceRequest), typeof(CrmTargetGroup), typeof(CrmOpportunity), typeof(CrmCampaign)
-        };
+        var tenantTypes = db.Model.GetEntityTypes()
+            .Where(entityType => entityType.FindProperty("CompanyId") is not null)
+            .Select(entityType => entityType.ClrType)
+            .ToArray();
 
         foreach (var type in tenantTypes)
         {
