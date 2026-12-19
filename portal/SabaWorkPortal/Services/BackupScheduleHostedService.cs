@@ -173,7 +173,7 @@ public sealed class PortalBackupScheduleHostedService(
         await using var output = File.Create(destination);
         using var zip = new ZipArchive(output, ZipArchiveMode.Create);
         var root = Path.GetFullPath(source) + Path.DirectorySeparatorChar;
-        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        foreach (var file in EnumerateSafeFiles(source))
         {
             ct.ThrowIfCancellationRequested();
             var full = Path.GetFullPath(file);
@@ -191,7 +191,7 @@ public sealed class PortalBackupScheduleHostedService(
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".txt", ".csv", ".log", ".md", ".json", ".xml" };
         await using var output = File.Create(destination);
         using var zip = new ZipArchive(output, ZipArchiveMode.Create);
-        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        foreach (var file in EnumerateSafeFiles(source))
         {
             ct.ThrowIfCancellationRequested();
             if (!allowed.Contains(Path.GetExtension(file)) || (File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) continue;
