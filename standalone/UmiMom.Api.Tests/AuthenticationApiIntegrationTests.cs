@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -54,6 +55,17 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
             new LoginRequest("integration-admin", "Integration-Admin-Password-2026!", true));
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         await RefreshCsrfAsync(_client);
+        var adminAudit = await _client.GetAsync("/api/auth/audit");
+        Assert.Equal(HttpStatusCode.OK, adminAudit.StatusCode);
+        var auditJson = await adminAudit.Content.ReadAsStringAsync();
+        Assert.Contains("auth.login", auditJson);
+        await using (var auditScope = _factory.Services.CreateAsyncScope())
+        {
+            var auditDb = auditScope.ServiceProvider.GetRequiredService<UmiMomDbContext>();
+            var auditEvent = await auditDb.SecurityAuditEvents.FirstAsync();
+            auditEvent.EventType = "tampered";
+            await Assert.ThrowsAsync<InvalidOperationException>(() => auditDb.SaveChangesAsync());
+        }
 
         var createUser = await _client.PostAsJsonAsync("/api/auth/users",
             new CreateLocalUserRequest("integration-viewer", "viewer@example.local",
@@ -75,6 +87,8 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, viewerProjects.StatusCode);
         var connectorDenied = await viewer.GetAsync("/api/umi-mom/connectors");
         Assert.Equal(HttpStatusCode.Forbidden, connectorDenied.StatusCode);
+        var viewerAudit = await viewer.GetAsync("/api/auth/audit");
+        Assert.Equal(HttpStatusCode.Forbidden, viewerAudit.StatusCode);
 
         var logout = await _client.PostAsJsonAsync("/api/auth/logout", new { });
         Assert.Equal(HttpStatusCode.OK, logout.StatusCode);

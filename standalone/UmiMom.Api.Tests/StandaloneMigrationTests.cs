@@ -65,7 +65,7 @@ public sealed class StandaloneMigrationTests
         Assert.Equal(1, await db.MarketOpportunityScores.CountAsync());
         Assert.Equal(1, await db.ExternalConnectorProfiles.CountAsync());
         Assert.Equal(1, await db.ExternalDataSnapshots.CountAsync());
-        Assert.Equal(6, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(8, (await db.Database.GetAppliedMigrationsAsync()).Count());
         await using var identityCommand = connection.CreateCommand();
         identityCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'AspNetUsers'";
         Assert.Equal(1L, (long)(await identityCommand.ExecuteScalarAsync())!);

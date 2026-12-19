@@ -21,3 +21,11 @@
 ## Remaining production controls
 - MFA, password reset/recovery, email verification, detailed module-by-module permission matrix, user-management UI, audit log for user/role changes, rate limiting, secret-store integration, HTTPS/reverse-proxy hardening and independent security review remain.
 - The product binds to loopback by default and must not be exposed to untrusted networks until the remaining controls are complete.
+
+## Security audit trail
+- The standalone SQLite database stores append-only security events for successful and failed login attempts, logout, and administrator-created users.
+- Events include UTC timestamp, event type, target identity where known, success/failure, remote address, user-agent and non-secret diagnostic details.
+- Passwords, password hashes, cookies, antiforgery tokens, connector credentials and reset tokens are never written to the audit event.
+- GET /api/auth/audit?take=100 is Admin-only; the limit is clamped to 1â€“500 rows.
+- Audit rows are protected from update/delete through the DbContext save boundary. Database administrators remain responsible for protecting database files and backups.
+- API cookie challenges return HTTP 401/403 rather than browser redirects.

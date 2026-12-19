@@ -70,7 +70,7 @@ namespace UmiMom.Api.Data.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("ExternalConnectorProfiles");
+                    b.ToTable("ExternalConnectorProfiles", (string)null);
                 });
 
             modelBuilder.Entity("ExternalDataSnapshot", b =>
@@ -115,7 +115,7 @@ namespace UmiMom.Api.Data.Migrations
 
                     b.HasIndex("ConnectorProfileId", "ImportedAtUtc");
 
-                    b.ToTable("ExternalDataSnapshots");
+                    b.ToTable("ExternalDataSnapshots", (string)null);
                 });
 
             modelBuilder.Entity("InvestmentPeriod", b =>
@@ -132,7 +132,19 @@ namespace UmiMom.Api.Data.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("DebtDrawdown")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("FixedOperatingCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("InterestExpense")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("MaintenanceCapitalExpenditure")
                         .HasPrecision(18, 4)
                         .HasColumnType("TEXT");
 
@@ -143,7 +155,15 @@ namespace UmiMom.Api.Data.Migrations
                     b.Property<int>("PeriodNumber")
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal?>("PrincipalRepayment")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Revenue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("SalvageValue")
                         .HasPrecision(18, 4)
                         .HasColumnType("TEXT");
 
@@ -163,7 +183,7 @@ namespace UmiMom.Api.Data.Migrations
                     b.HasIndex("ScenarioId", "PeriodNumber")
                         .IsUnique();
 
-                    b.ToTable("Periods");
+                    b.ToTable("Periods", (string)null);
                 });
 
             modelBuilder.Entity("InvestmentProject", b =>
@@ -198,11 +218,19 @@ namespace UmiMom.Api.Data.Migrations
                         .HasPrecision(18, 8)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("FinanceRatePerPeriod")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("HorizonPeriods")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("OpeningAvailableCash")
                         .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("ReinvestmentRatePerPeriod")
+                        .HasPrecision(18, 8)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Title")
@@ -218,7 +246,7 @@ namespace UmiMom.Api.Data.Migrations
                     b.HasIndex("Code", "Version")
                         .IsUnique();
 
-                    b.ToTable("Projects");
+                    b.ToTable("Projects", (string)null);
                 });
 
             modelBuilder.Entity("InvestmentScenario", b =>
@@ -249,7 +277,7 @@ namespace UmiMom.Api.Data.Migrations
                     b.HasIndex("ProjectId", "Code")
                         .IsUnique();
 
-                    b.ToTable("Scenarios");
+                    b.ToTable("Scenarios", (string)null);
                 });
 
             modelBuilder.Entity("MarketForecastRun", b =>
@@ -342,7 +370,7 @@ namespace UmiMom.Api.Data.Migrations
 
                     b.HasIndex("ProductCode", "MarketSegment", "RegionCode", "UnitCode", "ForecastPeriodNumber", "CreatedAtUtc");
 
-                    b.ToTable("MarketForecasts");
+                    b.ToTable("MarketForecasts", (string)null);
                 });
 
             modelBuilder.Entity("MarketOpportunity", b =>
@@ -453,7 +481,7 @@ namespace UmiMom.Api.Data.Migrations
                     b.HasIndex("Code", "Version")
                         .IsUnique();
 
-                    b.ToTable("MarketOpportunities");
+                    b.ToTable("MarketOpportunities", (string)null);
                 });
 
             modelBuilder.Entity("MarketOpportunityScoreSnapshot", b =>
@@ -538,7 +566,7 @@ namespace UmiMom.Api.Data.Migrations
 
                     b.HasIndex("OpportunityId", "ScoredAtUtc");
 
-                    b.ToTable("MarketOpportunityScores");
+                    b.ToTable("MarketOpportunityScores", (string)null);
                 });
 
             modelBuilder.Entity("MarketPriceObservation", b =>
@@ -610,7 +638,7 @@ namespace UmiMom.Api.Data.Migrations
 
                     b.HasIndex("ProductCode", "GradeSpecification", "GeographyCode", "CurrencyCode", "UnitCode", "DeliveryTerms", "PaymentTerms", "ObservedOn");
 
-                    b.ToTable("MarketPrices");
+                    b.ToTable("MarketPrices", (string)null);
                 });
 
             modelBuilder.Entity("MarketSalesObservation", b =>
@@ -671,7 +699,7 @@ namespace UmiMom.Api.Data.Migrations
                     b.HasIndex("ProductCode", "MarketSegment", "RegionCode", "UnitCode", "PeriodNumber")
                         .IsUnique();
 
-                    b.ToTable("MarketSales", t =>
+                    b.ToTable("MarketSales", null, t =>
                         {
                             t.HasCheckConstraint("CK_MarketSales_Period", "[PeriodNumber] >= 1");
                         });
@@ -972,7 +1000,7 @@ namespace UmiMom.Api.Data.Migrations
                     b.HasIndex("Code", "Version")
                         .IsUnique();
 
-                    b.ToTable("OrderEconomicCases", t =>
+                    b.ToTable("OrderEconomicCases", null, t =>
                         {
                             t.HasCheckConstraint("CK_OrderEconomicCases_NonNegative", "[Quantity] > 0 AND [NetUnitPrice] >= 0 AND [VariableUnitCost] >= 0 AND [IncrementalFixedCost] >= 0 AND [OpportunityCost] >= 0 AND [FinancingCost] >= 0 AND [ExpectedRiskLoss] >= 0 AND [TargetProfit] >= 0 AND [WorkingCapitalNeed] >= 0 AND [AvailableLiquidity] >= 0 AND [BottleneckHoursRequired] > 0 AND [BottleneckHoursAvailable] >= 0");
                         });
@@ -1036,7 +1064,61 @@ namespace UmiMom.Api.Data.Migrations
 
                     b.HasIndex("CreatedAtUtc");
 
-                    b.ToTable("ScheduleRuns");
+                    b.ToTable("ScheduleRuns", (string)null);
+                });
+
+            modelBuilder.Entity("UmiMomSecurityAuditEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ActorUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ActorUserName")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DetailsJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RemoteIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TargetUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetUserName")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAtUtc");
+
+                    b.HasIndex("EventType", "OccurredAtUtc");
+
+                    b.ToTable("SecurityAuditEvents", (string)null);
                 });
 
             modelBuilder.Entity("ExternalDataSnapshot", b =>
