@@ -141,12 +141,30 @@ public sealed class PortalBackupScheduleHostedService(
             if (string.IsNullOrWhiteSpace(artifact) || !File.Exists(artifact)) throw new IOException();
             await using var file = File.OpenRead(artifact);
             hash = Convert.ToHexString(await SHA256.HashDataAsync(file, ct));
+            var retentionDays = Math.Clamp(configuration.GetValue<int?>("Backup:RetentionDays:" + kind) ?? 30, 1, 3650);
+            foreach (var oldFile in Directory.EnumerateFiles(folder).Where(x => !string.Equals(x, artifact, StringComparison.OrdinalIgnoreCase) && File.GetLastWriteTimeUtc(x) < DateTime.UtcNow.AddDays(-retentionDays)))
+                File.Delete(oldFile);
         }
         catch (Exception ex) { error = ex.Message; logger.LogError(ex, "Backup failed for {Kind}", kind); }
         var run = new PortalBackupRun(kind, started, DateTimeOffset.UtcNow, error is null, artifact, hash, error);
         Directory.CreateDirectory(_stateDir);
         await File.AppendAllTextAsync(Path.Combine(_stateDir, "history.jsonl"), JsonSerializer.Serialize(run) + Environment.NewLine, ct);
         if (error is not null) throw new InvalidOperationException($"پشتیبان‌گیری {kind} ناموفق بود: {error}");
+    }
+
+    private static IEnumerable<string> EnumerateSafeFiles(string root)
+    {
+        var pending = new Stack<string>(); pending.Push(Path.GetFullPath(root));
+        while (pending.Count > 0)
+        {
+            var directory = pending.Pop();
+            foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
+            {
+                var attributes = File.GetAttributes(entry);
+                if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+                if ((attributes & FileAttributes.Directory) != 0) pending.Push(entry); else yield return entry;
+            }
+        }
     }
 
     private static async Task ZipDirectoryAsync(string source, string destination, CancellationToken ct, string[] exclusions)
