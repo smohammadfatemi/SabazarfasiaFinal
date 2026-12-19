@@ -4,7 +4,7 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/tadbir-sales-parity-20261217, feature/executive-dashboard-breadcrumb-20261218, feature/finance-ledger-trialbalance-20261218]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/tadbir-sales-parity-20261217, feature/executive-dashboard-breadcrumb-20261218, feature/finance-ledger-trialbalance-20261218, feature/finance-treasury-stage4-20261218]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
