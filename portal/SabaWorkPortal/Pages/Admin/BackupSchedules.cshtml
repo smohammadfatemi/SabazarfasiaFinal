@@ -5,33 +5,31 @@
 }
 <div class="container-fluid" dir="rtl">
     <h1 class="h3 mb-3">زمان‌بندی خودکار پشتیبان‌گیری</h1>
-    <p class="text-muted">چهار خروجی مستقل؛ دسترسی فقط برای مدیر ارشد سیستم. مسیر پیش‌فرض ذخیره‌سازی: E:\SabaWorkPortal_Backups</p>
+    <p class="text-muted">چهار دسته پشتیبان‌گیری مستقل هستند. مسیر ذخیره‌سازی: E:\SabaWorkPortal_Backups</p>
     @if (Model.Notice is not null) { <div class="alert alert-success">@Model.Notice</div> }
     @if (Model.Error is not null) { <div class="alert alert-danger">@Model.Error</div> }
     <form method="post" asp-page-handler="Save" class="card card-body mb-4">
-        <h2 class="h5">تنظیم زمان‌بندی</h2>
-        <div class="row g-3">
-            <div class="col-md-3"><label class="form-label">تناوب</label><select class="form-select" asp-for="Frequency"><option value="Daily">روزانه</option><option value="Weekly">هفتگی</option><option value="Monthly">ماهانه</option></select></div>
-            <div class="col-md-3"><label class="form-label">هر چند دوره</label><input class="form-control" asp-for="Interval" type="number" min="1" max="31" /></div>
-            <div class="col-md-3"><label class="form-label">ساعت اجرا (زمان سرور)</label><input class="form-control" asp-for="RunAt" type="time" /></div>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>نوع پشتیبان</th><th>فعال</th><th>تناوب</th><th>فاصله</th><th>ساعت اجرا (زمان سرور)</th></tr></thead>
+                <tbody>
+                    <tr><td>بانک اطلاعاتی</td><td><input class="form-check-input" asp-for="DatabaseEnabled" /></td><td><select class="form-select" asp-for="DatabaseFrequency"><option value="Daily">روزانه</option><option value="Weekly">هفتگی</option><option value="Monthly">ماهانه</option></select></td><td><input class="form-control" asp-for="DatabaseInterval" type="number" min="1" max="31" /></td><td><input class="form-control" asp-for="DatabaseRunAt" type="time" /></td></tr>
+                    <tr><td>نرم‌افزار</td><td><input class="form-check-input" asp-for="ApplicationEnabled" /></td><td><select class="form-select" asp-for="ApplicationFrequency"><option value="Daily">روزانه</option><option value="Weekly">هفتگی</option><option value="Monthly">ماهانه</option></select></td><td><input class="form-control" asp-for="ApplicationInterval" type="number" min="1" max="31" /></td><td><input class="form-control" asp-for="ApplicationRunAt" type="time" /></td></tr>
+                    <tr><td>گزارش‌ها و Logها</td><td><input class="form-check-input" asp-for="LogsEnabled" /></td><td><select class="form-select" asp-for="LogsFrequency"><option value="Daily">روزانه</option><option value="Weekly">هفتگی</option><option value="Monthly">ماهانه</option></select></td><td><input class="form-control" asp-for="LogsInterval" type="number" min="1" max="31" /></td><td><input class="form-control" asp-for="LogsRunAt" type="time" /></td></tr>
+                    <tr><td>اسناد متنی</td><td><input class="form-check-input" asp-for="TextDocumentsEnabled" /></td><td><select class="form-select" asp-for="TextDocumentsFrequency"><option value="Daily">روزانه</option><option value="Weekly">هفتگی</option><option value="Monthly">ماهانه</option></select></td><td><input class="form-control" asp-for="TextDocumentsInterval" type="number" min="1" max="31" /></td><td><input class="form-control" asp-for="TextDocumentsRunAt" type="time" /></td></tr>
+                </tbody>
+            </table>
         </div>
-        <hr />
-        <div class="row g-3">
-            <div class="col-md-3 form-check"><input class="form-check-input" asp-for="DatabaseEnabled" /><label class="form-check-label" asp-for="DatabaseEnabled">پایگاه داده</label></div>
-            <div class="col-md-3 form-check"><input class="form-check-input" asp-for="ApplicationEnabled" /><label class="form-check-label" asp-for="ApplicationEnabled">نرم‌افزار و فایل‌ها</label></div>
-            <div class="col-md-3 form-check"><input class="form-check-input" asp-for="LogsEnabled" /><label class="form-check-label" asp-for="LogsEnabled">گزارش‌ها و Logها</label></div>
-            <div class="col-md-3 form-check"><input class="form-check-input" asp-for="TextDocumentsEnabled" /><label class="form-check-label" asp-for="TextDocumentsEnabled">اسناد متنی</label></div>
-        </div>
-        <div class="mt-3"><button class="btn btn-primary" type="submit">ذخیره زمان‌بندی</button></div>
+        <button class="btn btn-primary" type="submit">ذخیره زمان‌بندی‌ها</button>
     </form>
-    <h2 class="h5">اجرای دستی</h2>
+    <h2 class="h5">اجرای دستی (پس از تأیید مدیر سیستم)</h2>
     <div class="d-flex flex-wrap gap-2 mb-4">
         @foreach (var kind in Enum.GetValues<SabaWorkPortal.Services.PortalBackupKind>())
         {
             <form method="post" asp-page-handler="Run"><input type="hidden" name="kind" value="@kind" /><button class="btn btn-outline-secondary" type="submit">اجرای @kind</button></form>
         }
     </div>
-    <h2 class="h5">آخرین سوابق اجرا</h2>
+    <h2 class="h5">تاریخچه اجرا و کنترل SHA-256</h2>
     <div class="table-responsive"><table class="table table-striped">
         <thead><tr><th>نوع</th><th>شروع (UTC)</th><th>پایان (UTC)</th><th>نتیجه</th><th>SHA-256</th><th>خطا</th></tr></thead>
         <tbody>

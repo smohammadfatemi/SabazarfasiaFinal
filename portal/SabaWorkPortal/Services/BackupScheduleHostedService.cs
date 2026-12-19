@@ -23,7 +23,8 @@ public sealed class PortalBackupScheduleHostedService(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         Directory.CreateDirectory(_stateDir);
-        var lastRun = new Dictionary<PortalBackupKind, DateOnly>();
+        var history = await ReadHistoryAsync(stoppingToken);
+        var lastRun = history.Where(x => x.Succeeded).GroupBy(x => x.Kind).ToDictionary(g => g.Key, g => DateOnly.FromDateTime(g.Max(x => x.StartedAtUtc).ToLocalTime().DateTime));
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -137,6 +138,7 @@ public sealed class PortalBackupScheduleHostedService(
                     await ZipTextFilesAsync(configuration["Backup:TextDocumentsPath"] ?? Path.Combine(environment.ContentRootPath, "Documents"), artifact, ct);
                     break;
             }
+            if (string.IsNullOrWhiteSpace(artifact) || !File.Exists(artifact)) throw new IOException();
             await using var file = File.OpenRead(artifact);
             hash = Convert.ToHexString(await SHA256.HashDataAsync(file, ct));
         }
