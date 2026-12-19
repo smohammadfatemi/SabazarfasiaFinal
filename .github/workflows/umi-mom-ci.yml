@@ -83,7 +83,8 @@ jobs:
         run: pip install -r standalone/optimizer/requirements.txt
       - name: Run scheduling and validation tests
         working-directory: standalone/optimizer
-        run: pytest -q  source-package-integrity:
+        run: pytest -q
+  source-package-integrity:
     name: Verify source package and architecture assets
     runs-on: ubuntu-latest
     steps:
@@ -106,6 +107,7 @@ jobs:
               'standalone/optimizer/tests/test_solver.py',
               'standalone/UmiMom.Api.Tests/OrderEconomicEvaluationTests.cs',
               'docs/umi-mom-architecture.md',
+              'docs/umi-mom-module3-scheduling.md',
           ]
           missing = [p for p in required if not (root/p).is_file()]
           if missing:
