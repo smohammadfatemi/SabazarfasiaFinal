@@ -1258,6 +1258,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<FinancePaymentDocument>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinancePaymentDocument>().HasIndex(x => new { x.CompanyId, x.DocumentNumber }).IsUnique();
         builder.Entity<FinancePaymentDocument>().HasOne<FinanceBankAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.BankAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancePaymentDocument>().HasOne<FinanceCashbox>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CashboxId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinancePaymentDocument>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.JournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinancePaymentDocument>().HasCheckConstraint("CK_FinancePaymentDocuments_Amount_Positive", "[Amount] > 0");
         builder.Entity<FinancePaymentDocument>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);

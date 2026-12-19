@@ -22,6 +22,7 @@ public sealed class ReceiptsPaymentsModel(
     [BindProperty] public int SettleJournalId { get; set; }
     public bool CanManage { get; private set; }
     public IReadOnlyList<SelectListItem> BankOptions { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> CashboxOptions { get; private set; } = [];
     public IReadOnlyList<SelectListItem> JournalOptions { get; private set; } = [];
     public IReadOnlyList<PaymentRow> Documents { get; private set; } = [];
     public string? Notice { get; private set; }
@@ -37,6 +38,7 @@ public sealed class ReceiptsPaymentsModel(
         [Required] public string DocumentDateJalali { get; set; } = PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(DateTime.UtcNow));
         public string? DueDateJalali { get; set; }
         public int? BankAccountId { get; set; }
+        public int? CashboxId { get; set; }
         [StringLength(100)] public string? InstrumentNumber { get; set; }
         [Required, StringLength(160)] public string CounterpartyName { get; set; } = "";
         [StringLength(80)] public string? CounterpartyCode { get; set; }
@@ -69,6 +71,8 @@ public sealed class ReceiptsPaymentsModel(
             .OrderBy(x => x.Code)
             .Select(x => new SelectListItem($"{x.Code} - {x.BankName} - {x.AccountTitle} ({x.CurrencyCode})", x.Id.ToString()))
             .ToListAsync(ct);
+        CashboxOptions = await db.FinanceCashboxes.AsNoTracking().Where(x => x.CompanyId == companyId && x.IsActive).OrderBy(x => x.Code).Select(x => new SelectListItem($"{x.Code} - {x.Name} ({x.CurrencyCode})", x.Id.ToString())).ToListAsync(ct);
+
         JournalOptions = await db.FinanceJournals.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.Status == FinanceJournalStatus.Posted)
             .OrderByDescending(x => x.JournalDate).Take(100)
@@ -81,6 +85,8 @@ public sealed class ReceiptsPaymentsModel(
                 on new { document.CompanyId, BankId = document.BankAccountId }
                 equals new { bank.CompanyId, BankId = (int?)bank.Id } into bankJoin
             from bank in bankJoin.DefaultIfEmpty()
+            join cashbox in db.FinanceCashboxes.AsNoTracking() on new { document.CompanyId, CashboxId = document.CashboxId } equals new { cashbox.CompanyId, CashboxId = (int?)cashbox.Id } into cashboxJoin
+            from cashbox in cashboxJoin.DefaultIfEmpty()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { document.CompanyId, JournalId = document.JournalId }
                 equals new { journal.CompanyId, JournalId = (int?)journal.Id } into journalJoin
@@ -89,7 +95,7 @@ public sealed class ReceiptsPaymentsModel(
             orderby document.DocumentDate descending, document.Id descending
             select new PaymentRow(document.Id, document.DocumentNumber, document.IsReceipt, document.Method,
                 document.Status, document.Amount, document.CurrencyCode, document.DocumentDate, document.DueDate,
-                document.CounterpartyName, bank == null ? null : bank.BankName + " / " + bank.AccountTitle,
+                document.CounterpartyName, bank != null ? bank.BankName + " / " + bank.AccountTitle : cashbox == null ? null : cashbox.Name,
                 journal == null ? null : journal.Number, document.InstrumentNumber))
             .Take(250).ToListAsync(ct);
     }
@@ -134,16 +140,24 @@ public sealed class ReceiptsPaymentsModel(
             ModelState.AddModelError("Input.DocumentNumber", "شماره رسید/پرداخت در این شرکت تکراری است.");
 
         FinanceBankAccount? bank = null;
-        if (Input.BankAccountId is int bankId)
+        FinanceCashbox? cashbox = null;
+        if (Input.Method == FinancePaymentMethod.Cash)
         {
-            bank = await db.FinanceBankAccounts.SingleOrDefaultAsync(x =>
-                x.CompanyId == companyId && x.Id == bankId && x.IsActive, ct);
-            if (bank is null || bank.CurrencyCode != Input.CurrencyCode)
-                ModelState.AddModelError("Input.BankAccountId", "حساب بانکی باید فعال و هم‌ارز سند باشد.");
+            if (Input.CashboxId is int cashboxId)
+                cashbox = await db.FinanceCashboxes.SingleOrDefaultAsync(x =>
+                    x.CompanyId == companyId && x.Id == cashboxId && x.IsActive, ct);
+            if (cashbox is null || cashbox.CurrencyCode != Input.CurrencyCode)
+                ModelState.AddModelError("Input.CashboxId", "ØµÙ†Ø¯ÙˆÙ‚ Ø¨Ø§ÛŒØ¯ ÙØ¹Ø§Ù„ Ùˆ Ù‡Ù…â€ŒØ§Ø±Ø² Ø³Ù†Ø¯ Ø¨Ø§Ø´Ø¯.");
+            Input.BankAccountId = null;
         }
         else
         {
-            ModelState.AddModelError("Input.BankAccountId", "برای ثبت و تسویه هر رسید/پرداخت، حساب بانکی یا صندوق متناظر الزامی است.");
+            if (Input.BankAccountId is int bankId)
+                bank = await db.FinanceBankAccounts.SingleOrDefaultAsync(x =>
+                    x.CompanyId == companyId && x.Id == bankId && x.IsActive, ct);
+            if (bank is null || bank.CurrencyCode != Input.CurrencyCode)
+                ModelState.AddModelError("Input.BankAccountId", "Ø­Ø³Ø§Ø¨ Ø¨Ø§Ù†Ú©ÛŒ Ø¨Ø§ÛŒØ¯ ÙØ¹Ø§Ù„ Ùˆ Ù‡Ù…â€ŒØ§Ø±Ø² Ø³Ù†Ø¯ Ø¨Ø§Ø´Ø¯.");
+            Input.CashboxId = null;
         }
         if (!Enum.IsDefined(Input.Method))
             ModelState.AddModelError("Input.Method", "روش دریافت/پرداخت معتبر نیست.");
@@ -167,6 +181,7 @@ public sealed class ReceiptsPaymentsModel(
             DocumentDate = documentDate,
             DueDate = dueDate,
             BankAccountId = bank?.Id,
+            CashboxId = cashbox?.Id,
             InstrumentNumber = Input.InstrumentNumber,
             CounterpartyName = Input.CounterpartyName,
             CounterpartyCode = Input.CounterpartyCode,
@@ -228,29 +243,77 @@ public sealed class ReceiptsPaymentsModel(
             x.CompanyId == companyId && x.Id == SettleJournalId && x.Status == FinanceJournalStatus.Posted, ct);
         if (journal is null)
             return await InvalidAsync("برای تسویه، سند حسابداری قطعی متعلق به همین شرکت انتخاب کنید.", ct);
-        if (document.BankAccountId is not int bankId)
-            return await InvalidAsync("برای تسویه باید حساب بانکی یا صندوق متناظر به سند دریافت/پرداخت متصل باشد.", ct);
-        var bank = await db.FinanceBankAccounts.AsNoTracking().SingleOrDefaultAsync(x =>
-            x.CompanyId == companyId && x.Id == bankId && x.IsActive
-            && x.CurrencyCode == document.CurrencyCode, ct);
-        if (bank is null)
-            return await InvalidAsync("حساب بانکی/صندوق سند غیرفعال یا ناهم‌ارز است.", ct);
-        var bankLines = await db.FinanceJournalLines.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && x.JournalId == journal.Id
-                && x.AccountId == bank.GeneralLedgerAccountId && x.CurrencyCode == document.CurrencyCode)
-            .ToListAsync(ct);
-        var bankDebit = document.CurrencyCode == "IRR"
-            ? bankLines.Sum(x => x.Debit) : bankLines.Sum(x => x.ForeignDebit);
-        var bankCredit = document.CurrencyCode == "IRR"
-            ? bankLines.Sum(x => x.Credit) : bankLines.Sum(x => x.ForeignCredit);
-        var matchingAmount = document.IsReceipt ? bankDebit - bankCredit : bankCredit - bankDebit;
-        if (matchingAmount != document.Amount)
-            return await InvalidAsync("مبلغ و جهت گردش حساب بانکی در سند قطعی با رسید/پرداخت برابر نیست؛ تسویه انجام نشد.", ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        string settlementAccount;
+        if (document.Method == FinancePaymentMethod.Cash)
+        {
+            if (document.CashboxId is not int cashboxId)
+                return await InvalidAsync("\u0635\u0646\u062F\u0648\u0642 \u0633\u0646\u062F \u0646\u0642\u062F\u06CC \u0645\u0634\u062E\u0635 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.", ct);
+            var cashbox = await db.FinanceCashboxes.AsNoTracking().SingleOrDefaultAsync(x =>
+                x.CompanyId == companyId && x.Id == cashboxId && x.IsActive
+                && x.CurrencyCode == document.CurrencyCode, ct);
+            if (cashbox is null)
+                return await InvalidAsync("\u0635\u0646\u062F\u0648\u0642 \u0641\u0639\u0627\u0644 \u0648 \u0647\u0645\u200C\u0627\u0631\u0632 \u0633\u0646\u062F \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F.", ct);
+            var cashLines = await db.FinanceJournalLines.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.JournalId == journal.Id
+                    && x.AccountId == cashbox.GeneralLedgerAccountId && x.CurrencyCode == document.CurrencyCode)
+                .ToListAsync(ct);
+            var matchingLines = cashLines.Where(x => FinancePaymentSettlementPolicy.MatchesCashMovement(x, document.CurrencyCode, document.Amount, document.IsReceipt)).ToList();
+            if (matchingLines.Count != 1)
+                return await InvalidAsync("\u062F\u0631 \u0633\u0646\u062F \u062D\u0633\u0627\u0628\u062F\u0627\u0631\u06CC \u0628\u0627\u06CC\u062F \u062F\u0642\u06CC\u0642\u0627\u064B \u06CC\u06A9 \u0631\u062F\u06CC\u0641 \u0635\u0646\u062F\u0648\u0642 \u0628\u0627 \u0645\u0628\u0644\u063A \u0648 \u062C\u0647\u062A \u0645\u062A\u0646\u0627\u0638\u0631 \u0648\u062C\u0648\u062F \u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F.", ct);
+            var cashLine = matchingLines[0];
+            if (await db.FinanceCashTransactions.AnyAsync(x => x.CompanyId == companyId
+                && x.JournalLineId == cashLine.Id && x.Status == FinanceCashTransactionStatus.Posted, ct))
+                return await InvalidAsync("\u0627\u06CC\u0646 \u0631\u062F\u06CC\u0641 \u0633\u0646\u062F \u0642\u0628\u0644\u0627\u064B \u0628\u0647 \u06AF\u0631\u062F\u0634 \u0635\u0646\u062F\u0648\u0642 \u0645\u062A\u0635\u0644 \u0634\u062F\u0647 \u0627\u0633\u062A.", ct);
+            db.FinanceCashTransactions.Add(new FinanceCashTransaction
+            {
+                CompanyId = companyId,
+                CashboxId = cashbox.Id,
+                Number = $"PAY-{document.Id}",
+                Type = document.IsReceipt ? FinanceCashTransactionType.Receipt : FinanceCashTransactionType.Payment,
+                Status = FinanceCashTransactionStatus.Posted,
+                Amount = document.Amount,
+                CurrencyCode = document.CurrencyCode,
+                TransactionDate = document.DocumentDate,
+                CounterpartyName = document.CounterpartyName,
+                Description = document.Description ?? document.DocumentNumber,
+                JournalId = journal.Id,
+                JournalLineId = cashLine.Id,
+                PaymentDocumentId = document.Id,
+                CreatedByUserId = document.CreatedByUserId,
+                ApprovedByUserId = document.ApprovedByUserId,
+                PostedByUserId = UserId,
+                CreatedAtUtc = document.CreatedAtUtc,
+                PostedAtUtc = DateTime.UtcNow
+            });
+            settlementAccount = $"Cashbox:{cashbox.Code}";
+        }
+        else
+        {
+            if (document.BankAccountId is not int bankId)
+                return await InvalidAsync("\u062D\u0633\u0627\u0628 \u0628\u0627\u0646\u06A9\u06CC \u0633\u0646\u062F \u0645\u0634\u062E\u0635 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.", ct);
+            var bank = await db.FinanceBankAccounts.AsNoTracking().SingleOrDefaultAsync(x =>
+                x.CompanyId == companyId && x.Id == bankId && x.IsActive
+                && x.CurrencyCode == document.CurrencyCode, ct);
+            if (bank is null)
+                return await InvalidAsync("\u062D\u0633\u0627\u0628 \u0628\u0627\u0646\u06A9\u06CC \u0641\u0639\u0627\u0644 \u0648 \u0647\u0645\u200C\u0627\u0631\u0632 \u0633\u0646\u062F \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F.", ct);
+            var bankLines = await db.FinanceJournalLines.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.JournalId == journal.Id
+                    && x.AccountId == bank.GeneralLedgerAccountId && x.CurrencyCode == document.CurrencyCode)
+                .ToListAsync(ct);
+            var bankDebit = document.CurrencyCode == "IRR" ? bankLines.Sum(x => x.Debit) : bankLines.Sum(x => x.ForeignDebit);
+            var bankCredit = document.CurrencyCode == "IRR" ? bankLines.Sum(x => x.Credit) : bankLines.Sum(x => x.ForeignCredit);
+            var matchingAmount = document.IsReceipt ? bankDebit - bankCredit : bankCredit - bankDebit;
+            if (matchingAmount != document.Amount)
+                return await InvalidAsync("\u062C\u0645\u0639 \u06AF\u0631\u062F\u0634 \u062D\u0633\u0627\u0628 \u0628\u0627\u0646\u06A9\u06CC \u0628\u0627 \u0645\u0628\u0644\u063A \u0631\u0633\u06CC\u062F/\u067E\u0631\u062F\u0627\u062E\u062A \u0628\u0631\u0627\u0628\u0631 \u0646\u06CC\u0633\u062A.", ct);
+            settlementAccount = $"BankAccount:{bank.Code}";
+        }
         document.Status = FinancePaymentStatus.Settled;
         document.JournalId = journal.Id;
         document.SettledAtUtc = DateTime.UtcNow;
-        AddAudit(document, "Settled", "Approved", $"Settled|Journal:{journal.Number}|BankAccount:{bank.Code}|Amount:{document.Amount}");
+        AddAudit(document, "Settled", "Approved", $"Settled|Journal:{journal.Number}|{settlementAccount}|Amount:{document.Amount}");
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         TempData["FinancePaymentNotice"] = "تسویه ثبت و به سند حسابداری قطعی پیوند داده شد.";
         return RedirectToPage();
     }
