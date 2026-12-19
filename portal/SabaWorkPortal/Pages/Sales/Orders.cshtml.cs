@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,9 +45,7 @@ public sealed class OrdersModel(PortalDbContext db, TadbirSalesBridgeClient tadb
     [BindProperty] public string TransitionComment { get; set; } = "";
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private bool IsManager => User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
-    private static bool IsUnreadableLegacyText(string value) =>
-        string.IsNullOrWhiteSpace(value) || value.Contains('?') || value.Contains('\uFFFD')
-        || value.Any(character => "±„¹ƒ‰†‡‚…".Contains(character));
+    private static bool IsUnreadableLegacyText(string value) => LegacyTextQuality.IsUnreadable(value);
 
     public async Task<IActionResult> OnGetAsync(string? notice = null, string? error = null, CancellationToken ct = default)
     {
@@ -78,7 +76,7 @@ public sealed class OrdersModel(PortalDbContext db, TadbirSalesBridgeClient tadb
                 return new
                 {
                     id = Read("Id"),
-                    name = IsUnreadableLegacyText(Read("Name")) ? $"نام ناخوانا در منبع · کد {Read("Code")}" : Read("Name"),
+                    name = LegacyTextQuality.NormalizeOrFallback(Read("Name"), Read("Code")),
                     sku = Read("Code"),
                     unit = string.IsNullOrWhiteSpace(Read("UnitId")) ? "عدد" : Read("UnitId")
                 };

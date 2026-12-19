@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -157,10 +157,7 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
             string SafeName(string key, string identityKey, string fallback)
             {
                 var value = S(key);
-                if (string.IsNullOrWhiteSpace(value)) return fallback;
-                if (value.Contains('?') || value.Contains('\uFFFD') || value.Any(character => "±„¹ƒ‰†‡‚…".Contains(character)))
-                    return $"نام ناخوانا در منبع · شناسه {S(identityKey) ?? "—"}";
-                return value;
+                return LegacyTextQuality.NormalizeOrFallback(value, S(identityKey));
             }
             bool B(string key)
             {
@@ -225,11 +222,11 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
                 "customer-discounts" => new(S("MerchId") ?? "—", SafeName("CustomerName", "CustId", "مشتری"),
                     "—", D("Discount").ToString("N2"), "تخفیف اختصاصی مشتری",
                     "کالا: " + (S("Name") ?? "—"), "کد کالا: " + (S("Code") ?? "—")),
-                "stock-orders" => new(S("RONo") ?? S("Id") ?? "—", S("RcvrName") ?? "درخواست خروج انبار",
+                "stock-orders" => new(S("RONo") ?? S("Id") ?? "—", LegacyTextQuality.NormalizeOrFallback(S("RcvrName"), S("RONo")),
                     Date("RODate"), "—", I("Committed") == 1 ? "تأییدشده" : "در انتظار تأیید",
                     S("RODesc") ?? "", "مرجع: " + (S("RefNo") ?? "—")),
                 _ => new(S("Id") ?? S("SPId") ?? S("MerchId") ?? S("CustomerId") ?? "—",
-                    S("Name") ?? S("CustomerName") ?? S("Description") ?? S("VDesc") ?? "رکورد مبدأ",
+                    LegacyTextQuality.NormalizeOrFallback(S("Name") ?? S("CustomerName") ?? S("Description") ?? S("VDesc"), S("Id") ?? S("MerchId") ?? S("CustomerId")),
                     Date("SPDate") == "—" ? Date("VDate") : Date("SPDate"),
                     D("VAmount") != 0 ? D("VAmount").ToString("N0") : D("Amount") != 0 ? D("Amount").ToString("N0") : "—",
                     S("Status") ?? "اطلاعات خام مبدأ", S("SPDesc") ?? S("VDesc") ?? S("Description") ?? "",

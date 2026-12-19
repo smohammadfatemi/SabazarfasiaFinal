@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -703,9 +703,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 {
                     var customerId = ReadJsonInt(row, "CustomerId");
                     var sourceName = ReadJsonString(row, "CustomerName");
-                    var displayName = IsUnreadableLegacyText(sourceName)
-                        ? $"نام ناخوانا در منبع · شناسه {customerId}"
-                        : sourceName;
+                    var displayName = LegacyTextQuality.NormalizeOrFallback(sourceName, customerId.ToString());
                     return new TadbirTopCustomerRow(customerId, displayName,
                         ReadJsonLong(row, "InvoiceCount"), ReadJsonDecimal(row, "InvoiceTotal"));
                 }).ToArray();
@@ -717,9 +715,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 {
                     var code = ReadJsonString(row, "Code");
                     var sourceName = ReadJsonString(row, "Name");
-                    var displayName = IsUnreadableLegacyText(sourceName)
-                        ? "نام ناخوانا در منبع"
-                        : sourceName;
+                    var displayName = LegacyTextQuality.NormalizeOrFallback(sourceName, code);
                     return new TadbirTopProductRow(code, displayName,
                         ReadJsonDecimal(row, "Quantity"), ReadJsonDecimal(row, "NetSales"));
                 }).ToArray();
@@ -770,9 +766,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     private static string ReadJsonString(JsonElement row, string name) =>
         TryGetJsonProperty(row, name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
-    private static bool IsUnreadableLegacyText(string value) =>
-        string.IsNullOrWhiteSpace(value) || value.Contains('?') || value.Contains('\uFFFD')
-        || value.Any(character => "±„¹ƒ‰†‡‚…".Contains(character));
+    private static bool IsUnreadableLegacyText(string value) => LegacyTextQuality.IsUnreadable(value);
 
     private static long ReadTadbirSummaryCount(JsonElement values, string name) =>
         values.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&

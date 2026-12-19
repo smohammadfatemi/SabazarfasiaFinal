@@ -11,8 +11,8 @@
 @if (Model.Requests.Count == 0) { <div class="empty-state"><p>@(!string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue ? "درخواستی با این جستجو یا وضعیت یافت نشد." : "هنوز درخواستی ثبت نشده است.")</p></div> }
 else {
 <p class="muted">تعداد نتایج: @Model.TotalCount | صفحه @Model.PageNumber از @Math.Max(1, Model.TotalPages)</p>
-<table><thead><tr><th>کد</th><th>عنوان</th><th>نوع</th><th>اولویت</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead><tbody>
-@foreach (var item in Model.Requests) { <tr><td><a href="/Requests/Details?code=@Uri.EscapeDataString(item.TicketCode)">@item.TicketCode</a></td><td>@item.Subject</td><td>@item.Category</td><td>@item.Priority</td><td>@item.Status.ToString().Replace('_',' ')</td><td><time data-utc-time="@DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O")" datetime="@DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O")">UTC: @item.CreatedAt.ToString("yyyy/MM/dd HH:mm")</time></td></tr> }
+<table><thead><tr><th>ردیف</th><th>کد</th><th>عنوان</th><th>نوع</th><th>اولویت</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead><tbody>
+@for (var i = 0; i < Model.Requests.Count; i++) { var item = Model.Requests[i]; <tr><td>@((Model.PageNumber - 1) * 20 + i + 1)</td><td><a href="/Requests/Details?code=@Uri.EscapeDataString(item.TicketCode)">@item.TicketCode</a></td><td>@item.Subject</td><td>@item.Category</td><td>@item.Priority</td><td>@item.Status.ToString().Replace('_',' ')</td><td><time data-utc-time="@DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O")" datetime="@DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O")">UTC: @SabaWorkPortal.Services.PersianDateFormatter.Format(item.CreatedAt.ToLocalTime(), true)</time></td></tr> }
 </tbody></table>
 @if (Model.TotalPages > 1)
 {

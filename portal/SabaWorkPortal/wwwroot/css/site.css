@@ -490,3 +490,7 @@ body{font-feature-settings:"ss01" 1}
 .page-breadcrumb strong{color:#26364b;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar-route .topbar-kicker{font-size:9px;color:#8b96a3}
 @media(max-width:520px){.page-breadcrumb{font-size:10px;gap:5px}.topbar-route .topbar-kicker{display:none}}
+
+.form-panel input:not([type=checkbox]):not([type=radio]),.form-panel select,.form-panel textarea,.ticket-board-filters input:not([type=checkbox]),.ticket-board-filters select,.ticket-update-form input,.ticket-update-form select,.ticket-assign-form select{width:100%;min-width:0;max-width:100%;font:inherit}
+.form-panel label,.ticket-board-filters label,.ticket-update-form label,.ticket-assign-form label{min-width:0;max-width:100%}
+.ticket-board-pagination{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0;padding:12px}
