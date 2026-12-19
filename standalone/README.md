@@ -1,10 +1,13 @@
 # UMI-MOM — standalone distribution
 
-UMI-MOM can run without SabaWorkPortal, Tadbir, Holoo, CRM or an external database. The product API uses its own SQLite database; the optimization worker runs separately and communicates only through the product API.
+UMI-MOM can run without SabaWorkPortal, Tadbir, Holoo, CRM or any external database. The product API uses its own SQLite database; the optimization worker runs separately and communicates only through the product API.
 
 ## Local Docker deployment
 
-From the repository root:
+1. Copy `standalone/.env.example` to `standalone/.env`.
+2. Replace the bootstrap administrator password with a unique strong password (14+ characters, upper/lowercase, digit and symbol).
+3. Optionally configure a SQL Server read-only connection string as described below.
+4. From the repository root run:
 
 ```bash
 docker compose -f standalone/docker-compose.yml up --build -d
@@ -20,12 +23,20 @@ docker compose -f standalone/docker-compose.yml down
 
 Do not add `-v` unless you intend to delete the product database volume.
 
+## Authentication and access roles
+
+- Initial administrator is bootstrapped from `UMIMOM_BOOTSTRAP_ADMIN_USER` and `UMIMOM_BOOTSTRAP_ADMIN_PASSWORD`.
+- There is no public registration.
+- Roles: Admin, DataAdmin, Analyst, Planner, Approver, Viewer.
+- Only Admin can create local users. Connector profiles, tests and imports require Admin or DataAdmin.
+- Cookie sessions are HttpOnly/SameSite Strict and authenticated write requests require antiforgery validation.
+
 ## Optional SQL Server connection
 
 The product is fully usable with its native SQLite store. To grant it optional access to an existing SQL Server:
 
-1. Create a dedicated SQL login/user with SELECT only on the exact tables and columns to be read.
-2. Copy `standalone/.env.example` to `standalone/.env` and set the connection string locally. The real `.env` is ignored by Git.
+1. Create a dedicated SQL Server login/user with SELECT only on the exact tables and columns to be read.
+2. Set `UMIMOM_CONNECTOR_PORTAL_READONLY` in the local `.env` file using a connection string for that read-only account.
 3. In the UMI-MOM Data workspace, create a SQL Server profile and enter the matching environment-variable reference, e.g. `UMIMOM_CONNECTOR_PORTAL_READONLY`.
 4. Define the table/column/key allowlist, test the connection and import a bounded read-only snapshot.
 
@@ -40,9 +51,10 @@ The first external adapter is SQL Server. PostgreSQL, REST services, ERP-specifi
 - Standalone market history, comparable pricing, demand forecast and governed opportunity scoring.
 - Independent SciPy MILP flexible job-shop optimizer with calendars and labor/energy capacities.
 - Optional read-only SQL Server connector with allowlists and local import snapshots.
+- Local Identity authentication, role gates and antiforgery validation.
 - Persian RTL Angular 20 UI.
 - EF Core migrations and persistent SQLite data.
 
 ## Security boundary
 
-This is an early independent product API, not yet a production-secured public service. It binds to loopback by default and has no production authentication/RBAC yet. Do not expose it to LAN, internet or a public reverse proxy until authentication, authorization, HTTPS, secrets management, backup/restore, licensing and security review are complete.
+This is an early independent product API, not yet a production-secured public service. It binds to loopback by default. MFA, password reset/recovery, detailed module permissions, user administration UI, security audit, backup/restore orchestration, secret-store integration, licensing and production HTTPS hardening remain. Do not expose it to LAN, internet or a public reverse proxy until these controls are complete.

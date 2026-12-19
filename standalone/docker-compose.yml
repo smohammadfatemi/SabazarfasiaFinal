@@ -24,6 +24,8 @@ services:
       UMIMOM_DATA_DIR: /var/lib/umimom
       UMIMOM_OPTIMIZER_URL: http://optimizer:8001
       UMIMOM_CONNECTOR_PORTAL_READONLY: ${UMIMOM_CONNECTOR_PORTAL_READONLY:-}
+      UMIMOM_BOOTSTRAP_ADMIN_USER: ${UMIMOM_BOOTSTRAP_ADMIN_USER:-}
+      UMIMOM_BOOTSTRAP_ADMIN_PASSWORD: ${UMIMOM_BOOTSTRAP_ADMIN_PASSWORD:-}
     volumes:
       - umi_mom_data:/var/lib/umimom
     ports:
