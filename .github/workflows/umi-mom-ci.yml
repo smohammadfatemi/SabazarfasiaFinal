@@ -9,6 +9,7 @@ on:
       - 'standalone/**'
       - 'docs/umi-mom-architecture.md'
       - 'docs/umi-mom-module2-order-economics.md'
+      - 'docs/umi-mom-module1-market-intelligence.md'
       - '.github/workflows/umi-mom-ci.yml'
   pull_request:
     paths:
@@ -18,6 +19,7 @@ on:
       - 'standalone/**'
       - 'docs/umi-mom-architecture.md'
       - 'docs/umi-mom-module2-order-economics.md'
+      - 'docs/umi-mom-module1-market-intelligence.md'
       - '.github/workflows/umi-mom-ci.yml'
   workflow_dispatch:
 permissions:
@@ -82,6 +84,8 @@ jobs:
               'portal/umi-mom-ui/src/app/app.component.ts',
               'standalone/UmiMom.Api/Program.cs',
               'standalone/UmiMom.Api/OrderEconomicEvaluation.cs',
+              'standalone/UmiMom.Api/MarketIntelligence.cs',
+              'standalone/UmiMom.Api.Tests/MarketDemandForecastTests.cs',
               'standalone/UmiMom.Api.Tests/OrderEconomicEvaluationTests.cs',
               'docs/umi-mom-architecture.md',
           ]

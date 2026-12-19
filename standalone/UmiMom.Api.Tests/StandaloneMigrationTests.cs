@@ -5,7 +5,7 @@ using Xunit;
 public sealed class StandaloneMigrationTests
 {
     [Fact]
-    public async Task Applies_Initial_Migration_And_Persists_Independent_Product_Records()
+    public async Task Applies_Migrations_And_Persists_All_Independent_Product_Slices()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
@@ -23,10 +23,25 @@ public sealed class StandaloneMigrationTests
             WorkingCapitalNeed = 0, AvailableLiquidity = 0, BottleneckHoursRequired = 1,
             BottleneckHoursAvailable = 1, CapacityFeasible = true, DeliveryFeasible = true, HardBlocker = false
         });
+        db.MarketSales.Add(new MarketSalesObservation { ProductCode = "P1", MarketSegment = "S1",
+            RegionCode = "R1", UnitCode = "PCS", PeriodNumber = 1, SoldQuantity = 100,
+            CapacityConstrained = false, DataQualityScore = 1, SourceName = "Native", SourceReference = "manual-entry" });
+        db.MarketPrices.Add(new MarketPriceObservation { ProductCode = "P1", GradeSpecification = "G1",
+            GeographyCode = "R1", CurrencyCode = "IRR", UnitCode = "PCS", ObservedOn = new DateOnly(2026, 12, 10),
+            ObservedUnitPrice = 100, DeliveryTerms = "EXW", PaymentTerms = "CASH",
+            SourceName = "Native", SourceReference = "manual-price" });
+        db.MarketForecasts.Add(new MarketForecastRun { ProductCode = "P1", MarketSegment = "S1",
+            RegionCode = "R1", UnitCode = "PCS", ForecastPeriodNumber = 2, SelectedMethod = "Naive",
+            ForecastQuantity = 100, LowerQuantity = 90, UpperQuantity = 110, Mae = 10, Rmse = 10,
+            Wape = 0.1m, Bias = 0, TrainingObservations = 4, BacktestObservations = 3,
+            ModelVersion = "test", SnapshotHash = new string('A', 64) });
         await db.SaveChangesAsync();
 
         Assert.Equal(1, await db.Projects.CountAsync());
         Assert.Equal(1, await db.OrderEconomicCases.CountAsync());
-        Assert.Single(await db.Database.GetAppliedMigrationsAsync());
+        Assert.Equal(1, await db.MarketSales.CountAsync());
+        Assert.Equal(1, await db.MarketPrices.CountAsync());
+        Assert.Equal(1, await db.MarketForecasts.CountAsync());
+        Assert.Equal(2, (await db.Database.GetAppliedMigrationsAsync()).Count());
     }
 }
