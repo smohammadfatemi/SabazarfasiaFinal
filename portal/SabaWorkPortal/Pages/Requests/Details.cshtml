@@ -21,8 +21,8 @@ else
             <dt>واحد</dt><dd>@Model.Ticket.Department</dd>
             <dt>دستگاه / دارایی</dt><dd>@(string.IsNullOrWhiteSpace(Model.Ticket.DeviceOrAsset) ? "ثبت نشده" : Model.Ticket.DeviceOrAsset)</dd>
             <dt>کارشناس مسئول</dt><dd>@(Model.TechnicianName ?? "هنوز تخصیص نیافته")</dd>
-            <dt>تاریخ ثبت</dt><dd>@Model.Ticket.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</dd>
-            @if (Model.Ticket.ClosedAt.HasValue) { <dt>تاریخ پایان</dt><dd>@Model.Ticket.ClosedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</dd> }
+            <dt>تاریخ ثبت</dt><dd>@SabaWorkPortal.Services.PersianDateFormatter.Format(Model.Ticket.CreatedAt.ToLocalTime(), true)</dd>
+            @if (Model.Ticket.ClosedAt.HasValue) { <dt>تاریخ پایان</dt><dd>@SabaWorkPortal.Services.PersianDateFormatter.Format(Model.Ticket.ClosedAt.Value.ToLocalTime(), true)</dd> }
         </dl>
         <h3>شرح درخواست</h3>
         <p>@Model.Ticket.Description</p>
@@ -32,12 +32,12 @@ else
         @if (Model.History.Count == 0) { <p class="empty-state">هنوز تغییر وضعیت یا یادداشت قابل نمایش ثبت نشده است.</p> }
         else
         {
-            <ul>
+            <ol>
             @foreach (var item in Model.History)
             {
-                <li><strong>@item.At.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</strong><p>@item.Description</p></li>
+                <li><strong>@SabaWorkPortal.Services.PersianDateFormatter.Format(item.At.ToLocalTime(), true)</strong><p>@item.Description</p></li>
             }
-            </ul>
+            </ol>
         }
     </section>
     @if (Model.Ticket.Status is not SabaWorkPortal.Models.TicketStatus.حل_شده and not SabaWorkPortal.Models.TicketStatus.بسته)
