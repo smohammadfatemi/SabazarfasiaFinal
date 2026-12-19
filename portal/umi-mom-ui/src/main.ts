@@ -1,7 +1,7 @@
-import { LOCALE_ID, registerLocaleData } from '@angular/common';
+import { registerLocaleData } from '@angular/common';
 import localeFa from '@angular/common/locales/fa';
 import { provideHttpClient } from '@angular/common/http';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { AppComponent } from './app/app.component';
 registerLocaleData(localeFa);
