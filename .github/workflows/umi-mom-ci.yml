@@ -93,6 +93,8 @@ jobs:
         run: docker build -t umi-mom-optimizer:test standalone/optimizer
       - name: Build standalone API and Angular image
         run: docker build -f standalone/UmiMom.Api/Dockerfile -t umi-mom-api:test .
+      - name: Validate standalone compose manifest
+        run: docker compose -f standalone/docker-compose.yml config --quiet
   source-package-integrity:
     name: Verify source package and architecture assets
     runs-on: ubuntu-latest
@@ -119,6 +121,9 @@ jobs:
               'standalone/optimizer/pytest.ini',
               'standalone/UmiMom.Api/SchedulingIntegration.cs',
               'standalone/UmiMom.Api.Tests/UmiMomOptimizerClientTests.cs',
+              'standalone/UmiMom.Api/ExternalConnectors.cs',
+              'standalone/UmiMom.Api.Tests/ExternalConnectorPolicyTests.cs',
+              'standalone/.env.example',
               'standalone/UmiMom.Api/Dockerfile',
               'standalone/docker-compose.yml',
               'standalone/UmiMom.Api.Tests/OrderEconomicEvaluationTests.cs',

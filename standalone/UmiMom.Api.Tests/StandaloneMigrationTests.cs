@@ -45,6 +45,14 @@ public sealed class StandaloneMigrationTests
             OpportunityVersion = 1, ScoringVersion = "test", CapacityStatus = "UNKNOWN",
             RecommendedAction = "REVIEW", ReasonsJson = "[]", FeatureSnapshotJson = "{}",
             SnapshotHash = new string('C', 64) });
+        var connector = new ExternalConnectorProfile { Name = "Portal Read Only", Provider = "SQLSERVER",
+            ServerName = "192.168.10.10", DatabaseName = "SabaWorkPortal", DefaultSchema = "dbo",
+            SecretReference = "UMIMOM_CONNECTOR_PORTAL_READONLY",
+            AllowedObjectsJson = "[{\"schema\":\"dbo\",\"table\":\"Sales\",\"keyColumn\":\"Id\",\"columns\":[\"Id\"]}]" };
+        db.ExternalConnectorProfiles.Add(connector);
+        db.ExternalDataSnapshots.Add(new ExternalDataSnapshot { ConnectorProfile = connector,
+            SourceSchema = "dbo", SourceTable = "Sales", RequestedColumnsJson = "[\"Id\"]",
+            RowCount = 1, RowsJson = "[{\"Id\":1}]", SnapshotHash = new string('D', 64) });
         await db.SaveChangesAsync();
 
         Assert.Equal(1, await db.Projects.CountAsync());
@@ -55,6 +63,8 @@ public sealed class StandaloneMigrationTests
         Assert.Equal(1, await db.ScheduleRuns.CountAsync());
         Assert.Equal(1, await db.MarketOpportunities.CountAsync());
         Assert.Equal(1, await db.MarketOpportunityScores.CountAsync());
-        Assert.Equal(4, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(1, await db.ExternalConnectorProfiles.CountAsync());
+        Assert.Equal(1, await db.ExternalDataSnapshots.CountAsync());
+        Assert.Equal(5, (await db.Database.GetAppliedMigrationsAsync()).Count());
     }
 }

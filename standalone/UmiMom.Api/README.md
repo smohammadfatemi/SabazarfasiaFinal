@@ -36,6 +36,13 @@ Set `UMIMOM_OPTIMIZER_URL` to the Python optimizer base URL (default `http://127
 - GET /api/umi-mom/planning/schedules
 - GET /api/umi-mom/planning/schedules/{id}
 
+### Optional external data connectors
+- GET|POST /api/umi-mom/connectors
+- POST /api/umi-mom/connectors/{id}/test
+- POST /api/umi-mom/connectors/{id}/import
+- GET /api/umi-mom/connectors/{id}/snapshots
+- GET /api/umi-mom/connectors/{id}/snapshots/{snapshotId}
+
 ### Health
 - GET /api/umi-mom/health
 
@@ -45,6 +52,7 @@ Set `UMIMOM_OPTIMIZER_URL` to the Python optimizer base URL (default `http://127
 - Market sales/price capture, exact-comparable price median and rolling-origin baseline demand forecast with source-snapshot lineage mapped to DOC03.
 - Opportunity capture and immutable scoring snapshots mapped to DOC08. Expected value is withheld until a calibrated win-probability model is supplied; APS is withheld until weights are approved.
 - Independent SciPy MILP flexible job-shop optimizer with calendars and labor/energy capacities, independent validation, and persisted schedule snapshots.
+- Optional SQL Server connector with environment-variable secret references, allowlisted tables/columns, read-only permission checks and hash-identified local snapshots.
 
 ## Security and commercial boundary
-This is an early independent product API, not yet a production-secured public service. Authentication/RBAC, encrypted secrets, backup/restore orchestration, optional external connector adapters, immutable human approval signatures and remaining industrial domains are still required. Do not expose it to an untrusted network. External systems are not required to run it.
+This is an early independent product API, not yet a production-secured public service. Authentication/RBAC, encrypted secrets, backup/restore orchestration, immutable human approval signatures and remaining industrial domains are still required. Do not expose it to an untrusted network. External systems are not required to run it.
