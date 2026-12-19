@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 type Workspace='overview'|'market'|'feasibility'|'order-evaluation'|'engineering'|'planning'|'execution'|'quality'|'maintenance'|'finance'|'optimization'|'data'|'governance';
 type Health={status:string;product:string;storageMode:string;version:string};
-type LoanSchedule={originalPrincipal:number;totalInterestAccrued:number;totalInterestPaid:number;totalPrincipalPaid:number;totalPayments:number;closingBalance:number;rows:{periodNumber:number;openingBalance:number;interestAccrued:number;interestPaid:number;principalPaid:number;totalPayment:number;capitalizedInterest:number;closingBalance:number}[]};
+type LoanSchedule={originalPrincipal:number;totalInterestAccrued:number;totalInterestPaid:number;totalPrincipalPaid:number;totalPayments:number;closingBalance:number;rows:{periodNumber:number;openingBalance:number;drawdown:number;interestAccrued:number;interestPaid:number;principalPaid:number;totalPayment:number;capitalizedInterest:number;closingBalance:number}[]};
 type ProjectSummary={id:string;code:string;title:string;currencyCode:string;version:number;horizonPeriods:number;createdAtUtc:string};
 type ScenarioSummary={id:string;code:string;name:string;probability:number;periodCount:number};
 type Evaluation={isComplete:boolean;missingInputs:string[];expectedNpv:number|null;probabilityOfLoss:number|null;expectedLoss:number|null;cvarLoss:number|null;worstCaseNpv:number|null;bestCaseNpv:number|null;scenarios:{code:string;probability:number;npv:number;peakCashDeficit:number;irr:number|null;mirr:number|null;paybackPeriod:number|null;discountedPaybackPeriod:number|null;profitabilityIndex:number|null;minimumDscr:number|null;equityIrr:number|null;financingMetricsComplete:boolean;taxTrace:{periodNumber:number;taxPaid:number;equityTaxPaid:number|null;taxRate:number|null;taxableIncome:number|null;equityTaxableIncome:number|null;method:string}[]}[]};
@@ -24,7 +24,7 @@ export class AppComponent implements OnInit{
  readonly currency=signal(''); readonly horizon=signal<number|null>(null); readonly discountRate=signal<number|null>(null);
  readonly openingCash=signal<number|null>(null); readonly cvarConfidence=signal<number|null>(null); readonly financeRate=signal<number|null>(null); readonly reinvestmentRate=signal<number|null>(null); readonly taxRate=signal<number|null>(null);
  readonly scenarioCode=signal('BASE'); readonly scenarioName=signal('سناریوی مبنا'); readonly scenarioProbability=signal<number|null>(1);
- readonly loanPrincipal=signal<number|null>(null); readonly loanRatePerPeriod=signal<number|null>(null); readonly loanPeriods=signal<number|null>(null); readonly loanGracePeriods=signal<number|null>(null); readonly loanRepaymentMethod=signal(''); readonly loanGraceInterestMode=signal(''); readonly loanRoundingDigits=signal(4); readonly loanSchedule=signal<LoanSchedule|null>(null);
+ readonly loanPrincipal=signal<number|null>(null); readonly loanDisbursementPeriod=signal<number|null>(null); readonly loanRatePerPeriod=signal<number|null>(null); readonly loanPeriods=signal<number|null>(null); readonly loanGracePeriods=signal<number|null>(null); readonly loanRepaymentMethod=signal(''); readonly loanGraceInterestMode=signal(''); readonly loanRoundingDigits=signal(4); readonly loanSchedule=signal<LoanSchedule|null>(null);
   readonly periodNumber=signal<number|null>(null); readonly revenue=signal<number|null>(null); readonly variableCost=signal<number|null>(null);
  readonly fixedCost=signal<number|null>(null); readonly capex=signal<number|null>(null); readonly taxPaid=signal<number|null>(null); readonly depreciationExpense=signal<number|null>(null);
  readonly workingCapitalChange=signal<number|null>(null); readonly otherCashFlow=signal<number|null>(null);
@@ -127,12 +127,12 @@ export class AppComponent implements OnInit{
  }
   previewLoanSchedule():void{
    const principal=this.loanPrincipal(),rate=this.loanRatePerPeriod(),periods=this.loanPeriods(),grace=this.loanGracePeriods();
-   if(!this.selectedScenarioId()||principal===null||principal<=0||rate===null||rate<0||rate>10||periods===null||periods<1||periods>120||grace===null||grace<0||grace>=periods||!this.loanRepaymentMethod()||!this.loanGraceInterestMode()){
+   if(!this.selectedScenarioId()||principal===null||principal<=0||this.loanDisbursementPeriod()===null||this.loanDisbursementPeriod()!<1||this.loanDisbursementPeriod()!>periods||rate===null||rate<0||rate>10||periods===null||periods<1||periods>120||grace===null||grace<0||grace>=periods||!this.loanRepaymentMethod()||!this.loanGraceInterestMode()){
     this.notice.set('Complete all loan assumptions with valid values before preview.');return;
    }
    const project=this.projects().find(x=>x.id===this.selectedProjectId());
    if(project&&periods>project.horizonPeriods){this.notice.set('Loan tenor cannot exceed the selected project horizon.');return;}
-   this.post<LoanSchedule>('/api/umi-mom/scenarios/'+this.selectedScenarioId()+'/loan-schedule/preview',{principal,ratePerPeriod:rate,totalPeriods:periods,gracePeriods:grace,repaymentMethod:this.loanRepaymentMethod(),graceInterestMode:this.loanGraceInterestMode(),roundingDigits:this.loanRoundingDigits()}).subscribe({
+   this.post<LoanSchedule>('/api/umi-mom/scenarios/'+this.selectedScenarioId()+'/loan-schedule/preview',{principal,ratePerPeriod:rate,totalPeriods:periods,disbursementPeriod:this.loanDisbursementPeriod(),gracePeriods:grace,repaymentMethod:this.loanRepaymentMethod(),graceInterestMode:this.loanGraceInterestMode(),roundingDigits:this.loanRoundingDigits()}).subscribe({
     next:r=>{this.loanSchedule.set(r);this.notice.set('Loan schedule preview calculated. No scenario values were changed.');},
     error:()=>{this.loanSchedule.set(null);this.notice.set('Loan schedule preview failed. Review the loan assumptions and selected scenario.');}
    });

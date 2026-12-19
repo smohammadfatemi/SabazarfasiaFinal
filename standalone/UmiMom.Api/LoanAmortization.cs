@@ -9,6 +9,7 @@ public sealed record LoanScheduleRequest(
     decimal Principal,
     decimal RatePerPeriod,
     int TotalPeriods,
+    int DisbursementPeriod,
     int GracePeriods,
     LoanRepaymentMethod RepaymentMethod,
     GraceInterestMode GraceInterestMode,
@@ -17,6 +18,7 @@ public sealed record LoanScheduleRequest(
 public sealed record LoanScheduleRow(
     int PeriodNumber,
     decimal OpeningBalance,
+    decimal Drawdown,
     decimal InterestAccrued,
     decimal InterestPaid,
     decimal PrincipalPaid,
@@ -41,14 +43,15 @@ public static class LoanAmortizationCalculator
         if (request.Principal <= 0m) throw new ArgumentOutOfRangeException(nameof(request.Principal), "Principal must be greater than zero.");
         if (request.RatePerPeriod < 0m || request.RatePerPeriod > 10m) throw new ArgumentOutOfRangeException(nameof(request.RatePerPeriod), "Periodic rate must be between zero and ten (1000%).");
         if (request.TotalPeriods is < 1 or > 120) throw new ArgumentOutOfRangeException(nameof(request.TotalPeriods), "Total periods must be between 1 and 120.");
-        if (request.GracePeriods < 0 || request.GracePeriods >= request.TotalPeriods) throw new ArgumentOutOfRangeException(nameof(request.GracePeriods), "Grace periods must be non-negative and shorter than the loan tenor.");
+        if (request.DisbursementPeriod < 1 || request.DisbursementPeriod > request.TotalPeriods) throw new ArgumentOutOfRangeException(nameof(request.DisbursementPeriod), "Disbursement period must fall inside the schedule horizon.");
+        if (request.GracePeriods < 0 || request.GracePeriods >= request.TotalPeriods - request.DisbursementPeriod + 1) throw new ArgumentOutOfRangeException(nameof(request.GracePeriods), "Grace periods must be non-negative and shorter than the remaining loan horizon.");
         if (request.RoundingDigits is < 0 or > 8) throw new ArgumentOutOfRangeException(nameof(request.RoundingDigits));
         if (!Enum.IsDefined(request.RepaymentMethod)) throw new ArgumentOutOfRangeException(nameof(request.RepaymentMethod));
         if (!Enum.IsDefined(request.GraceInterestMode)) throw new ArgumentOutOfRangeException(nameof(request.GraceInterestMode));
 
         var digits = request.RoundingDigits;
         decimal Round(decimal value) => decimal.Round(value, digits, MidpointRounding.AwayFromZero);
-        var balance = Round(request.Principal);
+        var balance = 0m;
         var totalInterest = 0m;
         var totalInterestPaid = 0m;
         var totalPrincipalPaid = 0m;
@@ -58,16 +61,21 @@ public static class LoanAmortizationCalculator
         for (var period = 1; period <= request.TotalPeriods; period++)
         {
             var opening = balance;
-            var interest = Round(opening * request.RatePerPeriod);
+            var drawdown = period == request.DisbursementPeriod ? Round(request.Principal) : 0m;
+            var balanceAfterDrawdown = Round(opening + drawdown);
+            var active = period >= request.DisbursementPeriod;
+            var elapsedLoanPeriod = active ? period - request.DisbursementPeriod + 1 : 0;
+            var interest = active ? Round(balanceAfterDrawdown * request.RatePerPeriod) : 0m;
             totalInterest += interest;
-            var capitalized = period <= request.GracePeriods && request.GraceInterestMode == GraceInterestMode.Capitalize ? interest : 0m;
-            var interestPaid = period <= request.GracePeriods && request.GraceInterestMode == GraceInterestMode.PayInterest ? interest : 0m;
+            var inGrace = active && elapsedLoanPeriod <= request.GracePeriods;
+            var capitalized = inGrace && request.GraceInterestMode == GraceInterestMode.Capitalize ? interest : 0m;
+            var interestPaid = inGrace && request.GraceInterestMode == GraceInterestMode.PayInterest ? interest : 0m;
             var principalPaid = 0m;
 
-            if (period > request.GracePeriods)
+            if (active && !inGrace)
             {
                 var remainingPayments = request.TotalPeriods - period + 1;
-                var principalAvailable = balance;
+                var principalAvailable = balanceAfterDrawdown;
                 principalPaid = request.RepaymentMethod switch
                 {
                     LoanRepaymentMethod.EqualPrincipal => period == request.TotalPeriods ? principalAvailable : Round(principalAvailable / remainingPayments),
@@ -79,12 +87,12 @@ public static class LoanAmortizationCalculator
                 interestPaid = interest;
             }
 
-            balance = Round(opening + capitalized - principalPaid);
+            balance = Round(balanceAfterDrawdown + capitalized - principalPaid);
             var payment = Round(interestPaid + principalPaid);
             totalInterestPaid += interestPaid;
             totalPrincipalPaid += principalPaid;
             totalPayments += payment;
-            rows.Add(new LoanScheduleRow(period, opening, interest, interestPaid, principalPaid, payment, capitalized, balance));
+            rows.Add(new LoanScheduleRow(period, opening, drawdown, interest, interestPaid, principalPaid, payment, capitalized, balance));
         }
 
         return new LoanScheduleResult(Round(request.Principal), Round(totalInterest), Round(totalInterestPaid), Round(totalPrincipalPaid), Round(totalPayments), balance, rows);
