@@ -143,6 +143,34 @@ public sealed class TenantWriteBoundaryTests
 
 
     [Fact]
+    public void SaveChanges_ModifiedEntity_CannotMoveRecordToAnotherCompany()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        int projectId;
+
+        using (var seed = CreateContext(42, databaseName))
+        {
+            var project = new WorkProject { Name = "رکورد متعلق به شرکت ۴۲" };
+            seed.Projects.Add(project);
+            seed.SaveChanges();
+            projectId = project.Id;
+        }
+
+        using (var editor = CreateContext(42, databaseName))
+        {
+            var project = editor.Projects.Single(x => x.Id == projectId);
+            project.CompanyId = 99;
+            project.Name = "ویرایش مجاز بدون انتقال مالکیت";
+            editor.SaveChanges();
+        }
+
+        using var verifier = CreateContext(42, databaseName);
+        var saved = Assert.Single(verifier.Projects);
+        Assert.Equal(42, saved.CompanyId);
+        Assert.Equal("ویرایش مجاز بدون انتقال مالکیت", saved.Name);
+    }
+
+    [Fact]
     public void SaveChanges_RejectsWritesForEveryTenantOwnedEntityWithoutCompany()
     {
         using var modelContext = CreateContext(42);
