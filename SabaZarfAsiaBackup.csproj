@@ -16,5 +16,6 @@
   <ItemGroup>
     <!-- Keep the standalone WinForms backup utility isolated from ASP.NET Core portal sources. -->
     <Compile Remove="portal/**/*.cs" />
+    <Compile Remove="bridge/**/*.cs" />
   </ItemGroup>
 </Project>
