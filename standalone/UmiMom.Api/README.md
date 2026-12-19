@@ -21,11 +21,15 @@ Set `UMIMOM_OPTIMIZER_URL` to the Python optimizer base URL (default `http://127
 - GET|POST /api/umi-mom/orders
 - GET /api/umi-mom/orders/{id}/evaluation
 
-### Market intelligence
+### Market intelligence and opportunities
 - GET|POST /api/umi-mom/market/sales-history
 - POST /api/umi-mom/market/price-observations
 - GET /api/umi-mom/market/price-benchmark
 - GET|POST /api/umi-mom/market/forecasts
+- POST /api/umi-mom/market/opportunities
+- GET /api/umi-mom/market/opportunities
+- POST /api/umi-mom/market/opportunities/{id}/score
+- GET /api/umi-mom/market/opportunities/{id}/scores
 
 ### Production planning
 - POST /api/umi-mom/planning/schedules
@@ -39,6 +43,7 @@ Set `UMIMOM_OPTIMIZER_URL` to the Python optimizer base URL (default `http://127
 - Versioned project feasibility cases, scenario probabilities, period cash-flow drivers, expected NPV, probability/expected loss, weighted CVaR and liquidity deficit.
 - Versioned order-economic assessment mapped to DOC04: contribution margin, relevant costs, expected order profit, break-even, margin of safety, minimum economic price, bottleneck contribution, liquidity/capacity/delivery gates and human-approval-required recommendation.
 - Market sales/price capture, exact-comparable price median and rolling-origin baseline demand forecast with source-snapshot lineage mapped to DOC03.
+- Opportunity capture and immutable scoring snapshots mapped to DOC08. Expected value is withheld until a calibrated win-probability model is supplied; APS is withheld until weights are approved.
 - Independent SciPy MILP flexible job-shop optimizer with calendars and labor/energy capacities, independent validation, and persisted schedule snapshots.
 
 ## Security and commercial boundary

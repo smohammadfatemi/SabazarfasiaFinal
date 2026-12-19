@@ -38,6 +38,13 @@ public sealed class StandaloneMigrationTests
         db.ScheduleRuns.Add(new ScheduleRun { RequestJson = "{}", ResultJson = "{}", InputSnapshotHash = new string('B', 64),
             OptimizerVersion = "test", SolverVersion = "test", Status = "OPTIMAL", Objective = "MINIMIZE_MAKESPAN",
             Makespan = 5, ValidationPassed = true, RequiresHumanApproval = true, DispatchIssued = false });
+        var opportunity = new MarketOpportunity { Code = "OPP-MIG-001", Title = "Opportunity migration",
+            ProductCode = "P1", MarketSegment = "S1", RegionCode = "R1", UnitCode = "PCS", CurrencyCode = "IRR" };
+        db.MarketOpportunities.Add(opportunity);
+        db.MarketOpportunityScores.Add(new MarketOpportunityScoreSnapshot { OpportunityId = opportunity.Id,
+            OpportunityVersion = 1, ScoringVersion = "test", CapacityStatus = "UNKNOWN",
+            RecommendedAction = "REVIEW", ReasonsJson = "[]", FeatureSnapshotJson = "{}",
+            SnapshotHash = new string('C', 64) });
         await db.SaveChangesAsync();
 
         Assert.Equal(1, await db.Projects.CountAsync());
@@ -46,6 +53,8 @@ public sealed class StandaloneMigrationTests
         Assert.Equal(1, await db.MarketPrices.CountAsync());
         Assert.Equal(1, await db.MarketForecasts.CountAsync());
         Assert.Equal(1, await db.ScheduleRuns.CountAsync());
-        Assert.Equal(3, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(1, await db.MarketOpportunities.CountAsync());
+        Assert.Equal(1, await db.MarketOpportunityScores.CountAsync());
+        Assert.Equal(4, (await db.Database.GetAppliedMigrationsAsync()).Count());
     }
 }

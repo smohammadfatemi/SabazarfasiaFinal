@@ -1,6 +1,6 @@
-# Module 1 — Market Intelligence and Demand Forecasting
+# Module 1 — Market Intelligence and Intelligent Sales Opportunities
 
-Source: DOC03, «ماژول اول: تحقیقات بازار و هوشمندسازی فرصت فروش».
+Sources: DOC03, «ماژول اول: تحقیقات بازار و هوشمندسازی فرصت فروش», and DOC08, opportunity scoring and expected-value model.
 
 ## Implemented standalone slice
 
@@ -19,17 +19,29 @@ Source: DOC03, «ماژول اول: تحقیقات بازار و هوشمندس�
 - Persists next-period forecast, selected method, MAE, RMSE, WAPE, bias, training/backtest counts, model version and SHA-256 input snapshot hash.
 - Lower/upper values are forecast ± MAE, lower bounded at zero. The UI explicitly labels this as an MAE baseline band, not a calibrated confidence interval.
 
+### Opportunity scoring
+- Opportunity inputs are versioned and source-independent.
+- Expected contribution follows DOC08: EC = Q × (P − V) − Finc.
+- Expected value follows DOC08: EV = p × EC − C, but is calculated only when a validated win probability, fixed prediction horizon, model version, complete economics and acquisition cost are all present.
+- Without a calibrated win-probability model, EV remains null and the action remains REVIEW; no probability is invented.
+- Hard blocker => STOP; incompatible capacity or non-positive expected value => NEGOTIATE; positive EV with compatible capacity remains REVIEW until risk thresholds and APS weights are approved. No automatic priority ranking is claimed.
+- Each score is an immutable snapshot with feature JSON, reason list, model version and SHA-256 hash.
+- DOC08 does not approve final APS weights; Action Priority Score is deliberately null until weights are approved and validated.
+
 ## Independent tests and runtime verification
 - Rolling-origin baseline selection.
 - Capacity-censored sales exclusion.
 - Seasonal lag with censored periods preserved.
 - Rejection of gaps and insufficient unconstrained history.
 - Rejection of negative demand.
+- Opportunity expected-contribution and EV calculations.
+- Missing/un-calibrated probability leaves EV null.
+- Hard blocker and capacity gates override positive economics.
 - Isolated SQLite HTTP smoke test inserted eight native sales periods, ran forecast for period 9 (100 units, WAPE 0), stored the model run and price observations, and returned the exact-comparable price median (110 from two observations).
 
 ## Not yet implemented
-- Win-probability model calibrated on prospective, fixed-horizon CRM outcomes.
-- Expected opportunity value until win probability and order contribution/acquisition-cost history are calibrated.
+- Win-probability model trained and calibrated on prospective, fixed-horizon CRM outcomes.
+- APS weights after governance approval and backtesting.
 - Price elasticity with endogeneity controls.
 - Competitor/market source ingestion, deduplication and confidence scoring beyond manual/source-referenced capture.
 - Advanced ETS/ARIMA/ML model competition and temporal validation.

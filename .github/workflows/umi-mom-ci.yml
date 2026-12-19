@@ -111,6 +111,8 @@ jobs:
               'standalone/UmiMom.Api/Program.cs',
               'standalone/UmiMom.Api/OrderEconomicEvaluation.cs',
               'standalone/UmiMom.Api/MarketIntelligence.cs',
+              'standalone/UmiMom.Api/MarketOpportunities.cs',
+              'standalone/UmiMom.Api.Tests/MarketOpportunityScoringTests.cs',
               'standalone/UmiMom.Api.Tests/MarketDemandForecastTests.cs',
               'standalone/optimizer/umi_mom_optimizer/solver.py',
               'standalone/optimizer/tests/test_solver.py',

@@ -9,6 +9,7 @@ builder.Services.AddDbContext<UmiMomDbContext>(o => o.UseSqlite($"Data Source={d
 builder.Services.AddScoped<InvestmentEvaluationService>();
 builder.Services.AddScoped<OrderEconomicEvaluationService>();
 builder.Services.AddScoped<MarketDemandForecastService>();
+builder.Services.AddScoped<MarketOpportunityScoringService>();
 var optimizerUrl = Environment.GetEnvironmentVariable("UMIMOM_OPTIMIZER_URL") ?? "http://127.0.0.1:8001";
 builder.Services.AddHttpClient<UmiMomOptimizerClient>(client => { client.BaseAddress = new Uri(optimizerUrl); client.Timeout = TimeSpan.FromSeconds(150); });
 builder.Services.AddProblemDetails();
@@ -93,6 +94,7 @@ app.MapGet("/api/umi-mom/projects/{projectId:guid}/evaluation", async (Guid proj
 });
 app.MapOrderEconomicEndpoints();
 app.MapMarketIntelligenceEndpoints();
+app.MapMarketOpportunityEndpoints();
 app.MapPlanningOptimizerEndpoints();
 app.Run();
 
@@ -113,6 +115,8 @@ public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) :
     public DbSet<MarketPriceObservation> MarketPrices => Set<MarketPriceObservation>();
     public DbSet<MarketForecastRun> MarketForecasts => Set<MarketForecastRun>();
     public DbSet<ScheduleRun> ScheduleRuns => Set<ScheduleRun>();
+    public DbSet<MarketOpportunity> MarketOpportunities => Set<MarketOpportunity>();
+    public DbSet<MarketOpportunityScoreSnapshot> MarketOpportunityScores => Set<MarketOpportunityScoreSnapshot>();
     protected override void OnModelCreating(ModelBuilder m)
     {
         m.ApplyConfiguration(new OrderEconomicCaseConfiguration());
@@ -120,6 +124,8 @@ public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) :
         m.ApplyConfiguration(new MarketPriceConfiguration());
         m.ApplyConfiguration(new MarketForecastConfiguration());
         m.ApplyConfiguration(new ScheduleRunConfiguration());
+        m.ApplyConfiguration(new MarketOpportunityConfiguration());
+        m.ApplyConfiguration(new MarketOpportunityScoreConfiguration());
         m.Entity<InvestmentProject>(b => { b.HasKey(x=>x.Id); b.HasIndex(x=>new{x.Code,x.Version}).IsUnique(); b.Property(x=>x.Code).HasMaxLength(40).IsRequired(); b.Property(x=>x.Title).HasMaxLength(180).IsRequired(); b.Property(x=>x.CurrencyCode).HasMaxLength(3).IsRequired(); b.Property(x=>x.DiscountRatePerPeriod).HasPrecision(18,8); b.Property(x=>x.CvarConfidence).HasPrecision(9,6); b.Property(x=>x.OpeningAvailableCash).HasPrecision(18,4); b.Property(x=>x.AssumptionsJson).HasMaxLength(8000); });
         m.Entity<InvestmentScenario>(b => { b.HasKey(x=>x.Id); b.HasIndex(x=>new{x.ProjectId,x.Code}).IsUnique(); b.Property(x=>x.Code).HasMaxLength(40).IsRequired(); b.Property(x=>x.Name).HasMaxLength(120).IsRequired(); b.Property(x=>x.Probability).HasPrecision(9,6); b.HasOne(x=>x.Project).WithMany(x=>x.Scenarios).HasForeignKey(x=>x.ProjectId).OnDelete(DeleteBehavior.Cascade); });
         m.Entity<InvestmentPeriod>(b => { b.HasKey(x=>x.Id); b.HasIndex(x=>new{x.ScenarioId,x.PeriodNumber}).IsUnique(); foreach(var n in new[]{nameof(InvestmentPeriod.Revenue),nameof(InvestmentPeriod.VariableOperatingCost),nameof(InvestmentPeriod.FixedOperatingCost),nameof(InvestmentPeriod.CapitalExpenditure),nameof(InvestmentPeriod.TaxPaid),nameof(InvestmentPeriod.ChangeInWorkingCapital),nameof(InvestmentPeriod.OtherNetCashFlow)}) b.Property<decimal>(n).HasPrecision(18,4); b.HasOne(x=>x.Scenario).WithMany(x=>x.Periods).HasForeignKey(x=>x.ScenarioId).OnDelete(DeleteBehavior.Cascade); });
