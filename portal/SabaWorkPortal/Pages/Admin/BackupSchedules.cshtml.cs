@@ -1,3 +1,4 @@
+﻿using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -30,6 +31,13 @@ public sealed class BackupSchedulesModel(PortalBackupScheduleHostedService sched
     [BindProperty] public TimeOnly ApplicationRunAt { get; set; } = new(2, 15);
     [BindProperty] public TimeOnly LogsRunAt { get; set; } = new(2, 30);
     [BindProperty] public TimeOnly TextDocumentsRunAt { get; set; } = new(2, 45);
+
+    public static string FormatJalali(DateTimeOffset utc)
+    {
+        var local = utc.ToLocalTime().DateTime;
+        var calendar = new PersianCalendar();
+        return calendar.GetYear(local).ToString("D4") + "/" + calendar.GetMonth(local).ToString("D2") + "/" + calendar.GetDayOfMonth(local).ToString("D2") + " " + local.ToString("HH:mm");
+    }
 
     public async Task OnGetAsync()
     {
