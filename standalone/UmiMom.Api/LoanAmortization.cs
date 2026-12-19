@@ -101,8 +101,8 @@ public static class LoanAmortizationCalculator
     private static decimal AnnuityPrincipal(decimal balance, decimal rate, int remainingPayments, decimal currentInterest)
     {
         if (rate == 0m) return balance / remainingPayments;
-        var factor = (decimal)Math.Pow(1d + (double)rate, remainingPayments);
-        var payment = balance * rate * factor / (factor - 1m);
+        var discountFactor = (decimal)Math.Pow(1d + (double)rate, -remainingPayments);
+        var payment = balance * rate / (1m - discountFactor);
         return payment - currentInterest;
     }
 }

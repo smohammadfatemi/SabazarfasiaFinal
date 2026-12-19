@@ -95,4 +95,12 @@ public sealed class LoanAmortizationTests
         foreach (var row in result.Rows)
             Assert.Equal(row.OpeningBalance + row.Drawdown + row.CapitalizedInterest - row.PrincipalPaid, row.ClosingBalance);
     }
+    [Fact]
+    public void Annuity_Remains_Numerically_Stable_For_Long_High_Rate_Tenors()
+    {
+        var result = LoanAmortizationCalculator.Calculate(new(1000m, 10m, 120, 1, 0, LoanRepaymentMethod.Annuity, GraceInterestMode.PayInterest));
+        Assert.Equal(0m, result.ClosingBalance);
+        Assert.Equal(1000m, result.TotalPrincipalPaid);
+        Assert.Equal(120, result.Rows.Count);
+    }
 }

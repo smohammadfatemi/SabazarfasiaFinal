@@ -126,13 +126,13 @@ export class AppComponent implements OnInit{
   this.post('/api/umi-mom/projects/'+this.selectedProjectId()+'/scenarios',{code:this.scenarioCode(),name:this.scenarioName(),probability:this.scenarioProbability()}).subscribe({next:()=>{this.notice.set('سناریو در بانک مستقل ثبت شد.');this.loadScenarios(this.selectedProjectId());},error:()=>this.notice.set('ثبت سناریو انجام نشد؛ کد تکراری یا اطلاعات نامعتبر است.')});
  }
   previewLoanSchedule():void{
-   const principal=this.loanPrincipal(),rate=this.loanRatePerPeriod(),periods=this.loanPeriods(),grace=this.loanGracePeriods();
-   if(!this.selectedScenarioId()||principal===null||principal<=0||this.loanDisbursementPeriod()===null||this.loanDisbursementPeriod()!<1||this.loanDisbursementPeriod()!>periods||rate===null||rate<0||rate>10||periods===null||periods<1||periods>120||grace===null||grace<0||grace>=periods||!this.loanRepaymentMethod()||!this.loanGraceInterestMode()){
+   const principal=this.loanPrincipal(),rate=this.loanRatePerPeriod(),periods=this.loanPeriods(),grace=this.loanGracePeriods(),disbursement=this.loanDisbursementPeriod();
+   if(!this.selectedScenarioId()||principal===null||principal<=0||periods===null||periods<1||periods>120||disbursement===null||disbursement<1||disbursement>periods||rate===null||rate<0||rate>10||grace===null||grace<0||grace>=periods-disbursement+1||!this.loanRepaymentMethod()||!this.loanGraceInterestMode()){
     this.notice.set('Complete all loan assumptions with valid values before preview.');return;
    }
    const project=this.projects().find(x=>x.id===this.selectedProjectId());
    if(project&&periods>project.horizonPeriods){this.notice.set('Loan tenor cannot exceed the selected project horizon.');return;}
-   this.post<LoanSchedule>('/api/umi-mom/scenarios/'+this.selectedScenarioId()+'/loan-schedule/preview',{principal,ratePerPeriod:rate,totalPeriods:periods,disbursementPeriod:this.loanDisbursementPeriod(),gracePeriods:grace,repaymentMethod:this.loanRepaymentMethod(),graceInterestMode:this.loanGraceInterestMode(),roundingDigits:this.loanRoundingDigits()}).subscribe({
+   this.post<LoanSchedule>('/api/umi-mom/scenarios/'+this.selectedScenarioId()+'/loan-schedule/preview',{principal,ratePerPeriod:rate,totalPeriods:periods,disbursementPeriod:disbursement,gracePeriods:grace,repaymentMethod:this.loanRepaymentMethod(),graceInterestMode:this.loanGraceInterestMode(),roundingDigits:this.loanRoundingDigits()}).subscribe({
     next:r=>{this.loanSchedule.set(r);this.notice.set('Loan schedule preview calculated. No scenario values were changed.');},
     error:()=>{this.loanSchedule.set(null);this.notice.set('Loan schedule preview failed. Review the loan assumptions and selected scenario.');}
    });
