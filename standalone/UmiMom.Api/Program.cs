@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Antiforgery;
 
 var builder = WebApplication.CreateBuilder(args);
 var dataDirectory = Environment.GetEnvironmentVariable("UMIMOM_DATA_DIR");
@@ -6,6 +9,36 @@ if (string.IsNullOrWhiteSpace(dataDirectory)) dataDirectory = Path.Combine(AppCo
 Directory.CreateDirectory(dataDirectory);
 var databasePath = Path.Combine(dataDirectory, "umi-mom.db");
 builder.Services.AddDbContext<UmiMomDbContext>(o => o.UseSqlite($"Data Source={databasePath};Foreign Keys=True"));
+builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+{
+    options.Password.RequiredLength = 14;
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    options.Lockout.AllowedForNewUsers = true;
+    options.User.RequireUniqueEmail = false;
+}).AddEntityFrameworkStores<UmiMomDbContext>().AddDefaultTokenProviders();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "UMIMOM.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+});
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-XSRF-TOKEN";
+    options.Cookie.Name = "XSRF-TOKEN";
+    options.Cookie.HttpOnly = false;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
+builder.Services.AddAuthorization();
 builder.Services.AddScoped<InvestmentEvaluationService>();
 builder.Services.AddScoped<OrderEconomicEvaluationService>();
 builder.Services.AddScoped<MarketDemandForecastService>();
@@ -19,12 +52,47 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/api/umi-mom") && !path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase))
+    {
+        if (context.User.Identity?.IsAuthenticated != true)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+        if (path.StartsWithSegments("/api/umi-mom/connectors") &&
+            !context.User.IsInRole("Admin") && !context.User.IsInRole("DataAdmin"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+    var unsafeMethod = !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method) &&
+        !HttpMethods.IsOptions(context.Request.Method);
+    if (unsafeMethod && path.StartsWithSegments("/api"))
+    {
+        try { await context.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(context); }
+        catch (AntiforgeryValidationException)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new { error = "antiforgery_validation_failed" });
+            return;
+        }
+    }
+    await next();
+});
+app.UseAuthorization();
 app.MapGet("/api/umi-mom/health", () => Results.Ok(new { status = "ok", product = "UMI-MOM", storageMode = "standalone-sqlite", version = "0.1.0" }));
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<UmiMomDbContext>();
     await db.Database.MigrateAsync();
 }
+await UmiMomIdentityBootstrapper.SeedAsync(app.Services);
+app.MapUmiMomAuthentication();
 
 app.MapGet("/api/umi-mom/projects", async (UmiMomDbContext db, CancellationToken ct) =>
     Results.Ok(await db.Projects.AsNoTracking().OrderByDescending(x => x.CreatedAtUtc)
@@ -107,7 +175,7 @@ public sealed record ScenarioCreateRequest(string? Code, string? Name, decimal? 
 public sealed record PeriodCreateRequest(int PeriodNumber, decimal? Revenue, decimal? VariableOperatingCost,
     decimal? FixedOperatingCost, decimal? CapitalExpenditure, decimal? TaxPaid, decimal? ChangeInWorkingCapital, decimal? OtherNetCashFlow);
 
-public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) : DbContext(options)
+public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) : IdentityDbContext<IdentityUser, IdentityRole, string>(options)
 {
     public DbSet<InvestmentProject> Projects => Set<InvestmentProject>();
     public DbSet<InvestmentScenario> Scenarios => Set<InvestmentScenario>();
@@ -123,6 +191,7 @@ public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) :
     public DbSet<ExternalDataSnapshot> ExternalDataSnapshots => Set<ExternalDataSnapshot>();
     protected override void OnModelCreating(ModelBuilder m)
     {
+        base.OnModelCreating(m);
         m.ApplyConfiguration(new OrderEconomicCaseConfiguration());
         m.ApplyConfiguration(new MarketSalesConfiguration());
         m.ApplyConfiguration(new MarketPriceConfiguration());

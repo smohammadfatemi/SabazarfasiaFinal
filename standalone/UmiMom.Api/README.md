@@ -8,6 +8,22 @@ Default database: `data/umi-mom.db` beside application binaries. Set `UMIMOM_DAT
 
 Set `UMIMOM_OPTIMIZER_URL` to the Python optimizer base URL (default `http://127.0.0.1:8001`). If the optimizer is not running, planning endpoints return 503 without affecting other modules.
 
+## Authentication and roles
+- Local ASP.NET Core Identity accounts are stored in the product's own SQLite database.
+- No public registration endpoint exists.
+- On first start, set `UMIMOM_BOOTSTRAP_ADMIN_USER` and `UMIMOM_BOOTSTRAP_ADMIN_PASSWORD` in the host environment. Password policy: at least 14 characters with upper/lowercase, digit and symbol.
+- The bootstrap account is created only if it does not exist; its password is never reset automatically.
+- Session uses an HttpOnly, SameSite=Strict cookie. State-changing authenticated requests require an antiforgery token.
+- Roles: Admin, DataAdmin, Analyst, Planner, Approver, Viewer. Connector administration and imports require Admin or DataAdmin.
+- User creation is Admin-only; public self-registration is disabled.
+
+Auth endpoints:
+- GET /api/auth/csrf
+- POST /api/auth/login
+- POST /api/auth/logout
+- GET /api/auth/me
+- GET|POST /api/auth/users (Admin only)
+
 ## Endpoints
 
 ### Project feasibility
@@ -36,7 +52,7 @@ Set `UMIMOM_OPTIMIZER_URL` to the Python optimizer base URL (default `http://127
 - GET /api/umi-mom/planning/schedules
 - GET /api/umi-mom/planning/schedules/{id}
 
-### Optional external data connectors
+### Optional external data connectors (Admin/DataAdmin)
 - GET|POST /api/umi-mom/connectors
 - POST /api/umi-mom/connectors/{id}/test
 - POST /api/umi-mom/connectors/{id}/import
@@ -44,15 +60,15 @@ Set `UMIMOM_OPTIMIZER_URL` to the Python optimizer base URL (default `http://127
 - GET /api/umi-mom/connectors/{id}/snapshots/{snapshotId}
 
 ### Health
-- GET /api/umi-mom/health
+- GET /api/umi-mom/health (anonymous)
 
 ## Current independent slices
 - Versioned project feasibility cases, scenario probabilities, period cash-flow drivers, expected NPV, probability/expected loss, weighted CVaR and liquidity deficit.
-- Versioned order-economic assessment mapped to DOC04: contribution margin, relevant costs, expected order profit, break-even, margin of safety, minimum economic price, bottleneck contribution, liquidity/capacity/delivery gates and human-approval-required recommendation.
+- Versioned order-economic assessment mapped to DOC04: contribution margin, relevant costs, expected order profit, break-even, margin of safety, minimum economic price, bottleneck contribution, liquidity/capacity/delivery gates and human-review recommendation.
 - Market sales/price capture, exact-comparable price median and rolling-origin baseline demand forecast with source-snapshot lineage mapped to DOC03.
 - Opportunity capture and immutable scoring snapshots mapped to DOC08. Expected value is withheld until a calibrated win-probability model is supplied; APS is withheld until weights are approved.
 - Independent SciPy MILP flexible job-shop optimizer with calendars and labor/energy capacities, independent validation, and persisted schedule snapshots.
 - Optional SQL Server connector with environment-variable secret references, allowlisted tables/columns, read-only permission checks and hash-identified local snapshots.
 
 ## Security and commercial boundary
-This is an early independent product API, not yet a production-secured public service. Authentication/RBAC, encrypted secrets, backup/restore orchestration, immutable human approval signatures and remaining industrial domains are still required. Do not expose it to an untrusted network. External systems are not required to run it.
+The application now has local Identity authentication, role gates, password policy, lockout, SameSite cookies and antiforgery validation. It is still an early product build: MFA, password reset/recovery, detailed permission matrix, user-administration UI, security audit, backup/restore orchestration, encrypted secret store and production HTTPS/reverse-proxy hardening remain. It binds to loopback by default. Do not expose it to an untrusted network yet.

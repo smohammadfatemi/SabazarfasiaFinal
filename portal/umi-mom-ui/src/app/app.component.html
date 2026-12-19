@@ -1,5 +1,19 @@
+@if(!authReady()){
+<div class="auth-shell"><section class="auth-card"><div class="brand-mark">U</div><h1>در حال بررسی نشست امن…</h1><p>اتصال به سامانه مستقل UMI-MOM</p></section></div>
+}
+@else if(!authenticated()){
+<div class="auth-shell"><section class="auth-card"><div class="brand-mark">U</div><span class="overline">STANDALONE INDUSTRIAL INTELLIGENCE</span><h1>ورود به UMI-MOM</h1><p>برای دسترسی به اطلاعات و ابزارهای سازمانی وارد حساب مجاز شوید.</p>
+<label>نام کاربری<input autocomplete="username" [ngModel]="authUserName()" (ngModelChange)="authUserName.set($event)"></label>
+<label>رمز عبور<input type="password" autocomplete="current-password" [ngModel]="authPassword()" (ngModelChange)="authPassword.set($event)" (keyup.enter)="login()"></label>
+@if(authError()){<p class="auth-error">{{authError()}}</p>}
+@if(!apiOnline()){<p class="auth-error">سرویس API در دسترس نیست.</p>}
+<button class="primary" [disabled]="!apiOnline()||!authUserName().trim()||!authPassword()" (click)="login()">ورود امن</button>
+<p class="helper">ثبت‌نام عمومی غیرفعال است. حساب مدیر اولیه از طریق تنظیمات امن میزبان ایجاد می‌شود.</p>
+</section></div>
+}
+@else{
 <div class="shell"><aside class="sidebar"><div class="brand"><div class="brand-mark">U</div><div><strong>UMI-MOM</strong><small>جهش صنعتی هوشمند</small></div></div><div class="side-caption">محیط عملیاتی</div><nav aria-label="بخش‌های سامانه">@for(item of sections;track item.key){<button class="nav-item" [class.selected]="active()===item.key" (click)="open(item.key)"><span class="nav-icon">{{item.icon}}</span><span class="nav-copy"><b>{{item.title}}</b><small>{{item.caption}}</small></span></button>}</nav><div class="sidebar-foot"><span class="status-dot" [class.offline]="!apiOnline()"></span>{{apiOnline()?'هسته مستقل متصل':'رابط در حالت پیش‌نمایش'}}</div></aside>
-<main class="main"><header class="topbar"><div><div class="eyebrow">UNIVERSAL MODULAR INDUSTRIAL MANAGEMENT</div><h1>{{currentSection()?.title}}</h1></div><div class="top-actions"><span class="mode-chip">حالت مستقل</span><span class="user-chip">مدیر سامانه</span></div></header><div class="notice" role="status">{{notice()}}</div>
+<main class="main"><header class="topbar"><div><div class="eyebrow">UNIVERSAL MODULAR INDUSTRIAL MANAGEMENT</div><h1>{{currentSection()?.title}}</h1></div><div class="top-actions"><span class="mode-chip">حالت مستقل</span><span class="user-chip">{{authUserName()}} · {{authRoles().join(', ')}}</span><button class="secondary" (click)="logout()">خروج</button></div></header><div class="notice" role="status">{{notice()}}</div>
 @if(active()==='overview'){<section class="welcome"><div><span class="overline">INDUSTRIAL INTELLIGENCE PLATFORM</span><h2>از داده خام تا تصمیم صنعتی قابل ردیابی</h2><p>تحلیل، طراحی، امکان‌سنجی، برنامه‌ریزی، اجرا و بهبود مستمر؛ در یک محصول مستقل و قابل اتصال به سامانه‌های سازمانی.</p></div><div class="welcome-orbit"><div class="orbit-core">UMI</div><span class="orbit-node n1">DATA</span><span class="orbit-node n2">MODEL</span><span class="orbit-node n3">ACTION</span></div></section><section class="metric-grid"><article class="metric-card"><span>پرونده‌های پروژه</span><b>{{projects().length}}</b><small>ثبت‌شده در بانک مستقل</small></article><article class="metric-card"><span>سناریوهای ارزیابی</span><b>{{scenarios().length}}</b><small>سناریوهای پرونده انتخابی</small></article><article class="metric-card"><span>ظرفیت قابل برنامه‌ریزی</span><b>—</b><small>وابسته به منابع و تقویم کاری</small></article><article class="metric-card"><span>ریسک و انحراف</span><b>—</b><small>پس از محاسبه مدل‌ها</small></article></section><section class="panel"><div class="panel-heading"><div><h3>چرخه کامل مدیریت صنعتی</h3><p>تمام مراحل در خود محصول قابل ایجاد، ثبت و ردیابی هستند.</p></div><span class="tag">END-TO-END</span></div><div class="lifecycle">@for(name of ['بازار','امکان‌سنجی','مهندسی','برنامه‌ریزی','اجرا','کیفیت','نگهداری','مالی','بهینه‌سازی'];track name;let i=$index){<div class="life-step"><i>{{i+1}}</i><b>{{name}}</b></div>}</div></section>}
 @else if(active()==='market'){
 <section class="panel"><div class="panel-heading"><div><h3>ØªØ§Ø±ÛŒØ®Ú†Ù‡ ÙØ±ÙˆØ´ Ùˆ ØªÙ‚Ø§Ø¶Ø§ÛŒ ÙˆØ§Ù‚Ø¹ÛŒ</h3><p>Ø«Ø¨Øª Ù…Ø³ØªÙ‚Ù„ Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§ÛŒ ÙØ±ÙˆØ´ Ø¨Ø§ ØªÙÚ©ÛŒÚ© Ø¨Ø§Ø²Ø§Ø±ØŒ Ù…Ù†Ø·Ù‚Ù‡ØŒ ÙˆØ§Ø­Ø¯ØŒ Ù…Ø­Ø¯ÙˆØ¯ÛŒØª Ø¸Ø±ÙÛŒØª Ùˆ Ú©ÛŒÙÛŒØª Ù…Ù†Ø¨Ø¹.</p></div><span class="tag">MARKET DATA</span></div>
@@ -99,3 +113,4 @@
 }
 @else{<section class="panel placeholder"><div class="placeholder-icon">{{currentSection()?.icon}}</div><h3>{{currentSection()?.title}}</h3><p>این حوزه در نقشه محصول مستقل تعریف شده است. فرم‌ها، داده‌های پایه، موتور محاسبات و گردش کار آن بر اساس مستندات UMI-MOM تکمیل می‌شود.</p><span class="tag">INTEGRATED PRODUCT DOMAIN</span></section>}
 <footer><span>UMI-MOM • نسخه توسعه ۰.۱</span><span>محصول مستقل | اتصال سازمانی اختیاری | تصمیم نهایی با تأیید انسانی</span></footer></main></div>
+}

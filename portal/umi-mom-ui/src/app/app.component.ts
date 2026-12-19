@@ -12,7 +12,9 @@ type OrderResult={id:string;code:string;version:number;currencyCode:string;contr
 @Component({selector:'umi-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html',styleUrl:'./app.component.css'})
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
- readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly health=signal<Health|null>(null);
+ readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly authReady=signal(false); readonly authenticated=signal(false); readonly authUserName=signal('');
+ readonly authPassword=signal(''); readonly authRoles=signal<string[]>([]); readonly authError=signal('');
+ readonly health=signal<Health|null>(null);
  readonly projects=signal<ProjectSummary[]>([]); readonly scenarios=signal<ScenarioSummary[]>([]); readonly evaluation=signal<Evaluation|null>(null);
  readonly orderResult=signal<OrderResult|null>(null); readonly saving=signal(false);
  readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal('');
@@ -76,8 +78,29 @@ export class AppComponent implements OnInit{
  {key:'data',title:'مرکز داده و اتصال‌ها',caption:'بانک مستقل و منابع مجاز',icon:'⇄'},
  {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'}];
  readonly currentSection=computed(()=>this.sections.find(x=>x.key===this.active()));
- ngOnInit():void{this.http.get<Health>('/api/umi-mom/health').pipe(catchError(()=>of(null))).subscribe(x=>{this.health.set(x);this.apiOnline.set(!!x&&x.status==='ok');this.notice.set(x?'هسته مستقل و سرویس ذخیره‌سازی در دسترس است.':'رابط مستقل اجرا شده؛ سرویس API هنوز متصل نیست.');if(x?.status==='ok')this.loadProjects();});}
- loadProjects():void{this.http.get<ProjectSummary[]>('/api/umi-mom/projects').pipe(catchError(()=>of([]))).subscribe(x=>this.projects.set(x));}
+ ngOnInit():void{
+  this.http.get('/api/auth/csrf').pipe(catchError(()=>of(null))).subscribe(()=>this.refreshAuth());
+  this.http.get<Health>('/api/umi-mom/health').pipe(catchError(()=>of(null))).subscribe(x=>{
+   this.health.set(x);this.apiOnline.set(!!x&&x.status==='ok');
+   if(!x)this.notice.set('\u062e\u062f\u0645\u062a API \u062f\u0631 \u062f\u0633\u062a\u0631\u0633 \u0646\u06cc\u0633\u062a.');
+  });
+ }
+ refreshAuth():void{
+  this.http.get<any>('/api/auth/me').subscribe({next:r=>{
+   this.authenticated.set(true);this.authUserName.set(r.userName??'');this.authRoles.set(r.roles??[]);
+   this.authReady.set(true);this.loadProjects();
+  },error:()=>{this.authenticated.set(false);this.authRoles.set([]);this.authReady.set(true);}});
+ }
+ login():void{
+  this.authError.set('');
+  this.http.post<any>('/api/auth/login',{userName:this.authUserName(),password:this.authPassword(),rememberMe:true}).subscribe({next:r=>{
+   this.authenticated.set(true);this.authUserName.set(r.userName??this.authUserName());this.authRoles.set(r.roles??[]);
+   this.authPassword.set('');this.authReady.set(true);this.loadProjects();
+  },error:()=>this.authError.set('\u0648\u0631\u0648\u062f \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f. \u0646\u0627\u0645 \u06a9\u0627\u0631\u0628\u0631\u06cc/\u0631\u0645\u0632 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc\u062f \u06cc\u0627 \u0628\u0627 \u0645\u062f\u06cc\u0631 \u0633\u0627\u0645\u0627\u0646\u0647 \u062a\u0645\u0627\u0633 \u0628\u06af\u06cc\u0631\u06cc\u062f.')});
+ }
+ logout():void{
+  this.http.post('/api/auth/logout',{}).subscribe({next:()=>{this.authenticated.set(false);this.authRoles.set([]);this.authPassword.set('');this.authReady.set(true);},error:()=>{this.authenticated.set(false);this.authRoles.set([]);}});
+ } loadProjects():void{this.http.get<ProjectSummary[]>('/api/umi-mom/projects').pipe(catchError(()=>of([]))).subscribe(x=>this.projects.set(x));}
  loadScenarios(projectId:string):void{this.selectedProjectId.set(projectId);this.evaluation.set(null);if(!projectId){this.scenarios.set([]);this.selectedScenarioId.set('');return;}this.http.get<ScenarioSummary[]>('/api/umi-mom/projects/'+projectId+'/scenarios').pipe(catchError(()=>of([]))).subscribe(x=>{this.scenarios.set(x);this.selectedScenarioId.set(x[0]?.id??'');});}
  open(s:Workspace):void{this.active.set(s);if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
  saveDraft():void{
