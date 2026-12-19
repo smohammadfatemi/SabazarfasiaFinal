@@ -1,0 +1,55 @@
+using SabaWorkPortal.Services;
+using Xunit;
+
+namespace SabaWorkPortal.Tests;
+
+public sealed class UmiMomEconomicEvaluationServiceTests
+{
+    private readonly UmiMomEconomicEvaluationService _service = new();
+
+    [Fact]
+    public void Separates_Contribution_Attributable_Fixed_Cost_And_Opportunity_Cost()
+    {
+        var result = _service.Evaluate(new(1000m, 300m, 100m, 50m, 50m, 120m, 30m, 200m, 100m, null, null, null));
+        Assert.Equal(500m, result.ContributionMargin);
+        Assert.Equal(350m, result.IncrementalNetValue);
+        Assert.Equal(24m, result.BreakEvenQuantity);
+        Assert.Equal(76m, result.MarginOfSafetyPercent);
+        Assert.Null(result.NetPresentValue);
+    }
+
+    [Fact]
+    public void Shared_Overhead_Is_Disclosed_But_Not_Double_Count_Deducted()
+    {
+        var a = _service.Evaluate(new(1000m, 300m, 100m, 50m, 50m, 120m, 30m, 0m, 100m, null, null, null));
+        var b = _service.Evaluate(new(1000m, 300m, 100m, 50m, 50m, 120m, 30m, 900m, 100m, null, null, null));
+        Assert.Equal(a.IncrementalNetValue, b.IncrementalNetValue);
+    }
+
+    [Fact]
+    public void Rejects_Negative_Costs()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => _service.Evaluate(new(100m, -1m, 0m, 0m, 0m, 0m, 0m, 0m, 1m, null, null, null)));
+    }
+
+    [Fact]
+    public void Rejects_NonPositive_Quantity()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => _service.Evaluate(new(100m, 10m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, null, null, null)));
+    }
+
+    [Fact]
+    public void BreakEven_Is_Derived_From_Observed_Contribution_Per_Unit()
+    {
+        var result = _service.Evaluate(new(1000m, 300m, 100m, 50m, 50m, 200m, 0m, 500m, 100m, null, null, null));
+        Assert.Equal(40m, result.BreakEvenQuantity);
+    }
+
+    [Fact]
+    public void Negative_Contribution_Has_No_Finite_BreakEven_Quantity()
+    {
+        var result = _service.Evaluate(new(100m, 120m, 0m, 0m, 0m, 50m, 0m, 0m, 10m, null, null, null));
+        Assert.Equal(0m, result.BreakEvenQuantity);
+        Assert.Equal(-20m, result.ContributionMargin);
+    }
+}

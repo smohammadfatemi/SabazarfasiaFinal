@@ -1,0 +1,32 @@
+﻿@page
+@model SabaWorkPortal.Pages.UMIMOM.IndexModel
+@{
+    ViewData["Title"] = "مدل یکپارچه هوشمند مدیریت و بهینه‌سازی";
+}
+<style>
+.umi{direction:rtl;display:grid;gap:16px}.umi-hero{padding:24px;border-radius:18px;background:linear-gradient(115deg,#fff,#fff7ed 70%,#ffedd5);border:1px solid #fed7aa}.umi-hero h1{margin:0 0 8px;font-size:1.5rem;font-weight:800}.umi-hero p{margin:0;color:#475569;line-height:1.9}.umi-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.umi-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:18px;box-shadow:0 5px 20px #0f172a08}.umi-card small{display:block;color:#64748b}.umi-card strong{display:block;font-size:1.6rem;margin-top:8px}.umi-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.umi-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.umi-form label{display:grid;gap:5px;font-size:.86rem;color:#475569}.umi-form input,.umi-form select{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:10px;background:#fff}.umi-wide{grid-column:1/-1}.umi-button{border:0;border-radius:10px;background:#ea580c;color:white;padding:11px 18px;font-weight:700;cursor:pointer}.umi-note{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px;color:#7c2d12;line-height:1.8}.umi-table{width:100%;border-collapse:collapse;font-size:.88rem}.umi-table th,.umi-table td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap}.umi-table th{color:#64748b}.umi-empty{color:#64748b;padding:18px 0}@@media(max-width:900px){.umi-grid,.umi-stats{grid-template-columns:1fr}.umi-form{grid-template-columns:1fr}}
+</style>
+<div class="umi">
+<section class="umi-hero"><h1>مدل یکپارچه هوشمند مدیریت و بهینه‌سازی (UMI-MOM)</h1><p>زنجیره تصمیم‌گیری از شناخت بازار و ارزیابی اقتصادی سفارش تا برنامه‌ریزی و کنترل عملیات. خروجی موتور هوشمند پیشنهاد تصمیم است؛ پذیرش سفارش یا صدور دستور تولید فقط با تأیید مسئول مجاز انجام می‌شود.</p></section>
+@if (TempData["UmiMomNotice"] is string notice){<div class="umi-note" role="status">@notice</div>}
+<section class="umi-stats"><div class="umi-card"><small>ارزیابی‌های اقتصادی ثبت‌شده</small><strong>@Model.EvaluationCount</strong></div><div class="umi-card"><small>ارزیابی فرصت‌های فروش</small><strong>@Model.OpportunityAssessmentCount</strong></div><div class="umi-card"><small>در انتظار تأیید مدیریتی</small><strong>@Model.PendingApprovalCount</strong></div></section>
+<section class="umi-grid">
+<div class="umi-card"><h2>ارزیابی اقتصادی سفارش</h2><form method="post" asp-page-handler="Evaluate"><div asp-validation-summary="ModelOnly" class="text-danger"></div><div class="umi-form">
+<label>واحد پول<select asp-for="Input.CurrencyCode"><option value="IRR">ریال</option><option value="USD">دلار آمریکا</option><option value="EUR">یورو</option></select></label>
+<label>مقدار سفارش<input asp-for="Input.Quantity" type="number" min="0.0001" step="0.0001" /></label>
+<label>درآمد کل<input asp-for="Input.Revenue" type="number" min="0.01" step="0.01" /></label>
+
+<label>هزینه متغیر مواد<input asp-for="Input.MaterialCost" type="number" min="0" step="0.01" /></label>
+<label>هزینه متغیر نیروی انسانی<input asp-for="Input.LaborCost" type="number" min="0" step="0.01" /></label>
+<label>هزینه انرژی<input asp-for="Input.EnergyCost" type="number" min="0" step="0.01" /></label>
+<label>سایر هزینه‌های متغیر<input asp-for="Input.OtherVariableCost" type="number" min="0" step="0.01" /></label>
+<label>هزینه ثابت قابل انتساب<input asp-for="Input.AttributableFixedCost" type="number" min="0" step="0.01" /></label>
+<label>هزینه فرصت ظرفیت<input asp-for="Input.OpportunityCost" type="number" min="0" step="0.01" /></label>
+<label class="umi-wide">سربار مشترک (صرفاً جهت نمایش؛ بدون کسر دوباره)<input asp-for="Input.SharedOverheadDisclosure" type="number" min="0" step="0.01" /></label>
+<div class="umi-wide"><button class="umi-button" type="submit">محاسبه و ثبت ارزیابی</button></div>
+</div></form></div>
+<div class="umi-card"><h2>دامنه‌های اجرایی</h2><div class="umi-note">مرحله نخست: بازار و فرصت فروش ← ارزیابی اقتصادی ← برنامه‌ریزی سفارش. اتصال به داده عملیاتی تا تعیین منبع مرجع و مجوز دسترسی فعال نمی‌شود.</div><ul><li>تحقیقات بازار و هوشمندسازی فرصت فروش</li><li>ارزیابی اقتصادی، نقطه سربه‌سر و سرمایه در گردش</li><li>برنامه‌ریزی تولید، ظرفیت و زمان‌بندی</li><li>کنترل کیفیت، نگهداری و تعمیرات و هزینه‌یابی</li><li>تحلیل عدم‌قطعیت و تصمیم‌سازی چندمعیاره</li></ul></div>
+</section>
+<section class="umi-card"><h2>آخرین ارزیابی‌ها</h2>
+@if(Model.RecentEvaluations.Count==0){<div class="umi-empty">هنوز ارزیابی اقتصادی ثبت نشده است.</div>}else{<div style="overflow-x:auto"><table class="umi-table"><thead><tr><th>کد ارزیابی</th><th>واحد پول</th><th>درآمد</th><th>حاشیه مشارکت</th><th>ارزش خالص افزایشی</th><th>وضعیت</th></tr></thead><tbody>@foreach(var item in Model.RecentEvaluations){<tr><td>@item.EvaluationCode</td><td>@item.CurrencyCode</td><td>@item.Revenue.ToString("N2")</td><td>@item.ContributionMargin.ToString("N2")</td><td>@item.IncrementalNetValue.ToString("N2")</td><td>@(item.Status==SabaWorkPortal.Models.UmiMomEvaluationStatus.Approved?"تأییدشده":item.Status==SabaWorkPortal.Models.UmiMomEvaluationStatus.Rejected?"ردشده":"پیشنهادی / تأییدنشده")</td></tr>}</tbody></table></div>}
+</section></div>
