@@ -6427,6 +6427,141 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("ProductionCostEntries");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionCostingSnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AllocatedCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CalculatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CalculatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<long>("ProductionOrderId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ValuationMethod")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("WorkInProcessCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "ProductionOrderId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("ProductionCostingSnapshots");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionCostingSnapshotLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AllocatedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<long?>("FinishedLotId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("OutputQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<long>("ProductionOrderId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SnapshotId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("SourceAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SourceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal>("WorkInProcessAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "FinishedLotId");
+
+                    b.HasIndex("CompanyId", "ProductionOrderId");
+
+                    b.HasIndex("CompanyId", "SnapshotId", "FinishedLotId", "SourceType", "SourceId");
+
+                    b.ToTable("ProductionCostingSnapshotLines");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ProductionDemand", b =>
                 {
                     b.Property<long>("Id")
@@ -10084,6 +10219,39 @@ namespace SabaWorkPortal.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionCostingSnapshot", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProductionOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionCostingSnapshotLine", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.InventoryLot", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "FinishedLotId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProductionOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ProductionCostingSnapshot", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("CompanyId", "SnapshotId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ProductionDemand", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.InventoryItem", null)
@@ -10722,6 +10890,11 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Navigation("Invitations");
 
                     b.Navigation("Quotations");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ProductionCostingSnapshot", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.PurchaseOrder", b =>

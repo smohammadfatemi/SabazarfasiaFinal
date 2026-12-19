@@ -1,52 +1,89 @@
 @page
 @model SabaWorkPortal.Pages.Finance.CostingModel
 @{
-    ViewData["Title"] = "حسابداری صنعتی و بهای تمام‌شده";
+    ViewData["Title"] = "بهای تمام‌شده تولید";
 }
 <section class="page-header">
     <div>
-        <span class="eyebrow">FINANCE · COST ACCOUNTING</span>
-        <h1>حسابداری صنعتی و بهای تمام‌شده</h1>
-        <p>تجمیع بهای مواد مصرفی، دستمزد مستقیم، ماشین‌آلات، انرژی، توقفات و سربار؛ با حفظ تفکیک ارز و اتصال به اسناد مالی.</p>
+        <span class="eyebrow">FINANCE / COST ACCOUNTING</span>
+        <h1>بهای تمام‌شده تولید</h1>
+        <p>ردیابی هزینه مواد، دستمزد، ماشین‌آلات، انرژی و سربار از سفارش تولید تا بچ محصول نهایی.</p>
     </div>
-    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به داشبورد مالی</a>
+    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به مالی</a>
 </section>
-@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success" role="status">@Model.Notice</div> }
-@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger" role="alert">@Model.Error</div> }
+
+@if (!string.IsNullOrWhiteSpace(Model.Notice))
+{
+    <div class="alert alert-success" role="status">@Model.Notice</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-danger" role="alert">@Model.Error</div>
+}
 
 <section class="content-card">
     <div class="section-heading">
-        <div><h2>سیاست ارزش‌گذاری و گزارشگری بهای تمام‌شده</h2><p>روش مالی ارزش‌گذاری موجودی و گزارشگری در این بخش تنظیم می‌شود؛ روش برداشت فیزیکی انبار در حوزه انبار باقی می‌ماند.</p></div>
-        <span class="status-pill status-info">تنظیمات مالی</span>
+        <div>
+            <h2>سیاست ارزش‌گذاری و گزارشگری</h2>
+            <p>روش ارزش‌گذاری برای حواله‌های جدید اعمال می‌شود؛ snapshot اسناد قبلی نباید با تغییر سیاست بازنویسی شود.</p>
+        </div>
+        <span class="status-pill status-info">نسخه فعال</span>
     </div>
-    <p><strong>روش فعال:</strong> @(Model.ActivePolicy?.ValuationMethod switch { InventoryValuationMethod.FIFO => "اولین صادره از اولین وارده (FIFO)", InventoryValuationMethod.LIFO => "آخرین صادره از اولین وارده (LIFO)", InventoryValuationMethod.MovingWeightedAverage => "میانگین موزون متحرک", InventoryValuationMethod.SpecificIdentification => "شناسایی ویژه", InventoryValuationMethod.ActualLotCost => "بهای واقعی هر بچ", _ => "تعریف‌نشده" })</p>
-    <p><strong>چارچوب گزارشگری:</strong> @(Model.ActivePolicy?.ReportingFramework switch { InventoryReportingFramework.IFRS => "استانداردهای بین‌المللی گزارشگری مالی", InventoryReportingFramework.USGAAP => "استانداردهای حسابداری آمریکا", InventoryReportingFramework.LocalGAAP => "استانداردهای حسابداری ایران", InventoryReportingFramework.ManagementOnly => "گزارشگری مدیریتی", _ => "تعریف‌نشده" })</p>
+    <p><strong>روش ارزش‌گذاری فعلی:</strong> @(Model.ActivePolicy?.ValuationMethod switch
+    {
+        InventoryValuationMethod.FIFO => "اولین صادره از اولین وارده (FIFO)",
+        InventoryValuationMethod.LIFO => "آخرین صادره از آخرین وارده (LIFO)",
+        InventoryValuationMethod.MovingWeightedAverage => "میانگین موزون متحرک",
+        InventoryValuationMethod.SpecificIdentification => "شناسایی ویژه",
+        InventoryValuationMethod.ActualLotCost => "بهای واقعی هر بچ",
+        _ => "تعریف نشده"
+    })</p>
+    <p><strong>چارچوب گزارشگری:</strong> @(Model.ActivePolicy?.ReportingFramework switch
+    {
+        InventoryReportingFramework.IFRS => "استانداردهای بین‌المللی گزارشگری مالی (IFRS)",
+        InventoryReportingFramework.USGAAP => "اصول پذیرفته‌شده حسابداری آمریکا (US GAAP)",
+        InventoryReportingFramework.LocalGAAP => "استانداردهای حسابداری ایران",
+        InventoryReportingFramework.ManagementOnly => "گزارشگری مدیریتی",
+        _ => "تعریف نشده"
+    })</p>
     @if (Model.CanManage)
     {
         <form method="post" asp-page-handler="SavePolicy" class="form-grid">
             <label>روش ارزش‌گذاری
                 <select asp-for="SelectedValuationMethod">
-                    <option value="1">FIFO — اولین صادره از اولین وارده</option>
-                    <option value="2">LIFO — آخرین صادره از اولین وارده</option>
+                    <option value="1">FIFO</option>
+                    <option value="2">LIFO</option>
                     <option value="3">میانگین موزون متحرک</option>
                     <option value="4">شناسایی ویژه</option>
-                    <option value="5">بهای واقعی هر بچ</option>
+                    <option value="5">بهای واقعی بچ</option>
                 </select>
             </label>
             <label>چارچوب گزارشگری
                 <select asp-for="SelectedReportingFramework">
-                    <option value="1">IFRS</option><option value="2">US GAAP</option>
-                    <option value="3">استانداردهای حسابداری ایران</option><option value="4">گزارشگری مدیریتی</option>
+                    <option value="1">IFRS</option>
+                    <option value="2">US GAAP</option>
+                    <option value="3">استانداردهای ایران</option>
+                    <option value="4">گزارشگری مدیریتی</option>
                 </select>
             </label>
-            <label class="checkbox-label"><input asp-for="ManagementOnly" type="checkbox" /> این سیاست صرفاً برای گزارشگری مدیریتی است</label>
-            <div class="form-actions"><button class="button button-primary" type="submit">ثبت نسخه جدید سیاست مالی</button></div>
+            <label class="checkbox-label">
+                <input asp-for="ManagementOnly" type="checkbox" />
+                استفاده صرفاً مدیریتی از محاسبات بهای تمام‌شده
+            </label>
+            <div class="form-actions">
+                <button class="button button-primary" type="submit">ثبت نسخه جدید سیاست</button>
+            </div>
         </form>
     }
 </section>
 
 <section class="content-card">
-    <div class="section-heading"><div><h2>نرخ‌های استاندارد و محرک‌های هزینه</h2><p>نرخ‌های دارای تاریخ اثرگذاری برای محاسبه دستمزد، ماشین‌آلات، انرژی، توقف و سربار.</p></div></div>
+    <div class="section-heading">
+        <div>
+            <h2>نرخ‌های مؤثر هزینه تولید</h2>
+            <p>نرخ‌ها با تاریخ شروع اعتبار نگهداری می‌شوند تا هزینه عملیات بر اساس نرخ معتبر همان زمان محاسبه شود.</p>
+        </div>
+    </div>
     @if (Model.CanManage)
     {
         <form method="post" asp-page-handler="SaveRate" class="form-grid">
@@ -55,29 +92,45 @@
                     <option value="1">دستمزد مستقیم به‌ازای دقیقه</option>
                     <option value="2">ماشین‌آلات به‌ازای دقیقه</option>
                     <option value="3">انرژی به‌ازای کیلووات‌ساعت</option>
-                    <option value="4">هزینه توقف به‌ازای دقیقه</option>
+                    <option value="4">توقف به‌ازای دقیقه</option>
                     <option value="5">درصد سربار</option>
                 </select>
             </label>
-            <label>مقدار نرخ<input asp-for="CostRateValue" type="number" min="0" step="0.000001" required /></label>
-            <label>کد ارز (ISO 4217)<input asp-for="CostRateCurrency" maxlength="3" dir="ltr" required /></label>
-            <label>تاریخ اثرگذاری شمسی<input asp-for="CostRateEffectiveFrom" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۲" maxlength="10" required /></label>
-            <div class="form-actions"><button class="button button-primary" type="submit">ثبت نرخ هزینه</button></div>
+            <label>مقدار نرخ
+                <input asp-for="CostRateValue" type="number" min="0" step="0.000001" required />
+            </label>
+            <label>کد ارز (ISO 4217)
+                <input asp-for="CostRateCurrency" maxlength="3" dir="ltr" required />
+            </label>
+            <label>تاریخ شروع اعتبار (شمسی)
+                <input asp-for="CostRateEffectiveFrom" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" maxlength="10" required />
+            </label>
+            <div class="form-actions">
+                <button class="button button-primary" type="submit">ثبت نرخ</button>
+            </div>
         </form>
     }
     @if (Model.Rates.Count == 0)
     {
-        <div class="empty-state"><strong>هنوز نرخ استانداردی ثبت نشده است.</strong><p>برای محاسبه هزینه عملیات، نرخ‌های معتبر را با تاریخ اثرگذاری ثبت کنید.</p></div>
+        <div class="empty-state">
+            <strong>هنوز نرخی ثبت نشده است.</strong>
+            <p>برای محاسبه هزینه تبدیل، نرخ دستمزد، ماشین‌آلات، انرژی، توقف و سربار را تعریف کنید.</p>
+        </div>
     }
     else
     {
         <div class="table-wrap">
             <table class="data-table">
-                <thead><tr><th>محرک هزینه</th><th>نرخ</th><th>ارز</th><th>تاریخ اثرگذاری</th></tr></thead>
+                <thead><tr><th>نوع نرخ</th><th>مقدار</th><th>ارز</th><th>شروع اعتبار</th></tr></thead>
                 <tbody>
                 @foreach (var rate in Model.Rates)
                 {
-                    <tr><td>@Model.RateName(rate.Type)</td><td>@rate.Rate.ToString("N6")</td><td>@rate.Currency</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(rate.EffectiveFromUtc)</td></tr>
+                    <tr>
+                        <td>@Model.RateName(rate.Type)</td>
+                        <td>@rate.Rate.ToString("N6")</td>
+                        <td>@rate.Currency</td>
+                        <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(rate.EffectiveFromUtc)</td>
+                    </tr>
                 }
                 </tbody>
             </table>
@@ -86,44 +139,78 @@
 </section>
 
 <section class="content-card">
-    <div class="section-heading"><div><h2>ثبت هزینه مستقیم و تعدیلات سفارش</h2><p>هزینه‌های مستقیم یا تعدیلات مستند را به سفارش تولید متصل کنید تا در گزارش بهای تمام‌شده همان سفارش دیده شوند.</p></div></div>
+    <div class="section-heading">
+        <div>
+            <h2>ثبت هزینه مستقیم یا غیرمستقیم سفارش</h2>
+            <p>هزینه ثبت‌شده به سفارش تولید متصل می‌شود و در گزارش بهای تمام‌شده همان سفارش قابل ردیابی است.</p>
+        </div>
+    </div>
     @if (Model.CanManage)
     {
+        <form method="post" asp-page-handler="CalculateOperationCosts" class="page-actions">
+            <button type="submit" class="button button-primary">&#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1607;&#1586;&#1740;&#1606;&#1607; &#1593;&#1605;&#1604;&#1740;&#1575;&#1578; &#1578;&#1608;&#1604;&#1740;&#1583;</button>
+            <span class="muted">&#1606;&#1585;&#1582; &#1605;&#1608;&#1579;&#1585; &#1583;&#1585; &#1578;&#1575;&#1585;&#1740;&#1582; &#1575;&#1606;&#1580;&#1575;&#1605; &#1593;&#1605;&#1604;&#1740;&#1575;&#1578; &#1608; &#1605;&#1602;&#1575;&#1583;&#1740;&#1585; &#1579;&#1576;&#1578;&#8204;&#1588;&#1583;&#1607; &#1605;&#1576;&#1606;&#1575; &#1607;&#1587;&#1578;&#1606;&#1583;&#1563; &#1607;&#1586;&#1740;&#1606;&#1607;&#8204;&#1607;&#1575;&#1740; &#1602;&#1576;&#1604;&#1740; &#1583;&#1608;&#1576;&#1575;&#1585;&#1607; &#1578;&#1608;&#1604;&#1740;&#1583; &#1606;&#1605;&#1740;&#8204;&#1588;&#1608;&#1606;&#1583;.</span>
+        </form>
         <form method="post" asp-page-handler="AddCost" class="form-grid">
             <label class="form-span-2">سفارش تولید
-                <select asp-for="OrderId" asp-items="Model.OrderOptions"><option value="">انتخاب سفارش</option></select>
-            </label>
-            <label>طبقه هزینه
-                <select asp-for="CostCategory">
-                    <option value="1">مواد مستقیم</option><option value="2">دستمزد مستقیم</option>
-                    <option value="3">ماشین‌آلات و توقف</option><option value="4">انرژی</option>
-                    <option value="5">کنترل کیفیت</option><option value="6">سربار</option>
-                    <option value="7">حمل</option><option value="8">سایر هزینه‌ها</option>
+                <select asp-for="OrderId" asp-items="Model.OrderOptions">
+                    <option value="">انتخاب سفارش تولید</option>
                 </select>
             </label>
-            <label>مبلغ<input asp-for="CostAmount" type="number" min="0.01" step="0.01" required /></label>
-            <label>ارز (ISO)<input asp-for="CostCurrency" maxlength="3" dir="ltr" required /></label>
-            <label class="form-span-2">شرح و مستند هزینه<input asp-for="CostDescription" maxlength="300" required /></label>
-            <div class="form-actions"><button class="button button-primary" type="submit">ثبت هزینه در پرونده مالی تولید</button></div>
+            <label>گروه هزینه
+                <select asp-for="CostCategory">
+                    <option value="1">مواد مستقیم</option>
+                    <option value="2">دستمزد مستقیم</option>
+                    <option value="3">ماشین‌آلات</option>
+                    <option value="4">انرژی</option>
+                    <option value="5">کیفیت</option>
+                    <option value="6">سربار</option>
+                    <option value="7">حمل</option>
+                    <option value="8">سایر هزینه‌ها</option>
+                </select>
+            </label>
+            <label>مبلغ
+                <input asp-for="CostAmount" type="number" min="0.01" step="0.01" required />
+            </label>
+            <label>ارز
+                <input asp-for="CostCurrency" maxlength="3" dir="ltr" required />
+            </label>
+            <label class="form-span-2">شرح هزینه
+                <input asp-for="CostDescription" maxlength="300" required />
+            </label>
+            <div class="form-actions">
+                <button class="button button-primary" type="submit">ثبت هزینه سفارش</button>
+            </div>
         </form>
     }
 </section>
 
 <section class="content-card">
-    <div class="section-heading"><div><h2>تحلیل بهای تمام‌شده سفارش‌های تولید</h2><p>مواد مصرفی و هزینه‌های مستقیم به تفکیک ارز جمع می‌شوند؛ ارزهای مختلف با هم جمع نمی‌شوند.</p></div></div>
+    <div class="section-heading">
+        <div>
+            <h2>خلاصه بهای تمام‌شده سفارش‌ها</h2>
+            <p>مجموع هزینه‌ها و بهای واحد به تفکیک ارز؛ مبالغ ارزهای مختلف با یکدیگر جمع نمی‌شوند.</p>
+        </div>
+    </div>
     @if (Model.Orders.Count == 0)
     {
-        <div class="empty-state"><strong>سفارش تولیدی برای محاسبه وجود ندارد.</strong><p>پس از ثبت سفارش و ثبت خروج مواد، عملیات و هزینه‌ها، تحلیل بهای تمام‌شده در این بخش ظاهر می‌شود.</p></div>
+        <div class="empty-state">سفارش تولیدی برای نمایش در این شرکت وجود ندارد.</div>
     }
     else
     {
         <div class="table-wrap">
             <table class="data-table">
-                <thead><tr><th>شماره سفارش</th><th>محصول</th><th>وضعیت</th><th>برنامه</th><th>محصول سالم</th><th>خروجی ثبت‌شده</th><th>جمع هزینه به تفکیک ارز</th><th>هزینه هر واحد</th></tr></thead>
+                <thead>
+                    <tr><th>شماره سفارش</th><th>محصول</th><th>وضعیت</th><th>مقدار برنامه</th><th>مقدار سالم</th><th>مقدار تولید</th><th>هزینه به تفکیک ارز</th><th>بهای واحد</th></tr>
+                </thead>
                 <tbody>
                 @foreach (var order in Model.Orders)
                 {
-                    <tr><td>@order.Number</td><td>@order.Product</td><td>@order.Status</td><td>@order.Planned.ToString("N3")</td><td>@order.Good.ToString("N3")</td><td>@order.Produced.ToString("N3")</td><td>@order.CostByCurrency</td><td>@order.UnitCostByCurrency</td></tr>
+                    <tr>
+                        <td>@order.Number</td><td>@order.Product</td><td>@order.Status</td>
+                        <td>@order.Planned.ToString("N3")</td><td>@order.Good.ToString("N3")</td>
+                        <td>@order.Produced.ToString("N3")</td><td>@order.CostByCurrency</td><td>@order.UnitCostByCurrency</td>
+                    </tr>
                 }
                 </tbody>
             </table>
@@ -132,20 +219,86 @@
 </section>
 
 <section class="content-card">
-    <div class="section-heading"><div><h2>دفتر ثبت هزینه‌های تولید</h2><p>آخرین هزینه‌های مستند ثبت‌شده در شرکت فعال.</p></div></div>
+    <div class="section-heading">
+        <div>
+            <h2>تخصیص بهای تمام‌شده به بچ محصول</h2>
+            <p>محاسبه نمایشی از ریزحواله‌های مواد و هزینه‌های ثبت‌شده؛ بچ‌های در قرنطینه یا ردشده به‌عنوان موجودی آماده فروش منظور نمی‌شوند. این گزارش سند حسابداری ثبت نمی‌کند.</p>
+        </div>
+        <span class="status-pill status-info">ردیابی منبع تا محصول</span>
+    </div>
+    @if (Model.CanManage)
+    {
+        <form method="post" asp-page-handler="SaveSnapshot" class="page-actions">
+            <button type="submit" class="button button-primary">Ø°Ø®ÛŒØ±Ù‡ Ù†Ø³Ø®Ù‡ Ù…Ø­Ø§Ø³Ø¨Ø§Øª Ø¨Ù‡Ø§ÛŒ ØªÙ…Ø§Ù…â€ŒØ´Ø¯Ù‡</button>
+            <span class="muted">Ù†Ø³Ø®Ù‡ Ù…Ø­Ø§Ø³Ø¨Ø§ØªÛŒ Ø°Ø®ÛŒØ±Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯Ø› Ø³Ù†Ø¯ Ø­Ø³Ø§Ø¨Ø¯Ø§Ø±ÛŒ Ø®ÙˆØ¯Ú©Ø§Ø± ØµØ§Ø¯Ø± Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯.</span>
+        </form>
+    }    @if (Model.LotAllocations.Count == 0 && Model.WorkInProcess.Count == 0)
+    {
+        <div class="empty-state">برای سفارش‌های قابل مشاهده هنوز ریزهزینه و بچ خروجی قابل تخصیص وجود ندارد.</div>
+    }
+    else
+    {
+        @if (Model.LotAllocations.Count > 0)
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>سفارش</th><th>محصول</th><th>بچ محصول</th><th>گروه هزینه</th><th>منبع هزینه</th><th>مبلغ تخصیص‌یافته</th><th>مقدار بچ</th><th>بهای واحد</th><th>ارز</th><th>شرح منبع</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.LotAllocations)
+                    {
+                        <tr>
+                            <td>@row.OrderNumber</td><td>@row.Product</td><td>@row.LotCode</td>
+                            <td>@Model.CategoryName(row.Category)</td><td>@row.SourceType #@row.SourceId</td>
+                            <td>@row.Amount.ToString("N2")</td><td>@row.Quantity.ToString("N3")</td>
+                            <td>@row.UnitCost.ToString("N6")</td><td>@row.Currency</td><td>@row.Description</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (Model.WorkInProcess.Count > 0)
+        {
+            <h3>مانده در جریان ساخت (WIP)</h3>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>سفارش</th><th>ارز</th><th>هزینه تخصیص‌نیافته به بچ آزادشده</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.WorkInProcess)
+                    {
+                        <tr><td>@row.OrderNumber</td><td>@row.Currency</td><td>@row.Amount.ToString("N2")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</section>
+
+<section class="content-card">
+    <div class="section-heading">
+        <div>
+            <h2>ریز هزینه‌های ثبت‌شده سفارش</h2>
+            <p>سوابق هزینه مستقیم و غیرمستقیم ثبت‌شده در شرکت انتخاب‌شده.</p>
+        </div>
+    </div>
     @if (Model.Entries.Count == 0)
     {
-        <div class="empty-state">هنوز هزینه مستقیمی برای سفارش‌ها ثبت نشده است.</div>
+        <div class="empty-state">هنوز هزینه‌ای برای سفارش‌های این شرکت ثبت نشده است.</div>
     }
     else
     {
         <div class="table-wrap">
             <table class="data-table">
-                <thead><tr><th>سفارش</th><th>محصول</th><th>طبقه</th><th>شرح</th><th>مبلغ</th><th>ارز</th><th>تاریخ</th></tr></thead>
+                <thead><tr><th>سفارش</th><th>محصول</th><th>گروه هزینه</th><th>شرح</th><th>مبلغ</th><th>ارز</th><th>تاریخ ثبت</th></tr></thead>
                 <tbody>
                 @foreach (var entry in Model.Entries)
                 {
-                    <tr><td>@entry.OrderNumber</td><td>@entry.Product</td><td>@Model.CategoryName(entry.Category)</td><td>@entry.Description</td><td>@entry.Amount.ToString("N2")</td><td>@entry.Currency</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(entry.OccurredAtUtc, true)</td></tr>
+                    <tr>
+                        <td>@entry.OrderNumber</td><td>@entry.Product</td><td>@Model.CategoryName(entry.Category)</td>
+                        <td>@entry.Description</td><td>@entry.Amount.ToString("N2")</td><td>@entry.Currency</td>
+                        <td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(entry.OccurredAtUtc, true)</td>
+                    </tr>
                 }
                 </tbody>
             </table>

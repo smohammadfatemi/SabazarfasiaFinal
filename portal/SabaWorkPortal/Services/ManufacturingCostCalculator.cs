@@ -86,6 +86,23 @@ public static class ManufacturingCostCalculator
         }
     }
 
+    public static IReadOnlyList<ManufacturingCostRate> SelectEffectiveRates(
+        IReadOnlyCollection<ManufacturingCostRate> rateHistory,
+        DateTime operationStartedAtUtc)
+    {
+        ArgumentNullException.ThrowIfNull(rateHistory);
+        var eligible = rateHistory.Where(x => x.EffectiveFromUtc <= operationStartedAtUtc).ToArray();
+        var selected = new List<ManufacturingCostRate>();
+        foreach (var group in eligible.GroupBy(x => x.RateType))
+        {
+            var latestDate = group.Max(x => x.EffectiveFromUtc);
+            var latest = group.Where(x => x.EffectiveFromUtc == latestDate).ToArray();
+            if (latest.Length != 1)
+                throw new InvalidOperationException("\u0646\u0631\u062e \u0645\u0624\u062b\u0631 \u062a\u06a9\u0631\u0627\u0631\u06cc \u0628\u0631\u0627\u06cc \u06cc\u06a9 \u062a\u0627\u0631\u06cc\u062e \u0639\u0645\u0644\u06cc\u0627\u062a \u062b\u0628\u062a \u0634\u062f\u0647 \u0627\u0633\u062a.");
+            selected.Add(latest[0]);
+        }
+        return selected;
+    }
     private static void ValidateRate(ManufacturingCostRate rate)
     {
         if ((rate.RateType == ManufacturingCostRateType.OverheadPercent ? rate.UnitRate < 0 : rate.UnitRate <= 0) ||

@@ -16,6 +16,36 @@ public sealed class ManufacturingCostCalculatorTests
     ];
 
     [Fact]
+    public void SelectsLatestRateEffectiveAtOperationStartAndIgnoresFutureRates()
+    {
+        var history = new[]
+        {
+            new ManufacturingCostRate { Id = 1, RateType = ManufacturingCostRateType.DirectLaborPerMinute, UnitRate = 10m, CurrencyCode = "IRR", EffectiveFromUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
+            new ManufacturingCostRate { Id = 2, RateType = ManufacturingCostRateType.DirectLaborPerMinute, UnitRate = 15m, CurrencyCode = "IRR", EffectiveFromUtc = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc) },
+            new ManufacturingCostRate { Id = 3, RateType = ManufacturingCostRateType.DirectLaborPerMinute, UnitRate = 20m, CurrencyCode = "IRR", EffectiveFromUtc = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
+            new ManufacturingCostRate { Id = 4, RateType = ManufacturingCostRateType.MachinePerMinute, UnitRate = 25m, CurrencyCode = "IRR", EffectiveFromUtc = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc) }
+        };
+
+        var selected = ManufacturingCostCalculator.SelectEffectiveRates(
+            history, new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(new[] { 2, 4 }, selected.Select(x => x.Id).OrderBy(x => x));
+    }
+
+    [Fact]
+    public void SelectEffectiveRatesRejectsDuplicateLatestEffectiveDates()
+    {
+        var date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var history = new[]
+        {
+            new ManufacturingCostRate { Id = 1, RateType = ManufacturingCostRateType.DirectLaborPerMinute, UnitRate = 10m, CurrencyCode = "IRR", EffectiveFromUtc = date },
+            new ManufacturingCostRate { Id = 2, RateType = ManufacturingCostRateType.DirectLaborPerMinute, UnitRate = 11m, CurrencyCode = "IRR", EffectiveFromUtc = date }
+        };
+
+        Assert.Throws<InvalidOperationException>(() =>
+            ManufacturingCostCalculator.SelectEffectiveRates(history, date));
+    }
+    [Fact]
     public void CalculatesLaborMachineDowntimeEnergyAndOverheadWithRateSnapshots()
     {
         var result = ManufacturingCostCalculator.Calculate(
