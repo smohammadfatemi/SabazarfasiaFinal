@@ -35,6 +35,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<PortalMessageAttachment> MessageAttachments => Set<PortalMessageAttachment>();
     public DbSet<PortalActivityLog> ActivityLogs => Set<PortalActivityLog>();
     public DbSet<PortalActivityLogArchive> ActivityLogArchives => Set<PortalActivityLogArchive>();
+    public DbSet<DailyQuoteEntry> DailyQuotes => Set<DailyQuoteEntry>();
     public DbSet<CrmCustomer> CrmCustomers => Set<CrmCustomer>();
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
     public DbSet<VoipCall> VoipCalls => Set<VoipCall>();
@@ -161,6 +162,12 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         base.OnModelCreating(builder);
         ConfigureFinanceTreasury(builder);
         ConfigureFinanceDetails(builder);
+        builder.Entity<DailyQuoteEntry>(entity =>
+        {
+            entity.HasIndex(x => x.SourceId).IsUnique();
+            entity.HasIndex(x => new { x.IsActive, x.Id });
+            entity.Property(x => x.Text).IsRequired();
+        });
         builder.Entity<ControlledDocument>(entity =>
         {
             entity.HasIndex(x => new { x.CompanyId, x.DocumentCode, x.Version }).IsUnique();
