@@ -9108,6 +9108,180 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("UmiMomDecisionApprovals");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.UmiMomInvestmentCase", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AssumptionsJson")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CaseCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal>("CvarConfidence")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal>("DiscountRatePerPeriod")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("decimal(18,8)");
+
+                    b.Property<int>("HorizonPeriods")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModelVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal>("OpeningAvailableCash")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("SourceSnapshotHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "CaseCode", "Version")
+                        .IsUnique();
+
+                    b.ToTable("UmiMomInvestmentCases", t =>
+                        {
+                            t.HasCheckConstraint("CK_UmiMomInvestmentCases_Ranges", "[Version] >= 1 AND [HorizonPeriods] >= 2 AND [DiscountRatePerPeriod] > -1 AND [CvarConfidence] > 0 AND [CvarConfidence] < 1 AND [OpeningAvailableCash] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.UmiMomInvestmentPeriod", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("CapitalExpenditure")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("ChangeInWorkingCapital")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("FixedOperatingCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("OtherNetCashFlow")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("PeriodNumber")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Revenue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<long>("ScenarioId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("TaxPaid")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("VariableOperatingCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "ScenarioId", "PeriodNumber")
+                        .IsUnique();
+
+                    b.ToTable("UmiMomInvestmentPeriods", t =>
+                        {
+                            t.HasCheckConstraint("CK_UmiMomInvestmentPeriods_NonNegativeDrivers", "[PeriodNumber] >= 1 AND [Revenue] >= 0 AND [VariableOperatingCost] >= 0 AND [FixedOperatingCost] >= 0 AND [CapitalExpenditure] >= 0 AND [TaxPaid] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.UmiMomInvestmentScenario", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InvestmentCaseId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Probability")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("ScenarioCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("ScenarioName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "InvestmentCaseId", "ScenarioCode")
+                        .IsUnique();
+
+                    b.ToTable("UmiMomInvestmentScenarios", t =>
+                        {
+                            t.HasCheckConstraint("CK_UmiMomInvestmentScenarios_Probability", "[Probability] > 0 AND [Probability] <= 1");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.UmiMomMarketIntelligence", b =>
                 {
                     b.Property<int>("Id")
@@ -11606,6 +11780,30 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Navigation("Evaluation");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.UmiMomInvestmentPeriod", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.UmiMomInvestmentScenario", "Scenario")
+                        .WithMany("Periods")
+                        .HasForeignKey("CompanyId", "ScenarioId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Scenario");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.UmiMomInvestmentScenario", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.UmiMomInvestmentCase", "InvestmentCase")
+                        .WithMany("Scenarios")
+                        .HasForeignKey("CompanyId", "InvestmentCaseId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InvestmentCase");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.UmiMomOpportunityAssessment", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.CrmOpportunity", null)
@@ -11755,6 +11953,16 @@ namespace SabaWorkPortal.Data.Migrations
             modelBuilder.Entity("SabaWorkPortal.Models.SupplierPayment", b =>
                 {
                     b.Navigation("Allocations");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.UmiMomInvestmentCase", b =>
+                {
+                    b.Navigation("Scenarios");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.UmiMomInvestmentScenario", b =>
+                {
+                    b.Navigation("Periods");
                 });
 #pragma warning restore 612, 618
         }
