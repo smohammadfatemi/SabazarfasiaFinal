@@ -25,6 +25,13 @@ public sealed class UmiMomMarketIntelligence
     public decimal UpperQuantity { get; set; }
     public decimal? ExpectedNetPrice { get; set; }
     public decimal DataQualityScore { get; set; }
+    public decimal? ForecastMae { get; set; }
+    public decimal? ForecastRmse { get; set; }
+    public decimal? ForecastWape { get; set; }
+    public decimal? ForecastBias { get; set; }
+    public int? TrainingObservationCount { get; set; }
+    public int? BacktestObservationCount { get; set; }
+    [MaxLength(64)] public string? TrainingDataSnapshotHash { get; set; }
     public DateTime? ValidUntilUtc { get; set; }
     [MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
     [MaxLength(120)] public string SourceName { get; set; } = "";
@@ -122,4 +129,48 @@ public sealed class UmiMomDecisionApproval
     [MaxLength(120)] public string ApproverRole { get; set; } = "";
     [MaxLength(1000)] public string Reason { get; set; } = "";
     public DateTime DecidedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Observed sales history; capacity-constrained periods are explicitly censored and excluded from demand fitting.</summary>
+public sealed class UmiMomSalesHistory
+{
+    public int CompanyId { get; set; }
+    public long Id { get; set; }
+    [MaxLength(80)] public string ProductCode { get; set; } = "";
+    [MaxLength(120)] public string MarketSegment { get; set; } = "";
+    [MaxLength(40)] public string RegionCode { get; set; } = "";
+    [MaxLength(40)] public string UnitCode { get; set; } = "";
+    public DateOnly PeriodStart { get; set; }
+    public DateOnly PeriodEnd { get; set; }
+    public decimal SoldQuantity { get; set; }
+    public bool WasCapacityConstrained { get; set; }
+    public decimal DataQualityScore { get; set; }
+
+    public decimal? NetUnitPrice { get; set; }
+    [MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
+    [MaxLength(120)] public string SourceName { get; set; } = "";
+    [MaxLength(500)] public string SourceReference { get; set; } = "";
+    public DateTime ImportedAtUtc { get; set; } = DateTime.UtcNow;
+    [MaxLength(450)] public string ImportedByUserId { get; set; } = "";
+}
+
+/// <summary>Comparable market price evidence; only records with matching commercial terms should be compared.</summary>
+public sealed class UmiMomPriceObservation
+{
+    public int CompanyId { get; set; }
+    public long Id { get; set; }
+    [MaxLength(80)] public string ProductCode { get; set; } = "";
+    [MaxLength(120)] public string GradeSpecification { get; set; } = "";
+    [MaxLength(40)] public string GeographyCode { get; set; } = "";
+    [MaxLength(3)] public string CurrencyCode { get; set; } = "IRR";
+    public DateOnly ObservedOn { get; set; }
+    public decimal ObservedUnitPrice { get; set; }
+    [MaxLength(120)] public string DeliveryTerms { get; set; } = "";
+    [MaxLength(120)] public string PaymentTerms { get; set; } = "";
+    public decimal? VolumeQuantity { get; set; }
+    [MaxLength(40)] public string UnitCode { get; set; } = "";
+    [MaxLength(120)] public string SourceName { get; set; } = "";
+    [MaxLength(500)] public string SourceReference { get; set; } = "";
+    public DateTime RecordedAtUtc { get; set; } = DateTime.UtcNow;
+    [MaxLength(450)] public string RecordedByUserId { get; set; } = "";
 }

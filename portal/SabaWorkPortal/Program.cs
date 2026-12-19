@@ -83,6 +83,7 @@ builder.Services.AddScoped<TadbirFinanceReadService>();
 builder.Services.AddScoped<FinanceJournalPostingService>();
 builder.Services.AddScoped<UmiMomEconomicEvaluationService>();
 builder.Services.AddScoped<UmiMomCashFlowService>();
+builder.Services.AddScoped<UmiMomDemandForecastService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();
 builder.Services.AddHostedService<ActivityLogArchiveService>();
 builder.Services.AddSingleton<PortalBackupScheduleHostedService>();

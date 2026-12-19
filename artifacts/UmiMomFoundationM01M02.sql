@@ -8505,3 +8505,158 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219162714_UmiMomMarketHistoryPrice'
+)
+BEGIN
+    CREATE TABLE [UmiMomPriceObservations] (
+        [Id] bigint NOT NULL IDENTITY,
+        [CompanyId] int NOT NULL,
+        [ProductCode] nvarchar(80) NOT NULL,
+        [GradeSpecification] nvarchar(120) NOT NULL,
+        [GeographyCode] nvarchar(40) NOT NULL,
+        [CurrencyCode] nvarchar(3) NOT NULL,
+        [ObservedOn] date NOT NULL,
+        [ObservedUnitPrice] decimal(18,4) NOT NULL,
+        [DeliveryTerms] nvarchar(120) NOT NULL,
+        [PaymentTerms] nvarchar(120) NOT NULL,
+        [VolumeQuantity] decimal(18,4) NULL,
+        [UnitCode] nvarchar(40) NOT NULL,
+        [SourceName] nvarchar(120) NOT NULL,
+        [SourceReference] nvarchar(500) NOT NULL,
+        [RecordedAtUtc] datetime2 NOT NULL,
+        [RecordedByUserId] nvarchar(450) NOT NULL,
+        CONSTRAINT [PK_UmiMomPriceObservations] PRIMARY KEY ([Id]),
+        CONSTRAINT [AK_UmiMomPriceObservations_CompanyId_Id] UNIQUE ([CompanyId], [Id]),
+        CONSTRAINT [CK_UmiMomPriceObservations_Valid] CHECK ([ObservedUnitPrice] > 0 AND ([VolumeQuantity] IS NULL OR [VolumeQuantity] > 0))
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219162714_UmiMomMarketHistoryPrice'
+)
+BEGIN
+    CREATE TABLE [UmiMomSalesHistoryRecords] (
+        [Id] bigint NOT NULL IDENTITY,
+        [CompanyId] int NOT NULL,
+        [ProductCode] nvarchar(80) NOT NULL,
+        [MarketSegment] nvarchar(120) NOT NULL,
+        [RegionCode] nvarchar(40) NOT NULL,
+        [UnitCode] nvarchar(40) NOT NULL,
+        [PeriodStart] date NOT NULL,
+        [PeriodEnd] date NOT NULL,
+        [SoldQuantity] decimal(18,4) NOT NULL,
+        [WasCapacityConstrained] bit NOT NULL,
+        [DataQualityScore] decimal(9,6) NOT NULL,
+        [NetUnitPrice] decimal(18,4) NULL,
+        [CurrencyCode] nvarchar(3) NOT NULL,
+        [SourceName] nvarchar(120) NOT NULL,
+        [SourceReference] nvarchar(500) NOT NULL,
+        [ImportedAtUtc] datetime2 NOT NULL,
+        [ImportedByUserId] nvarchar(450) NOT NULL,
+        CONSTRAINT [PK_UmiMomSalesHistoryRecords] PRIMARY KEY ([Id]),
+        CONSTRAINT [AK_UmiMomSalesHistoryRecords_CompanyId_Id] UNIQUE ([CompanyId], [Id]),
+        CONSTRAINT [CK_UmiMomSalesHistory_Valid] CHECK ([SoldQuantity] >= 0 AND ([NetUnitPrice] IS NULL OR [NetUnitPrice] >= 0) AND [DataQualityScore] BETWEEN 0 AND 1 AND [PeriodEnd] >= [PeriodStart])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219162714_UmiMomMarketHistoryPrice'
+)
+BEGIN
+    CREATE INDEX [IX_UmiMomPriceObservations_CompanyId_ProductCode_GradeSpecification_GeographyCode_CurrencyCode_ObservedOn] ON [UmiMomPriceObservations] ([CompanyId], [ProductCode], [GradeSpecification], [GeographyCode], [CurrencyCode], [ObservedOn]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219162714_UmiMomMarketHistoryPrice'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_UmiMomSalesHistoryRecords_CompanyId_ProductCode_MarketSegment_RegionCode_PeriodStart] ON [UmiMomSalesHistoryRecords] ([CompanyId], [ProductCode], [MarketSegment], [RegionCode], [PeriodStart]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219162714_UmiMomMarketHistoryPrice'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261219162714_UmiMomMarketHistoryPrice', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163323_UmiMomForecastAuditMetrics'
+)
+BEGIN
+    ALTER TABLE [UmiMomMarketIntelligenceRecords] ADD [BacktestObservationCount] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163323_UmiMomForecastAuditMetrics'
+)
+BEGIN
+    ALTER TABLE [UmiMomMarketIntelligenceRecords] ADD [ForecastBias] decimal(18,6) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163323_UmiMomForecastAuditMetrics'
+)
+BEGIN
+    ALTER TABLE [UmiMomMarketIntelligenceRecords] ADD [ForecastMae] decimal(18,6) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163323_UmiMomForecastAuditMetrics'
+)
+BEGIN
+    ALTER TABLE [UmiMomMarketIntelligenceRecords] ADD [ForecastRmse] decimal(18,6) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163323_UmiMomForecastAuditMetrics'
+)
+BEGIN
+    ALTER TABLE [UmiMomMarketIntelligenceRecords] ADD [ForecastWape] decimal(18,6) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163323_UmiMomForecastAuditMetrics'
+)
+BEGIN
+    ALTER TABLE [UmiMomMarketIntelligenceRecords] ADD [TrainingDataSnapshotHash] nvarchar(64) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163323_UmiMomForecastAuditMetrics'
+)
+BEGIN
+    ALTER TABLE [UmiMomMarketIntelligenceRecords] ADD [TrainingObservationCount] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219163323_UmiMomForecastAuditMetrics'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261219163323_UmiMomForecastAuditMetrics', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
