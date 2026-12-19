@@ -66,10 +66,13 @@ jobs:
           $quoteSeedPath = './artifacts/WorkPortal/Data/Seeds/daily-quotes.jsonl'
           if (-not (Test-Path $quoteSeedPath)) { throw 'Published daily quote seed file is missing.' }
           $quoteSeedCount = (Get-Content $quoteSeedPath).Count
-          if ($quoteSeedCount -lt 9000) { throw "Published Persian quote seed is incomplete: $quoteSeedCount records." }          $releaseNotesPath = './artifacts/WorkPortal/wwwroot/release-notes.json'
+          if ($quoteSeedCount -lt 9000) { throw "Published Persian quote seed is incomplete: $quoteSeedCount records." }
+          $releaseNotesPath = './artifacts/WorkPortal/wwwroot/release-notes.json'
           if (-not (Test-Path $releaseNotesPath)) { throw 'Published release-notes.json is missing.' }
           $releaseNotes = Get-Content $releaseNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
           if (-not $releaseNotes -or $releaseNotes.Count -lt 1) { throw 'Release history must contain at least one release.' }
+          if ([string]::IsNullOrWhiteSpace([string]$releaseNotes[0].commitSha)) { throw 'Latest release history entry is missing its commit SHA.' }
+          if ([string]$releaseNotes[0].status -ne 'ready-for-deployment') { throw 'Latest release history entry is not marked ready for deployment.' }
           foreach ($entry in $releaseNotes) {
             foreach ($field in @('version','releasedAtUtc','title','summary','added','fixed','changed')) {
               if ($null -eq $entry.$field) { throw "Release entry is missing field '$field'." }
