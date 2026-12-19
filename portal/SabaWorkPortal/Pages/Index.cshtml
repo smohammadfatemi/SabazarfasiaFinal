@@ -202,7 +202,7 @@ else
             <strong id="homeMotivationText">توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود</strong>
             <span id="homeMotivationAuthor">فردوسی · شاهنامه</span>
         </div>
-        <a href="https://www.learnpersianonline.com/blog/ferdowsi-quotes/" target="_blank" rel="noopener noreferrer" class="home-motivation-source">منبع ابیات</a>
+        <a id="homeMotivationSource" href="https://github.com/arsamadineh/Persian-Quote-API" target="_blank" rel="noopener noreferrer" class="home-motivation-source">&#1605;&#1606;&#1576;&#1593; &#1608; &#1605;&#1580;&#1608;&#1586;</a>
     </section>
     <div class="iran-flag-watermark" aria-hidden="true">
         <svg viewBox="0 0 180 103" focusable="false">
@@ -220,39 +220,9 @@ else
             <rect x="2" y="2" width="176" height="99" rx="6" fill="none" stroke="#fff" stroke-width="2"/>
         </svg>
     </div>
-    <script>
-    (() => {
-        const quotes = [
-            { text: "هر روز، فرصتی تازه برای ساختن چیزی بهتر است.", author: "پیام روز" },
-            { text: "پیشرفت بزرگ، از قدم‌های کوچک و پیوسته ساخته می‌شود.", author: "پیام روز" },
-            { text: "کیفیت، حاصل توجه به جزئیاتی است که دیگران نادیده می‌گیرند.", author: "پیام روز" },
-            { text: "همکاری هوشمندانه، مسیر دشوار را کوتاه‌تر می‌کند.", author: "پیام روز" },
-            { text: "ایده‌ای که اجرا شود، از صدها ایده در ذهن ارزشمندتر است.", author: "پیام روز" },
-            { text: "امروز را بهتر از دیروز بساز؛ فردا از همین‌جا آغاز می‌شود.", author: "پیام روز" },
-            { text: "اعتماد با صداقت ساخته می‌شود و با عمل پایدار می‌ماند.", author: "پیام روز" },
-            { text: "موفقیت سازمانی، نتیجه رشد و همراهی تک‌تک همکاران است.", author: "پیام روز" },
-            { text: "مسئله را دقیق ببین، راه‌حل را ساده طراحی کن و پیگیر اجرا باش.", author: "پیام روز" },
-            { text: "یادگیری متوقف نشود؛ کیفیت و نوآوری از آن جان می‌گیرند.", author: "پیام روز" },
-            { text: "بهترین زمان برای بهتر کردن فرایندها، همین امروز است.", author: "پیام روز" },
-            { text: "با مسئولیت‌پذیری، حتی کارهای کوچک به نتیجه‌های بزرگ می‌رسند.", author: "پیام روز" }
-        ];
-        let index = Math.floor(Math.random() * quotes.length);
-        const textNode = document.getElementById("homeMotivationText");
-        const authorNode = document.getElementById("homeMotivationAuthor");
-        if (!textNode || !authorNode) return;
-        window.setInterval(() => {
-            index = (index + 1) % quotes.length;
-            textNode.classList.add("is-changing");
-            window.setTimeout(() => {
-                textNode.textContent = quotes[index].text;
-                authorNode.textContent = quotes[index].author;
-                textNode.classList.remove("is-changing");
-            }, 350);
-        }, 8000);
-    })();
-    </script>
 
 </div>
 <script src="~/js/home-weather.js" asp-append-version="true"></script>
 <script src="~/js/home-fx.js" asp-append-version="true"></script>
+<script src="~/js/home-motivation.js" asp-append-version="true"></script>
 <script src="~/js/home-widgets.js" asp-append-version="true"></script>

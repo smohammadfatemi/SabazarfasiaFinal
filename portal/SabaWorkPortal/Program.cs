@@ -107,6 +107,7 @@ builder.Services.AddScoped<IssabelAmiConnectionService>();
 builder.Services.AddOptions<IssabelIntegrationOptions>()
     .Bind(builder.Configuration.GetSection(IssabelIntegrationOptions.SectionName))
     .ValidateOnStart();
+builder.Services.AddHostedService<DailyQuoteSeedHostedService>();
 builder.Services.AddDbContext<PortalDbContext>(options =>
     options.UseSqlServer(portalConnectionString));
 builder.Services.AddIdentity<PortalUser, IdentityRole>(options =>
@@ -260,6 +261,24 @@ app.MapGet("/api/widgets/weather", async (string province, IHttpClientFactory fa
     return Results.Content(json!, "application/json");
 }).AllowAnonymous().RequireRateLimiting("PortalRequests");
 
+app.MapGet("/api/widgets/daily-quote", async (PortalDbContext db, CancellationToken ct) =>
+{
+    TimeZoneInfo tehran;
+    try { tehran = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time"); }
+    catch (TimeZoneNotFoundException) { tehran = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tehran"); }
+    var tehranDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tehran));
+    var count = await db.DailyQuotes.AsNoTracking().CountAsync(x => x.IsActive, ct);
+    if (count == 0) return Results.Problem("Daily quote library is being prepared.", statusCode: 503);
+    var offset = DailyQuoteSelection.GetOffset(tehranDate, count);
+    var quote = await db.DailyQuotes.AsNoTracking()
+        .Where(x => x.IsActive)
+        .OrderBy(x => x.Id)
+        .Skip(offset)
+        .Select(x => new { x.Text, x.Author, x.SourceName, x.SourceUrl, x.Language })
+        .FirstOrDefaultAsync(ct);
+    if (quote is null) return Results.Problem("Daily quote is unavailable.", statusCode: 503);
+    return Results.Ok(new { date = tehranDate.ToString("yyyy-MM-dd"), quote.Text, quote.Author, source = quote.SourceName, sourceUrl = quote.SourceUrl, quote.Language, total = count });
+}).AllowAnonymous().RequireRateLimiting("PortalRequests");
 app.MapGet("/api/widgets/exchange-rates", async (IHttpClientFactory factory, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, CancellationToken ct) =>
 {
     const string key = "portal-exchange-rates";

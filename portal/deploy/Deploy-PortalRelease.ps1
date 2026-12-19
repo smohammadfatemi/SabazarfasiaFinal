@@ -377,6 +377,31 @@ $afterMigrations = @($afterOutput | ForEach-Object { "$_".Trim() } | Where-Objec
         throw 'Angular analytics assets were not copied completely; refusing to switch IIS to this release.'
     }
 
+    # Merge the installed history with the package history; the installed copy is authoritative for deployment state.
+    $packageNotesPath = Join-Path $releasePath 'wwwroot\release-notes.json'
+    $previousNotesPath = Join-Path $oldPath 'wwwroot\release-notes.json'
+    $packageEntries = @(Get-Content -LiteralPath $packageNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+    $previousEntries = @()
+    if (Test-Path -LiteralPath $previousNotesPath -PathType Leaf) {
+        $previousEntries = @(Get-Content -LiteralPath $previousNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+    }
+    $mergedEntries = [Collections.Generic.List[object]]::new()
+    $entryIndexes = @{}
+    foreach ($entry in $packageEntries) {
+        $shaProperty = $entry.PSObject.Properties['commitSha']
+        $key = if ($null -ne $shaProperty -and -not [string]::IsNullOrWhiteSpace([string]$shaProperty.Value)) { 'sha:' + [string]$shaProperty.Value } else { 'version:' + [string]$entry.version }
+        if (-not $entryIndexes.ContainsKey($key)) { $entryIndexes[$key] = $mergedEntries.Count; $mergedEntries.Add($entry) }
+    }
+    foreach ($entry in $previousEntries) {
+        $shaProperty = $entry.PSObject.Properties['commitSha']
+        $key = if ($null -ne $shaProperty -and -not [string]::IsNullOrWhiteSpace([string]$shaProperty.Value)) { 'sha:' + [string]$shaProperty.Value } else { 'version:' + [string]$entry.version }
+        if ($entryIndexes.ContainsKey($key)) {
+            if ([string]$entry.status -eq 'deployed') { $mergedEntries[$entryIndexes[$key]] = $entry }
+        }
+        else { $entryIndexes[$key] = $mergedEntries.Count; $mergedEntries.Add($entry) }
+    }
+    $mergedJson = ConvertTo-Json -InputObject @($mergedEntries) -Depth 20
+    [IO.File]::WriteAllText($packageNotesPath, $mergedJson + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
     # Preserve instance-specific configuration and existing log history.
     # Preserve custom local fonts when a package does not yet ship a bundled font set.
     # This prevents a code-only update from silently dropping previously installed Persian font files.
@@ -503,8 +528,49 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         }
         if (-not $ready) { throw "New release did not become ready within 60 seconds: $HealthUrl" }
         Test-HttpEndpoint -Url $LoginUrl -ExpectedCode '200' | Out-Null
+        $portalOrigin = ([Uri]$LoginUrl).GetLeftPart([UriPartial]::Authority)
+        Test-HttpEndpoint -Url "$portalOrigin/js/home-fx.js" -ExpectedCode '200' | Out-Null
+        Test-HttpEndpoint -Url "$portalOrigin/js/home-motivation.js" -ExpectedCode '200' | Out-Null
+
+        $dailyQuoteUrl = "$portalOrigin/api/widgets/daily-quote"
+        $dailyQuoteReady = $false
+        for ($attempt = 1; $attempt -le 60; $attempt++) {
+            try {
+                Test-HttpEndpoint -Url $dailyQuoteUrl -ExpectedCode '200' | Out-Null
+                $quoteJson = & curl.exe -k -sS --max-time 20 $dailyQuoteUrl
+                if ($LASTEXITCODE -eq 0) {
+                    $quotePayload = $quoteJson | ConvertFrom-Json
+                    if (-not [string]::IsNullOrWhiteSpace([string]$quotePayload.text) -and
+                        -not [string]::IsNullOrWhiteSpace([string]$quotePayload.author) -and
+                        [int]$quotePayload.total -ge 9000) {
+                        $dailyQuoteReady = $true
+                        break
+                    }
+                }
+            }
+            catch { }
+            Start-Sleep -Seconds 5
+        }
+        if (-not $dailyQuoteReady) { throw 'Daily quote API did not finish loading the curated Persian quote library.' }
     }
 
+    if ($siteWasStarted -and $appPoolWasStarted) {
+        $installedNotesPath = Join-Path $releasePath 'wwwroot\release-notes.json'
+        $installedNotes = @(Get-Content -LiteralPath $installedNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+        $currentEntry = @($installedNotes | Where-Object {
+            $property = $_.PSObject.Properties['commitSha']
+            $null -ne $property -and [string]$property.Value -eq $commit
+        } | Select-Object -First 1)[0]
+        if ($null -eq $currentEntry) { throw "Release history does not contain the deployed commit $commit." }
+        $deployedAt = [DateTime]::UtcNow.ToString('o')
+        foreach ($entry in $installedNotes) {
+            if ($null -eq $entry.PSObject.Properties['status']) { $entry | Add-Member -NotePropertyName status -NotePropertyValue 'deployed' } else { $entry.status = 'deployed' }
+            $entry | Add-Member -NotePropertyName deployedCommitSha -NotePropertyValue $commit -Force
+            $entry | Add-Member -NotePropertyName deployedAtUtc -NotePropertyValue $deployedAt -Force
+        }
+        $installedNotesJson = ConvertTo-Json -InputObject @($installedNotes) -Depth 20
+        [IO.File]::WriteAllText($installedNotesPath, $installedNotesJson + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+    }
     $result = [ordered]@{
         Status = 'SUCCESS'
         Commit = $commit

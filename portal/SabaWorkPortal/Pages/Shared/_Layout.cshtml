@@ -1,4 +1,4 @@
-﻿@using System.Security.Claims
+@using System.Security.Claims
 @using System.Globalization
 @using Microsoft.EntityFrameworkCore
 @inject SabaWorkPortal.Data.PortalDbContext PortalDb
@@ -151,6 +151,7 @@
                             <div class="nav-subgroup-links">
                                 <a class="side-link @(path.StartsWith("/Finance/Costing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Costing"><span class="side-icon">∑</span><span>@L("محاسبه بهای تمام‌شده", "Product Costing")</span></a>
                                 <a class="side-link @(path.StartsWith("/Finance/FixedAssets", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/FixedAssets"><span class="side-icon">▣</span><span>@L("دارایی‌های ثابت", "Fixed Assets")</span></a>
+                                @if (visibleMenuKeys.Contains("Equipment")) { <a class="side-link @(path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Equipment"><span class="side-icon">&#x25A3;</span><span>@L("\u062F\u0641\u062A\u0631 \u062A\u062C\u0647\u06CC\u0632\u0627\u062A \u0648 \u0627\u0645\u0648\u0627\u0644", "Equipment & Assets Register")</span></a> }
                                 <a class="side-link @(path.StartsWith("/Finance/Budgets", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Budgets"><span class="side-icon">▤</span><span>@L("بودجه و کنترل هزینه", "Budgets & Cost Control")</span></a>
                             </div>
                         </details>
@@ -222,7 +223,7 @@
                                 <a class="side-link" href="/Sales/Registers?kind=shipments"><span class="side-icon">⇢</span><span>@L("ارسال و تحویل", "Shipments & Delivery")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=return-links"><span class="side-icon">↶</span><span>@L("برگشت از فروش", "Sales Returns")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=stock-orders"><span class="side-icon">⇥</span><span>@L("درخواست خروج و تحویل انبار", "Warehouse Release Requests")</span></a>
-                                @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link" href="/Warehouse"><span class="side-icon">▥</span><span>@L("مدیریت انبار در پورتال", "Portal Warehouse Management")</span></a> }
+                        @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">&#x25A5;</span><span>@L("\u0627\u0646\u0628\u0627\u0631", "Warehouse")</span></a> }
                             </div>
                         </details>
                         <details class="nav-subgroup">
@@ -346,13 +347,12 @@
                     <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a></div>
                 </details>
                 }
-                @if (visibleMenuKeys.Contains("Warehouse") || visibleMenuKeys.Contains("Equipment"))
+                @if (visibleMenuKeys.Contains("Warehouse"))
                 {
                 <details class="nav-group">
-                    <summary><span class="group-icon">▣</span><span>@L("انبار و دارایی‌ها", "Inventory & Assets")</span><span class="group-chevron">⌄</span></summary>
+                    <summary><span class="group-icon">&#x25A3;</span><span>@L("\u0627\u0646\u0628\u0627\u0631", "Warehouse")</span><span class="group-chevron">&#x2304;</span></summary>
                     <div class="nav-group-links">
-                        @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">▥</span><span>@L("انبار و موجودی", "Warehouse & Inventory")</span></a> }
-                        @if (visibleMenuKeys.Contains("Equipment")) { <a class="side-link @(path.StartsWith("/Equipment", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Equipment"><span class="side-icon">▣</span><span>@L("دفتر تجهیزات و اموال", "Equipment & Assets")</span></a> }
+                        @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">&#x25A5;</span><span>@L("\u0627\u0646\u0628\u0627\u0631", "Warehouse")</span></a> }
                     </div>
                 </details>
                 }

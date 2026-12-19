@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   publish-windows:
@@ -42,6 +43,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Generate release history from merged changes
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./portal/deploy/New-PortalReleaseNotes.ps1 -RepositoryRoot . -ReleaseNotesPath ./portal/SabaWorkPortal/wwwroot/release-notes.json -CommitSha $env:GITHUB_SHA
       - name: Restore
         run: dotnet restore portal/SabaWorkPortal/SabaWorkPortal.csproj
       - name: Build Release
@@ -56,7 +63,10 @@ jobs:
           if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
           if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
           foreach ($asset in @('wwwroot/analytics/main.js','wwwroot/analytics/styles.css')) { if (-not (Test-Path (Join-Path './artifacts/WorkPortal' $asset))) { throw "Angular analytics asset is missing: $asset" } }
-          $releaseNotesPath = './artifacts/WorkPortal/wwwroot/release-notes.json'
+          $quoteSeedPath = './artifacts/WorkPortal/Data/Seeds/daily-quotes.jsonl'
+          if (-not (Test-Path $quoteSeedPath)) { throw 'Published daily quote seed file is missing.' }
+          $quoteSeedCount = (Get-Content $quoteSeedPath).Count
+          if ($quoteSeedCount -lt 9000) { throw "Published Persian quote seed is incomplete: $quoteSeedCount records." }          $releaseNotesPath = './artifacts/WorkPortal/wwwroot/release-notes.json'
           if (-not (Test-Path $releaseNotesPath)) { throw 'Published release-notes.json is missing.' }
           $releaseNotes = Get-Content $releaseNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
           if (-not $releaseNotes -or $releaseNotes.Count -lt 1) { throw 'Release history must contain at least one release.' }
@@ -111,7 +121,8 @@ jobs:
             'portal/deploy/Test-PortalHttpHealth.ps1',
             'portal/deploy/Backup-PortalDatabase.ps1',
             'portal/deploy/Restore-PortalDatabase.ps1',
-            'portal/deploy/Deploy-PortalRelease.ps1'
+            'portal/deploy/Deploy-PortalRelease.ps1',
+            'portal/deploy/New-PortalReleaseNotes.ps1'
           )
           foreach ($file in $files) {
             $tokens = $null

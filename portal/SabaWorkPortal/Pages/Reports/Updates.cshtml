@@ -5,9 +5,10 @@
     ViewData["Title"] = "تغییرات و نسخه‌های سامانه";
     string StatusLabel(string? status) => status?.ToLowerInvariant() switch
     {
-        "development" => "در حال توسعه؛ هنوز روی سرور اصلی نصب نشده",
-        "deployed" => "نصب و تأییدشده روی سرور اصلی",
-        _ => "ثبت‌شده در سوابق نسخه"
+        "development" => "\u062F\u0631 \u062D\u0627\u0644 \u062A\u0648\u0633\u0639\u0647\u061B \u0647\u0646\u0648\u0632 \u0631\u0648\u06CC \u0633\u0631\u0648\u0631 \u0627\u0635\u0644\u06CC \u0646\u0635\u0628 \u0646\u0634\u062F\u0647",
+        "deployed" => "\u0646\u0635\u0628 \u0648 \u062A\u0623\u06CC\u06CC\u062F\u0634\u062F\u0647 \u0631\u0648\u06CC \u0633\u0631\u0648\u0631 \u0627\u0635\u0644\u06CC",
+        "ready-for-deployment" => "\u062F\u0631 \u0627\u0646\u062A\u0638\u0627\u0631 \u0646\u0635\u0628 \u0648 \u062A\u0623\u06CC\u06CC\u062F \u0631\u0648\u06CC \u0633\u0631\u0648\u0631 \u0627\u0635\u0644\u06CC",
+        _ => "\u062B\u0628\u062A\u200C\u0634\u062F\u0647 \u062F\u0631 \u0633\u0648\u0627\u0628\u0642 \u0646\u0633\u062E\u0647"
     };
 }
 <section class="page-head management-head">
@@ -22,6 +23,7 @@
 .release-status{display:inline-flex;align-items:center;border-radius:999px;padding:6px 11px;font-size:.78rem;font-weight:700;margin-top:8px}
 .release-status.development{background:#fff1e6;color:#9a3412;border:1px solid #fed7aa}
 .release-status.deployed{background:#ecfdf5;color:#166534;border:1px solid #bbf7d0}
+.release-status.ready-for-deployment{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
 .release-status.recorded{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
 .release-guide{border:1px solid #fed7aa;background:#fffaf5;border-radius:14px;padding:14px 16px;margin:0 0 18px;line-height:1.9}
 .release-card{margin-bottom:16px;min-width:0;width:100%;box-sizing:border-box}\n.release-breadcrumb{display:flex;align-items:center;gap:8px;align-self:flex-start;white-space:nowrap;font-size:12px;color:#8a7772}\n.release-breadcrumb a{color:var(--brand-dark,#a94f12);font-weight:800;text-decoration:none}\n.release-breadcrumb a:hover{text-decoration:underline}
@@ -51,7 +53,7 @@
         </div>
         <h2>@Model.LatestRelease.Title</h2>
         <p>@Model.LatestRelease.Summary</p>
-        <span class="release-status @(Model.LatestRelease.Status?.ToLowerInvariant() switch { "development" => "development", "deployed" => "deployed", _ => "recorded" })">@StatusLabel(Model.LatestRelease.Status)</span>
+        <span class="release-status @(Model.LatestRelease.Status?.ToLowerInvariant() switch { "development" => "development", "deployed" => "deployed", "ready-for-deployment" => "ready-for-deployment", _ => "recorded" })">@StatusLabel(Model.LatestRelease.Status)</span>
     }
 </section>
 
@@ -68,7 +70,7 @@ else
                 <header class="release-card-head">
                     <div>
                         <span class="release-version">نسخه @release.Version</span>
-                        <div><span class="release-status @(release.Status?.ToLowerInvariant() switch { "development" => "development", "deployed" => "deployed", _ => "recorded" })">@StatusLabel(release.Status)</span></div>
+                        <div><span class="release-status @(release.Status?.ToLowerInvariant() switch { "development" => "development", "deployed" => "deployed", "ready-for-deployment" => "ready-for-deployment", _ => "recorded" })">@StatusLabel(release.Status)</span></div>
                         <h2>@release.Title</h2>
                         <p>@release.Summary</p>
                     </div>
