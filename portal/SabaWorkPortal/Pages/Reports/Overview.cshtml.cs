@@ -1149,8 +1149,8 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 summary.Cell(i + 2, 2).Value = metrics[i].Value;
             }
         }
-        summary.Cell(metrics.Length + 3, 1).Value = "زمان تهیه گزارش (UTC)";
-        summary.Cell(metrics.Length + 3, 2).Value = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+        summary.Cell(metrics.Length + 3, 1).Value = "\u0632\u0645\u0627\u0646 \u062a\u0647\u06cc\u0647 \u06af\u0632\u0627\u0631\u0634";
+        summary.Cell(metrics.Length + 3, 2).Value = PersianDateFormatter.Format(PersianFiscalCalendar.TehranNow(DateTime.UtcNow), includeTime: true);
         summary.Range(1, 1, 1, 2).Style.Font.Bold = true;
         summary.Range(1, 1, 1, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE7D3");
         summary.SheetView.FreezeRows(1);
