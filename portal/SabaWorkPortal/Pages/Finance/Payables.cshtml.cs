@@ -105,7 +105,7 @@ public sealed class PayablesModel(PortalDbContext db, FinanceJournalPostingServi
         if (!CanManage(await RoleAsync())) return Forbid();
         var payment = await db.SupplierPayments.Include(x => x.Allocations).SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == PaymentRecordId);
         if (payment is null) return NotFound();
-        if (payment.Status != SupplierPaymentStatus.Submitted || payment.CreatedByUserId == UserId)
+        if (payment.Status != SupplierPaymentStatus.Submitted || !SabaWorkPortal.Services.FinanceApprovalPolicy.IsIndependentApprover(payment.CreatedByUserId, UserId))
             return await InvalidAsync("تأیید باید توسط کاربر مجاز و مستقل از ثبت‌کننده انجام شود.");
         if (!await HasSufficientReservedBalanceAsync(payment))
             return await InvalidAsync("مانده فاکتور برای این پرداخت کافی نیست؛ درخواست را رد و مبلغ صحیح را مجدداً ثبت کنید.");
@@ -289,7 +289,7 @@ public sealed class PayablesModel(PortalDbContext db, FinanceJournalPostingServi
         if (reason.Length is < 10 or > 1000) return await InvalidAsync("علت رد باید بین ۱۰ تا ۱۰۰۰ نویسه باشد.");
         var payment = await db.SupplierPayments.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == PaymentRecordId);
         if (payment is null) return NotFound();
-        if (payment.Status != SupplierPaymentStatus.Submitted || payment.CreatedByUserId == UserId)
+        if (payment.Status != SupplierPaymentStatus.Submitted || !SabaWorkPortal.Services.FinanceApprovalPolicy.IsIndependentApprover(payment.CreatedByUserId, UserId))
             return await InvalidAsync("فقط درخواست در انتظار بررسی، توسط بازبین مستقل قابل رد است.");
         var now = DateTime.UtcNow;
         payment.Status = SupplierPaymentStatus.Rejected; payment.RejectedByUserId = UserId; payment.RejectedAtUtc = now; payment.RejectionReason = reason;

@@ -153,6 +153,7 @@ public sealed class CashboxesModel(PortalDbContext db, ICompanyScope scope, Menu
         if (!await permissions.CanAccessAsync(User, "Finance", ct) || !await CanManageAsync(ct)) return Forbid();
         var t = await db.FinanceCashTransactions.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == id, ct);
         if (t is null) return NotFound();
+        if (!SabaWorkPortal.Services.FinanceApprovalPolicy.IsIndependentApprover(t.CreatedByUserId, UserId)) return await InvalidAsync("\u0627\u06CC\u062C\u0627\u062F\u06A9\u0646\u0646\u062F\u0647 \u0646\u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u062A\u0631\u0627\u06A9\u0646\u0634 \u0635\u0646\u062F\u0648\u0642 \u062E\u0648\u062F \u0631\u0627 \u062A\u0623\u06CC\u06CC\u062F \u06A9\u0646\u062F.", ct);
         if (t.Status != FinanceCashTransactionStatus.PendingApproval) return await InvalidAsync("Only pending transaction can be approved.", ct);
         t.Status = FinanceCashTransactionStatus.Approved; t.ApprovedByUserId = UserId; Audit(t, "Approved", "PendingApproval", "Approved");
         await db.SaveChangesAsync(ct); return RedirectToPage();

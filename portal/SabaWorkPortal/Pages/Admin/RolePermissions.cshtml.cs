@@ -16,12 +16,9 @@ public sealed class RolePermissionsModel(
     ICompanyScope companyScope,
     MenuPermissionService permissionService) : PageModel
 {
-    private static readonly string[] StandardRoles =
-        ["Employee", "Technician", "WarehouseStaff", "WarehouseManager"];
-
     public IReadOnlyList<PortalMenuDefinition> Menus => PortalMenuCatalog.All
         .Where(x => x.Key is not ("RolePermissions" or "Memberships" or "Branding")
-            && (SelectedRole == "CompanyAdmin" || x.Key != "CrmAdmin"))
+            && (SelectedRole == "CompanyAdmin" || x.Key is not ("CrmAdmin" or "Integrations" or "PersonnelIntegration" or "QuotationTemplates")))
         .ToArray();
 
     public IReadOnlyList<(string Key, string Title)> Roles { get; private set; } = [];
@@ -103,7 +100,7 @@ public sealed class RolePermissionsModel(
             CompanyId = companyId.Value,
             UserId = actorId,
             ActionKey = "security.role_menu_permissions_updated",
-            Description = "دسترسی منوهای نقش " + SelectedRole + " به‌روزرسانی شد.",
+            Description = "سطح دسترسی نقش " + SelectedRole + " توسط مدیر سامانه به‌روزرسانی شد.",
             EntityType = "CompanyMenuPermission",
             EntityId = SelectedRole,
             OccurredAt = DateTime.UtcNow
@@ -111,25 +108,34 @@ public sealed class RolePermissionsModel(
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        TempData["RolePermissionsNotice"] = "دسترسی‌های نقش با موفقیت ذخیره شد.";
+        TempData["RolePermissionsNotice"] = "سطح دسترسی این نقش با موفقیت به‌روزرسانی شد.";
         return RedirectToPage(new { selectedRole = SelectedRole });
     }
 
     private async Task LoadRolesAsync(CancellationToken cancellationToken)
     {
         var isSuperAdmin = (await permissionService.GetCurrentRoleAsync(User, cancellationToken)) == "SuperAdmin";
-        Roles = isSuperAdmin
-            ? StandardRoles.Append("CompanyAdmin").Select(x => (x, RoleTitle(x))).ToArray()
-            : StandardRoles.Select(x => (x, RoleTitle(x))).ToArray();
-    }
+        var companyId = companyScope.CompanyId;
+        var assignedRoles = companyId is > 0
+            ? await db.CompanyMemberships.IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.CompanyId == companyId.Value && x.Role != "SuperAdmin")
+                .Select(x => x.Role)
+                .Distinct()
+                .ToListAsync(cancellationToken)
+            : [];
 
-    private static string RoleTitle(string role) => role switch
-    {
-        "Employee" => "\u06a9\u0627\u0631\u0645\u0646\u062f",
-        "Technician" => "\u06a9\u0627\u0631\u0634\u0646\u0627\u0633 \u0641\u0646\u0627\u0648\u0631\u06cc \u0627\u0637\u0644\u0627\u0639\u0627\u062a",
-        "WarehouseStaff" => "\u0627\u0646\u0628\u0627\u0631\u062f\u0627\u0631",
-        "WarehouseManager" => "\u0645\u062f\u06cc\u0631 \u0627\u0646\u0628\u0627\u0631",
-        "CompanyAdmin" => "\u0645\u062f\u06cc\u0631 \u0634\u0631\u06a9\u062a",
-        _ => role
-    };
+        var roleKeys = PortalRoleCatalog.StandardRoles.ToList();
+        foreach (var role in assignedRoles)
+        {
+            if (string.IsNullOrWhiteSpace(role) || role == "SuperAdmin" || (!isSuperAdmin && role == "CompanyAdmin"))
+                continue;
+            if (!roleKeys.Contains(role, StringComparer.Ordinal))
+                roleKeys.Add(role);
+        }
+
+        if (isSuperAdmin && !roleKeys.Contains("CompanyAdmin", StringComparer.Ordinal))
+            roleKeys.Add("CompanyAdmin");
+
+        Roles = roleKeys.Select(role => (role, PortalRoleCatalog.GetTitle(role))).ToArray();
+    }
 }

@@ -206,8 +206,8 @@ public sealed class ReceiptsPaymentsModel(
         if (!await menuPermissions.CanAccessAsync(User, "Finance", ct) || !await CanManageAsync(ct)) return Forbid();
         var document = await db.FinancePaymentDocuments.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == id, ct);
         if (document is null) return NotFound();
-        if (document.Status != FinancePaymentStatus.PendingApproval)
-            return await InvalidAsync("فقط سند در انتظار تأیید قابل تصویب است.", ct);
+        if (!SabaWorkPortal.Services.FinanceApprovalPolicy.IsIndependentApprover(document.CreatedByUserId, UserId)) return await InvalidAsync("\u0627\u06CC\u062C\u0627\u062F\u06A9\u0646\u0646\u062F\u0647 \u0646\u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u0633\u0646\u062F \u067E\u0631\u062F\u0627\u062E\u062A \u062E\u0648\u062F \u0631\u0627 \u062A\u0623\u06CC\u06CC\u062F \u06A9\u0646\u062F.", ct);
+        if (document.Status != FinancePaymentStatus.PendingApproval) return await InvalidAsync("Payment document is not pending approval.", ct);
         document.Status = FinancePaymentStatus.Approved;
         document.ApprovedByUserId = UserId;
         AddAudit(document, "Approved", "PendingApproval", "Approved");

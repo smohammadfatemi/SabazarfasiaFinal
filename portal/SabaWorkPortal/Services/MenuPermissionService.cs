@@ -75,6 +75,8 @@ public static class PortalMenuCatalog
         new("RolePermissions", "نقش‌ها و دسترسی منوها", "مدیریت سامانه", "/Admin/RolePermissions")
     ];
 
+    public static bool IsKnownMenuKey(string menuKey) => All.Any(x => string.Equals(x.Key, menuKey, StringComparison.Ordinal));
+
     public static bool IsCrmArea(PathString path) =>
         path.StartsWithSegments(new PathString("/CRM"), StringComparison.OrdinalIgnoreCase);
 
@@ -156,29 +158,11 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
 
     public async Task<bool> CanAccessAsync(ClaimsPrincipal user, string menuKey, CancellationToken cancellationToken = default)
     {
+        if (!PortalMenuCatalog.IsKnownMenuKey(menuKey)) return false;
         if (user.IsInRole("SuperAdmin")) return true;
+
         var role = await GetCurrentRoleAsync(user, cancellationToken);
         if (role is null) return false;
-
-        if (menuKey == "Updates") return true;
-        if (menuKey == "KnowledgeBase") return true;
-        if (menuKey == "Personnel")
-            return role is "CompanyAdmin" or "HRManager";
-        if (menuKey == "PersonnelIntegration")
-            return role == "CompanyAdmin";
-        if (menuKey == "Payroll") return role is "CompanyAdmin" or "HRManager";
-
-        // Company administrators must retain access to their own administration surfaces.
-        if (menuKey is "RolePermissions" or "Memberships" or "UserGroups" or "Branding" or "QuotationTemplates" or "Integrations" or "PersonnelIntegration")
-            return role == "CompanyAdmin";
-        if (menuKey == "CrmAdmin" && role != "CompanyAdmin")
-            return false;
-        if (menuKey == "Finance") return role is "CompanyAdmin" or "FinanceManager" or "CostAccountant";
-        if (menuKey == "Procurement")
-            return role is "CompanyAdmin" or "WarehouseManager" or "ProductionManager" or "FinanceManager" or "ProcurementManager" or "WarehouseStaff";
-
-        if (menuKey == "Manufacturing")
-            return role is "CompanyAdmin" or "ProductionManager" or "ProductionPlanner" or "WarehouseManager" or "WarehouseStaff" or "QualityManager" or "ProductionOperator" or "FinanceManager" or "CostAccountant";
 
         if (_permissions is null)
         {
@@ -189,8 +173,7 @@ public sealed class MenuPermissionService(PortalDbContext db, ICompanyScope comp
                 .ToDictionaryAsync(x => x.MenuKey, x => x.IsAllowed, cancellationToken);
         }
 
-        // Existing roles retain access until an administrator explicitly saves a permission matrix.
-        return !_permissions.TryGetValue(menuKey, out var allowed) || allowed;
+        return PortalMenuAccessPolicy.CanAccess(role, menuKey, _permissions);
     }
 
     public async Task<HashSet<string>> GetAllowedMenuKeysAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
