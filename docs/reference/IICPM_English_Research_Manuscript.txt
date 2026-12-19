@@ -1,0 +1,309 @@
+<PARSED TEXT FOR PAGE: 1 / 7>
+IICPM / CONCEPTUAL RESEARCH MANUSCRIPT
+
+
+An Integrated Industrial Control and
+Productivity Model (IICPM): A Closed-Loop
+Framework for Industrial Lifecycle and
+Performance Management
+Conceptual research manuscript | Version 0.1 | December 2026
+
+Author(s) and affiliation(s): to be supplied and approved before submission. Corresponding author: to be
+supplied.
+
+
+Abstract
+Industrial organizations frequently face coupled decisions involving capital investment, production
+scheduling, quality, maintenance, energy, cost and customer commitments. Optimizing these decisions
+separately can shift losses between functions. This paper proposes the Integrated Industrial Control and
+Productivity Model (IICPM), a technology-neutral reference architecture linking lifecycle investment
+decisions to shop-floor execution, financial reconciliation and market feedback. The artifact comprises an
+end-to-end process register, shared data identifiers, risk-based decision gates, a constrained optimization
+layer, and a closed-loop deviation-management protocol. A design science research methodology and a
+prospective multi-stage industrial evaluation are proposed. An illustrative order-level decision
+demonstrates the need to preserve delivery and safety constraints while comparing relevant costs. The
+example is synthetic and does not establish industrial effectiveness. The proposed contribution is an
+operationally explicit integration of decision, data and accountability across the industrial lifecycle. Its
+novelty relative to existing frameworks and its empirical benefits remain to be established through a
+systematic literature review and field validation.
+
+Keywords: industrial engineering; manufacturing systems; closed-loop control; integrated planning; cost
+management; energy efficiency; design science research; customer relationship management.
+
+
+1. Introduction
+Local efficiency metrics may conflict: a larger batch can reduce setup time while increasing inventory;
+delayed maintenance may raise short-term output while increasing quality and reliability risks. A
+discounted sale may consume scarce capacity without generating adequate contribution. IICPM treats
+these interactions as a coordinated decision problem rather than as independent departmental targets. The
+intended users are new and operating industrial facilities; deployment in operating facilities should
+preserve continuity and safety.
+
+The research question is: how can industrial engineering methods, financial controls and customer
+commitments be operationally linked in a traceable, risk-constrained, closed-loop architecture, and how
+
+
+
+                                                                                           Research draft • 1
+<PARSED TEXT FOR PAGE: 2 / 7>
+IICPM / CONCEPTUAL RESEARCH MANUSCRIPT
+should its effectiveness be evaluated? The primary contribution is a proposed design artifact, not an
+empirically validated performance claim.
+
+
+
+
+                                                                                         Research draft • 2
+<PARSED TEXT FOR PAGE: 3 / 7>
+IICPM / CONCEPTUAL RESEARCH MANUSCRIPT
+
+2. Research positioning and design requirements
+Prior research has already integrated production scheduling, maintenance and quality. For example, the
+integrated single-machine cost model in [2] and joint production, quality and maintenance control in [3]
+address coupled shop-floor decisions. Reviews of integrated quality and maintenance [4] and production,
+maintenance and resource scheduling [5] further demonstrate that integration alone is not a novel claim.
+IICPM is positioned at a broader lifecycle and governance level; the comparative scope and distinctiveness
+of this positioning must be tested.
+
+Enterprise-to-control integration guidance (ISA-95) [6], industrial feasibility analysis (UNIDO COMFAR) [7]
+and energy management systems (ISO 50001) [8] offer complementary foundations. IICPM does not replace
+these instruments or imply compliance. Its design objective is to specify the operational contracts by which
+specialized methods and systems exchange decisions and evidence.
+
+Design requirements: R1 lifecycle coverage (investment, design, construction, operation, renewal); R2
+explicit process ownership and release authority; R3 common identifiers and versioned standards; R4
+financial, energy and customer consequences linked to operational events; R5 hard safety and quality
+constraints; R6 controlled corrective action and effectiveness verification; R7 staged, vendor-neutral
+implementation. These requirements are proposed and should be reviewed by practitioners.
+
+
+3. Research methodology
+The proposed study follows the design science research methodology described by Peffers et al. [1]:
+identify the practical problem, define solution objectives, design and develop the artifact, demonstrate it,
+evaluate it and communicate results. The present manuscript addresses problem framing and initial artifact
+design. Demonstration with industrial data and evaluation are future research activities.
+
+A structured literature review should search Scopus and Web of Science using combinations of “integrated
+manufacturing”, “production maintenance quality”, “industrial lifecycle”, “closed-loop performance
+management”, “energy-aware scheduling”, “cost management” and “customer order fulfilment”. Record
+search dates, inclusion criteria, deduplication and exclusion reasons; use independent screening and
+compare frameworks by lifecycle, data linkage, decision coupling, governance and validation evidence. The
+references here are an initial targeted set, not a completed systematic review.
+
+Expert evaluation should involve industrial engineering, finance, quality, maintenance, production, sales,
+energy and information-system professionals. Assess relevance, completeness, clarity, feasibility and safety
+implications using a documented rating rubric and qualitative feedback. Revise the artifact and retain an
+auditable version history.
+
+
+
+
+                                                                                         Research draft • 3
+<PARSED TEXT FOR PAGE: 4 / 7>
+IICPM / CONCEPTUAL RESEARCH MANUSCRIPT
+
+4. Proposed IICPM architecture
+The lifecycle layer connects feasibility analysis, design and capital project execution to operational
+readiness, production and eventual renewal. Operational layers coordinate demand and sales, supply,
+inventory, scheduling, execution, quality, maintenance, logistics and customer service. Cross-cutting layers
+provide finance, human factors, energy and environmental management, risk, data governance and
+continuous improvement.
+
+Layer                               Methods / systems                    Decision output
+
+Investment / project                COMFAR, CPM/EVM                      Approved budget, capacity and
+                                                                         asset handover
+
+Demand / sales                      CRM, S&OP, ATP/CTP                   Creditable order and feasible
+                                                                         promise
+
+Plan / optimize                     MRP, MILP, simulation                Material- and capacity-feasible
+                                                                         schedule
+
+Execute / assure                    MES, SPC, QMS, CMMS                  Traceable output, release, asset
+                                                                         status
+
+Resource / finance                  EMS, ERP, costing                    Energy, material and cost
+                                                                         reconciliation
+
+Learn / improve                     BI, RCA, CAPA                        Verified corrective action and
+                                                                         revised standard
+
+Table 1. Illustrative functional architecture; system names denote capabilities, not confirmed interfaces.
+
+A minimal shared event record includes event ID, time, process, order, product, lot, equipment, location,
+quantity, unit, cost centre, specification version, quality status, source and approval. Where direct APIs are
+unavailable, controlled file exchange and reconciliation may be used. Duplicate messages must not produce
+duplicate stock or financial transactions. Data provenance, access control and recovery procedures are
+required.
+
+
+5. Closed-loop decision and control
+For each process, define a baseline, operating specification, indicator, owner, warning criterion and
+response. Detect deviations, verify measurement quality, contain immediate risk, assign an owner, identify
+root causes, evaluate corrective alternatives, authorize changes, verify effectiveness, and update the
+appropriate standards. Statistical control limits and customer specification limits serve different purposes.
+Safety interlocks and independent quality release cannot be overridden by optimization or financial targets.
+
+Examples of feedback include a machine breakdown updating available capacity; a rejected material lot
+reducing usable inventory; a customer complaint initiating traceable corrective action; and verified cost or
+energy variances triggering revised planning assumptions. Each response is logged with evidence, due date
+and effectiveness criterion.
+
+
+
+
+                                                                                           Research draft • 4
+<PARSED TEXT FOR PAGE: 5 / 7>
+IICPM / CONCEPTUAL RESEARCH MANUSCRIPT
+
+6. Decision model and illustrative demonstration
+Let x denote production quantities and assignments, y maintenance decisions, z procurement and inventory
+decisions, and a order acceptance decisions. For a defined horizon, maximize net revenue from accepted
+and fulfilled orders less relevant purchase, conversion, maintenance, energy, inventory, quality-loss and
+delay costs. Cost terms must be mutually exclusive. A cost-minimization variant is appropriate when
+demand and service commitments are fixed.
+
+Constraints include material balance; machine and labour capacity; equipment availability and mandatory
+maintenance; inventory limits; promised due dates; cash and credit limits; approved product specifications
+and safety requirements. Energy consumption is a function of processing, setups and idle states where data
+permit. A practical implementation may use MILP for deterministic planning and simulation or robust
+optimization for uncertain demand, failures and processing times. The solver proposes plans; authorized
+owners approve exceptions.
+
+Material balance: opening inventory + receipts + transfers in = consumption + transfers out + closing
+inventory + documented loss, on a consistent measurement basis. Material usage variance = (actual usage −
+standard usage allowed for actual output) × standard price. Energy intensity = measured energy /
+equivalent good output; comparisons should adjust for relevant product mix and operating conditions.
+
+
+6.1 Synthetic order example
+Assume a customer requires 1,000 conforming units by day 5. Net revenue is 100 million monetary units
+(MU). Plan A incurs 70 million MU of relevant variable cost (including energy), uses 1,200 kWh and meets
+day 5. Plan B incurs 68 million MU, uses 1,000 kWh and delivers on day 6. Without an authorized change to
+the contractual due date, B is infeasible. If an extension is accepted but the expected incremental
+commercial cost is 3 million MU, B has an effective cost of 71 million MU, versus 70 million MU for A. The
+nominal contribution is 30 million MU for A and 29 million MU for B after that incremental cost. The
+example illustrates trade-offs; it does not represent observed factory performance or solver validation.
+
+
+6.2 Financial and commercial controls
+Cost accounting reconciles actual consumption and production events with inventory and the general
+ledger. Sales pricing and discount policies consider relevant cost, contribution, credit and capacity. Sales
+and operations planning reviews the balance of demand, supply, cash and service; the model tracks
+customer complaints, returns and collection outcomes. Opportunity cost is separately labelled and never
+represented as a booked expense unless recognized under the applicable accounting policy.
+
+
+
+
+                                                                                           Research draft • 5
+<PARSED TEXT FOR PAGE: 6 / 7>
+IICPM / CONCEPTUAL RESEARCH MANUSCRIPT
+
+7. Proposed field evaluation
+Select a pilot line with traceable orders, reliable measurements and an accountable sponsor. Establish a
+representative baseline before introducing shared master data, process gates and the closed-loop
+procedure. Use phased rollout and a comparable line where feasible. Collect repeated measurements
+across shifts and product families, record changes in demand, input prices, product mix, labour, equipment
+and tariffs, and document the cost of implementation. Define the observation period and sample size from
+baseline variability, operational cadence and the smallest practically important effect; do not assume a
+fixed sample is adequate.
+
+Domain                             Measure                             Expected direction (not
+                                                                       observed)
+
+Cost                               Relevant cost / good equivalent     Lower, adjusted for mix and
+                                   unit                                prices
+
+Quality                            First-pass yield; scrap rate        Higher FPY; lower scrap
+
+Energy                             kWh / good equivalent unit          Lower, adjusted for mix
+
+Reliability                        Unplanned downtime; OEE             Lower downtime; higher OEE
+
+Delivery                           On-time in-full orders / due        Higher
+                                   orders
+
+Commercial                         Contribution; complaint             Higher contribution; faster
+                                   resolution                          resolution
+
+Integration                        Traceable events; reconciliation    Higher traceability; fewer errors
+                                   errors
+
+Table 2. Evaluation measures. Definitions, denominators and exclusions must be frozen before the pilot.
+
+Primary outcome: relevant cost per equivalent good unit, with quality and delivery non-inferiority
+safeguards specified in advance. Secondary outcomes include energy intensity, scrap, downtime and
+contribution. Use run charts and SPC for monitoring; for evaluation, consider segmented interrupted time-
+series analysis or difference-in-differences with a comparable control, checking assumptions and accounting
+for serial dependence. Report effect estimates, uncertainty intervals, missing data, implementation costs
+and any adverse effects. Obtain plant authorization and anonymize commercially sensitive data.
+
+
+8. Discussion and limitations
+The architecture is intended to reduce local optimization and improve decision traceability, not to
+guarantee elimination of waste. Interface capability, data quality, organizational adoption, sector
+regulations and investment cost can constrain implementation. The scope spans multiple functions, so an
+incremental rollout may be more feasible than wholesale replacement. No industrial data, expert ratings,
+systematic comparison or empirical validation are available in this draft. No claim of global firstness,
+verified savings or certification is made.
+
+
+
+
+                                                                                        Research draft • 6
+<PARSED TEXT FOR PAGE: 7 / 7>
+IICPM / CONCEPTUAL RESEARCH MANUSCRIPT
+
+9. Conclusion
+IICPM proposes a lifecycle-oriented industrial engineering architecture connecting specialized analysis
+tools, accountable operational decisions, customer commitments and financial and energy controls. The
+closed-loop protocol provides a mechanism for converting measured deviations into verified corrective
+action. The next research stage is a structured comparison with existing frameworks, practitioner review
+and a controlled field evaluation. The model is offered as a design proposition for further testing rather
+than as a proven industrial standard.
+
+
+Declarations (to be completed before submission)
+Funding, conflicts of interest, author contributions, institutional affiliation, ethics or organizational
+approval, and data availability: to be confirmed by the author(s). No primary industrial data were used in
+this conceptual draft. The synthetic example is explicitly illustrative. Any use of AI-assisted drafting should
+be disclosed in accordance with the target journal’s policy; authors must independently verify and approve
+all content.
+
+
+References (initial sources)
+[1] Peffers, K., Tuunanen, T., Rothenberger, M. A., & Chatterjee, S. (2007). A Design Science Research
+Methodology for Information Systems Research. Journal of Management Information Systems, 24(3), 45–
+77. https://doi.org/10.2753/MIS0742-1222240302
+
+[2] An integrated model of production scheduling, maintenance and quality for a single machine.
+Computers & Industrial Engineering. Publisher record:
+https://www.sciencedirect.com/science/article/pii/S0360835219307089
+
+[3] Integrated production, quality control and condition-based maintenance for imperfect production
+systems. Reliability Engineering & System Safety. Publisher record:
+https://www.sciencedirect.com/science/article/pii/S0951832017311420
+
+[4] Integrated optimization of quality and maintenance: A literature review. Computers & Industrial
+Engineering. Publisher record: https://www.sciencedirect.com/science/article/pii/S0360835220306082
+
+[5] Production, maintenance and resource scheduling: A review. European Journal of Operational Research.
+Publisher record: https://www.sciencedirect.com/science/article/pii/S0377221722002673
+
+[6] International Society of Automation. ISA-95 standard overview. https://www.isa.org/standards-and-
+publications/isa-standards/isa-95-standard
+
+[7] United Nations Industrial Development Organization. COMFAR. https://www.unido.org/comfar
+
+[8] International Organization for Standardization. ISO 50001 — Energy management systems.
+https://www.iso.org/iso-50001-energy-management.html
+
+Editorial note: complete and verify bibliographic metadata for references 2–5 and expand the literature
+review before journal submission.
+
+
+
+
+                                                                                            Research draft • 7

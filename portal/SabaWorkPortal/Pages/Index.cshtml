@@ -1,0 +1,258 @@
+@page
+<style>
+.promo-banner-image{display:block;width:100%;max-height:260px;object-fit:contain;border-radius:18px;margin:12px 0 18px;filter:drop-shadow(0 12px 22px rgba(124,45,18,.12));animation:promoBannerReveal .7s ease-out both}
+@@keyframes promoBannerReveal{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@@media(prefers-reduced-motion:reduce){.promo-banner-image{animation:none}}
+
+/* Home workspace layout stabilization */
+.portal-home{width:100%;max-width:100%;min-width:0;overflow-x:clip;display:grid;gap:18px}
+.portal-home-hero{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:28px;padding:26px 30px;border:1px solid #e6edf3;border-radius:20px;background:linear-gradient(112deg,#fff 0%,#f8fbff 62%,#fff5eb 100%);box-shadow:0 8px 26px rgba(31,48,68,.045)}
+.portal-home-copy{min-width:0;flex:1}
+.portal-home-copy h1{line-height:1.55}
+.portal-home-copy p{max-width:760px;line-height:1.9}
+.portal-home-brand{flex:0 0 170px;max-width:170px}
+.home-utility-grid{width:100%;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.home-utility-grid>[data-home-widget]{min-width:0;max-width:100%;height:100%;border-radius:17px}
+.home-widget-manager-home{margin-top:12px}
+.home-widget-manager-toolbar{display:flex;align-items:center;flex:0 0 auto;margin-inline-start:8px}
+.home-widget-manager-home .home-widget-manager>button,.home-widget-manager-toolbar .home-widget-manager>button{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #f0d7c2;border-radius:10px;background:#fff;color:#a95720;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(60,40,20,.04)}
+.home-widget-manager-home .home-widget-manager>button:hover,.home-widget-manager-toolbar .home-widget-manager>button:hover{background:#fff5ec;border-color:#e8b58c}
+.home-widget-manager-panel{z-index:1200;max-height:calc(100vh - 24px);overflow:auto;border:1px solid #e7edf3;border-radius:14px;background:#fff;box-shadow:0 18px 48px rgba(25,42,60,.18)}
+@@media(max-width:1100px){.home-utility-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-home-hero{padding:22px}}
+@@media(max-width:700px){.home-utility-grid{grid-template-columns:1fr}.portal-home-hero{flex-direction:column;align-items:stretch;padding:18px}.portal-home-brand{display:none}.portal-home{gap:13px}}
+
+</style>
+@model SabaWorkPortal.Pages.IndexModel
+@using System.Globalization
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var isEnglish = CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+    string T(string fa, string en) => isEnglish ? en : fa;
+    var companyName = !string.IsNullOrWhiteSpace(Model.CompanyName) ? Model.CompanyName : Configuration["Portal:ProductName"] ?? "پرتال سازمانی";
+    var authenticated = User.Identity?.IsAuthenticated == true;
+    var logoPath = Model.CompanyLogoUrl ?? (!Model.HasCompany ? Configuration["Portal:LogoPath"] : null);
+    var canSeeRequests = authenticated && (Model.VisibleMenuKeys.Contains("Requests") || Model.VisibleMenuKeys.Contains("Technician"));
+    var canSeeProjects = authenticated && Model.VisibleMenuKeys.Contains("Projects");
+    var canSeeCrm = authenticated && Model.VisibleMenuKeys.Contains("CRM");
+    var canSeeCorrespondence = authenticated && Model.VisibleMenuKeys.Contains("Correspondence");
+    var canSeeMessages = authenticated && (Model.VisibleMenuKeys.Contains("Messages") || Model.VisibleMenuKeys.Contains("Notifications"));
+    var canSeePersonnel = authenticated && Model.CanSeePersonnel;
+    var canSeeAssets = authenticated && (Model.VisibleMenuKeys.Contains("Warehouse") || Model.VisibleMenuKeys.Contains("Equipment"));
+    var canSeeManufacturing = authenticated && Model.VisibleMenuKeys.Contains("Manufacturing");
+    var canSeeReports = authenticated && Model.VisibleMenuKeys.Contains("Reports");
+    var isAdmin = authenticated && (User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin"));
+}
+<div class="portal-home">
+    <section class="portal-home-hero">
+        <div class="portal-home-copy">
+            <span class="portal-home-eyebrow"><i></i> @T("پرتال سازمانی", "Integrated Workspace")</span>
+            <h1>@T("خوش آمدید به", "Welcome to") <strong>@companyName</strong></h1>
+            <p>@T("سامانه یکپارچه مدیریت و عملیات سازمان؛ دسترسی سریع به ابزارهای موردنیاز شما، بر اساس نقش و مسئولیت.", "An organization portal with role-based access to the tools you need.")</p>
+            @if (!authenticated)
+            {
+                <a class="portal-home-primary" href="/Account/Login">@T("ورود به سامانه", "Sign in") <span>←</span></a>
+            }
+        </div>
+        <div class="portal-home-brand">
+            @if (!string.IsNullOrWhiteSpace(logoPath))
+            {
+                <img src="@logoPath" alt="@(T("نشان", "Logo") + " " + companyName)" />
+            }
+            else
+            {
+                <span class="portal-home-brand-mark">پ</span>
+                <strong>@companyName</strong>
+            }
+            <small>ORGANIZATION PORTAL</small>
+        </div>
+    </section>
+
+    <section class="home-utility-grid" aria-label="ابزارهای کاربردی سازمان">
+        <section class="home-weather-widget" aria-labelledby="homeWeatherTitle" data-home-widget="weather">
+            <div class="home-widget-heading">
+                <span class="home-widget-icon weather-icon" aria-hidden="true">🌤️</span>
+                <div><span class="home-widget-kicker">اطلاعات زنده</span><h2 id="homeWeatherTitle">آب‌وهوای استان</h2><p>وضعیت فعلی و پیش‌بینی چهار روز آینده</p></div>
+            </div>
+            <div class="home-weather-controls">
+                <label for="homeWeatherProvince">انتخاب استان</label>
+                <select id="homeWeatherProvince" aria-label="انتخاب استان برای نمایش آب‌وهوا">
+                    <option value="tehran" selected>تهران</option>
+                    <option value="alborz">البرز</option>
+                    <option value="isfahan">اصفهان</option>
+                    <option value="fars">فارس</option>
+                    <option value="razavi-khorasan">خراسان رضوی</option>
+                    <option value="east-azerbaijan">آذربایجان شرقی</option>
+                    <option value="west-azerbaijan">آذربایجان غربی</option>
+                    <option value="ardabil">اردبیل</option>
+                    <option value="bushehr">بوشهر</option>
+                    <option value="chaharmahal">چهارمحال و بختیاری</option>
+                    <option value="south-khorasan">خراسان جنوبی</option>
+                    <option value="north-khorasan">خراسان شمالی</option>
+                    <option value="khuzestan">خوزستان</option>
+                    <option value="zanjan">زنجان</option>
+                    <option value="semnan">سمنان</option>
+                    <option value="sistan">سیستان و بلوچستان</option>
+                    <option value="qazvin">قزوین</option>
+                    <option value="qom">قم</option>
+                    <option value="kurdistan">کردستان</option>
+                    <option value="kerman">کرمان</option>
+                    <option value="kermanshah">کرمانشاه</option>
+                    <option value="kohgiluyeh">کهگیلویه و بویراحمد</option>
+                    <option value="golestan">گلستان</option>
+                    <option value="gilan">گیلان</option>
+                    <option value="lorestan">لرستان</option>
+                    <option value="mazandaran">مازندران</option>
+                    <option value="markazi">مرکزی</option>
+                    <option value="hormozgan">هرمزگان</option>
+                    <option value="hamadan">همدان</option>
+                    <option value="yazd">یزد</option>
+                    <option value="ilam">ایلام</option>
+                </select>
+                <button type="button" class="home-weather-refresh" id="homeWeatherRefresh" aria-label="به‌روزرسانی آب‌وهوا">↻</button>
+            </div>
+            <div class="home-weather-current" id="homeWeatherCurrent" aria-live="polite">
+                <span class="home-weather-loading">در حال دریافت اطلاعات آب‌وهوا…</span>
+            </div>
+            <div class="home-weather-forecast" id="homeWeatherForecast" aria-label="پیش‌بینی روزهای آینده"></div>
+            <div class="home-widget-foot"><span id="homeWeatherUpdated">به‌روزرسانی خودکار هر ۳۰ دقیقه</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">منبع داده: Open-Meteo</a></div>
+        </section>
+
+        <section class="home-fx-widget" aria-labelledby="homeFxTitle" data-home-widget="fx">
+  <div class="home-widget-heading">
+    <span class="home-widget-icon fx-icon" aria-hidden="true">€</span>
+    <div><span class="home-widget-kicker">بازار آزاد تهران</span><h2 id="homeFxTitle">نرخ لحظه‌ای ارز</h2><p>قیمت‌ها به تومان · به‌روزرسانی خودکار هر ۵ دقیقه</p></div>
+    <button type="button" class="home-fx-refresh" id="homeFxRefresh" aria-label="به‌روزرسانی نرخ ارز">↻</button>
+  </div>
+  <div class="home-fx-rates" id="homeFxRates" aria-live="polite" aria-busy="true"><span class="home-fx-loading">در حال دریافت نرخ ارز…</span></div>
+  <div class="home-widget-foot"><span id="homeFxStatus">در حال دریافت اطلاعات بازار…</span><a href="https://nerkhara.com/en/api/" target="_blank" rel="noopener noreferrer">منبع داده: NerkhAra</a></div>
+  <p class="home-fx-disclaimer">نرخ بازار آزاد و صرفاً جهت اطلاع؛ نرخ رسمی بانک مرکزی یا پیشنهاد معامله نیست.</p>
+</section>
+        <section class="portal-promo-slot" aria-labelledby="portalPromoTitle" data-home-widget="promotion">
+            @if (Model.Promotion.PromotionEnabled && (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionTitle) || !string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage) || !string.IsNullOrWhiteSpace(Model.PromotionImageUrl) || !string.IsNullOrWhiteSpace(Model.PromotionProductUrl)))
+            {
+                var promoLink = Model.Promotion.PromotionLink;
+                var safePromoLink = !string.IsNullOrWhiteSpace(promoLink) && ((promoLink.StartsWith("/", StringComparison.Ordinal) && !promoLink.StartsWith("//", StringComparison.Ordinal)) || (Uri.TryCreate(promoLink, UriKind.Absolute, out var promoUri) && promoUri.Scheme is "http" or "https"));
+                <div class="promo-showcase-heading">
+                    @if (!string.IsNullOrWhiteSpace(Model.PromotionLogoUrl))
+                    {
+                        <img src="@Model.PromotionLogoUrl" alt="نشان تجاری تبلیغ‌دهنده" loading="lazy" />
+                    }
+                    <span>ویترین برندها و محصولات منتخب</span>
+                    <i aria-hidden="true"></i>
+                </div>
+                <div class="promo-showcase-body">
+                    <div class="promo-showcase-copy">
+                        <span class="home-widget-kicker">معرفی شریک تجاری</span>
+                        <h2 id="portalPromoTitle">@Model.Promotion.PromotionTitle</h2>
+                        @if (!string.IsNullOrWhiteSpace(Model.Promotion.PromotionMessage))
+                        {
+                            <p>@Model.Promotion.PromotionMessage</p>
+                        }
+                        @if (safePromoLink)
+                        {
+                            <a class="promo-showcase-action" href="@promoLink" target="_blank" rel="noopener noreferrer">@(string.IsNullOrWhiteSpace(Model.Promotion.PromotionLinkText) ? "مشاهده محصول و جزئیات" : Model.Promotion.PromotionLinkText) <span aria-hidden="true">←</span></a>
+                        }
+                    </div>
+                    <div class="promo-showcase-visual">
+                        @if (!string.IsNullOrWhiteSpace(Model.PromotionProductUrl))
+                        {
+                            <img src="@Model.PromotionProductUrl" alt="محصول معرفی‌شده" loading="lazy" />
+                        }
+                        else if (!string.IsNullOrWhiteSpace(Model.PromotionImageUrl))
+                        {
+                            <img src="@Model.PromotionImageUrl" alt="تصویر معرفی برند" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="promo-showcase-placeholder" aria-hidden="true"><span>✦</span></div>
+                        }
+                    </div>
+                </div>
+                @if (isAdmin)
+                {
+                    <a class="promo-showcase-manage" href="/Admin/Branding#promotion">مدیریت جایگاه تبلیغات</a>
+                }
+            }
+            else
+            {
+                <div class="promo-empty-state">
+                    <span class="promo-empty-icon" aria-hidden="true">✦</span>
+                    <div><span class="home-widget-kicker">ویترین تجاری سازمان</span><h2 id="portalPromoTitle">جایگاه معرفی برندها و محصولات</h2><p>برای نمایش حرفه‌ای محصولات، تصویر، نشان تجاری و توضیحات تبلیغ‌دهنده از بخش مدیریت ظاهر سامانه تنظیم می‌شود.</p></div>
+                    @if (isAdmin) { <a class="promo-showcase-action" href="/Admin/Branding#promotion">تنظیم ویترین <span aria-hidden="true">←</span></a> }
+                </div>
+            }
+        </section></section>
+@if (authenticated)
+{
+    <section class="portal-home-public">
+        <div data-home-widget="workspace"><span>@T("سامانه سازمانی صبا ظرف آسیا", "Saba Zarf Asia Portal")</span><h2>@T("محیط کاری شما", "Your workspace")</h2><p>@T("از منوی اختصاصی سمت راست، فقط بخش‌های مجاز متناسب با نقش خود را باز کنید.", "Use the dedicated navigation menu to access the areas enabled for your role.")</p></div>
+    </section>
+}
+else
+    {
+        <section class="portal-home-public">
+            <div data-home-widget="workspace"><span>@T("سامانه سازمانی صبا ظرف آسیا", "Saba Zarf Asia Portal")</span><h2>@T("یک نقطه شروع برای کارهای روزانه", "One place to start your workday")</h2><p>@T("پس از ورود، ماژول‌های مجاز متناسب با مسئولیت شما نمایش داده می‌شود.", "After signing in, you will see the modules enabled for your role.")</p></div>
+            <a href="/Account/Login">@T("ورود کاربران", "User Sign In") <b>←</b></a>
+        </section>
+    }
+
+    <section class="home-motivation" aria-live="polite" aria-label="جمله روز" data-home-widget="motivation">
+        <span class="home-motivation-mark" aria-hidden="true">❝</span>
+        <div class="home-motivation-copy">
+            <strong id="homeMotivationText">توانا بود هر که دانا بود؛ ز دانش دل پیر برنا بود</strong>
+            <span id="homeMotivationAuthor">فردوسی · شاهنامه</span>
+        </div>
+        <a href="https://www.learnpersianonline.com/blog/ferdowsi-quotes/" target="_blank" rel="noopener noreferrer" class="home-motivation-source">منبع ابیات</a>
+    </section>
+    <div class="iran-flag-watermark" aria-hidden="true">
+        <svg viewBox="0 0 180 103" focusable="false">
+            <defs><clipPath id="iranFlagClip"><rect x="2" y="2" width="176" height="99" rx="6"/></clipPath></defs>
+            <g clip-path="url(#iranFlagClip)">
+                <rect x="2" y="2" width="176" height="33" fill="#239f40"/>
+                <rect x="2" y="35" width="176" height="33" fill="#fff"/>
+                <rect x="2" y="68" width="176" height="33" fill="#da0000"/>
+                <text x="90" y="51.5" fill="#da2938" font-size="42" font-family="serif" text-anchor="middle" dominant-baseline="middle">☫</text>
+                <g fill="#fff" font-size="6" font-weight="700" text-anchor="middle" opacity=".92">
+                    <text x="13" y="34">الله اکبر</text><text x="43" y="34">الله اکبر</text><text x="73" y="34">الله اکبر</text><text x="103" y="34">الله اکبر</text><text x="133" y="34">الله اکبر</text><text x="163" y="34">الله اکبر</text>
+                    <text x="13" y="73">الله اکبر</text><text x="43" y="73">الله اکبر</text><text x="73" y="73">الله اکبر</text><text x="103" y="73">الله اکبر</text><text x="133" y="73">الله اکبر</text><text x="163" y="73">الله اکبر</text>
+                </g>
+            </g>
+            <rect x="2" y="2" width="176" height="99" rx="6" fill="none" stroke="#fff" stroke-width="2"/>
+        </svg>
+    </div>
+    <script>
+    (() => {
+        const quotes = [
+            { text: "هر روز، فرصتی تازه برای ساختن چیزی بهتر است.", author: "پیام روز" },
+            { text: "پیشرفت بزرگ، از قدم‌های کوچک و پیوسته ساخته می‌شود.", author: "پیام روز" },
+            { text: "کیفیت، حاصل توجه به جزئیاتی است که دیگران نادیده می‌گیرند.", author: "پیام روز" },
+            { text: "همکاری هوشمندانه، مسیر دشوار را کوتاه‌تر می‌کند.", author: "پیام روز" },
+            { text: "ایده‌ای که اجرا شود، از صدها ایده در ذهن ارزشمندتر است.", author: "پیام روز" },
+            { text: "امروز را بهتر از دیروز بساز؛ فردا از همین‌جا آغاز می‌شود.", author: "پیام روز" },
+            { text: "اعتماد با صداقت ساخته می‌شود و با عمل پایدار می‌ماند.", author: "پیام روز" },
+            { text: "موفقیت سازمانی، نتیجه رشد و همراهی تک‌تک همکاران است.", author: "پیام روز" },
+            { text: "مسئله را دقیق ببین، راه‌حل را ساده طراحی کن و پیگیر اجرا باش.", author: "پیام روز" },
+            { text: "یادگیری متوقف نشود؛ کیفیت و نوآوری از آن جان می‌گیرند.", author: "پیام روز" },
+            { text: "بهترین زمان برای بهتر کردن فرایندها، همین امروز است.", author: "پیام روز" },
+            { text: "با مسئولیت‌پذیری، حتی کارهای کوچک به نتیجه‌های بزرگ می‌رسند.", author: "پیام روز" }
+        ];
+        let index = Math.floor(Math.random() * quotes.length);
+        const textNode = document.getElementById("homeMotivationText");
+        const authorNode = document.getElementById("homeMotivationAuthor");
+        if (!textNode || !authorNode) return;
+        window.setInterval(() => {
+            index = (index + 1) % quotes.length;
+            textNode.classList.add("is-changing");
+            window.setTimeout(() => {
+                textNode.textContent = quotes[index].text;
+                authorNode.textContent = quotes[index].author;
+                textNode.classList.remove("is-changing");
+            }, 350);
+        }, 8000);
+    })();
+    </script>
+
+</div>
+<script src="~/js/home-weather.js" asp-append-version="true"></script>
+<script src="~/js/home-fx.js" asp-append-version="true"></script>
+<script src="~/js/home-widgets.js" asp-append-version="true"></script>

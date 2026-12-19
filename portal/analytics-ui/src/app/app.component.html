@@ -1,0 +1,399 @@
+<section class="analytics-shell" [class.dashboard-mode]="page === 'dashboard'" [class.ratios-mode]="page === 'ratios'">
+  @if (page === 'dashboard') {
+    @if (availableTopMetrics.length > 0) {
+      <section class="dashboard-kpi-strip" aria-label="شاخص‌های کلیدی مدیریت">
+        @for (metric of availableTopMetrics; track metric.label) {
+          <a class="dashboard-kpi-card" [attr.data-tone]="metric.tone" [href]="metric.href || '/Reports/Builder'">
+            <span>{{ metric.label }}</span>
+            <strong>{{ formatMetricValue(metric) }}</strong>
+            @if (metric.unit) { <small>{{ metric.unit }}</small> }
+          </a>
+        }
+      </section>
+    }
+
+    @if (availableDomainGroups.length > 0) {
+      <div class="domain-overview-grid" aria-label="حوزه‌های کلیدی مدیریت">
+        @for (group of availableDomainGroups; track group.key) {
+          <article class="domain-overview-card" [attr.data-domain]="group.key">
+            <header>
+              <div><h3>{{ group.title }}</h3><p>{{ group.subtitle }}</p></div>
+              <span class="domain-metric-count">{{ format(group.metrics.length) }} شاخص</span>
+            </header>
+            <div class="domain-metrics">
+              @for (metric of group.metrics; track metric.label) {
+                <a class="domain-metric" [href]="metric.href || domainHref(group.key)">
+                  <span>{{ metric.label }}</span>
+                  <strong>{{ formatMetricValue(metric) }}</strong>
+                  @if (metric.unit) { <small>{{ metric.unit }}</small> }
+                </a>
+              }
+            </div>
+            <a class="domain-overview-link" [href]="domainHref(group.key)">مشاهده جزئیات حوزه ←</a>
+          </article>
+        }
+      </div>
+    }
+
+    @if (availableDashboardChartChoices.length > 0) {
+      <details class="dashboard-chart-picker">
+        <summary><span><strong>تنظیم نمودارهای داشبورد</strong><small>انتخاب و شخصی‌سازی نمودارهای دارای داده واقعی</small></span><span class="dashboard-picker-toggle">تنظیم نمایش</span></summary>
+        <div class="dashboard-chart-options">
+          @for (option of availableDashboardChartChoices; track option.key) {
+            <label class="dashboard-chart-option">
+              <input type="checkbox" [checked]="isDashboardChartSelected(option.key)" (change)="setDashboardChartSelected(option.key, $event)" />
+              <span>{{ option.label }}</span>
+            </label>
+          }
+        </div>
+      </details>
+    }
+
+    @if (hasSelectedDashboardCharts) {
+      <div class="chart-grid">
+        @if (isDashboardChartSelected('financial') && hasFinancialTrend) {
+          <article class="chart-card financial-chart">
+            <header><div><h3>روند مالی مقایسه‌ای</h3><p>فروش و سود عملیاتی · {{ (payload.throughMonth ?? 0) > 0 ? 'تا ماه ' + format(payload.throughMonth) : 'دوره انتخابی' }}</p></div><a href="/Finance/Statements">جزئیات</a></header>
+            <div class="chart-area"><canvas baseChart [type]="'line'" [data]="financialData" [options]="chartOptions"></canvas></div>
+          </article>
+        }
+        @if (isDashboardChartSelected('financial-ratios') && availableExecutiveRatios.length > 0) {
+          <article class="chart-card dashboard-ratio-chart">
+            <header><div><h3>تحلیل نسبت‌های مالی</h3><p>نسبت بدهی، حقوق مالکانه و حاشیه سود · محاسبه از صورت‌های مالی</p></div><a href="/Finance/Ratios">تحلیل تفصیلی</a></header>
+            @for (chart of dashboardRatioCharts; track chart.unit) {
+              <section class="dashboard-ratio-unit">
+                <h4>{{ chart.label }} <small>({{ chart.unit }})</small></h4>
+                <div class="dashboard-ratio-area"><canvas baseChart [type]="'bar'" [data]="chart.data" [options]="ratioChartOptions"></canvas></div>
+                <div class="dashboard-ratio-list">
+                  @for (ratio of availableExecutiveRatios; track ratio.code) {
+                    @if (ratio.unit === chart.unit) {
+                      <div><span>{{ ratio.name }}</span><strong>{{ format(ratio.value) }} {{ ratio.unit }}</strong></div>
+                    }
+                  }
+                </div>
+              </section>
+            }
+          </article>
+        }
+        @if (isDashboardChartSelected('finance-audit') && hasFinanceAuditData) {
+          <article class="chart-card finance-audit-chart">
+            <header><div><h3>سلامت و توازن اسناد مالی</h3><p>اسناد قطعی متوازن در برابر اسناد نامتوازن</p></div><a href="/Finance/Journals">جزئیات</a></header>
+            <div class="finance-audit-area"><canvas baseChart [type]="'doughnut'" [data]="financeAuditData" [options]="requestDoughnutOptions"></canvas></div>
+          </article>
+        }
+        @if (isDashboardChartSelected('requests-status') && hasDashboardRequestData) {
+          <article class="chart-card status-chart-card">
+            <header><div><h3>ترکیب وضعیت درخواست‌ها</h3><p>فقط وضعیت‌هایی که درخواست ثبت‌شده دارند</p></div><a href="/Requests">مرکز درخواست‌ها</a></header>
+            <div class="status-donut-area"><canvas baseChart [type]="'doughnut'" [data]="dashboardRequestData" [options]="requestDoughnutOptions"></canvas></div>
+          </article>
+        }
+        @if (isDashboardChartSelected('production-status') && hasDashboardProductionData) {
+          <article class="chart-card status-chart-card">
+            <header><div><h3>ترکیب وضعیت سفارش‌های تولید</h3><p>توزیع سفارش‌های ثبت‌شده در تولید</p></div><a href="/Manufacturing/Orders">سفارش‌های تولید</a></header>
+            <div class="status-donut-area"><canvas baseChart [type]="'doughnut'" [data]="dashboardProductionData" [options]="requestDoughnutOptions"></canvas></div>
+          </article>
+        }
+        @if (isDashboardChartSelected('personnel-status') && hasDashboardPersonnelData) {
+          <article class="chart-card status-chart-card">
+            <header><div><h3>ترکیب وضعیت سرمایه انسانی</h3><p>بر پایه پرونده‌های پرسنلی شرکت فعال</p></div><a href="/Personnel">پرونده‌های پرسنلی</a></header>
+            <div class="status-donut-area"><canvas baseChart [type]="'doughnut'" [data]="dashboardPersonnelData" [options]="requestDoughnutOptions"></canvas></div>
+          </article>
+        }
+        @if (hasSelectedOperationalCharts) {
+          <div class="ops-grid">
+            @for (chart of operationalData; track chart.key) {
+              @if (isDashboardChartSelected(chart.key)) {
+                <article class="chart-card mini-chart">
+                  <header><h3>{{ chart.title }}</h3><span>امسال / سال قبل</span></header>
+                  <div class="mini-chart-area"><canvas baseChart [type]="'line'" [data]="chart.data" [options]="miniChartOptions"></canvas></div>
+                </article>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (hasSalesAnalyticsData) {
+    <section class="sales-analytics-section">
+      <div class="analytics-heading sales-analytics-heading">
+        <div><span class="eyebrow">تحلیل فروش و مشتریان</span><h2>عملکرد فروش و مشتریان برتر</h2>
+          <p>{{ (payload.fiscalYear ?? 0) > 0 ? 'سال مالی ' + format(payload.fiscalYear) : 'سال مالی انتخاب نشده' }} · {{ (payload.throughMonth ?? 0) > 0 ? 'اطلاعات تا پایان ماه ' + format(payload.throughMonth) : 'دوره انتخابی' }} · بر پایه داده‌های معتبر و کنترل‌شده</p></div>
+        <a class="domain-overview-link" href="/Sales">ورود به عملیات فروش ←</a>
+      </div>
+      @if ((payload.tadbirMonthlySales?.length ?? 0) > 0) {
+        <div class="sales-chart-grid">
+          @if (isDashboardChartSelected('sales-count')) {
+          <article class="chart-card"><header><div><h3>تعداد فاکتورهای فروش به تفکیک ماه</h3><p>مقایسه ماه‌های سپری‌شده سال مالی</p></div></header>
+            <div class="sales-chart-area"><canvas baseChart [type]="'bar'" [data]="tadbirInvoiceCountData" [options]="ratioChartOptions"></canvas></div>
+          </article>
+          }
+          @if (isDashboardChartSelected('sales-amount')) {
+          <article class="chart-card"><header><div><h3>مبلغ فاکتورهای فروش به تفکیک ماه</h3><p>مبالغ به ریال · داده قطعی منبع فروش</p></div></header>
+            <div class="sales-chart-area"><canvas baseChart [type]="'bar'" [data]="tadbirInvoiceAmountData" [options]="ratioChartOptions"></canvas></div>
+          </article>
+          }
+        </div>
+      }
+      <div class="sales-ranking-grid">
+        @if (isDashboardChartSelected('sales-customers') && (payload.tadbirTopCustomers?.length ?? 0) > 0) {
+        <article class="chart-card"><header><div><h3>۱۰ مشتری برتر بر اساس مبلغ خرید</h3><p>تعداد فاکتور و مبلغ خرید در دوره انتخابی</p></div><a href="/Sales/Registers?kind=customers">دفتر مشتریان ←</a></header>
+          @if ((payload.tadbirTopCustomers?.length ?? 0) > 0) {
+            <div class="sales-table-wrap"><table><thead><tr><th>رتبه</th><th>شناسه</th><th>مشتری</th><th>تعداد فاکتور</th><th>مبلغ خرید (ریال)</th></tr></thead><tbody>
+              @for (customer of (payload.tadbirTopCustomers ?? []); track customer.customerId; let i = $index) {
+                <tr><td>{{ format(i + 1) }}</td><td>{{ format(customer.customerId) }}</td><td class="sales-name-cell">{{ customer.customerName }}</td><td>{{ format(customer.invoiceCount) }}</td><td>{{ format(customer.invoiceTotal) }}</td></tr>
+              }
+            </tbody></table></div>
+          } @else { <div class="chart-empty">مشتری برتری برای این دوره ثبت نشده است.</div> }
+        </article>
+        }
+        @if (isDashboardChartSelected('sales-products') && (payload.tadbirTopProducts?.length ?? 0) > 0) {
+        <article class="chart-card"><header><div><h3>۱۰ محصول برتر بر اساس مبلغ فروش</h3><p>مقدار فروش و مبلغ خالص فروش</p></div><a href="/Sales/Registers?kind=products">کاتالوگ کالا ←</a></header>
+          @if ((payload.tadbirTopProducts?.length ?? 0) > 0) {
+            <div class="sales-table-wrap"><table><thead><tr><th>رتبه</th><th>کد کالا</th><th>محصول</th><th>مقدار</th><th>مبلغ فروش (ریال)</th></tr></thead><tbody>
+              @for (product of (payload.tadbirTopProducts ?? []); track product.productCode; let i = $index) {
+                <tr><td>{{ format(i + 1) }}</td><td>{{ product.productCode }}</td><td class="sales-name-cell">{{ product.productName }}</td><td>{{ format(product.quantity) }}</td><td>{{ format(product.netSales) }}</td></tr>
+              }
+            </tbody></table></div>
+          } @else { <div class="chart-empty">محصولی برای این دوره در داده فروش یافت نشد.</div> }
+        </article>
+        }
+      </div>
+    </section>
+    }
+
+    @if (dashboardAlerts.length > 0) {
+      <section class="dashboard-panel-section">
+        <header><div><span class="eyebrow">هشدارهای تصمیم‌ساز</span><h2>موارد نیازمند توجه مدیریت</h2></div><span class="dashboard-panel-count">{{ format(dashboardAlerts.length) }} مورد</span></header>
+        <div class="dashboard-alert-grid">
+          @for (alert of dashboardAlerts; track alert.title) {
+            <a class="dashboard-alert" [class.danger]="alert.tone === 'danger'" [href]="alert.href">
+              <i>!</i><span><strong>{{ alert.title }}</strong><small>{{ alert.description }}</small></span><b>←</b>
+            </a>
+          }
+        </div>
+      </section>
+    } @else if (hasAlertInputs) {
+      <div class="dashboard-healthy-state"><i>✓</i><span>در شاخص‌های پایش‌شده، هشدار بحرانی ثبت‌شده‌ای وجود ندارد.</span></div>
+    }
+
+    @if (hasFinanceSnapshot) {
+      <section class="dashboard-panel-section">
+        <header><div><span class="eyebrow">وضعیت مالی</span><h2>ساختار دارایی و سرمایه</h2><p>{{ payload.financialSnapshotStatus }}</p></div><a href="/Finance/Statements">صورت‌های مالی ←</a></header>
+        <div class="dashboard-finance-grid">
+          <article><span>جمع دارایی‌ها</span><strong>{{ formatAmount(payload.financeSnapshot?.totalAssets) }}</strong><small>ریال</small></article>
+          <article><span>جمع بدهی‌ها</span><strong>{{ formatAmount(payload.financeSnapshot?.totalLiabilities) }}</strong><small>ریال</small></article>
+          <article><span>حقوق مالکانه</span><strong>{{ formatAmount(payload.financeSnapshot?.totalEquity) }}</strong><small>ریال</small></article>
+          <article><span>سود خالص</span><strong>{{ formatAmount(payload.financeSnapshot?.netProfit) }}</strong><small>ریال</small></article>
+        </div>
+      </section>
+    } @else if (payload.financialSnapshotStatus) {
+      <div class="dashboard-data-note">{{ payload.financialSnapshotStatus }}</div>
+    }
+
+    @if ((payload.dataQuality?.totalJournals ?? 0) > 0) {
+      <section class="dashboard-panel-section">
+        <header><div><span class="eyebrow">کنترل هوشمند گردش مالی</span><h2>آمادگی زیرساخت اسناد حسابداری</h2></div><a href="/Finance/Journals">دفتر اسناد حسابداری ←</a></header>
+        <div class="dashboard-finance-grid">
+          <article><span>کل اسناد</span><strong>{{ format(payload.dataQuality?.totalJournals) }}</strong></article>
+          <article><span>قطعی و ثبت‌شده</span><strong>{{ format(payload.dataQuality?.postedJournals) }}</strong></article>
+          <article [class.dashboard-warning]="(payload.dataQuality?.unbalancedPostedJournals ?? 0) > 0"><span>سند قطعی نامتوازن</span><strong>{{ format(payload.dataQuality?.unbalancedPostedJournals) }}</strong></article>
+          <article><span>وضعیت زیرساخت</span><strong class="dashboard-status-text">{{ payload.dataQuality?.financeReady ? 'آماده' : 'نیازمند بررسی' }}</strong></article>
+        </div>
+      </section>
+    }
+
+    @if (hasHeavyTransactions) {
+      <section class="dashboard-panel-section">
+        <header><div><span class="eyebrow">کنترل هوشمند گردش مالی</span><h2>آخرین تراکنش‌های سنگین حسابداری</h2><p>آستانه تشخیص: {{ formatAmount(payload.heavyTransactionThresholdRial) }} ریال</p></div><a href="/Finance/Journals">دفتر اسناد حسابداری ←</a></header>
+        <div class="dashboard-heavy-grid">
+          @for (item of (payload.heavyTransactions ?? []); track item.id) {
+            <article>
+              <header><strong>{{ item.number }}</strong><span>{{ item.postedAtPersian }}</span></header>
+              <strong class="dashboard-heavy-amount">{{ formatAmount(item.amount) }} <small>ریال</small></strong>
+              <p>{{ item.description || 'بدون شرح ثبت‌شده' }}</p>
+              <a [href]="'/Finance/Journals?SelectedJournalId=' + item.id">مشاهده سند و ریز اقلام ←</a>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    @if (hasProductionSummary) {
+      <section class="dashboard-panel-section">
+        <header><div><span class="eyebrow">عملکرد تولید</span><h2>خروجی تولید و کیفیت</h2></div><a href="/Manufacturing/Orders">گزارش تولید ←</a></header>
+        <div class="dashboard-summary-grid">
+          @if (payload.productionMetrics?.goodQuantitySummary && payload.productionMetrics?.goodQuantitySummary !== '—') { <article><span>محصول سالم</span><strong>{{ payload.productionMetrics?.goodQuantitySummary }}</strong></article> }
+          @if (payload.productionMetrics?.scrapQuantitySummary && payload.productionMetrics?.scrapQuantitySummary !== '—') { <article><span>ضایعات</span><strong>{{ payload.productionMetrics?.scrapQuantitySummary }}</strong></article> }
+          @if (payload.productionMetrics?.yieldSummary && payload.productionMetrics?.yieldSummary !== '—') { <article><span>بازده تولید</span><strong>{{ payload.productionMetrics?.yieldSummary }}</strong></article> }
+          @if ((payload.productionMetrics?.qualityHoldOrders ?? 0) > 0) { <article class="dashboard-warning"><span>توقف کیفی</span><strong>{{ format(payload.productionMetrics?.qualityHoldOrders) }} سفارش</strong></article> }
+        </div>
+      </section>
+    }
+
+    @if (hasProjectOverview) {
+      <section class="dashboard-panel-section">
+        <header><div><span class="eyebrow">میز خدمت و تجربه مشتری</span><h2>پروژه‌ها و پیگیری مشتریان</h2></div><a href="/Projects">مدیریت پروژه‌ها ←</a></header>
+        <div class="dashboard-summary-grid">
+          <article><span>پروژه فعال</span><strong>{{ format(payload.projectStats?.activeProjects) }}</strong></article>
+          <article><span>وظایف باز</span><strong>{{ format(payload.projectStats?.openTasks) }}</strong></article>
+          @if ((payload.projectStats?.overdueTasks ?? 0) > 0) { <article class="dashboard-warning"><span>وظایف معوق</span><strong>{{ format(payload.projectStats?.overdueTasks) }}</strong></article> }
+          @if ((payload.projectStats?.followUpsToday ?? 0) > 0) { <article><span>پیگیری امروز</span><strong>{{ format(payload.projectStats?.followUpsToday) }}</strong></article> }
+          @if ((payload.projectStats?.overdueFollowUps ?? 0) > 0) { <article class="dashboard-warning"><span>پیگیری معوق</span><strong>{{ format(payload.projectStats?.overdueFollowUps) }}</strong></article> }
+          @if ((payload.projectStats?.openOpportunities ?? 0) > 0) { <article><span>فرصت‌های باز فروش</span><strong>{{ format(payload.projectStats?.openOpportunities) }}</strong></article> }
+          @if ((payload.projectStats?.weightedPipeline ?? 0) !== 0) { <article><span>ارزش وزنی قیف فروش</span><strong>{{ formatAmount(payload.projectStats?.weightedPipeline) }}</strong><small>{{ payload.projectStats?.currencyCode }}</small></article> }
+        </div>
+      </section>
+    }
+
+    @if (hasRecentRequests) {
+      <section class="dashboard-panel-section">
+        <header><div><span class="eyebrow">پیگیری روزانه و تداوم خدمت</span><h2>آخرین درخواست‌های سازمان</h2><p>درخواست‌های تازه ثبت‌شده و وضعیت پیگیری آن‌ها در شرکت فعال.</p></div><a href="/Requests">همه درخواست‌ها ←</a></header>
+        <div class="dashboard-recent-list">
+          @for (item of (payload.recentRequests ?? []); track item.code) {
+            <a class="dashboard-recent-row" href="/Requests">
+              <span class="dashboard-recent-code">{{ item.code }}</span>
+              <span class="dashboard-recent-main"><strong>{{ item.subject }}</strong><small>{{ item.department || 'بدون واحد سازمانی' }} · {{ item.createdAtPersian }}</small></span>
+              <span class="dashboard-recent-state">{{ item.status }}</span>
+              <span class="dashboard-recent-priority">{{ item.priority }}</span>
+            </a>
+          }
+        </div>
+      </section>
+    }
+
+    @if (payload.monthComparison) {
+      <section class="dashboard-panel-section">
+        <header><div><span class="eyebrow">تحلیل مقایسه‌ای</span><h2>ماه جاری در برابر ماه قبل</h2><p>{{ payload.monthComparison.currentMonthLabel }} · در مقایسه با {{ payload.monthComparison.previousMonthLabel }}</p></div></header>
+        <div class="dashboard-comparison-grid">
+          @if (payload.monthComparison.productionCurrent > 0 || payload.monthComparison.productionPrevious > 0) { <article><span>تولید</span><strong>{{ format(payload.monthComparison.productionCurrent) }} <small>سفارش</small></strong><small>ماه قبل: {{ format(payload.monthComparison.productionPrevious) }}</small></article> }
+          @if (payload.monthComparison.purchaseCurrent > 0 || payload.monthComparison.purchasePrevious > 0) { <article><span>خرید</span><strong>{{ format(payload.monthComparison.purchaseCurrent) }} <small>سفارش</small></strong><small>ماه قبل: {{ format(payload.monthComparison.purchasePrevious) }}</small></article> }
+          @if (payload.monthComparison.salesCurrent > 0 || payload.monthComparison.salesPrevious > 0) { <article><span>پیش‌فاکتور فروش</span><strong>{{ format(payload.monthComparison.salesCurrent) }} <small>فقره</small></strong><small>ماه قبل: {{ format(payload.monthComparison.salesPrevious) }}</small></article> }
+          @if (payload.monthComparison.requestsCurrent > 0 || payload.monthComparison.requestsPrevious > 0) { <article><span>درخواست‌ها</span><strong>{{ format(payload.monthComparison.requestsCurrent) }} <small>درخواست</small></strong><small>ماه قبل: {{ format(payload.monthComparison.requestsPrevious) }}</small></article> }
+        </div>
+      </section>
+    }
+
+    <nav class="dashboard-quick-links" aria-label="دسترسی سریع داشبورد">
+      <a href="/Finance/Statements">مالی و حسابداری</a>
+      <a href="/Finance/AuditedReports">گزارش حسابرسی</a>
+      <a href="/Manufacturing/Orders">تولید و کیفیت</a>
+      <a href="/Personnel">منابع انسانی</a>
+      <a href="/CRM/Customers">فروش و مشتریان</a>
+      <a href="/Projects">پروژه‌ها و وظایف</a>
+    </nav>
+  } @else if (page === 'personnel') {
+    <div class="analytics-heading"><div><span class="eyebrow">ANGULAR PEOPLE ANALYTICS</span><h2>تحلیل سرمایه‌های انسانی</h2><p>وضعیت پرونده‌ها، توزیع واحدها و روند جذب ۱۲ ماه اخیر</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
+    <div class="metric-strip personnel-metrics">
+      <div class="metric-card"><span>کل پرونده‌ها</span><strong>{{ format(payload.totalCount ?? 0) }}</strong><small>شرکت فعال</small></div>
+      <div class="metric-card"><span>فعال</span><strong>{{ format(payload.activeCount ?? 0) }}</strong><small>وضعیت تأییدشده</small></div>
+      <div class="metric-card"><span>در مرخصی</span><strong>{{ format(payload.onLeaveCount ?? 0) }}</strong><small>وضعیت فعلی</small></div>
+      <div class="metric-card"><span>نیازمند بازبینی</span><strong>{{ format(payload.pendingReviewCount ?? 0) }}</strong><small>پرونده تأییدنشده</small></div>
+    </div>
+    <div class="chart-grid personnel-grid">
+      <article class="chart-card"><header><div><h3>ترکیب وضعیت استخدامی</h3><p>توزیع واقعی پرونده‌ها</p></div></header><div class="personnel-donut-area"><canvas baseChart [type]="'doughnut'" [data]="personnelStatusData" [options]="requestDoughnutOptions"></canvas></div></article>
+      <article class="chart-card"><header><div><h3>توزیع کارکنان در واحدها</h3><p>۱۰ واحد دارای بیشترین پرونده</p></div></header><div class="personnel-dept-area"><canvas baseChart [type]="'bar'" [data]="departmentData" [options]="ratioChartOptions"></canvas></div></article>
+    </div>
+    <article class="chart-card"><header><div><h3>روند جذب و استخدام</h3><p>۱۲ ماه اخیر · برچسب‌های ماه شمسی</p></div></header><div class="personnel-hiring-area"><canvas baseChart [type]="'line'" [data]="hiringData" [options]="chartOptions"></canvas></div></article>
+  } @else if (page === 'project-gantt') {
+    <div class="analytics-heading"><div><span class="eyebrow">ANGULAR PROJECT CONTROL</span><h2>زمان‌بندی و پیشرفت فازهای پروژه</h2><p>نمودار گانت تعاملی بر پایه برنامه و پیشرفت ثبت‌شده فازها · محور افقی روز از شروع پروژه</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
+    <article class="chart-card project-gantt-chart"><header><div><h3>مقایسه برنامه و پیشرفت واقعی</h3><p>سبز: بخش تکمیل‌شده · نارنجی: مانده برنامه</p></div></header>
+      @if ((payload.ganttPhases?.length ?? 0) > 0) { <div class="project-gantt-area"><canvas baseChart [type]="'bar'" [data]="ganttData" [options]="ganttOptions"></canvas></div> }
+      @else { <div class="chart-empty">برای این پروژه فاز زمان‌بندی‌شده‌ای ثبت نشده است.</div> }
+    </article>
+  } @else if (page === 'trial-balance') {
+    <div class="analytics-heading"><div><span class="eyebrow">ANGULAR LEDGER ANALYTICS</span><h2>تحلیل مانده حساب‌های تراز آزمایشی</h2><p>۱۰ حساب با بیشترین مانده در بازه انتخاب‌شده</p></div><span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span></div>
+    <article class="chart-card trial-balance-chart"><header><div><h3>مقایسه مانده بدهکار و بستانکار</h3><p>مبالغ به ریال · مقایسه بر مبنای حساب</p></div></header>
+      @if ((payload.rows?.length ?? 0) > 0) { <div class="trial-balance-area"><canvas baseChart [type]="'bar'" [data]="trialBalanceData" [options]="ratioChartOptions"></canvas></div>
+        <div class="trial-balance-links">@for (row of (payload.rows ?? []); track row.accountId) { <a [href]="'/Finance/Ledger?AccountId=' + row.accountId + '&FromDate=' + payload.fromDate + '&ToDate=' + payload.toDate">{{ row.code }} · {{ row.name }} <span>مشاهده دفتر کل ←</span></a> }</div>
+      } @else { <div class="chart-empty">برای بازه انتخاب‌شده حساب دارای مانده‌ای وجود ندارد.</div> }
+    </article>
+  } @else if (page === 'finance-journals') {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR FINANCIAL ACTIVITY</span><h2>روند ماهانه اسناد حسابداری</h2><p>تعداد اسناد قطعی در ماه‌های سال مالی جاری</p></div>
+      <span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span>
+    </div>
+    <div class="metric-strip finance-journal-metrics">
+      <div class="metric-card"><span>اسناد قطعی دوره</span><strong>{{ format(payload.postedJournalsThisPeriod ?? 0) }}</strong><small>ثبت‌شده در دفتر کل</small></div>
+      <div class="metric-card"><span>پرتراکنش‌ترین ماه</span><strong>{{ maxJournalMonth }}</strong><small>بیشترین تعداد سند</small></div>
+      <div class="metric-card"><span>میانگین ماهانه</span><strong>{{ format(averageJournalsPerMonth) }}</strong><small>سند در ماه</small></div>
+    </div>
+    <article class="chart-card finance-journal-chart">
+      <header><div><h3>توزیع اسناد قطعی در ماه‌ها</h3><p>ماه‌های بدون سند نیز برای مقایسه نمایش داده می‌شوند.</p></div><a href="/Finance/Journals">مشاهده دفتر اسناد</a></header>
+      @if ((payload.monthlyJournalCounts?.length ?? 0) > 0) { <div class="finance-journal-area"><canvas baseChart [type]="'bar'" [data]="financeJournalData" [options]="ratioChartOptions"></canvas></div> }
+      @else { <div class="chart-empty">برای دوره جاری داده ماهانه در دسترس نیست.</div> }
+    </article>
+  } @else if (page === 'requests') {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR REQUEST MONITOR</span><h2>پایش فشرده درخواست‌های سازمانی</h2><p>نمای لحظه‌ای وضعیت درخواست‌ها و گردش اقدام‌های اصلاحی</p></div>
+      <span class="live-pill"><i></i> تازه‌سازی خودکار هر ۶۰ ثانیه</span>
+    </div>
+    <div class="metric-strip request-metrics">
+      <div class="metric-card"><span>کل درخواست‌ها</span><strong>{{ format(payload.total ?? 0) }}</strong><small>ثبت‌شده در شرکت فعال</small></div>
+      <div class="metric-card"><span>تکمیل‌شده</span><strong>{{ format(payload.completed ?? 0) }}</strong><small>{{ format(payload.completedPercent ?? 0) }}٪ از کل</small></div>
+      <div class="metric-card"><span>در حال اجرا</span><strong>{{ format(payload.inProgress ?? 0) }}</strong><small>در گردش اقدام</small></div>
+      <div class="metric-card"><span>معوق</span><strong>{{ format(payload.overdue ?? 0) }}</strong><small>{{ format(payload.overduePercent ?? 0) }}٪ از کل</small></div>
+      <div class="metric-card"><span>متوقف</span><strong>{{ format(payload.blocked ?? 0) }}</strong><small>نیازمند تعیین تکلیف</small></div>
+    </div>
+    <div class="chart-grid request-chart-grid">
+      <article class="chart-card"><header><div><h3>ترکیب وضعیت درخواست‌ها</h3><p>سهم وضعیت‌ها از کل درخواست‌ها</p></div></header>
+        <div class="request-donut-area"><canvas baseChart [type]="'doughnut'" [data]="requestData" [options]="requestDoughnutOptions"></canvas></div>
+      </article>
+      <article class="chart-card"><header><div><h3>مقایسه تعداد وضعیت‌ها</h3><p>مبنای تعداد واقعی درخواست‌ها</p></div></header>
+        <div class="request-bar-area"><canvas baseChart [type]="'bar'" [data]="requestStatusData" [options]="ratioChartOptions"></canvas></div>
+      </article>
+    </div>
+  } @else {
+    <div class="analytics-heading">
+      <div><span class="eyebrow">ANGULAR FINANCIAL INTELLIGENCE</span><h2>{{ payload.overview ? 'خلاصه مدیریتی نسبت‌های مالی' : (payload.selectedCategoryLabel || 'تحلیل نسبت‌های مالی') }}</h2><p>مقادیر از دفتر کل قطعی و متناسب با دسته و دوره انتخاب‌شده.</p></div>
+      <span class="live-pill">{{ (payload.availableRatioCount ?? 0) > 0 ? format(payload.availableRatioCount ?? 0) + ' شاخص قابل محاسبه' : 'داده قابل محاسبه ثبت نشده' }}</span>
+    </div>
+    <nav class="ratio-category-nav" aria-label="دسته‌بندی تحلیل نسبت‌های مالی">
+      <a [class.active]="payload.category === 'overview'" [href]="'/Finance/Ratios?FiscalPeriodId=' + (payload.fiscalPeriodId ?? 0) + '&Category=overview&ShowUnavailable=' + (payload.showUnavailable ? 'true' : 'false')">خلاصه مدیریتی</a>
+      @for (category of (payload.categoryOptions ?? []); track category.key) {
+        @if (category.key !== 'overview' && category.key !== 'all') {
+          <a [class.active]="payload.category === category.key" [href]="'/Finance/Ratios?FiscalPeriodId=' + (payload.fiscalPeriodId ?? 0) + '&Category=' + category.key + '&ShowUnavailable=' + (payload.showUnavailable ? 'true' : 'false')">
+            <span>{{ category.label }}</span>@if (category.count > 0) { <small>{{ format(category.count) }}</small> } @else { <small>بدون داده</small> }
+          </a>
+        }
+      }
+      <a [class.active]="payload.category === 'all'" [href]="'/Finance/Ratios?FiscalPeriodId=' + (payload.fiscalPeriodId ?? 0) + '&Category=all&ShowUnavailable=' + (payload.showUnavailable ? 'true' : 'false')">همه شاخص‌ها</a>
+    </nav>
+    <div class="ratio-chart-layout">
+      <div class="ratio-chart-groups">
+        @if (ratioCharts.length > 0) {
+          @for (chart of ratioCharts; track chart.unit) {
+            <article class="chart-card ratio-chart-card"><header><div><h3>{{ chart.label }}</h3><p>واحد محاسبه: {{ chart.unit }} · فقط شاخص‌های قابل محاسبه</p></div></header>
+              <div class="ratio-chart-area"><canvas baseChart [type]="'bar'" [data]="chart.data" [options]="ratioChartOptions"></canvas></div>
+            </article>
+          }
+        } @else {
+          <div class="chart-empty">برای این دوره شاخص قابل محاسبه‌ای وجود ندارد؛ نسبت‌ها با واحدهای متفاوت در یک نمودار مخلوط نمی‌شوند.</div>
+        }
+      </div>
+      <div class="ratio-summary">
+        <div>@if ((payload.availableRatioCount ?? 0) > 0) { <strong>{{ format(payload.availableRatioCount ?? 0) }}</strong> } @else { <strong class="ratio-summary-empty">بدون داده</strong> }<span>قابل محاسبه</span></div>
+        <div>@if ((payload.unavailableRatioCount ?? 0) > 0) { <strong>{{ format(payload.unavailableRatioCount ?? 0) }}</strong> } @else { <strong class="ratio-summary-empty">بدون مورد</strong> }<span>نیازمند داده تکمیلی</span></div>
+        <a href="/Finance/AnalysisMappings">تکمیل نگاشت حساب‌ها ←</a>
+      </div>
+    </div>
+    <section class="ratio-angular-cards" [class.summary-mode]="payload.overview">
+      @if ((payload.ratios?.length ?? 0) === 0) {
+        <div class="chart-empty">در این دسته شاخصی برای نمایش وجود ندارد یا داده کافی ثبت نشده است.</div>
+      } @else {
+        @for (ratio of (payload.ratios ?? []); track ratio.code) {
+          <article class="ratio-angular-card" [class.unavailable]="!ratio.isAvailable">
+            <header><div><h3>{{ ratio.name }}</h3><small>{{ ratio.code }}</small></div><span>{{ ratio.unit }}</span></header>
+            @if (ratio.isAvailable && ratio.value !== null) { <strong class="ratio-value">{{ format(ratio.value) }}</strong> }
+            @else { <strong class="ratio-value ratio-value--missing">قابل محاسبه نیست</strong> }
+            @if (ratio.isAvailable && ratio.value !== null && ratioMeterWidth(ratio) > 0) { <div class="ratio-meter" role="img" [attr.aria-label]="'مقیاس نسبی مقدار ' + ratio.name"><span [style.width.%]="ratioMeterWidth(ratio)"></span></div><small class="ratio-meter-caption">مقیاس نمایشی مقدار؛ نه ارزیابی مطلوبیت شاخص</small> }
+            <p>{{ ratio.isAvailable ? ratio.interpretation : (ratio.unavailableReason || 'داده کافی برای محاسبه موجود نیست.') }}</p>
+            @if (!payload.overview) {
+              <details><summary>فرمول و مبنای محاسبه</summary><p dir="auto">{{ ratio.formula || 'فرمول ثبت نشده است.' }}</p><small>مبنای محاسبه: اسناد قطعی دوره انتخاب‌شده.</small></details>
+            }
+          </article>
+        }
+      }
+    </section>
+  }
+</section>

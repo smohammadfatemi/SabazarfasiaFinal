@@ -82,6 +82,9 @@ public sealed class RatiosModel(
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
 
+        // Default the optional quarterly comparison to the current Persian year, not a stale hard-coded year.
+        ReportYear ??= PersianFiscalCalendar.CurrentYear(DateTime.UtcNow).PersianYear;
+
         FiscalPeriods = await db.FinanceFiscalPeriods.AsNoTracking()
             .Where(p => p.CompanyId == companyId && db.FinanceJournals.Any(j =>
                 j.CompanyId == companyId && j.FiscalPeriodId == p.Id && j.Status == FinanceJournalStatus.Posted))
@@ -390,11 +393,16 @@ public sealed class RatiosModel(
     {
         var pageResult = await OnGetAsync(ct);
         if (pageResult is not PageResult) return pageResult;
+        var visibleRatios = Category == "overview" ? SummaryRatios : VisibleRatios;
         return new JsonResult(new {
             page = "ratios",
-            availableRatioCount = AvailableRatioCount,
-            unavailableRatioCount = UnavailableRatioCount,
-            ratios = Ratios.Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable })
+            overview = Category == "overview",
+            selectedCategoryLabel = SelectedCategoryLabel,
+            previousPeriodLabel = PreviousPeriodLabel,
+            mappingFiscalPeriodId = MappingFiscalPeriodId,
+            availableRatioCount = visibleRatios.Count(x => x.IsAvailable),
+            unavailableRatioCount = visibleRatios.Count(x => !x.IsAvailable),
+            ratios = visibleRatios.Select(x => new { x.Code, x.Name, x.Category, x.Value, x.Unit, x.IsAvailable, x.Interpretation, x.UnavailableReason, x.Formula })
         });
     }
 

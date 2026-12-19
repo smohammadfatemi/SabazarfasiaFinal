@@ -1,0 +1,79 @@
+@page
+@model SabaWorkPortal.Pages.Equipment.IndexModel
+@{
+    ViewData["Title"] = "دفتر تجهیزات و اموال";
+}
+<section class="page-head">
+    <p class="eyebrow">ASSET & CUSTODY REGISTER</p>
+    <h1>دفتر تجهیزات و اموال سازمان</h1>
+    <p>ثبت شماره پلاک، مشخصات سریال، محل استقرار و تحویل رسمی تجهیزات به کاربران</p>
+</section>
+@if (TempData["Success"] is string success) { <div class="notice success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="notice warning">@error</div> }
+<section class="crm-metrics">
+    <article><span>کل تجهیزات</span><strong>@Model.TotalCount</strong><small>دفتر اموال شرکت</small></article>
+    <article><span>تحویل‌شده به کاربران</span><strong>@Model.AssignedCount</strong><small>دارای مسئول تحویل</small></article>
+    <article><span>موجود در انبار</span><strong>@Model.InStockCount</strong><small>آماده تحویل</small></article>
+    <article><span>در تعمیر</span><strong>@Model.MaintenanceCount</strong><small>نیازمند پیگیری</small></article>
+</section>
+@if (Model.CanManage)
+{
+<section class="form-panel">
+    <h2>ثبت تجهیز جدید</h2>
+    <form method="post" asp-page-handler="Create" class="crm-register-grid">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label>شماره پلاک اموال <input asp-for="AssetTag" required maxlength="40" placeholder="مثلاً IT-000125" /></label>
+        <label>عنوان تجهیز <input asp-for="Title" required maxlength="160" placeholder="لپ‌تاپ، مانیتور، تلفن..." /></label>
+        <label>دسته‌بندی <input asp-for="Category" required maxlength="80" /></label>
+        <label>سازنده <input asp-for="Manufacturer" maxlength="100" /></label>
+        <label>مدل <input asp-for="Model" maxlength="100" /></label>
+        <label>شماره سریال <input asp-for="SerialNumber" maxlength="120" /></label>
+        <label>محل استقرار <input asp-for="Location" maxlength="160" /></label>
+        <label>وضعیت ظاهری
+            <select asp-for="Condition"><option>سالم</option><option>نیازمند بررسی</option><option>معیوب</option></select>
+        </label>
+        <label>تاریخ خرید <input asp-for="PurchasedAt" type="date" /></label>
+        <label>بهای خرید <input asp-for="PurchasePrice" type="number" min="0" step="0.01" /></label>
+        <label class="full-width">توضیحات <input asp-for="Notes" maxlength="2000" /></label>
+        <button class="btn primary" type="submit">ثبت در دفتر اموال</button>
+    </form>
+</section>
+}
+<section class="form-panel">
+    <div class="section-heading"><h2>فهرست تجهیزات و سوابق تحویل</h2><span>@Model.Items.Count قلم</span></div>
+    @if (Model.Items.Count == 0) { <div class="empty-state">تجهیزی برای نمایش ثبت نشده است.</div> }
+    else
+    {
+        <div class="table-wrap"><table>
+            <thead><tr><th>پلاک</th><th>تجهیز</th><th>دسته</th><th>سریال</th><th>محل</th><th>وضعیت</th><th>تحویل‌گیرنده</th>@if(Model.CanManage){<th>عملیات</th>}</tr></thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td><strong dir="ltr">@item.AssetTag</strong></td><td>@item.Title</td><td>@item.Category</td><td dir="ltr">@item.SerialNumber</td><td>@item.Location</td><td>@item.Status · @item.Condition</td><td>@item.AssignedName</td>
+                    @if (Model.CanManage)
+                    {
+                        <td>
+                            @if (item.AssignedUserId is null)
+                            {
+                                <form method="post" asp-page-handler="Assign" class="inline-form">
+                                    <input type="hidden" name="equipmentId" value="@item.Id" />
+                                    <select name="userId" required><option value="">انتخاب کاربر</option>@foreach(var employee in Model.Employees){<option value="@employee.Id">@employee.DisplayName</option>}</select>
+                                    <button class="btn secondary" type="submit">ثبت تحویل</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form method="post" asp-page-handler="Return" class="inline-form">
+                                    <input type="hidden" name="equipmentId" value="@item.Id" />
+                                    <button class="btn secondary" type="submit">ثبت عودت</button>
+                                </form>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>

@@ -1,0 +1,41 @@
+@page
+@model SabaWorkPortal.Pages.Warehouse.LotTraceModel
+@{
+    ViewData["Title"] = "ردیابی محموله";
+}
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">&#1588;&#1606;&#1575;&#1587;&#1607; &#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1605;&#1608;&#1575;&#1583;</span>
+        <h1>@Model.Lot.LotCode</h1>
+        <p class="ticket-meta">@Model.Item.Sku — @Model.Item.Name</p>
+    </div>
+    <a class="btn secondary" href="/Warehouse/Lots">&#1576;&#1575;&#1586;&#1711;&#1588;&#1578; &#1576;&#1607; &#1601;&#1607;&#1585;&#1587;&#1578; &#1576;&#1670;&#8204;&#1607;&#1575;</a>
+</div>
+<section class="project-roadmap-summary">
+    <div><strong>@Model.Lot.SupplierName</strong><span>&#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</span></div>
+    <div><strong>@Model.Lot.SupplierLotCode</strong><span>&#1576;&#1670; &#1578;&#1575;&#1605;&#1740;&#1606;&#8204;&#1705;&#1606;&#1606;&#1583;&#1607;</span></div>
+    <div><strong>@Model.Lot.ReceivingDocumentNumber</strong><span>&#1587;&#1606;&#1583; &#1583;&#1585;&#1740;&#1575;&#1601;&#1578;</span></div>
+    <div><strong>@Model.Lot.QualityStatus</strong><span>&#1608;&#1590;&#1593;&#1740;&#1578; &#1705;&#1740;&#1601;&#1740;&#1578;</span></div>
+</section>
+<section class="form-panel">
+    <div class="section-heading"><div><h2>&#1583;&#1601;&#1578;&#1585; &#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1576;&#1670;</h2><p class="ticket-meta">&#1578;&#1605;&#1575;&#1605; &#1608;&#1585;&#1608;&#1583;&#1548; &#1582;&#1585;&#1608;&#1580; &#1608; &#1578;&#1581;&#1608;&#1740;&#1604;&#8204;&#1607;&#1575;&#1740; &#1579;&#1576;&#1578;&#8204;&#1588;&#1583;&#1607; &#1576;&#1585;&#1575;&#1740; &#1575;&#1740;&#1606; &#1576;&#1670;</p></div></div>
+    <div class="crm-customer-table-wrap">
+        <table class="crm-customer-table">
+            <thead><tr><th>&#1586;&#1605;&#1575;&#1606;</th><th>&#1606;&#1608;&#1593; &#1585;&#1608;&#1740;&#1583;&#1575;&#1583;</th><th>&#1605;&#1581;&#1604;</th><th>&#1605;&#1602;&#1583;&#1575;&#1585;</th><th>&#1583;&#1587;&#1578;&#1608;&#1585; &#1578;&#1608;&#1604;&#1740;&#1583; / &#1605;&#1585;&#1580;&#1593;</th><th>&#1578;&#1608;&#1590;&#1740;&#1581;</th></tr></thead>
+            <tbody>
+            @if (Model.Movements.Count == 0) { <tr><td colspan="6">&#1607;&#1740;&#1670; &#1585;&#1608;&#1740;&#1583;&#1575;&#1583;&#1740; &#1576;&#1585;&#1575;&#1740; &#1575;&#1740;&#1606; &#1576;&#1670; &#1579;&#1576;&#1578; &#1606;&#1588;&#1583;&#1607; &#1575;&#1587;&#1578;.</td></tr> }
+            @foreach (var movement in Model.Movements)
+            {
+                <tr>
+                    <td>@movement.OccurredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                    <td>@(movement.Type switch { SabaWorkPortal.Models.InventoryMovementType.Receipt => "ورود محموله", SabaWorkPortal.Models.InventoryMovementType.Issue => "تحویل به تولید", SabaWorkPortal.Models.InventoryMovementType.AdjustmentIncrease => "افزایش اصلاحی", _ => "کاهش اصلاحی" })</td>
+                    <td>@movement.LocationName</td>
+                    <td>@movement.Quantity.ToString("N6") @movement.Unit</td>
+                    <td><strong>@movement.ReferenceNumber</strong></td>
+                    <td>@movement.Notes</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

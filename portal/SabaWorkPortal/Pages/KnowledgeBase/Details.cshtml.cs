@@ -1,0 +1,5 @@
+using System.Security.Claims;using Microsoft.AspNetCore.Authorization;using Microsoft.AspNetCore.Mvc;using Microsoft.AspNetCore.Mvc.RazorPages;using Microsoft.EntityFrameworkCore;using SabaWorkPortal.Data;using SabaWorkPortal.Models;
+namespace SabaWorkPortal.Pages.KnowledgeBase;
+[Authorize] public sealed class DetailsModel(PortalDbContext db):PageModel{
+public KnowledgeArticle? Article{get;private set;} public bool CanManage{get;private set;}
+public async Task<IActionResult> OnGetAsync(int id,CancellationToken ct){var c=db.CurrentCompanyId;var u=User.FindFirstValue(ClaimTypes.NameIdentifier);if(c is null||string.IsNullOrWhiteSpace(u))return Forbid();CanManage=User.IsInRole("SuperAdmin")||await db.CompanyMemberships.AsNoTracking().AnyAsync(x=>x.CompanyId==c&&x.UserId==u&&x.IsActive&&x.Role=="CompanyAdmin",ct);var q=db.KnowledgeArticles.AsNoTracking().Where(x=>x.Id==id);if(!CanManage)q=q.Where(x=>x.IsPublished);Article=await q.SingleOrDefaultAsync(ct);return Article is null?NotFound():Page();}}

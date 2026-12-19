@@ -1,0 +1,104 @@
+@page
+@model SabaWorkPortal.Pages.Admin.BrandingModel
+@{
+    ViewData["Title"] = "هویت بصری و تبلیغات";
+}
+<section class="page-head">
+    <p class="eyebrow">BRAND & APPEARANCE</p>
+    <h1>هویت بصری و تنظیمات نمایش سازمان</h1>
+    <p>اطلاعات رسمی شرکت، محتوای تبلیغاتی صفحه اصلی و نشان سازمان را از این بخش مدیریت کنید.</p>
+</section>
+@if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
+<div asp-validation-summary="ModelOnly" class="form-message error"></div>
+
+<section class="form-panel">
+    <h2>اطلاعات رسمی و تجاری شرکت</h2>
+    <p>این اطلاعات در اسناد و خروجی‌های سازمانی مورد استفاده قرار می‌گیرند.</p>
+    <form method="post" asp-page-handler="SaveProfile" class="crm-register-grid">
+        <label>نام شرکت <input asp-for="Profile.SellerName" maxlength="160" /></label>
+        <label>نشانی شرکت <input asp-for="Profile.SellerAddress" maxlength="500" /></label>
+        <label>تلفن <input asp-for="Profile.SellerPhone" maxlength="80" /></label>
+        <label>پست الکترونیکی <input asp-for="Profile.SellerEmail" type="email" maxlength="160" /></label>
+        <label>وب‌سایت <input asp-for="Profile.SellerWebsite" maxlength="160" dir="ltr" /></label>
+        <label>محل امضا <input asp-for="Profile.PlaceOfSigning" maxlength="120" /></label>
+        <label>نام بانک <input asp-for="Profile.BankName" maxlength="120" /></label>
+        <label>صاحب حساب <input asp-for="Profile.AccountHolder" maxlength="160" /></label>
+        <label class="full-width">شماره حساب / شبا / شناسه بانکی <input asp-for="Profile.BankAccount" maxlength="160" /></label>
+        <label class="full-width">شرایط و توضیحات پذیرش <textarea asp-for="Profile.AcceptanceTerms" maxlength="2000" rows="3"></textarea></label>
+        <div class="form-actions full-width"><button class="btn primary" type="submit">ذخیره اطلاعات شرکت</button></div>
+    </form>
+</section>
+
+<section class="form-panel" id="promotion">
+    <div class="section-heading"><div><span class="eyebrow">HOME PAGE · ADVERTISING</span><h2>مدیریت فضای تبلیغات و اطلاع‌رسانی</h2><p>محتوای فعال در صفحه اصلی پورتال، در کنار ابزار آب‌وهوا نمایش داده می‌شود.</p></div><span class="branding-preview-badge">جایگاه ثابت صفحه اصلی</span></div>
+    <form method="post" asp-page-handler="SavePromotion" class="crm-register-grid">
+        <label class="full-width"><input asp-for="Profile.PromotionEnabled" type="checkbox" /> انتشار تبلیغ یا اطلاعیه در صفحه اصلی</label>
+        <label>عنوان تبلیغ / اطلاعیه <input asp-for="Profile.PromotionTitle" maxlength="120" placeholder="معرفی محصول، کمپین فروش یا اطلاعیه سازمانی" /></label>
+        <label class="full-width">متن کوتاه <textarea asp-for="Profile.PromotionMessage" maxlength="500" rows="3" placeholder="متن کوتاه و روشن برای معرفی یا اطلاع‌رسانی"></textarea></label>
+        <label>پیوند مقصد <input asp-for="Profile.PromotionLink" maxlength="500" dir="ltr" placeholder="https:// یا مسیر داخلی /..." /></label>
+        <label>متن پیوند <input asp-for="Profile.PromotionLinkText" maxlength="80" placeholder="مشاهده جزئیات" /></label>
+        <div class="form-actions full-width"><button class="btn primary" type="submit">ذخیره و انتشار</button><a class="btn secondary" href="/">مشاهده صفحه اصلی</a></div>
+    </form>
+    <div class="branding-preview" style="margin-top:18px">
+        @if (Model.HasPromotionImage) { <img src="/Admin/Branding?handler=PromotionImage" alt="پیش‌نمایش تصویر تبلیغ" style="max-width:100%;max-height:240px;object-fit:contain;border-radius:14px" /> }
+        else { <div class="branding-placeholder">✦</div><div><strong>هنوز تصویر تبلیغ بارگذاری نشده است</strong><p>تصویر بنر پس از تأیید، در جایگاه تبلیغات صفحه اصلی نمایش داده می‌شود.</p></div> }
+    </div>
+    <form method="post" asp-page-handler="UploadPromotionImage" enctype="multipart/form-data" class="branding-upload">
+        <label for="PromotionImageFile">تصویر بنر تبلیغاتی</label>
+        <input id="PromotionImageFile" asp-for="PromotionImageFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required />
+        <small>PNG، JPG یا WebP؛ حداکثر ۵ مگابایت. نوع فایل از روی امضای واقعی محتوا کنترل می‌شود.</small>
+        <button class="btn primary" type="submit">بارگذاری تصویر تبلیغ</button>
+    </form>
+    @if (Model.HasPromotionImage) { <form method="post" asp-page-handler="RemovePromotionImage"><button class="btn secondary" type="submit">حذف تصویر تبلیغ</button></form> }
+
+    <div class="branding-preview" style="margin-top:22px">
+        @if (Model.HasPromotionLogo) { <img src="/Admin/Branding?handler=PromotionLogo" alt="نمونه لوگوی تبلیغ‌دهنده" style="max-width:180px;max-height:110px;object-fit:contain" /> }
+        else { <div class="branding-placeholder">لوگو</div> }
+        <div><strong>نمونه لوگوی شرکت تبلیغ‌دهنده</strong><p>این نشان در کارت نمونه لوگو در صفحه اول نمایش داده می‌شود.</p></div>
+    </div>
+    <form method="post" asp-page-handler="UploadPromotionLogo" enctype="multipart/form-data" class="branding-upload">
+        <label for="PromotionLogoFile">بارگذاری نمونه لوگوی تبلیغ‌دهنده</label>
+        <input id="PromotionLogoFile" asp-for="PromotionLogoFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required />
+        <small>PNG، JPG یا WebP؛ حداکثر ۵ مگابایت.</small>
+        <button class="btn primary" type="submit">ذخیره نمونه لوگو</button>
+    </form>
+    @if (Model.HasPromotionLogo) { <form method="post" asp-page-handler="RemovePromotionLogo"><button class="btn secondary" type="submit">حذف نمونه لوگو</button></form> }
+
+    <div class="branding-preview" style="margin-top:22px">
+        @if (Model.HasPromotionProduct) { <img src="/Admin/Branding?handler=PromotionProduct" alt="نمونه تصویر محصول تبلیغاتی" style="max-width:220px;max-height:140px;object-fit:contain" /> }
+        else { <div class="branding-placeholder">محصول</div> }
+        <div><strong>نمونه تصویر محصول تبلیغ‌دهنده</strong><p>عکس محصول در کارت نمونه محصول در صفحه اول نمایش داده می‌شود.</p></div>
+    </div>
+    <form method="post" asp-page-handler="UploadPromotionProduct" enctype="multipart/form-data" class="branding-upload">
+        <label for="PromotionProductFile">بارگذاری نمونه تصویر محصول</label>
+        <input id="PromotionProductFile" asp-for="PromotionProductFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required />
+        <small>PNG، JPG یا WebP؛ حداکثر ۵ مگابایت.</small>
+        <button class="btn primary" type="submit">ذخیره نمونه محصول</button>
+    </form>
+    @if (Model.HasPromotionProduct) { <form method="post" asp-page-handler="RemovePromotionProduct"><button class="btn secondary" type="submit">حذف نمونه محصول</button></form> }
+</section>
+
+<section class="form-panel branding-panel">
+    <h2>نشان و لوگوی شرکت</h2>
+    <div class="branding-preview">
+        @if (Model.HasLogo)
+        {
+            <img src="/Admin/Branding?handler=Logo" alt="لوگوی شرکت" />
+        }
+        else
+        {
+            <div class="branding-placeholder">ص</div>
+        }
+        <div><strong>پیش‌نمایش لوگوی شرکت</strong><p>لوگوی بارگذاری‌شده در سربرگ پورتال و بخش معرفی سازمان نمایش داده می‌شود.</p></div>
+    </div>
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="branding-upload">
+        <label for="LogoFile">انتخاب فایل لوگو</label>
+        <input id="LogoFile" asp-for="LogoFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required />
+        <small>فرمت‌های مجاز: PNG، JPG و WebP؛ حداکثر حجم: ۳ مگابایت.</small>
+        <button class="btn primary" type="submit">بارگذاری لوگو</button>
+    </form>
+    @if (Model.HasLogo)
+    {
+        <form method="post" asp-page-handler="Remove"><button class="btn secondary" type="submit">حذف لوگوی فعلی</button></form>
+    }
+</section>

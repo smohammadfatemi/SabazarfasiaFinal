@@ -1,0 +1,9 @@
+@page "/Suggestions/Finance"
+@model SabaWorkPortal.Pages.Suggestions.IndexModel
+@{
+    ViewData["Title"] = "تأیید مالی و پاداش پیشنهادها";
+}
+<section class="page-head"><p class="eyebrow">CONTINUOUS IMPROVEMENT · FINANCE CONTROL</p><h1>راستی‌آزمایی منافع و تسویه پاداش</h1><p>تطبیق مستندات منفعت، تأیید مستقل مالی، تصویب پاداش و ثبت مرجع پرداخت یا تحویل.</p></section>
+<div class="card p-3 mb-3"><strong>تفکیک وظایف:</strong> تأییدکننده منفعت، تصویب‌کننده پاداش و ثبت‌کننده تسویه باید مطابق قواعد استقلال گردش‌کار از یکدیگر تفکیک شوند.</div>
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<partial name="_SuggestionStage" model="Model" />

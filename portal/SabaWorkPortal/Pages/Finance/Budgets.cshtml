@@ -1,0 +1,125 @@
+@page
+@model SabaWorkPortal.Pages.Finance.BudgetsModel
+@{
+    ViewData["Title"] = "بودجه و انحراف عملکرد";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">FINANCE · BUDGETING & PERFORMANCE</span>
+        <h1>بودجه، پیش‌بینی و انحراف عملکرد</h1>
+        <p>نسخه‌بندی بودجه، تخصیص ماهانه به حساب و مرکز هزینه، کنترل تأیید و مقایسه عملکرد واقعی با برنامه.</p>
+    </div>
+    <a class="button button-secondary" asp-page="/Finance/Index">بازگشت به داشبورد مالی</a>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success" role="status">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger" role="alert">@Model.Error</div> }
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>ایجاد نسخه بودجه</h2><p>برای اصلاح بودجه تأییدشده، نسخه جدید با همان کد ایجاد کنید؛ نسخه قبلی تغییر نمی‌کند.</p></div></div>
+    @if (Model.CanManage)
+    {
+        <form method="post" asp-page-handler="CreateBudget" class="form-grid">
+            <label>کد بودجه<input asp-for="Header.Code" maxlength="32" required /></label>
+            <label>عنوان بودجه<input asp-for="Header.Name" maxlength="160" required /></label>
+            <label class="form-span-2">دوره مالی
+                <select asp-for="Header.FiscalPeriodId" asp-items="Model.PeriodOptions"><option value="">انتخاب دوره مالی باز</option></select>
+            </label>
+            <div class="form-actions"><button class="button button-primary" type="submit">ایجاد نسخه پیش‌نویس</button></div>
+        </form>
+    }
+    else
+    {
+        <div class="empty-state">برای ایجاد و تأیید بودجه به دسترسی مدیر مالی یا حسابدار بهای تمام‌شده نیاز است.</div>
+    }
+</section>
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>نسخه‌های بودجه</h2><p>بودجه‌های شرکت فعال و وضعیت تأیید آن‌ها.</p></div></div>
+    @if (Model.Budgets.Count == 0)
+    {
+        <div class="empty-state"><strong>هنوز بودجه‌ای تعریف نشده است.</strong><p>برای شروع، یک بودجه برای دوره مالی باز ایجاد کنید.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>کد</th><th>عنوان</th><th>نسخه</th><th>دوره</th><th>وضعیت</th><th>مشاهده</th></tr></thead>
+                <tbody>
+                @foreach (var budget in Model.Budgets)
+                {
+                    <tr>
+                        <td>@budget.Code</td><td>@budget.Name</td><td>@budget.Version</td><td>@budget.PeriodName</td>
+                        <td>@(budget.IsApproved ? "تأییدشده و قفل" : "پیش‌نویس")</td>
+                        <td><a asp-page="/Finance/Budgets" asp-route-SelectedBudgetId="@budget.Id">نمایش بودجه</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (Model.SelectedBudget is not null)
+{
+    <section class="content-card">
+        <div class="section-heading">
+            <div><h2>@Model.SelectedBudget.Code · @Model.SelectedBudget.Name</h2><p>نسخه @Model.SelectedBudget.Version · @(Model.SelectedBudget.IsApproved ? "تأییدشده و غیرقابل ویرایش" : "پیش‌نویس")</p></div>
+            @if (Model.CanManage && !Model.SelectedBudget.IsApproved && Model.SelectedBudget.CreatedByUserId != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+            {
+                <form method="post" asp-page-handler="Approve">
+                    <input type="hidden" name="id" value="@Model.SelectedBudget.Id" />
+                    <button class="button button-primary" type="submit">تأیید و قفل نسخه بودجه</button>
+                </form>
+            }
+        </div>
+        @if (Model.CanManage && !Model.SelectedBudget.IsApproved)
+        {
+            <form method="post" asp-page-handler="AddLine" class="form-grid">
+                <input type="hidden" name="Line.BudgetId" value="@Model.SelectedBudget.Id" />
+                <label class="form-span-2">حساب
+                    <select asp-for="Line.AccountId" asp-items="Model.AccountOptions"><option value="">انتخاب حساب ثبت‌پذیر</option></select>
+                </label>
+                <label>مرکز هزینه
+                    <select asp-for="Line.CostCenterId" asp-items="Model.CostCenterOptions"><option value="">همه مراکز هزینه</option></select>
+                </label>
+                <label>ماه مالی
+                    <select asp-for="Line.PeriodNumber">
+                        @for (short month = 1; month <= 12; month++) { <option value="@month">ماه @month</option> }
+                    </select>
+                </label>
+                <label>مبلغ بودجه<input asp-for="Line.BudgetAmount" type="number" min="0" step="0.0001" required /></label>
+                <label>پیش‌بینی پایان دوره<input asp-for="Line.ForecastAmount" type="number" min="0" step="0.0001" /></label>
+                <label>ارز (ISO)<input asp-for="Line.CurrencyCode" maxlength="3" dir="ltr" required /></label>
+                <div class="form-actions"><button class="button button-primary" type="submit">افزودن ردیف بودجه</button></div>
+            </form>
+            <p class="form-help">برای ارز غیرپایه باید نرخ مصوب در تاریخ شروع دوره مالی ثبت شده باشد. ردیف‌های بودجه پس از تأیید قفل می‌شوند و اصلاحات از طریق نسخه جدید انجام می‌شود.</p>
+        }
+    </section>
+
+    <section class="content-card">
+        <div class="section-heading"><div><h2>گزارش بودجه در برابر عملکرد واقعی</h2><p>مبالغ واقعی از اسناد قطعی‌شده دفتر کل و بر اساس حساب، مرکز هزینه، ماه مالی و ارز استخراج می‌شوند.</p></div><span class="status-pill status-info">تحلیل انحراف</span></div>
+        @if (Model.VarianceRows.Count == 0)
+        {
+            <div class="empty-state"><strong>برای این نسخه ردیف بودجه ثبت نشده است.</strong><p>ردیف‌های حساب و ماه مالی را اضافه کنید تا گزارش عملکرد ساخته شود.</p></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>حساب</th><th>مرکز هزینه</th><th>ماه</th><th>ارز</th><th>بودجه</th><th>عملکرد واقعی</th><th>انحراف مطلوب</th><th>پیش‌بینی</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.VarianceRows)
+                    {
+                        <tr>
+                            <td>@row.AccountCode · @row.AccountName</td><td>@row.CostCenterName</td><td>@row.PeriodNumber</td><td>@row.CurrencyCode</td>
+                            <td>@row.BudgetAmount.ToString("N2")</td><td>@row.ActualAmount.ToString("N2")</td>
+                            <td class="@(row.IsFavorable ? "text-success" : "text-danger")">@row.VarianceAmount.ToString("N2")</td>
+                            <td>@row.ForecastAmount.ToString("N2")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

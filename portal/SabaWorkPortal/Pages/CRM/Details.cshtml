@@ -1,0 +1,193 @@
+@page "{id:int}"
+@model SabaWorkPortal.Pages.CRM.DetailsModel
+@if (Model.Customer is not null)
+{
+    <section class="page-head crm-head">
+        <p class="eyebrow">CRM سبک · پرونده مشتری</p>
+        <h1>@Model.Customer.Name</h1>
+        <p>@(string.IsNullOrWhiteSpace(Model.Customer.Organization) ? "مخاطب ثبت‌شده" : Model.Customer.Organization)</p>
+        <a class="btn secondary" href="/CRM">بازگشت به دفتر مشتریان</a>
+        <a class="btn primary" href="/CRM/PriceRequests?customerId=@Model.Customer.Id">ثبت درخواست قیمت این مشتری</a>
+        @if (!string.IsNullOrWhiteSpace(Model.Customer.Phone)) { <a class="btn secondary" href="tel:@Model.Customer.Phone">تماس مستقیم</a> }
+        @if (!string.IsNullOrWhiteSpace(Model.Customer.Email)) { <a class="btn secondary" href="mailto:@Model.Customer.Email">ارسال ایمیل</a> }
+    </section>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success crm-feedback">@Model.Notice</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error crm-feedback">@Model.Error</div> }
+
+    <section class="form-panel crm-owner-panel">
+        <div class="crm-panel-heading"><div><span class="crm-step">مسئولیت فروش</span><h2>مسئول پیگیری این مشتری</h2></div></div>
+        <p>مسئول فعلی: <strong>@Model.OwnerName</strong></p>
+        <form method="post" asp-page-handler="AssignOwner" class="crm-register-grid">
+            <label>انتخاب مسئول جدید
+                <select asp-for="OwnerUserId" required>
+                    <option value="">انتخاب کارشناس</option>
+                    @foreach (var staff in Model.StaffOptions) { <option value="@staff.Id" selected="@(staff.Id == Model.AssignedOwnerId)">@staff.DisplayName</option> }
+                </select>
+            </label>
+            <button type="submit" class="btn primary">ذخیره مسئول پیگیری</button>
+        </form>
+    </section>
+    <section class="form-panel crm-status-panel">
+        <div class="crm-panel-heading"><div><span class="crm-step">مرحله فروش</span><h2>به‌روزرسانی وضعیت مشتری</h2></div></div>
+        <form method="post" asp-page-handler="UpdateStatus" class="crm-register-grid">
+            <label>وضعیت جدید
+                <select asp-for="NewStatus">
+                    <option value="Lead">سرنخ</option>
+                    <option value="Active">مشتری فعال</option>
+                    <option value="Inactive">غیرفعال</option>
+                </select>
+            </label>
+            <button type="submit" class="btn secondary">ثبت تغییر وضعیت</button>
+        </form>
+    </section>
+    <section class="form-panel crm-outcome-panel">
+        <div class="crm-panel-heading"><div><span class="crm-step">نتیجه پیگیری</span><h2>ثبت نتیجه سریع تماس</h2></div></div>
+        <form method="post" asp-page-handler="QuickOutcome" class="crm-register-grid">
+            <label>نتیجه تماس
+                <select asp-for="QuickOutcomeType">
+                    <option value="answered">تماس موفق / صحبت انجام شد</option>
+                    <option value="no-answer">عدم پاسخ</option>
+                    <option value="price-request">درخواست قیمت</option>
+                    <option value="needs-follow-up">نیاز به پیگیری</option>
+                    <option value="converted">تبدیل به مشتری فعال</option>
+                </select>
+            </label>
+            <label>موعد پیگیری (اختیاری)<input asp-for="QuickFollowUpAt" type="datetime-local"/></label>
+            <label class="crm-notes">یادداشت کوتاه (اختیاری)<textarea asp-for="QuickOutcomeNote" rows="2" maxlength="500" placeholder="نتیجه یا اقدام توافق‌شده"></textarea></label>
+            <button type="submit" class="btn primary">ثبت نتیجه تماس و پیگیری</button>
+        </form>
+    </section>
+    <section class="crm-metrics crm-detail-metrics">
+        <article><span>وضعیت ارتباط</span><strong>@(Model.Customer.Status switch { SabaWorkPortal.Models.CrmCustomerStatus.Lead => "سرنخ", SabaWorkPortal.Models.CrmCustomerStatus.Active => "مشتری فعال", _ => "غیرفعال" })</strong></article>
+        <article><span>شماره تماس</span><strong>@(string.IsNullOrWhiteSpace(Model.Customer.Phone) ? "ثبت نشده" : Model.Customer.Phone)</strong></article>
+        <article><span>ایمیل</span><strong>@(string.IsNullOrWhiteSpace(Model.Customer.Email) ? "ثبت نشده" : Model.Customer.Email)</strong></article>
+        <article><span>پیگیری بعدی</span><strong>@(Model.Customer.NextFollowUpAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "تعیین نشده")</strong></article>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Customer.Notes))
+    {
+        <section class="form-panel crm-detail-notes"><h2>یادداشت پرونده</h2><p>@Model.Customer.Notes</p></section>
+    }
+
+
+
+    <section class="form-panel crm-price-requests-panel">
+        <div class="crm-panel-heading">
+            <div><span class="crm-step">پیشنهادهای تجاری</span><h2>درخواست‌های قیمت و پیش‌فاکتور</h2></div>
+            <span class="ticket-status">@Model.PriceRequests.Count مورد</span>
+        </div>
+        @if (Model.PriceRequests.Count == 0)
+        {
+            <div class="empty-state"><strong>برای این مشتری هنوز درخواست قیمتی ثبت نشده است.</strong><p>از همین پرونده می‌توانید درخواست جدید بسازید.</p></div>
+        }
+        else
+        {
+            <div class="crm-voip-table-wrap">
+                <table class="crm-voip-table">
+                    <thead><tr><th>شماره پیگیری</th><th>عنوان</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ ثبت</th><th>اعتبار تا</th></tr></thead>
+                    <tbody>
+                    @foreach (var request in Model.PriceRequests)
+                    {
+                        <tr>
+                            <td dir="ltr">@request.TrackingCode</td>
+                            <td>@request.Subject</td>
+                            <td>@(request.Amount.HasValue ? request.Amount.Value.ToString("N2") + " " + request.CurrencyCode : "اعلام نشده")</td>
+                            <td>@(request.Status switch {
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Draft => "پیش‌نویس",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Submitted => "ارسال‌شده",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted => "قیمت اعلام‌شده",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted => "پذیرفته‌شده",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Rejected => "ردشده",
+                                SabaWorkPortal.Models.CrmPriceRequestStatus.Expired => "منقضی",
+                                _ => "لغوشده"
+                            })</td>
+                            <td>@request.RequestedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                            <td>@(request.ValidUntilUtc?.ToLocalTime().ToString("yyyy/MM/dd") ?? "—")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <a class="btn secondary" href="/CRM/PriceRequests?customerId=@Model.Customer.Id">مدیریت همه درخواست‌های قیمت</a>
+        }
+    </section>
+
+        <section class="form-panel crm-voip-panel">
+            <div class="crm-panel-heading">
+                <div><span class="crm-step">اتصال به تلفن سازمانی</span><h2>سوابق تماس‌های VoIP</h2></div>
+                <span class="ticket-status">@Model.VoipCalls.Count تماس</span>
+            </div>
+            @if (Model.VoipCalls.Count == 0)
+            {
+                <div class="empty-state"><strong>هنوز تماس واردشده‌ای برای این مشتری وجود ندارد</strong><p>پس از اتصال امن Issabel، سوابق تماس به‌صورت خودکار در همین پرونده نمایش داده می‌شوند.</p></div>
+            }
+            else
+            {
+                <div class="crm-voip-table-wrap">
+                    <table class="crm-voip-table">
+                        <thead><tr><th>زمان</th><th>جهت</th><th>شماره تماس‌گیرنده</th><th>شماره مقصد</th><th>داخلی</th><th>وضعیت</th><th>مدت</th></tr></thead>
+                        <tbody>
+                        @foreach (var call in Model.VoipCalls)
+                        {
+                            <tr>
+                                <td>@call.StartedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                                <td>@(call.Direction == "inbound" ? "ورودی" : call.Direction == "outbound" ? "خروجی" : "نامشخص")</td>
+                                <td dir="ltr">@call.CallerNumber</td>
+                                <td dir="ltr">@call.CalledNumber</td>
+                                <td dir="ltr">@(call.Extension ?? "—")</td>
+                                <td>@call.Disposition</td>
+                                <td>@TimeSpan.FromSeconds(Math.Max(0, call.DurationSeconds)).ToString(@"hh\:mm\:ss")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="crm-voip-note">فایل ضبط تماس روی سامانه تلفنی باقی می‌ماند؛ پورتال فقط مرجع امن آن را نگهداری می‌کند.</p>
+            }
+        </section>
+
+    <div class="crm-detail-grid">
+        <section class="form-panel">
+            <div class="crm-panel-heading"><div><span class="crm-step">ثبت تعامل</span><h2>افزودن فعالیت جدید</h2></div></div>
+            <form method="post" asp-page-handler="AddActivity" class="crm-register-grid">
+                <label>نوع فعالیت
+                    <select asp-for="ActivityType">
+                        <option value="تماس">تماس تلفنی</option>
+                        <option value="ایمیل">ایمیل</option>
+                        <option value="جلسه">جلسه</option>
+                        <option value="مکاتبه">مکاتبه</option>
+                        <option value="پیام">پیام</option>
+                        <option value="یادداشت">یادداشت</option>
+                    </select>
+                </label>
+                <label>موعد پیگیری بعدی <input asp-for="NextFollowUpAt" type="datetime-local"/></label>
+                <label class="crm-notes">شرح تعامل
+                    <textarea asp-for="Summary" rows="4" maxlength="1200" required placeholder="نتیجه تماس، درخواست مشتری، اقدام توافق‌شده یا خلاصه مکاتبه"></textarea>
+                </label>
+                <button class="btn primary" type="submit">ثبت در تاریخچه</button>
+            </form>
+        </section>
+
+        <section class="form-panel crm-timeline">
+            <div class="crm-panel-heading"><div><span class="crm-step">تاریخچه ارتباط</span><h2>آخرین فعالیت‌ها</h2></div><span class="ticket-status">@Model.Activities.Count مورد</span></div>
+            @if (Model.Activities.Count == 0)
+            {
+                <div class="empty-state"><strong>هنوز فعالیتی ثبت نشده است</strong><p>اولین تماس یا مکاتبه را ثبت کنید.</p></div>
+            }
+            else
+            {
+                <ol class="crm-activity-list">
+                    @foreach (var activity in Model.Activities)
+                    {
+                        <li>
+                            <div class="crm-activity-meta"><strong>@activity.ActivityType</strong><time>@activity.OccurredAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</time></div>
+                            <p>@activity.Summary</p>
+                            <small>ثبت‌کننده: @activity.UserName</small>
+                            @if (activity.NextFollowUpAt.HasValue) { <small class="crm-activity-followup">پیگیری بعدی: @activity.NextFollowUpAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small> }
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    </div>
+}

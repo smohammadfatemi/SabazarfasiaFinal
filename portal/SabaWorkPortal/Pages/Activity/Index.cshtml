@@ -1,0 +1,38 @@
+@page
+@model SabaWorkPortal.Pages.Activity.IndexModel
+<section class="page-head">
+ <p class="eyebrow">امنیت و شفافیت حساب</p>
+ <h1>@Model.PageTitle</h1>
+ <p>@Model.PageDescription</p>
+</section>
+<section class="activity-summary" aria-label="خلاصه فعالیت‌ها">
+ <div class="activity-summary-item"><strong>@Model.TotalMatching</strong><span>نتیجه مطابق فیلتر</span></div>
+ <div class="activity-summary-item"><strong>@Model.RequestEvents</strong><span>فعالیت مرتبط با درخواست‌ها</span></div>
+ <div class="activity-summary-item"><strong>@Model.SecurityEvents</strong><span>رویداد امنیتی / ورود</span></div>
+</section>
+<form method="get" class="activity-filter-form">
+ <label>جست‌وجو<input name="Search" value="@Model.Search" placeholder="شرح فعالیت، کد یا کلید رویداد"/></label>
+ <label>نوع فعالیت<select name="Category">
+  <option value="" selected="@(string.IsNullOrEmpty(Model.Category))">همه فعالیت‌ها</option>
+  <option value="requests" selected="@(Model.Category == "requests")">درخواست‌های فناوری اطلاعات</option>
+  <option value="security" selected="@(Model.Category == "security")">ورود و رویدادهای امنیتی</option>
+ </select></label>
+ <button type="submit" class="btn primary">جست‌وجو</button>
+ <a class="btn" asp-page="/Activity/Index">پاک کردن</a>
+</form>
+<section class="activity-card">
+ @if (Model.Items.Count == 0) { <div class="empty-state">برای این فیلتر فعالیتی پیدا نشد.</div> }
+ @foreach (var item in Model.Items)
+ {
+  <article class="activity-item">
+   <span class="activity-icon">◷</span>
+   <div class="activity-detail">
+    <strong>@item.Description</strong>
+    <small>ثبت‌کننده: @item.ActorName</small>
+    @if (!string.IsNullOrWhiteSpace(item.EntityId)) { <small>شناسه: @item.EntityId</small> }
+    <time>@item.OccurredAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</time>
+   </div>
+  </article>
+ }
+ @if (Model.TotalMatching > Model.Items.Count) { <p class="activity-more">نمایش @Model.Items.Count از @Model.TotalMatching فعالیت؛ برای محدود کردن نتایج از جست‌وجو استفاده کنید.</p> }
+</section>

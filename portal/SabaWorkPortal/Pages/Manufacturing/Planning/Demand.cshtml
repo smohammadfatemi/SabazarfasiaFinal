@@ -1,0 +1,51 @@
+@page
+@model SabaWorkPortal.Pages.ProductionPlanning.PlanningModel
+@{
+    ViewData["Title"] = "تقاضا و سفارش‌های برنامه‌ریزی";
+}
+<section dir="rtl" class="planning-page">
+    <h1>برنامه‌ریزی تولید | ثبت تقاضا</h1>
+    <p>تقاضای تولید را از سفارش فروش، پیش‌بینی یا ورودی دستی ثبت کنید تا در برنامه اصلی تولید بررسی شود.</p>
+    @await Html.PartialAsync("_PlanningNav")
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
+    <div class="planning-panel">
+        <h3>ثبت تقاضای جدید</h3>
+        <form method="post" asp-page-handler="CreateDemand" class="planning-form">
+            <label>محصول
+                <select asp-for="ProductItemId" required>
+                    <option value="">انتخاب محصول</option>
+                    @foreach (var p in Model.Products) { <option value="@p.Id">@p.Sku - @p.Name</option> }
+                </select>
+            </label>
+            <label>مقدار موردنیاز
+                <input asp-for="DemandQuantity" type="number" min="0.000001" step="0.000001" required />
+            </label>
+            <label>تاریخ تحویل (شمسی)
+                <input asp-for="DemandDueDate" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required />
+            </label>
+            <label>اولویت (۱ بالاترین)
+                <select asp-for="DemandPriority">
+                    <option value="1">۱ - بحرانی</option><option value="2">۲ - بالا</option>
+                    <option value="3" selected>۳ - عادی</option><option value="4">۴ - پایین</option><option value="5">۵ - قابل‌تعویق</option>
+                </select>
+            </label>
+            <label>منبع تقاضا
+                <select asp-for="DemandSource"><option value="1">سفارش فروش</option><option value="2">پیش‌بینی</option><option value="3">تقاضای دستی</option></select>
+            </label>
+            <label>شناسه مرجع منبع <input asp-for="SourceReference" maxlength="100" /></label>
+            <div style="align-self:end"><button type="submit">ثبت تقاضا</button></div>
+        </form>
+    </div>
+    <div class="planning-panel">
+        <h3>فهرست تقاضاها</h3>
+        <div class="planning-table-wrap"><table class="planning-table">
+            <thead><tr><th>شناسه</th><th>شماره تقاضا</th><th>محصول</th><th>مقدار</th><th>برنامه‌ریزی‌شده</th><th>تاریخ تحویل</th><th>اولویت</th><th>وضعیت</th></tr></thead>
+            <tbody>
+            @foreach (var d in Model.Demands) {
+                var product = Model.Products.FirstOrDefault(x => x.Id == d.ProductItemId);
+                <tr><td>@d.Id</td><td>@d.DemandNumber</td><td>@(product?.Name ?? d.ProductItemId.ToString())</td><td>@d.Quantity.ToString("N3")</td><td>@d.PlannedQuantity.ToString("N3")</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(d.DueAtUtc)</td><td>@d.Priority</td><td>@d.Status</td></tr>
+            }
+            </tbody>
+        </table></div>
+    </div>
+</section>

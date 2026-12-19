@@ -1,0 +1,118 @@
+@page
+@model SabaWorkPortal.Pages.Profile.IndexModel
+<section class="page-head">
+    <p class="eyebrow">حساب کاربری</p>
+    <h1>پروفایل من</h1>
+    <p>اطلاعات شخصی و تصویر پروفایل خود را مدیریت کنید.</p>
+</section>
+<div class="form-panel profile-panel">
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="profile-message">@Model.Message</div>
+    }
+    <div class="profile-photo-wrap">
+        @if (!string.IsNullOrWhiteSpace(Model.CurrentPhoto))
+        {
+            <img class="profile-photo" src="@Model.CurrentPhoto" alt="تصویر پروفایل" />
+        }
+        else
+        {
+            <div class="profile-photo placeholder-photo" aria-label="تصویر پیش‌فرض"><span>👤</span></div>
+        }
+        <p class="hint">تصویر پروفایل · حداکثر ۲ مگابایت · JPG، PNG یا WEBP</p>
+    </div>
+    <form method="post" asp-page-handler="UploadPhoto" enctype="multipart/form-data" class="profile-photo-form">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label for="Photo">انتخاب عکس جدید
+            <input id="Photo" name="Photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+        </label>
+        @if (!string.IsNullOrWhiteSpace(Model.CurrentPhoto))
+        {
+            <label class="photo-remove-option"><input type="checkbox" name="RemovePhoto" value="true" /> حذف تصویر فعلی و استفاده از آواتار پیش‌فرض</label>
+        }
+        <button class="btn primary" type="submit">ذخیره تصویر پروفایل</button>
+    </form>
+    <hr />
+    <form method="post" class="profile-details-form">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label for="DisplayName">نام نمایشی
+            <input id="DisplayName" name="DisplayName" value="@Model.DisplayName" maxlength="80" required />
+        </label>
+        <label for="Department">واحد سازمانی
+            <input id="Department" name="Department" value="@Model.Department" maxlength="100" placeholder="مثلاً فناوری اطلاعات، فروش، تولید" />
+        </label>
+        <label for="PhoneNumber">شماره تماس
+            <input id="PhoneNumber" name="PhoneNumber" value="@Model.PhoneNumber" type="tel" maxlength="32" autocomplete="tel" />
+        </label>
+        <button class="btn primary" type="submit">ذخیره اطلاعات پروفایل</button>
+    </form>
+</div>
+
+<section class="form-panel password-change-panel">
+    <h2>تغییر گذرواژه</h2>
+    <p class="hint">برای امنیت حساب، گذرواژه فعلی را وارد کنید. گذرواژه جدید باید حداقل ۱۰ نویسه و شامل حرف بزرگ، حرف کوچک، عدد و نماد باشد.</p>
+    <form method="post" asp-page-handler="ChangePassword" autocomplete="off">
+        <div asp-validation-summary="All" class="validation"></div>
+        <label for="CurrentPassword">گذرواژه فعلی
+            <input id="CurrentPassword" name="CurrentPassword" type="password" autocomplete="current-password" required />
+        </label>
+        <label for="NewPassword">گذرواژه جدید
+            <input id="NewPassword" name="NewPassword" type="password" autocomplete="new-password" minlength="10" required />
+        </label>
+        <label for="ConfirmNewPassword">تکرار گذرواژه جدید
+            <input id="ConfirmNewPassword" name="ConfirmNewPassword" type="password" autocomplete="new-password" minlength="10" required />
+        </label>
+        <button class="btn primary" type="submit">تغییر گذرواژه</button>
+    </form>
+</section>
+
+<section class="form-panel phone-verification-panel">
+    <div class="phone-verification-head">
+        <div><h2>تأیید شماره موبایل</h2><p>برای بازیابی گذرواژه و دریافت اعلان‌های امنیتی، شماره موبایل خود را تأیید کنید.</p></div>
+        <span class="phone-verification-status @(Model.PhoneNumberConfirmed ? "verified" : "pending")">@(Model.PhoneNumberConfirmed ? "شماره تأیید شده" : "نیازمند تأیید")</span>
+    </div>
+    <form method="post" asp-page-handler="SendPhoneVerification" class="phone-verification-form">
+        <label for="VerifyPhoneNumber">شماره موبایل
+            <input id="VerifyPhoneNumber" name="PhoneNumber" value="@Model.PhoneNumber" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxxx" required />
+        </label>
+        <button class="btn primary" type="submit">ارسال کد تأیید پیامکی</button>
+    </form>
+    <form method="post" asp-page-handler="ConfirmPhoneVerification" class="phone-verification-form">
+        <input type="hidden" name="PhoneNumber" value="@Model.PhoneNumber" />
+        <label for="PhoneVerificationCode">کد پیامک‌شده
+            <input id="PhoneVerificationCode" name="PhoneVerificationCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="کد تأیید" required />
+        </label>
+        <button class="btn secondary" type="submit">تأیید شماره موبایل</button>
+    </form>
+</section>
+
+<section class="profile-activity">
+    <div class="page-head activity-head">
+        <h2>خلاصه فعالیت من در شرکت فعال</h2>
+        <p>این آمار فقط درخواست‌های ثبت‌شده توسط شما در شرکت انتخاب‌شده را نشان می‌دهد.</p>
+    </div>
+    <div class="profile-stat-grid">
+        <article class="profile-stat"><span>کل درخواست‌ها</span><strong>@Model.RequestCount</strong></article>
+        <article class="profile-stat"><span>درخواست‌های باز</span><strong>@Model.OpenRequestCount</strong></article>
+    </div>
+    <div class="form-panel">
+        <h3>آخرین درخواست‌ها</h3>
+        @if (Model.RecentRequests.Count == 0)
+        {
+            <div class="empty-state">در شرکت فعال، درخواست ثبت‌شده‌ای برای شما پیدا نشد.</div>
+        }
+        else
+        {
+            <div class="profile-recent-list">
+            @foreach (var item in Model.RecentRequests)
+            {
+                <article class="profile-recent-item">
+                    <div><strong>@item.Subject</strong><small>@item.Code · @item.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</small></div>
+                    <span class="profile-status">@item.Status</span>
+                </article>
+            }
+            </div>
+            <a class="btn secondary" href="/Requests">مشاهده همه درخواست‌ها</a>
+        }
+    </div>
+</section>

@@ -1,0 +1,75 @@
+@page
+@model SabaWorkPortal.Pages.Technician.IndexModel
+<section class="page-head">
+ <p class="eyebrow">میز کار کارشناسان IT</p>
+ <h1>پنل عملیاتی درخواست‌ها</h1>
+ <p>درخواست‌های شرکت فعال، تغییر وضعیت، ثبت یادداشت و تخصیص اولیه درخواست به کارشناس رسیدگی‌کننده.</p>
+</section>
+<section class="service-desk-kpis" aria-label="شاخص‌های عملیاتی میز خدمت">
+ <article><span>درخواست‌های باز</span><strong>@Model.OpenCount</strong><small>کل درخواست‌های باز شرکت</small></article>
+ <article><span>بدون کارشناس</span><strong>@Model.UnassignedCount</strong><small>نیازمند تخصیص مسئول</small></article>
+ <article><span>اولویت فوری</span><strong>@Model.UrgentOpenCount</strong><small>در صف رسیدگی فعال</small></article>
+ <article><span>بیش از ۳ روز</span><strong>@Model.OlderThanThreeDaysCount</strong><small>درخواست‌های قدیمی باز</small></article>
+ <article><span>حل‌شده در ۳۰ روز</span><strong>@Model.ResolvedLast30Days</strong><small>عملکرد ماه اخیر</small></article>
+ <article><span>میانگین زمان حل</span><strong>@(Model.AverageResolutionHours.HasValue ? Model.AverageResolutionHours.Value.ToString("N1") + " ساعت" : "—")</strong><small>فقط درخواست‌های بسته‌شده در ۳۰ روز اخیر</small></article>
+</section>
+<form method="get" class="ticket-board-filters">
+ <label>جستجو<input name="Search" value="@Model.Search" placeholder="کد، موضوع، نام کاربر یا واحد"/></label>
+ <label class="ticket-filter-check"><input type="checkbox" name="AssignedToMe" value="true" checked="@(Model.AssignedToMe)"/> فقط درخواست‌های ارجاع‌شده به من</label>
+ <label class="ticket-filter-check"><input type="checkbox" name="UnassignedOnly" value="true" checked="@(Model.UnassignedOnly)"/> فقط درخواست‌های بدون مسئول</label>
+ <label>وضعیت<select name="StatusFilter">
+  <option value="">همه وضعیت‌ها</option>
+  @foreach (var status in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>())
+  { <option value="@status" selected="@(Model.StatusFilter == status)">@status.ToString().Replace('_',' ')</option> }
+ </select></label>
+ <label>مدت انتظار<select name="WaitingDaysFilter"><option value="">همه مدت‌ها</option><option value="1" selected="@(Model.WaitingDaysFilter == 1)">۱ روز و بیشتر</option><option value="3" selected="@(Model.WaitingDaysFilter == 3)">۳ روز و بیشتر</option><option value="7" selected="@(Model.WaitingDaysFilter == 7)">۷ روز و بیشتر</option><option value="-1" selected="@(Model.WaitingDaysFilter == -1)">کمتر از یک روز</option></select></label>
+ <label>اولویت<select name="PriorityFilter">
+  <option value="">همه اولویت‌ها</option>
+  @foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>())
+  { <option value="@priority" selected="@(Model.PriorityFilter == priority)">@priority</option> }
+ </select></label>
+ <button type="submit" class="btn primary">اعمال فیلتر</button>
+ <a class="btn" asp-page="/Technician/Index">پاک‌سازی</a>
+</form>
+<div class="ticket-board-filters"><a class="btn primary" asp-page="/Technician/Reports">گزارش‌های مدیریتی و خروجی Excel</a></div>
+<section class="technician-board">
+ @if (Model.Tickets.Count == 0) { <div class="empty-state">درخواستی با این فیلترها پیدا نشد.</div> }
+ @foreach (var t in Model.Tickets)
+ {
+  <article class="technician-ticket">
+   <div class="technician-ticket-top">
+    <div><strong>@t.Subject</strong><small>@t.TicketCode · @t.RequesterName · @t.Department</small></div>
+    <span class="ticket-status">@t.Status.ToString().Replace('_',' ')</span>
+   </div>
+   <div class="ticket-meta">اولویت: @t.Priority · ثبت: @t.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm") · مدت انتظار: @t.WaitingDays روز</div>
+   @if (t.Status is not SabaWorkPortal.Models.TicketStatus.حل_شده and not SabaWorkPortal.Models.TicketStatus.بسته)
+   {
+    <div class="ticket-aging @(t.WaitingDays >= 3 ? "ticket-aging-alert" : "ticket-aging-normal")">
+     @(t.WaitingDays >= 3 ? "نیازمند بررسی: بیش از ۳ روز در صف" : "در جریان رسیدگی")
+    </div>
+   }
+   <div class="ticket-meta">مسئول فعلی: @(Model.Technicians.FirstOrDefault(x => x.Id == t.AssignedTechnicianId)?.Name ?? "تخصیص‌نیافته")</div>
+   <form method="post" asp-page-handler="Assign" class="ticket-assign-form">
+    <input type="hidden" name="id" value="@t.Id"/>
+    <label>ارجاع به کارشناس<select name="technicianId" required>
+     <option value="">انتخاب کارشناس</option>
+     @foreach (var tech in Model.Technicians) { <option value="@tech.Id" selected="@(tech.Id == t.AssignedTechnicianId)">@tech.Name</option> }
+    </select></label>
+    <button type="submit" class="btn">ثبت ارجاع</button>
+   </form>
+   <form method="post" asp-page-handler="Update" class="ticket-update-form">
+    <input type="hidden" name="id" value="@t.Id"/>
+    <label>وضعیت جدید<select name="status">
+     @foreach (var status in Enum.GetValues<SabaWorkPortal.Models.TicketStatus>())
+     { <option value="@status" selected="@(status == t.Status)">@status.ToString().Replace('_',' ')</option> }
+    </select></label>
+    <label>اولویت جدید<select name="priority">
+     @foreach (var priority in Enum.GetValues<SabaWorkPortal.Models.TicketPriority>())
+     { <option value="@priority" selected="@(priority == t.Priority)">@priority</option> }
+    </select></label>
+    <label>پاسخ یا توضیح برای کاربر (اختیاری)<input name="note" maxlength="300" placeholder="متن پاسخ برای ثبت زمان اولین پاسخ"/></label>
+    <button type="submit" class="btn primary">ثبت وضعیت و پاسخ</button>
+   </form>
+  </article>
+ }
+</section>

@@ -1,0 +1,133 @@
+@page
+@model SabaWorkPortal.Pages.Sales.IndexModel
+@{
+    ViewData["Title"] = "مرکز فروش";
+    var maxTypeCount = Math.Max(1, Model.TypeSummaries.Select(x => x.Documents).DefaultIfEmpty(1).Max());
+}
+<section class="page-head crm-head">
+    <p class="eyebrow">فروش · عملیات مستقل پورتال</p>
+    <h1>مرکز فروش و عملیات تجاری</h1>
+    <p>داشبورد عملیات مستقل پورتال. اطلاعات مرجع فروش از منبع متصل و فقط‌خواندنی دریافت می‌شود؛ آرشیوهای قدیمی در این داشبورد عملیاتی استفاده نمی‌شوند.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn primary" href="/Sales/Orders">ثبت و گردش سفارش فروش</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=invoices">دفتر اسناد فاکتور</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=orders">دفتر سفارش‌های فروش</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=customers">دفتر مشتریان مرجع</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=products">کاتالوگ کالا و خدمات</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=prices">لیست قیمت‌ها</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=contracts">قراردادهای فروش</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=discounts">تخفیف‌های فروش</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=receipts">دریافت‌های مشتریان</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=settlements">تسویه اسناد</a>
+        <a class="btn secondary" href="/Sales/Registers?kind=shipments">ارسال و تحویل</a>
+    </div>
+</section>
+
+@if (!Model.HasSnapshot)
+{
+    <section class="form-panel">
+        <div class="empty-state">
+            <strong>اتصال امن منبع فروش هنوز آماده بهره‌برداری نیست.</strong>
+            <p>@Model.SnapshotLabel</p>
+        </div>
+    </section>
+}
+else
+{
+    <section class="form-panel crm-list">
+        <div class="crm-panel-heading">
+            <div><span class="crm-step">منبع داده</span><h2>اتصال زنده منبع فروش</h2></div>
+            <span class="ticket-status">دوره مالی مبدأ @Model.FiscalPeriodId</span>
+        </div>
+        <p class="crm-voip-note">@Model.SnapshotLabel</p>
+        <p class="crm-voip-note">کدهای نوع سند در جدول پایین عیناً از مبدأ نگهداری شده‌اند؛ تا زمان تأیید نگاشت رسمی، هیچ کد خامی به‌اشتباه «فروش» یا «برگشت از فروش» نام‌گذاری نمی‌شود.</p>
+    </section>
+
+    <section class="crm-metrics">
+        <article><span>مشتریان دوره</span><strong>@Model.CustomerCount.ToString("N0")</strong><small>دفتر مشتریان متصل</small></article>
+        <article><span>کالاها و خدمات دوره</span><strong>@Model.ProductCount.ToString("N0")</strong><small>کاتالوگ زنده کالا و خدمات</small></article>
+        <article><span>اسناد فاکتور خوانده‌شده</span><strong>@Model.DocumentCount.ToString("N0")</strong><small>شامل کدهای مختلف نوع سند</small></article>
+        <article><span>سفارش‌های فروش</span><strong>@Model.SalesOrderCount.ToString("N0")</strong><small>خوانده‌شده از منبع سفارش فروش</small></article>
+        <article><span>اسناد ارسال</span><strong>@Model.ShipmentCount.ToString("N0")</strong><small>حواله‌ها و ارسال‌های مبدأ</small></article>
+        <article><span>رویدادهای تسویه</span><strong>@Model.SettlementCount.ToString("N0")</strong><small>ردیف‌های تسویه خوانده‌شده</small></article>
+    </section>
+
+    <section class="form-panel crm-list">
+        <div class="crm-panel-heading">
+            <div><span class="crm-step">ترکیب اسناد فاکتور فروش</span><h2>تفکیک اسناد اخیر بر اساس نوع سند</h2></div>
+            <span class="ticket-status">@Model.TypeSummaries.Sum(x => x.Documents).ToString("N0") سند</span>
+        </div>
+        @if (Model.TypeSummaries.Count == 0)
+        {
+            <div class="empty-state"><strong>برای این دوره سندی در نسخه منتقل‌شده یافت نشد.</strong></div>
+        }
+        else
+        {
+            <div class="crm-pipeline-cards">
+                @foreach (var item in Model.TypeSummaries)
+                {
+                    <article class="crm-pipeline-card">
+                        <span>کد نوع @item.Code</span>
+                        <strong>@item.Documents.ToString("N0") سند</strong>
+                        <div style="height:9px;background:#edf1f5;border-radius:99px;overflow:hidden;margin:12px 0 7px">
+                            <span style="display:block;height:100%;width:@(100m * item.Documents / maxTypeCount)%;background:linear-gradient(90deg,#e87532,#f4b27f);border-radius:99px"></span>
+                        </div>
+                        <small>اسناد ثبت‌شده با این کد نوع</small>
+                    </article>
+                }
+            </div>
+        }
+        @if (Model.AmountsByCurrency.Count > 0)
+        {
+            <div class="crm-customer-table-wrap" style="margin-top:16px">
+                <table class="crm-customer-table">
+                    <thead><tr><th>شناسه ارز مبدأ</th><th>جمع مبلغ اسناد در همان ارز</th></tr></thead>
+                    <tbody>
+                    @foreach (var amount in Model.AmountsByCurrency)
+                    {
+                        <tr><td>@amount.CurrencyId</td><td>@amount.Amount.ToString("N0")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p class="crm-voip-note">مبالغ ارزهای مختلف با یکدیگر جمع نشده‌اند. این ارقام فقط برای ۵۰ فاکتور اخیر و جمع خام فیلد Total هستند و تا زمان تطبیق نوع سند، ابطال، نرخ ارز و مالیات، معادل فروش خالص حسابداری محسوب نمی‌شوند.</p>
+        }
+    </section>
+
+    <section class="form-panel crm-list">
+        <div class="crm-panel-heading">
+            <div><span class="crm-step">آخرین اسناد ثبت‌شده</span><h2>آخرین اسناد تجاری فروش</h2></div>
+            <span class="ticket-status">۵۰ فاکتور اخیر خوانده‌شده</span>
+        </div>
+        @if (Model.RecentDocuments.Count == 0)
+        {
+            <div class="empty-state"><strong>سندی برای نمایش وجود ندارد.</strong></div>
+        }
+        else
+        {
+            <div class="crm-customer-table-wrap">
+                <table class="crm-customer-table">
+                    <thead><tr><th>شماره سند</th><th>تاریخ شمسی</th><th>طرف حساب</th><th>کد نوع</th><th>مبلغ خام</th><th>وضعیت</th><th>شرح</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in Model.RecentDocuments)
+                    {
+                        <tr>
+                            <td><strong>@item.Number</strong></td>
+                            <td>@item.PersianDate</td>
+                            <td>@item.Customer</td>
+                            <td>@item.SourceType</td>
+                            <td>@item.Total.ToString("N0")</td>
+                            <td>
+                                @if (item.Cancelled) { <span class="ticket-status">ابطال‌شده</span> }
+                                else if (item.Committed) { <span class="ticket-status">تأییدشده</span> }
+                                else { <span class="ticket-status">پیش‌نویس / تأییدنشده</span> }
+                            </td>
+                            <td>@item.Description</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

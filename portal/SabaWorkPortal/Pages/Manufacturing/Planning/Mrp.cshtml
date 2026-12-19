@@ -1,0 +1,24 @@
+@page
+@model SabaWorkPortal.Pages.ProductionPlanning.PlanningModel
+@{
+    ViewData["Title"] = "برنامه‌ریزی نیازمندی مواد MRP";
+}
+<section dir="rtl" class="planning-page">
+    <h1>برنامه‌ریزی تولید | برنامه‌ریزی نیازمندی مواد (MRP)</h1>
+    <p>نیاز ناخالص BOM چندسطحی، ضایعات مجاز، موجودی آزاد و رزروهای فعال را در سطح هر قلم و موعد نیاز کنترل کنید.</p>
+    @await Html.PartialAsync("_PlanningNav")
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
+    <div class="planning-panel">
+        <h3>نیازمندی مواد آخرین نسخه محاسبه‌شده</h3>
+        <div class="planning-table-wrap"><table class="planning-table">
+            <thead><tr><th>محصول والد</th><th>قلم ماده</th><th>سطح BOM</th><th>نیاز ناخالص</th><th>موجودی قابل‌استفاده در زمان محاسبه</th><th>نیاز خالص</th><th>مقدار ضایعات</th><th>موعد نیاز</th></tr></thead>
+            <tbody>
+            @foreach (var m in Model.Materials) {
+                var item = Model.Products.FirstOrDefault(x => x.Id == m.ComponentItemId);
+                <tr><td>@m.ParentProductItemId</td><td>@(item?.Name ?? m.ComponentItemId.ToString())</td><td>@m.Level</td><td>@m.GrossRequirement.ToString("N3")</td><td>@m.AvailableQuantity.ToString("N3")</td><td>@m.NetRequirement.ToString("N3")</td><td>@m.ScrapAllowanceQuantity.ToString("N3")</td><td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(m.RequiredAtUtc)</td></tr>
+            }
+            </tbody>
+        </table></div>
+    </div>
+    <div class="planning-note">موجودی رزروشده از موجودی آزاد کسر می‌شود. رزرو بچ و انبار در تأیید برنامه یا از مسیر انتخاب دستی بچ انجام می‌گیرد؛ سفارش تا تکمیل رزرو مواد اجازه آزادسازی ندارد.</div>
+</section>

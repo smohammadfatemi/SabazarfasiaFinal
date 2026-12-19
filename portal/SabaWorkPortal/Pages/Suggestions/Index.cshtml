@@ -1,0 +1,47 @@
+@page
+@model SabaWorkPortal.Pages.Suggestions.IndexModel
+@{
+    ViewData["Title"] = "میزکار نظام پیشنهادها";
+}
+<section class="page-head">
+    <p class="eyebrow">CONTINUOUS IMPROVEMENT · WORKSPACE</p>
+    <h1>میزکار نظام پیشنهادها و بهبود مستمر</h1>
+    <p>گردش پیشنهاد از ثبت مسئله تا ارزیابی، پایلوت، تأیید منفعت، استقرار و پایش اثربخشی.</p>
+</section>
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<div class="row g-3 mb-4 suggestion-kpi-grid">
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>کل پیشنهادهای قابل مشاهده</strong><div class="fs-3">@Model.TotalCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>در انتظار بررسی</strong><div class="fs-3">@Model.SubmittedCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>در جریان اجرا</strong><div class="fs-3">@Model.InProgressCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>اجراشده و بسته‌شده</strong><div class="fs-3">@Model.ImplementedCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>بررسی معوق</strong><div class="fs-3">@Model.OverdueReviewCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>تصمیم معوق</strong><div class="fs-3">@Model.OverdueDecisionCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>بازبینی اثربخشی باز</strong><div class="fs-3">@Model.PendingEffectivenessCount</div></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100 suggestion-kpi"><strong>بازبینی اثربخشی معوق</strong><div class="fs-3">@Model.OverdueEffectivenessCount</div></div></div>
+    @if (Model.CanReview || Model.CanVerifyFinance || Model.CanApproveReward)
+    {
+        <div class="col-md-4"><div class="card p-3 h-100 suggestion-kpi"><strong>نرخ مشارکت کارکنان</strong><div class="fs-3">@Model.ParticipationRate.ToString("N1")٪</div><small class="text-muted">@Model.ParticipantCount از @Model.ActiveEmployeeCount نفر فعال</small></div></div>
+        <div class="col-md-8"><div class="card p-3 h-100 suggestion-kpi"><strong>منافع خالص تأییدشده</strong><div class="fs-3">@Model.VerifiedNetBenefitTotal.ToString("N0")</div><small class="text-muted">فقط منافع دارای تأیید مالی؛ واحد پول مطابق سیاست مالی شرکت</small></div></div>
+    }
+</div>
+<section class="card p-4 mb-4">
+    <h2 class="h5">مسیر گردش‌کار</h2>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a class="btn btn-outline-primary" asp-page="/Suggestions/Submit">۱. ثبت پیشنهاد</a><span>←</span>
+        @if (Model.CanReview) { <a class="btn btn-outline-primary" asp-page="/Suggestions/Committee">۲. ارزیابی کمیته</a><span>←</span><a class="btn btn-outline-primary" asp-page="/Suggestions/Pilots">۳. پایلوت</a><span>←</span> }
+        @if (Model.CanVerifyFinance || Model.CanApproveReward) { <a class="btn btn-outline-primary" asp-page="/Suggestions/Finance">۴. کنترل مالی و پاداش</a><span>←</span> }
+        @if (Model.CanReview) { <a class="btn btn-outline-primary" asp-page="/Suggestions/Implementation">۵. استقرار و اثربخشی</a> }
+    </div>
+</section>
+<div class="row g-3">
+    <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Submit"><h2 class="h5">ثبت پیشنهاد جدید</h2><p class="text-muted mb-0">شرح مسئله، راهکار، منفعت مورد انتظار و مشارکت‌کنندگان.</p></a></div>
+    <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/My"><h2 class="h5">پیشنهادهای من</h2><p class="text-muted mb-0">پیگیری کد، وضعیت، درخواست اصلاح و تاریخچه گردش پیشنهادها.</p></a></div>
+    @if (Model.CanReview)
+    {
+        <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Committee"><h2 class="h5">کارتابل کمیته</h2><p class="text-muted mb-0">امتیازدهی، رأی مستقل و تصمیم مستند.</p></a></div>
+        <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Pilots"><h2 class="h5">برنامه‌ریزی و اجرای پایلوت</h2><p class="text-muted mb-0">خط مبنا، هدف، مسئول، زمان و نتیجه آزمایشی.</p></a></div>
+        <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Implementation"><h2 class="h5">استقرار و اثربخشی</h2><p class="text-muted mb-0">استانداردسازی، آموزش و بازبینی ۳، ۶ و ۱۲ ماهه.</p></a></div>
+    }
+    @if (Model.CanVerifyFinance || Model.CanApproveReward) { <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Finance"><h2 class="h5">راستی‌آزمایی مالی و پاداش</h2><p class="text-muted mb-0">تأیید منفعت، تصویب پاداش و ثبت تسویه.</p></a></div><div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Reports"><h2 class="h5">گزارش‌ها و شاخص‌ها</h2><p class="text-muted mb-0">جست‌وجو، فیلتر، مهلت‌ها، مشارکت و منافع تأییدشده.</p></a></div> }
+    @if (Model.CanManagePolicy) { <div class="col-md-6"><a class="card p-4 h-100 text-decoration-none" asp-page="/Suggestions/Settings"><h2 class="h5">سیاست و تنظیمات</h2><p class="text-muted mb-0">نصاب کمیته، SLA و سیاست پاداش شرکت.</p></a></div> }
+</div>

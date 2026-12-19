@@ -1,0 +1,66 @@
+@page "{id:int}"
+@model SabaWorkPortal.Pages.Finance.JournalDetailsModel
+@using SabaWorkPortal.Models
+@using System.Globalization
+@{
+    ViewData["Title"] = "جزئیات سند حسابداری";
+    var fa = CultureInfo.GetCultureInfo("fa-IR");
+    var statusLabel = Model.Journal.Status switch
+    {
+        FinanceJournalStatus.Draft => "پیش‌نویس",
+        FinanceJournalStatus.Submitted => "در انتظار تأیید",
+        FinanceJournalStatus.Approved => "تأییدشده",
+        FinanceJournalStatus.Posted => "قطعی‌شده",
+        FinanceJournalStatus.Reversed => "برگشت‌خورده",
+        _ => "نامشخص"
+    };
+}
+<div class="page-header">
+    <div>
+        <div class="breadcrumb">مالی / حسابداری مالی / اسناد حسابداری / جزئیات</div>
+        <h1>جزئیات سند @Model.Journal.Number</h1>
+        <p>@Model.Journal.Description</p>
+    </div>
+    <a class="button button-secondary" asp-page="/Finance/Journals">بازگشت به اسناد حسابداری</a>
+</div>
+<section class="content-card">
+    <div class="stats-grid">
+        <article class="stat-card"><span>تاریخ سند</span><strong>@SabaWorkPortal.Services.PersianDateFormatter.Format(Model.Journal.JournalDate.ToDateTime(TimeOnly.MinValue))</strong></article>
+        <article class="stat-card"><span>وضعیت</span><strong>@statusLabel</strong></article>
+        <article class="stat-card"><span>منشأ</span><strong>@(Model.Journal.SourceModule == "Tadbir" ? "آرشیو تدبیر · فقط‌خواندنی" : "ثبت‌شده در پورتال")</strong></article>
+        <article class="stat-card"><span>جمع بدهکار</span><strong>@Model.Journal.TotalDebit.ToString("N0", fa)</strong><small>ریال</small></article>
+        <article class="stat-card"><span>جمع بستانکار</span><strong>@Model.Journal.TotalCredit.ToString("N0", fa)</strong><small>ریال</small></article>
+    </div>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>ردیف‌های سند</h2><p>حساب، ارز، نرخ تبدیل و ابعاد تحلیلی هر ردیف.</p></div></div>
+    @if (Model.Lines.Count == 0)
+    {
+        <div class="empty-state">برای این سند ردیفی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>ردیف</th><th>حساب</th><th>شرح ردیف</th><th>ارز</th><th>نرخ</th><th>بدهکار</th><th>بستانکار</th><th>مرکز هزینه</th><th>پروژه</th></tr></thead>
+                <tbody>
+                @foreach (var line in Model.Lines)
+                {
+                    <tr>
+                        <td>@line.LineNumber.ToString(fa)</td>
+                        <td>@line.AccountCode · @line.AccountName</td>
+                        <td>@line.Description</td>
+                        <td>@line.CurrencyCode</td>
+                        <td>@line.ExchangeRate.ToString("N4", fa)</td>
+                        <td>@line.Debit.ToString("N0", fa)</td>
+                        <td>@line.Credit.ToString("N0", fa)</td>
+                        <td>@(line.CostCenterId?.ToString(fa) ?? "—")</td>
+                        <td>@(line.ProjectId?.ToString(fa) ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot><tr><th colspan="5">جمع</th><th>@Model.Journal.TotalDebit.ToString("N0", fa)</th><th>@Model.Journal.TotalCredit.ToString("N0", fa)</th><th colspan="2"></th></tr></tfoot>
+            </table>
+        </div>
+    }
+</section>
