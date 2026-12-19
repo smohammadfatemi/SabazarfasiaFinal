@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -207,9 +207,9 @@ namespace SabaWorkPortal.Data.Migrations
                 columns: new[] { "CompanyId", "SubjectType", "SubjectId", "DecidedAtUtc" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_UmiMomMarketIntelligenceRecords_CompanyId_ProductCode_MarketSegment_PeriodStart_ModelVersion",
+                name: "IX_UmiMomMarketIntelligenceRecords_CompanyId_ProductCode_MarketSegment_PeriodStart_ModelVersion_ScenarioCode",
                 table: "UmiMomMarketIntelligenceRecords",
-                columns: new[] { "CompanyId", "ProductCode", "MarketSegment", "PeriodStart", "ModelVersion" },
+                columns: new[] { "CompanyId", "ProductCode", "MarketSegment", "PeriodStart", "ModelVersion", "ScenarioCode" },
                 unique: true);
 
             migrationBuilder.CreateIndex(

@@ -1,0 +1,71 @@
+@page
+@model SabaWorkPortal.Pages.UMIMOM.MarketModel
+@{
+    ViewData["Title"] = "هوشمندسازی فرصت فروش | UMI-MOM";
+}
+<style>
+    .umi-market{direction:rtl;color:#253044}.umi-market .hero{background:#fff7ed;border:1px solid #fed7aa;border-radius:16px;padding:18px;margin-bottom:16px}
+    .umi-market .panel{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-bottom:16px}
+    .umi-market .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+    .umi-market label{display:block;font-weight:600;margin-bottom:5px}.umi-market input,.umi-market select{width:100%;min-height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px}
+    .umi-market .hint{color:#64748b;font-size:.88rem}.umi-market .btn{background:#ea580c;color:white;border:0;border-radius:9px;padding:10px 18px;font-weight:700}
+    .umi-market table{width:100%;border-collapse:collapse}.umi-market th,.umi-market td{padding:9px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap}.umi-market .table-wrap{overflow:auto}
+</style>
+<div class="umi-market">
+    <div class="hero">
+        <h1>تحقیقات بازار و هوشمندسازی فرصت فروش</h1>
+        <p>ثبت شواهد تقاضا، سناریوهای بازار و مبنای قیمت؛ داده‌ها به‌صورت نسخه‌دار و مستقل نگهداری می‌شوند.</p>
+        <p class="hint">این صفحه داده خام و برآورد مستند را ثبت می‌کند. تا زمان استخراج و تأیید فرمول‌های سند مرجع، امتیاز فرصت فروش یا احتمال برد به‌صورت حدسی محاسبه نمی‌شود.</p>
+        <a class="btn" asp-page="/UMIMOM/Index">بازگشت به مرکز UMI-MOM</a>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+    <div class="panel">
+        <h2>ثبت برآورد بازار</h2>
+        <form method="post" asp-page-handler="Create">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <div class="grid">
+                <div><label asp-for="Input.ProductCode">کد محصول</label><input asp-for="Input.ProductCode" required /></div>
+                <div><label asp-for="Input.ProductName">نام محصول / خدمت</label><input asp-for="Input.ProductName" required /></div>
+                <div><label asp-for="Input.MarketSegment">بخش بازار</label><input asp-for="Input.MarketSegment" required /></div>
+                <div><label asp-for="Input.RegionCode">منطقه / بازار هدف</label><input asp-for="Input.RegionCode" required /></div>
+                <div><label asp-for="Input.UnitCode">واحد تقاضا</label><input asp-for="Input.UnitCode" placeholder="عدد، کیلوگرم، ست..." required /></div>
+                <div><label asp-for="Input.ScenarioCode">سناریو</label><select asp-for="Input.ScenarioCode"><option value="BASE">مبنای محتمل</option><option value="LOW">بدبینانه</option><option value="HIGH">خوش‌بینانه</option><option value="STRESS">تنش</option></select></div>
+                <div><label asp-for="Input.PeriodStartJalali">شروع دوره (شمسی)</label><input asp-for="Input.PeriodStartJalali" placeholder="۱۴۰۵/۰۱/۰۱" required /></div>
+                <div><label asp-for="Input.PeriodEndJalali">پایان دوره (شمسی)</label><input asp-for="Input.PeriodEndJalali" placeholder="۱۴۰۵/۱۲/۲۹" required /></div>
+                <div><label asp-for="Input.ForecastQuantity">تقاضای پیش‌بینی‌شده</label><input asp-for="Input.ForecastQuantity" type="number" step="0.0001" min="0" required /></div>
+                <div><label asp-for="Input.LowerQuantity">حد پایین تقاضا</label><input asp-for="Input.LowerQuantity" type="number" step="0.0001" min="0" required /></div>
+                <div><label asp-for="Input.UpperQuantity">حد بالای تقاضا</label><input asp-for="Input.UpperQuantity" type="number" step="0.0001" min="0" required /></div>
+                <div><label asp-for="Input.ExpectedNetPrice">قیمت خالص مورد انتظار</label><input asp-for="Input.ExpectedNetPrice" type="number" step="0.0001" min="0" /></div>
+                <div><label asp-for="Input.CurrencyCode">ارز</label><input asp-for="Input.CurrencyCode" maxlength="3" required /></div>
+                <div><label asp-for="Input.PriceBasis">مبنای قیمت / شرایط تحویل</label><input asp-for="Input.PriceBasis" placeholder="مثلاً درب کارخانه، تحویل مشتری..." required /></div>
+                <div><label asp-for="Input.DataQualityScore">امتیاز کیفیت داده (۰ تا ۱)</label><input asp-for="Input.DataQualityScore" type="number" step="0.0001" min="0" max="1" required /></div>
+                <div><label asp-for="Input.ConfidenceLevel">سطح اطمینان (۰ تا ۱)</label><input asp-for="Input.ConfidenceLevel" type="number" step="0.0001" min="0" max="1" /></div>
+                <div><label asp-for="Input.SourceName">نام منبع</label><input asp-for="Input.SourceName" required /></div>
+                <div><label asp-for="Input.SourceReference">شناسه / نشانی / مستند منبع</label><input asp-for="Input.SourceReference" /></div>
+                <div><label asp-for="Input.ModelVersion">نسخه مدل / روش پیش‌بینی</label><input asp-for="Input.ModelVersion" required /></div>
+            </div>
+            <p class="hint">برای هر سناریو یک رکورد مستقل ثبت کنید. منبع، نسخه مدل و کیفیت داده برای قابلیت ردیابی الزامی است.</p>
+            <button type="submit" class="btn">ثبت و ذخیره برآورد</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>آخرین برآوردهای ثبت‌شده</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>محصول</th><th>بخش بازار</th><th>منطقه</th><th>سناریو</th><th>دوره</th><th>حد پایین</th><th>پیش‌بینی</th><th>حد بالا</th><th>کیفیت داده</th><th>منبع</th><th>نسخه مدل</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.Records)
+                {
+                    <tr>
+                        <td>@row.ProductCode - @row.ProductName</td><td>@row.MarketSegment</td><td>@row.RegionCode</td><td>@row.ScenarioCode</td>
+                        <td>@MarketModel.FormatJalali(row.PeriodStart) تا @MarketModel.FormatJalali(row.PeriodEnd)</td>
+                        <td>@row.LowerQuantity.ToString("N2")</td><td>@row.ForecastQuantity.ToString("N2")</td><td>@row.UpperQuantity.ToString("N2")</td>
+                        <td>@row.DataQualityScore.ToString("P0")</td><td>@row.SourceName</td><td>@row.ModelVersion</td>
+                    </tr>
+                }
+                @if (Model.Records.Count == 0) { <tr><td colspan="11">هنوز داده بازار ثبت نشده است.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

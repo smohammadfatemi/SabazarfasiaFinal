@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Models;
@@ -756,7 +756,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<UmiMomMarketIntelligence>().Property(x => x.ExpectedNetPrice).HasPrecision(18, 4);
         builder.Entity<UmiMomMarketIntelligence>().Property(x => x.ConfidenceLevel).HasPrecision(9, 6);
         builder.Entity<UmiMomMarketIntelligence>().Property(x => x.DataQualityScore).HasPrecision(9, 6);
-        builder.Entity<UmiMomMarketIntelligence>().HasIndex(x => new { x.CompanyId, x.ProductCode, x.MarketSegment, x.PeriodStart, x.ModelVersion }).IsUnique();
+        builder.Entity<UmiMomMarketIntelligence>().HasIndex(x => new { x.CompanyId, x.ProductCode, x.MarketSegment, x.PeriodStart, x.ModelVersion, x.ScenarioCode }).IsUnique();
         builder.Entity<UmiMomMarketIntelligence>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<UmiMomMarketIntelligence>().ToTable(t => t.HasCheckConstraint("CK_UmiMomMarketIntelligence_ForecastBand", "[LowerQuantity] >= 0 AND [ForecastQuantity] >= [LowerQuantity] AND [UpperQuantity] >= [ForecastQuantity] AND [PeriodEnd] >= [PeriodStart] AND [DataQualityScore] BETWEEN 0 AND 1 AND [ScenarioCode] IN ('BASE', 'LOW', 'HIGH', 'STRESS')"));
 

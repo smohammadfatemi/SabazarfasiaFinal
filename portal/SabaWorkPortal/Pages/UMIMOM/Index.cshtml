@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model SabaWorkPortal.Pages.UMIMOM.IndexModel
 @{
     ViewData["Title"] = "مدل یکپارچه هوشمند مدیریت و بهینه‌سازی";
@@ -9,6 +9,7 @@
 <div class="umi">
 <section class="umi-hero"><h1>مدل یکپارچه هوشمند مدیریت و بهینه‌سازی (UMI-MOM)</h1><p>زنجیره تصمیم‌گیری از شناخت بازار و ارزیابی اقتصادی سفارش تا برنامه‌ریزی و کنترل عملیات. خروجی موتور هوشمند پیشنهاد تصمیم است؛ پذیرش سفارش یا صدور دستور تولید فقط با تأیید مسئول مجاز انجام می‌شود.</p></section>
 @if (TempData["UmiMomNotice"] is string notice){<div class="umi-note" role="status">@notice</div>}
+<p><a class="btn btn-warning" href="/UMIMOM/Market">&#1578;&#1581;&#1602;&#1740;&#1602;&#1575;&#1578; &#1576;&#1575;&#1586;&#1575;&#1585; &#1608; &#1579;&#1576;&#1578; &#1587;&#1606;&#1575;&#1585;&#1740;&#1608;&#1607;&#1575;&#1740; &#1578;&#1602;&#1575;&#1590;&#1575;</a></p>
 <section class="umi-stats"><div class="umi-card"><small>ارزیابی‌های اقتصادی ثبت‌شده</small><strong>@Model.EvaluationCount</strong></div><div class="umi-card"><small>ارزیابی فرصت‌های فروش</small><strong>@Model.OpportunityAssessmentCount</strong></div><div class="umi-card"><small>در انتظار تأیید مدیریتی</small><strong>@Model.PendingApprovalCount</strong></div></section>
 <section class="umi-grid">
 <div class="umi-card"><h2>ارزیابی اقتصادی سفارش</h2><form method="post" asp-page-handler="Evaluate"><div asp-validation-summary="ModelOnly" class="text-danger"></div><div class="umi-form">

@@ -8270,7 +8270,7 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261219155010_UmiMomFoundationM01M02'
 )
 BEGIN
-    CREATE UNIQUE INDEX [IX_UmiMomMarketIntelligenceRecords_CompanyId_ProductCode_MarketSegment_PeriodStart_ModelVersion] ON [UmiMomMarketIntelligenceRecords] ([CompanyId], [ProductCode], [MarketSegment], [PeriodStart], [ModelVersion]);
+    CREATE UNIQUE INDEX [IX_UmiMomMarketIntelligenceRecords_CompanyId_ProductCode_MarketSegment_PeriodStart_ModelVersion_ScenarioCode] ON [UmiMomMarketIntelligenceRecords] ([CompanyId], [ProductCode], [MarketSegment], [PeriodStart], [ModelVersion], [ScenarioCode]);
 END;
 
 IF NOT EXISTS (
