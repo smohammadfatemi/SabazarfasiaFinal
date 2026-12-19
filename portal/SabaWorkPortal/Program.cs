@@ -83,6 +83,8 @@ builder.Services.AddScoped<TadbirFinanceReadService>();
 builder.Services.AddScoped<FinanceJournalPostingService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();
 builder.Services.AddHostedService<ActivityLogArchiveService>();
+builder.Services.AddSingleton<PortalBackupScheduleHostedService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PortalBackupScheduleHostedService>());
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IPPanelSmsOptions>, IPPanelSmsOptionsValidator>();
 builder.Services.AddOptions<IPPanelSmsOptions>()
     .Bind(builder.Configuration.GetSection(IPPanelSmsOptions.SectionName))

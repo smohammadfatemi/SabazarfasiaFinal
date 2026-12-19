@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Globalization;
 using System.Security.Claims;
@@ -265,6 +265,7 @@ public sealed class FixedAssetsModel(
         var monthEnd = DateOnly.FromDateTime(calendar.ToDateTime(jalaliYear, jalaliMonth,
             calendar.GetDaysInMonth(jalaliYear, jalaliMonth), 0, 0, 0, 0));
         var sourceId = asset.Id.ToString(CultureInfo.InvariantCulture);
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var exists = await db.FinanceJournals.AnyAsync(x =>
             x.CompanyId == companyId && x.SourceModule == "Finance"
             && x.SourceDocumentType == "FixedAssetDepreciation" && x.SourceDocumentId == sourceId
@@ -285,7 +286,6 @@ public sealed class FixedAssetsModel(
             TotalDebit = amount, TotalCredit = amount
         };
 
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         db.FinanceJournals.Add(journal);
         await db.SaveChangesAsync(ct);
         db.FinanceJournalLines.AddRange(

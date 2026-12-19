@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -217,6 +217,7 @@ public sealed class BudgetsModel(
             UserId = UserId, OccurredAtUtc = DateTime.UtcNow
         });
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         TempData["FinanceBudgetNotice"] = "نسخه پیش‌نویس بودجه ایجاد شد؛ ردیف‌های بودجه را ثبت کنید.";
         return RedirectToPage(new { SelectedBudgetId = budget.Id });
     }
@@ -299,6 +300,7 @@ public sealed class BudgetsModel(
             ActionKey = "BudgetApproved", UserId = UserId, OccurredAtUtc = DateTime.UtcNow
         });
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         TempData["FinanceBudgetNotice"] = "بودجه تأیید شد و نسخه آن قفل گردید.";
         return RedirectToPage(new { SelectedBudgetId = id });
     }
