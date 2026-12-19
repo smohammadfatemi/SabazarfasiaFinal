@@ -130,6 +130,10 @@
 @if(connectorSnapshotRows();as snapshot){<pre class="json-preview">{{snapshot.rows|json}}</pre>}
 </section>
 }
-@else{<section class="panel placeholder"><div class="placeholder-icon">{{currentSection()?.icon}}</div><h3>{{currentSection()?.title}}</h3><p>این حوزه در نقشه محصول مستقل تعریف شده است. فرم‌ها، داده‌های پایه، موتور محاسبات و گردش کار آن بر اساس مستندات UMI-MOM تکمیل می‌شود.</p><span class="tag">INTEGRATED PRODUCT DOMAIN</span></section>}
+@else if(active()==='guide'){
+<section class="panel"><div class="panel-heading"><div><h3>نقشه کامل ماژول‌ها و کاربردها</h3><p>این فهرست نقشه محصول مستقل است؛ برچسب وضعیت میزان پیاده‌سازی فعلی را نشان می‌دهد و به معنی فعال بودن تمام زیرمنوها نیست.</p></div><span class="tag">PRODUCT MAP</span></div><div class="metric-grid">
+@for(item of menuGuide;track item.key){<article class="metric-card"><div class="panel-heading"><div><h3>{{item.title}}</h3><p>{{item.purpose}}</p></div><span class="tag">{{item.status}}</span></div><p class="helper"><b>منوها و ابزارها:</b> @for(sub of item.submenus;track sub){<span>{{sub}} · </span>}</p><button class="secondary" (click)="open(item.key)">ورود به این بخش</button></article>}
+</div></section>
+}@else{<section class="panel placeholder"><div class="placeholder-icon">{{currentSection()?.icon}}</div><h3>{{currentSection()?.title}}</h3><p>این حوزه در نقشه محصول مستقل تعریف شده است. فرم‌ها، داده‌های پایه، موتور محاسبات و گردش کار آن بر اساس مستندات UMI-MOM تکمیل می‌شود.</p><span class="tag">INTEGRATED PRODUCT DOMAIN</span></section>}
 <footer><span>UMI-MOM • نسخه توسعه ۰.۱</span><span>محصول مستقل | اتصال سازمانی اختیاری | تصمیم نهایی با تأیید انسانی</span></footer></main></div>
 }

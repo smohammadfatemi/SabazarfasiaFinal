@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
-type Workspace='overview'|'market'|'feasibility'|'order-evaluation'|'engineering'|'planning'|'execution'|'quality'|'maintenance'|'finance'|'optimization'|'data'|'governance';
+type Workspace='overview'|'market'|'feasibility'|'order-evaluation'|'engineering'|'production'|'planning'|'execution'|'quality'|'quality-management'|'maintenance'|'ergonomics'|'finance'|'optimization'|'logistics'|'data'|'governance'|'guide';
 type Health={status:string;product:string;storageMode:string;version:string};
 type LoanScheduleInputs={principal:number;ratePerPeriod:number;totalPeriods:number;disbursementPeriod:number;gracePeriods:number;repaymentMethod:string;graceInterestMode:string;roundingDigits:number};
 type LoanScheduleApplyResult={applied:boolean;error:string|null;periodIds:string[];schedule:LoanSchedule|null};
@@ -75,15 +75,37 @@ export class AppComponent implements OnInit{
  {key:'feasibility',title:'امکان‌سنجی سرمایه‌گذاری',caption:'سرمایه‌گذاری و سناریوها',icon:'◇'},
  {key:'order-evaluation',title:'ارزیابی اقتصادی سفارش',caption:'حاشیه مشارکت، سربه‌سر و گیت تصمیم',icon:'▤'},
  {key:'engineering',title:'مهندسی محصول و BOM',caption:'فرمول، مواد و مسیر ساخت',icon:'▦'},
+ {key:'production',title:'تولید و برنامه‌ریزی مواد',caption:'MRP، موجودی، نیاز مواد و ظرفیت',icon:'▤'},
  {key:'planning',title:'برنامه‌ریزی تولید',caption:'ماشین، ظرفیت و زمان‌بندی',icon:'◷'},
  {key:'execution',title:'کنترل عملیات',caption:'پیشرفت، توقف و باززمان‌بندی',icon:'▶'},
- {key:'quality',title:'کیفیت و SPC',caption:'کنترل آماری و قابلیت فرایند',icon:'⌁'},
+ {key:'quality',title:'کنترل آماری کیفیت و SPC',caption:'بازرسی، نمودار کنترل و قابلیت فرایند',icon:'⌁'},
+ {key:'quality-management',title:'مدیریت کیفیت و بهبود',caption:'عدم انطباق، CAPA و آزادسازی محصول',icon:'✓'},
  {key:'maintenance',title:'نگهداری و تعمیرات',caption:'خرابی، قابلیت اطمینان و PM',icon:'⚙'},
+ {key:'ergonomics',title:'ارگونومی و بهره‌وری نیروی کار',caption:'مطالعه کار، زمان‌سنجی و ظرفیت انسانی',icon:'♧'},
  {key:'finance',title:'مالی و بهای تمام‌شده',caption:'ABC/TDABC و جریان نقدی',icon:'₮'},
  {key:'optimization',title:'تصمیم‌سازی و بهینه‌سازی',caption:'MILP، ریسک و سناریو',icon:'⌘'},
+ {key:'logistics',title:'لجستیک، تحویل و ارتباط مشتری',caption:'تأمین، انبار، ارسال و CRM',icon:'⇢'},
  {key:'data',title:'مرکز داده و اتصال‌ها',caption:'بانک مستقل و منابع مجاز',icon:'⇄'},
- {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'}];
- readonly currentSection=computed(()=>this.sections.find(x=>x.key===this.active()));
+ {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'},
+ {key:'guide',title:'راهنمای ماژول‌ها',caption:'کاربردها، زیرمنوها و وضعیت تکمیل',icon:'☷'}];
+ readonly menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:string[]}[]=[
+ {key:'market',title:'هوشمندی بازار و فرصت فروش',purpose:'ثبت داده‌های بازار، تحلیل تقاضا و قیمت و ارزیابی فرصت فروش.',status:'عملیاتی محدود',submenus:['تعریف محصول و بازار','تاریخچه فروش و تقاضا','مشاهدات قیمت و شرایط معامله','پیش‌بینی و Backtesting','امتیازدهی فرصت فروش','رقبا و کشش قیمت (در توسعه)']},
+ {key:'feasibility',title:'امکان‌سنجی سرمایه‌گذاری و مدل COMFAR',purpose:'مدل‌سازی فرصت‌سنجی، جریان نقدی و سودآوری مالی و اقتصادی پروژه.',status:'هسته مالی عملیاتی؛ برابری کامل در توسعه',submenus:['تعریف پروژه و افق زمانی','محصولات و برنامه تولید/فروش','سرمایه‌گذاری ثابت و راه‌اندازی','هزینه‌های تولید و فروش','سرمایه در گردش','تأمین مالی و اقساط بدهی','مالیات و استهلاک (تکمیل لازم)','صورت سود و زیان و ترازنامه','NPV، IRR، MIRR و دوره بازگشت','سناریو و حساسیت','تحلیل اقتصادی و قیمت سایه‌ای (در توسعه)','گزارش PDF/Excel (در توسعه)']},
+ {key:'order-evaluation',title:'ارزیابی اقتصادی سفارش',purpose:'تصمیم مستند پذیرش، مذاکره یا رد سفارش با محاسبه هزینه مرتبط، گلوگاه و نقدینگی.',status:'عملیاتی محدود',submenus:['ثبت سفارش','هزینه متغیر و ثابت افزایشی','هزینه فرصت و تأمین مالی','ریسک و زیان کیفیت','سربه‌سر و حاشیه ایمنی','حداقل قیمت اقتصادی','ظرفیت، تحویل و نقدینگی','تصمیم و تأیید انسانی']},
+ {key:'engineering',title:'مهندسی محصول، فرمول و BOM',purpose:'تعریف مواد، نیمه‌ساخته، عملیات و محصول نهایی برای ردیابی مصرف و بهای ساخت.',status:'در حال توسعه',submenus:['شناسنامه مهندسی','درخت محصول و BOM چندسطحی','فرمول و نسبت مصرف مواد','مسیر ساخت و توالی عملیات','نسخه‌بندی مهندسی','ضایعات و بازده','ردیابی مصرف مواد در محصول']},
+ {key:'production',title:'تولید و برنامه‌ریزی مواد',purpose:'تبدیل سفارش و برنامه تولید به نیاز مواد، ظرفیت و پیشنهاد تأمین.',status:'در حال توسعه',submenus:['برنامه اصلی تولید MPS','محاسبه نیاز مواد MRP','موجودی و رزرو مواد','پیشنهاد خرید و ساخت','ظرفیت‌سنجی','کمبود و جایگزین مواد','پیوند BOM و انبار']},
+ {key:'planning',title:'زمان‌بندی و کنترل پروژه',purpose:'زمان‌بندی عملیات و منابع محدود با موتور مستقل و اعتبارسنجی برنامه.',status:'هسته زمان‌بندی عملیاتی',submenus:['تعریف سفارش و عملیات','ماشین و تقویم کاری','شیفت و نیروی انسانی','انرژی و توقفات','حل FJSP/MILP','تقدم و توالی عملیات','باززمان‌بندی و تأخیر (تکمیل لازم)','تأیید انسانی']},
+ {key:'execution',title:'کنترل عملیات و تولید',purpose:'ثبت اجرای واقعی و مقایسه برنامه با عملکرد خط تولید.',status:'در حال توسعه',submenus:['دستورکار و مجوز شروع','ثبت شروع، توقف و پایان','تولید سالم و ضایعات','مصرف واقعی مواد و انرژی','علت توقف','WIP و ردیابی بچ','انحراف از برنامه']},
+ {key:'quality',title:'کنترل آماری کیفیت و SPC',purpose:'پایش اندازه‌گیری‌ها و تشخیص خروج فرایند از کنترل آماری.',status:'در حال توسعه',submenus:['طرح بازرسی','ثبت اندازه‌گیری','نمودار کنترل SPC','Cp، Cpk، Pp و Ppk','روند عیب و ضایعات','هشدار حدود کنترل','ردیابی بچ']},
+ {key:'quality-management',title:'مدیریت کیفیت و بهبود مستمر',purpose:'مدیریت عدم انطباق، اقدام اصلاحی/پیشگیرانه و آزادسازی محصول.',status:'در حال توسعه',submenus:['عدم انطباق و قرنطینه','علت ریشه‌ای','CAPA و مهلت اقدام','ممیزی و مستندات','هزینه کیفیت','آزادسازی محصول','اثربخشی اقدام']},
+ {key:'maintenance',title:'نگهداری و تعمیرات و دارایی‌ها',purpose:'مدیریت تجهیزات، تعمیرات پیشگیرانه و اصلاحی، قابلیت اطمینان و هزینه توقف.',status:'در حال توسعه',submenus:['بانک دارایی','برنامه PM','درخواست و دستورکار تعمیر','خرابی و توقف','MTBF و MTTR','RCA','قطعات یدکی','هزینه توقف و بازگشت به سرویس']},
+ {key:'ergonomics',title:'ارگونومی و بهره‌وری نیروی کار',purpose:'اندازه‌گیری کار، زمان استاندارد، مهارت و بهره‌وری نیروی انسانی.',status:'در حال توسعه',submenus:['مطالعه روش و حرکت','زمان‌سنجی','توازن خط و بارکاری','ماتریس مهارت','بهره‌وری نفر-ساعت','ارزیابی ارگونومی','بهبود روش کار']},
+ {key:'finance',title:'مالی، حسابداری صنعتی و بهای تمام‌شده',purpose:'ردیابی مواد، دستمزد، ماشین، انرژی و سربار و محاسبه بهای تمام‌شده و جریان نقدی.',status:'بخشی عملیاتی؛ ABC/TDABC و costing کامل در توسعه',submenus:['مراکز هزینه','هزینه‌یابی مستقیم و جذبی','ABC و TDABC','مواد مستقیم و غیرمستقیم','دستمزد و سربار نیروی کار','ماشین، انرژی و توقف','تخصیص سربار','بهای تمام‌شده مرحله‌ای','جریان نقدی، بدهی و مالیات','نسبت‌های مالی و گزارش']},
+ {key:'optimization',title:'تصمیم‌سازی، ریسک و بهینه‌سازی',purpose:'مقایسه گزینه‌ها و سناریوها با مدل ریاضی، بهینه‌سازی منابع و سنجش ریسک.',status:'هسته محاسباتی عملیاتی؛ توسعه پیشرفته لازم',submenus:['سناریو و عدم‌قطعیت','بهینه‌سازی MILP/FJSP','حساسیت و نقاط بحرانی','Monte Carlo (در توسعه)','CVaR','مقایسه اقتصادی','توضیح‌پذیری تصمیم']},
+ {key:'logistics',title:'لجستیک، تحویل و ارتباط مشتری',purpose:'مدیریت تأمین، دریافت و ارسال کالا و ارتباط با مشتری تا تحویل.',status:'در حال توسعه',submenus:['تأمین‌کنندگان','درخواست خرید و تأمین','دریافت و کنترل ورودی','انبار و جابه‌جایی','بسته‌بندی و ارسال','حمل و تحویل','شکایت و بازخورد','CRM و تعاملات']},
+ {key:'data',title:'مرکز داده و اتصال‌ها',purpose:'نگهداری داده‌های بومی UMI-MOM و تبادل کنترل‌شده با منابع بیرونی؛ اتصال اختیاری است.',status:'مخزن مستقل و SQL فقط‌خواندنی عملیاتی',submenus:['داده پایه مستقل','ورود Excel/CSV','پروفایل SQL Server','Allowlist جدول و ستون','Snapshot نسخه‌دار و هش','REST/API (در توسعه)','منشأ داده']},
+ {key:'governance',title:'حاکمیت، امنیت و ردیابی',purpose:'کنترل هویت و نقش، ثبت رخداد، نسخه مدل و داده، گردش تأیید و ممیزی.',status:'پایه امنیت و Audit عملیاتی؛ تکمیل لازم',submenus:['کاربران و نقش‌ها','سطوح دسترسی','گردش کار و تأیید انسانی','RACI','منشأ و نسخه داده','Audit Log','پشتیبان‌گیری و بازیابی','نسخه و مجوز بهره‌برداری']}
+ ]; readonly currentSection=computed(()=>this.sections.find(x=>x.key===this.active()));
  ngOnInit():void{
   this.http.get<{requestToken:string}>('/api/auth/csrf').pipe(catchError(()=>of(null))).subscribe(x=>{this.csrfToken.set(x?.requestToken??'');this.refreshAuth();});
   this.http.get<Health>('/api/umi-mom/health').pipe(catchError(()=>of(null))).subscribe(x=>{
