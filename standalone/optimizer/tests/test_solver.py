@@ -42,10 +42,8 @@ def test_solves_flexible_job_shop_and_independently_validates():
 
 def test_machine_calendar_downtime_is_respected():
     request = sample_request()
-    request.machine_calendars["M1"] = [
-        type(request.machine_calendars["M1"][0])(start=0, end=2),
-        type(request.machine_calendars["M1"][0])(start=5, end=12),
-    ]
+    window_type = type(request.machine_calendars["M1"][0])
+    request.machine_calendars["M1"] = [window_type(start=0, end=2), window_type(start=5, end=12)]
     result = solve_schedule(request)
     assert result["validation"]["passed"]
     assert all(
@@ -79,3 +77,13 @@ def test_api_health_and_solve_endpoints():
     response = client.post("/solve", json=sample_request().model_dump(mode="json"))
     assert response.status_code == 200
     assert response.json()["validation"]["passed"] is True
+
+
+def test_independent_validator_detects_tampered_resource_rate():
+    request = sample_request()
+    result = solve_schedule(request)
+    altered = [dict(x) for x in result["schedule"]]
+    altered[0]["labor_per_period"] += 1
+    validation = validate_schedule(request, altered)
+    assert validation["passed"] is False
+    assert any("labor rate differs" in error for error in validation["errors"])

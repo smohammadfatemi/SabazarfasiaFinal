@@ -230,7 +230,8 @@ def validate_schedule(request: ScheduleRequest, schedule: list[dict[str, Any]]) 
         if not isclose(float(item["labor_per_period"]), op.labor_per_period, rel_tol=1e-8, abs_tol=1e-8):
             errors.append(f"{item['operation_id']} labor rate differs from the declared input.")
         if not isclose(float(item["energy_per_period"]), op.energy_per_period, rel_tol=1e-8, abs_tol=1e-8):
-            errors.append(f"{item['operation_id']} energy rate differs from the declared input.")        if item["duration"] != op.eligible_machines[item["machine"]]:
+            errors.append(f"{item['operation_id']} energy rate differs from the declared input.")
+        if item["duration"] != op.eligible_machines[item["machine"]]:
             errors.append(f"{item['operation_id']} duration does not match the selected machine.")
         if item["start_period"] < op.release_period:
             errors.append(f"{item['operation_id']} starts before its release period.")
