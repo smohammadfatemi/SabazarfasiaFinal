@@ -46,7 +46,7 @@ The first external adapter is SQL Server. PostgreSQL, REST services, ERP-specifi
 
 ## Current product scope
 
-- Standalone project feasibility and scenario cash-flow engine.
+- Standalone project feasibility and scenario cash-flow engine with IRR/MIRR, payback, profitability index, DSCR and equity cash-flow metrics when all required inputs are supplied.
 - Standalone order-economics engine mapped to DOC04.
 - Standalone market history, comparable pricing, demand forecast and governed opportunity scoring.
 - Independent SciPy MILP flexible job-shop optimizer with calendars and labor/energy capacities.

@@ -63,7 +63,7 @@ Auth endpoints:
 - GET /api/umi-mom/health (anonymous)
 
 ## Current independent slices
-- Versioned project feasibility cases, scenario probabilities, period cash-flow drivers, expected NPV, probability/expected loss, weighted CVaR and liquidity deficit.
+- Versioned project feasibility cases, scenario probabilities, explicit period cash-flow and debt drivers, scenario NPV/IRR/MIRR, payback, discounted payback, profitability index, minimum DSCR, equity IRR when financing inputs are complete, expected NPV, probability/expected loss, weighted CVaR and peak liquidity deficit. No tax rate, WACC, finance rate or reinvestment rate is invented.
 - Versioned order-economic assessment mapped to DOC04: contribution margin, relevant costs, expected order profit, break-even, margin of safety, minimum economic price, bottleneck contribution, liquidity/capacity/delivery gates and human-review recommendation.
 - Market sales/price capture, exact-comparable price median and rolling-origin baseline demand forecast with source-snapshot lineage mapped to DOC03.
 - Opportunity capture and immutable scoring snapshots mapped to DOC08. Expected value is withheld until a calibrated win-probability model is supplied; APS is withheld until weights are approved.
