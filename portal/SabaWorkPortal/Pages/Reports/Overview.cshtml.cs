@@ -770,9 +770,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     private static string ReadJsonString(JsonElement row, string name) =>
         TryGetJsonProperty(row, name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
-    private static bool IsUnreadableLegacyText(string value) =>
-        string.IsNullOrWhiteSpace(value) || value.Contains('?') || value.Contains('\uFFFD')
-        || value.Any(character => "±„¹ƒ‰†‡‚…".Contains(character));
+    private static bool IsUnreadableLegacyText(string value) => LegacyTextQuality.IsUnreadable(value);
 
     private static long ReadTadbirSummaryCount(JsonElement values, string name) =>
         values.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&

@@ -158,7 +158,7 @@ public sealed class RegistersModel(PortalDbContext db, TadbirSalesBridgeClient t
             {
                 var value = S(key);
                 if (string.IsNullOrWhiteSpace(value)) return fallback;
-                if (value.Contains('?') || value.Contains('\uFFFD') || value.Any(character => "±„¹ƒ‰†‡‚…".Contains(character)))
+                if (LegacyTextQuality.IsUnreadable(value))
                     return $"نام ناخوانا در منبع · شناسه {S(identityKey) ?? "—"}";
                 return value;
             }

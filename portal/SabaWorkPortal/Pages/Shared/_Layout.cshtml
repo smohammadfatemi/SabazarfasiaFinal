@@ -108,6 +108,8 @@
                     @if (authenticated && visibleMenuKeys.Contains("Activity")) { <a class="side-link @(path.StartsWith("/Activity", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Activity"><span class="side-icon">⟳</span><span>@L("رویدادهای سازمان", "Organization Activity")</span></a> }
                     @if (authenticated && visibleMenuKeys.Contains("KnowledgeBase")) { <a class="side-link @(path.StartsWith("/KnowledgeBase", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/KnowledgeBase"><span class="side-icon">▤</span><span>@L("پایگاه دانش سازمان", "Knowledge Base")</span></a> }
                     @if (authenticated && visibleMenuKeys.Contains("Updates")) { <a class="side-link @(path.StartsWith("/Reports/Updates", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Reports/Updates"><span class="side-icon">◷</span><span>@L("تغییرات و تاریخچه نسخه‌ها", "Release Notes & Version History")</span></a> }
+                    @if (authenticated && (visibleMenuKeys.Contains("Personnel") || isHrManager || isCompanyAdmin || isSuperAdmin)) { <a class="side-link @(path.Equals("/PhoneDirectory", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/PhoneDirectory"><span class="side-icon">&#9742;</span><span>@L("\u062F\u0641\u062A\u0631\u0686\u0647 \u062A\u0644\u0641\u0646 \u0633\u0627\u0632\u0645\u0627\u0646\u06CC", "Company Phone Directory")</span></a> }
+                    @if (authenticated && (visibleMenuKeys.Contains("Personnel") || isHrManager || isCompanyAdmin || isSuperAdmin)) { <a class="side-link @(path.StartsWith("/PhoneDirectory/Personal", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/PhoneDirectory/Personal"><span class="side-icon">&#9742;</span><span>@L("\u0645\u062E\u0627\u0637\u0628\u0627\u0646 \u0634\u062E\u0635\u06CC \u0645\u0646", "My Personal Contacts")</span></a> }
                     @if (!authenticated) { <a class="side-link" href="/Account/Login"><span class="side-icon">↪</span><span>@L("ورود کاربران", "Sign in")</span></a> }
                 </div>
             </details>
@@ -334,16 +336,6 @@
                         <div class="nav-group-links">
                             <a class="side-link @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Forms"><span class="side-icon">▤</span><span>@L("مرکز فرم‌ها و مخزن اسناد کنترل‌شده", "Forms & Controlled Document Library")</span></a>
                             <a class="side-link @(path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Requests"><span class="side-icon">＋</span><span>@L("گردش درخواست‌ها", "Request Workflow")</span></a>
-                        </div>
-                    </details>
-                }
-                @if (visibleMenuKeys.Contains("Personnel") || isHrManager || isCompanyAdmin || isSuperAdmin)
-                {
-                    <details class="nav-group @(path.StartsWith("/PhoneDirectory", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")">
-                        <summary><span class="group-icon">☎</span><span>@L("دفترچه تلفن سازمان", "Company Directory")</span><span class="group-chevron">⌄</span></summary>
-                        <div class="nav-group-links">
-                            <a class="side-link @(path.Equals("/PhoneDirectory", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/PhoneDirectory"><span class="side-icon">☎</span><span>@L("دفتر تلفن همکاران", "Company Phone Directory")</span></a>
-                            <a class="side-link @(path.StartsWith("/PhoneDirectory/Personal", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/PhoneDirectory/Personal"><span class="side-icon">▣</span><span>@L("مخاطبان شخصی من", "My Personal Contacts")</span></a>
                         </div>
                     </details>
                 }

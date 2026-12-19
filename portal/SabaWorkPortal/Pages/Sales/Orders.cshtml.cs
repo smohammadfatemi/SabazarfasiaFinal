@@ -45,9 +45,7 @@ public sealed class OrdersModel(PortalDbContext db, TadbirSalesBridgeClient tadb
     [BindProperty] public string TransitionComment { get; set; } = "";
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private bool IsManager => User.IsInRole("CompanyAdmin") || User.IsInRole("SuperAdmin");
-    private static bool IsUnreadableLegacyText(string value) =>
-        string.IsNullOrWhiteSpace(value) || value.Contains('?') || value.Contains('\uFFFD')
-        || value.Any(character => "±„¹ƒ‰†‡‚…".Contains(character));
+    private static bool IsUnreadableLegacyText(string value) => LegacyTextQuality.IsUnreadable(value);
 
     public async Task<IActionResult> OnGetAsync(string? notice = null, string? error = null, CancellationToken ct = default)
     {
