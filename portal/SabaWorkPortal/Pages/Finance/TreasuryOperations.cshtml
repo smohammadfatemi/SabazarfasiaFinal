@@ -1,0 +1,84 @@
+@page
+@model SabaWorkPortal.Pages.Finance.TreasuryOperationsModel
+@{
+    ViewData["Title"] = "عملیات خزانه‌داری";
+}
+<div class="container-fluid py-3" dir="rtl">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><h1 class="h4 mb-1">عملیات خزانه‌داری</h1><p class="text-muted mb-0">دسته‌چک، گردش چک، ورود صورت‌حساب و مغایرت‌گیری بانکی</p></div>
+        <a asp-page="/Finance/Index" class="btn btn-outline-secondary">بازگشت به مالی</a>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger">@Model.Error</div> }
+    <div class="row g-3">
+        <div class="col-xl-6">
+            <section class="card h-100"><div class="card-header fw-bold">ثبت دسته‌چک</div><div class="card-body">
+                <form method="post" asp-page-handler="CreateBook" class="row g-2">
+                    <div class="col-12"><label class="form-label">حساب بانکی</label><select class="form-select" asp-for="Book.BankAccountId" asp-items="Model.BankOptions" required><option value="">انتخاب کنید</option></select></div>
+                    <div class="col-md-6"><label class="form-label">شماره دسته‌چک</label><input class="form-control" asp-for="Book.BookNumber" required maxlength="40"/></div>
+                    <div class="col-md-6"><label class="form-label">سری</label><input class="form-control" asp-for="Book.Series" maxlength="32"/></div>
+                    <div class="col-md-6"><label class="form-label">شماره شروع</label><input class="form-control" asp-for="Book.StartNumber" required/></div>
+                    <div class="col-md-6"><label class="form-label">شماره پایان</label><input class="form-control" asp-for="Book.EndNumber" required/></div>
+                    <div class="col-md-6"><label class="form-label">تاریخ دریافت (شمسی)</label><input class="form-control" asp-for="Book.IssuedDateJalali" placeholder="۱۴۰۵/۰۹/۲۸"/></div>
+                    <div class="col-md-6"><label class="form-label">شعبه</label><input class="form-control" asp-for="Book.BranchName"/></div>
+                    <div class="col-12"><button class="btn btn-primary" type="submit" disabled="@(!Model.CanManage)">ثبت دسته‌چک</button></div>
+                </form>
+            </div></section>
+        </div>
+        <div class="col-xl-6">
+            <section class="card h-100"><div class="card-header fw-bold">ثبت چک</div><div class="card-body">
+                <form method="post" asp-page-handler="CreateCheck" class="row g-2">
+                    <div class="col-md-6"><label class="form-label">نوع</label><select class="form-select" asp-for="Check.Type"><option value="2">صادره</option><option value="1">دریافتی</option></select></div>
+                    <div class="col-md-6"><label class="form-label">دسته‌چک (برای چک صادره)</label><select class="form-select" asp-for="Check.CheckBookId" asp-items="Model.BookOptions"><option value="">بدون دسته‌چک / دریافتی</option></select></div>
+                    <div class="col-md-6"><label class="form-label">حساب بانکی (برای چک دریافتی)</label><select class="form-select" asp-for="Check.BankAccountId" asp-items="Model.BankOptions"><option value="">انتخاب کنید</option></select></div>
+                    <div class="col-md-6"><label class="form-label">شماره چک</label><input class="form-control" asp-for="Check.CheckNumber" required/></div>
+                    <div class="col-md-6"><label class="form-label">شناسه صیادی</label><input class="form-control" asp-for="Check.SayadNumber"/></div>
+                    <div class="col-md-6"><label class="form-label">مبلغ</label><input class="form-control" asp-for="Check.Amount" type="number" min="0.01" step="0.0001" required/></div>
+                    <div class="col-md-6"><label class="form-label">ارز</label><input class="form-control" asp-for="Check.CurrencyCode" maxlength="3" required/></div>
+                    <div class="col-md-6"><label class="form-label">سررسید شمسی</label><input class="form-control" asp-for="Check.DueDateJalali" required placeholder="۱۴۰۵/۱۰/۰۱"/></div>
+                    <div class="col-md-6"><label class="form-label">تاریخ صدور شمسی</label><input class="form-control" asp-for="Check.IssueDateJalali" placeholder="۱۴۰۵/۰۹/۲۸"/></div>
+                    <div class="col-md-6"><label class="form-label">در وجه / صادرکننده</label><input class="form-control" asp-for="Check.DrawerOrPayee"/></div>
+                    <div class="col-12"><label class="form-label">شرح</label><input class="form-control" asp-for="Check.Description"/></div>
+                    <div class="col-12"><button class="btn btn-primary" type="submit" disabled="@(!Model.CanManage)">ثبت چک</button></div>
+                </form>
+            </div></section>
+        </div>
+        <div class="col-12">
+            <section class="card"><div class="card-header fw-bold">دفتر دسته‌چک‌ها</div><div class="table-responsive"><table class="table table-sm table-striped mb-0"><thead><tr><th>شماره دسته‌چک</th><th>سری</th><th>بازه</th><th>شماره بعدی</th><th>وضعیت</th></tr></thead><tbody>
+            @foreach(var b in Model.Books){<tr><td>@b.BookNumber</td><td>@b.Series</td><td>@b.StartNumber تا @b.EndNumber</td><td>@b.NextNumber</td><td>@b.Status</td></tr>}
+            @if(Model.Books.Count==0){<tr><td colspan="5" class="text-center text-muted">دسته‌چکی ثبت نشده است.</td></tr>}
+            </tbody></table></div></section>
+        </div>
+        <div class="col-12">
+            <section class="card"><div class="card-header fw-bold">گردش و وضعیت چک‌ها</div><div class="table-responsive"><table class="table table-sm table-striped align-middle mb-0"><thead><tr><th>شماره</th><th>نوع</th><th>مبلغ</th><th>سررسید</th><th>وضعیت فعلی</th><th>تغییر وضعیت</th></tr></thead><tbody>
+            @foreach(var x in Model.Checks){<tr><td>@x.CheckNumber<br/><small class="text-muted">@x.SayadNumber</small></td><td>@(x.Type==FinanceCheckType.Issued?"صادره":"دریافتی")</td><td>@x.Amount.ToString("N0") @x.CurrencyCode</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(x.DueDate.ToDateTime(TimeOnly.MinValue))</td><td>@x.Status</td><td><form method="post" asp-page-handler="ChangeCheckStatus" class="d-flex gap-1"><input type="hidden" name="SelectedCheckId" value="@x.Id"/><select class="form-select form-select-sm" name="NewCheckStatus">@foreach(var s in Enum.GetValues<FinanceCheckStatus>()){<option value="@((int)s)">@s</option>}</select><input class="form-control form-control-sm" name="StatusReference" placeholder="مرجع"/><input class="form-control form-control-sm" name="StatusReason" placeholder="علت"/><button class="btn btn-sm btn-outline-primary" disabled="@(!Model.CanManage)">ثبت</button></form></td></tr>}
+            @if(Model.Checks.Count==0){<tr><td colspan="6" class="text-center text-muted">چکی ثبت نشده است.</td></tr>}
+            </tbody></table></div></section>
+        </div>
+        <div class="col-xl-5">
+            <section class="card h-100"><div class="card-header fw-bold">ورود صورت‌حساب بانکی (CSV)</div><div class="card-body">
+                <p class="small text-muted">ستون‌ها به‌ترتیب: تاریخ شمسی، مرجع، شرح، بدهکار، بستانکار، مانده اختیاری. جداکننده ویرگول؛ مبالغ با ارقام لاتین و حداکثر ۵ مگابایت.</p>
+                <form method="post" enctype="multipart/form-data" asp-page-handler="ImportStatement" class="row g-2">
+                    <div class="col-12"><label class="form-label">حساب بانکی</label><select class="form-select" asp-for="Statement.BankAccountId" asp-items="Model.BankOptions" required><option value="">انتخاب کنید</option></select></div>
+                    <div class="col-12"><label class="form-label">شماره صورت‌حساب</label><input class="form-control" asp-for="Statement.StatementNumber" required/></div>
+                    <div class="col-md-6"><label class="form-label">شروع دوره شمسی</label><input class="form-control" asp-for="Statement.PeriodStartJalali" placeholder="۱۴۰۵/۰۹/۰۱" required/></div>
+                    <div class="col-md-6"><label class="form-label">پایان دوره شمسی</label><input class="form-control" asp-for="Statement.PeriodEndJalali" required/></div>
+                    <div class="col-md-6"><label class="form-label">مانده اول دوره</label><input class="form-control" asp-for="Statement.OpeningBalance" type="number" step="0.0001"/></div>
+                    <div class="col-md-6"><label class="form-label">مانده پایان دوره</label><input class="form-control" asp-for="Statement.ClosingBalance" type="number" step="0.0001"/></div>
+                    <div class="col-12"><label class="form-label">فایل CSV</label><input class="form-control" type="file" asp-for="StatementCsv" accept=".csv,text/csv" required/></div>
+                    <div class="col-12"><button class="btn btn-primary" disabled="@(!Model.CanManage)">ورود و اعتبارسنجی</button></div>
+                </form>
+            </div></section>
+        </div>
+        <div class="col-xl-7">
+            <section class="card h-100"><div class="card-header fw-bold">صورت‌حساب‌ها و مغایرت‌گیری</div><div class="table-responsive"><table class="table table-sm table-striped align-middle mb-0"><thead><tr><th>شماره</th><th>دوره</th><th>مانده بانک</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+            @foreach(var s in Model.Statements){<tr><td>@s.StatementNumber</td><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(s.PeriodStart.ToDateTime(TimeOnly.MinValue)) تا @SabaWorkPortal.Services.PersianDateFormatter.Format(s.PeriodEnd.ToDateTime(TimeOnly.MinValue))</td><td>@s.ClosingBalance.ToString("N0")</td><td>@s.Status</td><td><form method="post" asp-page-handler="Reconcile"><input type="hidden" name="SelectedStatementId" value="@s.Id"/><button class="btn btn-sm btn-outline-primary" disabled="@(!Model.CanManage)">محاسبه مغایرت</button></form></td></tr>}
+            @if(Model.Statements.Count==0){<tr><td colspan="5" class="text-center text-muted">صورت‌حسابی وارد نشده است.</td></tr>}
+            </tbody></table></div>
+            <div class="table-responsive border-top"><table class="table table-sm mb-0"><thead><tr><th>شناسه تطبیق</th><th>مانده دفتر</th><th>اختلاف</th><th>وضعیت</th><th>تأیید</th></tr></thead><tbody>
+            @foreach(var r in Model.Reconciliations){<tr><td>@r.ReconciliationNumber</td><td>@r.BookBalance.ToString("N0")</td><td>@r.Difference.ToString("N0")</td><td>@r.Status</td><td><form method="post" asp-page-handler="ApproveReconciliation"><input type="hidden" name="SelectedReconciliationId" value="@r.Id"/><button class="btn btn-sm btn-outline-success" disabled="@(!Model.CanManage || r.Status!=FinanceBankReconciliationStatus.Completed || r.Difference!=0)">تأیید مستقل</button></form></td></tr>}
+            @if(Model.Reconciliations.Count==0){<tr><td colspan="5" class="text-center text-muted">تطبیقی ثبت نشده است.</td></tr>}
+            </tbody></table></div></section>
+        </div>
+    </div>
+</div>
