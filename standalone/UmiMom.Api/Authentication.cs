@@ -23,7 +23,12 @@ public static class UmiMomIdentityBootstrapper
 
         var userName = Environment.GetEnvironmentVariable("UMIMOM_BOOTSTRAP_ADMIN_USER");
         var password = Environment.GetEnvironmentVariable("UMIMOM_BOOTSTRAP_ADMIN_PASSWORD");
-        if (string.IsNullOrWhiteSpace(userName) && string.IsNullOrWhiteSpace(password)) return;
+        if (string.IsNullOrWhiteSpace(userName) && string.IsNullOrWhiteSpace(password))
+        {
+            if (!await users.Users.AnyAsync(ct))
+                throw new InvalidOperationException("No UMI-MOM administrator exists. Configure UMIMOM_BOOTSTRAP_ADMIN_USER and UMIMOM_BOOTSTRAP_ADMIN_PASSWORD for first startup.");
+            return;
+        }
         if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(password))
             throw new InvalidOperationException("Both UMIMOM_BOOTSTRAP_ADMIN_USER and UMIMOM_BOOTSTRAP_ADMIN_PASSWORD must be configured together.");
         if (password.Length < 14)

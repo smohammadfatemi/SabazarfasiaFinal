@@ -59,9 +59,11 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
             new CreateLocalUserRequest("integration-viewer", "viewer@example.local",
                 "Integration-Viewer-Password-2026!", ["Viewer"]));
         Assert.Equal(HttpStatusCode.Created, createUser.StatusCode);
-        var connector = await _client.PostAsJsonAsync("/api/umi-mom/connectors", new ConnectorProfileCreateRequest(
-            "integration-sql", "SQLSERVER", "localhost,1433", "SourceDb", "dbo", "UMIMOM_CONNECTOR_INTEGRATION",
-            "[{\\"schema\\":\\"dbo\\",\\"table\\":\\"Sales\\",\\"keyColumn\\":\\"Id\\",\\"columns\\":[\\"Id\\",\\"Qty\\"]}]"));
+
+        var allowlist = """[{"schema":"dbo","table":"Sales","keyColumn":"Id","columns":["Id","Qty"]}]""";
+        var connector = await _client.PostAsJsonAsync("/api/umi-mom/connectors",
+            new ConnectorProfileCreateRequest("integration-sql", "SQLSERVER", "localhost,1433",
+                "SourceDb", "dbo", "UMIMOM_CONNECTOR_INTEGRATION", allowlist));
         Assert.Equal(HttpStatusCode.Created, connector.StatusCode);
 
         using var viewer = _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });

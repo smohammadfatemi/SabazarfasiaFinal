@@ -11,6 +11,9 @@ on:
       - 'docs/umi-mom-architecture.md'
       - 'docs/umi-mom-module2-order-economics.md'
       - 'docs/umi-mom-module1-market-intelligence.md'
+      - 'docs/umi-mom-module3-scheduling.md'
+      - 'docs/umi-mom-optional-data-connectors.md'
+      - 'docs/umi-mom-authentication-and-roles.md'
       - '.github/workflows/umi-mom-ci.yml'
   pull_request:
     paths:
@@ -22,6 +25,9 @@ on:
       - 'docs/umi-mom-architecture.md'
       - 'docs/umi-mom-module2-order-economics.md'
       - 'docs/umi-mom-module1-market-intelligence.md'
+      - 'docs/umi-mom-module3-scheduling.md'
+      - 'docs/umi-mom-optional-data-connectors.md'
+      - 'docs/umi-mom-authentication-and-roles.md'
       - '.github/workflows/umi-mom-ci.yml'
   workflow_dispatch:
 permissions:
@@ -123,13 +129,26 @@ jobs:
               'standalone/UmiMom.Api/SchedulingIntegration.cs',
               'standalone/UmiMom.Api.Tests/UmiMomOptimizerClientTests.cs',
               'standalone/UmiMom.Api/ExternalConnectors.cs',
+              'standalone/UmiMom.Api/Authentication.cs',
+              'standalone/UmiMom.Api.Tests/AuthenticationApiIntegrationTests.cs',
+              'standalone/UmiMom.Api.Tests/StandaloneMigrationTests.cs',
+              'standalone/UmiMom.Api/UmiMom.Api.csproj',
+              'standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj',
+              'standalone/UmiMom.Api/README.md',
+              'standalone/README.md',
+              'portal/umi-mom-ui/src/app/app.component.html',
+              'portal/umi-mom-ui/src/app/app.component.css',
+              'docs/umi-mom-module1-market-intelligence.md',
+              'docs/umi-mom-module2-order-economics.md',
+              'docs/umi-mom-module3-scheduling.md',
+              'docs/umi-mom-optional-data-connectors.md',
+              'docs/umi-mom-authentication-and-roles.md',
               'standalone/UmiMom.Api.Tests/ExternalConnectorPolicyTests.cs',
               'standalone/.env.example',
               'standalone/UmiMom.Api/Dockerfile',
               'standalone/docker-compose.yml',
               'standalone/UmiMom.Api.Tests/OrderEconomicEvaluationTests.cs',
               'docs/umi-mom-architecture.md',
-              'docs/umi-mom-module3-scheduling.md',
           ]
           missing = [p for p in required if not (root/p).is_file()]
           if missing:

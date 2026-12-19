@@ -178,4 +178,12 @@ export class AppComponent implements OnInit{
   let columns:string[];try{columns=JSON.parse(this.connectorImportColumnsJson());if(!Array.isArray(columns)||columns.length===0||columns.some(x=>typeof x!=='string'))throw new Error();}catch{this.notice.set('\u0641\u0647\u0631\u0633\u062a \u0633\u062a\u0648\u0646\u200c\u0647\u0627 \u0628\u0627\u06cc\u062f \u0622\u0631\u0627\u06cc\u0647 JSON \u0645\u0639\u062a\u0628\u0631 \u0628\u0627\u0634\u062f.');return;}
   this.post<any>('/api/umi-mom/connectors/'+id+'/import',{schema:this.connectorImportSchema(),table:this.connectorImportTable(),columns,rowLimit:this.connectorRowLimit()}).subscribe({next:r=>{this.notice.set('\u0627\u0633\u0646\u067e\u200c\u0634\u0627\u062a \u0645\u0646\u0628\u0639 \u0628\u0627 \u062d\u0642 \u062e\u0648\u0627\u0646\u062f\u0646 \u0648 \u0647\u0634 \u0645\u0646\u0628\u0639 \u062b\u0628\u062a \u0634\u062f.');this.loadConnectorSnapshots();},error:()=>this.notice.set('\u0648\u0627\u0631\u062f\u0633\u0627\u0632\u06cc \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f\u061b \u062c\u062f\u0648\u0644/\u0633\u062a\u0648\u0646 \u0628\u0627\u06cc\u062f \u062f\u0631 Allowlist \u0628\u0627\u0634\u062f.')});
  }
- viewConnectorSnapshot(snapshotId:string):void{const id=this.connectorProfileId();if(id===null)return;this.http.get<any>('/api/umi-mom/connectors/'+id+'/snapshots/'+snapshotId).subscribe({next:r=>this.connectorSnapshotRows.set(r),error:()=>this.notice.set('\u062e\u0648\u0627\u0646\u062f\u0646 \u0627\u0633\u0646\u067e\u200c\u0634\u0627\u062a \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f.')});}
+  viewConnectorSnapshot(snapshotId:string):void{
+    const id=this.connectorProfileId();
+    if(id===null)return;
+    this.http.get<any>('/api/umi-mom/connectors/'+id+'/snapshots/'+snapshotId).subscribe({
+      next:r=>this.connectorSnapshotRows.set(r),
+      error:()=>this.notice.set('Snapshot retrieval failed.')
+    });
+  }
+}
