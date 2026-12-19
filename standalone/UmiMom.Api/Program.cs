@@ -56,19 +56,11 @@ app.UseAuthentication();
 app.Use(async (context, next) =>
 {
     var path = context.Request.Path;
-    if (path.StartsWithSegments("/api/umi-mom") && !path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase))
+    if (path.StartsWithSegments("/api/umi-mom") && !path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase) &&
+        !UmiMomAuthorizationPolicy.CanAccess(context.Request.Method, path, context.User))
     {
-        if (context.User.Identity?.IsAuthenticated != true)
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return;
-        }
-        if (path.StartsWithSegments("/api/umi-mom/connectors") &&
-            !context.User.IsInRole("Admin") && !context.User.IsInRole("DataAdmin"))
-        {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return;
-        }
+        context.Response.StatusCode = context.User.Identity?.IsAuthenticated == true ? StatusCodes.Status403Forbidden : StatusCodes.Status401Unauthorized;
+        return;
     }
     var unsafeMethod = !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method) &&
         !HttpMethods.IsOptions(context.Request.Method);
