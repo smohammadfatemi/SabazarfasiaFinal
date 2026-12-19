@@ -14,6 +14,7 @@ on:
       - 'docs/umi-mom-module3-scheduling.md'
       - 'docs/umi-mom-optional-data-connectors.md'
       - 'docs/umi-mom-authentication-and-roles.md'
+      - 'docs/umi-mom-project-financial-evaluation.md'
       - '.github/workflows/umi-mom-ci.yml'
   pull_request:
     paths:
@@ -28,6 +29,7 @@ on:
       - 'docs/umi-mom-module3-scheduling.md'
       - 'docs/umi-mom-optional-data-connectors.md'
       - 'docs/umi-mom-authentication-and-roles.md'
+      - 'docs/umi-mom-project-financial-evaluation.md'
       - '.github/workflows/umi-mom-ci.yml'
   workflow_dispatch:
 permissions:
@@ -131,6 +133,8 @@ jobs:
               'standalone/UmiMom.Api/ExternalConnectors.cs',
               'standalone/UmiMom.Api/Authentication.cs',
               'standalone/UmiMom.Api.Tests/AuthenticationApiIntegrationTests.cs',
+              'standalone/UmiMom.Api.Tests/InvestmentFinancialMetricsTests.cs',
+              'docs/umi-mom-project-financial-evaluation.md',
               'standalone/UmiMom.Api.Tests/StandaloneMigrationTests.cs',
               'standalone/UmiMom.Api/UmiMom.Api.csproj',
               'standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj',
