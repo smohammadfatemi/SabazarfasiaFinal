@@ -1,9 +1,7 @@
 name: UMI-MOM standalone product CI
-
 on:
   push:
-    branches:
-      - feature/umi-mom-foundation-20261219
+    branches: [feature/umi-mom-foundation-20261219]
     paths:
       - 'portal/umi-mom-ui/**'
       - 'portal/SabaWorkPortal/**'
@@ -20,14 +18,11 @@ on:
       - 'docs/umi-mom-architecture.md'
       - '.github/workflows/umi-mom-ci.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: umi-mom-ci-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   angular-product-ui:
     name: Angular 20 standalone UI
@@ -45,28 +40,35 @@ jobs:
       - name: Build production UI
         working-directory: portal/umi-mom-ui
         run: npm run build
-
   dotnet-regression:
-    name: .NET build and regression tests
+    name: Portal build and regression tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Restore
-        run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
-      - name: Build API and Portal host
-        run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
-      - name: Run regression and tenant isolation tests
-        run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
-
+      - run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+      - run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
+      - run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
+  standalone-api:
+    name: Standalone API build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj
+      - run: dotnet list standalone/UmiMom.Api/UmiMom.Api.csproj package --vulnerable --include-transitive
+      - run: dotnet build standalone/UmiMom.Api/UmiMom.Api.csproj --no-restore --configuration Release
+      - run: dotnet test standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
   source-package-integrity:
     name: Verify source package and architecture assets
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate workflow and Angular manifests
+      - name: Validate product manifests and source inventory
         run: |
           python - <<'PY'
           import json, pathlib
@@ -76,6 +78,7 @@ jobs:
           required = [
               'portal/umi-mom-ui/src/main.ts',
               'portal/umi-mom-ui/src/app/app.component.ts',
+              'standalone/UmiMom.Api/Program.cs',
               'docs/umi-mom-architecture.md',
           ]
           missing = [p for p in required if not (root/p).is_file()]
