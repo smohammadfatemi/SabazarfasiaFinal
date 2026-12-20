@@ -124,6 +124,52 @@ namespace UmiMom.Api.Data.Migrations
                         });
                 });
 
+
+            modelBuilder.Entity("UmiMomInventoryLot", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("TEXT");
+                    b.Property<DateOnly?>("ExpiresOn").HasColumnType("TEXT");
+                    b.Property<Guid>("ItemId").HasColumnType("TEXT");
+                    b.Property<string>("LotCode").IsRequired().HasMaxLength(100).HasColumnType("TEXT");
+                    b.Property<decimal>("OnHandQuantity").HasPrecision(20, 6).HasColumnType("TEXT");
+                    b.Property<int>("QualityStatus").HasColumnType("INTEGER");
+                    b.Property<DateOnly>("ReceivedOn").HasColumnType("TEXT");
+                    b.Property<decimal>("ReservedQuantity").HasPrecision(20, 6).HasColumnType("TEXT");
+                    b.Property<Guid>("ProjectId").HasColumnType("TEXT");
+                    b.Property<decimal>("UnitCost").HasPrecision(20, 6).HasColumnType("TEXT");
+                    b.Property<string>("WarehouseCode").IsRequired().HasMaxLength(80).HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("ItemId");
+                    b.HasIndex("ProjectId", "ItemId", "QualityStatus", "ExpiresOn", "ReceivedOn");
+                    b.HasIndex("ProjectId", "LotCode").IsUnique();
+                    b.ToTable("InventoryLots", t =>
+                        {
+                            t.HasCheckConstraint("CK_UmiMomInventoryLot_OnHand", "CAST([OnHandQuantity] AS NUMERIC) >= 0");
+                            t.HasCheckConstraint("CK_UmiMomInventoryLot_Reserved", "CAST([ReservedQuantity] AS NUMERIC) >= 0 AND CAST([ReservedQuantity] AS NUMERIC) <= CAST([OnHandQuantity] AS NUMERIC)");
+                            t.HasCheckConstraint("CK_UmiMomInventoryLot_UnitCost", "CAST([UnitCost] AS NUMERIC) >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("UmiMomInventoryMovement", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
+                    b.Property<Guid>("LotId").HasColumnType("TEXT");
+                    b.Property<string>("Notes").IsRequired().HasMaxLength(1000).HasColumnType("TEXT");
+                    b.Property<DateTime>("OccurredAtUtc").HasColumnType("TEXT");
+                    b.Property<int>("MovementType").HasColumnType("INTEGER");
+                    b.Property<decimal?>("Quantity").HasPrecision(20, 6).HasColumnType("TEXT");
+                    b.Property<string>("ReferenceCode").IsRequired().HasMaxLength(100).HasColumnType("TEXT");
+                    b.Property<Guid>("ProjectId").HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("LotId");
+                    b.HasIndex("ProjectId", "LotId", "OccurredAtUtc");
+                    b.ToTable("InventoryMovements", t =>
+                        {
+                            t.HasCheckConstraint("CK_UmiMomInventoryMovement_Quantity", "[Quantity] IS NULL OR CAST([Quantity] AS NUMERIC) > 0");
+                        });
+                });
+
             modelBuilder.Entity("UmiMomEngineeringItem", b =>
                 {
                     b.HasOne("InvestmentProject", null)
@@ -318,6 +364,37 @@ namespace UmiMom.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("WorkCenterId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+
+            modelBuilder.Entity("UmiMomInventoryLot", b =>
+                {
+                    b.HasOne("UmiMomEngineeringItem", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvestmentProject", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UmiMomInventoryMovement", b =>
+                {
+                    b.HasOne("UmiMomInventoryLot", null)
+                        .WithMany()
+                        .HasForeignKey("LotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("InvestmentProject", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
