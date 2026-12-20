@@ -1,0 +1,35 @@
+services:
+  optimizer:
+    build:
+      context: ./optimizer
+    restart: unless-stopped
+    expose:
+      - "8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: standalone/UmiMom.Api/Dockerfile
+    depends_on:
+      optimizer:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      UMIMOM_DATA_DIR: /var/lib/umimom
+      UMIMOM_OPTIMIZER_URL: http://optimizer:8001
+      UMIMOM_CONNECTOR_PORTAL_READONLY: ${UMIMOM_CONNECTOR_PORTAL_READONLY:-}
+      UMIMOM_BOOTSTRAP_ADMIN_USER: ${UMIMOM_BOOTSTRAP_ADMIN_USER:-}
+      UMIMOM_BOOTSTRAP_ADMIN_PASSWORD: ${UMIMOM_BOOTSTRAP_ADMIN_PASSWORD:-}
+    volumes:
+      - umi_mom_data:/var/lib/umimom
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  umi_mom_data:

@@ -1,0 +1,105 @@
+@page
+@model SabaWorkPortal.Pages.UMIMOM.MarketModel
+@{
+    ViewData["Title"] = "تحقیقات بازار و هوشمندسازی فرصت فروش | UMI-MOM";
+}
+<style>
+    .umi-market{direction:rtl;color:#253044;display:grid;gap:16px}.umi-market .hero,.umi-market .panel{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px}
+    .umi-market .hero{background:#fff7ed;border-color:#fed7aa}.umi-market .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+    .umi-market label{display:block;font-weight:600;margin-bottom:5px}.umi-market input,.umi-market select{width:100%;min-height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px}
+    .umi-market .hint{color:#64748b;font-size:.88rem;line-height:1.8}.umi-market .btn{background:#ea580c;color:white;border:0;border-radius:9px;padding:10px 18px;font-weight:700}
+    .umi-market table{width:100%;border-collapse:collapse}.umi-market th,.umi-market td{padding:9px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap}.umi-market .table-wrap{overflow:auto}
+    .umi-market h2{margin-top:0;font-size:1.12rem}.umi-market .warn{background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:9px;color:#7c2d12}
+</style>
+<div class="umi-market">
+    <div class="hero">
+        <h1>تحقیقات بازار، پیش‌بینی تقاضا و هوشمندسازی فرصت فروش</h1>
+        <p>داده تاریخی، مشاهده قیمت هم‌شرط و برآوردهای سناریویی به‌صورت نسخه‌دار ثبت می‌شوند. مدل‌های پایه با آزمون زمانی انتخاب می‌شوند؛ هیچ خروجی پیش‌بینی، واقعیت قطعی یا تعهد فروش نیست.</p>
+        <p class="hint">فروش محدودشده به‌علت کمبود ظرفیت از برازش تقاضا حذف می‌شود. مقایسه قیمت تنها در صورت یکسان بودن گرید، جغرافیا، ارز، واحد، شرایط تحویل و پرداخت انجام می‌شود.</p>
+        <a class="btn" asp-page="/UMIMOM/Index">بازگشت به مرکز UMI-MOM</a>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert alert-success">@Model.Notice</div> }
+    <div class="panel">
+        <h2>۱. ثبت تاریخچه واقعی فروش</h2>
+        <form method="post" asp-page-handler="RecordHistory">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <div class="grid">
+                <div><label asp-for="History.ProductCode">کد محصول</label><input asp-for="History.ProductCode" required /></div>
+                <div><label asp-for="History.MarketSegment">بخش بازار</label><input asp-for="History.MarketSegment" required /></div>
+                <div><label asp-for="History.RegionCode">منطقه / جغرافیا</label><input asp-for="History.RegionCode" required /></div>
+                <div><label asp-for="History.UnitCode">واحد تقاضا</label><input asp-for="History.UnitCode" required /></div>
+                <div><label asp-for="History.PeriodStartJalali">شروع ماه (شمسی)</label><input asp-for="History.PeriodStartJalali" placeholder="۱۴۰۵/۰۱/۰۱" required /></div>
+                <div><label asp-for="History.PeriodEndJalali">پایان ماه (شمسی)</label><input asp-for="History.PeriodEndJalali" placeholder="۱۴۰۵/۰۱/۳۱" required /></div>
+                <div><label asp-for="History.SoldQuantity">مقدار فروش ثبت‌شده</label><input asp-for="History.SoldQuantity" type="number" min="0" step="0.0001" required /></div>
+                <div><label asp-for="History.NetUnitPrice">قیمت خالص واحد (اختیاری)</label><input asp-for="History.NetUnitPrice" type="number" min="0" step="0.0001" /></div>
+                <div><label asp-for="History.CurrencyCode">ارز</label><input asp-for="History.CurrencyCode" maxlength="3" required /></div>
+                <div><label asp-for="History.DataQualityScore">کیفیت داده (۰ تا ۱)</label><input asp-for="History.DataQualityScore" type="number" min="0" max="1" step="0.01" required /></div>
+                <div><label asp-for="History.SourceName">منبع</label><input asp-for="History.SourceName" required /></div>
+                <div><label asp-for="History.SourceReference">شناسه مستند</label><input asp-for="History.SourceReference" /></div>
+                <div><label><input asp-for="History.WasCapacityConstrained" type="checkbox" /> فروش به علت محدودیت ظرفیت/موجودی کمتر از تقاضای واقعی بوده است</label></div>
+            </div>
+            <p class="hint">هر رکورد باید یک ماه کامل را پوشش دهد. برای هر محصول/بخش/منطقه، ماه تکراری پذیرفته نمی‌شود.</p>
+            <button type="submit" class="btn">ثبت تاریخچه فروش</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>۲. ثبت مشاهده قیمت بازار</h2>
+        <form method="post" asp-page-handler="RecordPrice">
+            <div class="grid">
+                <div><label asp-for="Price.ProductCode">کد محصول</label><input asp-for="Price.ProductCode" required /></div>
+                <div><label asp-for="Price.GradeSpecification">گرید / مشخصات فنی</label><input asp-for="Price.GradeSpecification" required /></div>
+                <div><label asp-for="Price.GeographyCode">جغرافیا</label><input asp-for="Price.GeographyCode" required /></div>
+                <div><label asp-for="Price.ObservedOnJalali">تاریخ مشاهده (شمسی)</label><input asp-for="Price.ObservedOnJalali" placeholder="۱۴۰۵/۰۱/۱۵" required /></div>
+                <div><label asp-for="Price.ObservedUnitPrice">قیمت واحد مشاهده‌شده</label><input asp-for="Price.ObservedUnitPrice" type="number" min="0.0001" step="0.0001" required /></div>
+                <div><label asp-for="Price.CurrencyCode">ارز</label><input asp-for="Price.CurrencyCode" maxlength="3" required /></div>
+                <div><label asp-for="Price.UnitCode">واحد قیمت</label><input asp-for="Price.UnitCode" required /></div>
+                <div><label asp-for="Price.VolumeQuantity">حجم معامله (اختیاری)</label><input asp-for="Price.VolumeQuantity" type="number" min="0.0001" step="0.0001" /></div>
+                <div><label asp-for="Price.DeliveryTerms">شرایط تحویل</label><input asp-for="Price.DeliveryTerms" required /></div>
+                <div><label asp-for="Price.PaymentTerms">شرایط پرداخت</label><input asp-for="Price.PaymentTerms" required /></div>
+                <div><label asp-for="Price.SourceName">منبع قیمت</label><input asp-for="Price.SourceName" required /></div>
+                <div><label asp-for="Price.SourceReference">شناسه مستند</label><input asp-for="Price.SourceReference" /></div>
+            </div>
+            <button type="submit" class="btn">ثبت مشاهده قیمت</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>۳. اجرای پیش‌بینی تقاضا با آزمون زمانی</h2>
+        <form method="post" asp-page-handler="Forecast">
+            <div class="grid">
+                <div><label asp-for="Forecast.ProductCode">کد محصول</label><input asp-for="Forecast.ProductCode" required /></div>
+                <div><label asp-for="Forecast.ProductName">نام محصول</label><input asp-for="Forecast.ProductName" required /></div>
+                <div><label asp-for="Forecast.MarketSegment">بخش بازار</label><input asp-for="Forecast.MarketSegment" required /></div>
+                <div><label asp-for="Forecast.RegionCode">منطقه</label><input asp-for="Forecast.RegionCode" required /></div>
+                <div><label asp-for="Forecast.UnitCode">واحد</label><input asp-for="Forecast.UnitCode" required /></div>
+                <div><label asp-for="Forecast.CurrencyCode">ارز</label><input asp-for="Forecast.CurrencyCode" maxlength="3" required /></div>
+                <div><label asp-for="Forecast.GradeSpecification">گرید / مشخصات قیمت</label><input asp-for="Forecast.GradeSpecification" required /></div>
+                <div><label asp-for="Forecast.PriceBasis">شرایط تحویل قیمت</label><input asp-for="Forecast.PriceBasis" required /></div>
+                <div><label asp-for="Forecast.PaymentTerms">شرایط پرداخت قیمت</label><input asp-for="Forecast.PaymentTerms" required /></div>
+                <div><label>Comparable price volume</label><input asp-for="Forecast.ComparableVolumeQuantity" type="number" min="0.0001" step="0.0001" required /></div>
+            </div>
+            <p class="hint">سه خط مبنا بررسی می‌شود: آخرین مشاهده، میانگین متحرک سه‌دوره‌ای و در صورت وجود سابقه کافی، تکرار فصلی. انتخاب بر اساس WAPE آزمون غلتان انجام می‌شود. فعلاً پیش‌بینی یک دوره بعد است.</p>
+            <button type="submit" class="btn">آزمون و ثبت پیش‌بینی دوره بعد</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>تاریخچه فروش</h2>
+        <div class="table-wrap"><table><thead><tr><th>محصول</th><th>بخش بازار</th><th>دوره</th><th>فروش</th><th>محدودیت ظرفیت</th><th>کیفیت داده</th><th>منبع</th></tr></thead><tbody>
+        @foreach(var row in Model.HistoryRows){<tr><td>@row.ProductCode</td><td>@row.MarketSegment</td><td>@MarketModel.FormatJalali(row.PeriodStart)</td><td>@row.SoldQuantity.ToString("N2")</td><td>@(row.WasCapacityConstrained ? "بله؛ سانسورشده" : "خیر")</td><td>@row.DataQualityScore.ToString("P0")</td><td>@row.SourceName</td></tr>}
+        @if(Model.HistoryRows.Count==0){<tr><td colspan="7">داده تاریخی ثبت نشده است.</td></tr>}
+        </tbody></table></div>
+    </div>
+    <div class="panel">
+        <h2>مشاهدات قیمت</h2>
+        <div class="table-wrap"><table><thead><tr><th>محصول</th><th>گرید</th><th>جغرافیا</th><th>تاریخ</th><th>قیمت</th><th>ارز</th><th>تحویل</th><th>پرداخت</th><th>منبع</th></tr></thead><tbody>
+        @foreach(var row in Model.PriceRows){<tr><td>@row.ProductCode</td><td>@row.GradeSpecification</td><td>@row.GeographyCode</td><td>@MarketModel.FormatJalali(row.ObservedOn)</td><td>@row.ObservedUnitPrice.ToString("N2")</td><td>@row.CurrencyCode</td><td>@row.DeliveryTerms</td><td>@row.PaymentTerms</td><td>@row.SourceName</td></tr>}
+        @if(Model.PriceRows.Count==0){<tr><td colspan="9">مشاهده قیمتی ثبت نشده است.</td></tr>}
+        </tbody></table></div>
+    </div>
+    <div class="panel">
+        <h2>برآوردها و خروجی مدل</h2>
+        <div class="table-wrap"><table><thead><tr><th>محصول</th><th>بخش بازار</th><th>سناریو</th><th>دوره</th><th>حد پایین</th><th>پیش‌بینی</th><th>حد بالا</th><th>قیمت هم‌شرط</th><th>کیفیت داده</th><th>روش / نسخه</th></tr></thead><tbody>
+        @foreach(var row in Model.Records){<tr><td>@row.ProductCode</td><td>@row.MarketSegment</td><td>@row.ScenarioCode</td><td>@MarketModel.FormatJalali(row.PeriodStart) تا @MarketModel.FormatJalali(row.PeriodEnd)</td><td>@row.LowerQuantity.ToString("N2")</td><td>@row.ForecastQuantity.ToString("N2")</td><td>@row.UpperQuantity.ToString("N2")</td><td>@(row.ExpectedNetPrice?.ToString("N2") ?? "ثبت نشده") @row.CurrencyCode</td><td>@row.DataQualityScore.ToString("P0")</td><td title="@row.TrainingDataSnapshotHash">@row.ModelVersion</td><td>@(row.ForecastMae?.ToString("N2") ?? "â€”")</td><td>@(row.ForecastWape?.ToString("P1") ?? "â€”")</td><td>@(row.ForecastBias?.ToString("P1") ?? "â€”")</td><td>@(row.TrainingObservationCount?.ToString() ?? "â€”")</td><td>@(row.BacktestObservationCount?.ToString() ?? "â€”")</td></tr>}
+        @if(Model.Records.Count==0){<tr><td colspan="15">هنوز برآوردی ثبت نشده است.</td></tr>}
+        </tbody></table></div>
+    </div>
+</div>

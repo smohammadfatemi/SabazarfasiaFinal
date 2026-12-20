@@ -94,6 +94,17 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<ManufacturingCostRate> ManufacturingCostRates => Set<ManufacturingCostRate>();
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
+    public DbSet<CrmOpportunityStageEvent> CrmOpportunityStageEvents => Set<CrmOpportunityStageEvent>();
+    public DbSet<UmiMomMarketIntelligence> UmiMomMarketIntelligenceRecords => Set<UmiMomMarketIntelligence>();
+    public DbSet<UmiMomSalesHistory> UmiMomSalesHistoryRecords => Set<UmiMomSalesHistory>();
+    public DbSet<UmiMomPriceObservation> UmiMomPriceObservations => Set<UmiMomPriceObservation>();
+    public DbSet<UmiMomOpportunityAssessment> UmiMomOpportunityAssessments => Set<UmiMomOpportunityAssessment>();
+    public DbSet<UmiMomOrderEvaluation> UmiMomOrderEvaluations => Set<UmiMomOrderEvaluation>();
+    public DbSet<UmiMomCashFlowProjection> UmiMomCashFlowProjections => Set<UmiMomCashFlowProjection>();
+    public DbSet<UmiMomDecisionApproval> UmiMomDecisionApprovals => Set<UmiMomDecisionApproval>();
+    public DbSet<UmiMomInvestmentCase> UmiMomInvestmentCases => Set<UmiMomInvestmentCase>();
+    public DbSet<UmiMomInvestmentScenario> UmiMomInvestmentScenarios => Set<UmiMomInvestmentScenario>();
+    public DbSet<UmiMomInvestmentPeriod> UmiMomInvestmentPeriods => Set<UmiMomInvestmentPeriod>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
     public DbSet<CorrespondenceRegistry> CorrespondenceRegistries => Set<CorrespondenceRegistry>();
     public DbSet<CorrespondenceLetter> CorrespondenceLetters => Set<CorrespondenceLetter>();
@@ -732,6 +743,137 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<CrmTargetGroup>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<CrmTargetGroup>().HasIndex(x => new { x.CompanyId, x.Name }).IsUnique();
         builder.Entity<CrmTargetGroup>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<UmiMomMarketIntelligence>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.ProductCode).HasMaxLength(80).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.ProductName).HasMaxLength(160).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.MarketSegment).HasMaxLength(120).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.RegionCode).HasMaxLength(40).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.UnitCode).HasMaxLength(40).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.ScenarioCode).HasMaxLength(20).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.PriceBasis).HasMaxLength(120).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.SourceName).HasMaxLength(120).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.SourceReference).HasMaxLength(500).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.ModelVersion).HasMaxLength(80).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.ForecastQuantity).HasPrecision(18, 4);
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.LowerQuantity).HasPrecision(18, 4);
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.UpperQuantity).HasPrecision(18, 4);
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.ExpectedNetPrice).HasPrecision(18, 4);
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.ConfidenceLevel).HasPrecision(9, 6);
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.DataQualityScore).HasPrecision(9, 6);
+        foreach (var metric in new[] { "ForecastMae", "ForecastRmse", "ForecastWape", "ForecastBias" })
+            builder.Entity<UmiMomMarketIntelligence>().Property<decimal?>(metric).HasPrecision(18, 6);
+        builder.Entity<UmiMomMarketIntelligence>().Property(x => x.TrainingDataSnapshotHash).HasMaxLength(64);
+        builder.Entity<UmiMomMarketIntelligence>().HasIndex(x => new { x.CompanyId, x.ProductCode, x.MarketSegment, x.PeriodStart, x.ModelVersion, x.ScenarioCode }).IsUnique();
+        builder.Entity<UmiMomMarketIntelligence>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<UmiMomMarketIntelligence>().ToTable(t => t.HasCheckConstraint("CK_UmiMomMarketIntelligence_ForecastBand", "[LowerQuantity] >= 0 AND [ForecastQuantity] >= [LowerQuantity] AND [UpperQuantity] >= [ForecastQuantity] AND [PeriodEnd] >= [PeriodStart] AND [DataQualityScore] BETWEEN 0 AND 1 AND [ScenarioCode] IN ('BASE', 'LOW', 'HIGH', 'STRESS')"));
+
+        builder.Entity<UmiMomSalesHistory>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<UmiMomSalesHistory>().Property(x => x.SoldQuantity).HasPrecision(18, 4);
+        builder.Entity<UmiMomSalesHistory>().Property(x => x.DataQualityScore).HasPrecision(9, 6);
+        builder.Entity<UmiMomSalesHistory>().Property(x => x.NetUnitPrice).HasPrecision(18, 4);
+        builder.Entity<UmiMomSalesHistory>().HasIndex(x => new { x.CompanyId, x.ProductCode, x.MarketSegment, x.RegionCode, x.PeriodStart }).IsUnique();
+        builder.Entity<UmiMomSalesHistory>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<UmiMomSalesHistory>().ToTable(t => t.HasCheckConstraint("CK_UmiMomSalesHistory_Valid", "[SoldQuantity] >= 0 AND ([NetUnitPrice] IS NULL OR [NetUnitPrice] >= 0) AND [DataQualityScore] BETWEEN 0 AND 1 AND [PeriodEnd] >= [PeriodStart]"));
+
+        builder.Entity<UmiMomPriceObservation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<UmiMomPriceObservation>().Property(x => x.ObservedUnitPrice).HasPrecision(18, 4);
+        builder.Entity<UmiMomPriceObservation>().Property(x => x.VolumeQuantity).HasPrecision(18, 4);
+        builder.Entity<UmiMomPriceObservation>().HasIndex(x => new { x.CompanyId, x.ProductCode, x.GradeSpecification, x.GeographyCode, x.CurrencyCode, x.ObservedOn });
+        builder.Entity<UmiMomPriceObservation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<UmiMomPriceObservation>().ToTable(t => t.HasCheckConstraint("CK_UmiMomPriceObservations_Valid", "[ObservedUnitPrice] > 0 AND ([VolumeQuantity] IS NULL OR [VolumeQuantity] > 0)"));
+        builder.Entity<UmiMomOpportunityAssessment>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.WinProbability).HasPrecision(9, 6);
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.ExpectedRevenue).HasPrecision(18, 2);
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.IncrementalVariableCost).HasPrecision(18, 2);
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.AttributableFixedCost).HasPrecision(18, 2);
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.OpportunityCost).HasPrecision(18, 2);
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.ExpectedValue).HasPrecision(18, 2);
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.ActionPriorityScore).HasPrecision(9, 4);
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.FeatureSnapshotJson).HasMaxLength(4000).IsRequired();
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.ModelVersion).HasMaxLength(80).IsRequired();
+        builder.Entity<UmiMomOpportunityAssessment>().Property(x => x.AssessedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<UmiMomOpportunityAssessment>().HasOne<CrmOpportunity>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CrmOpportunityId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<UmiMomOpportunityAssessment>().HasOne<UmiMomMarketIntelligence>().WithMany().HasForeignKey(x => new { x.CompanyId, x.MarketIntelligenceId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<UmiMomOpportunityAssessment>().HasIndex(x => new { x.CompanyId, x.CrmOpportunityId, x.AssessedAtUtc });
+        builder.Entity<UmiMomOpportunityAssessment>().ToTable(t => t.HasCheckConstraint("CK_UmiMomOpportunityAssessments_Ranges", "[WinProbability] BETWEEN 0 AND 1 AND [ActionPriorityScore] BETWEEN 0 AND 100 AND [ExpectedRevenue] >= 0 AND [IncrementalVariableCost] >= 0 AND [AttributableFixedCost] >= 0 AND [OpportunityCost] >= 0"));
+        builder.Entity<UmiMomOpportunityAssessment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<UmiMomOrderEvaluation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<UmiMomOrderEvaluation>().Property(x => x.EvaluationCode).HasMaxLength(40).IsRequired();
+        builder.Entity<UmiMomOrderEvaluation>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<UmiMomOrderEvaluation>().Property(x => x.ModelVersion).HasMaxLength(80).IsRequired();
+        builder.Entity<UmiMomOrderEvaluation>().Property(x => x.AssumptionsJson).HasMaxLength(4000).IsRequired();
+        builder.Entity<UmiMomOrderEvaluation>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        foreach (var property in new[] { "Revenue", "VariableMaterialCost", "VariableLaborCost", "VariableEnergyCost", "OtherVariableCost", "AttributableFixedCost", "OpportunityCost", "IncrementalFinanceCost", "ExpectedRiskLoss", "SharedOverheadDisclosure", "ContributionMargin", "IncrementalNetValue", "BreakEvenQuantity", "MarginOfSafetyPercent" })
+            builder.Entity<UmiMomOrderEvaluation>().Property<decimal>(property).HasPrecision(18, 4);
+        builder.Entity<UmiMomOrderEvaluation>().Property<decimal?>(x => x.NetPresentValue).HasPrecision(18, 4);
+        builder.Entity<UmiMomOrderEvaluation>().Property<decimal?>(x => x.PeakCashDeficit).HasPrecision(18, 4);
+        builder.Entity<UmiMomOrderEvaluation>().Property<decimal?>(x => x.WorkingCapitalNeed).HasPrecision(18, 4);
+        builder.Entity<UmiMomOrderEvaluation>().HasOne<SalesOrder>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SalesOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<UmiMomOrderEvaluation>().HasOne<CrmOpportunity>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CrmOpportunityId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<UmiMomOrderEvaluation>().HasIndex(x => new { x.CompanyId, x.EvaluationCode }).IsUnique();
+        builder.Entity<UmiMomOrderEvaluation>().HasIndex(x => new { x.CompanyId, x.Status, x.CreatedAtUtc });
+        builder.Entity<UmiMomOrderEvaluation>().ToTable(t => t.HasCheckConstraint("CK_UmiMomOrderEvaluations_NonNegativeInputs", "[Revenue] >= 0 AND [VariableMaterialCost] >= 0 AND [VariableLaborCost] >= 0 AND [VariableEnergyCost] >= 0 AND [OtherVariableCost] >= 0 AND [AttributableFixedCost] >= 0 AND [OpportunityCost] >= 0 AND [IncrementalFinanceCost] >= 0 AND [ExpectedRiskLoss] >= 0 AND [SharedOverheadDisclosure] >= 0"));
+        builder.Entity<UmiMomOrderEvaluation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<UmiMomCashFlowProjection>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        foreach (var property in new[] { "OpeningCash", "CertainInflows", "ProbabilisticInflows", "Outflows", "ClosingCash", "DiscountedNetCashFlow" })
+            builder.Entity<UmiMomCashFlowProjection>().Property<decimal>(property).HasPrecision(18, 4);
+        builder.Entity<UmiMomCashFlowProjection>().Property(x => x.DiscountRate).HasPrecision(18, 8);
+        builder.Entity<UmiMomCashFlowProjection>().Property(x => x.ScenarioCode).HasMaxLength(40).IsRequired();
+        builder.Entity<UmiMomCashFlowProjection>().HasOne(x => x.Evaluation).WithMany().HasForeignKey(x => new { x.CompanyId, x.EvaluationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<UmiMomCashFlowProjection>().HasIndex(x => new { x.CompanyId, x.EvaluationId, x.ScenarioCode, x.PeriodNumber }).IsUnique();
+        builder.Entity<UmiMomCashFlowProjection>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<UmiMomCashFlowProjection>().ToTable(t => t.HasCheckConstraint("CK_UmiMomCashFlowProjections_Period", "[PeriodNumber] >= 1 AND [CertainInflows] >= 0 AND [ProbabilisticInflows] >= 0 AND [Outflows] >= 0 AND [DiscountRate] > -1"));
+
+        builder.Entity<UmiMomInvestmentCase>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.CaseCode).HasMaxLength(40).IsRequired();
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.Title).HasMaxLength(180).IsRequired();
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.DiscountRatePerPeriod).HasPrecision(18, 8);
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.OpeningAvailableCash).HasPrecision(18, 4);
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.CvarConfidence).HasPrecision(9, 6);
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.ModelVersion).HasMaxLength(80).IsRequired();
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.AssumptionsJson).HasMaxLength(8000).IsRequired();
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.SourceSnapshotHash).HasMaxLength(64);
+        builder.Entity<UmiMomInvestmentCase>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<UmiMomInvestmentCase>().HasIndex(x => new { x.CompanyId, x.CaseCode, x.Version }).IsUnique();
+        builder.Entity<UmiMomInvestmentCase>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<UmiMomInvestmentCase>().ToTable(t => t.HasCheckConstraint("CK_UmiMomInvestmentCases_Ranges", "[Version] >= 1 AND [HorizonPeriods] >= 2 AND [DiscountRatePerPeriod] > -1 AND [CvarConfidence] > 0 AND [CvarConfidence] < 1 AND [OpeningAvailableCash] >= 0"));
+        builder.Entity<UmiMomInvestmentScenario>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<UmiMomInvestmentScenario>().Property(x => x.ScenarioCode).HasMaxLength(40).IsRequired();
+        builder.Entity<UmiMomInvestmentScenario>().Property(x => x.ScenarioName).HasMaxLength(120).IsRequired();
+        builder.Entity<UmiMomInvestmentScenario>().Property(x => x.Probability).HasPrecision(9, 6);
+        builder.Entity<UmiMomInvestmentScenario>().HasOne(x => x.InvestmentCase).WithMany(x => x.Scenarios).HasForeignKey(x => new { x.CompanyId, x.InvestmentCaseId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<UmiMomInvestmentScenario>().HasIndex(x => new { x.CompanyId, x.InvestmentCaseId, x.ScenarioCode }).IsUnique();
+        builder.Entity<UmiMomInvestmentScenario>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<UmiMomInvestmentScenario>().ToTable(t => t.HasCheckConstraint("CK_UmiMomInvestmentScenarios_Probability", "[Probability] > 0 AND [Probability] <= 1"));
+        builder.Entity<UmiMomInvestmentPeriod>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        foreach (var property in new[] { "Revenue", "VariableOperatingCost", "FixedOperatingCost", "CapitalExpenditure", "TaxPaid", "ChangeInWorkingCapital", "OtherNetCashFlow" })
+            builder.Entity<UmiMomInvestmentPeriod>().Property<decimal>(property).HasPrecision(18, 4);
+        builder.Entity<UmiMomInvestmentPeriod>().HasOne(x => x.Scenario).WithMany(x => x.Periods).HasForeignKey(x => new { x.CompanyId, x.ScenarioId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<UmiMomInvestmentPeriod>().HasIndex(x => new { x.CompanyId, x.ScenarioId, x.PeriodNumber }).IsUnique();
+        builder.Entity<UmiMomInvestmentPeriod>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<UmiMomInvestmentPeriod>().ToTable(t => t.HasCheckConstraint("CK_UmiMomInvestmentPeriods_NonNegativeDrivers", "[PeriodNumber] >= 1 AND [Revenue] >= 0 AND [VariableOperatingCost] >= 0 AND [FixedOperatingCost] >= 0 AND [CapitalExpenditure] >= 0 AND [TaxPaid] >= 0"));
+        builder.Entity<UmiMomDecisionApproval>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<UmiMomDecisionApproval>().Property(x => x.SubjectType).HasMaxLength(80).IsRequired();
+        builder.Entity<UmiMomDecisionApproval>().Property(x => x.ApproverUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<UmiMomDecisionApproval>().Property(x => x.ApproverRole).HasMaxLength(120).IsRequired();
+        builder.Entity<UmiMomDecisionApproval>().Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+        builder.Entity<UmiMomDecisionApproval>().HasIndex(x => new { x.CompanyId, x.SubjectType, x.SubjectId, x.DecidedAtUtc });
+        builder.Entity<UmiMomDecisionApproval>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CrmOpportunityStageEvent>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<CrmOpportunityStageEvent>().Property(x => x.ChangedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmOpportunityStageEvent>().Property(x => x.LossReason).HasMaxLength(500);
+        builder.Entity<CrmOpportunityStageEvent>().Property(x => x.CurrencyCodeSnapshot).HasMaxLength(3);
+        builder.Entity<CrmOpportunityStageEvent>().Property(x => x.SourceSnapshot).HasMaxLength(100);
+        builder.Entity<CrmOpportunityStageEvent>().Property(x => x.AmountSnapshot).HasPrecision(18, 2);
+        builder.Entity<CrmOpportunityStageEvent>().HasOne<CrmOpportunity>().WithMany().HasForeignKey(x => new { x.CompanyId, x.OpportunityId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmOpportunityStageEvent>().HasIndex(x => new { x.CompanyId, x.OpportunityId, x.OccurredAtUtc });
+        builder.Entity<CrmOpportunityStageEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
         builder.Entity<CrmOpportunity>().Property(x => x.Title).HasMaxLength(160).IsRequired();
         builder.Entity<CrmOpportunity>().Property(x => x.Description).HasMaxLength(4000);
         builder.Entity<CrmOpportunity>().Property(x => x.Amount).HasPrecision(18, 2);
@@ -1331,6 +1473,13 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
+            if (entry.Entity is CrmOpportunityStageEvent && entry.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("CRM opportunity stage events are immutable training/audit evidence.");
+
+
+            if (entry.Entity is UmiMomDecisionApproval && entry.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("UMI-MOM decision approvals are immutable audit records.");
+
             if (entry.Entity is FinanceAuditEvent && entry.State is EntityState.Modified or EntityState.Deleted)
                 throw new InvalidOperationException("Financial audit events are append-only and cannot be changed or deleted.");
 
@@ -1398,7 +1547,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceFixedAsset and not FinanceCashbox and not FinanceCashTransaction and not FinanceCheckBook and not FinanceCheck and not FinanceCheckStatusHistory and not FinanceBankStatement and not FinanceBankStatementLine and not FinanceBankReconciliation and not ControlledDocument and not DocumentChangeRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmOpportunityStageEvent and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceFixedAsset and not FinanceCashbox and not FinanceCashTransaction and not FinanceCheckBook and not FinanceCheck and not FinanceCheckStatusHistory and not FinanceBankStatement and not FinanceBankStatementLine and not FinanceBankReconciliation and not UmiMomMarketIntelligence and not UmiMomOpportunityAssessment and not UmiMomOrderEvaluation and not UmiMomCashFlowProjection and not UmiMomDecisionApproval and not UmiMomInvestmentCase and not UmiMomInvestmentScenario and not UmiMomInvestmentPeriod and not UmiMomSalesHistory and not UmiMomPriceObservation and not ControlledDocument and not DocumentChangeRequest)
                 continue;
 
             if (tenantId is null || tenantId <= 0)

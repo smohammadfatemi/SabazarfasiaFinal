@@ -1,0 +1,73 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+public sealed class StandaloneMigrationTests
+{
+    [Fact]
+    public async Task Applies_Migrations_And_Persists_All_Independent_Product_Slices()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<UmiMomDbContext>().UseSqlite(connection).Options;
+        await using var db = new UmiMomDbContext(options);
+
+        await db.Database.MigrateAsync();
+
+        db.Projects.Add(new InvestmentProject { Code = "MIG-001", Title = "Migration test", CurrencyCode = "IRR", HorizonPeriods = 2 });
+        db.OrderEconomicCases.Add(new OrderEconomicCase
+        {
+            Code = "ORD-MIG-001", Title = "Order migration test", CurrencyCode = "IRR",
+            Quantity = 10, NetUnitPrice = 100, VariableUnitCost = 40, IncrementalFixedCost = 0,
+            OpportunityCost = 0, FinancingCost = 0, ExpectedRiskLoss = 0, TargetProfit = 0,
+            WorkingCapitalNeed = 0, AvailableLiquidity = 0, BottleneckHoursRequired = 1,
+            BottleneckHoursAvailable = 1, CapacityFeasible = true, DeliveryFeasible = true, HardBlocker = false
+        });
+        db.MarketSales.Add(new MarketSalesObservation { ProductCode = "P1", MarketSegment = "S1",
+            RegionCode = "R1", UnitCode = "PCS", PeriodNumber = 1, SoldQuantity = 100,
+            CapacityConstrained = false, DataQualityScore = 1, SourceName = "Native", SourceReference = "manual-entry" });
+        db.MarketPrices.Add(new MarketPriceObservation { ProductCode = "P1", GradeSpecification = "G1",
+            GeographyCode = "R1", CurrencyCode = "IRR", UnitCode = "PCS", ObservedOn = new DateOnly(2026, 12, 10),
+            ObservedUnitPrice = 100, DeliveryTerms = "EXW", PaymentTerms = "CASH",
+            SourceName = "Native", SourceReference = "manual-price" });
+        db.MarketForecasts.Add(new MarketForecastRun { ProductCode = "P1", MarketSegment = "S1",
+            RegionCode = "R1", UnitCode = "PCS", ForecastPeriodNumber = 2, SelectedMethod = "Naive",
+            ForecastQuantity = 100, LowerQuantity = 90, UpperQuantity = 110, Mae = 10, Rmse = 10,
+            Wape = 0.1m, Bias = 0, TrainingObservations = 4, BacktestObservations = 3,
+            ModelVersion = "test", SnapshotHash = new string('A', 64) });
+        db.ScheduleRuns.Add(new ScheduleRun { RequestJson = "{}", ResultJson = "{}", InputSnapshotHash = new string('B', 64),
+            OptimizerVersion = "test", SolverVersion = "test", Status = "OPTIMAL", Objective = "MINIMIZE_MAKESPAN",
+            Makespan = 5, ValidationPassed = true, RequiresHumanApproval = true, DispatchIssued = false });
+        var opportunity = new MarketOpportunity { Code = "OPP-MIG-001", Title = "Opportunity migration",
+            ProductCode = "P1", MarketSegment = "S1", RegionCode = "R1", UnitCode = "PCS", CurrencyCode = "IRR" };
+        db.MarketOpportunities.Add(opportunity);
+        db.MarketOpportunityScores.Add(new MarketOpportunityScoreSnapshot { OpportunityId = opportunity.Id,
+            OpportunityVersion = 1, ScoringVersion = "test", CapacityStatus = "UNKNOWN",
+            RecommendedAction = "REVIEW", ReasonsJson = "[]", FeatureSnapshotJson = "{}",
+            SnapshotHash = new string('C', 64) });
+        var connector = new ExternalConnectorProfile { Name = "Portal Read Only", Provider = "SQLSERVER",
+            ServerName = "192.168.10.10", DatabaseName = "SabaWorkPortal", DefaultSchema = "dbo",
+            SecretReference = "UMIMOM_CONNECTOR_PORTAL_READONLY",
+            AllowedObjectsJson = "[{\"schema\":\"dbo\",\"table\":\"Sales\",\"keyColumn\":\"Id\",\"columns\":[\"Id\"]}]" };
+        db.ExternalConnectorProfiles.Add(connector);
+        db.ExternalDataSnapshots.Add(new ExternalDataSnapshot { ConnectorProfile = connector,
+            SourceSchema = "dbo", SourceTable = "Sales", RequestedColumnsJson = "[\"Id\"]",
+            RowCount = 1, RowsJson = "[{\"Id\":1}]", SnapshotHash = new string('D', 64) });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(1, await db.Projects.CountAsync());
+        Assert.Equal(1, await db.OrderEconomicCases.CountAsync());
+        Assert.Equal(1, await db.MarketSales.CountAsync());
+        Assert.Equal(1, await db.MarketPrices.CountAsync());
+        Assert.Equal(1, await db.MarketForecasts.CountAsync());
+        Assert.Equal(1, await db.ScheduleRuns.CountAsync());
+        Assert.Equal(1, await db.MarketOpportunities.CountAsync());
+        Assert.Equal(1, await db.MarketOpportunityScores.CountAsync());
+        Assert.Equal(1, await db.ExternalConnectorProfiles.CountAsync());
+        Assert.Equal(1, await db.ExternalDataSnapshots.CountAsync());
+        Assert.Equal(9, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        await using var identityCommand = connection.CreateCommand();
+        identityCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'AspNetUsers'";
+        Assert.Equal(1L, (long)(await identityCommand.ExecuteScalarAsync())!);
+    }
+}
