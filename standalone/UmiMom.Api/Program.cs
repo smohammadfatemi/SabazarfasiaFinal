@@ -329,6 +329,8 @@ public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) :
     public DbSet<UmiMomEngineeringBomLine> EngineeringBomLines => Set<UmiMomEngineeringBomLine>();
     public DbSet<UmiMomWorkCenter> WorkCenters => Set<UmiMomWorkCenter>();
     public DbSet<UmiMomRoutingOperation> RoutingOperations => Set<UmiMomRoutingOperation>();
+    public DbSet<UmiMomInventoryLot> InventoryLots => Set<UmiMomInventoryLot>();
+    public DbSet<UmiMomInventoryMovement> InventoryMovements => Set<UmiMomInventoryMovement>();
     public DbSet<MarketOpportunity> MarketOpportunities => Set<MarketOpportunity>();
     public DbSet<MarketOpportunityScoreSnapshot> MarketOpportunityScores => Set<MarketOpportunityScoreSnapshot>();
     public DbSet<ExternalConnectorProfile> ExternalConnectorProfiles => Set<ExternalConnectorProfile>();
@@ -356,6 +358,8 @@ public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) :
         m.ApplyConfiguration(new UmiMomEngineeringBomLineConfiguration());
         m.ApplyConfiguration(new UmiMomWorkCenterConfiguration());
         m.ApplyConfiguration(new UmiMomRoutingOperationConfiguration());
+        m.ApplyConfiguration(new UmiMomInventoryLotConfiguration());
+        m.ApplyConfiguration(new UmiMomInventoryMovementConfiguration());
         m.ApplyConfiguration(new MarketOpportunityConfiguration());
         m.ApplyConfiguration(new MarketOpportunityScoreConfiguration());
         m.ApplyConfiguration(new ExternalConnectorProfileConfiguration());
