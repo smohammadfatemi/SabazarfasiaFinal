@@ -334,7 +334,7 @@
 <section class="panel">
  <div class="panel-heading"><div><h3>مسیر ساخت و توالی عملیات</h3><p>هر عملیات به محصول، مرکز کاری، زمان آماده‌سازی و زمان اجرای واحد متصل است.</p></div><span class="tag">{{productionMetrics().activeRoutings}} عملیات فعال</span></div>
  <div class="form-grid">
-  <label>محصول یا نیمه‌ساخته<select [ngModel]="productionProductItemId()" (ngModelChange)="productionProductItemId.set($event)"><option value="">انتخاب محصول</option>@for(item of engineeringItems();track item.id){@if(item.isActive&&(item.itemType==='FinishedProduct'||item.itemType==='SemiFinished')){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
+  <label>محصول یا نیمه‌ساخته<select [ngModel]="productionProductItemId()" (ngModelChange)="selectProductionProduct($event)"><option value="">انتخاب محصول</option>@for(item of engineeringItems();track item.id){@if(item.isActive&&(item.itemType==='FinishedProduct'||item.itemType==='SemiFinished')){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
   <label>مرکز کاری<select [ngModel]="productionRoutingWorkCenterId()" (ngModelChange)="productionRoutingWorkCenterId.set($event)"><option value="">انتخاب مرکز</option>@for(center of productionWorkCenters();track center.id){@if(center.isActive){<option [value]="center.id">{{center.code}} · {{center.name}}</option>}}</select></label>
   <label>توالی عملیات<input type="number" min="1" step="1" [ngModel]="productionRoutingSequence()" (ngModelChange)="productionRoutingSequence.set($event===null?null:+$event)"></label>
   <label>کد عملیات<input [ngModel]="productionOperationCode()" (ngModelChange)="productionOperationCode.set($event)" placeholder="FORM"></label>
@@ -356,7 +356,7 @@
 <section class="panel">
  <div class="panel-heading"><div><h3>برآورد ظرفیت تولید</h3><p>بار عملیات به تفکیک مرکز کاری تجمیع می‌شود تا ظرفیت مشترک دوباره‌شماری نشود.</p></div><span class="tag">ظرفیت‌سنجی اولیه</span></div>
  <div class="form-grid">
-  <label>محصول<select [ngModel]="productionProductItemId()" (ngModelChange)="productionProductItemId.set($event)"><option value="">انتخاب محصول</option>@for(item of engineeringItems();track item.id){@if(item.isActive&&(item.itemType==='FinishedProduct'||item.itemType==='SemiFinished')){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
+  <label>محصول<select [ngModel]="productionProductItemId()" (ngModelChange)="selectProductionProduct($event)"><option value="">انتخاب محصول</option>@for(item of engineeringItems();track item.id){@if(item.isActive&&(item.itemType==='FinishedProduct'||item.itemType==='SemiFinished')){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
   <label>تعداد محصول<input type="number" min="0.000001" step="0.001" [ngModel]="productionCapacityOutput()" (ngModelChange)="productionCapacityOutput.set($event===null?null:+$event)"></label>
   <label>روز کاری در افق<input type="number" min="1" max="365" step="1" [ngModel]="productionCapacityDays()" (ngModelChange)="productionCapacityDays.set($event===null?null:+$event)"></label>
   <label>تاریخ مبنای محاسبه (شمسی)<input [ngModel]="productionCapacityDate()" (ngModelChange)="productionCapacityDate.set($event)" placeholder="۱۴۰۵/۰۹/۲۹"></label>
