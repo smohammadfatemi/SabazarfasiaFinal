@@ -480,7 +480,7 @@ export class AppComponent implements OnInit{
     for(page=firstPage;page<=totalPages;page++){
      this.portalImportProgress.set({tableIndex,tableCount:tables.length,currentTable:table.key,page,totalPages,completedRows,totalRows,completedPages,totalPagesAll});
      const result=await firstValueFrom(this.http.get<any>('/api/umi-mom-organization-data/table/'+encodeURIComponent(table.key),{params:{page:String(page),pageSize:String(pageSize)}}));
-     if(!result||result.tableKey!==table.key||Number(result.page)!==page||Number(result.totalRows)!==table.totalRows||!Array.isArray(result.rows)){
+     if(!result||result.tableKey!==table.key||Number(result.page)!==page||Number(result.pageSize)!==pageSize||Number(result.totalRows)!==table.totalRows||Number(result.totalPages)!==totalPages||!Array.isArray(result.rows)||result.rows.length===0&&table.totalRows>0){
       throw new Error('تعداد یا ساختار داده جدول «'+table.key+'» هنگام انتقال تغییر کرده است؛ تصویر داده را تازه‌سازی و دوباره ادامه دهید.');
      }
      const payload={
@@ -491,7 +491,10 @@ export class AppComponent implements OnInit{
       snapshotHashScope:'complete-paged-import',
       tables:{[table.key]:{page:result.page,pageSize:result.pageSize,totalRows:result.totalRows,totalPages:result.totalPages,rows:result.rows,truncated:false}}
      };
-     await firstValueFrom(this.post<any>('/api/umi-mom/organization-snapshot',payload));
+     const stored=await firstValueFrom(this.post<any>('/api/umi-mom/organization-snapshot',payload));
+     if(!stored||Number(stored.tableCount)!==1||Number(stored.totalRows)!==result.rows.length||Number(stored.truncatedTables)!==0||Number(stored.savedTables)+Number(stored.unchangedTables)!==1){
+      throw new Error('تأیید ذخیره صفحه «'+table.key+'» از بانک تحلیلی دریافت نشد؛ نقطه پیشرفت جلو نمی‌رود.');
+     }
      completedRows+=result.rows.length;
      completedPages++;
      const nextTableIndex=page<totalPages?tableIndex:tableIndex+1;
