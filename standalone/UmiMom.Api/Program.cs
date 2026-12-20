@@ -92,6 +92,11 @@ if (integratedMode)
     {
         var remote = context.Connection.RemoteIpAddress;
         if (remote is null || !IPAddress.IsLoopback(remote)) { context.Response.StatusCode = 403; return; }
+        if (context.Request.Path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase))
+        {
+            await next();
+            return;
+        }
         var userId = context.Request.Headers["X-Portal-UserId"].FirstOrDefault();
         var userName = context.Request.Headers["X-Portal-UserName"].FirstOrDefault();
         var companyValue = context.Request.Headers["X-Portal-CompanyId"].FirstOrDefault();
