@@ -46,7 +46,12 @@ public static class UmiMomJalaliDate
     public static string Format(DateOnly date)
     {
         var calendar = new PersianCalendar();
-        return $"{calendar.GetYear(date.ToDateTime(TimeOnly.MinValue)):0000}/{calendar.GetMonth(date.ToDateTime(TimeOnly.MinValue)):00}/{calendar.GetDayOfMonth(date.ToDateTime(TimeOnly.MinValue)):00}";
+        var value = calendar.GetYear(date.ToDateTime(TimeOnly.MinValue)).ToString("0000", CultureInfo.InvariantCulture) + "/" +
+            calendar.GetMonth(date.ToDateTime(TimeOnly.MinValue)).ToString("00", CultureInfo.InvariantCulture) + "/" +
+            calendar.GetDayOfMonth(date.ToDateTime(TimeOnly.MinValue)).ToString("00", CultureInfo.InvariantCulture);
+        return value.Replace('0', '۰').Replace('1', '۱').Replace('2', '۲').Replace('3', '۳')
+            .Replace('4', '۴').Replace('5', '۵').Replace('6', '۶').Replace('7', '۷')
+            .Replace('8', '۸').Replace('9', '۹');
     }
 }
 
