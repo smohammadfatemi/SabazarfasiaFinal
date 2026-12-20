@@ -30,7 +30,7 @@ public static class UmiMomPortalSnapshotStore
         {
             profile = new ExternalConnectorProfile
             {
-                Name = "Portal internal snapshot",
+                Name = "__PORTAL_INTERNAL_SNAPSHOT__",
                 Provider = "PORTAL_INTERNAL",
                 ServerName = "INTERNAL",
                 DatabaseName = "SabaWorkPortal",

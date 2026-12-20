@@ -315,7 +315,7 @@ public static class ExternalConnectorEndpoints
         });
 
         endpoints.MapGet("/api/umi-mom/connectors", async (UmiMomDbContext db, CancellationToken ct) =>
-            Results.Ok(await db.Set<ExternalConnectorProfile>().AsNoTracking()
+            Results.Ok(await db.Set<ExternalConnectorProfile>().AsNoTracking().Where(x => x.Provider != "PORTAL_INTERNAL")
                 .OrderBy(x => x.Name).Select(x => new { x.Id, x.Name, x.Provider, x.ServerName,
                     x.DatabaseName, x.DefaultSchema, x.SecretReference, x.Enabled, x.CreatedAtUtc, x.LastTestedAtUtc,
                     accessMode = "READ_ONLY" }).ToListAsync(ct)));
@@ -325,6 +325,7 @@ public static class ExternalConnectorEndpoints
         {
             var profile = await db.Set<ExternalConnectorProfile>().SingleOrDefaultAsync(x => x.Id == id, ct);
             if (profile is null) return Results.NotFound();
+            if (profile.Provider == "PORTAL_INTERNAL") return Results.Forbid();
             try
             {
                 var result = await connector.TestAsync(profile, ct);
@@ -342,6 +343,7 @@ public static class ExternalConnectorEndpoints
         {
             var profile = await db.Set<ExternalConnectorProfile>().SingleOrDefaultAsync(x => x.Id == id, ct);
             if (profile is null) return Results.NotFound();
+            if (profile.Provider == "PORTAL_INTERNAL") return Results.Forbid();
             try
             {
                 var snapshot = await connector.ImportAsync(profile, request, ct);
