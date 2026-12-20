@@ -320,7 +320,7 @@
   <label>نام مرکز<input [ngModel]="productionWorkCenterName()" (ngModelChange)="productionWorkCenterName.set($event)" placeholder="پرس شکل‌دهی"></label>
   <label>دقیقه در هر شیفت<input type="number" min="1" max="1440" step="1" [ngModel]="productionMinutesPerShift()" (ngModelChange)="productionMinutesPerShift.set($event===null?null:+$event)"></label>
   <label>تعداد شیفت روزانه<input type="number" min="1" max="4" step="1" [ngModel]="productionShiftsPerDay()" (ngModelChange)="productionShiftsPerDay.set($event===null?null:+$event)"></label>
-  <label>راندمان مرکز (درصد)<input type="number" min="0.1" max="100" step="0.1" [ngModel]="productionEfficiency()" (ngModelChange)="productionEfficiency.set($event===null?null:+$event)"></label>
+  <label>راندمان مرکز (درصد)<input type="number" min="1" max="100" step="0.1" [ngModel]="productionEfficiency()" (ngModelChange)="productionEfficiency.set($event===null?null:+$event)"></label>
  </div>
  <div class="panel-actions"><button class="primary" type="button" (click)="createProductionWorkCenter()">ثبت مرکز کاری</button></div>
  @if(productionWorkCenters().length){
