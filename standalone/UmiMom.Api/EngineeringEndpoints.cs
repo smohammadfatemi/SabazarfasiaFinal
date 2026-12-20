@@ -15,6 +15,8 @@ public sealed record UmiMomEngineeringBomUpdateRequest(string? Version, decimal?
 public sealed record UmiMomEngineeringBomLineCreateRequest(
     Guid ComponentItemId, decimal? QuantityPerOutput, decimal? ScrapAllowancePercent);
 
+public sealed record UmiMomEngineeringBomExplosionRequest(decimal? OutputQuantity, string? EffectiveOnJalali);
+
 public static class UmiMomJalaliDate
 {
     public static bool TryParse(string? value, out DateOnly date)
@@ -228,6 +230,43 @@ public static class UmiMomEngineeringEndpoints
                 return Results.NoContent();
             });
 
+        endpoints.MapPost("/api/umi-mom/projects/{projectId:guid}/engineering/boms/{bomId:guid}/explode",
+            async (Guid projectId, Guid bomId, UmiMomEngineeringBomExplosionRequest request, UmiMomDbContext db, CancellationToken ct) =>
+            {
+                var bom = await db.EngineeringBoms.AsNoTracking().SingleOrDefaultAsync(x => x.ProjectId == projectId && x.Id == bomId, ct);
+                if (bom is null) return Results.NotFound();
+                if (bom.Status != UmiMomEngineeringBomStatus.Approved)
+                    return Results.Conflict(new { error = "bom_must_be_approved_before_explosion" });
+                if (request.OutputQuantity is null or <= 0m or > 999999999999m)
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["outputQuantity"] = ["مقدار محصول برای محاسبه نیاز مواد باید مثبت و معتبر باشد."] });
+                var effectiveAt = bom.EffectiveFrom;
+                if (!string.IsNullOrWhiteSpace(request.EffectiveOnJalali))
+                {
+                    if (!UmiMomJalaliDate.TryParse(request.EffectiveOnJalali, out effectiveAt))
+                        return Results.ValidationProblem(new Dictionary<string, string[]> { ["effectiveOnJalali"] = ["تاریخ شمسی معتبر نیست."] });
+                    if (effectiveAt < bom.EffectiveFrom)
+                        return Results.ValidationProblem(new Dictionary<string, string[]> { ["effectiveOnJalali"] = ["تاریخ محاسبه نمی‌تواند پیش از تاریخ اثرگذاری نسخه باشد."] });
+                }
+                var items = await db.EngineeringItems.AsNoTracking().Where(x => x.ProjectId == projectId)
+                    .ToDictionaryAsync(x => x.Id, ct);
+                var requirements = new Dictionary<Guid, decimal>();
+                var success = await ExplodeBomAsync(db, projectId, bom, request.OutputQuantity.Value,
+                    effectiveAt, items, requirements, new HashSet<Guid>(), 0, ct);
+                if (!success) return Results.Conflict(new { error = "engineering_bom_cycle_or_depth_limit" });
+                var result = requirements.OrderBy(x => items[x.Key].Code).Select(x => new {
+                    itemId = x.Key, code = items[x.Key].Code, name = items[x.Key].Name,
+                    unitCode = items[x.Key].UnitCode,
+                    requiredQuantity = decimal.Round(x.Value, 6, MidpointRounding.AwayFromZero)
+                }).ToArray();
+                return Results.Ok(new {
+                    bomId = bom.Id, bomVersion = bom.Version, productItemId = bom.ProductItemId,
+                    productCode = items.GetValueOrDefault(bom.ProductItemId)?.Code ?? "",
+                    outputQuantity = request.OutputQuantity.Value,
+                    effectiveOnJalali = UmiMomJalaliDate.Format(effectiveAt),
+                    requirements = result
+                });
+            });
+
         endpoints.MapPost("/api/umi-mom/projects/{projectId:guid}/engineering/boms/{bomId:guid}/approve",
             async (Guid projectId, Guid bomId, HttpContext context, UmiMomDbContext db, CancellationToken ct) =>
             {
@@ -252,6 +291,44 @@ public static class UmiMomEngineeringEndpoints
             });
 
         return endpoints;
+    }
+
+    private static async Task<bool> ExplodeBomAsync(UmiMomDbContext db, Guid projectId,
+        UmiMomEngineeringBom bom, decimal requiredOutput, DateOnly effectiveAt,
+        IReadOnlyDictionary<Guid, UmiMomEngineeringItem> items, Dictionary<Guid, decimal> requirements,
+        HashSet<Guid> path, int depth, CancellationToken ct)
+    {
+        if (depth > 20 || !path.Add(bom.ProductItemId)) return false;
+        var lines = await db.EngineeringBomLines.AsNoTracking().Where(x => x.BomId == bom.Id)
+            .OrderBy(x => x.Sequence).ToListAsync(ct);
+        foreach (var line in lines)
+        {
+            if (!items.TryGetValue(line.ComponentItemId, out var component)) return false;
+            decimal gross;
+            try
+            {
+                gross = requiredOutput / bom.OutputQuantity * line.QuantityPerOutput *
+                    (1m + line.ScrapAllowancePercent / 100m);
+                if (gross <= 0m || gross > 999999999999m) return false;
+                requirements[component.Id] = requirements.GetValueOrDefault(component.Id) + gross;
+                if (requirements[component.Id] > 999999999999m) return false;
+            }
+            catch (OverflowException) { return false; }
+
+            if (component.ItemType is UmiMomEngineeringItemType.SemiFinished or UmiMomEngineeringItemType.FinishedProduct)
+            {
+                var childBom = await db.EngineeringBoms.AsNoTracking().Where(x => x.ProjectId == projectId &&
+                        x.ProductItemId == component.Id && x.Status == UmiMomEngineeringBomStatus.Approved &&
+                        x.EffectiveFrom <= effectiveAt)
+                    .OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.Id)
+                    .FirstOrDefaultAsync(ct);
+                if (childBom is not null && !await ExplodeBomAsync(db, projectId, childBom, gross,
+                    effectiveAt, items, requirements, path, depth + 1, ct))
+                    return false;
+            }
+        }
+        path.Remove(bom.ProductItemId);
+        return true;
     }
 
     private static async Task<bool> HasCycleAsync(UmiMomDbContext db, Guid projectId, Guid productItemId,
