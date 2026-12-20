@@ -418,7 +418,7 @@ export class AppComponent implements OnInit{
   if(typeof value==="boolean")return value?"\u0628\u0644\u0647":"\u062e\u06cc\u0631";
   if(typeof value==="number")return new Intl.NumberFormat("fa-IR").format(value);
   if(typeof value==="string"){
-   if(field==="CurrencyCode"){const c:Record<string,string>={نرخ بازده داخلی:"\u0631\u06cc\u0627\u0644",USD:"\u062f\u0644\u0627\u0631",EUR:"\u06cc\u0648\u0631\u0648"};return c[value]??value;}
+   if(field==="CurrencyCode"){const c:Record<string,string>={IRR:"\u0631\u06cc\u0627\u0644",USD:"\u062f\u0644\u0627\u0631",EUR:"\u06cc\u0648\u0631\u0648"};return c[value]??value;}
    if(field==="Unit"){const units:Record<string,string>={PCS:"\u0639\u062f\u062f",KG:"\u06a9\u06cc\u0644\u0648\u06af\u0631\u0645",TON:"\u062a\u0646",M:"\u0645\u062a\u0631",M2:"\u0645\u062a\u0631\u0020\u0645\u0631\u0628\u0639",M3:"\u0645\u062a\u0631\u0020\u0645\u06a9\u0639\u0628",L:"\u0644\u06cc\u062a\u0631"};return units[value]??value;}
    if(field.endsWith("Utc")||field.endsWith("Date")||field==="WorkDate"){
     const d=new Date(value);if(!Number.isNaN(d.getTime()))return value.includes("T")?d.toLocaleString("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString("fa-IR-u-ca-persian");
