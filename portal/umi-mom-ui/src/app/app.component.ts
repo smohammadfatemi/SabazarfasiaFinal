@@ -25,7 +25,7 @@ export class AppComponent implements OnInit{
  readonly orderResult=signal<OrderResult|null>(null); readonly saving=signal(false);
  readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal('');
  readonly notice=signal('محیط مستقل آماده پیکربندی است.'); readonly caseCode=signal(''); readonly caseTitle=signal('');
- readonly currency=signal(''); readonly horizon=signal<number|null>(null); readonly discountRate=signal<number|null>(null);
+ readonly currency=signal('IRR'); readonly horizon=signal<number|null>(null); readonly discountRate=signal<number|null>(null);
  readonly openingCash=signal<number|null>(null); readonly cvarConfidence=signal<number|null>(null); readonly financeRate=signal<number|null>(null); readonly reinvestmentRate=signal<number|null>(null); readonly taxRate=signal<number|null>(null);
  readonly scenarioCode=signal('BASE'); readonly scenarioName=signal('سناریوی مبنا'); readonly scenarioProbability=signal<number|null>(1);
  readonly loanPrincipal=signal<number|null>(null); readonly loanDisbursementPeriod=signal<number|null>(null); readonly loanRatePerPeriod=signal<number|null>(null); readonly loanPeriods=signal<number|null>(null); readonly loanGracePeriods=signal<number|null>(null); readonly loanRepaymentMethod=signal(''); readonly loanGraceInterestMode=signal(''); readonly loanRoundingDigits=signal(4); readonly loanSchedule=signal<LoanSchedule|null>(null); readonly loanPreviewInputs=signal<LoanScheduleInputs|null>(null); readonly loanPreviewScenarioId=signal(""); readonly loanApplying=signal(false); readonly loanApplied=signal(false); readonly loanApplyConfirmed=signal(false);
@@ -33,7 +33,7 @@ export class AppComponent implements OnInit{
  readonly fixedCost=signal<number|null>(null); readonly capex=signal<number|null>(null); readonly taxPaid=signal<number|null>(null); readonly depreciationExpense=signal<number|null>(null);
  readonly workingCapitalChange=signal<number|null>(null); readonly otherCashFlow=signal<number|null>(null);
  readonly debtDrawdown=signal<number|null>(null); readonly interestExpense=signal<number|null>(null); readonly principalRepayment=signal<number|null>(null); readonly maintenanceCapex=signal<number|null>(null); readonly salvageValue=signal<number|null>(null);
- readonly orderCode=signal(''); readonly orderTitle=signal(''); readonly orderCurrency=signal('');
+ readonly orderCode=signal(''); readonly orderTitle=signal(''); readonly orderCurrency=signal('IRR');
  readonly orderQuantity=signal<number|null>(null); readonly orderPrice=signal<number|null>(null); readonly orderVariableCost=signal<number|null>(null);
  readonly orderFixedCost=signal<number|null>(null); readonly orderOpportunityCost=signal<number|null>(null); readonly orderFinancingCost=signal<number|null>(null);
  readonly orderRiskLoss=signal<number|null>(null); readonly orderTargetProfit=signal<number|null>(null);
@@ -45,7 +45,7 @@ export class AppComponent implements OnInit{
  readonly marketCapacityConstrained=signal<boolean|null>(null); readonly marketQuality=signal<number|null>(null);
  readonly marketSourceName=signal(''); readonly marketSourceReference=signal('');
  readonly marketForecastResult=signal<{selectedMethod:string;forecastPeriodNumber:number;forecastQuantity:number;lowerQuantity:number;upperQuantity:number;mae:number;wape:number;intervalType:string;snapshotHash:string}|null>(null);
- readonly priceProduct=signal(''); readonly priceGrade=signal(''); readonly priceGeography=signal(''); readonly priceCurrency=signal('');
+ readonly priceProduct=signal(''); readonly priceGrade=signal(''); readonly priceGeography=signal(''); readonly priceCurrency=signal('IRR');
  readonly priceUnit=signal(''); readonly priceDateJalali=signal(''); readonly priceAmount=signal<number|null>(null);
  readonly priceDelivery=signal(''); readonly pricePayment=signal(''); readonly priceVolume=signal<number|null>(null);
  readonly priceSourceName=signal(''); readonly priceSourceReference=signal('');
@@ -53,7 +53,7 @@ export class AppComponent implements OnInit{
  readonly planningRequestJson=signal(''); readonly planJobId=signal(''); readonly planDuePeriod=signal<number|null>(null); readonly planTimeHorizon=signal<number|null>(null); readonly planLaborCapacity=signal<number|null>(null); readonly planEnergyCapacity=signal<number|null>(null); readonly planTimeLimit=signal(30); readonly planningMachines=signal<PlanningMachine[]>([]); readonly planningOperations=signal<PlanningOperation[]>([]); readonly scheduleResult=signal<{status:string;makespan:number;schedule:{job_id:string;operation_id:string;machine:string;start_period:number;finish_period:number;duration:number}[];validation:{passed:boolean;errors:string[]};requires_human_approval:boolean;execution_permit_required:boolean;dispatch_issued:boolean}|null>(null);
  readonly scheduleRuns=signal<{id:string;status:string;objective:string;makespan:number;validationPassed:boolean;requiresHumanApproval:boolean;inputSnapshotHash:string}[]>([]);
  readonly oppCode=signal(''); readonly oppTitle=signal(''); readonly oppProduct=signal(''); readonly oppSegment=signal('');
- readonly oppRegion=signal(''); readonly oppUnit=signal(''); readonly oppCurrency=signal('');
+ readonly oppRegion=signal(''); readonly oppUnit=signal(''); readonly oppCurrency=signal('IRR');
  readonly oppQuantity=signal<number|null>(null); readonly oppPrice=signal<number|null>(null); readonly oppVariableCost=signal<number|null>(null);
  readonly oppIncrementalCost=signal<number|null>(null); readonly oppAcquisitionCost=signal<number|null>(null);
  readonly oppWinProbability=signal<number|null>(null); readonly oppHorizonDays=signal<number|null>(null);
