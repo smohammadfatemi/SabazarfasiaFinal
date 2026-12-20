@@ -204,9 +204,7 @@ public sealed class UmiMomPortalSnapshotService
         var query = source.AsNoTracking()
             .Where(entity => EF.Property<int>(entity!, "CompanyId") == companyId);
         var totalRows = await query.CountAsync(cancellationToken);
-        var keyName = db.Model.FindEntityType(typeof(TEntity))?.FindPrimaryKey()?.Properties.FirstOrDefault()?.Name
-            ?? throw new InvalidOperationException($"Entity {typeof(TEntity).Name} has no primary key.");
-        var rows = await query.OrderBy(entity => EF.Property<object>(entity!, keyName))
+        var rows = await OrderByPrimaryKey(query, db)
             .Skip(checked((page - 1) * pageSize))
             .Take(pageSize)
             .ToListAsync(cancellationToken);
@@ -244,9 +242,7 @@ public sealed class UmiMomPortalSnapshotService
         var query = source.AsNoTracking()
             .Where(entity => EF.Property<int>(entity!, "CompanyId") == companyId);
         var totalCount = await query.CountAsync(cancellationToken);
-        var keyName = db.Model.FindEntityType(typeof(TEntity))?.FindPrimaryKey()?.Properties.FirstOrDefault()?.Name
-            ?? throw new InvalidOperationException($"Entity {typeof(TEntity).Name} has no primary key.");
-        var rows = await query.OrderBy(entity => EF.Property<object>(entity!, keyName))
+        var rows = await OrderByPrimaryKey(query, db)
             .Take(RowLimit)
             .ToListAsync(cancellationToken);
 
@@ -265,6 +261,23 @@ public sealed class UmiMomPortalSnapshotService
         }).ToArray();
 
         return new { Count = totalCount, TotalCount = totalCount, Truncated = truncated, Rows = values };
+    }
+
+    private static IOrderedQueryable<TEntity> OrderByPrimaryKey<TEntity>(
+        IQueryable<TEntity> query,
+        PortalDbContext db)
+        where TEntity : class
+    {
+        var keyProperties = db.Model.FindEntityType(typeof(TEntity))?.FindPrimaryKey()?.Properties
+            ?? throw new InvalidOperationException($"Entity {typeof(TEntity).Name} has no primary key.");
+        var firstKey = keyProperties[0].Name;
+        var ordered = query.OrderBy(entity => EF.Property<object>(entity!, firstKey));
+        foreach (var key in keyProperties.Skip(1))
+        {
+            var keyName = key.Name;
+            ordered = ordered.ThenBy(entity => EF.Property<object>(entity!, keyName));
+        }
+        return ordered;
     }
 
     private static bool IsScalar(Type type)
