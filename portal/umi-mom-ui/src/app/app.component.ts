@@ -346,6 +346,7 @@ selectEngineeringProject(projectId:string):void{
   this.http.get<EngineeringBomSummary[]>('/api/umi-mom/projects/'+projectId+'/engineering/boms')
    .pipe(catchError(()=>of([]))).subscribe(boms=>{this.engineeringBoms.set(boms);if(!boms.some(x=>x.id===this.engineeringSelectedBomId()))this.engineeringSelectedBomId.set(boms.find(x=>x.status==='DRAFT')?.id??boms[0]?.id??'');});
  }
+ selectProductionProduct(productItemId:string):void{this.productionProductItemId.set(productItemId);this.productionCapacityResult.set(null);}
  selectProductionProject(projectId:string):void{
   this.loadScenarios(projectId);
   this.productionCapacityResult.set(null);
@@ -355,6 +356,7 @@ selectEngineeringProject(projectId:string):void{
  }
  loadProductionWorkspace():void{
   const projectId=this.selectedProjectId();
+  this.productionCapacityResult.set(null);
   if(!projectId){this.productionWorkCenters.set([]);this.productionRoutings.set([]);return;}
   this.loadEngineering();
   this.http.get<WorkCenterSummary[]>('/api/umi-mom/projects/'+projectId+'/production/work-centers')
