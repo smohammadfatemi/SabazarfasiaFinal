@@ -9,6 +9,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
+[Collection("UMIMOM environment")]
 public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
 {
     private readonly string _dataDirectory = Path.Combine(Path.GetTempPath(), "umi-mom-auth-" + Guid.NewGuid().ToString("N"));
