@@ -244,7 +244,7 @@
  @if(selectedBom.status==='APPROVED'){
   <div class="form-grid">
    <label>تعداد محصول موردنیاز برای برنامه‌ریزی<input type="number" min="0.000001" step="0.000001" [ngModel]="engineeringExplosionOutputQuantity()" (ngModelChange)="engineeringExplosionOutputQuantity.set($event===null?null:+$event)"></label>
-   <div class="panel-actions"><button class="primary" type="button" [disabled]="engineeringExplosionOutputQuantity()===null||engineeringExplosionOutputQuantity()!<=0" (click)="calculateEngineeringExplosion()">محاسبه نیاز ناخالص مواد</button></div>
+   <div class="panel-actions"><button class="primary" type="button" [disabled]="!canCalculateEngineeringExplosion()" (click)="calculateEngineeringExplosion()">محاسبه نیاز ناخالص مواد</button></div>
   </div>
   @if (engineeringExplosionResult(); as explosion) {
    <div class="hint">نیاز مواد برای {{formatMetric(explosion.outputQuantity,3)}} واحد محصول {{explosion.productCode}}، با احتساب ضایعات و ساختارهای چندسطحی، در تاریخ {{explosion.effectiveOnJalali}}.</div>
