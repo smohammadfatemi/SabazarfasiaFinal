@@ -80,6 +80,11 @@ public sealed class IntegratedIndependentModeTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, createProject.StatusCode);
         _independent.DefaultRequestHeaders.Remove("X-XSRF-TOKEN");
 
+        using var unauthenticatedConnected = _factory.CreateClient();
+        unauthenticatedConnected.DefaultRequestHeaders.Add("X-UMI-Data-Mode", "connected");
+        var blockedConnectedRequest = await unauthenticatedConnected.GetAsync("/api/umi-mom/projects");
+        Assert.Equal(HttpStatusCode.Unauthorized, blockedConnectedRequest.StatusCode);
+
         using var connected = _factory.CreateClient();
         connected.DefaultRequestHeaders.Add("X-UMI-Data-Mode", "connected");
         connected.DefaultRequestHeaders.Add("X-Portal-UserId", "portal-user-7");
@@ -97,6 +102,8 @@ public sealed class IntegratedIndependentModeTests : IAsyncLifetime
 
         var connectedProjects = await connected.GetFromJsonAsync<JsonElement[]>("/api/umi-mom/projects");
         Assert.Empty(connectedProjects);
+        var independentProjectsAfterSwitch = await _independent.GetFromJsonAsync<JsonElement[]>("/api/umi-mom/projects");
+        Assert.Single(independentProjectsAfterSwitch);
 
         Assert.True(File.Exists(Path.Combine(_dataDirectory, "umi-mom.db")));
         Assert.True(File.Exists(Path.Combine(_dataDirectory, "tenants", "company-7", "connected.db")));
