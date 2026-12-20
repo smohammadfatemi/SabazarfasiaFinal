@@ -218,6 +218,7 @@ public static class UmiMomEngineeringEndpoints
             .Select(x => x.ComponentItemId).ToListAsync(ct);
         foreach (var componentId in componentIds)
         {
+            if (path.Contains(componentId)) return true;
             var childBom = await db.EngineeringBoms.Where(x => x.ProjectId == projectId &&
                     x.ProductItemId == componentId && x.Status == UmiMomEngineeringBomStatus.Approved &&
                     x.EffectiveFrom <= effectiveAt)
