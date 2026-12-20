@@ -662,8 +662,60 @@
 }
 @else if(active()==='logistics'){
  <div class="module-intro"><div><span class="eyebrow">زنجیره تأمین و لجستیک</span><h2>تأمین، دریافت، انبار و گردش کالا</h2><p>ردیابی جریان مواد از سفارش خرید تا دریافت، بچ، موجودی و مصرف تولید.</p></div><span class="tag">ردیابی مواد</span></div><div class="module-reference">طبقه‌بندی مواد و ارزیابی تأمین‌کننده بر اساس معیارهای مصوب انجام می‌شود؛ شرایط نگهداری تفلون، پرایمر و سایر مواد از برگه مشخصات فنی سازنده و دستورالعمل انبار استخراج می‌شود.</div>
- <div class="metric-grid"><div class="metric-card"><span>اقلام انبار</span><strong>{{formatMetric(industrialMetrics().inventoryItems,0)}}</strong></div><div class="metric-card"><span>سفارش‌های خرید</span><strong>{{formatMetric(industrialMetrics().purchaseOrders,0)}}</strong></div><div class="metric-card"><span>رسیدهای کالا</span><strong>{{formatMetric(industrialMetrics().goodsReceipts,0)}}</strong></div><div class="metric-card"><span>نیازهای مواد برنامه‌ریزی</span><strong>{{formatMetric(snapshotCount('برنامه‌ریزی.نیاز_مواد'),0)}}</strong></div></div>
+<section class="panel">
+ <div class="panel-heading"><div><h3>پروژه کاری انبار و مواد</h3><p>رسیدها و بچ‌های مواد در پایگاه مستقل همین پروژه ثبت می‌شوند.</p></div></div>
+ <div class="form-grid"><label>پرونده پروژه<select [ngModel]="selectedProjectId()" (ngModelChange)="selectLogisticsProject($event)"><option value="">انتخاب پرونده</option>@for(p of projects();track p.id){<option [value]="p.id">{{p.code}} · {{p.title}}</option>}</select></label></div>
+</section>
+@if(selectedProjectId()){
+<section class="panel">
+ <div class="panel-heading"><div><h3>ثبت رسید و ایجاد بچ انبار</h3><p>هر رسید با شماره بچ یکتا ثبت می‌شود و تا تأیید کیفیت در قرنطینه باقی می‌ماند.</p></div><span class="tag">ورود قابل ردیابی</span></div>
+ <div class="form-grid">
+  <label>قلم یا ماده<select [ngModel]="inventoryReceiptItemId()" (ngModelChange)="inventoryReceiptItemId.set($event)"><option value="">انتخاب قلم</option>@for(item of engineeringItems();track item.id){@if(item.isActive){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
+  <label>شماره بچ<input [ngModel]="inventoryLotCode()" (ngModelChange)="inventoryLotCode.set($event)" placeholder="AL-1405-001"></label>
+  <label>کد انبار<input [ngModel]="inventoryWarehouseCode()" (ngModelChange)="inventoryWarehouseCode.set($event)" placeholder="MAIN"></label>
+  <label>مقدار ورودی<input type="number" min="0.000001" step="0.000001" [ngModel]="inventoryReceiptQuantity()" (ngModelChange)="inventoryReceiptQuantity.set($event===null?null:+$event)"></label>
+  <label>بهای واحد<input type="number" min="0" step="0.000001" [ngModel]="inventoryUnitCost()" (ngModelChange)="inventoryUnitCost.set($event===null?null:+$event)"></label>
+  <label>تاریخ ورود (شمسی)<input [ngModel]="inventoryReceivedOn()" (ngModelChange)="inventoryReceivedOn.set($event)" placeholder="۱۴۰۵/۰۹/۲۹"></label>
+  <label>تاریخ انقضا (شمسی، اختیاری)<input [ngModel]="inventoryExpiresOn()" (ngModelChange)="inventoryExpiresOn.set($event)" placeholder="۱۴۰۶/۰۹/۲۹"></label>
+ </div>
+ <div class="panel-actions"><button class="primary" type="button" (click)="receiveInventoryLot()">ثبت رسید و ایجاد بچ قرنطینه</button></div>
+</section>
 
+<section class="panel">
+ <div class="panel-heading"><div><h3>موجودی بچ‌ها و وضعیت کنترل کیفیت</h3><p>فقط بچ‌های آزادشده و منقضی‌نشده در محاسبه نیاز خالص مواد لحاظ می‌شوند.</p></div><span class="tag">{{logisticsMetrics().lots}} بچ</span></div>
+ <div class="form-grid"><label>شماره مدرک کنترل کیفیت برای آزادسازی<input [ngModel]="inventoryQualityReference()" (ngModelChange)="inventoryQualityReference.set($event)" placeholder="QC-1405-001"></label></div>
+ @if(inventoryLots().length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr><th>کد قلم</th><th>نام</th><th>شماره بچ</th><th>انبار</th><th>موجودی</th><th>رزرو</th><th>آزاد</th><th>ورود</th><th>انقضا</th><th>کیفیت</th><th>عملیات</th></tr></thead>
+   <tbody>@for(lot of inventoryLots();track lot.id){<tr><td>{{lot.itemCode}}</td><td>{{lot.itemName}}</td><td>{{lot.lotCode}}</td><td>{{lot.warehouseCode}}</td><td>{{formatMetric(lot.onHandQuantity,6)}}</td><td>{{formatMetric(lot.reservedQuantity,6)}}</td><td>{{formatMetric(lot.availableQuantity,6)}}</td><td>{{lot.receivedOnJalali}}</td><td>{{lot.expiresOnJalali??'—'}}</td><td>{{lot.qualityStatus==='QUARANTINE'?'قرنطینه':lot.qualityStatus==='RELEASED'?'آزادشده':'مردود'}}</td><td><button class="secondary small" type="button" (click)="loadInventoryMovements(lot.id)">گردش</button>@if(lot.qualityStatus==='QUARANTINE'){<button class="primary small" type="button" (click)="releaseInventoryLot(lot)">آزادسازی کیفیت</button>}</td></tr>}</tbody>
+  </table></div>
+ }@else{<div class="empty-state"><p>برای این پروژه بچ انبار ثبت نشده است.</p></div>}
+ @if(inventoryMovements().length){
+  <div class="subpanel"><h4>گردش بچ انتخاب‌شده</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>نوع رویداد</th><th>مقدار</th><th>مرجع</th><th>شرح</th><th>زمان ثبت</th></tr></thead><tbody>@for(movement of inventoryMovements();track movement.id){<tr><td>{{movement.movementType==='RECEIPT'?'رسید':movement.movementType==='QUALITYSTATUSCHANGE'?'تغییر وضعیت کیفیت':movement.movementType}}</td><td>{{movement.quantity===null?'—':formatMetric(movement.quantity,6)}}</td><td>{{movement.referenceCode}}</td><td>{{movement.notes}}</td><td>{{movement.occurredAtUtc|date:'yyyy/MM/dd HH:mm'}}</td></tr>}</tbody></table></div></div>
+ }
+</section>
+
+<section class="panel">
+ <div class="panel-heading"><div><h3>محاسبه نیاز خالص مواد</h3><p>ساختار مواد مصوب چندسطحی، ضایعات و موجودی آزاد و منقضی‌نشده با هم محاسبه می‌شوند.</p></div><span class="tag">برنامه‌ریزی مواد</span></div>
+ <div class="form-grid">
+  <label>محصول نهایی یا نیمه‌ساخته<select [ngModel]="mrpProductItemId()" (ngModelChange)="mrpProductItemId.set($event);mrpNetResult.set(null)"><option value="">انتخاب محصول</option>@for(item of engineeringItems();track item.id){@if(item.isActive&&(item.itemType==='FinishedProduct'||item.itemType==='SemiFinished')){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
+  <label>مقدار برنامه تولید<input type="number" min="0.000001" step="0.001" [ngModel]="mrpOutputQuantity()" (ngModelChange)="mrpOutputQuantity.set($event===null?null:+$event)"></label>
+  <label>تاریخ مبنای برنامه (شمسی)<input [ngModel]="mrpEffectiveOn()" (ngModelChange)="mrpEffectiveOn.set($event)" placeholder="۱۴۰۵/۰۹/۲۹"></label>
+ </div>
+ <div class="panel-actions"><button class="primary" type="button" (click)="calculateMrpNetRequirements()">محاسبه نیاز خالص و کسری خرید</button></div>
+ @if (mrpNetResult(); as mrp) {
+  <div class="metric-grid"><div class="metric-card"><span>وضعیت مواد</span><strong>{{mrp.isMaterialFeasible?'مواد کافی':'کسری مواد'}}</strong></div><div class="metric-card"><span>نسخه ساختار مواد</span><strong>{{mrp.bomVersion}}</strong></div><div class="metric-card"><span>ردیف‌های دارای کسری</span><strong>{{mrp.totalShortageLines}}</strong></div></div>
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr><th>کد قلم</th><th>نام ماده</th><th>واحد</th><th>نیاز ناخالص</th><th>موجودی آزاد</th><th>کسری خالص</th><th>پیشنهاد خرید</th><th>بچ‌های قابل مصرف</th></tr></thead>
+   <tbody>@for(req of mrp.requirements;track req.itemId){<tr><td>{{req.code}}</td><td>{{req.name}}</td><td>{{req.unitCode}}</td><td>{{formatMetric(req.grossRequirement,6)}}</td><td>{{formatMetric(req.availableReleasedQuantity,6)}}</td><td>{{formatMetric(req.netShortage,6)}}</td><td>{{formatMetric(req.suggestedPurchaseQuantity,6)}}</td><td>{{req.eligibleLots.length}}</td></tr>}</tbody>
+  </table></div>
+ }
+</section>
+}
+
+ <div class="metric-grid"><div class="metric-card"><span>کل بچ‌های انبار</span><strong>{{formatMetric(logisticsMetrics().lots,0)}}</strong></div><div class="metric-card"><span>بچ‌های قرنطینه</span><strong>{{formatMetric(logisticsMetrics().quarantine,0)}}</strong></div><div class="metric-card"><span>بچ‌های آزادشده</span><strong>{{formatMetric(logisticsMetrics().released,0)}}</strong></div><div class="metric-card"><span>موجودی آزاد</span><strong>{{formatMetric(logisticsMetrics().available,3)}}</strong></div></div>
+
+@if(dataMode()==='connected'){
 <section class="panel snapshot-panel">
  <div class="panel-heading"><div><h3>سفارش‌های خرید</h3><p>وضعیت سفارش، تأمین‌کننده، تاریخ و مبلغ خرید.</p></div><span class="tag">{{formatMetric(snapshotCount('تأمین.سفارش‌های_خرید'),0)}} رکورد</span></div>
  @if(snapshotRows('تأمین.سفارش‌های_خرید').length){
@@ -718,6 +770,7 @@
   @if(snapshotTruncated('انبار.گردش_کالا')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
  }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
 </section>
+ }
 }
 @else if(active()==='governance'){
  <div class="module-intro"><div><span class="eyebrow">حاکمیت داده و ردیابی</span><h2>منبع داده، یکپارچگی و قابلیت حسابرسی</h2><p>اثر انگشت داده، زمان همگام‌سازی، پوشش جداول و وضعیت دریافت برای هر شرکت.</p></div><span class="tag">ردیابی داده</span></div><div class="module-reference">ممیزی، رضایت مشتری، بازنگری مدیریت و اهداف کیفیت با سوابق و فرم‌های دارای نسخه معتبر در فهرست کنترل‌شده اسناد شرکت مدیریت می‌شوند.</div>
