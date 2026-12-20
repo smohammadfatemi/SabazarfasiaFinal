@@ -220,24 +220,36 @@ public static class UmiMomProductionEndpoints
                 {
                     var center = centers[route.WorkCenterId];
                     var required = route.SetupMinutes + route.RunMinutesPerUnit * request.OutputQuantity.Value;
-                    var dailyAvailable = center.AvailableMinutesPerShift * center.ShiftsPerDay * center.EfficiencyPercent / 100m;
                     return new { route.Sequence, route.OperationCode, route.OperationName,
-                        workCenterCode = center.Code, workCenterName = center.Name,
+                        workCenterId = center.Id, workCenterCode = center.Code, workCenterName = center.Name,
+                        requiredMinutes = required };
+                }).ToArray();
+                var workCenterLoads = operations.GroupBy(x => x.workCenterId).Select(group =>
+                {
+                    var center = centers[group.Key];
+                    var required = group.Sum(x => x.requiredMinutes);
+                    var dailyAvailable = center.AvailableMinutesPerShift * center.ShiftsPerDay * center.EfficiencyPercent / 100m;
+                    var horizonAvailable = dailyAvailable * request.PlanningDays.Value;
+                    return new {
+                        workCenterId = center.Id, workCenterCode = center.Code, workCenterName = center.Name,
+                        operationSequences = group.Select(x => x.Sequence).OrderBy(x => x).ToArray(),
                         requiredMinutes = decimal.Round(required, 3, MidpointRounding.AwayFromZero),
                         dailyAvailableMinutes = decimal.Round(dailyAvailable, 3, MidpointRounding.AwayFromZero),
-                        availableInHorizonMinutes = decimal.Round(dailyAvailable * request.PlanningDays.Value, 3, MidpointRounding.AwayFromZero),
+                        availableInHorizonMinutes = decimal.Round(horizonAvailable, 3, MidpointRounding.AwayFromZero),
                         requiredDays = (int)decimal.Ceiling(required / dailyAvailable),
-                        shortfallMinutes = decimal.Round(decimal.Max(0m, required - dailyAvailable * request.PlanningDays.Value), 3, MidpointRounding.AwayFromZero)
+                        shortfallMinutes = decimal.Round(Math.Max(0m, required - horizonAvailable), 3, MidpointRounding.AwayFromZero)
                     };
-                }).ToArray();
+                }).OrderByDescending(x => x.requiredDays).ThenByDescending(x => x.shortfallMinutes).ToArray();
                 return Results.Ok(new {
                     productItemId = product.Id, product.Code, product.Name,
                     request.OutputQuantity, request.PlanningDays,
                     effectiveOnJalali = UmiMomJalaliDate.Format(effectiveAt),
-                    isFeasible = operations.All(x => x.shortfallMinutes == 0m),
-                    bottleneckOperation = operations.OrderByDescending(x => x.requiredDays).ThenByDescending(x => x.shortfallMinutes).First(),
+                    isFeasible = workCenterLoads.All(x => x.shortfallMinutes == 0m),
+                    bottleneckWorkCenter = workCenterLoads.First(),
+                    workCenters = workCenterLoads,
                     operations
                 });
+            });
             });
 
         return endpoints;
