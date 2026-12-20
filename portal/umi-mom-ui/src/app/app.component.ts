@@ -17,7 +17,7 @@ type OrderResult={id:string;code:string;version:number;currencyCode:string;contr
 @Component({selector:'umi-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html',styleUrl:'./app.component.css'})
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
- readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly csrfToken=signal("");
+ readonly printTimestamp=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'long',timeStyle:'short'}).format(new Date()); readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly csrfToken=signal("");
  readonly modeSelected=signal(false); readonly dataMode=signal<string>("independent"); readonly authReady=signal(false); readonly authenticated=signal(false); readonly portalMode=signal(false); readonly authUserName=signal('');
  readonly authPassword=signal(''); readonly authRoles=signal<string[]>([]); readonly authError=signal('');
  readonly health=signal<Health|null>(null); readonly organizationSnapshot=signal<any|null>(null); readonly snapshotLoading=signal(false); readonly organizationSummary=computed(()=>{const x=this.organizationSnapshot();return {totalRows:x?.totalRows??0,tableCount:x?.tableCount??0,assets:x?.counts?.["نگهداری.دارایی‌ها"]??0,items:x?.counts?.["انبار.کالاها"]??0};}); readonly snapshotCoverage=computed(()=>{const c=this.organizationSnapshot()?.counts??{};const groups=[{name:"فروش",keys:["بازار.مشتریان","فروش.پیش‌فاکتورها","فروش.سفارش‌ها"]},{name:"تأمین",keys:["تأمین.درخواست‌های_خرید","تأمین.سفارش‌های_خرید","تأمین.رسیدهای_کالا"]},{name:"انبار",keys:["انبار.کالاها","انبار.بچ‌ها","انبار.گردش_کالا"]},{name:"تولید",keys:["تولید.ساختار_مواد","تولید.دستورهای_تولید","تولید.خروجی_تولید","تولید.مصرف_مواد"]},{name:"برنامه‌ریزی",keys:["برنامه‌ریزی.اجرای_برنامه","برنامه‌ریزی.نیاز_مواد"]},{name:"نگهداری",keys:["نگهداری.دارایی‌ها","نگهداری.دستورکارها","نگهداری.رویدادهای_توقف"]},{name:"مالی",keys:["مالی.اسناد_حسابداری","مالی.اقلام_اسناد_حسابداری","مالی.حساب‌ها"]},{name:"پروژه",keys:["پروژه.پروژه‌ها","پروژه.فعالیت‌ها"]}];const rows=groups.map(g=>({name:g.name,count:g.keys.reduce((n,k)=>n+(c[k]??0),0)}));const total=rows.reduce((n,x)=>n+x.count,0);return rows.map(x=>({...x,percent:total?Math.max(3,Math.round(x.count/total*100)):0})).filter(x=>x.count>0);});
@@ -262,7 +262,7 @@ export class AppComponent implements OnInit{
      error:()=>{this.authError.set('ورود موفق بود، اما به‌روزرسانی توکن امنیتی ناموفق شد؛ صفحه را دوباره بارگذاری کنید.');}
     });
    },
-   error:()=>this.authError.set('Sign-in failed. Check username and password.')
+   error:()=>this.authError.set('ورود انجام نشد؛ نام کاربری و گذرواژه را بررسی کنید.')
   });
  }
  logout():void{
