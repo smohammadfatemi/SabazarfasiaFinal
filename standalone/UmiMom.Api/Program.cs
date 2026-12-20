@@ -9,11 +9,10 @@ using System.Collections.Concurrent;
 using System.Security.Claims;
 
 var integratedMode = string.Equals(Environment.GetEnvironmentVariable("UMIMOM_MODE"), "PortalIntegrated", StringComparison.OrdinalIgnoreCase);
-static bool IsConnectedRequest(HttpRequest? request) => request is not null && string.Equals(request.Headers["X-UMI-Data-Mode"].FirstOrDefault(), "connected", StringComparison.OrdinalIgnoreCase);
 var migratedTenantDatabases = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 var tenantMigrationLocks = new ConcurrentDictionary<string, SemaphoreSlim>(StringComparer.OrdinalIgnoreCase);
 var builder = WebApplication.CreateBuilder(args);
-var secureCookiePolicy = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing") ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+var secureCookiePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 var dataDirectory = Environment.GetEnvironmentVariable("UMIMOM_DATA_DIR");
 if (string.IsNullOrWhiteSpace(dataDirectory)) dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
 Directory.CreateDirectory(dataDirectory);
@@ -32,17 +31,19 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddDbContext<UmiMomDbContext>((services, options) =>
 {
     var selectedPath = databasePath;
-    var request = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.Request;
-    if (integratedMode && IsConnectedRequest(request))
+    if (integratedMode)
     {
         var activeCompany = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User.FindFirst("company_id")?.Value;
         if (!int.TryParse(activeCompany, out var companyId) || companyId <= 0)
             throw new InvalidOperationException("Verified Portal company context is required.");
+        var request = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.Request;
+        var requestedMode = request?.Headers["X-UMI-Data-Mode"].FirstOrDefault();
+        var selectedMode = string.Equals(requestedMode, "independent", StringComparison.OrdinalIgnoreCase) ? "independent" : "connected";
         var tenantDirectory = Path.Combine(dataDirectory, "tenants", $"company-{companyId}");
         Directory.CreateDirectory(tenantDirectory);
-        selectedPath = Path.Combine(tenantDirectory, "connected.db");
+        selectedPath = Path.Combine(tenantDirectory, $"{selectedMode}.db");
         var legacyPath = Path.Combine(dataDirectory, "tenants", $"company-{companyId}.db");
-        if (!File.Exists(selectedPath) && File.Exists(legacyPath))
+        if (selectedMode == "connected" && !File.Exists(selectedPath) && File.Exists(legacyPath))
             File.Copy(legacyPath, selectedPath, overwrite: false);
     }
     options.UseSqlite($"Data Source={selectedPath};Foreign Keys=True");
@@ -106,13 +107,8 @@ if (integratedMode)
 {
     app.Use(async (context, next) =>
     {
-        if (!IsConnectedRequest(context.Request))
-        {
-            await next();
-            return;
-        }
         var remote = context.Connection.RemoteIpAddress;
-        if (!app.Environment.IsEnvironment("Testing") && (remote is null || !IPAddress.IsLoopback(remote))) { context.Response.StatusCode = 403; return; }
+        if (remote is null || !IPAddress.IsLoopback(remote)) { context.Response.StatusCode = 403; return; }
         if (context.Request.Path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase))
         {
             await next();
@@ -133,7 +129,9 @@ if (integratedMode)
         claims.AddRange(roleValues.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase).Select(role=>new Claim(ClaimTypes.Role,role)));
         context.User = new ClaimsPrincipal(new ClaimsIdentity(claims,"VerifiedPortalLoopback",ClaimTypes.Name,ClaimTypes.Role));
-        var migrationKey = $"{companyId}:connected";
+        var requestedDataMode = context.Request.Headers["X-UMI-Data-Mode"].FirstOrDefault();
+        var selectedDataMode = string.Equals(requestedDataMode, "independent", StringComparison.OrdinalIgnoreCase) ? "independent" : "connected";
+        var migrationKey = $"{companyId}:{selectedDataMode}";
         if (context.Request.Path.StartsWithSegments("/api/umi-mom")
             && !context.Request.Path.Equals("/api/umi-mom/health",StringComparison.OrdinalIgnoreCase)
             && !migratedTenantDatabases.ContainsKey(migrationKey))
@@ -178,19 +176,15 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseAuthorization();
-app.MapGet("/api/umi-mom/health", (HttpContext context) =>
-{
-    var connected = integratedMode && IsConnectedRequest(context.Request);
-    return Results.Ok(new { status = "ok", product = "UMI-MOM", dataMode = connected ? "connected" : "independent",
-        storageMode = connected ? "portal-company-connected-sqlite" : "standalone-sqlite", version = "0.1.0" });
-});
+app.MapGet("/api/umi-mom/health", (HttpContext context) => { var mode = string.Equals(context.Request.Headers["X-UMI-Data-Mode"].FirstOrDefault(), "independent", StringComparison.OrdinalIgnoreCase) ? "independent" : (integratedMode ? "connected" : "standalone"); return Results.Ok(new { status = "ok", product = "UMI-MOM", dataMode = mode, storageMode = integratedMode ? (mode == "independent" ? "portal-company-independent-sqlite" : "portal-company-connected-sqlite") : "standalone-sqlite", version = "0.1.0" }); });
 app.MapPost("/api/umi-mom/organization-snapshot", async (
     System.Text.Json.JsonElement snapshot,
     UmiMomDbContext db,
     HttpContext context,
     CancellationToken cancellationToken) =>
 {
-    if (!integratedMode || !IsConnectedRequest(context.Request))
+    var selectedMode = context.Request.Headers["X-UMI-Data-Mode"].FirstOrDefault();
+    if (!integratedMode || !string.Equals(selectedMode, "connected", StringComparison.OrdinalIgnoreCase))
         return Results.Forbid();
     if (!int.TryParse(context.User.FindFirst("company_id")?.Value, out var companyId) ||
         !snapshot.TryGetProperty("companyId", out var snapshotCompany) ||
@@ -210,13 +204,30 @@ app.MapPost("/api/umi-mom/organization-snapshot", async (
         return Results.BadRequest(new { error = ex.Message });
     }
 }).RequireAuthorization();
-await using (var scope = app.Services.CreateAsyncScope())
+if (!integratedMode)
 {
+    await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<UmiMomDbContext>();
     await db.Database.MigrateAsync();
+    await UmiMomIdentityBootstrapper.SeedAsync(app.Services);
+    app.MapUmiMomAuthentication();
 }
-await UmiMomIdentityBootstrapper.SeedAsync(app.Services);
-app.MapUmiMomAuthentication();
+else
+{
+    app.MapGet("/api/auth/csrf", (IAntiforgery antiforgery, HttpContext context) =>
+    {
+        var tokens=antiforgery.GetAndStoreTokens(context);
+        return Results.Ok(new { requestToken=tokens.RequestToken });
+    }).AllowAnonymous();
+    app.MapGet("/api/auth/me", (HttpContext context) =>
+    {
+        if(context.User.Identity?.IsAuthenticated!=true)return Results.Unauthorized();
+        var roles=context.User.FindAll(ClaimTypes.Role).Select(x=>x.Value).Distinct().ToArray();
+        return Results.Ok(new { authenticated=true,userName=context.User.Identity.Name,name=context.User.Identity.Name,roles,companyId=context.User.FindFirst("company_id")?.Value,authMode="portal" });
+    }).RequireAuthorization();
+    app.MapPost("/api/auth/login",()=>Results.Problem("Authentication is managed by SabaWorkPortal.",statusCode:410)).AllowAnonymous();
+    app.MapPost("/api/auth/logout",()=>Results.Problem("Sign out through SabaWorkPortal.",statusCode:410)).RequireAuthorization();
+}
 
 app.MapGet("/api/umi-mom/projects", async (UmiMomDbContext db, CancellationToken ct) =>
     Results.Ok(await db.Projects.AsNoTracking().OrderByDescending(x => x.CreatedAtUtc)
