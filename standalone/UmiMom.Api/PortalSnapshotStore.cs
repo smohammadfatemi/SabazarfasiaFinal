@@ -57,7 +57,10 @@ public static class UmiMomPortalSnapshotStore
                 continue;
 
             var rowsJson = rows.GetRawText();
-            var rowCount = rows.GetArrayLength();
+            var rowCount = table.Value.TryGetProperty("totalCount", out var totalCountValue) &&
+                           totalCountValue.TryGetInt32(out var reportedTotal)
+                ? reportedTotal
+                : rows.GetArrayLength();
             totalRows += rowCount;
 
             var isTruncated = table.Value.TryGetProperty("truncated", out var truncated) &&

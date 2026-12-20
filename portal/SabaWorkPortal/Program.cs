@@ -349,4 +349,34 @@ app.MapGet("/api/umi-mom-organization-data/snapshot", async (
         return Results.Forbid();
     return Results.Ok(await snapshotService.BuildAsync(db, companyId, cancellationToken));
 }).RequireAuthorization();
+
+app.MapGet("/api/umi-mom-organization-data/table/{tableKey}", async (
+    string tableKey,
+    PortalDbContext db,
+    SabaWorkPortal.Services.ICompanyScope companyScope,
+    MenuPermissionService permissions,
+    SabaWorkPortal.Services.UmiMomPortalSnapshotService snapshotService,
+    HttpContext context,
+    CancellationToken cancellationToken,
+    int page = 1,
+    int pageSize = 100) =>
+{
+    if (companyScope.CompanyId is not int companyId || companyId <= 0)
+        return Results.Forbid();
+    if (!await permissions.CanAccessAsync(context.User, "Manufacturing", cancellationToken))
+        return Results.Forbid();
+    try
+    {
+        return Results.Ok(await snapshotService.ReadTablePageAsync(
+            db, companyId, tableKey, page, pageSize, cancellationToken));
+    }
+    catch (KeyNotFoundException)
+    {
+        return Results.NotFound(new { error = "جدول در فهرست مجاز دریافت صفحه‌بندی‌شده نیست." });
+    }
+    catch (ArgumentOutOfRangeException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+}).RequireAuthorization();
 app.Run();
