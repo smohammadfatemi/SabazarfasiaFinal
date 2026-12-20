@@ -303,6 +303,7 @@ app.MapMarketOpportunityEndpoints();
 app.MapExternalConnectorEndpoints();
 app.MapLoanScheduleApplicationEndpoints();
 app.MapPlanningOptimizerEndpoints();
+app.MapEngineeringEndpoints();
 app.Run();
 
 public partial class Program { }
@@ -322,6 +323,9 @@ public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) :
     public DbSet<MarketPriceObservation> MarketPrices => Set<MarketPriceObservation>();
     public DbSet<MarketForecastRun> MarketForecasts => Set<MarketForecastRun>();
     public DbSet<ScheduleRun> ScheduleRuns => Set<ScheduleRun>();
+    public DbSet<UmiMomEngineeringItem> EngineeringItems => Set<UmiMomEngineeringItem>();
+    public DbSet<UmiMomEngineeringBom> EngineeringBoms => Set<UmiMomEngineeringBom>();
+    public DbSet<UmiMomEngineeringBomLine> EngineeringBomLines => Set<UmiMomEngineeringBomLine>();
     public DbSet<MarketOpportunity> MarketOpportunities => Set<MarketOpportunity>();
     public DbSet<MarketOpportunityScoreSnapshot> MarketOpportunityScores => Set<MarketOpportunityScoreSnapshot>();
     public DbSet<ExternalConnectorProfile> ExternalConnectorProfiles => Set<ExternalConnectorProfile>();
@@ -344,6 +348,9 @@ public sealed class UmiMomDbContext(DbContextOptions<UmiMomDbContext> options) :
         m.ApplyConfiguration(new MarketPriceConfiguration());
         m.ApplyConfiguration(new MarketForecastConfiguration());
         m.ApplyConfiguration(new ScheduleRunConfiguration());
+        m.ApplyConfiguration(new UmiMomEngineeringItemConfiguration());
+        m.ApplyConfiguration(new UmiMomEngineeringBomConfiguration());
+        m.ApplyConfiguration(new UmiMomEngineeringBomLineConfiguration());
         m.ApplyConfiguration(new MarketOpportunityConfiguration());
         m.ApplyConfiguration(new MarketOpportunityScoreConfiguration());
         m.ApplyConfiguration(new ExternalConnectorProfileConfiguration());
