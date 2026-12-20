@@ -1,0 +1,129 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+[Collection("UMIMOM environment")]
+public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
+{
+    private readonly string _dataDirectory = Path.Combine(Path.GetTempPath(), "umi-mom-engineering-" + Guid.NewGuid().ToString("N"));
+    private WebApplicationFactory<Program> _factory = null!;
+    private HttpClient _client = null!;
+
+    public async Task InitializeAsync()
+    {
+        Environment.SetEnvironmentVariable("UMIMOM_DATA_DIR", _dataDirectory);
+        Environment.SetEnvironmentVariable("UMIMOM_BOOTSTRAP_ADMIN_USER", "engineering-admin");
+        Environment.SetEnvironmentVariable("UMIMOM_BOOTSTRAP_ADMIN_PASSWORD", "Engineering-Admin-Password-2026!");
+        _factory = new WebApplicationFactory<Program>();
+        _client = _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        await RefreshCsrfAsync();
+        var login = await _client.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest("engineering-admin", "Engineering-Admin-Password-2026!", true));
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        await RefreshCsrfAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        _factory.Dispose();
+        SqliteConnection.ClearAllPools();
+        Environment.SetEnvironmentVariable("UMIMOM_DATA_DIR", null);
+        Environment.SetEnvironmentVariable("UMIMOM_BOOTSTRAP_ADMIN_USER", null);
+        Environment.SetEnvironmentVariable("UMIMOM_BOOTSTRAP_ADMIN_PASSWORD", null);
+        if (Directory.Exists(_dataDirectory))
+        {
+            try { Directory.Delete(_dataDirectory, recursive: true); }
+            catch (IOException) { }
+        }
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Creates_Approves_And_Protects_ProjectScoped_Multilevel_Bom()
+    {
+        var projectId = await CreateProjectAsync("ENG-001");
+        var rawId = await CreateItemAsync(projectId, "AL-RAW", "آلومینیوم", "RawMaterial", "KG");
+        var productId = await CreateItemAsync(projectId, "POT-FG", "ظرف نچسب", "FinishedProduct", "PCS");
+
+        var bomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
+            new { productItemId = productId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.Created, bomResponse.StatusCode);
+        using var bomJson = JsonDocument.Parse(await bomResponse.Content.ReadAsStringAsync());
+        var bomId = bomJson.RootElement.GetProperty("id").GetGuid();
+
+        var line = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/lines",
+            new { componentItemId = rawId, quantityPerOutput = 0.82m, scrapAllowancePercent = 2.5m });
+        Assert.Equal(HttpStatusCode.Created, line.StatusCode);
+
+        var boms = await _client.GetFromJsonAsync<JsonElement[]>($"/api/umi-mom/projects/{projectId}/engineering/boms");
+        var savedBom = Assert.Single(boms!);
+        Assert.Equal("V1", savedBom.GetProperty("version").GetString());
+        Assert.Equal("۱۴۰۵/۰۹/۰۱", savedBom.GetProperty("effectiveFromJalali").GetString());
+        Assert.Equal(1, savedBom.GetProperty("lines").GetArrayLength());
+
+        var approved = await _client.PostAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/approve", null);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        using var approvedJson = JsonDocument.Parse(await approved.Content.ReadAsStringAsync());
+        Assert.Equal("APPROVED", approvedJson.RootElement.GetProperty("status").GetString());
+
+        var immutable = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/lines",
+            new { componentItemId = rawId, quantityPerOutput = 0.1m, scrapAllowancePercent = 0m });
+        Assert.Equal(HttpStatusCode.Conflict, immutable.StatusCode);
+
+        var cycleBomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
+            new { productItemId = rawId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.ValidationProblem, cycleBomResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rejects_Items_From_Another_Project_And_Invalid_Jalali_Dates()
+    {
+        var firstProject = await CreateProjectAsync("ENG-002");
+        var secondProject = await CreateProjectAsync("ENG-003");
+        var productId = await CreateItemAsync(firstProject, "FG-001", "محصول", "FinishedProduct", "PCS");
+
+        var crossProject = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{secondProject}/engineering/boms",
+            new { productItemId = productId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.ValidationProblem, crossProject.StatusCode);
+
+        var invalidDate = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{firstProject}/engineering/boms",
+            new { productItemId = productId, version = "V2", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۱۳/۴۵" });
+        Assert.Equal(HttpStatusCode.ValidationProblem, invalidDate.StatusCode);
+    }
+
+    private async Task<Guid> CreateProjectAsync(string code)
+    {
+        var response = await _client.PostAsJsonAsync("/api/umi-mom/projects", new {
+            code, title = "پرونده مهندسی", currencyCode = "IRR", horizonPeriods = 2,
+            discountRatePerPeriod = 0.1m, cvarConfidence = 0.95m, openingAvailableCash = 0m,
+            assumptionsJson = "{}"
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("id").GetGuid();
+    }
+
+    private async Task<Guid> CreateItemAsync(Guid projectId, string code, string name, string itemType, string unit)
+    {
+        var response = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/items",
+            new { code, name, itemType, unitCode = unit, specification = "مشخصات فنی ثبت‌شده" });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("id").GetGuid();
+    }
+
+    private async Task RefreshCsrfAsync()
+    {
+        var response = await _client.GetFromJsonAsync<CsrfResponse>("/api/auth/csrf");
+        Assert.False(string.IsNullOrWhiteSpace(response?.RequestToken));
+        _client.DefaultRequestHeaders.Remove("X-XSRF-TOKEN");
+        _client.DefaultRequestHeaders.Add("X-XSRF-TOKEN", response!.RequestToken);
+    }
+
+    private sealed record CsrfResponse(string RequestToken);
+    private sealed record LoginRequest(string UserName, string Password, bool RememberMe);
+}
