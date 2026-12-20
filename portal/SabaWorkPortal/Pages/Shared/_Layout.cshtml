@@ -86,7 +86,7 @@
     <link rel="stylesheet" href="~/css/home-fx.css" asp-append-version="true" />
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
 </head>
-<body data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
+<body class="@(path.StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase) ? "umi-mom-active" : "")" data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
 <a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">

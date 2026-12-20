@@ -4,6 +4,8 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 type Workspace='overview'|'market'|'feasibility'|'order-evaluation'|'engineering'|'production'|'planning'|'execution'|'quality'|'quality-management'|'maintenance'|'ergonomics'|'finance'|'optimization'|'logistics'|'data'|'governance'|'guide';
+type PlanningMachine={id:string;windows:{start:number|null;end:number|null}[]};
+type PlanningOperation={id:string;machineDurations:Record<string,number|null>;labor:number|null;energy:number|null;release:number|null};
 type Health={status:string;product:string;storageMode:string;version:string};
 type LoanScheduleInputs={principal:number;ratePerPeriod:number;totalPeriods:number;disbursementPeriod:number;gracePeriods:number;repaymentMethod:string;graceInterestMode:string;roundingDigits:number};
 type LoanScheduleApplyResult={applied:boolean;error:string|null;periodIds:string[];schedule:LoanSchedule|null};
@@ -16,9 +18,9 @@ type OrderResult={id:string;code:string;version:number;currencyCode:string;contr
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
  readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly csrfToken=signal("");
- readonly authReady=signal(false); readonly authenticated=signal(false); readonly portalMode=signal(false); readonly authUserName=signal('');
+ readonly modeSelected=signal(false); readonly dataMode=signal<string>("independent"); readonly authReady=signal(false); readonly authenticated=signal(false); readonly portalMode=signal(false); readonly authUserName=signal('');
  readonly authPassword=signal(''); readonly authRoles=signal<string[]>([]); readonly authError=signal('');
- readonly health=signal<Health|null>(null);
+ readonly health=signal<Health|null>(null); readonly organizationSnapshot=signal<any|null>(null); readonly snapshotLoading=signal(false); readonly organizationSummary=computed(()=>{const x=this.organizationSnapshot();return {totalRows:x?.totalRows??0,tableCount:x?.tableCount??0,assets:x?.counts?.["نگهداری.دارایی‌ها"]??0,items:x?.counts?.["انبار.کالاها"]??0};}); readonly snapshotCoverage=computed(()=>{const c=this.organizationSnapshot()?.counts??{};const groups=[{name:"فروش",keys:["بازار.مشتریان","فروش.پیش‌فاکتورها","فروش.سفارش‌ها"]},{name:"تأمین",keys:["تأمین.درخواست‌های_خرید","تأمین.سفارش‌های_خرید","تأمین.رسیدهای_کالا"]},{name:"انبار",keys:["انبار.کالاها","انبار.بچ‌ها","انبار.گردش_کالا"]},{name:"تولید",keys:["تولید.ساختار_مواد","تولید.دستورهای_تولید","تولید.خروجی_تولید","تولید.مصرف_مواد"]},{name:"برنامه‌ریزی",keys:["برنامه‌ریزی.اجرای_برنامه","برنامه‌ریزی.نیاز_مواد"]},{name:"نگهداری",keys:["نگهداری.دارایی‌ها","نگهداری.دستورکارها","نگهداری.رویدادهای_توقف"]},{name:"مالی",keys:["مالی.اسناد_حسابداری","مالی.اقلام_اسناد_حسابداری","مالی.حساب‌ها"]},{name:"پروژه",keys:["پروژه.پروژه‌ها","پروژه.فعالیت‌ها"]}];const rows=groups.map(g=>({name:g.name,count:g.keys.reduce((n,k)=>n+(c[k]??0),0)}));const total=rows.reduce((n,x)=>n+x.count,0);return rows.map(x=>({...x,percent:total?Math.max(3,Math.round(x.count/total*100)):0})).filter(x=>x.count>0);});
  readonly projects=signal<ProjectSummary[]>([]); readonly scenarios=signal<ScenarioSummary[]>([]); readonly evaluation=signal<Evaluation|null>(null);
  readonly orderResult=signal<OrderResult|null>(null); readonly saving=signal(false);
  readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal('');
@@ -48,7 +50,7 @@ export class AppComponent implements OnInit{
  readonly priceDelivery=signal(''); readonly pricePayment=signal(''); readonly priceVolume=signal<number|null>(null);
  readonly priceSourceName=signal(''); readonly priceSourceReference=signal('');
  readonly priceBenchmark=signal<{medianUnitPrice:number;observationCount:number;currencyCode:string;unitCode:string;firstObservedOnJalali:string;lastObservedOnJalali:string}|null>(null);
- readonly planningRequestJson=signal(''); readonly scheduleResult=signal<{status:string;makespan:number;schedule:{job_id:string;operation_id:string;machine:string;start_period:number;finish_period:number;duration:number}[];validation:{passed:boolean;errors:string[]};requires_human_approval:boolean;dispatch_issued:boolean}|null>(null);
+ readonly planningRequestJson=signal(''); readonly planJobId=signal(''); readonly planDuePeriod=signal<number|null>(null); readonly planTimeHorizon=signal<number|null>(null); readonly planLaborCapacity=signal<number|null>(null); readonly planEnergyCapacity=signal<number|null>(null); readonly planTimeLimit=signal(30); readonly planningMachines=signal<PlanningMachine[]>([]); readonly planningOperations=signal<PlanningOperation[]>([]); readonly scheduleResult=signal<{status:string;makespan:number;schedule:{job_id:string;operation_id:string;machine:string;start_period:number;finish_period:number;duration:number}[];validation:{passed:boolean;errors:string[]};requires_human_approval:boolean;execution_permit_required:boolean;dispatch_issued:boolean}|null>(null);
  readonly scheduleRuns=signal<{id:string;status:string;objective:string;makespan:number;validationPassed:boolean;requiresHumanApproval:boolean;inputSnapshotHash:string}[]>([]);
  readonly oppCode=signal(''); readonly oppTitle=signal(''); readonly oppProduct=signal(''); readonly oppSegment=signal('');
  readonly oppRegion=signal(''); readonly oppUnit=signal(''); readonly oppCurrency=signal('');
@@ -106,25 +108,49 @@ export class AppComponent implements OnInit{
  {key:'data',title:'مرکز داده و اتصال‌ها',purpose:'نگهداری داده‌های بومی UMI-MOM و تبادل کنترل‌شده با منابع بیرونی؛ اتصال اختیاری است.',status:'مخزن مستقل و SQL فقط‌خواندنی عملیاتی',submenus:['داده پایه مستقل','ورود Excel/CSV','پروفایل SQL Server','Allowlist جدول و ستون','Snapshot نسخه‌دار و هش','REST/API (در توسعه)','منشأ داده']},
  {key:'governance',title:'حاکمیت، امنیت و ردیابی',purpose:'کنترل هویت و نقش، ثبت رخداد، نسخه مدل و داده، گردش تأیید و ممیزی.',status:'پایه امنیت و Audit عملیاتی؛ تکمیل لازم',submenus:['کاربران و نقش‌ها','سطوح دسترسی','گردش کار و تأیید انسانی','RACI','منشأ و نسخه داده','Audit Log','پشتیبان‌گیری و بازیابی','نسخه و مجوز بهره‌برداری']}
  ]; readonly currentSection=computed(()=>this.sections.find(x=>x.key===this.active()));
- ngOnInit():void{
-  this.http.get<{requestToken:string}>('/api/auth/csrf').pipe(catchError(()=>of(null))).subscribe(x=>{this.csrfToken.set(x?.requestToken??'');this.refreshAuth();});
-  this.http.get<Health>('/api/umi-mom/health').pipe(catchError(()=>of(null))).subscribe(x=>{
-   this.health.set(x);this.apiOnline.set(!!x&&x.status==='ok');
-   if(!x)this.notice.set('\u062e\u062f\u0645\u062a API \u062f\u0631 \u062f\u0633\u062a\u0631\u0633 \u0646\u06cc\u0633\u062a.');
-  });
- }
- refreshAuth():void{
+ ngOnInit():void{}
+  chooseDataMode(mode:string):void{
+   if(mode!=="independent"&&mode!=="connected")return;
+   this.dataMode.set(mode);
+   localStorage.setItem("umi-mom-data-mode",mode);
+   this.modeSelected.set(true);
+   this.notice.set(mode==="connected"?"در حال اتصال امن به داده‌های سازمان…":"محیط مستقل با پایگاه داده جداگانه در حال آماده‌سازی است…");
+   this.initializeSession();
+  }
+  initializeSession():void{
+   this.http.get<{requestToken:string}>("/api/auth/csrf").pipe(catchError(()=>of(null))).subscribe(x=>{this.csrfToken.set(x?.requestToken??"");this.refreshAuth();});
+   this.http.get<Health>("/api/umi-mom/health").pipe(catchError(()=>of(null))).subscribe(x=>{
+    this.health.set(x);this.apiOnline.set(!!x&&x.status==="ok");
+    if(!x)this.notice.set("خدمت موتور محاسبات در دسترس نیست.");
+   });
+  }
+  refreshAuth():void{
   this.http.get<any>('/api/auth/me').subscribe({next:r=>{
    this.authenticated.set(true);this.portalMode.set(r.authMode==='portal');this.authUserName.set(r.userName??r.name??'');this.authRoles.set(r.roles??[]);
-   this.authReady.set(true);this.loadProjects();
+   this.authReady.set(true);this.loadProjects();this.loadOrganizationSnapshot();
   },error:e=>{if(e.status===401&&e.headers?.get('X-Portal-Login-Required')==='true'){window.top?.location.assign('/Account/Login?ReturnUrl=%2FUMIMOM');return;}this.authenticated.set(false);this.portalMode.set(false);this.authRoles.set([]);this.authReady.set(true);}});
+ }
+ printCurrentView():void{window.print();}
+ translateStatus(value:string|null|undefined):string{
+  const key=(value??"").trim().toUpperCase();
+  const labels:Record<string,string>={UNAVAILABLE:"در دسترس نیست",UNKNOWN:"نامشخص",OPTIMAL:"بهینه",FEASIBLE:"قابل اجرا",FEASIBLE_NOT_PROVEN_OPTIMAL:"قابل اجرا؛ بهینگی اثبات نشده",INFEASIBLE:"غیرقابل اجرا",TIME_LIMIT:"محدودیت زمان حل",VALIDATED:"اعتبارسنجی‌شده",NOT_VALIDATED:"اعتبارسنجی‌نشده",APPROVAL_REQUIRED:"نیازمند مجوز",PENDING_APPROVAL:"در انتظار تأیید",AWAITING_APPROVAL:"در انتظار تأیید",NEEDS_REVIEW:"نیازمند بررسی",AUTO_APPROVED:"تأیید خودکار",NOT_REQUIRED:"نیازی نیست",COMPATIBLE:"سازگار",INCOMPATIBLE:"ناسازگار",READONLY:"فقط‌خواندنی",SELECT:"خواندن",INSERT:"افزودن",UPDATE:"به‌روزرسانی",DELETE:"حذف",CONNECTED:"متصل",DISCONNECTED:"قطع ارتباط",SUCCESS:"موفق",FAILED:"ناموفق",COMPLETED:"تکمیل‌شده",RUNNING:"در حال اجرا",PENDING:"در انتظار",APPROVED:"تأییدشده",REJECTED:"ردشده",DRAFT:"پیش‌نویس",OPEN:"باز",CLOSED:"بسته",BLOCKED:"مسدود",ACCEPT:"پذیرش",REJECT:"رد",NEGOTIATE:"مذاکره",DEFER:"تعویق",NAIVE:"روش ساده",MOVING_AVERAGE:"میانگین متحرک",SEASONAL_NAIVE:"روش فصلی"};
+  return labels[key]??value??"نامشخص";
+ } loadOrganizationSnapshot():void{
+  if(this.dataMode()!=="connected"){this.organizationSnapshot.set(null);this.snapshotLoading.set(false);return;}
+  if(!this.portalMode()){this.organizationSnapshot.set(null);this.snapshotLoading.set(false);this.notice.set("برای اتصال سازمانی در نصب مستقل، منبع داده را در مرکز داده تعریف کنید.");return;}
+  this.snapshotLoading.set(true);
+  this.http.get<any>("/api/umi-mom-organization-data/snapshot").pipe(catchError(error=>{this.snapshotLoading.set(false);this.organizationSnapshot.set(null);this.notice.set(error.status===403?"دسترسی خواندن داده‌های سازمان برای این حساب مجاز نیست.":"دریافت داده‌های سازمان با خطا روبه‌رو شد.");return of(null);})).subscribe(snapshot=>{
+   this.snapshotLoading.set(false);
+   this.organizationSnapshot.set(snapshot);
+   if(snapshot)this.notice.set("اتصال سازمانی برقرار شد؛ "+snapshot.totalRows+" رکورد از "+snapshot.tableCount+" جدول مرتبط دریافت شد.");
+  });
  }
  login():void{
   this.authError.set('');
   this.post<any>('/api/auth/login',{userName:this.authUserName(),password:this.authPassword(),rememberMe:true}).subscribe({
    next:r=>{
     this.http.get<{requestToken:string}>('/api/auth/csrf').subscribe({
-     next:t=>{this.csrfToken.set(t.requestToken);this.authenticated.set(true);this.authUserName.set(r.userName??this.authUserName());this.authRoles.set(r.roles??[]);this.authPassword.set('');this.authReady.set(true);this.loadProjects();},
+     next:t=>{this.csrfToken.set(t.requestToken);this.authenticated.set(true);this.authUserName.set(r.userName??this.authUserName());this.authRoles.set(r.roles??[]);this.authPassword.set('');this.authReady.set(true);this.loadProjects();this.loadOrganizationSnapshot();},
      error:()=>{this.authError.set('Login succeeded, but security token refresh failed. Reload the page.');}
     });
    },
@@ -215,13 +241,78 @@ export class AppComponent implements OnInit{
   const query=keys.map((k,i)=>k+'='+encodeURIComponent(values[i])).join('&');
   this.http.get<any>('/api/umi-mom/market/price-benchmark?'+query).subscribe({next:r=>{this.priceBenchmark.set(r);this.notice.set('\u0645\u06cc\u0627\u0646\u0647 \u0642\u06cc\u0645\u062a \u0641\u0642\u0637 \u0627\u0632 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0647\u0645\u0633\u0627\u0646 \u0645\u062d\u0627\u0633\u0628\u0647 \u0634\u062f.');},error:()=>{this.priceBenchmark.set(null);this.notice.set('\u0645\u0634\u0627\u0647\u062f\u0647 \u0642\u06cc\u0645\u062a \u0642\u0627\u0628\u0644\u200c\u0645\u0642\u0627\u06cc\u0633\u0647 \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u062a\u0631\u06a9\u06cc\u0628 \u0648\u062c\u0648\u062f \u0646\u062f\u0627\u0631\u062f.') }});
  } loadScheduleRuns():void{this.http.get<any[]>('/api/umi-mom/planning/schedules').pipe(catchError(()=>of([]))).subscribe(x=>this.scheduleRuns.set(x));}
+  addPlanningMachine():void{
+  const used=new Set(this.planningMachines().map(x=>x.id));let n=1;while(used.has("M"+n))n++;
+  this.planningMachines.update(items=>[...items,{id:"M"+n,windows:[]}]);
+ }
+ removePlanningMachine(index:number):void{
+  const id=this.planningMachines()[index]?.id;if(!id)return;
+  this.planningMachines.update(items=>items.filter((_,i)=>i!==index));
+  this.planningOperations.update(items=>items.map(op=>{const durations={...op.machineDurations};delete durations[id];return {...op,machineDurations:durations};}));
+ }
+ updatePlanningMachineId(index:number,value:string):void{
+  const id=value.trim();const items=this.planningMachines();const old=items[index]?.id;
+  if(!old||!id||items.some((x,i)=>i!==index&&x.id===id))return;
+  this.planningMachines.update(list=>list.map((x,i)=>i===index?{...x,id}:x));
+  this.planningOperations.update(list=>list.map(op=>{const durations={...op.machineDurations};if(Object.prototype.hasOwnProperty.call(durations,old)){durations[id]=durations[old];delete durations[old];}return {...op,machineDurations:durations};}));
+ }
+ addPlanningWindow(machineIndex:number):void{
+  this.planningMachines.update(list=>list.map((m,i)=>i===machineIndex?{...m,windows:[...m.windows,{start:null,end:null}]}:m));
+ }
+ removePlanningWindow(machineIndex:number,windowIndex:number):void{
+  this.planningMachines.update(list=>list.map((m,i)=>i===machineIndex?{...m,windows:m.windows.filter((_,j)=>j!==windowIndex)}:m));
+ }
+ updatePlanningWindow(machineIndex:number,windowIndex:number,field:"start"|"end",value:number|null):void{
+  this.planningMachines.update(list=>list.map((m,i)=>i===machineIndex?{...m,windows:m.windows.map((w,j)=>j===windowIndex?{...w,[field]:value}:w)}:m));
+ }
+ addPlanningOperation():void{
+  const used=new Set(this.planningOperations().map(x=>x.id));let n=1;while(used.has("OP"+n))n++;
+  const machineDurations:Record<string,number|null>={};for(const m of this.planningMachines())machineDurations[m.id]=null;
+  this.planningOperations.update(items=>[...items,{id:"OP"+n,machineDurations,labor:null,energy:null,release:null}]);
+ }
+ removePlanningOperation(index:number):void{
+  this.planningOperations.update(items=>items.filter((_,i)=>i!==index));
+ }
+ updatePlanningOperation(index:number,field:"id"|"labor"|"energy"|"release",value:string|number|null):void{
+  if(field==="id"){
+   const id=String(value??"").trim();if(!id||this.planningOperations().some((x,i)=>i!==index&&x.id===id))return;
+   this.planningOperations.update(items=>items.map((x,i)=>i===index?{...x,id}:x));return;
+  }
+  const parsed=value===null||value===""?null:Number(value);
+  this.planningOperations.update(items=>items.map((x,i)=>i===index?{...x,[field]:parsed}:x));
+ }
+ updatePlanningDuration(index:number,machineId:string,value:number|null):void{
+  const parsed=value===null||value===""?null:Number(value);
+  this.planningOperations.update(items=>items.map((x,i)=>i===index?{...x,machineDurations:{...x.machineDurations,[machineId]:parsed}}:x));
+ }
  runSchedule():void{
-  let payload:any;
-  try{payload=JSON.parse(this.planningRequestJson());}catch{this.notice.set('\u0645\u062a\u0646 \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc JSON \u0645\u0639\u062a\u0628\u0631 \u0646\u06cc\u0633\u062a.');return;}
-  if(!payload||typeof payload!=='object'||Array.isArray(payload)){this.notice.set('\u0633\u0627\u062e\u062a\u0627\u0631 \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0628\u0627\u06cc\u062f \u06cc\u06a9 \u0634\u06cc\u0621 JSON \u0628\u0627\u0634\u062f.');return;}
-  this.saving.set(true);
-  this.post<any>('/api/umi-mom/planning/schedules',payload).subscribe({next:r=>{this.scheduleResult.set(r.result);this.saving.set(false);this.notice.set('\u0628\u0631\u0646\u0627\u0645\u0647 \u062a\u0648\u0644\u06cc\u062f \u0628\u0627 \u0627\u0639\u062a\u0628\u0627\u0631\u0633\u0646\u062c\u06cc \u0645\u0633\u062a\u0642\u0644 \u062b\u0628\u062a \u0634\u062f\u061b \u0647\u0646\u0648\u0632 \u0647\u06cc\u0686 \u062f\u0633\u062a\u0648\u0631 \u0627\u062c\u0631\u0627\u06cc\u06cc \u0635\u0627\u062f\u0631 \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.');this.loadScheduleRuns();},error:()=>{this.saving.set(false);this.notice.set('\u062d\u0644\u0627\u0644 \u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632 \u0645\u062a\u0635\u0644 \u0646\u06cc\u0633\u062a \u06cc\u0627 \u0648\u0631\u0648\u062f\u06cc \u0646\u0627\u0645\u0639\u062a\u0628\u0631/\u0646\u0627\u0634\u062f\u0646\u06cc \u0627\u0633\u062a.');}});
- } scoreOpportunity():void{
+  const jobId=this.planJobId().trim(),horizon=this.planTimeHorizon(),labor=this.planLaborCapacity(),energy=this.planEnergyCapacity(),machines=this.planningMachines(),operations=this.planningOperations();
+  if(!jobId||horizon===null||!Number.isInteger(horizon)||horizon<1||horizon>240||labor===null||labor<0||energy===null||energy<0){this.notice.set("شناسه سفارش، افق زمانی و ظرفیت نیروی انسانی و انرژی را با مقادیر معتبر وارد کنید.");return;}
+  if(!machines.length||!operations.length){this.notice.set("برای زمان‌بندی، دست‌کم یک ماشین و یک عملیات واقعی لازم است.");return;}
+  if(new Set(machines.map(x=>x.id)).size!==machines.length||machines.some(x=>!x.id.trim())){this.notice.set("شناسه ماشین‌ها باید یکتا و غیرخالی باشد.");return;}
+  if(new Set(operations.map(x=>x.id)).size!==operations.length||operations.some(x=>!x.id.trim())){this.notice.set("شناسه عملیات‌ها باید یکتا و غیرخالی باشد.");return;}
+  const usedMachines=new Set<string>();const payloadOperations:any[]=[];
+  for(const op of operations){
+   const eligible:Record<string,number>={};
+   for(const machine of machines){const duration=op.machineDurations[machine.id];if(duration!==null&&duration!==undefined){if(!Number.isInteger(duration)||duration<=0){this.notice.set("مدت عملیات روی هر ماشین باید عدد صحیح مثبت باشد.");return;}eligible[machine.id]=duration;usedMachines.add(machine.id);}}
+   if(!Object.keys(eligible).length){this.notice.set("برای هر عملیات دست‌کم یک ماشین مجاز و مدت انجام تعیین کنید.");return;}
+   if(op.labor===null||op.energy===null||op.release===null||op.labor<0||op.energy<0||!Number.isInteger(op.release)||op.release<0||op.release>=horizon){this.notice.set("نیروی انسانی، انرژی و دوره آزادسازی هر عملیات باید معتبر و کامل باشد.");return;}
+   payloadOperations.push({operation_id:op.id,eligible_machines:eligible,labor_per_period:op.labor,energy_per_period:op.energy,release_period:op.release});
+  }
+  const machineCalendars:Record<string,{start:number;end:number}[]>={};
+  for(const machine of machines.filter(x=>usedMachines.has(x.id))){
+   if(!machine.windows.length){this.notice.set("برای ماشین "+machine.id+" هیچ بازه دسترس‌پذیری تعریف نشده است.");return;}
+   const windows=machine.windows.map(w=>({start:w.start,end:w.end})).sort((a,b)=>(a.start??-1)-(b.start??-1));
+   for(let i=0;i<windows.length;i++){const w=windows[i];if(w.start===null||w.end===null||!Number.isInteger(w.start)||!Number.isInteger(w.end)||w.start<0||w.end<=w.start||w.end>horizon){this.notice.set("بازه کاری ماشین "+machine.id+" نامعتبر است؛ شروع و پایان باید در افق زمانی قرار گیرند.");return;}if(i>0&&windows[i-1].end!>w.start){this.notice.set("بازه‌های کاری ماشین "+machine.id+" نباید هم‌پوشانی داشته باشند.");return;}}
+   machineCalendars[machine.id]=windows as {start:number;end:number}[];
+  }
+  const job:any={job_id:jobId,operations:payloadOperations};if(this.planDuePeriod()!==null){if(!Number.isInteger(this.planDuePeriod())||this.planDuePeriod()!<1||this.planDuePeriod()!>horizon){this.notice.set("موعد تحویل باید در محدوده افق برنامه‌ریزی باشد.");return;}job.due_period=this.planDuePeriod();}
+  const payload={jobs:[job],time_horizon:horizon,labor_capacity_per_period:labor,energy_capacity_per_period:energy,machine_calendars:machineCalendars,time_limit_seconds:this.planTimeLimit()};
+  this.planningRequestJson.set(JSON.stringify(payload));this.scheduleResult.set(null);this.saving.set(true);
+  this.post<any>("/api/umi-mom/planning/schedules",payload).subscribe({next:r=>{const result=r.result??r;this.scheduleResult.set(result);this.saving.set(false);this.notice.set("برنامه زمان‌بندی با اعتبارسنجی مستقل محاسبه شد؛ طول برنامه "+result.makespan+" دوره است.");this.loadScheduleRuns();},error:e=>{this.saving.set(false);this.scheduleResult.set(null);this.notice.set(e.status===422?"با محدودیت‌های فعلی برنامه قابل اجرا نیست؛ ظرفیت منابع، ماشین‌های مجاز و تقویم کاری را بازبینی کنید.":e.status===503?"موتور بهینه‌سازی در دسترس نیست؛ ارتباط سرویس زمان‌بندی را بررسی کنید.":"ثبت برنامه زمان‌بندی انجام نشد؛ ورودی‌ها یا دسترسی را بررسی کنید.");}});
+ }
+
+ scoreOpportunity():void{
   if(!this.oppCode().trim()||!this.oppTitle().trim()||!this.oppProduct().trim()||!this.oppSegment().trim()||!this.oppRegion().trim()||!this.oppUnit().trim()||!this.oppCurrency().trim()){this.notice.set('\u0634\u0646\u0627\u0633\u0647\u060c \u0645\u062d\u0635\u0648\u0644\u060c \u0628\u0627\u0632\u0627\u0631\u060c \u0645\u0646\u0637\u0642\u0647\u060c \u0648\u0627\u062d\u062f \u0648 \u0627\u0631\u0632 \u0641\u0631\u0635\u062a \u0631\u0627 \u0648\u0627\u0631\u062f \u06a9\u0646\u06cc\u062f.');return;}
   if(this.oppCalibrationStatus()==='VALIDATED'&&(this.oppWinProbability()===null||this.oppHorizonDays()===null||!this.oppModelVersion().trim())){this.notice.set('\u0627\u062d\u062a\u0645\u0627\u0644 \u0628\u0631\u062f \u0641\u0642\u0637 \u0628\u0627 \u0645\u062f\u0644 \u06a9\u0627\u0644\u06cc\u0628\u0631\u0647\u200c\u0634\u062f\u0647\u060c \u0627\u0641\u0642 \u0648 \u0646\u0633\u062e\u0647 \u0645\u062f\u0644 \u0642\u0627\u0628\u0644 \u0627\u0633\u062a.');return;}
   this.saving.set(true);

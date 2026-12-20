@@ -85,6 +85,7 @@ builder.Services.AddScoped<UmiMomEconomicEvaluationService>();
 builder.Services.AddScoped<UmiMomProjectFeasibilityService>();
 builder.Services.AddScoped<UmiMomInvestmentCaseCalculator>();
 builder.Services.AddScoped<UmiMomCashFlowService>();
+builder.Services.AddScoped<SabaWorkPortal.Services.UmiMomPortalSnapshotService>();
 builder.Services.AddScoped<UmiMomDemandForecastService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();
 builder.Services.AddHostedService<ActivityLogArchiveService>();
@@ -332,4 +333,18 @@ app.MapGet("/api/widgets/exchange-rates", async (IHttpClientFactory factory, Mic
 }).AllowAnonymous().RequireRateLimiting("PortalRequests");
 app.MapRazorPages().RequireRateLimiting("PortalRequests");
 
+app.MapGet("/api/umi-mom-organization-data/snapshot", async (
+    PortalDbContext db,
+    SabaWorkPortal.Services.ICompanyScope companyScope,
+    MenuPermissionService permissions,
+    SabaWorkPortal.Services.UmiMomPortalSnapshotService snapshotService,
+    HttpContext context,
+    CancellationToken cancellationToken) =>
+{
+    if (companyScope.CompanyId is not int companyId || companyId <= 0)
+        return Results.Forbid();
+    if (!await permissions.CanAccessAsync(context.User, "Manufacturing", cancellationToken))
+        return Results.Forbid();
+    return Results.Ok(await snapshotService.BuildAsync(db, companyId, cancellationToken));
+}).RequireAuthorization();
 app.Run();

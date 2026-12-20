@@ -1,9 +1,19 @@
 @page
 @model SabaWorkPortal.Pages.UMIMOM.IndexModel
 @{
-    ViewData["Title"] = "UMI-MOM | Industrial Transformation";
+    ViewData["Title"] = "جهش صنعتی";
 }
-<section class="umi-mom-portal-host" aria-label="UMI-MOM">
-    <iframe src="/UMIMOM/app/index.html" title="UMI-MOM" loading="eager" referrerpolicy="same-origin"
-            style="display:block;width:100%;height:calc(100vh - 150px);min-height:760px;border:0;border-radius:14px;background:#fff;"></iframe>
+<section class="umi-mom-portal-host" aria-label="جهش صنعتی">
+    <iframe src="/UMIMOM/app/index.html" title="جهش صنعتی" loading="eager" referrerpolicy="same-origin"
+            style="display:block;width:100%;height:100vh;min-height:100vh;border:0;border-radius:0;background:#fff;"></iframe>
 </section>
+<style>
+body.umi-mom-active .app-sidebar,
+body.umi-mom-active .app-topbar,
+body.umi-mom-active .app-footer,
+body.umi-mom-active .mobile-menu-button,
+body.umi-mom-active .sidebar-scrim{display:none!important}
+body.umi-mom-active .app-shell{grid-template-columns:minmax(0,1fr)!important;height:100vh;min-height:100vh}
+body.umi-mom-active .app-main{min-width:0!important;height:100vh;min-height:100vh}
+body.umi-mom-active .app-content{max-width:none!important;height:100vh;min-height:100vh;padding:0!important;overflow:hidden!important}
+</style>
