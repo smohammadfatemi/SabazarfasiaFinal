@@ -184,7 +184,7 @@ export class AppComponent implements OnInit{
  {key:'data',title:'مرکز داده و اتصال‌ها',caption:'بانک مستقل و منابع مجاز',icon:'⇄'},
  {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'},
  {key:'guide',title:'راهنمای ماژول‌ها',caption:'کاربردها، زیرمنوها و وضعیت تکمیل',icon:'☷'}];
- readonly expandedMenuGroup=signal('management');
+ readonly expandedMenuGroup=signal('');
  readonly menuGroups:{key:string;title:string;icon:string;items:Workspace[]}[]=[
   {key:'management',title:'مدیریت و بازار',icon:'⌂',items:['overview','market']},
   {key:'investment',title:'مطالعات و ارزیابی اقتصادی',icon:'◇',items:['feasibility','order-evaluation']},
