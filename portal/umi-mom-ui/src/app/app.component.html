@@ -308,8 +308,73 @@
 }
 @else if(active()==='production'){
  <div class="module-intro"><div><span class="eyebrow">تولید</span><h2>کنترل سفارش تا محصول نهایی</h2><p>دستورهای تولید، خروجی سالم، ضایعات، دوباره‌کاری و مصرف مواد در یک نمای عملیاتی.</p></div><span class="tag">ردیابی ۰ تا ۱۰۰</span></div><div class="module-reference">مرجع اجرایی: دستورالعمل تولید، برنامه و حواله مواد و کارت رهگیری طبق آخرین نسخه مصوب اسناد شرکت؛ شناسه فرم‌ها تا تطبیق مستندات قطعی نمی‌شود.</div>
- <div class="metric-grid"><div class="metric-card"><span>دستورهای تولید</span><strong>{{formatMetric(industrialMetrics().orders,0)}}</strong></div><div class="metric-card"><span>مقدار ورودی</span><strong>{{formatMetric(industrialMetrics().input,0)}}</strong></div><div class="metric-card"><span>محصول سالم</span><strong>{{formatMetric(industrialMetrics().good,0)}}</strong></div><div class="metric-card"><span>ضایعات</span><strong>{{formatMetric(industrialMetrics().scrap,0)}}</strong></div></div>
+<section class="panel">
+ <div class="panel-heading"><div><h3>پروژه کاری تولید</h3><p>مراکز کاری و مسیر ساخت در پایگاه مستقل همین پروژه ثبت می‌شوند.</p></div></div>
+ <div class="form-grid"><label>پرونده پروژه<select [ngModel]="selectedProjectId()" (ngModelChange)="selectProductionProject($event)"><option value="">انتخاب پرونده</option>@for(p of projects();track p.id){<option [value]="p.id">{{p.code}} · {{p.title}}</option>}</select></label></div>
+</section>
+@if(selectedProjectId()){
+<section class="panel">
+ <div class="panel-heading"><div><h3>تعریف مراکز کاری</h3><p>ظرفیت شیفت، تعداد شیفت روزانه و راندمان قابل استفاده.</p></div><span class="tag">{{productionMetrics().activeCenters}} مرکز فعال</span></div>
+ <div class="form-grid">
+  <label>کد مرکز<input [ngModel]="productionWorkCenterCode()" (ngModelChange)="productionWorkCenterCode.set($event)" placeholder="PRESS-01"></label>
+  <label>نام مرکز<input [ngModel]="productionWorkCenterName()" (ngModelChange)="productionWorkCenterName.set($event)" placeholder="پرس شکل‌دهی"></label>
+  <label>دقیقه در هر شیفت<input type="number" min="1" max="1440" step="1" [ngModel]="productionMinutesPerShift()" (ngModelChange)="productionMinutesPerShift.set($event===null?null:+$event)"></label>
+  <label>تعداد شیفت روزانه<input type="number" min="1" max="4" step="1" [ngModel]="productionShiftsPerDay()" (ngModelChange)="productionShiftsPerDay.set($event===null?null:+$event)"></label>
+  <label>راندمان مرکز (درصد)<input type="number" min="0.1" max="100" step="0.1" [ngModel]="productionEfficiency()" (ngModelChange)="productionEfficiency.set($event===null?null:+$event)"></label>
+ </div>
+ <div class="panel-actions"><button class="primary" type="button" (click)="createProductionWorkCenter()">ثبت مرکز کاری</button></div>
+ @if(productionWorkCenters().length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr><th>کد</th><th>مرکز کاری</th><th>دقیقه شیفت</th><th>شیفت روزانه</th><th>راندمان</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+   <tbody>@for(center of productionWorkCenters();track center.id){<tr><td>{{center.code}}</td><td>{{center.name}}</td><td>{{formatMetric(center.availableMinutesPerShift,0)}}</td><td>{{center.shiftsPerDay}}</td><td>{{formatMetric(center.efficiencyPercent,1)}}٪</td><td>{{center.isActive?'فعال':'غیرفعال'}}</td><td><button class="secondary small" type="button" (click)="toggleProductionWorkCenter(center)">{{center.isActive?'غیرفعال‌سازی':'فعال‌سازی'}}</button></td></tr>}</tbody>
+  </table></div>
+ }@else{<div class="empty-state"><p>برای این پروژه مرکز کاری ثبت نشده است.</p></div>}
+</section>
 
+<section class="panel">
+ <div class="panel-heading"><div><h3>مسیر ساخت و توالی عملیات</h3><p>هر عملیات به محصول، مرکز کاری، زمان آماده‌سازی و زمان اجرای واحد متصل است.</p></div><span class="tag">{{productionMetrics().activeRoutings}} عملیات فعال</span></div>
+ <div class="form-grid">
+  <label>محصول یا نیمه‌ساخته<select [ngModel]="productionProductItemId()" (ngModelChange)="productionProductItemId.set($event)"><option value="">انتخاب محصول</option>@for(item of engineeringItems();track item.id){@if(item.isActive&&(item.itemType==='FinishedProduct'||item.itemType==='SemiFinished')){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
+  <label>مرکز کاری<select [ngModel]="productionRoutingWorkCenterId()" (ngModelChange)="productionRoutingWorkCenterId.set($event)"><option value="">انتخاب مرکز</option>@for(center of productionWorkCenters();track center.id){@if(center.isActive){<option [value]="center.id">{{center.code}} · {{center.name}}</option>}}</select></label>
+  <label>توالی عملیات<input type="number" min="1" step="1" [ngModel]="productionRoutingSequence()" (ngModelChange)="productionRoutingSequence.set($event===null?null:+$event)"></label>
+  <label>کد عملیات<input [ngModel]="productionOperationCode()" (ngModelChange)="productionOperationCode.set($event)" placeholder="FORM"></label>
+  <label>شرح عملیات<input [ngModel]="productionOperationName()" (ngModelChange)="productionOperationName.set($event)" placeholder="شکل‌دهی بدنه"></label>
+  <label>زمان آماده‌سازی (دقیقه)<input type="number" min="0" step="0.001" [ngModel]="productionSetupMinutes()" (ngModelChange)="productionSetupMinutes.set($event===null?null:+$event)"></label>
+  <label>زمان اجرای هر واحد (دقیقه)<input type="number" min="0.000001" step="0.001" [ngModel]="productionRunMinutes()" (ngModelChange)="productionRunMinutes.set($event===null?null:+$event)"></label>
+  <label>شروع اعتبار (شمسی)<input [ngModel]="productionRoutingEffectiveFrom()" (ngModelChange)="productionRoutingEffectiveFrom.set($event)" placeholder="۱۴۰۵/۰۹/۲۹"></label>
+  <label>پایان اعتبار (شمسی، اختیاری)<input [ngModel]="productionRoutingEffectiveTo()" (ngModelChange)="productionRoutingEffectiveTo.set($event)" placeholder="۱۴۰۶/۰۱/۳۱"></label>
+ </div>
+ <div class="panel-actions"><button class="primary" type="button" (click)="createProductionRouting()">افزودن عملیات به مسیر ساخت</button></div>
+ @if(productionRoutings().length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr><th>محصول</th><th>توالی</th><th>عملیات</th><th>مرکز کاری</th><th>آماده‌سازی</th><th>اجرای واحد</th><th>اعتبار از</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+   <tbody>@for(route of productionRoutings();track route.id){<tr><td>{{route.productCode}}</td><td>{{route.sequence}}</td><td>{{route.operationCode}} · {{route.operationName}}</td><td>{{route.workCenterCode}} · {{route.workCenterName}}</td><td>{{formatMetric(route.setupMinutes,3)}}</td><td>{{formatMetric(route.runMinutesPerUnit,3)}}</td><td>{{route.effectiveFromJalali}}</td><td>{{route.isActive?'فعال':'غیرفعال'}}</td><td>@if(route.isActive){<button class="secondary small" type="button" (click)="deactivateProductionRouting(route)">غیرفعال‌سازی</button>}</td></tr>}</tbody>
+  </table></div>
+ }@else{<div class="empty-state"><p>برای این پروژه مسیر ساخت ثبت نشده است.</p></div>}
+</section>
+
+<section class="panel">
+ <div class="panel-heading"><div><h3>برآورد ظرفیت تولید</h3><p>بار عملیات به تفکیک مرکز کاری تجمیع می‌شود تا ظرفیت مشترک دوباره‌شماری نشود.</p></div><span class="tag">ظرفیت‌سنجی اولیه</span></div>
+ <div class="form-grid">
+  <label>محصول<select [ngModel]="productionProductItemId()" (ngModelChange)="productionProductItemId.set($event)"><option value="">انتخاب محصول</option>@for(item of engineeringItems();track item.id){@if(item.isActive&&(item.itemType==='FinishedProduct'||item.itemType==='SemiFinished')){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
+  <label>تعداد محصول<input type="number" min="0.000001" step="0.001" [ngModel]="productionCapacityOutput()" (ngModelChange)="productionCapacityOutput.set($event===null?null:+$event)"></label>
+  <label>روز کاری در افق<input type="number" min="1" max="365" step="1" [ngModel]="productionCapacityDays()" (ngModelChange)="productionCapacityDays.set($event===null?null:+$event)"></label>
+  <label>تاریخ مبنای محاسبه (شمسی)<input [ngModel]="productionCapacityDate()" (ngModelChange)="productionCapacityDate.set($event)" placeholder="۱۴۰۵/۰۹/۲۹"></label>
+ </div>
+ <div class="panel-actions"><button class="primary" type="button" (click)="calculateProductionCapacity()">محاسبه بار و ظرفیت مراکز</button></div>
+ @if(productionCapacityResult();as capacity){
+  <div class="metric-grid"><div class="metric-card"><span>وضعیت ظرفیت</span><strong>{{capacity.isFeasible?'قابل اجرا':'دارای کمبود ظرفیت'}}</strong></div><div class="metric-card"><span>مرکز گلوگاهی</span><strong>{{capacity.bottleneckWorkCenter.workCenterCode}}</strong></div><div class="metric-card"><span>کمبود دقیقه</span><strong>{{formatMetric(capacity.bottleneckWorkCenter.shortfallMinutes,1)}}</strong></div><div class="metric-card"><span>روز موردنیاز</span><strong>{{capacity.bottleneckWorkCenter.requiredDays}}</strong></div></div>
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr><th>مرکز کاری</th><th>توالی‌ها</th><th>زمان موردنیاز</th><th>ظرفیت افق</th><th>روز موردنیاز</th><th>کمبود</th></tr></thead>
+   <tbody>@for(load of capacity.workCenters;track load.workCenterId){<tr><td>{{load.workCenterCode}} · {{load.workCenterName}}</td><td>{{load.operationSequences.join('، ')}}</td><td>{{formatMetric(load.requiredMinutes,2)}}</td><td>{{formatMetric(load.availableInHorizonMinutes,2)}}</td><td>{{load.requiredDays}}</td><td>{{formatMetric(load.shortfallMinutes,2)}}</td></tr>}</tbody>
+  </table></div>
+ }
+</section>
+}
+
+ <div class="metric-grid"><div class="metric-card"><span>مراکز کاری فعال</span><strong>{{formatMetric(productionMetrics().activeCenters,0)}}</strong></div><div class="metric-card"><span>کل مراکز کاری</span><strong>{{formatMetric(productionMetrics().centers,0)}}</strong></div><div class="metric-card"><span>عملیات مسیر فعال</span><strong>{{formatMetric(productionMetrics().activeRoutings,0)}}</strong></div><div class="metric-card"><span>کل عملیات مسیر</span><strong>{{formatMetric(productionMetrics().routings,0)}}</strong></div></div>
+
+@if(dataMode()==='connected'){
 <section class="panel snapshot-panel">
  <div class="panel-heading"><div><h3>دستورهای تولید</h3><p>سفارش‌های باز، مقدار برنامه‌ریزی‌شده و پیشرفت واقعی.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.دستورهای_تولید'),0)}} رکورد</span></div>
  @if(snapshotRows('تولید.دستورهای_تولید').length){
@@ -342,6 +407,7 @@
   @if(snapshotTruncated('تولید.مصرف_مواد')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
  }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
 </section>
+ }
 }
 @else if(active()==='execution'){
  <div class="module-intro"><div><span class="eyebrow">کنترل عملیات</span><h2>پایش اجرای واقعی خط تولید</h2><p>مقایسه زمان استاندارد با عملکرد واقعی، توقف‌ها، نیروی انسانی و انرژی مصرفی.</p></div><span class="tag">پایش لحظه‌ای داده‌های ثبت‌شده</span></div><div class="module-reference">برای هر عملیات: زمان شروع و پایان، نیروی انسانی، زمان ماشین، توقف، انرژی، ورودی، خروجی و علت انحراف؛ متصل به کارت رهگیری محصول.</div>
