@@ -15,6 +15,16 @@ var secureCookiePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolic
 var dataDirectory = Environment.GetEnvironmentVariable("UMIMOM_DATA_DIR");
 if (string.IsNullOrWhiteSpace(dataDirectory)) dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
 Directory.CreateDirectory(dataDirectory);
+var dataProtectionKeysPath = Environment.GetEnvironmentVariable("UMIMOM_DATA_PROTECTION_KEYS");
+if (string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+    dataProtectionKeysPath = Path.Combine(dataDirectory, "dataprotection-keys");
+dataProtectionKeysPath = Path.GetFullPath(dataProtectionKeysPath);
+Directory.CreateDirectory(dataProtectionKeysPath);
+var dataProtection = builder.Services.AddDataProtection()
+    .SetApplicationName("UMI-MOM")
+    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+if (OperatingSystem.IsWindows())
+    dataProtection.ProtectKeysWithDpapi(protectToLocalMachine: true);
 var databasePath = Path.Combine(dataDirectory, "umi-mom.db");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDbContext<UmiMomDbContext>((services, options) =>
