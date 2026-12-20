@@ -17,7 +17,8 @@ type DashboardProductionStatus = { label: string; count: number; percent: number
 type DashboardPersonnelStatus = { label: string; count: number };
 type DashboardRecentRequest = { code: string; subject: string; department: string; status: string; priority: string; createdAtPersian: string };
 type DashboardHeavyTransaction = { id: number; number: string; amount: number; postedAtPersian: string; description: string };
-type DashboardAlert = { title: string; description: string; href: string; tone: 'warning' | 'danger' };
+type DashboardAlert = { title: string; description: string; href: string; tone: 'warning' | 'danger'; count?: number };
+type ExecutiveKpi = { key: string; label: string; value: number | null; unit: string; href: string; tone: string; currency: boolean; comparison: string };
 type AnalyticsPayload = {
   page: string; fiscalYear?: number; previousFiscalYear?: number; throughMonth?: number; refreshedAt?: string;
   metrics?: Metric[]; domainGroups?: DashboardGroup[]; financialTrend?: Trend[]; operationalTrend?: OpTrend[];
@@ -145,8 +146,25 @@ export class AppComponent implements OnInit {
   get hasDashboardProductionData(): boolean { return (this.payload.productionStatusBreakdown ?? []).some(item => item.count > 0); }
   get hasDashboardPersonnelData(): boolean { return (this.payload.personnelStatusBreakdown ?? []).some(item => item.count > 0); }
 
+  get executiveKpis(): ExecutiveKpi[] {
+    const p = this.payload;
+    const trend = p.financialTrend ?? [];
+    const currentSales = trend.reduce((sum, item) => sum + (item.netSales ?? 0), 0);
+    const previousSales = trend.reduce((sum, item) => sum + (item.previousYearNetSales ?? 0), 0);
+    const salesComparison = previousSales !== 0
+      ? ((currentSales - previousSales) / Math.abs(previousSales) * 100)
+      : null;
+    return [
+      { key: 'sales', label: 'فروش خالص', value: p.financeSnapshot?.netSales ?? null, unit: 'ریال · دفتر کل قطعی', href: '/Finance/Statements', tone: 'finance', currency: true, comparison: salesComparison === null ? 'مقایسه سال قبل موجود نیست' : (salesComparison > 0 ? 'رشد ' : salesComparison < 0 ? 'کاهش ' : 'بدون تغییر ') + this.format(Math.abs(salesComparison)) + '٪ نسبت به دوره مشابه' },
+      { key: 'profit', label: 'سود خالص', value: p.financeSnapshot?.netProfit ?? null, unit: 'ریال · دفتر کل قطعی', href: '/Finance/Statements', tone: 'profit', currency: true, comparison: 'هدف مصوب در سامانه ثبت نشده' },
+      { key: 'production', label: 'سفارش باز تولید', value: p.productionMetrics?.openOrders ?? null, unit: 'سفارش · پورتال', href: '/Manufacturing/Orders', tone: 'operations', currency: false, comparison: 'وضعیت جاری سفارش‌ها' },
+      { key: 'requests', label: 'درخواست باز سازمانی', value: p.requestStats?.open ?? null, unit: 'درخواست · شرکت فعال', href: '/Requests', tone: 'requests', currency: false, comparison: 'نیازمند پیگیری واحدهای مسئول' },
+      { key: 'personnel', label: 'نیروی انسانی فعال', value: p.personnelMetrics?.active ?? null, unit: 'نفر · پرونده پرسنلی', href: '/Personnel/Analytics', tone: 'people', currency: false, comparison: 'بر پایه وضعیت پرونده‌ها' }
+    ];
+  }
+
   get availableTopMetrics(): Metric[] {
-    return (this.payload.metrics ?? []).filter(metric => metric.value !== null && metric.value !== undefined && Number.isFinite(metric.value) && metric.value !== 0);
+    return (this.payload.metrics ?? []).filter(metric => metric.value !== null && metric.value !== undefined && Number.isFinite(metric.value));
   }
 
   get availableDomainGroups(): DashboardGroup[] {
@@ -170,13 +188,13 @@ export class AppComponent implements OnInit {
   get dashboardAlerts(): DashboardAlert[] {
     const p = this.payload;
     const alerts: DashboardAlert[] = [];
-    if ((p.requestStats?.critical ?? 0) > 0) alerts.push({ title: 'درخواست‌های فوری', description: 'درخواست فوری در میز خدمت نیازمند رسیدگی است.', href: '/Requests', tone: 'danger' });
-    if ((p.productionMetrics?.qualityHoldOrders ?? 0) > 0) alerts.push({ title: 'توقف کیفی تولید', description: 'سفارش تولید در وضعیت توقف کیفی قرار دارد.', href: '/Manufacturing/Orders', tone: 'danger' });
-    if ((p.projectStats?.overdueTasks ?? 0) > 0) alerts.push({ title: 'وظایف معوق پروژه', description: 'برنامه و مسئول اجرای وظایف عقب‌افتاده بازبینی شود.', href: '/Projects/TaskDesk', tone: 'warning' });
-    if ((p.projectStats?.overdueFollowUps ?? 0) > 0) alerts.push({ title: 'پیگیری معوق مشتری', description: 'اقدام بعدی فرصت‌های فروش باید تعیین شود.', href: '/CRM/Customers', tone: 'warning' });
-    if (p.financeSnapshot && p.financeSnapshot.netProfit < 0) alerts.push({ title: 'سود خالص منفی', description: 'درآمد، هزینه و بهای تمام‌شده بررسی شود.', href: '/Finance/Statements', tone: 'danger' });
-    if ((p.personnelMetrics?.statusReview ?? 0) > 0) alerts.push({ title: 'پرونده پرسنلی نیازمند بازبینی', description: 'وضعیت همکاری پیش از اتکا به آمار منابع انسانی تأیید شود.', href: '/Personnel/Analytics', tone: 'warning' });
-    if ((p.dataQuality?.unbalancedPostedJournals ?? 0) > 0) alerts.push({ title: 'اسناد حسابداری نامتوازن', description: 'اسناد قطعی نامتوازن باید پیش از اتکای مدیریتی بررسی شوند.', href: '/Finance/Journals', tone: 'danger' });
+    if ((p.requestStats?.critical ?? 0) > 0) alerts.push({ title: 'درخواست‌های فوری', description: 'درخواست فوری در میز خدمت نیازمند رسیدگی است.', href: '/Requests', tone: 'danger', count: p.requestStats?.critical });
+    if ((p.productionMetrics?.qualityHoldOrders ?? 0) > 0) alerts.push({ title: 'توقف کیفی تولید', description: 'سفارش تولید در وضعیت توقف کیفی قرار دارد.', href: '/Manufacturing/Orders', tone: 'danger', count: p.productionMetrics?.qualityHoldOrders });
+    if ((p.projectStats?.overdueTasks ?? 0) > 0) alerts.push({ title: 'وظایف معوق پروژه', description: 'برنامه و مسئول اجرای وظایف عقب‌افتاده بازبینی شود.', href: '/Projects/TaskDesk', tone: 'warning', count: p.projectStats?.overdueTasks });
+    if ((p.projectStats?.overdueFollowUps ?? 0) > 0) alerts.push({ title: 'پیگیری معوق مشتری', description: 'اقدام بعدی فرصت‌های فروش باید تعیین شود.', href: '/CRM/Customers', tone: 'warning', count: p.projectStats?.overdueFollowUps });
+    if (p.financeSnapshot && p.financeSnapshot.netProfit < 0) alerts.push({ title: 'سود خالص منفی', description: 'درآمد، هزینه و بهای تمام‌شده بررسی شود.', href: '/Finance/Statements', tone: 'danger', count: 1 });
+    if ((p.personnelMetrics?.statusReview ?? 0) > 0) alerts.push({ title: 'پرونده پرسنلی نیازمند بازبینی', description: 'وضعیت همکاری پیش از اتکا به آمار منابع انسانی تأیید شود.', href: '/Personnel/Analytics', tone: 'warning', count: p.personnelMetrics?.statusReview });
+    if ((p.dataQuality?.unbalancedPostedJournals ?? 0) > 0) alerts.push({ title: 'اسناد حسابداری نامتوازن', description: 'اسناد قطعی نامتوازن باید پیش از اتکای مدیریتی بررسی شوند.', href: '/Finance/Journals', tone: 'danger', count: p.dataQuality?.unbalancedPostedJournals });
     return alerts;
   }
 
