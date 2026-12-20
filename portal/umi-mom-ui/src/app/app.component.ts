@@ -260,12 +260,19 @@ export class AppComponent implements OnInit{
   this.snapshotLoading.set(true);
   this.http.get<any>("/api/umi-mom-organization-data/snapshot").pipe(catchError(error=>{this.snapshotLoading.set(false);this.organizationSnapshot.set(null);this.notice.set(error.status===403?"\u062f\u0633\u062a\u0631\u0633\u06cc\u0020\u062e\u0648\u0627\u0646\u062f\u0646\u0020\u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc\u0020\u0633\u0627\u0632\u0645\u0627\u0646\u0020\u0628\u0631\u0627\u06cc\u0020\u0627\u06cc\u0646\u0020\u062d\u0633\u0627\u0628\u0020\u0645\u062c\u0627\u0632\u0020\u0646\u06cc\u0633\u062a\u002e":"\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc\u0020\u0633\u0627\u0632\u0645\u0627\u0646\u0020\u0628\u0627\u0020\u062e\u0637\u0627\u0020\u0631\u0648\u0628\u0647\u200c\u0631\u0648\u0020\u0634\u062f\u002e");return of(null);})).subscribe(snapshot=>{
    if(!snapshot){this.snapshotLoading.set(false);return;}
-   this.post<any>("/api/umi-mom/organization-snapshot",snapshot).subscribe({
+   const snapshotTables=Object.entries(snapshot.tables??{}) as [string,any][];
+   const truncatedTableCount=snapshotTables.filter(([,table])=>table?.truncated===true||(Array.isArray(table?.rows)?table.rows.length:0)<Number(table?.totalCount??table?.count??0)).length;
+   const persistableSnapshot={...snapshot,tables:Object.fromEntries(snapshotTables.filter(([,table])=>{
+    const loaded=Array.isArray(table?.rows)?table.rows.length:0;
+    const total=Number(table?.totalCount??table?.count??loaded);
+    return table?.truncated!==true&&loaded>=total;
+   }))};
+   this.post<any>("/api/umi-mom/organization-snapshot",persistableSnapshot).subscribe({
     next:stored=>{
      this.snapshotLoading.set(false);
      this.organizationSnapshot.set(snapshot);
      let note="\u0627\u062a\u0635\u0627\u0644\u0020\u0633\u0627\u0632\u0645\u0627\u0646\u06cc\u0020\u0628\u0631\u0642\u0631\u0627\u0631\u0020\u0634\u062f\u061b\u0020"+snapshot.totalRows+"\u0020\u0631\u06a9\u0648\u0631\u062f\u0020\u0627\u0632\u0020"+snapshot.tableCount+"\u0020\u062c\u062f\u0648\u0644\u0020\u0645\u0631\u062a\u0628\u0637\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u0648\u0020\u062f\u0631\u0020\u067e\u0627\u06cc\u06af\u0627\u0647\u0020\u062f\u0627\u062f\u0647\u0020\u062d\u0627\u0644\u062a\u0020\u0627\u062a\u0635\u0627\u0644\u0020\u062b\u0628\u062a\u0020\u0634\u062f\u002e";
-     if(stored.truncatedTables>0)note+=" "+stored.truncatedTables+"\u0020\u0628\u0631\u062e\u06cc\u0020\u062c\u062f\u0648\u0644\u200c\u0647\u0627\u0020\u0628\u06cc\u0634\u0020\u0627\u0632\u0020\u0633\u0642\u0641\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u062f\u0627\u0634\u062a\u0647\u200c\u0627\u0646\u062f\u0020\u0648\u0020\u0628\u0647\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u0635\u0641\u062d\u0647\u200c\u0628\u0646\u062f\u06cc\u200c\u0634\u062f\u0647\u0020\u0646\u06cc\u0627\u0632\u0020\u062f\u0627\u0631\u0646\u062f\u002e";
+     if(truncatedTableCount>0)note+=" "+truncatedTableCount+"\u0020\u0628\u0631\u062e\u06cc\u0020\u062c\u062f\u0648\u0644\u200c\u0647\u0627\u0020\u0628\u06cc\u0634\u0020\u0627\u0632\u0020\u0633\u0642\u0641\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u062f\u0627\u0634\u062a\u0647\u200c\u0627\u0646\u062f\u0020\u0648\u0020\u0628\u0647\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u0635\u0641\u062d\u0647\u200c\u0628\u0646\u062f\u06cc\u200c\u0634\u062f\u0647\u0020\u0646\u06cc\u0627\u0632\u0020\u062f\u0627\u0631\u0646\u062f\u002e";
      this.notice.set(note);
     },
     error:()=>{this.snapshotLoading.set(false);this.organizationSnapshot.set(null);this.notice.set("\u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc\u0020\u067e\u0648\u0631\u062a\u0627\u0644\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u0634\u062f\u060c\u0020\u0627\u0645\u0627\u0020\u062b\u0628\u062a\u0020\u0646\u0633\u062e\u0647\u0020\u062f\u0631\u0020\u067e\u0627\u06cc\u06af\u0627\u0647\u0020\u062f\u0627\u062f\u0647\u0020\u062d\u0627\u0644\u062a\u0020\u0627\u062a\u0635\u0627\u0644\u0020\u0627\u0646\u062c\u0627\u0645\u0020\u0646\u0634\u062f\u002e");}
@@ -441,7 +448,7 @@ export class AppComponent implements OnInit{
   const tables=Object.entries(snapshot.tables).map(([key,value]:[string,any])=>({
    key,
    totalRows:Number(value?.totalCount??value?.count??value?.rows?.length??0)
-  })).filter(item=>Number.isFinite(item.totalRows)&&item.totalRows>0);
+  })).filter(item=>Number.isFinite(item.totalRows)&&item.totalRows>item.loadedRows);
   const totalRows=tables.reduce((sum,item)=>sum+item.totalRows,0);
   const totalPagesAll=tables.reduce((sum,item)=>sum+Math.ceil(item.totalRows/pageSize),0);
   const checkpointKey='umi-mom-portal-import:'+snapshot.companyId+':'+String(snapshot.snapshotHash??snapshot.generatedAtUtc??'latest');
