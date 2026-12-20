@@ -224,4 +224,32 @@ public sealed class TenantWriteBoundaryTests
             Assert.True(property!.IsConcurrencyToken, $"{type.Name}.CompanyId must be a concurrency token.");
         }
     }
+
+    [Fact]
+    public async Task SaveChangesAsync_ModifiedEntity_CannotMoveRecordToAnotherCompany()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        int projectId;
+
+        await using (var seed = CreateContext(42, databaseName))
+        {
+            var project = new WorkProject { Name = "رکورد متعلق به شرکت ۴۲" };
+            seed.Projects.Add(project);
+            await seed.SaveChangesAsync();
+            projectId = project.Id;
+        }
+
+        await using (var editor = CreateContext(42, databaseName))
+        {
+            var project = await editor.Projects.SingleAsync(x => x.Id == projectId);
+            project.CompanyId = 99;
+            project.Name = "ویرایش غیرهمزمان بدون انتقال مالکیت";
+            await editor.SaveChangesAsync();
+        }
+
+        await using var verifier = CreateContext(42, databaseName);
+        var saved = Assert.Single(await verifier.Projects.ToListAsync());
+        Assert.Equal(42, saved.CompanyId);
+        Assert.Equal("ویرایش غیرهمزمان بدون انتقال مالکیت", saved.Name);
+    }
 }
