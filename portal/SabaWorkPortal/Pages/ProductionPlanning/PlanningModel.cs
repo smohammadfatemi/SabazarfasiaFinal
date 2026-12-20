@@ -573,8 +573,7 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
 
         var routings = await db.ProductionRoutingOperations.AsNoTracking()
 
-            .Where(x => x.CompanyId == CompanyId && x.IsActive && x.EffectiveFromUtc <= run.HorizonEndUtc &&
-
+            .Where(x => x.CompanyId == CompanyId && x.IsActive && x.EffectiveFromUtc <= run.HorizonStartUtc &&
                         (x.EffectiveToUtc == null || x.EffectiveToUtc >= run.HorizonStartUtc))
 
             .Select(x => new CapacityRouting(x.Id, x.ProductItemId, x.WorkCenterId, x.Sequence, x.SetupMinutes, x.RunMinutesPerUnit))
