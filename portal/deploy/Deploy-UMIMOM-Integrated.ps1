@@ -119,7 +119,7 @@ try {
         if ($siteWasStarted) { Start-Website -Name $SiteName }
         $deadline = (Get-Date).AddSeconds(60)
         do {
-            try { Test-EngineHealth 'portal-company-isolated-sqlite'; break }
+            try { Test-EngineHealth 'portal-company-connected-sqlite'; break }
             catch { if ((Get-Date) -ge $deadline) { throw }; Start-Sleep -Seconds 2 }
         } while ((Get-Date) -lt $deadline)
 
