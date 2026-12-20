@@ -160,7 +160,391 @@
 </section>
 @if(scheduleResult();as r){<section class="panel"><div class="panel-heading"><div><h3>نتیجه زمان‌بندی</h3><p>وضعیت: {{translateStatus(r.status)}} | هدف: کاهش زمان تکمیل کل</p></div><span class="tag">{{r.validation.passed?'تأییدشده':'نیازمند بررسی'}}</span></div><div class="metric-grid"><article class="metric-card"><span>طول برنامه</span><b>{{r.makespan|number:'1.0-0':'fa-IR'}}</b></article><article class="metric-card"><span>تعداد عملیات زمان‌بندی‌شده</span><b>{{r.schedule.length|number:'1.0-0':'fa-IR'}}</b></article><article class="metric-card"><span>اعتبارسنجی مستقل</span><b>{{r.validation.passed?'موفق':'ناموفق'}}</b></article><article class="metric-card"><span>مجوز اجرای فیزیکی</span><b>{{r.execution_permit_required?'کنترل ایمنی':'آماده اجرا'}}</b></article></div><div class="scroll"><table><thead><tr><th>سفارش</th><th>عملیات</th><th>ماشین</th><th>شروع</th><th>پایان</th><th>مدت</th></tr></thead><tbody>@for(x of r.schedule;track x.operation_id){<tr><td>{{x.job_id}}</td><td>{{x.operation_id}}</td><td>{{x.machine}}</td><td>{{x.start_period}}</td><td>{{x.finish_period}}</td><td>{{x.duration}}</td></tr>}</tbody></table></div><p class="helper">محاسبه و اعتبارسنجی برنامه به‌صورت خودکار انجام شده است؛ ارسال فرمان به ماشین‌آلات فقط پس از اتصال کنترل‌گر خط و عبور از قفل‌های ایمنی مجاز خواهد بود.</p></section>}
 <section class="panel"><div class="panel-heading"><div><h3>سوابق اجرای مدل</h3><p>نسخه ورودی، هش داده و نتیجه حل در بانک مستقل ثبت می‌شود.</p></div></div>@if(scheduleRuns().length===0){<p class="helper">هنوز اجرای زمان‌بندی ثبت نشده است.</p>}@else{@for(run of scheduleRuns();track run.id){<div class="project-row"><b>{{translateStatus(run.status)}} · کاهش زمان تکمیل کل · {{run.makespan}}</b><span>اعتبارسنجی: {{run.validationPassed?'موفق':'ناموفق'}} | هش: {{run.inputSnapshotHash}}</span></div>}}</section>
-}@else if(active()==='order-evaluation'){<section class="panel"><div class="panel-heading"><div><h3>ارزیابی اقتصادی سفارش — نسخه مستقل</h3><p>بر مبنای فرمول‌های سند ماژول دوم؛ هزینه‌های تخصیصی مشترک با هزینه‌های افزایشی اشتباه نمی‌شوند.</p></div><span class="tag">اقتصاد سفارش</span></div><div class="form-grid">
+}
+@else if(active()==='engineering'){
+ <div class="module-intro"><div><span class="eyebrow">مهندسی محصول و فرایند</span><h2>از مشخصات محصول تا مسیر ساخت</h2><p>ساختار مواد، نسخه مهندسی، مسیر عملیات و ظرفیت مراکز کاری در یک زنجیره قابل ردیابی.</p></div><span class="tag">ردیابی مهندسی</span></div>
+ <div class="metric-grid"><div class="metric-card"><span>ساختارهای مواد</span><strong>{{formatMetric(industrialMetrics().boms,0)}}</strong></div><div class="metric-card"><span>مراکز کاری فعال</span><strong>{{formatMetric(industrialMetrics().workCenters,0)}}</strong></div><div class="metric-card"><span>مسیرهای عملیات</span><strong>{{formatMetric(snapshotCount('برنامه‌ریزی.مسیر_عملیات'),0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>نسخه‌های ساختار مواد</h3><p>ساختار مواد محصول و وضعیت نسخه‌های مهندسی.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.ساختار_مواد'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.ساختار_مواد').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.ساختار_مواد');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.ساختار_مواد').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.ساختار_مواد');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.ساختار_مواد')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.ساختار_مواد')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>اجزای ساختار مواد</h3><p>ارتباط محصول مادر با مواد و قطعات مصرفی.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.اقلام_ساختار_مواد'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.اقلام_ساختار_مواد').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.اقلام_ساختار_مواد');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.اقلام_ساختار_مواد').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.اقلام_ساختار_مواد');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.اقلام_ساختار_مواد')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.اقلام_ساختار_مواد')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مسیر عملیات ساخت</h3><p>ترتیب عملیات، مرکز کاری و زمان‌های استاندارد.</p></div><span class="tag">{{formatMetric(snapshotCount('برنامه‌ریزی.مسیر_عملیات'),0)}} رکورد</span></div>
+ @if(snapshotRows('برنامه‌ریزی.مسیر_عملیات').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('برنامه‌ریزی.مسیر_عملیات');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('برنامه‌ریزی.مسیر_عملیات').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('برنامه‌ریزی.مسیر_عملیات');track col){<td>{{formatSnapshotValue(row[col],col,'برنامه‌ریزی.مسیر_عملیات')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('برنامه‌ریزی.مسیر_عملیات')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مراکز کاری و ظرفیت</h3><p>ظرفیت شیفت، روزهای کاری و وضعیت گلوگاه‌ها.</p></div><span class="tag">{{formatMetric(snapshotCount('برنامه‌ریزی.مراکز_کاری'),0)}} رکورد</span></div>
+ @if(snapshotRows('برنامه‌ریزی.مراکز_کاری').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('برنامه‌ریزی.مراکز_کاری');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('برنامه‌ریزی.مراکز_کاری').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('برنامه‌ریزی.مراکز_کاری');track col){<td>{{formatSnapshotValue(row[col],col,'برنامه‌ریزی.مراکز_کاری')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('برنامه‌ریزی.مراکز_کاری')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='production'){
+ <div class="module-intro"><div><span class="eyebrow">تولید</span><h2>کنترل سفارش تا محصول نهایی</h2><p>دستورهای تولید، خروجی سالم، ضایعات، دوباره‌کاری و مصرف مواد در یک نمای عملیاتی.</p></div><span class="tag">ردیابی ۰ تا ۱۰۰</span></div>
+ <div class="metric-grid"><div class="metric-card"><span>دستورهای تولید</span><strong>{{formatMetric(industrialMetrics().orders,0)}}</strong></div><div class="metric-card"><span>مقدار ورودی</span><strong>{{formatMetric(industrialMetrics().input,0)}}</strong></div><div class="metric-card"><span>محصول سالم</span><strong>{{formatMetric(industrialMetrics().good,0)}}</strong></div><div class="metric-card"><span>ضایعات</span><strong>{{formatMetric(industrialMetrics().scrap,0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>دستورهای تولید</h3><p>سفارش‌های باز، مقدار برنامه‌ریزی‌شده و پیشرفت واقعی.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.دستورهای_تولید'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.دستورهای_تولید').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.دستورهای_تولید');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.دستورهای_تولید').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.دستورهای_تولید');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.دستورهای_تولید')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.دستورهای_تولید')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>خروجی تولید</h3><p>ثبت محصول سالم، ضایعات و دوباره‌کاری هر دستور تولید.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.خروجی_تولید'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.خروجی_تولید').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.خروجی_تولید');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.خروجی_تولید').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.خروجی_تولید');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.خروجی_تولید')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.خروجی_تولید')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مصرف مواد تولید</h3><p>ردیابی مواد مصرف‌شده به تفکیک دستور تولید و کالا.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.مصرف_مواد'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.مصرف_مواد').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.مصرف_مواد');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.مصرف_مواد').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.مصرف_مواد');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.مصرف_مواد')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.مصرف_مواد')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='execution'){
+ <div class="module-intro"><div><span class="eyebrow">کنترل عملیات</span><h2>پایش اجرای واقعی خط تولید</h2><p>مقایسه زمان استاندارد با عملکرد واقعی، توقف‌ها، نیروی انسانی و انرژی مصرفی.</p></div><span class="tag">پایش لحظه‌ای داده‌های ثبت‌شده</span></div>
+ <div class="metric-grid"><div class="metric-card"><span>ثبت عملیات</span><strong>{{formatMetric(industrialMetrics().operationEntries,0)}}</strong></div><div class="metric-card"><span>ساعت کار نیروی انسانی</span><strong>{{formatMetric(industrialMetrics().laborHours)}}</strong></div><div class="metric-card"><span>ساعت کار ماشین</span><strong>{{formatMetric(industrialMetrics().machineHours)}}</strong></div><div class="metric-card"><span>ساعت توقف</span><strong>{{formatMetric(industrialMetrics().downtimeHours)}}</strong></div><div class="metric-card"><span>انرژی مصرفی</span><strong>{{formatMetric(industrialMetrics().energyKwh)}} <small>کیلووات‌ساعت</small></strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>دفتر ثبت عملیات</h3><p>ورودی، خروجی، زمان کار، توقف و انرژی هر عملیات.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.عملیات_ثبت‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.عملیات_ثبت‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.عملیات_ثبت‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.عملیات_ثبت‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.عملیات_ثبت‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>سوابق اجرای برنامه</h3><p>نتیجه اجرای برنامه‌های زمان‌بندی و مقدار تابع هدف.</p></div><span class="tag">{{formatMetric(snapshotCount('برنامه‌ریزی.اجرای_برنامه'),0)}} رکورد</span></div>
+ @if(snapshotRows('برنامه‌ریزی.اجرای_برنامه').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('برنامه‌ریزی.اجرای_برنامه');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('برنامه‌ریزی.اجرای_برنامه').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('برنامه‌ریزی.اجرای_برنامه');track col){<td>{{formatSnapshotValue(row[col],col,'برنامه‌ریزی.اجرای_برنامه')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('برنامه‌ریزی.اجرای_برنامه')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='quality'){
+ <div class="module-intro"><div><span class="eyebrow">کنترل کیفیت</span><h2>کیفیت محصول و نرخ ضایعات</h2><p>شاخص‌های کیفیت از داده‌های واقعی ورودی، محصول سالم، ضایعات و دوباره‌کاری استخراج می‌شوند.</p></div><span class="tag">پایش کیفیت تولید</span></div>
+ <div class="metric-grid"><div class="metric-card"><span>بازده محصول سالم</span><strong>{{formatMetric(industrialMetrics().yieldRate*100)}}٪</strong></div><div class="metric-card"><span>نرخ ضایعات</span><strong>{{formatMetric(industrialMetrics().scrapRate*100)}}٪</strong></div><div class="metric-card"><span>نرخ دوباره‌کاری</span><strong>{{formatMetric(industrialMetrics().reworkRate*100)}}٪</strong></div><div class="metric-card"><span>مقدار ورودی کنترل‌شده</span><strong>{{formatMetric(industrialMetrics().input,0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>نتایج کیفیت در سطح عملیات</h3><p>مقادیر سالم، ضایعات و دوباره‌کاری ثبت‌شده در هر عملیات.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.عملیات_ثبت‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.عملیات_ثبت‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.عملیات_ثبت‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.عملیات_ثبت‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.عملیات_ثبت‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>اقدامات اصلاحی ثبت‌شده</h3><p>اقدامات اصلاحی ثبت‌شده مرتبط با انحراف‌های عملیاتی و توقف‌ها.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.اقدامات_اصلاحی'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.اقدامات_اصلاحی').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.اقدامات_اصلاحی');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.اقدامات_اصلاحی').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.اقدامات_اصلاحی');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.اقدامات_اصلاحی')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.اقدامات_اصلاحی')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='quality-management'){
+ <div class="module-intro"><div><span class="eyebrow">مدیریت کیفیت و بهبود</span><h2>ریشه‌یابی، اقدام اصلاحی و اثربخشی</h2><p>پیوند رخداد، علت ریشه‌ای، اقدام اصلاحی و شاخص نتیجه برای جلوگیری از تکرار.</p></div><span class="tag">چرخه بهبود مستمر</span></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>گزارش‌های ریشه‌یابی</h3><p>یافته‌ها و علل ریشه‌ای ثبت‌شده در سازمان.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.گزارش‌های_ریشه‌یابی'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.گزارش‌های_ریشه‌یابی').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.گزارش‌های_ریشه‌یابی');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.گزارش‌های_ریشه‌یابی').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.گزارش‌های_ریشه‌یابی');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.گزارش‌های_ریشه‌یابی')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.گزارش‌های_ریشه‌یابی')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>اقدامات اصلاحی و پیشگیرانه</h3><p>پیگیری مسئولیت، موعد و وضعیت اقدامات اصلاحی.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.اقدامات_اصلاحی'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.اقدامات_اصلاحی').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.اقدامات_اصلاحی');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.اقدامات_اصلاحی').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.اقدامات_اصلاحی');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.اقدامات_اصلاحی')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.اقدامات_اصلاحی')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>شاخص‌های عملکرد ثبت‌شده</h3><p>روند شاخص‌ها در دوره‌های ثبت‌شده.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.شاخص‌های_ثبت‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.شاخص‌های_ثبت‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.شاخص‌های_ثبت‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.شاخص‌های_ثبت‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.شاخص‌های_ثبت‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.شاخص‌های_ثبت‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.شاخص‌های_ثبت‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='maintenance'){
+ <div class="module-intro"><div><span class="eyebrow">نگهداری و تعمیرات</span><h2>سلامت دارایی و قابلیت اطمینان</h2><p>بانک دارایی، دستورکار، توقف، نگهداری پیشگیرانه، ریشه‌یابی و قطعات مصرفی.</p></div><span class="tag">پایش قابلیت اطمینان</span></div>
+ <div class="metric-grid"><div class="metric-card"><span>دارایی‌ها</span><strong>{{formatMetric(industrialMetrics().assets,0)}}</strong></div><div class="metric-card"><span>دستورکارها</span><strong>{{formatMetric(industrialMetrics().maintenanceOrders,0)}}</strong></div><div class="metric-card"><span>ساعت توقف تولید</span><strong>{{formatMetric(industrialMetrics().downtimeHours)}}</strong></div><div class="metric-card"><span>برنامه‌های پیشگیرانه</span><strong>{{formatMetric(snapshotCount('نگهداری.برنامه‌های_پیشگیرانه'),0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>بانک دارایی‌ها</h3><p>شناسه، محل استقرار، اهمیت و وضعیت بهره‌برداری دارایی‌ها.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.دارایی‌ها'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.دارایی‌ها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.دارایی‌ها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.دارایی‌ها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.دارایی‌ها');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.دارایی‌ها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.دارایی‌ها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>دستورکارهای تعمیراتی</h3><p>اولویت، برنامه اجرا و وضعیت تکمیل دستورکارها.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.دستورکارها'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.دستورکارها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.دستورکارها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.دستورکارها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.دستورکارها');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.دستورکارها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.دستورکارها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>رویدادهای توقف</h3><p>مدت توقف و اثر آن بر تولید و هزینه.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.رویدادهای_توقف'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.رویدادهای_توقف').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.رویدادهای_توقف');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.رویدادهای_توقف').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.رویدادهای_توقف');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.رویدادهای_توقف')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.رویدادهای_توقف')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>برنامه نگهداری پیشگیرانه</h3><p>تناوب و سررسید فعالیت‌های پیشگیرانه.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.برنامه‌های_پیشگیرانه'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.برنامه‌های_پیشگیرانه').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.برنامه‌های_پیشگیرانه');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.برنامه‌های_پیشگیرانه').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.برنامه‌های_پیشگیرانه');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.برنامه‌های_پیشگیرانه')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.برنامه‌های_پیشگیرانه')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='ergonomics'){
+ <div class="module-intro"><div><span class="eyebrow">ارگونومی و بهره‌وری نیروی انسانی</span><h2>بارکاری، زمان کار و بهره‌وری</h2><p>تحلیل تجمیعی زمان نیروی انسانی و ماشین؛ بدون نمایش اطلاعات هویتی پرسنل.</p></div><span class="tag">تحلیل بارکاری</span></div>
+ <div class="metric-grid"><div class="metric-card"><span>ساعت کار نیروی انسانی</span><strong>{{formatMetric(industrialMetrics().laborHours)}}</strong></div><div class="metric-card"><span>ساعت کار ماشین</span><strong>{{formatMetric(industrialMetrics().machineHours)}}</strong></div><div class="metric-card"><span>محصول سالم به ازای ساعت کار</span><strong>{{formatMetric(industrialMetrics().laborHours>0?industrialMetrics().good/industrialMetrics().laborHours:0)}}</strong></div><div class="metric-card"><span>ساعت توقف</span><strong>{{formatMetric(industrialMetrics().downtimeHours)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>بارکاری ثبت‌شده در عملیات</h3><p>زمان نیروی انسانی، زمان ماشین، توقف و خروجی هر عملیات.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.عملیات_ثبت‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.عملیات_ثبت‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.عملیات_ثبت‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.عملیات_ثبت‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.عملیات_ثبت‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='finance'){
+ <div class="module-intro"><div><span class="eyebrow">مالی و بهای تمام‌شده</span><h2>هزینه واقعی تولید و کنترل مالی</h2><p>اتصال هزینه تولید، اسناد حسابداری، مراکز هزینه و بودجه برای محاسبه بهای تمام‌شده.</p></div><span class="tag">تحلیل مالی تولید</span></div>
+ <div class="metric-grid"><div class="metric-card"><span>هزینه‌های ثبت‌شده تولید</span><strong>{{formatMetric(industrialMetrics().cost,0)}}</strong></div><div class="metric-card"><span>اسناد حسابداری</span><strong>{{formatMetric(industrialMetrics().financeVouchers,0)}}</strong></div><div class="metric-card"><span>مراکز هزینه</span><strong>{{formatMetric(snapshotCount('مالی.مراکز_هزینه'),0)}}</strong></div><div class="metric-card"><span>بودجه‌ها</span><strong>{{formatMetric(snapshotCount('مالی.بودجه‌ها'),0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>هزینه‌های واقعی تولید</h3><p>مواد، نیروی انسانی، ماشین و سایر هزینه‌های ثبت‌شده.</p></div><span class="tag">{{formatMetric(snapshotCount('مالی.هزینه‌های_تولید'),0)}} رکورد</span></div>
+ @if(snapshotRows('مالی.هزینه‌های_تولید').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('مالی.هزینه‌های_تولید');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('مالی.هزینه‌های_تولید').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('مالی.هزینه‌های_تولید');track col){<td>{{formatSnapshotValue(row[col],col,'مالی.هزینه‌های_تولید')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('مالی.هزینه‌های_تولید')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>اسناد حسابداری</h3><p>شماره، تاریخ، شرح و توازن بدهکار و بستانکار.</p></div><span class="tag">{{formatMetric(snapshotCount('مالی.اسناد_حسابداری'),0)}} رکورد</span></div>
+ @if(snapshotRows('مالی.اسناد_حسابداری').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('مالی.اسناد_حسابداری');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('مالی.اسناد_حسابداری').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('مالی.اسناد_حسابداری');track col){<td>{{formatSnapshotValue(row[col],col,'مالی.اسناد_حسابداری')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('مالی.اسناد_حسابداری')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مراکز هزینه</h3><p>ساختار مراکز هزینه برای تحلیل انحراف و بهای تمام‌شده.</p></div><span class="tag">{{formatMetric(snapshotCount('مالی.مراکز_هزینه'),0)}} رکورد</span></div>
+ @if(snapshotRows('مالی.مراکز_هزینه').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('مالی.مراکز_هزینه');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('مالی.مراکز_هزینه').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('مالی.مراکز_هزینه');track col){<td>{{formatSnapshotValue(row[col],col,'مالی.مراکز_هزینه')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('مالی.مراکز_هزینه')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>بودجه‌های مصوب</h3><p>مبالغ بودجه به تفکیک مرکز و سال مالی.</p></div><span class="tag">{{formatMetric(snapshotCount('مالی.بودجه‌ها'),0)}} رکورد</span></div>
+ @if(snapshotRows('مالی.بودجه‌ها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('مالی.بودجه‌ها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('مالی.بودجه‌ها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('مالی.بودجه‌ها');track col){<td>{{formatSnapshotValue(row[col],col,'مالی.بودجه‌ها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('مالی.بودجه‌ها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='optimization'){
+ <div class="module-intro"><div><span class="eyebrow">بهینه‌سازی و تحلیل عملکرد</span><h2>نمای هوشمند شاخص‌های صنعتی</h2><p>شاخص‌های بازده، ضایعات، دوباره‌کاری، توقف و انرژی از داده‌های واقعی محاسبه می‌شوند.</p></div><span class="tag">تحلیل داده‌محور</span></div>
+ <div class="panel chart-panel"><h3>ترکیب عملکرد تولید</h3>
+  <div class="chart-row"><span>بازده محصول سالم</span><div class="bar-track"><div class="bar-fill" [style.width.%]="barWidth(industrialMetrics().yieldRate,1)"></div></div><b>{{formatMetric(industrialMetrics().yieldRate*100)}}٪</b></div>
+  <div class="chart-row"><span>نرخ ضایعات</span><div class="bar-track"><div class="bar-fill warning" [style.width.%]="barWidth(industrialMetrics().scrapRate,1)"></div></div><b>{{formatMetric(industrialMetrics().scrapRate*100)}}٪</b></div>
+  <div class="chart-row"><span>نرخ دوباره‌کاری</span><div class="bar-track"><div class="bar-fill secondary-fill" [style.width.%]="barWidth(industrialMetrics().reworkRate,1)"></div></div><b>{{formatMetric(industrialMetrics().reworkRate*100)}}٪</b></div>
+ </div>
+ <div class="metric-grid"><div class="metric-card"><span>توقف (ساعت)</span><strong>{{formatMetric(industrialMetrics().downtimeHours)}}</strong></div><div class="metric-card"><span>انرژی (کیلووات‌ساعت)</span><strong>{{formatMetric(industrialMetrics().energyKwh)}}</strong></div><div class="metric-card"><span>هزینه تولید</span><strong>{{formatMetric(industrialMetrics().cost,0)}}</strong></div><div class="metric-card"><span>بهره‌وری نیروی انسانی</span><strong>{{formatMetric(industrialMetrics().laborHours>0?industrialMetrics().good/industrialMetrics().laborHours:0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>تعریف شاخص‌های عملکرد</h3><p>هدف و واحد شاخص‌های تعریف‌شده در سازمان.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.شاخص‌های_تعریف‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.شاخص‌های_تعریف‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.شاخص‌های_تعریف‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.شاخص‌های_تعریف‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.شاخص‌های_تعریف‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.شاخص‌های_تعریف‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.شاخص‌های_تعریف‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مقادیر ثبت‌شده شاخص‌ها</h3><p>مقادیر واقعی شاخص‌ها به تفکیک دوره.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.شاخص‌های_ثبت‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.شاخص‌های_ثبت‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.شاخص‌های_ثبت‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.شاخص‌های_ثبت‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.شاخص‌های_ثبت‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.شاخص‌های_ثبت‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.شاخص‌های_ثبت‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='logistics'){
+ <div class="module-intro"><div><span class="eyebrow">زنجیره تأمین و لجستیک</span><h2>تأمین، دریافت، انبار و گردش کالا</h2><p>ردیابی جریان مواد از سفارش خرید تا دریافت، بچ، موجودی و مصرف تولید.</p></div><span class="tag">ردیابی مواد</span></div>
+ <div class="metric-grid"><div class="metric-card"><span>اقلام انبار</span><strong>{{formatMetric(industrialMetrics().inventoryItems,0)}}</strong></div><div class="metric-card"><span>سفارش‌های خرید</span><strong>{{formatMetric(industrialMetrics().purchaseOrders,0)}}</strong></div><div class="metric-card"><span>رسیدهای کالا</span><strong>{{formatMetric(industrialMetrics().goodsReceipts,0)}}</strong></div><div class="metric-card"><span>نیازهای مواد برنامه‌ریزی</span><strong>{{formatMetric(snapshotCount('برنامه‌ریزی.نیاز_مواد'),0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>سفارش‌های خرید</h3><p>وضعیت سفارش، تأمین‌کننده، تاریخ و مبلغ خرید.</p></div><span class="tag">{{formatMetric(snapshotCount('تأمین.سفارش‌های_خرید'),0)}} رکورد</span></div>
+ @if(snapshotRows('تأمین.سفارش‌های_خرید').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تأمین.سفارش‌های_خرید');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تأمین.سفارش‌های_خرید').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تأمین.سفارش‌های_خرید');track col){<td>{{formatSnapshotValue(row[col],col,'تأمین.سفارش‌های_خرید')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تأمین.سفارش‌های_خرید')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>رسیدهای کالا</h3><p>ردیابی دریافت کالا و ارتباط با سفارش خرید.</p></div><span class="tag">{{formatMetric(snapshotCount('تأمین.رسیدهای_کالا'),0)}} رکورد</span></div>
+ @if(snapshotRows('تأمین.رسیدهای_کالا').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تأمین.رسیدهای_کالا');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تأمین.رسیدهای_کالا').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تأمین.رسیدهای_کالا');track col){<td>{{formatSnapshotValue(row[col],col,'تأمین.رسیدهای_کالا')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تأمین.رسیدهای_کالا')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>کارت کالا و موجودی</h3><p>موجودی فعلی و نقطه سفارش هر کالا.</p></div><span class="tag">{{formatMetric(snapshotCount('انبار.کالاها'),0)}} رکورد</span></div>
+ @if(snapshotRows('انبار.کالاها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('انبار.کالاها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('انبار.کالاها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('انبار.کالاها');track col){<td>{{formatSnapshotValue(row[col],col,'انبار.کالاها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('انبار.کالاها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>بچ‌ها و سری ساخت</h3><p>شماره بچ، مقدار، تاریخ دریافت و انقضا.</p></div><span class="tag">{{formatMetric(snapshotCount('انبار.بچ‌ها'),0)}} رکورد</span></div>
+ @if(snapshotRows('انبار.بچ‌ها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('انبار.بچ‌ها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('انبار.بچ‌ها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('انبار.بچ‌ها');track col){<td>{{formatSnapshotValue(row[col],col,'انبار.بچ‌ها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('انبار.بچ‌ها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>گردش و ردیابی کالا</h3><p>ورود، خروج و مرجع گردش کالا.</p></div><span class="tag">{{formatMetric(snapshotCount('انبار.گردش_کالا'),0)}} رکورد</span></div>
+ @if(snapshotRows('انبار.گردش_کالا').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('انبار.گردش_کالا');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('انبار.گردش_کالا').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('انبار.گردش_کالا');track col){<td>{{formatSnapshotValue(row[col],col,'انبار.گردش_کالا')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('انبار.گردش_کالا')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='governance'){
+ <div class="module-intro"><div><span class="eyebrow">حاکمیت داده و ردیابی</span><h2>منبع داده، یکپارچگی و قابلیت حسابرسی</h2><p>اثر انگشت داده، زمان همگام‌سازی، پوشش جداول و وضعیت دریافت برای هر شرکت.</p></div><span class="tag">ردیابی داده</span></div>
+ @if(organizationSnapshot()){
+  <div class="metric-grid"><div class="metric-card"><span>جداول دریافت‌شده</span><strong>{{formatMetric(organizationSnapshot().tableCount,0)}}</strong></div><div class="metric-card"><span>کل رکوردها</span><strong>{{formatMetric(organizationSnapshot().totalRows,0)}}</strong></div><div class="metric-card"><span>جداول ناقص</span><strong>{{formatMetric(snapshotTruncatedCount(),0)}}</strong></div><div class="metric-card"><span>شرکت</span><strong>{{formatMetric(organizationSnapshot().companyId,0)}}</strong></div></div>
+  <section class="panel"><div class="panel-heading"><div><h3>شناسنامه همگام‌سازی</h3><p>منبع و زمان دریافت داده‌های سازمانی.</p></div><span class="tag">اتصال سازمانی</span></div><p>منبع: {{organizationSnapshot().source}}</p><p>زمان دریافت: {{formatSnapshotValue(organizationSnapshot().generatedAtUtc,'GeneratedAtUtc')}}</p><p>اثر انگشت داده:</p><code class="hash-value">{{organizationSnapshot().snapshotHash}}</code></section>
+  <section class="panel"><div class="panel-heading"><div><h3>پوشش جداول سازمان</h3><p>تعداد رکورد و وضعیت کامل‌بودن هر جدول.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>جدول</th><th>تعداد رکورد</th><th>وضعیت دریافت</th></tr></thead><tbody>@for(item of snapshotTableSummaries();track item.name){<tr><td>{{item.name}}</td><td>{{formatMetric(item.count,0)}}</td><td>{{item.truncated?'نیازمند دریافت تکمیلی':'کامل'}}</td></tr>}</tbody></table></div></section>
+ }@else{<div class="empty-state"><h3>اتصال داده فعال نیست</h3><p>{{emptySnapshotMessage()}}</p></div>}
+}
+
+@else if(active()==='order-evaluation'){<section class="panel"><div class="panel-heading"><div><h3>ارزیابی اقتصادی سفارش — نسخه مستقل</h3><p>بر مبنای فرمول‌های سند ماژول دوم؛ هزینه‌های تخصیصی مشترک با هزینه‌های افزایشی اشتباه نمی‌شوند.</p></div><span class="tag">اقتصاد سفارش</span></div><div class="form-grid">
 <label>کد سفارش<input [ngModel]="orderCode()" (ngModelChange)="orderCode.set($event)" placeholder="ORD-1405-001"></label><label>عنوان سفارش<input [ngModel]="orderTitle()" (ngModelChange)="orderTitle.set($event)"></label><label>ارز<select [ngModel]="orderCurrency()" (ngModelChange)="orderCurrency.set($event)"><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
 <label>مقدار سفارش<input type="number" min="0.0001" step="0.01" [ngModel]="orderQuantity()" (ngModelChange)="orderQuantity.set($event===null?null:+$event)"></label><label>قیمت خالص واحد<input type="number" min="0" step="0.01" [ngModel]="orderPrice()" (ngModelChange)="orderPrice.set($event===null?null:+$event)"></label><label>هزینه متغیر واحد<input type="number" min="0" step="0.01" [ngModel]="orderVariableCost()" (ngModelChange)="orderVariableCost.set($event===null?null:+$event)"></label>
 <label>هزینه ثابت افزایشی<input type="number" min="0" step="0.01" [ngModel]="orderFixedCost()" (ngModelChange)="orderFixedCost.set($event===null?null:+$event)"></label><label>هزینه فرصت ظرفیت<input type="number" min="0" step="0.01" [ngModel]="orderOpportunityCost()" (ngModelChange)="orderOpportunityCost.set($event===null?null:+$event)"></label><label>هزینه تأمین مالی<input type="number" min="0" step="0.01" [ngModel]="orderFinancingCost()" (ngModelChange)="orderFinancingCost.set($event===null?null:+$event)"></label>

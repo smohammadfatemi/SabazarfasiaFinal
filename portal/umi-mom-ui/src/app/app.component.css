@@ -74,3 +74,25 @@
 @media(max-width:900px){.lifecycle{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.lifecycle{grid-template-columns:1fr}}
 .planning-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.module-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:20px;border-radius:20px;background:linear-gradient(135deg,#fff 0%,#fff7ed 100%);border:1px solid rgba(249,115,22,.2);margin-bottom:18px}
+.module-intro h2{margin:4px 0 8px;font-size:1.35rem;font-weight:800;color:#1f2937}
+.module-intro p{margin:0;color:#64748b;line-height:1.9;max-width:760px}
+.module-intro .eyebrow{font-size:.78rem;color:#c2410c;font-weight:800}
+.snapshot-panel{margin-bottom:16px}
+.snapshot-panel .panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.table-wrap{width:100%;overflow:auto}
+.data-table{width:100%;min-width:720px;border-collapse:collapse}
+.data-table th,.data-table td{padding:10px 12px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap}
+.data-table th{background:#fff7ed;color:#9a3412;font-weight:800}
+.data-table td{font-size:.9rem;color:#334155}
+.chart-panel{display:grid;gap:16px}
+.chart-row{display:grid;grid-template-columns:180px minmax(100px,1fr) 72px;align-items:center;gap:12px}
+.chart-row>span{font-weight:700;color:#475569}
+.chart-row>b{text-align:left;font-variant-numeric:tabular-nums}
+.bar-track{height:12px;border-radius:999px;background:#f1f5f9;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#fb923c,#ea580c)}
+.bar-fill.warning{background:linear-gradient(90deg,#fbbf24,#dc2626)}
+.bar-fill.secondary-fill{background:linear-gradient(90deg,#38bdf8,#2563eb)}
+.hash-value{display:block;direction:ltr;text-align:left;overflow-wrap:anywhere;padding:10px;border-radius:10px;background:#f8fafc}
+.metric-card small{font-size:.7rem;color:#64748b}
+@media(max-width:720px){.module-intro{display:block}.module-intro .tag{display:inline-flex;margin-top:12px}.chart-row{grid-template-columns:minmax(0,1fr) 64px}.chart-row>span{grid-column:1/-1}}
