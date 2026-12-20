@@ -59,6 +59,8 @@ public sealed class IntegratedIndependentModeTests : IAsyncLifetime
             new LoginRequest("dual-mode-admin", "Dual-Mode-Admin-Password-2026!", true));
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         _independent.DefaultRequestHeaders.Remove("X-XSRF-TOKEN");
+        var refreshedCsrf = await _independent.GetFromJsonAsync<JsonElement>("/api/auth/csrf");
+        _independent.DefaultRequestHeaders.Add("X-XSRF-TOKEN", refreshedCsrf.GetProperty("requestToken").GetString());
 
         var localIdentity = await _independent.GetFromJsonAsync<JsonElement>("/api/auth/me");
         Assert.Equal("local", localIdentity.GetProperty("authMode").GetString());
@@ -75,6 +77,7 @@ public sealed class IntegratedIndependentModeTests : IAsyncLifetime
             assumptionsJson = "{}"
         });
         Assert.Equal(HttpStatusCode.Created, createProject.StatusCode);
+        _independent.DefaultRequestHeaders.Remove("X-XSRF-TOKEN");
 
         using var connected = _factory.CreateClient();
         connected.DefaultRequestHeaders.Add("X-UMI-Data-Mode", "connected");
