@@ -28,6 +28,7 @@ type AnalyticsPayload = {
   requestStatuses?: DashboardRequestStatus[]; recentRequests?: DashboardRecentRequest[];
   productionStatusBreakdown?: DashboardProductionStatus[]; personnelStatusBreakdown?: DashboardPersonnelStatus[];
   projectStats?: { activeProjects: number; openTasks: number; overdueTasks: number; followUpsToday: number; overdueFollowUps: number; openOpportunities: number; weightedPipeline: number; currencyCode: string };
+  managementDecisions?: { pendingCommercialApprovals: number; pendingFinanceApprovals: number };
   productionMetrics?: { openOrders: number; inProgressOrders: number; approvedBoms: number; qualityHoldOrders: number; goodQuantitySummary: string; scrapQuantitySummary: string; yieldSummary: string };
   personnelMetrics?: { total: number; active: number; former: number; statusReview: number; newHiresLast30Days: number };
   financeSnapshot?: { totalAssets: number; totalLiabilities: number; totalEquity: number; netSales: number; costOfGoodsSold: number; netProfit: number } | null;
@@ -188,6 +189,8 @@ export class AppComponent implements OnInit {
   get dashboardAlerts(): DashboardAlert[] {
     const p = this.payload;
     const alerts: DashboardAlert[] = [];
+    if ((p.managementDecisions?.pendingCommercialApprovals ?? 0) > 0) alerts.push({ title: 'پیش‌فاکتورهای منتظر تأیید بازرگانی', description: 'تأیید یا رد مرحله بازرگانی برای پیش‌فاکتورهای در انتظار تعیین تکلیف است.', href: '/CRM/Quotations', tone: 'warning', count: p.managementDecisions?.pendingCommercialApprovals });
+    if ((p.managementDecisions?.pendingFinanceApprovals ?? 0) > 0) alerts.push({ title: 'پیش‌فاکتورهای منتظر تأیید مالی', description: 'بررسی مالی پیش‌فاکتورهای در انتظار تأیید باید انجام شود.', href: '/CRM/Quotations', tone: 'warning', count: p.managementDecisions?.pendingFinanceApprovals });
     if ((p.requestStats?.critical ?? 0) > 0) alerts.push({ title: 'درخواست‌های فوری', description: 'درخواست فوری در میز خدمت نیازمند رسیدگی است.', href: '/Requests', tone: 'danger', count: p.requestStats?.critical });
     if ((p.productionMetrics?.qualityHoldOrders ?? 0) > 0) alerts.push({ title: 'توقف کیفی تولید', description: 'سفارش تولید در وضعیت توقف کیفی قرار دارد.', href: '/Manufacturing/Orders', tone: 'danger', count: p.productionMetrics?.qualityHoldOrders });
     if ((p.projectStats?.overdueTasks ?? 0) > 0) alerts.push({ title: 'وظایف معوق پروژه', description: 'برنامه و مسئول اجرای وظایف عقب‌افتاده بازبینی شود.', href: '/Projects/TaskDesk', tone: 'warning', count: p.projectStats?.overdueTasks });
