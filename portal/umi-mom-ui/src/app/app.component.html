@@ -112,17 +112,17 @@
 </section><section class="panel"><div class="panel-heading"><div><h3>۴. نتایج ارزیابی</h3><p>نتایج فقط در صورت تکمیل داده‌های تمام سناریوها ارائه می‌شوند.</p></div><button class="primary" [disabled]="!selectedProjectId()" (click)="runEvaluation()">محاسبه مجدد</button></div>@if(evaluation();as e){<div class="metric-grid"><article class="metric-card"><span>NPV مورد انتظار</span><b>{{e.expectedNpv|number:'1.2-2':'fa-IR'}}</b></article><article class="metric-card"><span>احتمال زیان</span><b>{{e.probabilityOfLoss|percent:'fa-IR'}}</b></article><article class="metric-card"><span>زیان مورد انتظار</span><b>{{e.expectedLoss|number:'1.2-2':'fa-IR'}}</b></article><article class="metric-card"><span>CVaR</span><b>{{e.cvarLoss|number:'1.2-2':'fa-IR'}}</b></article></div><div class="scroll"><table><thead><tr><th>سناریو</th><th>احتمال</th><th>NPV</th><th>IRR</th><th>MIRR</th><th>بازگشت سرمایه</th><th>بازگشت تنزیل‌شده</th><th>PI</th><th>حداقل DSCR</th><th>IRR سهام</th><th>کسری نقدینگی اوج</th></tr></thead><tbody>@for(s of e.scenarios;track s.code){<tr><td>{{s.code}}</td><td>{{s.probability|percent:'fa-IR'}}</td><td>{{s.npv|number:'1.2-2':'fa-IR'}}</td><td>{{s.irr===null?'—':(s.irr|percent:'fa-IR')}}</td><td>{{s.mirr===null?'—':(s.mirr|percent:'fa-IR')}}</td><td>{{s.paybackPeriod===null?'—':(s.paybackPeriod|number:'1.2-2':'fa-IR')}}</td><td>{{s.discountedPaybackPeriod===null?'—':(s.discountedPaybackPeriod|number:'1.2-2':'fa-IR')}}</td><td>{{s.profitabilityIndex===null?'—':(s.profitabilityIndex|number:'1.2-2':'fa-IR')}}</td><td>{{s.minimumDscr===null?'—':(s.minimumDscr|number:'1.2-2':'fa-IR')}}</td><td>{{s.equityIrr===null?'—':(s.equityIrr|percent:'fa-IR')}}</td><td>{{s.peakCashDeficit|number:'1.2-2':'fa-IR'}}</td></tr>}</tbody></table></div><h4>&#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1605;&#1575;&#1604;&#1740;&#1575;&#1578; &#1583;&#1608;&#1585;&#1607;&#8204;&#1575;&#1740;</h4><div class="tax-trace">@for(s of e.scenarios;track s.code){<p><b>{{s.code}}</b> · @for(t of s.taxTrace;track t.periodNumber){<span>&#1583;&#1608;&#1585;&#1607; {{t.periodNumber}}: {{t.taxPaid}} · {{t.taxRate}} · {{t.taxableIncome}} · {{t.equityTaxPaid}} · {{t.equityTaxableIncome}} ({{t.method}}) · </span>}</p>}</div><p class="helper">MIRR فقط با ورود هر دو نرخ تأمین مالی و سرمایه‌گذاری مجدد محاسبه می‌شود. DSCR و IRR سهام فقط در صورت تکمیل برداشت بدهی، بهره، بازپرداخت اصل و سرمایه‌گذاری نگهداری در تمام دوره‌ها نمایش داده می‌شوند؛ داده خالی به‌جای صفر فرض نمی‌شود.</p>}@else{<p class="helper">هنوز نتیجه قابل انتشار وجود ندارد؛ تمام دوره‌ها و مجموع احتمال‌ها را تکمیل کنید.</p>}</section>}
 @else if(active()==='planning'){
 <section class="panel planning-builder">
- <div class="panel-heading"><div><h3>برنامه‌ریزی و زمان‌بندی هوشمند تولید</h3><p>فرم ساختاریافته برای سفارش، ظرفیت منابع، ماشین‌ها، تقویم کاری و توالی عملیات؛ نیازی به ورود کد یا ساختار داده نیست.</p></div><span class="tag">حل‌گر بهینه‌سازی منابع</span></div>
+ <div class="panel-heading"><div><h3>برنامه‌ریزی و زمان‌بندی هوشمند تولید</h3><p>فرم ساختاریافته برای سفارش، ظرفیت منابع، ماشین‌ها، تقویم کاری و توالی عملیات؛ نیازی به ورود کد یا ساختار داده نیست.</p></div><div class="planning-head-actions">@if(dataMode()==='connected'&&organizationSnapshot()){<button type="button" class="secondary" (click)="buildPlanningFromOrganization()">ساخت برنامه از داده‌های پورتال</button>}<span class="tag">حل‌گر بهینه‌سازی منابع</span></div></div>
  <div class="form-grid planning-parameters">
   <label>شناسه سفارش یا کار<input [ngModel]="planJobId()" (ngModelChange)="planJobId.set($event)" placeholder="شناسه سفارش واقعی"></label>
-  <label>افق زمانی (دوره)<input type="number" min="1" max="240" [ngModel]="planTimeHorizon()" (ngModelChange)="planTimeHorizon.set($event===null||$event===''?null:+$event)"></label>
-  <label>ظرفیت نیروی انسانی در هر دوره<input type="number" min="0" [ngModel]="planLaborCapacity()" (ngModelChange)="planLaborCapacity.set($event===null||$event===''?null:+$event)"></label>
-  <label>ظرفیت انرژی در هر دوره<input type="number" min="0" [ngModel]="planEnergyCapacity()" (ngModelChange)="planEnergyCapacity.set($event===null||$event===''?null:+$event)"></label>
-  <label>موعد تحویل (اختیاری)<input type="number" min="1" [ngModel]="planDuePeriod()" (ngModelChange)="planDuePeriod.set($event===null||$event===''?null:+$event)"></label>
+  <label>افق زمانی (روز کاری)<input type="number" min="1" max="240" [ngModel]="planTimeHorizon()" (ngModelChange)="planTimeHorizon.set($event===null||$event===''?null:+$event)"></label>
+  <label>ظرفیت نیروی انسانی (نفر در روز)<input type="number" min="0" [ngModel]="planLaborCapacity()" (ngModelChange)="planLaborCapacity.set($event===null||$event===''?null:+$event)"></label>
+  <label>ظرفیت انرژی (کیلووات‌ساعت در روز)<input type="number" min="0" [ngModel]="planEnergyCapacity()" (ngModelChange)="planEnergyCapacity.set($event===null||$event===''?null:+$event)"></label>
+  <label>موعد تحویل (روز کاری)<input type="number" min="1" [ngModel]="planDuePeriod()" (ngModelChange)="planDuePeriod.set($event===null||$event===''?null:+$event)"></label>
   <label>حداکثر زمان حل مدل (ثانیه)<input type="number" min="1" max="300" [ngModel]="planTimeLimit()" (ngModelChange)="planTimeLimit.set(+$event)"></label>
  </div>
  <section class="planning-subpanel">
-  <div class="panel-heading"><div><h4>ماشین‌آلات و تقویم دسترس‌پذیری</h4><p>برای هر ماشین، بازه‌های کاری و توقف را به تفکیک دوره تعریف کنید.</p></div><button type="button" class="secondary" (click)="addPlanningMachine()">افزودن ماشین</button></div>
+  <div class="panel-heading"><div><h4>ماشین‌آلات و تقویم دسترس‌پذیری</h4><p>تقویم کاری و توقف‌های نگهداری پورتال به‌صورت خودکار اعمال می‌شود؛ بازه‌ها در صورت نیاز قابل ویرایش هستند.</p></div><button type="button" class="secondary" (click)="addPlanningMachine()">افزودن ماشین</button></div>
   @if(!planningMachines().length){<div class="empty-state"><p>هنوز ماشینی تعریف نشده است. ماشین‌های واقعی خط تولید را اضافه کنید.</p></div>}
   @for(machine of planningMachines();track machine.id;let mi=$index){
    <div class="planning-machine-card">
@@ -130,8 +130,8 @@
     @if(!machine.windows.length){<p class="helper">برای این ماشین هنوز بازه کاری ثبت نشده است.</p>}
     @for(window of machine.windows;track $index;let wi=$index){
      <div class="planning-window-row">
-      <label>شروع بازه<input type="number" min="0" [ngModel]="window.start" (ngModelChange)="updatePlanningWindow(mi,wi,'start',$event===null||$event===''?null:+$event)"></label>
-      <label>پایان بازه<input type="number" min="1" [ngModel]="window.end" (ngModelChange)="updatePlanningWindow(mi,wi,'end',$event===null||$event===''?null:+$event)"></label>
+      <label>شروع روز کاری<input type="number" min="0" [ngModel]="window.start" (ngModelChange)="updatePlanningWindow(mi,wi,'start',$event===null||$event===''?null:+$event)"></label>
+      <label>پایان روز کاری<input type="number" min="1" [ngModel]="window.end" (ngModelChange)="updatePlanningWindow(mi,wi,'end',$event===null||$event===''?null:+$event)"></label>
       <button type="button" class="ghost danger" (click)="removePlanningWindow(mi,wi)">حذف بازه</button>
      </div>
     }
@@ -140,18 +140,18 @@
   }
  </section>
  <section class="planning-subpanel">
-  <div class="panel-heading"><div><h4>عملیات و گزینه‌های انجام</h4><p>مدت انجام هر عملیات روی هر ماشین، نیروی انسانی، انرژی و دوره آزادسازی را تعیین کنید.</p></div><button type="button" class="secondary" (click)="addPlanningOperation()">افزودن عملیات</button></div>
+  <div class="panel-heading"><div><h4>عملیات و گزینه‌های انجام</h4><p>مدت انجام عملیات روی هر ماشین، نیروی انسانی، انرژی و روز شروع را از داده‌های واقعی یا ورودی مستقل تعیین کنید.</p></div><button type="button" class="secondary" (click)="addPlanningOperation()">افزودن عملیات</button></div>
   @if(!planningOperations().length){<div class="empty-state"><p>هنوز عملیاتی تعریف نشده است. مسیر ساخت و عملیات واقعی محصول را وارد کنید.</p></div>}
   @for(operation of planningOperations();track operation.id;let oi=$index){
    <div class="planning-operation-card">
     <div class="planning-machine-head"><label>شناسه عملیات<input [ngModel]="operation.id" (ngModelChange)="updatePlanningOperation(oi,'id',$event)"></label><button type="button" class="ghost danger" (click)="removePlanningOperation(oi)">حذف عملیات</button></div>
     <div class="planning-duration-grid">
-     @for(machine of planningMachines();track machine.id){<label>مدت روی {{machine.id}}<input type="number" min="1" [ngModel]="operation.machineDurations[machine.id]??null" (ngModelChange)="updatePlanningDuration(oi,machine.id,$event===null||$event===''?null:+$event)"></label>}
+     @for(machine of planningMachines();track machine.id){<label>مدت (روز کاری) روی {{machine.id}}<input type="number" min="1" [ngModel]="operation.machineDurations[machine.id]??null" (ngModelChange)="updatePlanningDuration(oi,machine.id,$event===null||$event===''?null:+$event)"></label>}
     </div>
     <div class="planning-resource-grid">
-     <label>نیروی انسانی در هر دوره<input type="number" min="0" [ngModel]="operation.labor" (ngModelChange)="updatePlanningOperation(oi,'labor',$event===null||$event===''?null:+$event)"></label>
-     <label>انرژی در هر دوره<input type="number" min="0" [ngModel]="operation.energy" (ngModelChange)="updatePlanningOperation(oi,'energy',$event===null||$event===''?null:+$event)"></label>
-     <label>اولین دوره مجاز<input type="number" min="0" [ngModel]="operation.release" (ngModelChange)="updatePlanningOperation(oi,'release',$event===null||$event===''?null:+$event)"></label>
+     <label>نیروی انسانی (نفر در روز)<input type="number" min="0" [ngModel]="operation.labor" (ngModelChange)="updatePlanningOperation(oi,'labor',$event===null||$event===''?null:+$event)"></label>
+     <label>انرژی (کیلووات‌ساعت در روز)<input type="number" min="0" [ngModel]="operation.energy" (ngModelChange)="updatePlanningOperation(oi,'energy',$event===null||$event===''?null:+$event)"></label>
+     <label>اولین روز مجاز<input type="number" min="0" [ngModel]="operation.release" (ngModelChange)="updatePlanningOperation(oi,'release',$event===null||$event===''?null:+$event)"></label>
     </div>
    </div>
   }

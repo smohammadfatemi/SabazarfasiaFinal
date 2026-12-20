@@ -73,3 +73,4 @@
 .life-step b{font-size:12px}.life-step small{font-size:10px;line-height:1.7;color:#78879a}
 @media(max-width:900px){.lifecycle{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.lifecycle{grid-template-columns:1fr}}
+.planning-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}

@@ -294,7 +294,117 @@ export class AppComponent implements OnInit{
   const parsed=value===null?null:Number(value);
   this.planningOperations.update(items=>items.map((x,i)=>i===index?{...x,machineDurations:{...x.machineDurations,[machineId]:parsed}}:x));
  }
- runSchedule():void{
+  buildPlanningFromOrganization():void{
+  const snapshot=this.organizationSnapshot();
+  if(!snapshot){this.notice.set("\u0627\u0628\u062a\u062f\u0627\u0020\u062d\u0627\u0644\u062a\u0020\u0627\u062a\u0635\u0627\u0644\u0020\u0633\u0627\u0632\u0645\u0627\u0646\u06cc\u0020\u0648\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc\u0020\u067e\u0648\u0631\u062a\u0627\u0644\u0020\u0631\u0627\u0020\u0641\u0639\u0627\u0644\u0020\u06a9\u0646\u06cc\u062f\u002e");return;}
+  const tables=snapshot.tables??{};
+  const centers=(tables["\u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc\u002e\u0645\u0631\u0627\u06a9\u0632\u005f\u06a9\u0627\u0631\u06cc"]?.rows??[]).filter((x:any)=>x.IsActive!==false);
+  const routes=(tables["\u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc\u002e\u0645\u0633\u06cc\u0631\u005f\u0639\u0645\u0644\u06cc\u0627\u062a"]?.rows??[]).filter((x:any)=>x.IsActive!==false);
+  const calendar=(tables["\u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc\u002e\u062a\u0642\u0648\u06cc\u0645\u005f\u06a9\u0627\u0631\u06cc"]?.rows??[]).filter((x:any)=>x.IsWorkingDay===true&&Number(x.AvailableMinutes)>0).sort((a:any,b:any)=>String(a.WorkDate).localeCompare(String(b.WorkDate))).slice(0,240);
+  const demands=(tables["\u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc\u002e\u062a\u0642\u0627\u0636\u0627\u06cc\u005f\u062a\u0648\u0644\u06cc\u062f"]?.rows??[]).filter((x:any)=>Number(x.Status)!==4&&Number(x.Quantity??0)>Number(x.PlannedQuantity??0));
+  const orders=(tables["\u062a\u0648\u0644\u06cc\u062f\u002e\u062f\u0633\u062a\u0648\u0631\u0647\u0627\u06cc\u005f\u062a\u0648\u0644\u06cc\u062f"]?.rows??[]).filter((x:any)=>!x.CompletedAtUtc&&Number(x.PlannedQuantity??0)>Number(x.GoodQuantity??0)+Number(x.ScrapQuantity??0));
+  const history=tables["\u062a\u0648\u0644\u06cc\u062f\u002e\u0639\u0645\u0644\u06cc\u0627\u062a\u005f\u062b\u0628\u062a\u200c\u0634\u062f\u0647"]?.rows??[];
+  const workOrders=tables["\u0646\u06af\u0647\u062f\u0627\u0631\u06cc\u002e\u062f\u0633\u062a\u0648\u0631\u06a9\u0627\u0631\u0647\u0627"]?.rows??[];
+  const downtime=tables["\u0646\u06af\u0647\u062f\u0627\u0631\u06cc\u002e\u0631\u0648\u06cc\u062f\u0627\u062f\u0647\u0627\u06cc\u005f\u062a\u0648\u0642\u0641"]?.rows??[];
+  if(!centers.length||!routes.length||!calendar.length){this.notice.set("\u062a\u0642\u0648\u06cc\u0645\u0020\u06a9\u0627\u0631\u06cc\u060c\u0020\u0645\u0631\u0627\u06a9\u0632\u0020\u06a9\u0627\u0631\u06cc\u0020\u06cc\u0627\u0020\u0645\u0633\u06cc\u0631\u0647\u0627\u06cc\u0020\u0633\u0627\u062e\u062a\u0020\u062f\u0631\u0020\u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc\u0020\u067e\u0648\u0631\u062a\u0627\u0644\u0020\u06a9\u0627\u0645\u0644\u0020\u0646\u06cc\u0633\u062a\u0646\u062f\u002e");return;}
+  const demand=demands.sort((a:any,b:any)=>(Number(b.Priority??0)-Number(a.Priority??0))||((a.DueAtUtc?Date.parse(a.DueAtUtc):Number.MAX_SAFE_INTEGER)-(b.DueAtUtc?Date.parse(b.DueAtUtc):Number.MAX_SAFE_INTEGER)))[0];
+  const order=orders.sort((a:any,b:any)=>(a.PlannedStartUtc?Date.parse(a.PlannedStartUtc):0)-(b.PlannedStartUtc?Date.parse(b.PlannedStartUtc):0))[0];
+  if(!demand&&!order){this.notice.set("\u0647\u06cc\u0686\u0020\u062a\u0642\u0627\u0636\u0627\u06cc\u0020\u0628\u0627\u0632\u0020\u06cc\u0627\u0020\u0633\u0641\u0627\u0631\u0634\u0020\u062a\u0648\u0644\u06cc\u062f\u0020\u0628\u0627\u0020\u0645\u0642\u062f\u0627\u0631\u0020\u0628\u0627\u0642\u06cc\u0645\u0627\u0646\u062f\u0647\u0020\u06cc\u0627\u0641\u062a\u0020\u0646\u0634\u062f\u002e");return;}
+  const productId=Number(demand?.ProductItemId??order?.ProductItemId??0);
+  const quantity=demand?Math.max(0,Number(demand.Quantity??0)-Number(demand.PlannedQuantity??0)):Math.max(0,Number(order?.PlannedQuantity??0)-Number(order?.GoodQuantity??0)-Number(order?.ScrapQuantity??0));
+  const jobId=String(demand?.DemandNumber??order?.OrderNumber??"").trim();
+  if(!productId||!quantity||!jobId){this.notice.set("\u0647\u06cc\u0686\u0020\u062a\u0642\u0627\u0636\u0627\u06cc\u0020\u0628\u0627\u0632\u0020\u06cc\u0627\u0020\u0633\u0641\u0627\u0631\u0634\u0020\u062a\u0648\u0644\u06cc\u062f\u0020\u0628\u0627\u0020\u0645\u0642\u062f\u0627\u0631\u0020\u0628\u0627\u0642\u06cc\u0645\u0627\u0646\u062f\u0647\u0020\u06cc\u0627\u0641\u062a\u0020\u0646\u0634\u062f\u002e");return;}
+  const today=new Date();
+  const productRoutes=routes.filter((r:any)=>Number(r.ProductItemId)===productId&&(!r.EffectiveToUtc||Date.parse(r.EffectiveToUtc)>=today.getTime()));
+  const centersById=new Map<number,any>(centers.map((c:any)=>[Number(c.Id),c] as [number,any]));
+  const validRoutes=productRoutes.filter((r:any)=>centersById.has(Number(r.WorkCenterId)));
+  if(!validRoutes.length){this.notice.set("\u0628\u0631\u0627\u06cc\u0020\u0645\u062d\u0635\u0648\u0644\u0020\u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647\u0020\u0645\u0633\u06cc\u0631\u0020\u0633\u0627\u062e\u062a\u0020\u0641\u0639\u0627\u0644\u0020\u0648\u0020\u0645\u0639\u062a\u0628\u0631\u0020\u067e\u06cc\u062f\u0627\u0020\u0646\u0634\u062f\u002e");return;}
+  const machineInfo=new Map<string,{machine:PlanningMachine;dailyMinutes:number;center:any}>();
+  for(const center of centers){
+   if(!validRoutes.some((r:any)=>Number(r.WorkCenterId)===Number(center.Id)))continue;
+   const code=String(center.Code??center.Id);
+   const shiftMinutes=Math.max(1,Number(center.MinutesPerShift)||480);
+   const dailyLimit=shiftMinutes*Math.max(1,Number(center.ShiftsPerDay)||1);
+   const assetId=Number(center.MaintenanceAssetId??0);
+   const orderIds=new Set(workOrders.filter((w:any)=>assetId>0&&Number(w.AssetId)===assetId).map((w:any)=>Number(w.Id)));
+   const machineDowntime=downtime.filter((d:any)=>orderIds.has(Number(d.WorkOrderId)));
+   const dailyMinutes:number[]=[];
+   const windows:{start:number;end:number}[]=[];
+   let runStart:number|null=null;
+   for(let i=0;i<calendar.length;i++){
+    const day=calendar[i];
+    const date=String(day.WorkDate).slice(0,10);
+    const blocked=machineDowntime.some((d:any)=>{const start=String(d.StartedAtUtc??"").slice(0,10);const end=String(d.EndedAtUtc??d.StartedAtUtc??"").slice(0,10);return start&&end&&start<=date&&end>=date;});
+    const minutes=blocked?0:Math.min(Number(day.AvailableMinutes)||0,dailyLimit);
+    dailyMinutes.push(minutes);
+    if(minutes>0&&runStart===null)runStart=i;
+    if(minutes<=0&&runStart!==null){windows.push({start:runStart,end:i});runStart=null;}
+   }
+   if(runStart!==null)windows.push({start:runStart,end:calendar.length});
+   const usable=dailyMinutes.filter(x=>x>0);
+   if(!windows.length||!usable.length)continue;
+   machineInfo.set(code,{machine:{id:code,windows},dailyMinutes:Math.max(1,Math.min(...usable)),center});
+  }
+  const groups=new Map<number,any[]>();
+  for(const route of validRoutes){const sequence=Number(route.Sequence)||0;const group=groups.get(sequence)??[];group.push(route);groups.set(sequence,group);}
+  const operations:PlanningOperation[]=[];
+  let laborEstimatedCount=0;
+  const usedCodes=new Set<string>();
+  for(const [sequence,alternatives] of Array.from(groups.entries()).sort((a,b)=>a[0]-b[0])){
+   const durations:Record<string,number|null>={};
+   let maxDuration=1;
+   let periodMinutes=1;
+   for(const route of alternatives){
+    const center=centersById.get(Number(route.WorkCenterId));
+    if(!center)continue;
+    const code=String(center.Code??center.Id);
+    const info=machineInfo.get(code);
+    if(!info)continue;
+    const totalMinutes=Math.max(0,Number(route.SetupMinutes??0)+Number(route.RunMinutesPerUnit??0)*quantity);
+    const duration=Math.max(1,Math.ceil(totalMinutes/info.dailyMinutes));
+    durations[code]=Math.min(durations[code]??Number.MAX_SAFE_INTEGER,duration);
+    maxDuration=Math.max(maxDuration,duration);
+    periodMinutes=Math.max(periodMinutes,info.dailyMinutes);
+    usedCodes.add(code);
+   }
+   if(!Object.keys(durations).length)continue;
+   const operationCodes=Array.from(new Set(alternatives.map((r:any)=>String(r.OperationCode??"")).filter((x:string)=>x)));
+   const past=history.filter((h:any)=>operationCodes.includes(String(h.OperationCode??""))&&Number(h.InputQuantity??0)>0);
+   const inputTotal=past.reduce((n:number,h:any)=>n+Number(h.InputQuantity??0),0);
+   const laborTotal=past.reduce((n:number,h:any)=>n+Number(h.LaborMinutes??0),0);
+   const energyTotal=past.reduce((n:number,h:any)=>n+Number(h.EnergyKwh??0),0);
+   const laborPerUnit=inputTotal>0?laborTotal/inputTotal:null;
+   const energyPerUnit=inputTotal>0?energyTotal/inputTotal:null;
+   if(laborPerUnit===null)laborEstimatedCount++;
+   const labor=laborPerUnit!==null?Number((laborPerUnit*quantity/(maxDuration*periodMinutes)).toFixed(2)):1;
+   const energy=energyPerUnit!==null?Number((energyPerUnit*quantity/maxDuration).toFixed(2)):null;
+   const operationCode=operationCodes[0]||("OP"+sequence);
+   operations.push({id:"OP"+sequence+"-"+operationCode,machineDurations:durations,labor,energy,release:0});
+  }
+  const machines=Array.from(machineInfo.values()).filter(x=>usedCodes.has(x.machine.id)).map(x=>x.machine);
+  if(!operations.length||!machines.length){this.notice.set("\u0628\u0631\u0627\u06cc\u0020\u0645\u062d\u0635\u0648\u0644\u0020\u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647\u0020\u0645\u0633\u06cc\u0631\u0020\u0633\u0627\u062e\u062a\u0020\u0641\u0639\u0627\u0644\u0020\u0648\u0020\u0645\u0639\u062a\u0628\u0631\u0020\u067e\u06cc\u062f\u0627\u0020\u0646\u0634\u062f\u002e");return;}
+  const horizon=calendar.length;
+  this.planJobId.set(jobId);
+  this.planTimeHorizon.set(horizon);
+  this.planLaborCapacity.set(Math.max(1,...operations.map(x=>x.labor??1)));
+  const knownEnergy=operations.filter(x=>x.energy!==null).map(x=>Number(x.energy));
+  const energyEstimated=knownEnergy.length>0&&operations.some(x=>x.energy===null);
+  if(energyEstimated){const estimate=Number((knownEnergy.reduce((n,x)=>n+x,0)/knownEnergy.length).toFixed(2));for(const operation of operations)if(operation.energy===null)operation.energy=estimate;}
+  const hasEnergy=operations.every(x=>x.energy!==null);
+  this.planEnergyCapacity.set(hasEnergy?Math.max(1,...operations.map(x=>x.energy??0)):null);
+  const dueDate=demand?.DueAtUtc?String(demand.DueAtUtc).slice(0,10):"";
+  const duePeriod=dueDate?calendar.filter((d:any)=>String(d.WorkDate).slice(0,10)<=dueDate).length:0;
+  this.planDuePeriod.set(duePeriod>0&&duePeriod<=horizon?duePeriod:null);
+  this.planningMachines.set(machines);
+  this.planningOperations.set(operations);
+  let note="\u0627\u0632\u0020\u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc\u0020\u067e\u0648\u0631\u062a\u0627\u0644\u060c\u0020\u0628\u0631\u0646\u0627\u0645\u0647\u0020\u0627\u0648\u0644\u06cc\u0647\u0020\u0633\u0641\u0627\u0631\u0634\u0020"+jobId+"\u0020\u0633\u0627\u062e\u062a\u0647\u0020\u0634\u062f\u061b\u0020"+machines.length+"\u0020\u0645\u0631\u06a9\u0632\u0020\u06a9\u0627\u0631\u06cc\u0020\u0648\u0020"+operations.length+"\u0020\u0639\u0645\u0644\u06cc\u0627\u062a\u0020\u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc\u0020\u0634\u062f\u002e\u0020";
+  if(laborEstimatedCount>0)note+=" "+laborEstimatedCount+" \u0020\u0639\u0645\u0644\u06cc\u0627\u062a\u0020\u0628\u062f\u0648\u0646\u0020\u0633\u0627\u0628\u0642\u0647\u0020\u0646\u06cc\u0631\u0648\u06cc\u0020\u0627\u0646\u0633\u0627\u0646\u06cc\u0020\u062f\u0627\u0634\u062a\u061b\u0020\u06cc\u06a9\u0020\u0627\u067e\u0631\u0627\u062a\u0648\u0631\u0020\u0628\u0631\u0627\u06cc\u0020\u0647\u0631\u0020\u0631\u0648\u0632\u0020\u06a9\u0627\u0631\u06cc\u0020\u0628\u0631\u0622\u0648\u0631\u062f\u0020\u0634\u062f\u002e";
+  if(energyEstimated)note+=" \u0628\u0631\u0627\u06cc \u0639\u0645\u0644\u06cc\u0627\u062a \u0641\u0627\u0642\u062f \u0633\u0627\u0628\u0642\u0647\u060c \u0645\u06cc\u0627\u0646\u06af\u06cc\u0646 \u0645\u0635\u0631\u0641 \u0633\u0627\u06cc\u0631 \u0639\u0645\u0644\u06cc\u0627\u062a \u0628\u0647\u200c\u0639\u0646\u0648\u0627\u0646 \u0628\u0631\u0622\u0648\u0631\u062f \u0627\u0648\u0644\u06cc\u0647 \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0634\u062f.";
+  if(!hasEnergy)note+="\u0628\u0631\u0627\u06cc\u0020\u0628\u062e\u0634\u06cc\u0020\u0627\u0632\u0020\u0639\u0645\u0644\u06cc\u0627\u062a\u0020\u0633\u0627\u0628\u0642\u0647\u0020\u0645\u0635\u0631\u0641\u0020\u0627\u0646\u0631\u0698\u06cc\u0020\u0648\u062c\u0648\u062f\u0020\u0646\u062f\u0627\u0631\u062f\u061b\u0020\u0645\u0642\u062f\u0627\u0631\u0020\u0627\u0646\u0631\u0698\u06cc\u0020\u0631\u0627\u0020\u062a\u06a9\u0645\u06cc\u0644\u0020\u06a9\u0646\u06cc\u062f\u002e";
+  this.notice.set(note);
+ }
+
+runSchedule():void{
   const jobId=this.planJobId().trim(),horizon=this.planTimeHorizon(),labor=this.planLaborCapacity(),energy=this.planEnergyCapacity(),machines=this.planningMachines(),operations=this.planningOperations();
   if(!jobId||horizon===null||!Number.isInteger(horizon)||horizon<1||horizon>240||labor===null||labor<0||energy===null||energy<0){this.notice.set("\u0634\u0646\u0627\u0633\u0647\u0020\u0633\u0641\u0627\u0631\u0634\u060c\u0020\u0627\u0641\u0642\u0020\u0632\u0645\u0627\u0646\u06cc\u0020\u0648\u0020\u0638\u0631\u0641\u06cc\u062a\u0020\u0646\u06cc\u0631\u0648\u06cc\u0020\u0627\u0646\u0633\u0627\u0646\u06cc\u0020\u0648\u0020\u0627\u0646\u0631\u0698\u06cc\u0020\u0631\u0627\u0020\u0628\u0627\u0020\u0645\u0642\u0627\u062f\u06cc\u0631\u0020\u0645\u0639\u062a\u0628\u0631\u0020\u0648\u0627\u0631\u062f\u0020\u06a9\u0646\u06cc\u062f\u002e");return;}
   if(!machines.length||!operations.length){this.notice.set("\u0628\u0631\u0627\u06cc\u0020\u0632\u0645\u0627\u0646\u200c\u0628\u0646\u062f\u06cc\u060c\u0020\u062f\u0633\u062a\u200c\u06a9\u0645\u0020\u06cc\u06a9\u0020\u0645\u0627\u0634\u06cc\u0646\u0020\u0648\u0020\u06cc\u06a9\u0020\u0639\u0645\u0644\u06cc\u0627\u062a\u0020\u0648\u0627\u0642\u0639\u06cc\u0020\u0644\u0627\u0632\u0645\u0020\u0627\u0633\u062a\u002e");return;}
