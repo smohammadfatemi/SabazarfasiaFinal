@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +39,33 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
             catch (IOException) { }
         }
         await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void PersistsDataProtectionKeysOutsideApplicationAcrossProviderRecreation()
+    {
+        var keyDirectory = Path.Combine(_dataDirectory, "dataprotection-keys");
+        Assert.True(Directory.Exists(keyDirectory));
+        var keyFiles = Directory.GetFiles(keyDirectory, "*.xml");
+        Assert.NotEmpty(keyFiles);
+
+        var firstProtector = _factory.Services
+            .GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>()
+            .CreateProtector("UMI-MOM.Tests.RestartPersistence");
+        var protectedValue = firstProtector.Protect("survives-app-restart");
+
+        var restartedServices = new ServiceCollection();
+        var restartedDataProtection = restartedServices.AddDataProtection()
+            .SetApplicationName("UMI-MOM")
+            .PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+        if (OperatingSystem.IsWindows())
+            restartedDataProtection.ProtectKeysWithDpapi(protectToLocalMachine: true);
+        using var restartedProvider = restartedServices.BuildServiceProvider();
+        var secondProtector = restartedProvider
+            .GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>()
+            .CreateProtector("UMI-MOM.Tests.RestartPersistence");
+
+        Assert.Equal("survives-app-restart", secondProtector.Unprotect(protectedValue));
     }
 
     [Fact]
