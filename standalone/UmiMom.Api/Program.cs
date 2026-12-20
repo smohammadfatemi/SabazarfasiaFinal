@@ -305,6 +305,7 @@ app.MapLoanScheduleApplicationEndpoints();
 app.MapPlanningOptimizerEndpoints();
 app.MapEngineeringEndpoints();
 app.MapProductionEndpoints();
+app.MapInventoryEndpoints();
 app.Run();
 
 public partial class Program { }
