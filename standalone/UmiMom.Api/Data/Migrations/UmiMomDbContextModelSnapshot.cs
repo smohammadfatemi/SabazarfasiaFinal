@@ -332,7 +332,7 @@ namespace UmiMom.Api.Data.Migrations
 
                     b.ToTable("EngineeringBoms", t =>
                         {
-                            t.HasCheckConstraint("CK_UmiMomEngineeringBom_OutputQuantity", "[OutputQuantity] > 0");
+                            t.HasCheckConstraint("CK_UmiMomEngineeringBom_OutputQuantity", "CAST([OutputQuantity] AS NUMERIC) > 0");
                         });
                 });
 
@@ -371,8 +371,8 @@ namespace UmiMom.Api.Data.Migrations
 
                     b.ToTable("EngineeringBomLines", t =>
                         {
-                            t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Quantity", "[QuantityPerOutput] > 0");
-                            t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Scrap", "[ScrapAllowancePercent] >= 0 AND [ScrapAllowancePercent] <= 100");
+                            t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Quantity", "CAST([QuantityPerOutput] AS NUMERIC) > 0");
+                            t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Scrap", "CAST([ScrapAllowancePercent] AS NUMERIC) >= 0 AND CAST([ScrapAllowancePercent] AS NUMERIC) <= 100");
                             t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Sequence", "[Sequence] >= 1");
                         });
                 });
