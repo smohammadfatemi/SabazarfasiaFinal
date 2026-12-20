@@ -86,9 +86,19 @@ public static class UmiMomInventoryEndpoints
                 if (lot.QualityStatus == status) return Results.Conflict(new { error = "inventory_quality_status_unchanged" });
                 var previous = lot.QualityStatus;
                 lot.QualityStatus = status;
+                var previousLabel = previous switch {
+                    UmiMomInventoryQualityStatus.Quarantine => "قرنطینه",
+                    UmiMomInventoryQualityStatus.Released => "آزادشده",
+                    _ => "مردود"
+                };
+                var currentLabel = status switch {
+                    UmiMomInventoryQualityStatus.Quarantine => "قرنطینه",
+                    UmiMomInventoryQualityStatus.Released => "آزادشده",
+                    _ => "مردود"
+                };
                 db.InventoryMovements.Add(new UmiMomInventoryMovement { ProjectId = projectId, LotId = lot.Id,
                     MovementType = UmiMomInventoryMovementType.QualityStatusChange, Quantity = null,
-                    ReferenceCode = reference, Notes = $"{previous} → {status}: {notes}" });
+                    ReferenceCode = reference, Notes = $"{previousLabel} ← {currentLabel}: {notes}" });
                 await db.SaveChangesAsync(ct);
                 return Results.Ok(new { lot.Id, qualityStatus = lot.QualityStatus.ToString().ToUpperInvariant(),
                     referenceCode = reference, lot.OnHandQuantity, lot.ReservedQuantity });
