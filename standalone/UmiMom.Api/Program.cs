@@ -190,7 +190,6 @@ app.MapPost("/api/umi-mom/organization-snapshot", async (
     HttpContext context,
     CancellationToken cancellationToken) =>
 {
-    var selectedMode = context.Request.Headers["X-UMI-Data-Mode"].FirstOrDefault();
     if (!integratedMode || !IsConnectedRequest(context.Request))
         return Results.Forbid();
     if (!int.TryParse(context.User.FindFirst("company_id")?.Value, out var companyId) ||
