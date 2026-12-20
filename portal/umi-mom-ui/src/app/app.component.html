@@ -180,7 +180,7 @@
 <section class="panel"><div class="panel-heading"><div><h3>سوابق اجرای مدل</h3><p>نسخه ورودی، هش داده و نتیجه حل در بانک مستقل ثبت می‌شود.</p></div></div>@if(scheduleRuns().length===0){<p class="helper">هنوز اجرای زمان‌بندی ثبت نشده است.</p>}@else{@for(run of scheduleRuns();track run.id){<div class="project-row"><b>{{translateStatus(run.status)}} · کاهش زمان تکمیل کل · {{run.makespan}}</b><span>اعتبارسنجی: {{run.validationPassed?'موفق':'ناموفق'}} | هش: {{run.inputSnapshotHash}}</span></div>}}</section>
 }
 @else if(active()==='engineering'){
- <div class="module-intro"><div><span class="eyebrow">مهندسی محصول و فرایند</span><h2>از مشخصات محصول تا مسیر ساخت</h2><p>ساختار مواد، نسخه مهندسی، مسیر عملیات و ظرفیت مراکز کاری در یک زنجیره قابل ردیابی.</p></div><span class="tag">ردیابی مهندسی</span></div><div class="module-reference">مرجع اجرایی: ساختار مواد و مسیر ساخت؛ کارت رهگیری محصول SZA-FO-30؛ نسخه‌بندی مهندسی و کنترل مصرف مواد.</div>
+ <div class="module-intro"><div><span class="eyebrow">مهندسی محصول و فرایند</span><h2>از مشخصات محصول تا مسیر ساخت</h2><p>ساختار مواد، نسخه مهندسی، مسیر عملیات و ظرفیت مراکز کاری در یک زنجیره قابل ردیابی.</p></div><span class="tag">ردیابی مهندسی</span></div><div class="module-reference">مرجع اجرایی: ساختار مواد، نسخه‌بندی مهندسی، مسیر ساخت و کارت رهگیری با شناسه‌های مندرج در فهرست کنترل‌شده اسناد شرکت.</div>
  <div class="metric-grid"><div class="metric-card"><span>ساختارهای مواد</span><strong>{{formatMetric(industrialMetrics().boms,0)}}</strong></div><div class="metric-card"><span>مراکز کاری فعال</span><strong>{{formatMetric(industrialMetrics().workCenters,0)}}</strong></div><div class="metric-card"><span>مسیرهای عملیات</span><strong>{{formatMetric(snapshotCount('برنامه‌ریزی.مسیر_عملیات'),0)}}</strong></div></div>
 
 <section class="panel snapshot-panel">
@@ -228,7 +228,7 @@
 </section>
 }
 @else if(active()==='production'){
- <div class="module-intro"><div><span class="eyebrow">تولید</span><h2>کنترل سفارش تا محصول نهایی</h2><p>دستورهای تولید، خروجی سالم، ضایعات، دوباره‌کاری و مصرف مواد در یک نمای عملیاتی.</p></div><span class="tag">ردیابی ۰ تا ۱۰۰</span></div><div class="module-reference">مرجع اجرایی: دستورالعمل تولید SZA-PC-10؛ فرم‌های برنامه و حواله تولید SZA-FO-07 و SZA-FO-09؛ کارت رهگیری SZA-FO-30.</div>
+ <div class="module-intro"><div><span class="eyebrow">تولید</span><h2>کنترل سفارش تا محصول نهایی</h2><p>دستورهای تولید، خروجی سالم، ضایعات، دوباره‌کاری و مصرف مواد در یک نمای عملیاتی.</p></div><span class="tag">ردیابی ۰ تا ۱۰۰</span></div><div class="module-reference">مرجع اجرایی: دستورالعمل تولید، برنامه و حواله مواد و کارت رهگیری طبق آخرین نسخه مصوب اسناد شرکت؛ شناسه فرم‌ها تا تطبیق مستندات قطعی نمی‌شود.</div>
  <div class="metric-grid"><div class="metric-card"><span>دستورهای تولید</span><strong>{{formatMetric(industrialMetrics().orders,0)}}</strong></div><div class="metric-card"><span>مقدار ورودی</span><strong>{{formatMetric(industrialMetrics().input,0)}}</strong></div><div class="metric-card"><span>محصول سالم</span><strong>{{formatMetric(industrialMetrics().good,0)}}</strong></div><div class="metric-card"><span>ضایعات</span><strong>{{formatMetric(industrialMetrics().scrap,0)}}</strong></div></div>
 
 <section class="panel snapshot-panel">
@@ -291,7 +291,7 @@
 </section>
 }
 @else if(active()==='quality'){
- <div class="module-intro"><div><span class="eyebrow">کنترل کیفیت</span><h2>کیفیت محصول و نرخ ضایعات</h2><p>شاخص‌های کیفیت از داده‌های واقعی ورودی، محصول سالم، ضایعات و دوباره‌کاری استخراج می‌شوند.</p></div><span class="tag">پایش کیفیت تولید</span></div><div class="module-reference">بازرسی ورودی SZA-FO-10 و استاندارد MIL-STD-105؛ نمونه ۱۰ متر/۱۰۰ گرم و سطح کیفیت قابل قبول ۲٫۵٪. کنترل حین تولید ۳ تا ۴ نوبت روزانه با SZA-FO-15 و SZA-FO-26؛ بازرسی نهایی SZA-FO-29.</div>
+ <div class="module-intro"><div><span class="eyebrow">کنترل کیفیت</span><h2>کیفیت محصول و نرخ ضایعات</h2><p>شاخص‌های کیفیت از داده‌های واقعی ورودی، محصول سالم، ضایعات و دوباره‌کاری استخراج می‌شوند.</p></div><span class="tag">پایش کیفیت تولید</span></div><div class="module-reference">بازرسی ورودی، کنترل حین فرایند و بازرسی نهایی طبق طرح کنترل مصوب هر محصول انجام می‌شود؛ روش نمونه‌برداری، اندازه نمونه و حدود پذیرش باید از مشخصات فنی و استانداردهای تأییدشده استخراج شوند.</div>
  <div class="metric-grid"><div class="metric-card"><span>بازده محصول سالم</span><strong>{{formatMetric(industrialMetrics().yieldRate*100)}}٪</strong></div><div class="metric-card"><span>نرخ ضایعات</span><strong>{{formatMetric(industrialMetrics().scrapRate*100)}}٪</strong></div><div class="metric-card"><span>نرخ دوباره‌کاری</span><strong>{{formatMetric(industrialMetrics().reworkRate*100)}}٪</strong></div><div class="metric-card"><span>مقدار ورودی کنترل‌شده</span><strong>{{formatMetric(industrialMetrics().input,0)}}</strong></div></div>
 
 <section class="panel snapshot-panel">
@@ -317,7 +317,7 @@
 </section>
 }
 @else if(active()==='quality-management'){
- <div class="module-intro"><div><span class="eyebrow">مدیریت کیفیت و بهبود</span><h2>ریشه‌یابی، اقدام اصلاحی و اثربخشی</h2><p>پیوند رخداد، علت ریشه‌ای، اقدام اصلاحی و شاخص نتیجه برای جلوگیری از تکرار.</p></div><span class="tag">چرخه بهبود مستمر</span></div><div class="module-reference">SZA-PC-09 و SZA-PC-13؛ کارت زرد/قرمز، قرنطینه، بازکاری، اسقاط یا پذیرش مشروط؛ روش پنج چرا، استخوان ماهی، تحلیل حالات خرابی و سنجش اثربخشی.</div>
+ <div class="module-intro"><div><span class="eyebrow">مدیریت کیفیت و بهبود</span><h2>ریشه‌یابی، اقدام اصلاحی و اثربخشی</h2><p>پیوند رخداد، علت ریشه‌ای، اقدام اصلاحی و شاخص نتیجه برای جلوگیری از تکرار.</p></div><span class="tag">چرخه بهبود مستمر</span></div><div class="module-reference">فرایند عدم انطباق شامل توقف و تفکیک، قرنطینه، تعیین تکلیف، بازکاری یا اسقاط، ریشه‌یابی و سنجش اثربخشی اقدام اصلاحی است؛ روش و فرم اجرایی از اسناد مصوب شرکت تعیین می‌شود.</div>
 
 <section class="panel snapshot-panel">
  <div class="panel-heading"><div><h3>گزارش‌های ریشه‌یابی</h3><p>یافته‌ها و علل ریشه‌ای ثبت‌شده در سازمان.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.تحلیل_علت_ریشه‌ای'),0)}} رکورد</span></div>
@@ -353,7 +353,7 @@
 </section>
 }
 @else if(active()==='maintenance'){
- <div class="module-intro"><div><span class="eyebrow">نگهداری و تعمیرات</span><h2>سلامت دارایی و قابلیت اطمینان</h2><p>بانک دارایی، دستورکار، توقف، نگهداری پیشگیرانه، ریشه‌یابی و قطعات مصرفی.</p></div><span class="tag">پایش قابلیت اطمینان</span></div><div class="module-reference">SZA-PC-05؛ درخواست تعمیر SZA-FO-49؛ بازرسی و روغن‌کاری SZA-FO-50/51؛ نگهداری پیشگیرانه SZA-FO-52؛ تأمین قطعه از انبار، خرید یا ساخت داخلی.</div>
+ <div class="module-intro"><div><span class="eyebrow">نگهداری و تعمیرات</span><h2>سلامت دارایی و قابلیت اطمینان</h2><p>بانک دارایی، دستورکار، توقف، نگهداری پیشگیرانه، ریشه‌یابی و قطعات مصرفی.</p></div><span class="tag">پایش قابلیت اطمینان</span></div><div class="module-reference">فرایند نگهداری شامل بانک دارایی، برنامه پیشگیرانه، درخواست و دستورکار تعمیر، ثبت قطعات و نیروی کار، توقف، تحلیل علت ریشه‌ای و تأیید بازگشت به سرویس است؛ شناسه فرم‌ها از فهرست کنترل‌شده اسناد شرکت خوانده می‌شود.</div>
  <div class="metric-grid"><div class="metric-card"><span>دارایی‌ها</span><strong>{{formatMetric(industrialMetrics().assets,0)}}</strong></div><div class="metric-card"><span>دستورکارها</span><strong>{{formatMetric(industrialMetrics().maintenanceOrders,0)}}</strong></div><div class="metric-card"><span>ساعت توقف تولید</span><strong>{{formatMetric(industrialMetrics().downtimeHours)}}</strong></div><div class="metric-card"><span>برنامه‌های پیشگیرانه</span><strong>{{formatMetric(snapshotCount('نگهداری.برنامه‌های_پیشگیرانه'),0)}}</strong></div></div>
 
 <section class="panel snapshot-panel">
@@ -485,7 +485,7 @@
 </section>
 }
 @else if(active()==='optimization'){
- <div class="module-intro"><div><span class="eyebrow">بهینه‌سازی و تحلیل عملکرد</span><h2>نمای هوشمند شاخص‌های صنعتی</h2><p>شاخص‌های بازده، ضایعات، دوباره‌کاری، توقف و انرژی از داده‌های واقعی محاسبه می‌شوند.</p></div><span class="tag">تحلیل داده‌محور</span></div><div class="module-reference">اهداف مرجع: ضایعات حداکثر ۰٫۵٪؛ عدم انطباق حداکثر ۱٪؛ اجرای نگهداری پیشگیرانه حداقل ۹۰٪؛ تعمیر اضطراری حداکثر ۳۰٪.</div>
+ <div class="module-intro"><div><span class="eyebrow">بهینه‌سازی و تحلیل عملکرد</span><h2>نمای هوشمند شاخص‌های صنعتی</h2><p>شاخص‌های بازده، ضایعات، دوباره‌کاری، توقف و انرژی از داده‌های واقعی محاسبه می‌شوند.</p></div><span class="tag">تحلیل داده‌محور</span></div><div class="module-reference">اهداف ضایعات، عدم انطباق، اجرای نگهداری پیشگیرانه و تعمیر اضطراری باید از اهداف مصوب و متناسب با خانواده محصول و دوره ارزیابی دریافت شوند؛ عدد پیش‌فرض قطعی اعمال نمی‌شود.</div>
  <div class="panel chart-panel"><h3>ترکیب عملکرد تولید</h3>
   <div class="chart-row"><span>بازده محصول سالم</span><div class="bar-track"><div class="bar-fill" [style.width.%]="barWidth(industrialMetrics().yieldRate,1)"></div></div><b>{{formatMetric(industrialMetrics().yieldRate*100)}}٪</b></div>
   <div class="chart-row"><span>نرخ ضایعات</span><div class="bar-track"><div class="bar-fill warning" [style.width.%]="barWidth(industrialMetrics().scrapRate,1)"></div></div><b>{{formatMetric(industrialMetrics().scrapRate*100)}}٪</b></div>
@@ -516,7 +516,7 @@
 </section>
 }
 @else if(active()==='logistics'){
- <div class="module-intro"><div><span class="eyebrow">زنجیره تأمین و لجستیک</span><h2>تأمین، دریافت، انبار و گردش کالا</h2><p>ردیابی جریان مواد از سفارش خرید تا دریافت، بچ، موجودی و مصرف تولید.</p></div><span class="tag">ردیابی مواد</span></div><div class="module-reference">SZA-PC-12؛ طبقه‌بندی مواد A/B/C؛ ارزیابی سالانه تأمین‌کننده با امتیاز حداقل ۷۰؛ نگهداری تفلون و پرایمر در ۱۵ تا ۲۵ درجه و ثبت دما در SZA-FO-08.</div>
+ <div class="module-intro"><div><span class="eyebrow">زنجیره تأمین و لجستیک</span><h2>تأمین، دریافت، انبار و گردش کالا</h2><p>ردیابی جریان مواد از سفارش خرید تا دریافت، بچ، موجودی و مصرف تولید.</p></div><span class="tag">ردیابی مواد</span></div><div class="module-reference">طبقه‌بندی مواد و ارزیابی تأمین‌کننده بر اساس معیارهای مصوب انجام می‌شود؛ شرایط نگهداری تفلون، پرایمر و سایر مواد از برگه مشخصات فنی سازنده و دستورالعمل انبار استخراج می‌شود.</div>
  <div class="metric-grid"><div class="metric-card"><span>اقلام انبار</span><strong>{{formatMetric(industrialMetrics().inventoryItems,0)}}</strong></div><div class="metric-card"><span>سفارش‌های خرید</span><strong>{{formatMetric(industrialMetrics().purchaseOrders,0)}}</strong></div><div class="metric-card"><span>رسیدهای کالا</span><strong>{{formatMetric(industrialMetrics().goodsReceipts,0)}}</strong></div><div class="metric-card"><span>نیازهای مواد برنامه‌ریزی</span><strong>{{formatMetric(snapshotCount('برنامه‌ریزی.نیاز_مواد'),0)}}</strong></div></div>
 
 <section class="panel snapshot-panel">
@@ -575,7 +575,7 @@
 </section>
 }
 @else if(active()==='governance'){
- <div class="module-intro"><div><span class="eyebrow">حاکمیت داده و ردیابی</span><h2>منبع داده، یکپارچگی و قابلیت حسابرسی</h2><p>اثر انگشت داده، زمان همگام‌سازی، پوشش جداول و وضعیت دریافت برای هر شرکت.</p></div><span class="tag">ردیابی داده</span></div><div class="module-reference">SZA-PC-14؛ ممیزی، رضایت مشتری، بازنگری مدیریت و اهداف کیفیت؛ سوابق پایش و فرم‌های SZA-FO-53 تا SZA-FO-60.</div>
+ <div class="module-intro"><div><span class="eyebrow">حاکمیت داده و ردیابی</span><h2>منبع داده، یکپارچگی و قابلیت حسابرسی</h2><p>اثر انگشت داده، زمان همگام‌سازی، پوشش جداول و وضعیت دریافت برای هر شرکت.</p></div><span class="tag">ردیابی داده</span></div><div class="module-reference">ممیزی، رضایت مشتری، بازنگری مدیریت و اهداف کیفیت با سوابق و فرم‌های دارای نسخه معتبر در فهرست کنترل‌شده اسناد شرکت مدیریت می‌شوند.</div>
  @if(organizationSnapshot()){
   <div class="metric-grid"><div class="metric-card"><span>جداول دریافت‌شده</span><strong>{{formatMetric(organizationSnapshot().tableCount,0)}}</strong></div><div class="metric-card"><span>کل رکوردها</span><strong>{{formatMetric(organizationSnapshot().totalRows,0)}}</strong></div><div class="metric-card"><span>جداول ناقص</span><strong>{{formatMetric(snapshotTruncatedCount(),0)}}</strong></div><div class="metric-card"><span>شرکت</span><strong>{{organizationSnapshot().companyId?formatMetric(organizationSnapshot().companyId,0):'مستقل'}}</strong></div></div>
   <section class="panel"><div class="panel-heading"><div><h3>شناسنامه همگام‌سازی</h3><p>منبع و زمان دریافت داده‌های سازمانی.</p></div><span class="tag">اتصال سازمانی</span></div><p>منبع: {{organizationSnapshot().source}}</p><p>زمان دریافت: {{formatSnapshotValue(organizationSnapshot().generatedAtUtc,'GeneratedAtUtc')}}</p><p>اثر انگشت داده:</p><code class="hash-value">{{organizationSnapshot().snapshotHash}}</code></section>
