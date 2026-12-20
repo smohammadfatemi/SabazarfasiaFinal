@@ -180,6 +180,80 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MRP_Nets_MultiLevel_Gross_Requirements_Against_Released_Unexpired_Lots()
+    {
+        var projectId = await CreateProjectAsync("MRP-001");
+        var rawId = await CreateItemAsync(projectId, "AL-MRP", "آلومینیوم MRP", "RawMaterial", "KG");
+        var productId = await CreateItemAsync(projectId, "POT-MRP", "ظرف MRP", "FinishedProduct", "PCS");
+
+        var bomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
+            new { productItemId = productId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.Created, bomResponse.StatusCode);
+        using var bomJson = JsonDocument.Parse(await bomResponse.Content.ReadAsStringAsync());
+        var bomId = bomJson.RootElement.GetProperty("id").GetGuid();
+        var line = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/lines",
+            new { componentItemId = rawId, quantityPerOutput = 0.82m, scrapAllowancePercent = 2.5m });
+        Assert.Equal(HttpStatusCode.Created, line.StatusCode);
+        var approval = await _client.PostAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/approve", null);
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+
+        async Task<Guid> ReceiveLot(string code, decimal quantity, string received, string expiry)
+        {
+            var response = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/inventory/receipts",
+                new { itemId = rawId, lotCode = code, warehouseCode = "MAIN", quantity, unitCost = 125m,
+                    receivedOnJalali = received, expiresOnJalali = expiry });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal("QUARANTINE", json.RootElement.GetProperty("qualityStatus").GetString());
+            return json.RootElement.GetProperty("id").GetGuid();
+        }
+
+        async Task ReleaseLot(Guid lotId, string reference)
+        {
+            var response = await _client.PutAsJsonAsync($"/api/umi-mom/projects/{projectId}/inventory/lots/{lotId}/quality",
+                new { qualityStatus = "Released", referenceCode = reference, notes = "تأیید کنترل کیفیت" });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        var validLot = await ReceiveLot("AL-LOT-VALID", 8m, "۱۴۰۵/۰۹/۰۱", "۱۴۰۶/۰۹/۰۱");
+        var expiredLot = await ReceiveLot("AL-LOT-EXPIRED", 10m, "۱۴۰۵/۰۸/۰۱", "۱۴۰۵/۰۸/۳۰");
+        var extraLot = await ReceiveLot("AL-LOT-EXTRA", 0.5m, "۱۴۰۵/۰۹/۰۱", "۱۴۰۶/۰۹/۰۱");
+
+        var netBeforeRelease = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/mrp/net-requirements",
+            new { productItemId = productId, outputQuantity = 10m, effectiveOnJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.OK, netBeforeRelease.StatusCode);
+        using var quarantinedJson = JsonDocument.Parse(await netBeforeRelease.Content.ReadAsStringAsync());
+        Assert.False(quarantinedJson.RootElement.GetProperty("isMaterialFeasible").GetBoolean());
+        var quarantinedRequirement = Assert.Single(quarantinedJson.RootElement.GetProperty("requirements").EnumerateArray());
+        Assert.Equal(0m, quarantinedRequirement.GetProperty("availableReleasedQuantity").GetDecimal());
+        Assert.Equal(8.405m, quarantinedRequirement.GetProperty("netShortage").GetDecimal());
+
+        await ReleaseLot(validLot, "QC-AL-001");
+        await ReleaseLot(expiredLot, "QC-AL-002");
+        var netAfterRelease = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/mrp/net-requirements",
+            new { productItemId = productId, outputQuantity = 10m, effectiveOnJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.OK, netAfterRelease.StatusCode);
+        using var partialJson = JsonDocument.Parse(await netAfterRelease.Content.ReadAsStringAsync());
+        var partialRequirement = Assert.Single(partialJson.RootElement.GetProperty("requirements").EnumerateArray());
+        Assert.Equal(8m, partialRequirement.GetProperty("availableReleasedQuantity").GetDecimal());
+        Assert.Equal(0.405m, partialRequirement.GetProperty("netShortage").GetDecimal());
+        Assert.Single(partialRequirement.GetProperty("eligibleLots").EnumerateArray());
+
+        await ReleaseLot(extraLot, "QC-AL-003");
+        var netCovered = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/mrp/net-requirements",
+            new { productItemId = productId, outputQuantity = 10m, effectiveOnJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.OK, netCovered.StatusCode);
+        using var coveredJson = JsonDocument.Parse(await netCovered.Content.ReadAsStringAsync());
+        Assert.True(coveredJson.RootElement.GetProperty("isMaterialFeasible").GetBoolean());
+        var coveredRequirement = Assert.Single(coveredJson.RootElement.GetProperty("requirements").EnumerateArray());
+        Assert.Equal(8.5m, coveredRequirement.GetProperty("availableReleasedQuantity").GetDecimal());
+        Assert.Equal(0m, coveredRequirement.GetProperty("netShortage").GetDecimal());
+
+        var movements = await _client.GetFromJsonAsync<JsonElement[]>($"/api/umi-mom/projects/{projectId}/inventory/lots/{validLot}/movements");
+        Assert.Equal(2, movements!.Length);
+    }
+
+    [Fact]
     public async Task Rejects_Items_From_Another_Project_And_Invalid_Jalali_Dates()
     {
         var firstProject = await CreateProjectAsync("ENG-002");
