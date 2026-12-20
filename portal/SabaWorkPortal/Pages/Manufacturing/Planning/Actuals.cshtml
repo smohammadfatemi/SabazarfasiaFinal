@@ -7,6 +7,7 @@
     <h1>کنترل تولید | برنامه در برابر عملکرد واقعی</h1>
     <p>انحراف مقدار تولید، مصرف مواد و زمان ماشین از سفارش‌های ایجادشده توسط MPS را بررسی کنید.</p>
     @await Html.PartialAsync("_PlanningNav")
+    <div class="planning-actions"><button type="button" class="planning-print" data-print-page>چاپ گزارش / ذخیره به PDF</button></div>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
 
     <div class="planning-panel">
