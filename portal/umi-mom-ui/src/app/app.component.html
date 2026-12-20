@@ -594,6 +594,22 @@
 @if(orderResult();as o){<section class="panel"><div class="panel-heading"><div><h3>نتیجه ارزیابی {{o.code}} — نسخه {{o.version}}</h3><p>مدل {{o.modelVersion}}</p></div><span class="tag">{{translateStatus(o.recommendedDecision)}}</span></div><div class="metric-grid"><article class="metric-card"><span>حاشیه مشارکت واحد</span><b>{{o.contributionMarginPerUnit|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>سود اقتصادی سفارش</span><b>{{o.expectedOrderProfit|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>نقطه سربه‌سر</span><b>{{o.breakEvenQuantity|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>حاشیه ایمنی</span><b>{{o.marginOfSafetyPercent|percent:'fa-IR'}}</b></article><article class="metric-card"><span>حداقل قیمت اقتصادی واحد</span><b>{{o.minimumEconomicUnitPrice|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>مشارکت به ازای ساعت گلوگاه</span><b>{{o.contributionPerBottleneckHour|number:'1.0-2':'fa-IR'}}</b></article></div><h3>دلایل پیشنهاد</h3><ul>@for(reason of o.decisionReasons;track reason){<li>{{reason}}</li>}</ul><p class="helper">وضعیت تصویب: {{translateStatus(o.approvalStatus)}} — هیچ سفارش یا تعهد قراردادی خودکار ایجاد نشده است.</p></section>}
 }
 @else if(active()==='data'){
+@if(dataMode()==='connected'&&organizationSnapshot()){
+<section class="panel">
+ <div class="panel-heading"><div><h3>دسترسی صفحه‌بندی‌شده به همه رکوردهای سازمان</h3><p>برای جلوگیری از بارگذاری صدها هزار ردیف در مرورگر، جدول‌های بزرگ به‌صورت امن و فقط‌خواندنی صفحه‌به‌صفحه دریافت می‌شوند.</p></div><span class="tag">{{organizationSnapshot().totalRows|number:'1.0-0':'fa-IR'}} ردیف در {{organizationSnapshot().tableCount|number:'1.0-0':'fa-IR'}} جدول</span></div>
+ @if(portalTableSummaries().length===0){<p class="helper">در تصویر داده فعلی جدول بزرگِ نیازمند صفحه‌بندی وجود ندارد.</p>}
+ @for(item of portalTableSummaries();track item.key){
+ <div class="project-row"><b>{{item.key}}</b><span>{{item.totalRows|number:'1.0-0':'fa-IR'}} ردیف · {{item.loadedRows|number:'1.0-0':'fa-IR'}} ردیف در تصویر اولیه</span><button class="secondary" (click)="loadPortalTablePage(item.key,1)">مشاهده همه صفحه‌ها</button></div>
+ }
+ @if(portalTablePageError()){<p class="helper">{{portalTablePageError()}}</p>}
+ @if(portalTablePageLoading()){<p class="helper">در حال دریافت صفحه داده…</p>}
+ @if(portalTablePage();as page){
+ <div class="panel-heading"><div><h4>{{page.tableKey}}</h4><p>صفحه {{page.page|number:'1.0-0':'fa-IR'}} از {{page.totalPages|number:'1.0-0':'fa-IR'}} · مجموع {{page.totalRows|number:'1.0-0':'fa-IR'}} ردیف</p></div></div>
+ <div class="table-wrap"><table><thead><tr>@for(col of page.columns;track col){<th>{{translateField(col)}}</th>}</tr></thead><tbody>@for(row of page.rows;track $index){<tr>@for(col of page.columns;track col){<td>{{formatSnapshotValue(row[col],col,page.tableKey)}}</td>}</tr>}</tbody></table></div>
+ <div class="top-actions"><button class="secondary" [disabled]="page.page<=1" (click)="loadPortalTablePage(page.tableKey,page.page-1)">صفحه قبل</button><span>صفحه {{page.page|number:'1.0-0':'fa-IR'}} از {{page.totalPages|number:'1.0-0':'fa-IR'}}</span><button class="secondary" [disabled]="page.page>=page.totalPages" (click)="loadPortalTablePage(page.tableKey,page.page+1)">صفحه بعد</button></div>
+ }
+</section>
+}
 <section class="panel"><div class="panel-heading"><div><h3>اتصال اختیاری به پایگاه داده سازمان</h3><p>ماژول مستقل می‌ماند؛ اتصال فقط با مجوز و حساب SQL فقط‌خواندنی فعال می‌شود.</p></div><span class="tag">اتصال اختیاری داده‌ها</span></div>
 <div class="independent-banner"><b>پایگاه داده داخلی UMI-MOM همیشه مستقل است.</b><span>اتصال خارجی فقط برای خواندن داده و ایجاد Snapshot محلی استفاده می‌شود؛ هیچ دستور INSERT، UPDATE یا DELETE به منبع خارجی ارسال نمی‌شود.</span><strong>رمز عبور در دیتابیس UMI-MOM ذخیره نمی‌شود.</strong></div>
 <h4>۱. تعریف پروفایل اتصال پایگاه داده سازمان</h4>
