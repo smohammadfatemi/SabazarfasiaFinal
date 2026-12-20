@@ -17,6 +17,7 @@ type OrderResult={id:string;code:string;version:number;currencyCode:string;contr
 type EngineeringItemSummary={id:string;projectId:string;code:string;name:string;itemType:string;unitCode:string;specification:string;isActive:boolean};
 type EngineeringBomLineSummary={id:string;componentItemId:string;componentCode:string;componentName:string;quantityPerOutput:number;scrapAllowancePercent:number;sequence:number};
 type EngineeringBomSummary={id:string;projectId:string;productItemId:string;productCode:string;productName:string;version:string;outputQuantity:number;effectiveFromJalali:string;status:string;createdAtUtc:string;approvedAtUtc:string|null;lines:EngineeringBomLineSummary[]};
+type EngineeringExplosionResult={bomId:string;bomVersion:string;productItemId:string;productCode:string;outputQuantity:number;effectiveOnJalali:string;requirements:{itemId:string;code:string;name:string;unitCode:string;requiredQuantity:number}[]};
 @Component({selector:'umi-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html',styleUrl:'./app.component.css'})
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
@@ -34,6 +35,7 @@ export class AppComponent implements OnInit{
  readonly engineeringBomOutputQuantity=signal<number|null>(1); readonly engineeringBomEffectiveFrom=signal('');
  readonly engineeringSelectedBomId=signal(''); readonly engineeringComponentItemId=signal('');
  readonly engineeringComponentQuantity=signal<number|null>(null); readonly engineeringComponentScrap=signal<number|null>(0);
+ readonly engineeringExplosionOutputQuantity=signal<number|null>(1); readonly engineeringExplosionResult=signal<EngineeringExplosionResult|null>(null);
  readonly selectedEngineeringBom=computed(()=>this.engineeringBoms().find(x=>x.id===this.engineeringSelectedBomId())??null);
  readonly canApproveEngineeringBom=computed(()=>this.authRoles().includes('Admin')||this.authRoles().includes('Planner'));
  readonly engineeringMetrics=computed(()=>{const items=this.engineeringItems(),boms=this.engineeringBoms();return {items:items.length,boms:boms.length,approved:boms.filter(x=>x.status==='APPROVED').length,components:boms.reduce((n,x)=>n+x.lines.length,0)};});
@@ -359,6 +361,13 @@ selectEngineeringProject(projectId:string):void{
   this.post('/api/umi-mom/projects/'+projectId+'/engineering/boms/'+bomId+'/approve',{})
    .subscribe({next:()=>{this.notice.set('نسخه ساختار مواد پس از کنترل اجزا و چرخه‌ها تأیید شد.');this.loadEngineering();},
     error:e=>{const code=e?.error?.error??'';this.notice.set(code==='engineering_bom_cycle_detected'?'چرخه بازگشتی در ساختار مواد شناسایی شد؛ تأیید ممکن نیست.':'تأیید نسخه انجام نشد؛ وجود اجزا و کامل بودن ساختار را بررسی کنید.');}});
+ }
+ calculateEngineeringExplosion():void{
+  const projectId=this.selectedProjectId(),bomId=this.engineeringSelectedBomId(),output=this.engineeringExplosionOutputQuantity();
+  if(!projectId||!bomId||output===null||output<=0){this.notice.set('نسخه تأییدشده و مقدار محصول معتبر را انتخاب کنید.');return;}
+  this.post<EngineeringExplosionResult>('/api/umi-mom/projects/'+projectId+'/engineering/boms/'+bomId+'/explode',{outputQuantity:output})
+   .subscribe({next:r=>{this.engineeringExplosionResult.set(r);this.notice.set('نیاز ناخالص مواد برای ساخت چندسطحی محاسبه شد.');},
+    error:e=>{this.engineeringExplosionResult.set(null);const code=e?.error?.error??'';this.notice.set(code==='engineering_bom_cycle_or_depth_limit'?'چرخه یا عمق غیرمجاز در ساختار مواد وجود دارد.':'محاسبه نیاز مواد انجام نشد؛ نسخه باید تأییدشده باشد.');}});
  }
  removeEngineeringBomLine(lineId:string):void{
   const projectId=this.selectedProjectId(),bomId=this.engineeringSelectedBomId();
