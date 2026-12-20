@@ -191,7 +191,7 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
         }
         WorkCenters = await db.ProductionWorkCenters.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive).OrderBy(x => x.Code).ToListAsync();
         AvailableMaintenanceAssets = await db.MaintenanceAssets.AsNoTracking()
-            .Where(x => x.IsActive && x.OperationalStatus == MaintenanceAssetOperationalStatus.InService)
+            .Where(x => x.CompanyId == CompanyId && x.IsActive && x.OperationalStatus == MaintenanceAssetOperationalStatus.InService)
             .OrderBy(x => x.AssetCode).ToListAsync();
         CalendarDays = await db.ProductionPlanningCalendarDays.AsNoTracking().Where(x => x.CompanyId == CompanyId).OrderBy(x => x.WorkDate).Take(120).ToListAsync();
         Routings = await db.ProductionRoutingOperations.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive).OrderBy(x => x.ProductItemId).ThenBy(x => x.Sequence).Take(500).ToListAsync();
@@ -241,7 +241,7 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
             TempData["PlanningNotice"] = "\u0639\u0645\u0644\u06cc\u0627\u062a \u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc \u0627\u0646\u062c\u0627\u0645 \u0646\u0634\u062f\u061b \u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627 \u0648 \u0648\u0636\u0639\u06cc\u062a \u0641\u0639\u0644\u06cc \u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.";
             return Redirect("/Manufacturing/Planning/Crp");
         }
-        if (WorkCenterMaintenanceAssetId.HasValue && !await db.MaintenanceAssets.AnyAsync(x => x.Id == WorkCenterMaintenanceAssetId.Value && x.IsActive && x.OperationalStatus == MaintenanceAssetOperationalStatus.InService))
+        if (WorkCenterMaintenanceAssetId.HasValue && !await db.MaintenanceAssets.AnyAsync(x => x.CompanyId == CompanyId && x.Id == WorkCenterMaintenanceAssetId.Value && x.IsActive && x.OperationalStatus == MaintenanceAssetOperationalStatus.InService))
         {
             TempData["PlanningNotice"] = "Maintenance asset must be active and released for service.";
             return Redirect("/Manufacturing/Planning/Crp");
@@ -260,7 +260,7 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
             TempData["PlanningNotice"] = "\u0639\u0645\u0644\u06cc\u0627\u062a \u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc \u0627\u0646\u062c\u0627\u0645 \u0646\u0634\u062f\u061b \u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627 \u0648 \u0648\u0636\u0639\u06cc\u062a \u0641\u0639\u0644\u06cc \u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.";
             return Redirect("/Manufacturing/Planning/Crp");
         }
-        if (!await db.InventoryItems.AnyAsync(x => x.CompanyId == CompanyId && x.Id == RoutingProductItemId && x.IsActive) || !await db.ProductionWorkCenters.AnyAsync(x => x.CompanyId == CompanyId && x.Id == RoutingWorkCenterId && x.IsActive && (x.MaintenanceAssetId == null || db.MaintenanceAssets.Any(a => a.Id == x.MaintenanceAssetId.Value && a.IsActive && a.OperationalStatus == MaintenanceAssetOperationalStatus.InService))))
+        if (!await db.InventoryItems.AnyAsync(x => x.CompanyId == CompanyId && x.Id == RoutingProductItemId && x.IsActive) || !await db.ProductionWorkCenters.AnyAsync(x => x.CompanyId == CompanyId && x.Id == RoutingWorkCenterId && x.IsActive && (x.MaintenanceAssetId == null || db.MaintenanceAssets.Any(a => a.CompanyId == CompanyId && a.Id == x.MaintenanceAssetId.Value && a.IsActive && a.OperationalStatus == MaintenanceAssetOperationalStatus.InService))))
         {
             TempData["PlanningNotice"] = "\u0639\u0645\u0644\u06cc\u0627\u062a \u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc \u0627\u0646\u062c\u0627\u0645 \u0646\u0634\u062f\u061b \u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627 \u0648 \u0648\u0636\u0639\u06cc\u062a \u0641\u0639\u0644\u06cc \u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.";
             return Redirect("/Manufacturing/Planning/Crp");
@@ -587,7 +587,7 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
             .ToListAsync();
 
         var centers = await db.ProductionWorkCenters.AsNoTracking().Where(x => x.CompanyId == CompanyId && x.IsActive &&
-            (x.MaintenanceAssetId == null || db.MaintenanceAssets.Any(a => a.Id == x.MaintenanceAssetId.Value && a.IsActive && a.OperationalStatus == MaintenanceAssetOperationalStatus.InService)))
+            (x.MaintenanceAssetId == null || db.MaintenanceAssets.Any(a => a.CompanyId == CompanyId && a.Id == x.MaintenanceAssetId.Value && a.IsActive && a.OperationalStatus == MaintenanceAssetOperationalStatus.InService)))
 
             .Select(x => new { x.Id, ShiftCapacity = x.MinutesPerShift * x.ShiftsPerDay })
 
