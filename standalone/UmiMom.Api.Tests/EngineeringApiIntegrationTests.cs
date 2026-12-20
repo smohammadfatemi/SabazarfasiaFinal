@@ -62,9 +62,9 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
         var line = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/lines",
             new { componentItemId = rawId, quantityPerOutput = 0.82m, scrapAllowancePercent = 2.5m });
         Assert.Equal(HttpStatusCode.Created, line.StatusCode);
-        var semiLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/lines",
+        var productSemiLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/lines",
             new { componentItemId = semiId, quantityPerOutput = 1m, scrapAllowancePercent = 0m });
-        Assert.Equal(HttpStatusCode.Created, semiLine.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, productSemiLine.StatusCode);
 
         var boms = await _client.GetFromJsonAsync<JsonElement[]>($"/api/umi-mom/projects/{projectId}/engineering/boms");
         var savedBom = Assert.Single(boms!);
@@ -86,9 +86,9 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, semiBomResponse.StatusCode);
         using var semiBomJson = JsonDocument.Parse(await semiBomResponse.Content.ReadAsStringAsync());
         var semiBomId = semiBomJson.RootElement.GetProperty("id").GetGuid();
-        var semiLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{semiBomId}/lines",
+        var semiBomLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{semiBomId}/lines",
             new { componentItemId = rawId, quantityPerOutput = 0.2m, scrapAllowancePercent = 10m });
-        Assert.Equal(HttpStatusCode.Created, semiLine.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, semiBomLine.StatusCode);
         var semiApproval = await _client.PostAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{semiBomId}/approve", null);
         Assert.Equal(HttpStatusCode.OK, semiApproval.StatusCode);
 
