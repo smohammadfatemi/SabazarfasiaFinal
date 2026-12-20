@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { catchError, of } from 'rxjs';
+import { catchError, firstValueFrom, of } from 'rxjs';
 type Workspace='overview'|'market'|'feasibility'|'order-evaluation'|'engineering'|'production'|'planning'|'execution'|'quality'|'quality-management'|'maintenance'|'ergonomics'|'finance'|'optimization'|'logistics'|'data'|'governance'|'guide';
 type PlanningMachine={id:string;windows:{start:number|null;end:number|null}[]};
 type PlanningOperation={id:string;machineDurations:Record<string,number|null>;labor:number|null;energy:number|null;release:number|null};
@@ -157,6 +157,10 @@ export class AppComponent implements OnInit{
  readonly portalTablePageError=signal('');
  readonly portalTablePageSize=signal(100);
  readonly portalPageJump=signal(1);
+ readonly portalImportRunning=signal(false);
+ readonly portalImportProgress=signal<{tableIndex:number;tableCount:number;currentTable:string;page:number;totalPages:number;completedRows:number;totalRows:number;completedPages:number;totalPagesAll:number}|null>(null);
+ readonly portalImportError=signal('');
+ readonly portalImportComplete=signal(false);
  readonly portalTableSummaries=computed(()=>{const tables=this.organizationSnapshot()?.tables??{};return Object.entries(tables).map(([key,value]:[string,any])=>({key,totalRows:value?.totalCount??value?.count??value?.rows?.length??0,truncated:!!value?.truncated,loadedRows:value?.rows?.length??0})).sort((a,b)=>b.totalRows-a.totalRows);});
  readonly connectorSnapshots=signal<{id:string;sourceSchema:string;sourceTable:string;targetKey:string|null;truncated:boolean;rowCount:number;snapshotHash:string;importedAtUtc:string}[]>([]);
  readonly connectorSnapshotRows=signal<any|null>(null);
@@ -180,7 +184,7 @@ export class AppComponent implements OnInit{
  {key:'data',title:'مرکز داده و اتصال‌ها',caption:'بانک مستقل و منابع مجاز',icon:'⇄'},
  {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'},
  {key:'guide',title:'راهنمای ماژول‌ها',caption:'کاربردها، زیرمنوها و وضعیت تکمیل',icon:'☷'}];
- readonly expandedMenuGroup=signal('management');
+ readonly expandedMenuGroup=signal('');
  readonly menuGroups:{key:string;title:string;icon:string;items:Workspace[]}[]=[
   {key:'management',title:'مدیریت و بازار',icon:'⌂',items:['overview','market']},
   {key:'investment',title:'مطالعات و ارزیابی اقتصادی',icon:'◇',items:['feasibility','order-evaluation']},
@@ -256,12 +260,19 @@ export class AppComponent implements OnInit{
   this.snapshotLoading.set(true);
   this.http.get<any>("/api/umi-mom-organization-data/snapshot").pipe(catchError(error=>{this.snapshotLoading.set(false);this.organizationSnapshot.set(null);this.notice.set(error.status===403?"\u062f\u0633\u062a\u0631\u0633\u06cc\u0020\u062e\u0648\u0627\u0646\u062f\u0646\u0020\u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc\u0020\u0633\u0627\u0632\u0645\u0627\u0646\u0020\u0628\u0631\u0627\u06cc\u0020\u0627\u06cc\u0646\u0020\u062d\u0633\u0627\u0628\u0020\u0645\u062c\u0627\u0632\u0020\u0646\u06cc\u0633\u062a\u002e":"\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc\u0020\u0633\u0627\u0632\u0645\u0627\u0646\u0020\u0628\u0627\u0020\u062e\u0637\u0627\u0020\u0631\u0648\u0628\u0647\u200c\u0631\u0648\u0020\u0634\u062f\u002e");return of(null);})).subscribe(snapshot=>{
    if(!snapshot){this.snapshotLoading.set(false);return;}
-   this.post<any>("/api/umi-mom/organization-snapshot",snapshot).subscribe({
+   const snapshotTables=Object.entries(snapshot.tables??{}) as [string,any][];
+   const truncatedTableCount=snapshotTables.filter(([,table])=>table?.truncated===true||(Array.isArray(table?.rows)?table.rows.length:0)<Number(table?.totalCount??table?.count??0)).length;
+   const persistableSnapshot={...snapshot,tables:Object.fromEntries(snapshotTables.filter(([,table])=>{
+    const loaded=Array.isArray(table?.rows)?table.rows.length:0;
+    const total=Number(table?.totalCount??table?.count??loaded);
+    return table?.truncated!==true&&loaded>=total;
+   }))};
+   this.post<any>("/api/umi-mom/organization-snapshot",persistableSnapshot).subscribe({
     next:stored=>{
      this.snapshotLoading.set(false);
      this.organizationSnapshot.set(snapshot);
      let note="\u0627\u062a\u0635\u0627\u0644\u0020\u0633\u0627\u0632\u0645\u0627\u0646\u06cc\u0020\u0628\u0631\u0642\u0631\u0627\u0631\u0020\u0634\u062f\u061b\u0020"+snapshot.totalRows+"\u0020\u0631\u06a9\u0648\u0631\u062f\u0020\u0627\u0632\u0020"+snapshot.tableCount+"\u0020\u062c\u062f\u0648\u0644\u0020\u0645\u0631\u062a\u0628\u0637\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u0648\u0020\u062f\u0631\u0020\u067e\u0627\u06cc\u06af\u0627\u0647\u0020\u062f\u0627\u062f\u0647\u0020\u062d\u0627\u0644\u062a\u0020\u0627\u062a\u0635\u0627\u0644\u0020\u062b\u0628\u062a\u0020\u0634\u062f\u002e";
-     if(stored.truncatedTables>0)note+=" "+stored.truncatedTables+"\u0020\u0628\u0631\u062e\u06cc\u0020\u062c\u062f\u0648\u0644\u200c\u0647\u0627\u0020\u0628\u06cc\u0634\u0020\u0627\u0632\u0020\u0633\u0642\u0641\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u062f\u0627\u0634\u062a\u0647\u200c\u0627\u0646\u062f\u0020\u0648\u0020\u0628\u0647\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u0635\u0641\u062d\u0647\u200c\u0628\u0646\u062f\u06cc\u200c\u0634\u062f\u0647\u0020\u0646\u06cc\u0627\u0632\u0020\u062f\u0627\u0631\u0646\u062f\u002e";
+     if(truncatedTableCount>0)note+=" "+truncatedTableCount+"\u0020\u0628\u0631\u062e\u06cc\u0020\u062c\u062f\u0648\u0644\u200c\u0647\u0627\u0020\u0628\u06cc\u0634\u0020\u0627\u0632\u0020\u0633\u0642\u0641\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u062f\u0627\u0634\u062a\u0647\u200c\u0627\u0646\u062f\u0020\u0648\u0020\u0628\u0647\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u0635\u0641\u062d\u0647\u200c\u0628\u0646\u062f\u06cc\u200c\u0634\u062f\u0647\u0020\u0646\u06cc\u0627\u0632\u0020\u062f\u0627\u0631\u0646\u062f\u002e";
      this.notice.set(note);
     },
     error:()=>{this.snapshotLoading.set(false);this.organizationSnapshot.set(null);this.notice.set("\u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc\u0020\u067e\u0648\u0631\u062a\u0627\u0644\u0020\u062f\u0631\u06cc\u0627\u0641\u062a\u0020\u0634\u062f\u060c\u0020\u0627\u0645\u0627\u0020\u062b\u0628\u062a\u0020\u0646\u0633\u062e\u0647\u0020\u062f\u0631\u0020\u067e\u0627\u06cc\u06af\u0627\u0647\u0020\u062f\u0627\u062f\u0647\u0020\u062d\u0627\u0644\u062a\u0020\u0627\u062a\u0635\u0627\u0644\u0020\u0627\u0646\u062c\u0627\u0645\u0020\u0646\u0634\u062f\u002e");}
@@ -425,6 +436,82 @@ export class AppComponent implements OnInit{
   this.portalTablePageSize.set(size);
   const current=this.portalTablePage();
   if(current?.tableKey)this.loadPortalTablePage(current.tableKey,1);
+ }
+ async importAllPortalData():Promise<void>{
+  const snapshot=this.organizationSnapshot();
+  if(this.dataMode()!=='connected'||!this.portalMode()||!snapshot?.companyId||!snapshot?.tables){
+   this.portalImportError.set('برای انتقال کامل، اتصال سازمانی و نشست معتبر پورتال لازم است.');
+   return;
+  }
+  if(this.portalImportRunning())return;
+  const pageSize=500;
+  const tables=Object.entries(snapshot.tables).map(([key,value]:[string,any])=>({
+   key,
+   totalRows:Number(value?.totalCount??value?.count??value?.rows?.length??0),
+   loadedRows:Array.isArray(value?.rows)?value.rows.length:0
+  })).filter(item=>Number.isFinite(item.totalRows)&&item.totalRows>item.loadedRows);
+  const totalRows=tables.reduce((sum,item)=>sum+item.totalRows,0);
+  const totalPagesAll=tables.reduce((sum,item)=>sum+Math.ceil(item.totalRows/pageSize),0);
+  const checkpointKey='umi-mom-portal-import:'+snapshot.companyId+':'+String(snapshot.snapshotHash??snapshot.generatedAtUtc??'latest');
+  let checkpoint:{tableIndex:number;page:number;completedRows:number;completedPages:number}|null=null;
+  try{
+   const saved=localStorage.getItem(checkpointKey);
+   if(saved)checkpoint=JSON.parse(saved);
+  }catch{checkpoint=null;}
+  if(checkpoint&&checkpoint.tableIndex===tables.length){
+   localStorage.removeItem(checkpointKey);
+   this.portalImportComplete.set(true);
+   this.portalImportProgress.set({tableIndex:tables.length,tableCount:tables.length,currentTable:'تمام جدول‌ها',page:totalPagesAll,totalPages:totalPagesAll,completedRows:Math.min(totalRows,Math.max(0,checkpoint.completedRows)),totalRows,completedPages:Math.max(0,checkpoint.completedPages),totalPagesAll});
+   this.notice.set('انتقال صفحه‌ای داده‌های سازمان پیش‌تر تکمیل شده است.');
+   return;
+  }
+  let tableIndex=checkpoint&&Number.isInteger(checkpoint.tableIndex)&&checkpoint.tableIndex>=0&&checkpoint.tableIndex<tables.length?checkpoint.tableIndex:0;
+  let page=checkpoint&&Number.isInteger(checkpoint.page)&&checkpoint.page>0?checkpoint.page:1;
+  let completedRows=checkpoint&&Number.isFinite(checkpoint.completedRows)?Math.max(0,checkpoint.completedRows):0;
+  let completedPages=checkpoint&&Number.isFinite(checkpoint.completedPages)?Math.max(0,checkpoint.completedPages):0;
+  this.portalImportRunning.set(true);
+  this.portalImportError.set('');
+  this.portalImportComplete.set(false);
+  try{
+   for(;tableIndex<tables.length;tableIndex++){
+    const table=tables[tableIndex];
+    const totalPages=Math.ceil(table.totalRows/pageSize);
+    const firstPage=page;
+    for(page=firstPage;page<=totalPages;page++){
+     this.portalImportProgress.set({tableIndex,tableCount:tables.length,currentTable:table.key,page,totalPages,completedRows,totalRows,completedPages,totalPagesAll});
+     const result=await firstValueFrom(this.http.get<any>('/api/umi-mom-organization-data/table/'+encodeURIComponent(table.key),{params:{page:String(page),pageSize:String(pageSize)}}));
+     if(!result||result.tableKey!==table.key||Number(result.page)!==page||Number(result.totalRows)!==table.totalRows||!Array.isArray(result.rows)){
+      throw new Error('تعداد یا ساختار داده جدول «'+table.key+'» هنگام انتقال تغییر کرده است؛ تصویر داده را تازه‌سازی و دوباره ادامه دهید.');
+     }
+     const payload={
+      source:'SabaWorkPortal',
+      companyId:snapshot.companyId,
+      generatedAtUtc:snapshot.generatedAtUtc,
+      snapshotHash:snapshot.snapshotHash,
+      snapshotHashScope:'complete-paged-import',
+      tables:{[table.key]:{page:result.page,pageSize:result.pageSize,totalRows:result.totalRows,totalPages:result.totalPages,rows:result.rows,truncated:false}}
+     };
+     await firstValueFrom(this.post<any>('/api/umi-mom/organization-snapshot',payload));
+     completedRows+=result.rows.length;
+     completedPages++;
+     const nextTableIndex=page<totalPages?tableIndex:tableIndex+1;
+     const nextPage=page<totalPages?page+1:1;
+     localStorage.setItem(checkpointKey,JSON.stringify({tableIndex:nextTableIndex,page:nextPage,completedRows,completedPages}));
+     this.portalImportProgress.set({tableIndex,tableCount:tables.length,currentTable:table.key,page,totalPages,completedRows,totalRows,completedPages,totalPagesAll});
+    }
+    page=1;
+   }
+   localStorage.removeItem(checkpointKey);
+   this.portalImportComplete.set(true);
+   this.portalImportProgress.set({tableIndex:tables.length,tableCount:tables.length,currentTable:'تمام جدول‌ها',page:totalPagesAll,totalPages:totalPagesAll,completedRows,totalRows,completedPages,totalPagesAll});
+   this.notice.set('انتقال صفحه‌ای داده‌های سازمان تکمیل شد: '+completedRows.toLocaleString('fa-IR')+' ردیف در '+tables.length.toLocaleString('fa-IR')+' جدول.');
+  }catch(error:any){
+   const detail=error?.error?.error??error?.message??'خطای نامشخص';
+   this.portalImportError.set('انتقال متوقف شد؛ نقطه پیشرفت ذخیره شده و با اجرای دوباره همین عملیات ادامه می‌یابد. '+detail);
+   this.notice.set('انتقال کامل داده‌ها متوقف شد؛ امکان ادامه از آخرین صفحه موفق وجود دارد.');
+  }finally{
+   this.portalImportRunning.set(false);
+  }
  }
  goToPortalTablePage():void{
   const current=this.portalTablePage();
