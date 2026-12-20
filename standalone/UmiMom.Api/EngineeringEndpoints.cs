@@ -250,7 +250,7 @@ public static class UmiMomEngineeringEndpoints
                 var items = await db.EngineeringItems.AsNoTracking().Where(x => x.ProjectId == projectId)
                     .ToDictionaryAsync(x => x.Id, ct);
                 var requirements = new Dictionary<Guid, decimal>();
-                var success = await ExplodeBomAsync(db, projectId, bom, request.OutputQuantity.Value,
+                var success = await UmiMomBomExplosionCalculator.ExplodeAsync(db, projectId, bom, request.OutputQuantity.Value,
                     effectiveAt, items, requirements, new HashSet<Guid>(), 0, ct);
                 if (!success) return Results.Conflict(new { error = "engineering_bom_cycle_or_depth_limit" });
                 var result = requirements.OrderBy(x => items[x.Key].Code).Select(x => new {
@@ -291,44 +291,6 @@ public static class UmiMomEngineeringEndpoints
             });
 
         return endpoints;
-    }
-
-    private static async Task<bool> ExplodeBomAsync(UmiMomDbContext db, Guid projectId,
-        UmiMomEngineeringBom bom, decimal requiredOutput, DateOnly effectiveAt,
-        IReadOnlyDictionary<Guid, UmiMomEngineeringItem> items, Dictionary<Guid, decimal> requirements,
-        HashSet<Guid> path, int depth, CancellationToken ct)
-    {
-        if (depth > 20 || !path.Add(bom.ProductItemId)) return false;
-        var lines = await db.EngineeringBomLines.AsNoTracking().Where(x => x.BomId == bom.Id)
-            .OrderBy(x => x.Sequence).ToListAsync(ct);
-        foreach (var line in lines)
-        {
-            if (!items.TryGetValue(line.ComponentItemId, out var component)) return false;
-            decimal gross;
-            try
-            {
-                gross = requiredOutput / bom.OutputQuantity * line.QuantityPerOutput *
-                    (1m + line.ScrapAllowancePercent / 100m);
-                if (gross <= 0m || gross > 999999999999m) return false;
-                requirements[component.Id] = requirements.GetValueOrDefault(component.Id) + gross;
-                if (requirements[component.Id] > 999999999999m) return false;
-            }
-            catch (OverflowException) { return false; }
-
-            if (component.ItemType is UmiMomEngineeringItemType.SemiFinished or UmiMomEngineeringItemType.FinishedProduct)
-            {
-                var childBom = await db.EngineeringBoms.AsNoTracking().Where(x => x.ProjectId == projectId &&
-                        x.ProductItemId == component.Id && x.Status == UmiMomEngineeringBomStatus.Approved &&
-                        x.EffectiveFrom <= effectiveAt)
-                    .OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.Id)
-                    .FirstOrDefaultAsync(ct);
-                if (childBom is not null && !await ExplodeBomAsync(db, projectId, childBom, gross,
-                    effectiveAt, items, requirements, path, depth + 1, ct))
-                    return false;
-            }
-        }
-        path.Remove(bom.ProductItemId);
-        return true;
     }
 
     private static async Task<bool> HasCycleAsync(UmiMomDbContext db, Guid projectId, Guid productItemId,
