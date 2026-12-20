@@ -169,7 +169,7 @@ export class AppComponent implements OnInit {
 
   get availableDomainGroups(): DashboardGroup[] {
     return (this.payload.domainGroups ?? [])
-      .map(group => ({ ...group, metrics: group.metrics.filter(metric => metric.value !== null && metric.value !== undefined && Number.isFinite(metric.value) && metric.value !== 0) }))
+      .map(group => ({ ...group, metrics: group.metrics.filter(metric => metric.value !== null && metric.value !== undefined && Number.isFinite(metric.value)) }))
       .filter(group => group.metrics.length > 0);
   }
 
