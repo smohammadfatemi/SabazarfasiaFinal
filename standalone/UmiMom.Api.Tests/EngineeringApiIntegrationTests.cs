@@ -103,6 +103,7 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
         var cycleProductId = await CreateItemAsync(projectId, "CYCLE-FG", "محصول چرخه", "FinishedProduct", "PCS");
         var cycleProductBomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
             new { productItemId = cycleProductId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.Created, cycleProductBomResponse.StatusCode);
         using var cycleProductBomJson = JsonDocument.Parse(await cycleProductBomResponse.Content.ReadAsStringAsync());
         var cycleProductBomId = cycleProductBomJson.RootElement.GetProperty("id").GetGuid();
         var cycleProductLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{cycleProductBomId}/lines",
