@@ -49,7 +49,7 @@ public sealed class AddStandaloneEngineeringBom : Migration
             constraints: table =>
             {
                 table.PrimaryKey("PK_EngineeringBoms", x => x.Id);
-                table.CheckConstraint("CK_UmiMomEngineeringBom_OutputQuantity", "[OutputQuantity] > 0");
+                table.CheckConstraint("CK_UmiMomEngineeringBom_OutputQuantity", "CAST([OutputQuantity] AS NUMERIC) > 0");
                 table.ForeignKey("FK_EngineeringBoms_EngineeringItems_ProductItemId", x => x.ProductItemId, "EngineeringItems", "Id", onDelete: ReferentialAction.Restrict);
                 table.ForeignKey("FK_EngineeringBoms_Projects_ProjectId", x => x.ProjectId, "Projects", "Id", onDelete: ReferentialAction.Cascade);
             });
@@ -68,8 +68,8 @@ public sealed class AddStandaloneEngineeringBom : Migration
             constraints: table =>
             {
                 table.PrimaryKey("PK_EngineeringBomLines", x => x.Id);
-                table.CheckConstraint("CK_UmiMomEngineeringBomLine_Quantity", "[QuantityPerOutput] > 0");
-                table.CheckConstraint("CK_UmiMomEngineeringBomLine_Scrap", "[ScrapAllowancePercent] >= 0 AND [ScrapAllowancePercent] <= 100");
+                table.CheckConstraint("CK_UmiMomEngineeringBomLine_Quantity", "CAST([QuantityPerOutput] AS NUMERIC) > 0");
+                table.CheckConstraint("CK_UmiMomEngineeringBomLine_Scrap", "CAST([ScrapAllowancePercent] AS NUMERIC) >= 0 AND CAST([ScrapAllowancePercent] AS NUMERIC) <= 100");
                 table.CheckConstraint("CK_UmiMomEngineeringBomLine_Sequence", "[Sequence] >= 1");
                 table.ForeignKey("FK_EngineeringBomLines_EngineeringBoms_BomId", x => x.BomId, "EngineeringBoms", "Id", onDelete: ReferentialAction.Cascade);
                 table.ForeignKey("FK_EngineeringBomLines_EngineeringItems_ComponentItemId", x => x.ComponentItemId, "EngineeringItems", "Id", onDelete: ReferentialAction.Restrict);
