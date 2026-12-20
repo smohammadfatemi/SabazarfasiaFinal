@@ -30,7 +30,7 @@ public sealed class AddStandaloneWorkCentersAndRouting : Migration
                 table.PrimaryKey("PK_WorkCenters", x => x.Id);
                 table.CheckConstraint("CK_UmiMomWorkCenter_AvailableMinutes", "[AvailableMinutesPerShift] >= 1 AND [AvailableMinutesPerShift] <= 1440");
                 table.CheckConstraint("CK_UmiMomWorkCenter_Shifts", "[ShiftsPerDay] >= 1 AND [ShiftsPerDay] <= 4");
-                table.CheckConstraint("CK_UmiMomWorkCenter_Efficiency", "CAST([EfficiencyPercent] AS NUMERIC) > 0 AND CAST([EfficiencyPercent] AS NUMERIC) <= 100");
+                table.CheckConstraint("CK_UmiMomWorkCenter_Efficiency", "CAST([EfficiencyPercent] AS NUMERIC) >= 1 AND CAST([EfficiencyPercent] AS NUMERIC) <= 100");
                 table.ForeignKey("FK_WorkCenters_Projects_ProjectId", x => x.ProjectId, "Projects", "Id", onDelete: ReferentialAction.Cascade);
             });
 
