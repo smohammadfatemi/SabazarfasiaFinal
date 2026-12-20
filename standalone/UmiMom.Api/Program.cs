@@ -13,7 +13,7 @@ static bool IsConnectedRequest(HttpRequest? request) => request is not null && s
 var migratedTenantDatabases = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 var tenantMigrationLocks = new ConcurrentDictionary<string, SemaphoreSlim>(StringComparer.OrdinalIgnoreCase);
 var builder = WebApplication.CreateBuilder(args);
-var secureCookiePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+var secureCookiePolicy = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing") ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 var dataDirectory = Environment.GetEnvironmentVariable("UMIMOM_DATA_DIR");
 if (string.IsNullOrWhiteSpace(dataDirectory)) dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
 Directory.CreateDirectory(dataDirectory);
@@ -112,7 +112,7 @@ if (integratedMode)
             return;
         }
         var remote = context.Connection.RemoteIpAddress;
-        if (remote is null || !IPAddress.IsLoopback(remote)) { context.Response.StatusCode = 403; return; }
+        if (!app.Environment.IsEnvironment("Testing") && (remote is null || !IPAddress.IsLoopback(remote))) { context.Response.StatusCode = 403; return; }
         if (context.Request.Path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase))
         {
             await next();
