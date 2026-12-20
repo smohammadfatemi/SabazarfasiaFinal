@@ -342,7 +342,7 @@ selectEngineeringProject(projectId:string):void{
   const projectId=this.selectedProjectId();
   if(!projectId){this.engineeringItems.set([]);this.engineeringBoms.set([]);return;}
   this.http.get<EngineeringItemSummary[]>('/api/umi-mom/projects/'+projectId+'/engineering/items')
-   .pipe(catchError(()=>of([]))).subscribe(items=>{this.engineeringItems.set(items);if(!items.some(x=>x.id===this.engineeringBomProductItemId()))this.engineeringBomProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');});
+   .pipe(catchError(()=>of([]))).subscribe(items=>{this.engineeringItems.set(items);if(!items.some(x=>x.id===this.engineeringBomProductItemId()))this.engineeringBomProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');if(!items.some(x=>x.id===this.productionProductItemId()))this.productionProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');});
   this.http.get<EngineeringBomSummary[]>('/api/umi-mom/projects/'+projectId+'/engineering/boms')
    .pipe(catchError(()=>of([]))).subscribe(boms=>{this.engineeringBoms.set(boms);if(!boms.some(x=>x.id===this.engineeringSelectedBomId()))this.engineeringSelectedBomId.set(boms.find(x=>x.status==='DRAFT')?.id??boms[0]?.id??'');});
  }
