@@ -26,7 +26,7 @@ public static class UmiMomJalaliDate
             .Replace('٠', '0').Replace('١', '1').Replace('٢', '2').Replace('٣', '3')
             .Replace('٤', '4').Replace('٥', '5').Replace('٦', '6').Replace('٧', '7')
             .Replace('٨', '8').Replace('٩', '9');
-        var parts = normalized.Split('/', '-', StringSplitOptions.TrimEntries);
+        var parts = normalized.Split(new[] { '/', '-' }, StringSplitOptions.TrimEntries);
         if (parts.Length != 3 ||
             !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var year) ||
             !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var month) ||
