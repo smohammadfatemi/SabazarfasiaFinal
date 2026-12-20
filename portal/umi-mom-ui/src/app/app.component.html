@@ -362,7 +362,7 @@
   <label>تاریخ مبنای محاسبه (شمسی)<input [ngModel]="productionCapacityDate()" (ngModelChange)="productionCapacityDate.set($event)" placeholder="۱۴۰۵/۰۹/۲۹"></label>
  </div>
  <div class="panel-actions"><button class="primary" type="button" (click)="calculateProductionCapacity()">محاسبه بار و ظرفیت مراکز</button></div>
- @if(productionCapacityResult();as capacity){
+ @if (productionCapacityResult(); as capacity) {
   <div class="metric-grid"><div class="metric-card"><span>وضعیت ظرفیت</span><strong>{{capacity.isFeasible?'قابل اجرا':'دارای کمبود ظرفیت'}}</strong></div><div class="metric-card"><span>مرکز گلوگاهی</span><strong>{{capacity.bottleneckWorkCenter.workCenterCode}}</strong></div><div class="metric-card"><span>کمبود دقیقه</span><strong>{{formatMetric(capacity.bottleneckWorkCenter.shortfallMinutes,1)}}</strong></div><div class="metric-card"><span>روز موردنیاز</span><strong>{{capacity.bottleneckWorkCenter.requiredDays}}</strong></div></div>
   <div class="table-wrap"><table class="data-table">
    <thead><tr><th>مرکز کاری</th><th>توالی‌ها</th><th>زمان موردنیاز</th><th>ظرفیت افق</th><th>روز موردنیاز</th><th>کمبود</th></tr></thead>
