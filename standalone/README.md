@@ -52,13 +52,15 @@ The first external adapter is SQL Server. PostgreSQL, REST services, ERP-specifi
 - Gross multi-level material explosion with per-component scrap allowance and consolidated item requirements.
 - Project-scoped work centers and effective-dated production routings, including setup/run times, shift capacity, efficiency and shared-resource capacity checks.
 - Capacity estimation aggregates all operations assigned to the same work center, selects the latest effective routing revision per sequence and reports shortfalls and bottlenecks.
+- Inventory receipts create traceable lots in quarantine, record movement history and require a quality-document reference before release.
+- MRP nets gross multi-level material requirements against released, unexpired lots and reports net shortages and suggested purchase quantities.
 - Standalone market history, comparable pricing, demand forecast and governed opportunity scoring.
 - Independent SciPy MILP flexible job-shop optimizer with calendars and labor/energy capacities.
 - Optional read-only SQL Server connector with allowlists and local import snapshots.
 - Local Identity authentication, role gates and antiforgery validation.
 - Persian RTL Angular 20 UI.
 - EF Core migrations and persistent SQLite data.
-- Production order execution, full finite-capacity scheduling with shop calendars, inventory reservation/MRP netting, cost roll-up, standalone quality inspection, maintenance, HSE and ergonomics workflows are still in development; the capacity check is an initial load estimate, not a released production schedule.
+- Production order execution, full finite-capacity scheduling with shop calendars, inventory reservation/issues and purchase-order generation, cost roll-up, standalone quality inspection beyond incoming-lot release, maintenance, HSE and ergonomics workflows are still in development; the capacity check is an initial load estimate, not a released production schedule.
 
 ## Security boundary
 
