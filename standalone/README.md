@@ -48,12 +48,17 @@ The first external adapter is SQL Server. PostgreSQL, REST services, ERP-specifi
 
 - Standalone project feasibility and scenario cash-flow engine with IRR/MIRR, payback, profitability index, DSCR and equity cash-flow metrics when all required inputs are supplied.
 - Standalone order-economics engine mapped to DOC04.
+- Project-scoped engineering item master with versioned multi-level bills of material, effective dates in the Persian calendar, draft editing, controlled approval and cycle prevention.
+- Gross multi-level material explosion with per-component scrap allowance and consolidated item requirements.
+- Project-scoped work centers and effective-dated production routings, including setup/run times, shift capacity, efficiency and shared-resource capacity checks.
+- Capacity estimation aggregates all operations assigned to the same work center, selects the latest effective routing revision per sequence and reports shortfalls and bottlenecks.
 - Standalone market history, comparable pricing, demand forecast and governed opportunity scoring.
 - Independent SciPy MILP flexible job-shop optimizer with calendars and labor/energy capacities.
 - Optional read-only SQL Server connector with allowlists and local import snapshots.
 - Local Identity authentication, role gates and antiforgery validation.
 - Persian RTL Angular 20 UI.
 - EF Core migrations and persistent SQLite data.
+- Production order execution, full finite-capacity scheduling with shop calendars, inventory reservation/MRP netting, cost roll-up, standalone quality inspection, maintenance, HSE and ergonomics workflows are still in development; the capacity check is an initial load estimate, not a released production schedule.
 
 ## Security boundary
 
