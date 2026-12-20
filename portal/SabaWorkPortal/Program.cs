@@ -225,6 +225,8 @@ app.Use(async (context, next) =>
     if (context.User.IsInRole("CompanyAdmin")) moduleRoles.Add("DataAdmin");
     if (context.User.IsInRole("SuperAdmin")) moduleRoles.UnionWith(["Admin", "DataAdmin", "Approver"]);
     outbound.Headers.Remove("X-Forwarded-For"); outbound.Headers.Remove("X-Forwarded-Proto"); outbound.Headers.Remove("X-Forwarded-Host");
+    // The UMI-MOM engine is behind this loopback proxy. Preserve the browser-facing scheme so its forwarded-header middleware can enforce secure antiforgery cookies correctly.
+    outbound.Headers.TryAddWithoutValidation("X-Forwarded-Proto", context.Request.Scheme);
     outbound.Headers.Remove("X-Portal-UserId"); outbound.Headers.Remove("X-Portal-UserName"); outbound.Headers.Remove("X-Portal-CompanyId"); outbound.Headers.Remove("X-Portal-Roles");
     outbound.Headers.TryAddWithoutValidation("X-Portal-UserId", userId);
     outbound.Headers.TryAddWithoutValidation("X-Portal-UserName", context.User.Identity?.Name ?? userId);
