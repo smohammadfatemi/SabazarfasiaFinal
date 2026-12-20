@@ -596,7 +596,7 @@
 @else if(active()==='data'){
 @if(dataMode()==='connected'&&organizationSnapshot()){
 <section class="panel">
- <div class="panel-heading"><div><h3>دسترسی صفحه‌بندی‌شده به همه رکوردهای سازمان</h3><p>برای جلوگیری از بارگذاری صدها هزار ردیف در مرورگر، جدول‌های بزرگ به‌صورت امن و فقط‌خواندنی صفحه‌به‌صفحه دریافت می‌شوند.</p></div><span class="tag">{{organizationSnapshot().totalRows|number:'1.0-0':'fa-IR'}} ردیف در {{organizationSnapshot().tableCount|number:'1.0-0':'fa-IR'}} جدول</span></div>
+ <div class="panel-heading"><div><h3>دسترسی صفحه‌بندی‌شده به همه رکوردهای سازمان</h3><p>نسخه اولیه محلی حداکثر ۲٬۰۰۰ ردیف از هر جدول را نگه می‌دارد؛ برای دسترسی به کل داده‌ها، همه جدول‌ها از مسیر امن و فقط‌خواندنی صفحه‌بندی می‌شوند تا صدها هزار ردیف یک‌جا در مرورگر بارگذاری نشود.</p></div><span class="tag">{{organizationSnapshot().totalRows|number:'1.0-0':'fa-IR'}} ردیف در {{organizationSnapshot().tableCount|number:'1.0-0':'fa-IR'}} جدول</span></div>
  @if(portalTableSummaries().length===0){<p class="helper">در تصویر داده فعلی جدول بزرگِ نیازمند صفحه‌بندی وجود ندارد.</p>}
  @for(item of portalTableSummaries();track item.key){
  <div class="project-row"><b>{{item.key}}</b><span>{{item.totalRows|number:'1.0-0':'fa-IR'}} ردیف · {{item.truncated?'دریافت صفحه‌بندی‌شده':'دریافت کامل در تصویر اولیه'}}</span><button class="secondary" (click)="loadPortalTablePage(item.key,1)">مشاهده ردیف‌ها</button></div>
