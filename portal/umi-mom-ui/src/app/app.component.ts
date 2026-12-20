@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { catchError, of } from 'rxjs';
+import { catchError, firstValueFrom, of } from 'rxjs';
 type Workspace='overview'|'market'|'feasibility'|'order-evaluation'|'engineering'|'production'|'planning'|'execution'|'quality'|'quality-management'|'maintenance'|'ergonomics'|'finance'|'optimization'|'logistics'|'data'|'governance'|'guide';
 type PlanningMachine={id:string;windows:{start:number|null;end:number|null}[]};
 type PlanningOperation={id:string;machineDurations:Record<string,number|null>;labor:number|null;energy:number|null;release:number|null};
@@ -157,6 +157,10 @@ export class AppComponent implements OnInit{
  readonly portalTablePageError=signal('');
  readonly portalTablePageSize=signal(100);
  readonly portalPageJump=signal(1);
+ readonly portalImportRunning=signal(false);
+ readonly portalImportProgress=signal<{tableIndex:number;tableCount:number;currentTable:string;page:number;totalPages:number;completedRows:number;totalRows:number;completedPages:number;totalPagesAll:number}|null>(null);
+ readonly portalImportError=signal('');
+ readonly portalImportComplete=signal(false);
  readonly portalTableSummaries=computed(()=>{const tables=this.organizationSnapshot()?.tables??{};return Object.entries(tables).map(([key,value]:[string,any])=>({key,totalRows:value?.totalCount??value?.count??value?.rows?.length??0,truncated:!!value?.truncated,loadedRows:value?.rows?.length??0})).sort((a,b)=>b.totalRows-a.totalRows);});
  readonly connectorSnapshots=signal<{id:string;sourceSchema:string;sourceTable:string;targetKey:string|null;truncated:boolean;rowCount:number;snapshotHash:string;importedAtUtc:string}[]>([]);
  readonly connectorSnapshotRows=signal<any|null>(null);
@@ -425,6 +429,74 @@ export class AppComponent implements OnInit{
   this.portalTablePageSize.set(size);
   const current=this.portalTablePage();
   if(current?.tableKey)this.loadPortalTablePage(current.tableKey,1);
+ }
+ async importAllPortalData():Promise<void>{
+  const snapshot=this.organizationSnapshot();
+  if(this.dataMode()!=='connected'||!this.portalMode()||!snapshot?.companyId||!snapshot?.tables){
+   this.portalImportError.set('برای انتقال کامل، اتصال سازمانی و نشست معتبر پورتال لازم است.');
+   return;
+  }
+  if(this.portalImportRunning())return;
+  const pageSize=500;
+  const tables=Object.entries(snapshot.tables).map(([key,value]:[string,any])=>({
+   key,
+   totalRows:Number(value?.totalCount??value?.count??value?.rows?.length??0)
+  })).filter(item=>Number.isFinite(item.totalRows)&&item.totalRows>0);
+  const totalRows=tables.reduce((sum,item)=>sum+item.totalRows,0);
+  const totalPagesAll=tables.reduce((sum,item)=>sum+Math.ceil(item.totalRows/pageSize),0);
+  const checkpointKey='umi-mom-portal-import:'+snapshot.companyId+':'+String(snapshot.snapshotHash??snapshot.generatedAtUtc??'latest');
+  let checkpoint:{tableIndex:number;page:number;completedRows:number;completedPages:number}|null=null;
+  try{
+   const saved=localStorage.getItem(checkpointKey);
+   if(saved)checkpoint=JSON.parse(saved);
+  }catch{checkpoint=null;}
+  let tableIndex=checkpoint&&Number.isInteger(checkpoint.tableIndex)&&checkpoint.tableIndex>=0&&checkpoint.tableIndex<tables.length?checkpoint.tableIndex:0;
+  let page=checkpoint&&Number.isInteger(checkpoint.page)&&checkpoint.page>0?checkpoint.page:1;
+  let completedRows=checkpoint&&Number.isFinite(checkpoint.completedRows)?Math.max(0,checkpoint.completedRows):0;
+  let completedPages=checkpoint&&Number.isFinite(checkpoint.completedPages)?Math.max(0,checkpoint.completedPages):0;
+  this.portalImportRunning.set(true);
+  this.portalImportError.set('');
+  this.portalImportComplete.set(false);
+  try{
+   for(;tableIndex<tables.length;tableIndex++){
+    const table=tables[tableIndex];
+    const totalPages=Math.ceil(table.totalRows/pageSize);
+    const firstPage=page;
+    for(page=firstPage;page<=totalPages;page++){
+     this.portalImportProgress.set({tableIndex,tableCount:tables.length,currentTable:table.key,page,totalPages,completedRows,totalRows,completedPages,totalPagesAll});
+     const result=await firstValueFrom(this.http.get<any>('/api/umi-mom-organization-data/table/'+encodeURIComponent(table.key),{params:{page:String(page),pageSize:String(pageSize)}}));
+     if(!result||result.tableKey!==table.key||Number(result.page)!==page||Number(result.totalRows)!==table.totalRows||!Array.isArray(result.rows)){
+      throw new Error('تعداد یا ساختار داده جدول «'+table.key+'» هنگام انتقال تغییر کرده است؛ تصویر داده را تازه‌سازی و دوباره ادامه دهید.');
+     }
+     const payload={
+      source:'SabaWorkPortal',
+      companyId:snapshot.companyId,
+      generatedAtUtc:snapshot.generatedAtUtc,
+      snapshotHash:snapshot.snapshotHash,
+      snapshotHashScope:'complete-paged-import',
+      tables:{[table.key]:{page:result.page,pageSize:result.pageSize,totalRows:result.totalRows,totalPages:result.totalPages,rows:result.rows,truncated:false}}
+     };
+     await firstValueFrom(this.post<any>('/api/umi-mom/organization-snapshot',payload));
+     completedRows+=result.rows.length;
+     completedPages++;
+     const nextTableIndex=page<totalPages?tableIndex:tableIndex+1;
+     const nextPage=page<totalPages?page+1:1;
+     localStorage.setItem(checkpointKey,JSON.stringify({tableIndex:nextTableIndex,page:nextPage,completedRows,completedPages}));
+     this.portalImportProgress.set({tableIndex,tableCount:tables.length,currentTable:table.key,page,totalPages,completedRows,totalRows,completedPages,totalPagesAll});
+    }
+    page=1;
+   }
+   localStorage.removeItem(checkpointKey);
+   this.portalImportComplete.set(true);
+   this.portalImportProgress.set({tableIndex:tables.length,tableCount:tables.length,currentTable:'تمام جدول‌ها',page:totalPagesAll,totalPages:totalPagesAll,completedRows,totalRows,completedPages,totalPagesAll});
+   this.notice.set('انتقال صفحه‌ای داده‌های سازمان تکمیل شد: '+completedRows.toLocaleString('fa-IR')+' ردیف در '+tables.length.toLocaleString('fa-IR')+' جدول.');
+  }catch(error:any){
+   const detail=error?.error?.error??error?.message??'خطای نامشخص';
+   this.portalImportError.set('انتقال متوقف شد؛ نقطه پیشرفت ذخیره شده و با اجرای دوباره همین عملیات ادامه می‌یابد. '+detail);
+   this.notice.set('انتقال کامل داده‌ها متوقف شد؛ امکان ادامه از آخرین صفحه موفق وجود دارد.');
+  }finally{
+   this.portalImportRunning.set(false);
+  }
  }
  goToPortalTablePage():void{
   const current=this.portalTablePage();
