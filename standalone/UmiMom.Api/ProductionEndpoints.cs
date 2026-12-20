@@ -235,13 +235,15 @@ public static class UmiMomProductionEndpoints
                     var required = group.Sum(x => x.requiredMinutes);
                     var dailyAvailable = center.AvailableMinutesPerShift * center.ShiftsPerDay * center.EfficiencyPercent / 100m;
                     var horizonAvailable = dailyAvailable * request.PlanningDays.Value;
+                    var requiredDaysValue = decimal.Ceiling(required / dailyAvailable);
+                    var requiredDays = requiredDaysValue > int.MaxValue ? int.MaxValue : (int)requiredDaysValue;
                     return new {
                         workCenterId = center.Id, workCenterCode = center.Code, workCenterName = center.Name,
                         operationSequences = group.Select(x => x.Sequence).OrderBy(x => x).ToArray(),
                         requiredMinutes = decimal.Round(required, 3, MidpointRounding.AwayFromZero),
                         dailyAvailableMinutes = decimal.Round(dailyAvailable, 3, MidpointRounding.AwayFromZero),
                         availableInHorizonMinutes = decimal.Round(horizonAvailable, 3, MidpointRounding.AwayFromZero),
-                        requiredDays = (int)decimal.Ceiling(required / dailyAvailable),
+                        requiredDays,
                         shortfallMinutes = decimal.Round(Math.Max(0m, required - horizonAvailable), 3, MidpointRounding.AwayFromZero)
                     };
                 }).OrderByDescending(x => x.requiredDays).ThenByDescending(x => x.shortfallMinutes).ToArray();
