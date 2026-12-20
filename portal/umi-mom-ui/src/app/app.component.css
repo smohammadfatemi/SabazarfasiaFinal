@@ -199,3 +199,12 @@
  .sidebar{height:auto!important;overflow:visible!important}
  .main{height:auto!important;min-height:0!important;overflow:visible!important}
 }
+
+
+/* Keep Back and Print available while the work area is scrolled. */
+@media screen and (min-width:721px){
+ .main>.topbar{position:sticky;top:0;z-index:25;background:rgba(248,250,252,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(148,163,184,.22);padding-block:10px}
+}
+@media print{
+ .main>.topbar{position:static!important;backdrop-filter:none!important;background:#fff!important;border:0!important}
+}
