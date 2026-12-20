@@ -207,10 +207,13 @@ public static class UmiMomProductionEndpoints
                 var product = await db.EngineeringItems.SingleOrDefaultAsync(x => x.ProjectId == projectId &&
                     x.Id == request.ProductItemId && x.IsActive, ct);
                 if (product is null) return Results.NotFound();
-                var routes = await db.RoutingOperations.AsNoTracking().Where(x => x.ProjectId == projectId &&
+                var eligibleRoutes = await db.RoutingOperations.AsNoTracking().Where(x => x.ProjectId == projectId &&
                     x.ProductItemId == product.Id && x.IsActive && x.EffectiveFrom <= effectiveAt &&
                     (x.EffectiveTo == null || x.EffectiveTo >= effectiveAt))
-                    .OrderBy(x => x.Sequence).ToListAsync(ct);
+                    .ToListAsync(ct);
+                var routes = eligibleRoutes.GroupBy(x => x.Sequence)
+                    .Select(group => group.OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.Id).First())
+                    .OrderBy(x => x.Sequence).ToList();
                 if (routes.Count == 0) return Results.Conflict(new { error = "no_effective_routing_for_product" });
                 var centerIds = routes.Select(x => x.WorkCenterId).Distinct().ToArray();
                 var centers = await db.WorkCenters.AsNoTracking().Where(x => x.ProjectId == projectId &&
