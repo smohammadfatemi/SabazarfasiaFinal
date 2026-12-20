@@ -52,6 +52,8 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     public int OpenRequests { get; private set; }
     public int CriticalRequests { get; private set; }
     public int UnassignedRequests { get; private set; }
+    public int PendingCommercialApprovals { get; private set; }
+    public int PendingFinanceApprovals { get; private set; }
     public int ActiveProjects { get; private set; }
     public int ProductionOpenOrders { get; private set; }
     public int PurchaseOrderCount { get; private set; }
@@ -319,6 +321,13 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc
             && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
 
+        var pendingQuotations = db.CrmQuotations.AsNoTracking()
+            .Where(x => x.CompanyId == companyId.Value);
+        PendingCommercialApprovals = await pendingQuotations.CountAsync(
+            x => x.Status == CrmQuotationStatus.PendingCommercialApproval, cancellationToken);
+        PendingFinanceApprovals = await pendingQuotations.CountAsync(
+            x => x.Status == CrmQuotationStatus.PendingFinanceApproval, cancellationToken);
+
         var opportunities = db.CrmOpportunities.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc
@@ -559,6 +568,11 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 open = OpenRequests,
                 critical = CriticalRequests,
                 unassigned = UnassignedRequests
+            },
+            managementDecisions = new
+            {
+                pendingCommercialApprovals = PendingCommercialApprovals,
+                pendingFinanceApprovals = PendingFinanceApprovals
             },
             requestStatuses = RequestStatuses,
             recentRequests = RecentRequests,
