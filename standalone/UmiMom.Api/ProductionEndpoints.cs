@@ -43,7 +43,7 @@ public static class UmiMomProductionEndpoints
                 var shifts = request.ShiftsPerDay ?? 0;
                 var efficiency = request.EfficiencyPercent ?? 0m;
                 if (code.Length is < 1 or > 80 || name.Length is < 1 or > 180 ||
-                    minutes is < 1 or > 1440 || shifts is < 1 or > 4 || efficiency is <= 0m or > 100m)
+                    minutes is < 1 or > 1440 || shifts is < 1 or > 4 || efficiency is < 1m or > 100m)
                     return Results.ValidationProblem(new Dictionary<string, string[]> { ["workCenter"] = ["کد، نام، زمان شیفت، تعداد شیفت و راندمان مرکز کاری معتبر نیست."] });
                 if (await db.WorkCenters.AnyAsync(x => x.ProjectId == projectId && x.Code == code, ct))
                     return Results.Conflict(new { error = "work_center_code_exists" });
@@ -66,7 +66,7 @@ public static class UmiMomProductionEndpoints
                 var shifts = request.ShiftsPerDay ?? 0;
                 var efficiency = request.EfficiencyPercent ?? 0m;
                 if (name.Length is < 1 or > 180 || minutes is < 1 or > 1440 ||
-                    shifts is < 1 or > 4 || efficiency is <= 0m or > 100m)
+                    shifts is < 1 or > 4 || efficiency is < 1m or > 100m)
                     return Results.ValidationProblem(new Dictionary<string, string[]> { ["workCenter"] = ["مشخصات ظرفیت مرکز کاری معتبر نیست."] });
                 center.Name = name;
                 center.AvailableMinutesPerShift = minutes;
