@@ -146,7 +146,24 @@
 .portal-page-navigation{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #edf0f3}
 .portal-page-navigation input{width:76px;direction:ltr;text-align:center}
 @media(max-width:720px){.portal-data-toolbar{align-items:stretch;flex-direction:column}.portal-data-actions>*{flex:1}.portal-page-navigation{justify-content:stretch}.portal-page-navigation>*{flex:1}}
-@media print{.portal-data-toolbar select,.portal-data-actions,.portal-page-navigation{display:none!important}.portal-data-toolbar{border:0;background:#fff;padding:0}}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ html,body{min-height:0!important;background:#fff!important;color:#111!important}
+ .shell{display:block!important;min-height:0!important;background:#fff!important}
+ .sidebar,.topbar,.notice,.print-action,.portal-full-import,.portal-data-actions,.portal-page-navigation,.portal-data-toolbar select,button{display:none!important}
+ .main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
+ .print-header{display:block!important;margin:0 0 12px!important;padding:0 0 8px!important;border-bottom:1px solid #999!important}
+ .print-header h1{font-size:18pt!important;color:#111!important}
+ .print-header p{font-size:8pt!important;color:#444!important}
+ section,.panel,.metric-card,.data-coverage-panel,.lifecycle-panel{break-inside:avoid-page;box-shadow:none!important;background:#fff!important;color:#111!important;border:1px solid #bbb!important}
+ .table-wrap{overflow:visible!important;max-width:none!important}
+ table{width:100%!important;border-collapse:collapse!important;font-size:8pt!important;direction:rtl!important}
+ thead{display:table-header-group}
+ tr{break-inside:avoid!important}
+ th,td{border:1px solid #bbb!important;padding:4px!important;color:#111!important;background:#fff!important}
+ a{color:#111!important;text-decoration:none!important}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 
 
 /* انتقال کامل و قابل ادامه داده‌های سازمان */
