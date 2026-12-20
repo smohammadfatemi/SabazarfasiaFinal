@@ -232,7 +232,7 @@
    <label>مقدار مصرف<input type="number" min="0.000001" step="0.000001" [ngModel]="engineeringComponentQuantity()" (ngModelChange)="engineeringComponentQuantity.set($event===null?null:+$event)"></label>
    <label>درصد ضایعات مجاز<input type="number" min="0" max="100" step="0.000001" [ngModel]="engineeringComponentScrap()" (ngModelChange)="engineeringComponentScrap.set($event===null?null:+$event)"></label>
   </div>
-  <div class="panel-actions"><button class="primary" type="button" (click)="addEngineeringBomLine()">افزودن جزء</button><button class="secondary" type="button" [disabled]="selectedBom.lines.length===0||!authRoles().some(x=>x==='Admin'||x==='Planner')" (click)="approveEngineeringBom()">تأیید مهندسی نسخه</button></div>
+  <div class="panel-actions"><button class="primary" type="button" (click)="addEngineeringBomLine()">افزودن جزء</button><button class="secondary" type="button" [disabled]="selectedBom.lines.length===0||!canApproveEngineeringBom()" (click)="approveEngineeringBom()">تأیید مهندسی نسخه</button></div>
  }@else{<p class="hint">نسخه تأییدشده قفل است و برای تغییر باید نسخه جدید ایجاد شود.</p>}
  @if(selectedBom.lines.length){
   <div class="table-wrap"><table class="data-table">
