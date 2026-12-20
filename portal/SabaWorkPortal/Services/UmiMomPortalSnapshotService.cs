@@ -203,7 +203,7 @@ public sealed class UmiMomPortalSnapshotService
         var query = source.AsNoTracking()
             .Where(entity => EF.Property<int>(entity!, "CompanyId") == companyId);
         var totalRows = await query.CountAsync(cancellationToken);
-        var rows = await query.OrderBy(entity => EF.Property<int>(entity!, "Id"))
+        var rows = await query.OrderBy(entity => EF.Property<object>(entity!, "Id"))
             .Skip(checked((page - 1) * pageSize))
             .Take(pageSize)
             .ToListAsync(cancellationToken);
