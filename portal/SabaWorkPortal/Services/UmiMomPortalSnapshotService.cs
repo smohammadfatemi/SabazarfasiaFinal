@@ -244,7 +244,9 @@ public sealed class UmiMomPortalSnapshotService
         var query = source.AsNoTracking()
             .Where(entity => EF.Property<int>(entity!, "CompanyId") == companyId);
         var totalCount = await query.CountAsync(cancellationToken);
-        var rows = await query.OrderBy(entity => EF.Property<int>(entity!, "Id"))
+        var keyName = db.Model.FindEntityType(typeof(TEntity))?.FindPrimaryKey()?.Properties.FirstOrDefault()?.Name
+            ?? throw new InvalidOperationException($"Entity {typeof(TEntity).Name} has no primary key.");
+        var rows = await query.OrderBy(entity => EF.Property<object>(entity!, keyName))
             .Take(RowLimit)
             .ToListAsync(cancellationToken);
 
