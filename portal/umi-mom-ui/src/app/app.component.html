@@ -192,7 +192,7 @@
 </section>
 <section class="panel"><div class="panel-heading"><div><h3>۳. ورود کنترل‌شده داده به مخزن مستقل</h3><p>داده خارجی به‌صورت Snapshot نسخه‌دار و قابل ردیابی وارد می‌شود؛ به‌صورت خودکار در محاسبات جایگزین نمی‌شود.</p></div></div>
 <div class="form-grid">
-<label>ساختار داده<input [ngModel]="connectorImportساختار داده()" (ngModelChange)="connectorImportساختار داده.set($event)"></label>
+<label>ساختار داده<input [ngModel]="connectorImportSchema()" (ngModelChange)="connectorImportSchema.set($event)"></label>
 <label>نام جدول مجاز<input [ngModel]="connectorImportTable()" (ngModelChange)="connectorImportTable.set($event)"></label>
 <label>ستون‌های مجاز<input [ngModel]="connectorImportColumnsJson()" (ngModelChange)="connectorImportColumnsJson.set($event)" placeholder='["Id","ProductCode","Quantity"]'></label>
 <label>حداکثر ردیف<input type="number" min="1" max="1000" [ngModel]="connectorRowLimit()" (ngModelChange)="connectorRowLimit.set(+$event)"></label>
