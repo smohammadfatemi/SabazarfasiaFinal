@@ -73,6 +73,57 @@ namespace UmiMom.Api.Data.Migrations
                     b.ToTable("ExternalConnectorProfiles");
                 });
 
+
+            modelBuilder.Entity("UmiMomWorkCenter", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
+                    b.Property<int>("AvailableMinutesPerShift").HasColumnType("INTEGER");
+                    b.Property<string>("Code").IsRequired().HasMaxLength(80).HasColumnType("TEXT");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("TEXT");
+                    b.Property<decimal>("EfficiencyPercent").HasPrecision(9, 6).HasColumnType("TEXT");
+                    b.Property<bool>("IsActive").HasColumnType("INTEGER");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(180).HasColumnType("TEXT");
+                    b.Property<Guid>("ProjectId").HasColumnType("TEXT");
+                    b.Property<int>("ShiftsPerDay").HasColumnType("INTEGER");
+                    b.HasKey("Id");
+                    b.HasIndex("ProjectId", "Code").IsUnique();
+                    b.ToTable("WorkCenters", t =>
+                        {
+                            t.HasCheckConstraint("CK_UmiMomWorkCenter_AvailableMinutes", "[AvailableMinutesPerShift] >= 1 AND [AvailableMinutesPerShift] <= 1440");
+                            t.HasCheckConstraint("CK_UmiMomWorkCenter_Shifts", "[ShiftsPerDay] >= 1 AND [ShiftsPerDay] <= 4");
+                            t.HasCheckConstraint("CK_UmiMomWorkCenter_Efficiency", "CAST([EfficiencyPercent] AS NUMERIC) > 0 AND CAST([EfficiencyPercent] AS NUMERIC) <= 100");
+                        });
+                });
+
+            modelBuilder.Entity("UmiMomRoutingOperation", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("TEXT");
+                    b.Property<DateOnly>("EffectiveFrom").HasColumnType("TEXT");
+                    b.Property<DateOnly?>("EffectiveTo").HasColumnType("TEXT");
+                    b.Property<bool>("IsActive").HasColumnType("INTEGER");
+                    b.Property<string>("OperationCode").IsRequired().HasMaxLength(80).HasColumnType("TEXT");
+                    b.Property<string>("OperationName").IsRequired().HasMaxLength(180).HasColumnType("TEXT");
+                    b.Property<Guid>("ProductItemId").HasColumnType("TEXT");
+                    b.Property<Guid>("ProjectId").HasColumnType("TEXT");
+                    b.Property<int>("Sequence").HasColumnType("INTEGER");
+                    b.Property<decimal>("RunMinutesPerUnit").HasPrecision(20, 6).HasColumnType("TEXT");
+                    b.Property<decimal>("SetupMinutes").HasPrecision(20, 6).HasColumnType("TEXT");
+                    b.Property<Guid>("WorkCenterId").HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("ProductItemId");
+                    b.HasIndex("WorkCenterId");
+                    b.HasIndex("ProjectId", "ProductItemId", "EffectiveFrom", "IsActive");
+                    b.HasIndex("ProjectId", "ProductItemId", "Sequence", "EffectiveFrom").IsUnique();
+                    b.ToTable("RoutingOperations", t =>
+                        {
+                            t.HasCheckConstraint("CK_UmiMomRoutingOperation_Sequence", "[Sequence] >= 1");
+                            t.HasCheckConstraint("CK_UmiMomRoutingOperation_Setup", "CAST([SetupMinutes] AS NUMERIC) >= 0");
+                            t.HasCheckConstraint("CK_UmiMomRoutingOperation_Run", "CAST([RunMinutesPerUnit] AS NUMERIC) > 0");
+                            t.HasCheckConstraint("CK_UmiMomRoutingOperation_EffectiveRange", "[EffectiveTo] IS NULL OR [EffectiveTo] >= [EffectiveFrom]");
+                        });
+                });
+
             modelBuilder.Entity("UmiMomEngineeringItem", b =>
                 {
                     b.HasOne("InvestmentProject", null)
@@ -238,6 +289,37 @@ namespace UmiMom.Api.Data.Migrations
                     b.ToTable("Periods");
                 });
 
+
+
+            modelBuilder.Entity("UmiMomWorkCenter", b =>
+                {
+                    b.HasOne("InvestmentProject", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UmiMomRoutingOperation", b =>
+                {
+                    b.HasOne("UmiMomEngineeringItem", null)
+                        .WithMany()
+                        .HasForeignKey("ProductItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvestmentProject", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UmiMomWorkCenter", null)
+                        .WithMany()
+                        .HasForeignKey("WorkCenterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
 
             modelBuilder.Entity("UmiMomEngineeringItem", b =>
                 {
