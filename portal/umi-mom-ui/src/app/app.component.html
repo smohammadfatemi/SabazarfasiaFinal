@@ -1,11 +1,11 @@
 @if(!modeSelected()){
 <div class="mode-selection-shell"><section class="mode-selection">
  <div class="mode-hero"><span class="overline">سامانه جامع هوشمند مدیریت صنعتی</span><h1>جهش صنعتی را چگونه اجرا می‌کنید؟</h1><p>پیش از ورود، نوع فضای کاری را انتخاب کنید. هر دو حالت موتور محاسبات و امکانات کامل ماژول را دارند.</p></div>
- <div class="mode-options">
+ <div class="mode-options" [class.single-mode]="!hostedInPortal">
   <button type="button" class="mode-option independent" (click)="chooseDataMode('independent')"><span class="mode-symbol">◈</span><strong>اجرای مستقل</strong><b>پایگاه داده جداگانه</b><span>بدون وابستگی به اطلاعات پورتال؛ مناسب اجرای مستقل و عرضه جداگانه محصول. داده‌ها در بانک اختصاصی این ماژول نگهداری می‌شوند.</span><i>ورود به محیط مستقل ←</i></button>
-  <button type="button" class="mode-option connected" (click)="chooseDataMode('connected')"><span class="mode-symbol">⇄</span><strong>اتصال سازمانی</strong><b>استفاده از داده‌های پورتال</b><span>اتصال امن و فقط‌خواندنی به داده‌های مرتبط سازمان، همراه با نگهداری نسخه تحلیلی مستقل؛ بدون وابستگی به نرم‌افزار کامفار یا سامانه خارجی برای محاسبات.</span><i>ورود با اتصال سازمانی ←</i></button>
+  @if(hostedInPortal){<button type="button" class="mode-option connected" (click)="chooseDataMode('connected')"><span class="mode-symbol">⇄</span><strong>اتصال سازمانی</strong><b>استفاده از داده‌های پورتال</b><span>اتصال امن و فقط‌خواندنی به داده‌های مرتبط سازمان، همراه با نگهداری نسخه تحلیلی مستقل؛ بدون وابستگی به نرم‌افزار کامفار یا سامانه خارجی برای محاسبات.</span><i>ورود با اتصال سازمانی ←</i></button>}
  </div>
- <div class="mode-note">این انتخاب در هر بار اجرا قابل تغییر است؛ دو پایگاه داده کاملاً جدا نگهداری می‌شوند و محاسبات، پیش‌بینی و زمان‌بندی به‌صورت خودکار انجام می‌شود.</div>
+ <div class="mode-note">محیط مستقل همیشه از پایگاه داده اختصاصی استفاده می‌کند و اتصال خواندنی به منابع داده بیرونی از بخش مرکز داده قابل تنظیم است. در اجرای درون پورتال، گزینه اتصال سازمانی نیز فعال است؛ داده‌های دو حالت با هم مخلوط نمی‌شوند.</div>
 </section></div>
 }
 @else if(!authReady()){
