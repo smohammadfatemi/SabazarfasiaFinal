@@ -134,3 +134,16 @@
 .nav-group-items .nav-item.selected{border-right-color:#f97316;background:#fff0e4;color:#c2410c;box-shadow:none}
 .nav-group-items .nav-copy b{font-size:11px}
 .nav-group-items .nav-copy small{font-size:9px;line-height:1.6}
+
+
+/* ابزارهای مرور داده سازمانی در رابط Angular */
+.portal-data-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:16px 0;padding:14px;border:1px solid #e8edf2;border-radius:14px;background:linear-gradient(120deg,#fff,#fffaf4)}
+.portal-data-toolbar h4{margin:0 0 5px;color:#24364b;font-size:14px}
+.portal-data-toolbar p{margin:0;color:#64748b;font-size:11px}
+.portal-data-toolbar>label,.portal-page-navigation label{display:flex;align-items:center;gap:8px;color:#475569;font-size:11px;font-weight:700}
+.portal-data-toolbar select,.portal-page-navigation input{min-height:36px;padding:6px 10px;border:1px solid #d8dee7;border-radius:9px;background:#fff;color:#334155;font:inherit}
+.portal-data-actions{display:flex;gap:8px;flex-wrap:wrap}
+.portal-page-navigation{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #edf0f3}
+.portal-page-navigation input{width:76px;direction:ltr;text-align:center}
+@media(max-width:720px){.portal-data-toolbar{align-items:stretch;flex-direction:column}.portal-data-actions>*{flex:1}.portal-page-navigation{justify-content:stretch}.portal-page-navigation>*{flex:1}}
+@media print{.portal-data-toolbar select,.portal-data-actions,.portal-page-navigation{display:none!important}.portal-data-toolbar{border:0;background:#fff;padding:0}}
