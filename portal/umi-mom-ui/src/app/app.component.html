@@ -200,8 +200,8 @@
  <div class="panel-actions"><button class="primary" type="button" [disabled]="saving()" (click)="createEngineeringItem()">ثبت شناسنامه قلم</button></div>
  @if(engineeringItems().length){
   <div class="table-wrap"><table class="data-table">
-   <thead><tr><th>کد</th><th>نام قلم</th><th>نوع</th><th>واحد</th><th>مشخصات</th><th>وضعیت</th></tr></thead>
-   <tbody>@for(item of engineeringItems();track item.id){<tr><td>{{item.code}}</td><td>{{item.name}}</td><td>{{item.itemType==='RawMaterial'?'مواد اولیه':item.itemType==='SemiFinished'?'نیمه‌ساخته':item.itemType==='FinishedProduct'?'محصول نهایی':item.itemType==='Packaging'?'بسته‌بندی':item.itemType==='ExternalComponent'?'قطعه خریدنی':'قالب و ابزار'}}</td><td>{{item.unitCode}}</td><td>{{item.specification}}</td><td>{{item.isActive?'فعال':'غیرفعال'}}</td></tr>}</tbody>
+   <thead><tr><th>کد</th><th>نام قلم</th><th>نوع</th><th>واحد</th><th>مشخصات</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+   <tbody>@for(item of engineeringItems();track item.id){<tr><td>{{item.code}}</td><td>{{item.name}}</td><td>{{item.itemType==='RawMaterial'?'مواد اولیه':item.itemType==='SemiFinished'?'نیمه‌ساخته':item.itemType==='FinishedProduct'?'محصول نهایی':item.itemType==='Packaging'?'بسته‌بندی':item.itemType==='ExternalComponent'?'قطعه خریدنی':'قالب و ابزار'}}</td><td>{{item.unitCode}}</td><td>{{item.specification}}</td><td>{{item.isActive?'فعال':'غیرفعال'}}</td><td><button class="secondary small" type="button" (click)="toggleEngineeringItem(item)">{{item.isActive?'غیرفعال‌سازی':'فعال‌سازی'}}</button></td></tr>}</tbody>
   </table></div>
  }@else{<div class="empty-state"><p>هنوز قلم مهندسی برای این پروژه ثبت نشده است.</p></div>}
 </section>
