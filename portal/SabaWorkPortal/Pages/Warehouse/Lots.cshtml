@@ -57,10 +57,10 @@
                 <input asp-for="ReceivingDocumentNumber" maxlength="80" />
             </label>
             <label>&#1578;&#1575;&#1585;&#1740;&#1582; &#1583;&#1585;&#1740;&#1575;&#1601;&#1578;
-                <input asp-for="ReceivedAt" type="date" required />
+                <input asp-for="ReceivedAt" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required />
             </label>
             <label>&#1578;&#1575;&#1585;&#1740;&#1582; &#1575;&#1606;&#1602;&#1590;&#1575; (&#1583;&#1585; &#1589;&#1608;&#1585;&#1578; &#1604;&#1586;&#1608;&#1605;)
-                <input asp-for="ExpiryDate" type="date" />
+                <input asp-for="ExpiryDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" />
             </label>
             <button class="btn primary" type="submit">&#1579;&#1576;&#1578; &#1605;&#1581;&#1605;&#1608;&#1604;&#1607; &#1608; &#1575;&#1740;&#1580;&#1575;&#1583; &#1576;&#1670;</button>
         </form>
@@ -86,7 +86,7 @@
             @foreach (var lot in Model.Lots)
             {
                 <tr>
-                    <td><a href="/Warehouse/LotTrace?lotId=@lot.Id"><strong>@lot.LotCode</strong></a><small class="ticket-meta">@lot.ReceivedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</small></td>
+                    <td><a href="/Warehouse/LotTrace?lotId=@lot.Id"><strong>@lot.LotCode</strong></a><small class="ticket-meta">@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(lot.ReceivedAtUtc)</small></td>
                     <td>@lot.Sku — @lot.ItemName</td><td>@lot.SupplierName</td><td>@lot.SupplierLotCode</td><td>@lot.ReceivingDocumentNumber</td>
                     <td>@lot.OnHand.ToString("N6") @lot.Unit</td>
                     <td>@(lot.QualityStatus switch { SabaWorkPortal.Models.InventoryLotQualityStatus.Quarantined => "قرنطینه", SabaWorkPortal.Models.InventoryLotQualityStatus.Released => "آزاد", _ => "رد شده" })</td>
@@ -96,12 +96,18 @@
                         <form method="post" asp-page-handler="ReviewQuality" class="inline-form">
                             <input type="hidden" name="lotId" value="@lot.Id" />
                             <input type="hidden" name="status" value="Released" />
-                            <button class="btn primary" type="submit">&#1570;&#1586;&#1575;&#1583;&#1587;&#1575;&#1586;&#1740;</button>
+                            <label>مستندات و نتیجه بازرسی / گواهی کیفیت
+                                <textarea name="QualityReviewNote" minlength="10" maxlength="1000" required placeholder="شماره گواهی آنالیز، نتایج آزمون، معیار پذیرش و توضیح تصمیم را ثبت کنید."></textarea>
+                            </label>
+                            <button class="btn primary" type="submit">آزادسازی پس از تأیید کیفیت</button>
                         </form>
                         <form method="post" asp-page-handler="ReviewQuality" class="inline-form">
                             <input type="hidden" name="lotId" value="@lot.Id" />
                             <input type="hidden" name="status" value="Rejected" />
-                            <button class="btn secondary" type="submit">&#1585;&#1583; &#1605;&#1581;&#1605;&#1608;&#1604;&#1607;</button>
+                            <label>مستندات و دلیل رد محموله
+                                <textarea name="QualityReviewNote" minlength="10" maxlength="1000" required placeholder="نتیجه آزمون، مغایرت مشاهده‌شده و دلیل رد را ثبت کنید."></textarea>
+                            </label>
+                            <button class="btn secondary" type="submit">رد محموله</button>
                         </form>
                     }
                     </td>
