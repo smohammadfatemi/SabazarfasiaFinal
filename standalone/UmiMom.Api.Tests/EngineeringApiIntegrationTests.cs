@@ -78,13 +78,46 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
             new { componentItemId = rawId, quantityPerOutput = 0.1m, scrapAllowancePercent = 0m });
         Assert.Equal(HttpStatusCode.Conflict, immutable.StatusCode);
 
-        var cycleBomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
+        var semiBomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
             new { productItemId = semiId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.Created, semiBomResponse.StatusCode);
+        using var semiBomJson = JsonDocument.Parse(await semiBomResponse.Content.ReadAsStringAsync());
+        var semiBomId = semiBomJson.RootElement.GetProperty("id").GetGuid();
+        var semiLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{semiBomId}/lines",
+            new { componentItemId = rawId, quantityPerOutput = 0.2m, scrapAllowancePercent = 10m });
+        Assert.Equal(HttpStatusCode.Created, semiLine.StatusCode);
+        var semiApproval = await _client.PostAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{semiBomId}/approve", null);
+        Assert.Equal(HttpStatusCode.OK, semiApproval.StatusCode);
+
+        var explosion = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/explode",
+            new { outputQuantity = 10m, effectiveOnJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.OK, explosion.StatusCode);
+        using var explosionJson = JsonDocument.Parse(await explosion.Content.ReadAsStringAsync());
+        var requirements = explosionJson.RootElement.GetProperty("requirements");
+        var rawRequirement = requirements.EnumerateArray().Single(x => x.GetProperty("itemId").GetGuid() == rawId);
+        var semiRequirement = requirements.EnumerateArray().Single(x => x.GetProperty("itemId").GetGuid() == semiId);
+        Assert.Equal(10.605m, rawRequirement.GetProperty("requiredQuantity").GetDecimal());
+        Assert.Equal(10m, semiRequirement.GetProperty("requiredQuantity").GetDecimal());
+
+        var cycleSemiId = await CreateItemAsync(projectId, "CYCLE-SF", "نیمه‌ساخته چرخه", "SemiFinished", "PCS");
+        var cycleProductId = await CreateItemAsync(projectId, "CYCLE-FG", "محصول چرخه", "FinishedProduct", "PCS");
+        var cycleProductBomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
+            new { productItemId = cycleProductId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
+        using var cycleProductBomJson = JsonDocument.Parse(await cycleProductBomResponse.Content.ReadAsStringAsync());
+        var cycleProductBomId = cycleProductBomJson.RootElement.GetProperty("id").GetGuid();
+        var cycleProductLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{cycleProductBomId}/lines",
+            new { componentItemId = cycleSemiId, quantityPerOutput = 1m, scrapAllowancePercent = 0m });
+        Assert.Equal(HttpStatusCode.Created, cycleProductLine.StatusCode);
+        var cycleProductApproval = await _client.PostAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{cycleProductBomId}/approve", null);
+        Assert.Equal(HttpStatusCode.OK, cycleProductApproval.StatusCode);
+
+        var cycleBomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
+            new { productItemId = cycleSemiId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/01" });
         Assert.Equal(HttpStatusCode.Created, cycleBomResponse.StatusCode);
         using var cycleBomJson = JsonDocument.Parse(await cycleBomResponse.Content.ReadAsStringAsync());
         var cycleBomId = cycleBomJson.RootElement.GetProperty("id").GetGuid();
         var cycleLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{cycleBomId}/lines",
-            new { componentItemId = productId, quantityPerOutput = 1m, scrapAllowancePercent = 0m });
+            new { componentItemId = cycleProductId, quantityPerOutput = 1m, scrapAllowancePercent = 0m });
         Assert.Equal(HttpStatusCode.Created, cycleLine.StatusCode);
         var cycleApproval = await _client.PostAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{cycleBomId}/approve", null);
         Assert.Equal(HttpStatusCode.Conflict, cycleApproval.StatusCode);
