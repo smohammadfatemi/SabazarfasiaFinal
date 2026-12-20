@@ -35,6 +35,7 @@ export class AppComponent implements OnInit{
  readonly engineeringSelectedBomId=signal(''); readonly engineeringComponentItemId=signal('');
  readonly engineeringComponentQuantity=signal<number|null>(null); readonly engineeringComponentScrap=signal<number|null>(0);
  readonly selectedEngineeringBom=computed(()=>this.engineeringBoms().find(x=>x.id===this.engineeringSelectedBomId())??null);
+ readonly canApproveEngineeringBom=computed(()=>this.authRoles().includes('Admin')||this.authRoles().includes('Planner'));
  readonly engineeringMetrics=computed(()=>{const items=this.engineeringItems(),boms=this.engineeringBoms();return {items:items.length,boms:boms.length,approved:boms.filter(x=>x.status==='APPROVED').length,components:boms.reduce((n,x)=>n+x.lines.length,0)};});
  readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal('');
  readonly notice=signal('محیط مستقل آماده پیکربندی است.'); readonly caseCode=signal(''); readonly caseTitle=signal('');
