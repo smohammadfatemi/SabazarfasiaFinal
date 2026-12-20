@@ -10,6 +10,8 @@ public sealed record UmiMomEngineeringItemUpdateRequest(
 public sealed record UmiMomEngineeringBomCreateRequest(
     Guid ProductItemId, string? Version, decimal? OutputQuantity, string? EffectiveFromJalali);
 
+public sealed record UmiMomEngineeringBomUpdateRequest(string? Version, decimal? OutputQuantity, string? EffectiveFromJalali);
+
 public sealed record UmiMomEngineeringBomLineCreateRequest(
     Guid ComponentItemId, decimal? QuantityPerOutput, decimal? ScrapAllowancePercent);
 
@@ -160,6 +162,28 @@ public static class UmiMomEngineeringEndpoints
                         effectiveFromJalali = UmiMomJalaliDate.Format(bom.EffectiveFrom), status = "DRAFT" });
             });
 
+        endpoints.MapPut("/api/umi-mom/projects/{projectId:guid}/engineering/boms/{bomId:guid}",
+            async (Guid projectId, Guid bomId, UmiMomEngineeringBomUpdateRequest request, UmiMomDbContext db, CancellationToken ct) =>
+            {
+                var bom = await db.EngineeringBoms.SingleOrDefaultAsync(x => x.ProjectId == projectId && x.Id == bomId, ct);
+                if (bom is null) return Results.NotFound();
+                if (bom.Status != UmiMomEngineeringBomStatus.Draft)
+                    return Results.Conflict(new { error = "approved_bom_is_immutable" });
+                var version = (request.Version ?? "").Trim().ToUpperInvariant();
+                if (version.Length is < 1 or > 40 || request.OutputQuantity is null or <= 0m or > 999999999999m ||
+                    !UmiMomJalaliDate.TryParse(request.EffectiveFromJalali, out var effectiveFrom))
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["bom"] = ["نسخه، مقدار خروجی یا تاریخ اثرگذاری فرمول معتبر نیست."] });
+                if (await db.EngineeringBoms.AnyAsync(x => x.ProjectId == projectId && x.ProductItemId == bom.ProductItemId &&
+                    x.Version == version && x.Id != bomId, ct))
+                    return Results.Conflict(new { error = "engineering_bom_version_exists" });
+                bom.Version = version;
+                bom.OutputQuantity = request.OutputQuantity.Value;
+                bom.EffectiveFrom = effectiveFrom;
+                await db.SaveChangesAsync(ct);
+                return Results.Ok(new { bom.Id, bom.Version, bom.OutputQuantity,
+                    effectiveFromJalali = UmiMomJalaliDate.Format(bom.EffectiveFrom), status = "DRAFT" });
+            });
+
         endpoints.MapPost("/api/umi-mom/projects/{projectId:guid}/engineering/boms/{bomId:guid}/lines",
             async (Guid projectId, Guid bomId, UmiMomEngineeringBomLineCreateRequest request, UmiMomDbContext db, CancellationToken ct) =>
             {
@@ -185,9 +209,24 @@ public static class UmiMomEngineeringEndpoints
                         line.QuantityPerOutput, line.ScrapAllowancePercent, line.Sequence });
             });
 
-        endpoints.MapPost("/api/umi-mom/projects/{projectId:guid}/engineering/boms/{bomId:guid}/approve",
-            async (Guid projectId, Guid bomId, UmiMomDbContext db, CancellationToken ct) =>
+        endpoints.MapDelete("/api/umi-mom/projects/{projectId:guid}/engineering/boms/{bomId:guid}/lines/{lineId:guid}",
+            async (Guid projectId, Guid bomId, Guid lineId, UmiMomDbContext db, CancellationToken ct) =>
             {
+                var bom = await db.EngineeringBoms.SingleOrDefaultAsync(x => x.ProjectId == projectId && x.Id == bomId, ct);
+                if (bom is null) return Results.NotFound();
+                if (bom.Status != UmiMomEngineeringBomStatus.Draft)
+                    return Results.Conflict(new { error = "approved_bom_is_immutable" });
+                var line = await db.EngineeringBomLines.SingleOrDefaultAsync(x => x.BomId == bomId && x.Id == lineId, ct);
+                if (line is null) return Results.NotFound();
+                db.EngineeringBomLines.Remove(line);
+                await db.SaveChangesAsync(ct);
+                return Results.NoContent();
+            });
+
+        endpoints.MapPost("/api/umi-mom/projects/{projectId:guid}/engineering/boms/{bomId:guid}/approve",
+            async (Guid projectId, Guid bomId, HttpContext context, UmiMomDbContext db, CancellationToken ct) =>
+            {
+                if (!context.User.IsInRole("Admin") && !context.User.IsInRole("Planner")) return Results.Forbid();
                 await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
                 var bom = await db.EngineeringBoms.SingleOrDefaultAsync(x => x.ProjectId == projectId && x.Id == bomId, ct);
                 if (bom is null) return Results.NotFound();
