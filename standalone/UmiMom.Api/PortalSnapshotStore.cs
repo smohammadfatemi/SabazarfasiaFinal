@@ -59,8 +59,9 @@ public static class UmiMomPortalSnapshotStore
             // Page imports must be stored independently. The source total is metadata,
             // not the number of rows physically persisted in this snapshot record.
             var hasPageNumber = table.Value.TryGetProperty("page", out var pageValue);
+            var parsedPage = 0;
             var hasValidPageNumber = hasPageNumber && pageValue.ValueKind == JsonValueKind.Number &&
-                                     pageValue.TryGetInt32(out var parsedPage) && parsedPage > 0;
+                                     pageValue.TryGetInt32(out parsedPage) && parsedPage > 0;
             if (hasPageNumber && !hasValidPageNumber)
                 throw new ArgumentException($"Page number for '{table.Name}' must be a positive integer.", nameof(snapshot));
             var pageNumber = hasValidPageNumber ? parsedPage : 0;
