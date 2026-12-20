@@ -7,6 +7,7 @@
     <h1>برنامه‌ریزی تولید | برنامه اصلی تولید (MPS)</h1>
     <p>تقاضاهای معتبر را با موجودی محصول نهایی، موعد تحویل و اولویت سفارش‌ها تطبیق دهید و برنامه تولید قابل‌کنترل بسازید.</p>
     @await Html.PartialAsync("_PlanningNav")
+    <div class="planning-actions"><button type="button" class="planning-print" data-print-page>چاپ گزارش / ذخیره به PDF</button></div>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
     <div class="planning-panel">
         <h3>محاسبه برنامه اصلی تولید</h3>
