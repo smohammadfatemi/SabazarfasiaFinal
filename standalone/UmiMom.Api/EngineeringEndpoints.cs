@@ -154,7 +154,7 @@ public static class UmiMomEngineeringEndpoints
                     return Results.ValidationProblem(new Dictionary<string, string[]> { ["bom"] = ["نسخه، مقدار خروجی یا تاریخ اثرگذاری فرمول معتبر نیست."] });
                 var product = await db.EngineeringItems.SingleOrDefaultAsync(x => x.ProjectId == projectId &&
                     x.Id == request.ProductItemId && x.IsActive, ct);
-                if (product is null || product.ItemType is UmiMomEngineeringItemType.RawMaterial or UmiMomEngineeringItemType.Packaging or UmiMomEngineeringItemType.Tooling)
+                if (product is null || product.ItemType is not (UmiMomEngineeringItemType.SemiFinished or UmiMomEngineeringItemType.FinishedProduct))
                     return Results.ValidationProblem(new Dictionary<string, string[]> { ["product"] = ["محصول مادر باید قلم نیمه‌ساخته یا محصول نهایی فعال در همین پروژه باشد."] });
                 if (await db.EngineeringBoms.AnyAsync(x => x.ProjectId == projectId && x.ProductItemId == product.Id && x.Version == version, ct))
                     return Results.Conflict(new { error = "engineering_bom_version_exists" });
