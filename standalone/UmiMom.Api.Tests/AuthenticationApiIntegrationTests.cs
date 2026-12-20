@@ -41,6 +41,31 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public void PersistsDataProtectionKeysOutsideApplicationAcrossProviderRecreation()
+    {
+        var keyDirectory = Path.Combine(_dataDirectory, "dataprotection-keys");
+        Assert.True(Directory.Exists(keyDirectory));
+        var keyFiles = Directory.GetFiles(keyDirectory, "*.xml");
+        Assert.NotEmpty(keyFiles);
+
+        var firstProtector = _factory.Services
+            .GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>()
+            .CreateProtector("UMI-MOM.Tests.RestartPersistence");
+        var protectedValue = firstProtector.Protect("survives-app-restart");
+
+        var restartedServices = new ServiceCollection();
+        restartedServices.AddDataProtection()
+            .SetApplicationName("UMI-MOM")
+            .PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+        using var restartedProvider = restartedServices.BuildServiceProvider();
+        var secondProtector = restartedProvider
+            .GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>()
+            .CreateProtector("UMI-MOM.Tests.RestartPersistence");
+
+        Assert.Equal("survives-app-restart", secondProtector.Unprotect(protectedValue));
+    }
+
+    [Fact]
     public async Task Enforces_Login_Roles_Csrf_And_Independent_Project_Financial_Evaluation()
     {
         var endpoints = _factory.Services.GetServices<EndpointDataSource>().SelectMany(x => x.Endpoints).OfType<RouteEndpoint>();
