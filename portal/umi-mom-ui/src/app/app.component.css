@@ -96,3 +96,13 @@
 .hash-value{display:block;direction:ltr;text-align:left;overflow-wrap:anywhere;padding:10px;border-radius:10px;background:#f8fafc}
 .metric-card small{font-size:.7rem;color:#64748b}
 @media(max-width:720px){.module-intro{display:block}.module-intro .tag{display:inline-flex;margin-top:12px}.chart-row{grid-template-columns:minmax(0,1fr) 64px}.chart-row>span{grid-column:1/-1}}
+
+.cycle-reference-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:18px}
+.cycle-reference-strip>div{display:flex;flex-direction:column;gap:6px;padding:13px 15px;border:1px solid rgba(249,115,22,.2);border-radius:14px;background:linear-gradient(145deg,#fff,#fff7ed)}
+.cycle-reference-strip b{font-size:.88rem;color:#9a3412}
+.cycle-reference-strip span{font-size:.8rem;line-height:1.8;color:#475569}
+.cycle-feedback{margin:16px 0 0;padding:14px 16px;border-right:4px solid #ea580c;border-radius:12px;background:#f8fafc;color:#334155;line-height:2;font-size:.88rem}
+.lifecycle-panel .lifecycle{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.lifecycle-panel .life-step{min-height:118px}
+
+.module-reference{margin:-6px 0 16px;padding:12px 15px;border-right:3px solid #f97316;border-radius:10px;background:#fff7ed;color:#7c2d12;font-size:.82rem;line-height:1.9}

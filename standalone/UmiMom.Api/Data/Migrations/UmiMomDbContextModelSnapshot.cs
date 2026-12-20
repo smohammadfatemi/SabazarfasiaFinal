@@ -111,9 +111,18 @@ namespace UmiMom.Api.Data.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("TargetKey")
+                        .HasMaxLength(180)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Truncated")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ConnectorProfileId", "ImportedAtUtc");
+
+                    b.HasIndex("ConnectorProfileId", "TargetKey", "ImportedAtUtc");
 
                     b.ToTable("ExternalDataSnapshots");
                 });

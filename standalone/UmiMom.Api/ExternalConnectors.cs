@@ -28,6 +28,8 @@ public sealed class ExternalDataSnapshot
     public int ConnectorProfileId { get; set; }
     public string SourceSchema { get; set; } = "";
     public string SourceTable { get; set; } = "";
+    public string? TargetKey { get; set; }
+    public bool Truncated { get; set; }
     public string RequestedColumnsJson { get; set; } = "[]";
     public int RowCount { get; set; }
     public string RowsJson { get; set; } = "[]";
@@ -39,7 +41,7 @@ public sealed class ExternalDataSnapshot
 public sealed record ConnectorAllowedObject(string Schema, string Table, string KeyColumn, string[] Columns);
 public sealed record ConnectorProfileCreateRequest(string? Name, string? Provider, string? ServerName,
     string? DatabaseName, string? DefaultSchema, string? SecretReference, string? AllowedObjectsJson);
-public sealed record ConnectorImportRequest(string? Schema, string? Table, string[]? Columns, int RowLimit = 500);
+public sealed record ConnectorImportRequest(string? Schema, string? Table, string[]? Columns, int RowLimit = 500, string? TargetKey = null);
 
 public sealed class ExternalConnectorProfileConfiguration : IEntityTypeConfiguration<ExternalConnectorProfile>
 {
@@ -66,6 +68,9 @@ public sealed class ExternalDataSnapshotConfiguration : IEntityTypeConfiguration
         b.HasIndex(x => new { x.ConnectorProfileId, x.ImportedAtUtc });
         b.Property(x => x.SourceSchema).HasMaxLength(128).IsRequired();
         b.Property(x => x.SourceTable).HasMaxLength(128).IsRequired();
+        b.Property(x => x.TargetKey).HasMaxLength(180);
+        b.Property(x => x.Truncated).IsRequired();
+        b.HasIndex(x => new { x.ConnectorProfileId, x.TargetKey, x.ImportedAtUtc });
         b.Property(x => x.RequestedColumnsJson).HasColumnType("TEXT").IsRequired();
         b.Property(x => x.RowsJson).HasColumnType("TEXT").IsRequired();
         b.Property(x => x.SnapshotHash).HasMaxLength(64).IsRequired();
@@ -165,6 +170,8 @@ public sealed class SqlServerReadOnlyConnector(IConfiguration configuration)
     {
         if (!profile.Enabled) throw new InvalidOperationException("Connector profile is disabled.");
         if (request.RowLimit is < 1 or > 1000) throw new ArgumentOutOfRangeException(nameof(request.RowLimit), "Row limit must be between 1 and 1000.");
+        if (!string.IsNullOrWhiteSpace(request.TargetKey) && !UmiMomSnapshotDatasetKeys.IsAllowed(request.TargetKey.Trim()))
+            throw new ArgumentException("Target dataset is not supported.", nameof(request.TargetKey));
         var allowed = ParseAndValidateAllowedObjects(profile.AllowedObjectsJson);
         var item = allowed.SingleOrDefault(x =>
             string.Equals(x.Schema, request.Schema, StringComparison.OrdinalIgnoreCase) &&
@@ -207,6 +214,8 @@ public sealed class SqlServerReadOnlyConnector(IConfiguration configuration)
             ConnectorProfileId = profile.Id,
             SourceSchema = item.Schema,
             SourceTable = item.Table,
+            TargetKey = string.IsNullOrWhiteSpace(request.TargetKey) ? null : request.TargetKey.Trim(),
+            Truncated = rows.Count >= request.RowLimit,
             RequestedColumnsJson = columnsJson,
             RowCount = rows.Count,
             RowsJson = rowsJson,
@@ -349,7 +358,7 @@ public static class ExternalConnectorEndpoints
                 var snapshot = await connector.ImportAsync(profile, request, ct);
                 db.Add(snapshot); await db.SaveChangesAsync(ct);
                 return Results.Created($"/api/umi-mom/connectors/{id}/snapshots/{snapshot.Id}",
-                    new { snapshot.Id, snapshot.SourceSchema, snapshot.SourceTable, snapshot.RowCount,
+                    new { snapshot.Id, snapshot.SourceSchema, snapshot.SourceTable, snapshot.TargetKey, snapshot.Truncated, snapshot.RowCount,
                         snapshot.SnapshotHash, snapshot.ImportedAtUtc, accessMode = "READ_ONLY" });
             }
             catch (UnauthorizedAccessException ex) { return Results.Problem(ex.Message, statusCode: 403); }
@@ -363,7 +372,7 @@ public static class ExternalConnectorEndpoints
             Results.Ok(await db.Set<ExternalDataSnapshot>().AsNoTracking().Where(x => x.ConnectorProfileId == id)
                 .OrderByDescending(x => x.ImportedAtUtc).Take(100)
                 .Select(x => new { x.Id, x.SourceSchema, x.SourceTable, x.RequestedColumnsJson, x.RowCount,
-                    x.SnapshotHash, x.ImportedAtUtc }).ToListAsync(ct)));
+                    x.TargetKey, x.Truncated, x.SnapshotHash, x.ImportedAtUtc }).ToListAsync(ct)));
         endpoints.MapGet("/api/umi-mom/connectors/{id:int}/snapshots/{snapshotId:guid}", async (int id, Guid snapshotId,
             UmiMomDbContext db, CancellationToken ct) =>
         {
@@ -371,9 +380,63 @@ public static class ExternalConnectorEndpoints
                 .SingleOrDefaultAsync(x => x.ConnectorProfileId == id && x.Id == snapshotId, ct);
             if (snapshot is null) return Results.NotFound();
             using var rows = JsonDocument.Parse(snapshot.RowsJson);
-            return Results.Ok(new { snapshot.Id, snapshot.SourceSchema, snapshot.SourceTable,
+            return Results.Ok(new { snapshot.Id, snapshot.SourceSchema, snapshot.SourceTable, snapshot.TargetKey, snapshot.Truncated,
                 snapshot.RequestedColumnsJson, snapshot.RowCount, snapshot.SnapshotHash,
                 snapshot.ImportedAtUtc, rows = rows.RootElement.Clone() });
-        });        return endpoints;
+
+        });
+
+        endpoints.MapGet("/api/umi-mom/connectors/{id:int}/bundle", async (int id,
+            UmiMomDbContext db, CancellationToken ct) =>
+        {
+            var profile = await db.Set<ExternalConnectorProfile>().AsNoTracking()
+                .SingleOrDefaultAsync(x => x.Id == id, ct);
+            if (profile is null) return Results.NotFound();
+            if (profile.Provider == "PORTAL_INTERNAL") return Results.Forbid();
+
+            var snapshots = await db.Set<ExternalDataSnapshot>().AsNoTracking()
+                .Where(x => x.ConnectorProfileId == id && x.TargetKey != null && x.TargetKey != "")
+                .OrderByDescending(x => x.ImportedAtUtc)
+                .ToListAsync(ct);
+            var latest = snapshots
+                .GroupBy(x => x.TargetKey!, StringComparer.Ordinal)
+                .Select(group => group.First())
+                .Where(x => UmiMomSnapshotDatasetKeys.IsAllowed(x.TargetKey))
+                .OrderBy(x => x.TargetKey, StringComparer.Ordinal)
+                .ToList();
+
+            var tables = new Dictionary<string, object>(StringComparer.Ordinal);
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var snapshot in latest)
+            {
+                using var rows = JsonDocument.Parse(snapshot.RowsJson);
+                tables[snapshot.TargetKey!] = new
+                {
+                    count = snapshot.RowCount,
+                    truncated = snapshot.Truncated,
+                    rows = rows.RootElement.Clone()
+                };
+                counts[snapshot.TargetKey!] = snapshot.RowCount;
+            }
+
+            var hashSource = string.Join("|", latest.Select(x => $"{x.TargetKey}:{x.SnapshotHash}"));
+            var snapshotHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hashSource)));
+            var importedAt = latest.Count > 0 ? latest.Max(x => x.ImportedAtUtc) : DateTime.UtcNow;
+            return Results.Ok(new
+            {
+                source = profile.Name,
+                generatedAtUtc = importedAt,
+                snapshotHash,
+                tableCount = tables.Count,
+                totalRows = counts.Values.Sum(),
+                truncatedTables = latest.Count(x => x.Truncated),
+                companyId = (int?)null,
+                counts,
+                tables
+            });
+        });
+
+        return endpoints;
+
     }
 }

@@ -60,9 +60,9 @@ public static class UmiMomPortalSnapshotStore
             var rowCount = rows.GetArrayLength();
             totalRows += rowCount;
 
-            if (table.Value.TryGetProperty("truncated", out var truncated) &&
-                truncated.ValueKind == JsonValueKind.True)
-                truncatedTables++;
+            var isTruncated = table.Value.TryGetProperty("truncated", out var truncated) &&
+                truncated.ValueKind == JsonValueKind.True;
+            if (isTruncated) truncatedTables++;
 
             var columns = rowCount > 0 && rows[0].ValueKind == JsonValueKind.Object
                 ? rows[0].EnumerateObject().Select(x => x.Name).ToArray()
@@ -89,6 +89,8 @@ public static class UmiMomPortalSnapshotStore
                 ConnectorProfileId = profile.Id,
                 SourceSchema = "PORTAL",
                 SourceTable = table.Name,
+                TargetKey = table.Name,
+                Truncated = isTruncated,
                 RequestedColumnsJson = columnsJson,
                 RowCount = rowCount,
                 RowsJson = rowsJson,
