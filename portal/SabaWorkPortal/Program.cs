@@ -352,14 +352,14 @@ app.MapGet("/api/umi-mom-organization-data/snapshot", async (
 
 app.MapGet("/api/umi-mom-organization-data/table/{tableKey}", async (
     string tableKey,
-    int page = 1,
-    int pageSize = 100,
     PortalDbContext db,
     SabaWorkPortal.Services.ICompanyScope companyScope,
     MenuPermissionService permissions,
     SabaWorkPortal.Services.UmiMomPortalSnapshotService snapshotService,
     HttpContext context,
-    CancellationToken cancellationToken) =>
+    CancellationToken cancellationToken,
+    int page = 1,
+    int pageSize = 100) =>
 {
     if (companyScope.CompanyId is not int companyId || companyId <= 0)
         return Results.Forbid();
