@@ -3,17 +3,28 @@
 @{
     ViewData["Title"] = "جهش صنعتی";
 }
+<script>
+(function () {
+    document.documentElement.lang = "fa";
+    document.documentElement.dir = "rtl";
+    document.body.classList.add("umi-mom-active");
+})();
+</script>
 <section class="umi-mom-portal-host" aria-label="جهش صنعتی">
     <iframe src="/UMIMOM/app/index.html" title="جهش صنعتی" loading="eager" referrerpolicy="same-origin"
-            style="display:block;width:100%;height:100vh;min-height:100vh;border:0;border-radius:0;background:#fff;"></iframe>
+            allow="fullscreen"
+            style="position:fixed;inset:0;display:block;width:100vw;height:100vh;height:100dvh;min-height:100vh;border:0;border-radius:0;background:#fff;z-index:10000;"></iframe>
 </section>
 <style>
+html,body{width:100%;height:100%;min-height:100%;margin:0!important;padding:0!important;overflow:hidden!important}
 body.umi-mom-active .app-sidebar,
 body.umi-mom-active .app-topbar,
 body.umi-mom-active .app-footer,
 body.umi-mom-active .mobile-menu-button,
 body.umi-mom-active .sidebar-scrim{display:none!important}
-body.umi-mom-active .app-shell{grid-template-columns:minmax(0,1fr)!important;height:100vh;min-height:100vh}
-body.umi-mom-active .app-main{min-width:0!important;height:100vh;min-height:100vh}
-body.umi-mom-active .app-content{max-width:none!important;height:100vh;min-height:100vh;padding:0!important;overflow:hidden!important}
+body.umi-mom-active .app-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100vw!important;height:100vh!important;min-height:100vh!important;margin:0!important;padding:0!important}
+body.umi-mom-active .app-main{display:block!important;width:100vw!important;min-width:0!important;height:100vh!important;min-height:100vh!important;margin:0!important;padding:0!important}
+body.umi-mom-active .app-content{display:block!important;width:100vw!important;max-width:none!important;height:100vh!important;min-height:100vh!important;margin:0!important;padding:0!important;overflow:hidden!important}
+.umi-mom-portal-host{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;margin:0;padding:0;z-index:10000;background:#fff}
+.umi-mom-portal-host iframe{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0}
 </style>
