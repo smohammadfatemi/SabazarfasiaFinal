@@ -55,9 +55,11 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
         var protectedValue = firstProtector.Protect("survives-app-restart");
 
         var restartedServices = new ServiceCollection();
-        restartedServices.AddDataProtection()
+        var restartedDataProtection = restartedServices.AddDataProtection()
             .SetApplicationName("UMI-MOM")
             .PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+        if (OperatingSystem.IsWindows())
+            restartedDataProtection.ProtectKeysWithDpapi(protectToLocalMachine: true);
         using var restartedProvider = restartedServices.BuildServiceProvider();
         var secondProtector = restartedProvider
             .GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>()
