@@ -450,6 +450,13 @@ export class AppComponent implements OnInit{
    const saved=localStorage.getItem(checkpointKey);
    if(saved)checkpoint=JSON.parse(saved);
   }catch{checkpoint=null;}
+  if(checkpoint&&checkpoint.tableIndex===tables.length){
+   localStorage.removeItem(checkpointKey);
+   this.portalImportComplete.set(true);
+   this.portalImportProgress.set({tableIndex:tables.length,tableCount:tables.length,currentTable:'تمام جدول‌ها',page:totalPagesAll,totalPages:totalPagesAll,completedRows:Math.min(totalRows,Math.max(0,checkpoint.completedRows)),totalRows,completedPages:Math.max(0,checkpoint.completedPages),totalPagesAll});
+   this.notice.set('انتقال صفحه‌ای داده‌های سازمان پیش‌تر تکمیل شده است.');
+   return;
+  }
   let tableIndex=checkpoint&&Number.isInteger(checkpoint.tableIndex)&&checkpoint.tableIndex>=0&&checkpoint.tableIndex<tables.length?checkpoint.tableIndex:0;
   let page=checkpoint&&Number.isInteger(checkpoint.page)&&checkpoint.page>0?checkpoint.page:1;
   let completedRows=checkpoint&&Number.isFinite(checkpoint.completedRows)?Math.max(0,checkpoint.completedRows):0;
