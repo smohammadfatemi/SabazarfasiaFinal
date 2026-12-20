@@ -156,7 +156,7 @@ export class AppComponent implements OnInit{
  readonly portalTablePageLoading=signal(false);
  readonly portalTablePageError=signal('');
  readonly portalTablePageSize=signal(100);
- readonly portalTableSummaries=computed(()=>{const tables=this.organizationSnapshot()?.tables??{};return Object.entries(tables).map(([key,value]:[string,any])=>({key,totalRows:value?.totalCount??value?.count??value?.rows?.length??0,truncated:!!value?.truncated,loadedRows:value?.rows?.length??0})).filter(x=>x.truncated).sort((a,b)=>b.totalRows-a.totalRows);});
+ readonly portalTableSummaries=computed(()=>{const tables=this.organizationSnapshot()?.tables??{};return Object.entries(tables).map(([key,value]:[string,any])=>({key,totalRows:value?.totalCount??value?.count??value?.rows?.length??0,truncated:!!value?.truncated,loadedRows:value?.rows?.length??0})).sort((a,b)=>b.totalRows-a.totalRows);});
  readonly connectorSnapshots=signal<{id:string;sourceSchema:string;sourceTable:string;targetKey:string|null;truncated:boolean;rowCount:number;snapshotHash:string;importedAtUtc:string}[]>([]);
  readonly connectorSnapshotRows=signal<any|null>(null);
  readonly connectorEnabled=signal(false); readonly selectedSource=signal('sqlserver');
