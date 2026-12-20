@@ -352,8 +352,8 @@ app.MapGet("/api/umi-mom-organization-data/snapshot", async (
 
 app.MapGet("/api/umi-mom-organization-data/table/{tableKey}", async (
     string tableKey,
-    int page,
-    int pageSize,
+    int page = 1,
+    int pageSize = 100,
     PortalDbContext db,
     SabaWorkPortal.Services.ICompanyScope companyScope,
     MenuPermissionService permissions,
