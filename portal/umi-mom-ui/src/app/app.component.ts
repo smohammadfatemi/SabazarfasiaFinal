@@ -18,6 +18,9 @@ type EngineeringItemSummary={id:string;projectId:string;code:string;name:string;
 type EngineeringBomLineSummary={id:string;componentItemId:string;componentCode:string;componentName:string;quantityPerOutput:number;scrapAllowancePercent:number;sequence:number};
 type EngineeringBomSummary={id:string;projectId:string;productItemId:string;productCode:string;productName:string;version:string;outputQuantity:number;effectiveFromJalali:string;status:string;createdAtUtc:string;approvedAtUtc:string|null;lines:EngineeringBomLineSummary[]};
 type EngineeringExplosionResult={bomId:string;bomVersion:string;productItemId:string;productCode:string;outputQuantity:number;effectiveOnJalali:string;requirements:{itemId:string;code:string;name:string;unitCode:string;requiredQuantity:number}[]};
+type WorkCenterSummary={id:string;projectId:string;code:string;name:string;availableMinutesPerShift:number;shiftsPerDay:number;efficiencyPercent:number;isActive:boolean};
+type RoutingSummary={id:string;projectId:string;productItemId:string;productCode:string;productName:string;workCenterId:string;workCenterCode:string;workCenterName:string;sequence:number;operationCode:string;operationName:string;setupMinutes:number;runMinutesPerUnit:number;effectiveFromJalali:string;effectiveToJalali:string|null;isActive:boolean};
+type CapacityCheckResult={productItemId:string;code:string;name:string;outputQuantity:number;planningDays:number;effectiveOnJalali:string;isFeasible:boolean;bottleneckWorkCenter:{workCenterId:string;workCenterCode:string;workCenterName:string;requiredMinutes:number;availableInHorizonMinutes:number;requiredDays:number;shortfallMinutes:number};workCenters:{workCenterId:string;workCenterCode:string;workCenterName:string;operationSequences:number[];requiredMinutes:number;dailyAvailableMinutes:number;availableInHorizonMinutes:number;requiredDays:number;shortfallMinutes:number}[];operations:{sequence:number;operationCode:string;operationName:string;workCenterId:string;workCenterCode:string;workCenterName:string;requiredMinutes:number}[]};
 @Component({selector:'umi-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html',styleUrl:'./app.component.css'})
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
@@ -37,6 +40,16 @@ export class AppComponent implements OnInit{
  readonly engineeringComponentQuantity=signal<number|null>(null); readonly engineeringComponentScrap=signal<number|null>(0);
  readonly engineeringExplosionOutputQuantity=signal<number|null>(1); readonly engineeringExplosionResult=signal<EngineeringExplosionResult|null>(null);
  readonly canCalculateEngineeringExplosion=computed(()=>{const q=this.engineeringExplosionOutputQuantity();return q!==null&&q>0;});
+ readonly productionWorkCenters=signal<WorkCenterSummary[]>([]); readonly productionRoutings=signal<RoutingSummary[]>([]);
+ readonly productionWorkCenterCode=signal(''); readonly productionWorkCenterName=signal('');
+ readonly productionMinutesPerShift=signal<number|null>(480); readonly productionShiftsPerDay=signal<number|null>(1); readonly productionEfficiency=signal<number|null>(85);
+ readonly productionProductItemId=signal(''); readonly productionRoutingWorkCenterId=signal('');
+ readonly productionRoutingSequence=signal<number|null>(1); readonly productionOperationCode=signal(''); readonly productionOperationName=signal('');
+ readonly productionSetupMinutes=signal<number|null>(0); readonly productionRunMinutes=signal<number|null>(1);
+ readonly productionRoutingEffectiveFrom=signal(''); readonly productionRoutingEffectiveTo=signal('');
+ readonly productionCapacityOutput=signal<number|null>(1); readonly productionCapacityDays=signal<number|null>(5);
+ readonly productionCapacityDate=signal(''); readonly productionCapacityResult=signal<CapacityCheckResult|null>(null);
+ readonly productionMetrics=computed(()=>({centers:this.productionWorkCenters().length,activeCenters:this.productionWorkCenters().filter(x=>x.isActive).length,routings:this.productionRoutings().length,activeRoutings:this.productionRoutings().filter(x=>x.isActive).length}));
  readonly selectedEngineeringBom=computed(()=>this.engineeringBoms().find(x=>x.id===this.engineeringSelectedBomId())??null);
  readonly canApproveEngineeringBom=computed(()=>this.authRoles().includes('Admin')||this.authRoles().includes('Planner'));
  readonly engineeringMetrics=computed(()=>{const items=this.engineeringItems(),boms=this.engineeringBoms();return {items:items.length,boms:boms.length,approved:boms.filter(x=>x.status==='APPROVED').length,components:boms.reduce((n,x)=>n+x.lines.length,0)};});
@@ -317,7 +330,7 @@ export class AppComponent implements OnInit{
  }
  private post<T>(url:string,body:unknown){return this.http.post<T>(url,body,{headers:{'X-XSRF-TOKEN':this.csrfToken()}});}loadProjects():void{this.http.get<ProjectSummary[]>('/api/umi-mom/projects').pipe(catchError(()=>of([]))).subscribe(x=>this.projects.set(x));}
  loadScenarios(projectId:string):void{this.selectedProjectId.set(projectId);this.evaluation.set(null);if(!projectId){this.scenarios.set([]);this.selectedScenarioId.set('');return;}this.http.get<ScenarioSummary[]>('/api/umi-mom/projects/'+projectId+'/scenarios').pipe(catchError(()=>of([]))).subscribe(x=>{this.scenarios.set(x);this.selectedScenarioId.set(x[0]?.id??'');});}
- open(s:Workspace):void{this.active.set(s);if(typeof document!=='undefined')document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'auto'});if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();if(s==='engineering')this.loadEngineering();} toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
+ open(s:Workspace):void{this.active.set(s);if(typeof document!=='undefined')document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'auto'});if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();if(s==='engineering')this.loadEngineering();if(s==='production')this.loadProductionWorkspace();} toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
 selectEngineeringProject(projectId:string):void{
   this.loadScenarios(projectId);
   this.engineeringExplosionResult.set(null);
@@ -332,6 +345,59 @@ selectEngineeringProject(projectId:string):void{
    .pipe(catchError(()=>of([]))).subscribe(items=>{this.engineeringItems.set(items);if(!items.some(x=>x.id===this.engineeringBomProductItemId()))this.engineeringBomProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');});
   this.http.get<EngineeringBomSummary[]>('/api/umi-mom/projects/'+projectId+'/engineering/boms')
    .pipe(catchError(()=>of([]))).subscribe(boms=>{this.engineeringBoms.set(boms);if(!boms.some(x=>x.id===this.engineeringSelectedBomId()))this.engineeringSelectedBomId.set(boms.find(x=>x.status==='DRAFT')?.id??boms[0]?.id??'');});
+ }
+ selectProductionProject(projectId:string):void{
+  this.loadScenarios(projectId);
+  this.productionCapacityResult.set(null);
+  this.productionProductItemId.set('');
+  this.productionRoutingWorkCenterId.set('');
+  this.loadProductionWorkspace();
+ }
+ loadProductionWorkspace():void{
+  const projectId=this.selectedProjectId();
+  if(!projectId){this.productionWorkCenters.set([]);this.productionRoutings.set([]);return;}
+  this.loadEngineering();
+  this.http.get<WorkCenterSummary[]>('/api/umi-mom/projects/'+projectId+'/production/work-centers')
+   .pipe(catchError(()=>of([]))).subscribe(rows=>{this.productionWorkCenters.set(rows);if(!rows.some(x=>x.id===this.productionRoutingWorkCenterId()))this.productionRoutingWorkCenterId.set(rows.find(x=>x.isActive)?.id??'');});
+  this.http.get<RoutingSummary[]>('/api/umi-mom/projects/'+projectId+'/production/routings')
+   .pipe(catchError(()=>of([]))).subscribe(rows=>this.productionRoutings.set(rows));
+ }
+ createProductionWorkCenter():void{
+  const projectId=this.selectedProjectId(),code=this.productionWorkCenterCode().trim(),name=this.productionWorkCenterName().trim();
+  const minutes=this.productionMinutesPerShift(),shifts=this.productionShiftsPerDay(),efficiency=this.productionEfficiency();
+  if(!projectId||!code||!name||minutes===null||shifts===null||efficiency===null){this.notice.set('پروژه و مشخصات مرکز کاری را کامل کنید.');return;}
+  this.post('/api/umi-mom/projects/'+projectId+'/production/work-centers',{code,name,availableMinutesPerShift:minutes,shiftsPerDay:shifts,efficiencyPercent:efficiency})
+   .subscribe({next:()=>{this.productionWorkCenterCode.set('');this.productionWorkCenterName.set('');this.notice.set('مرکز کاری در پروژه ثبت شد.');this.loadProductionWorkspace();},
+    error:()=>this.notice.set('ثبت مرکز کاری انجام نشد؛ کد تکراری یا ظرفیت نامعتبر است.')});
+ }
+ toggleProductionWorkCenter(center:WorkCenterSummary):void{
+  const projectId=this.selectedProjectId();if(!projectId)return;
+  this.http.put('/api/umi-mom/projects/'+projectId+'/production/work-centers/'+center.id,
+   {name:center.name,availableMinutesPerShift:center.availableMinutesPerShift,shiftsPerDay:center.shiftsPerDay,efficiencyPercent:center.efficiencyPercent,isActive:!center.isActive},
+   {headers:{'X-XSRF-TOKEN':this.csrfToken()}})
+   .subscribe({next:()=>{this.notice.set(center.isActive?'مرکز کاری غیرفعال شد.':'مرکز کاری فعال شد.');this.loadProductionWorkspace();},
+    error:()=>this.notice.set('تغییر وضعیت مرکز کاری انجام نشد.')});
+ }
+ createProductionRouting():void{
+  const projectId=this.selectedProjectId(),productItemId=this.productionProductItemId(),workCenterId=this.productionRoutingWorkCenterId();
+  const sequence=this.productionRoutingSequence(),code=this.productionOperationCode().trim(),name=this.productionOperationName().trim();
+  const setup=this.productionSetupMinutes(),run=this.productionRunMinutes(),from=this.productionRoutingEffectiveFrom().trim(),to=this.productionRoutingEffectiveTo().trim();
+  if(!projectId||!productItemId||!workCenterId||sequence===null||!code||!name||setup===null||run===null||!from){this.notice.set('محصول، مرکز کاری، توالی، شرح عملیات، زمان‌ها و تاریخ شمسی را تکمیل کنید.');return;}
+  this.post('/api/umi-mom/projects/'+projectId+'/production/routings',{productItemId,workCenterId,sequence,operationCode:code,operationName:name,setupMinutes:setup,runMinutesPerUnit:run,effectiveFromJalali:from,effectiveToJalali:to||null})
+   .subscribe({next:()=>{this.productionRoutingSequence.set(sequence+1);this.productionOperationCode.set('');this.productionOperationName.set('');this.notice.set('عملیات به مسیر ساخت محصول افزوده شد.');this.loadProductionWorkspace();},
+    error:()=>this.notice.set('ثبت عملیات انجام نشد؛ توالی تکراری یا تاریخ و زمان نامعتبر است.')});
+ }
+ deactivateProductionRouting(route:RoutingSummary):void{
+  const projectId=this.selectedProjectId();if(!projectId)return;
+  this.http.delete('/api/umi-mom/projects/'+projectId+'/production/routings/'+route.id,{headers:{'X-XSRF-TOKEN':this.csrfToken()}})
+   .subscribe({next:()=>{this.notice.set('عملیات مسیر ساخت غیرفعال شد.');this.loadProductionWorkspace();},error:()=>this.notice.set('غیرفعال‌سازی عملیات انجام نشد.')});
+ }
+ calculateProductionCapacity():void{
+  const projectId=this.selectedProjectId(),productItemId=this.productionProductItemId(),output=this.productionCapacityOutput(),days=this.productionCapacityDays(),date=this.productionCapacityDate().trim();
+  if(!projectId||!productItemId||output===null||output<=0||days===null||days<1||!date){this.notice.set('محصول، مقدار تولید، افق روزانه و تاریخ شمسی را مشخص کنید.');return;}
+  this.post<CapacityCheckResult>('/api/umi-mom/projects/'+projectId+'/production/capacity-check',{productItemId,outputQuantity:output,planningDays:days,effectiveOnJalali:date})
+   .subscribe({next:r=>{this.productionCapacityResult.set(r);this.notice.set(r.isFeasible?'ظرفیت مراکز کاری برای افق انتخابی کافی است.':'کمبود ظرفیت در یک یا چند مرکز کاری شناسایی شد.');},
+    error:e=>{this.productionCapacityResult.set(null);const code=e?.error?.error??'';this.notice.set(code==='no_effective_routing_for_product'?'برای محصول در تاریخ انتخابی مسیر ساخت مؤثر ثبت نشده است.':'محاسبه ظرفیت انجام نشد؛ مسیر و مراکز کاری را بررسی کنید.');}});
  }
  createEngineeringItem():void{
   const projectId=this.selectedProjectId(),code=this.engineeringItemCode().trim(),name=this.engineeringItemName().trim(),unit=this.engineeringItemUnit().trim();
