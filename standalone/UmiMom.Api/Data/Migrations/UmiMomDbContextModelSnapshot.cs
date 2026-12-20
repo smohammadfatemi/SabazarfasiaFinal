@@ -91,7 +91,7 @@ namespace UmiMom.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_UmiMomWorkCenter_AvailableMinutes", "[AvailableMinutesPerShift] >= 1 AND [AvailableMinutesPerShift] <= 1440");
                             t.HasCheckConstraint("CK_UmiMomWorkCenter_Shifts", "[ShiftsPerDay] >= 1 AND [ShiftsPerDay] <= 4");
-                            t.HasCheckConstraint("CK_UmiMomWorkCenter_Efficiency", "CAST([EfficiencyPercent] AS NUMERIC) > 0 AND CAST([EfficiencyPercent] AS NUMERIC) <= 100");
+                            t.HasCheckConstraint("CK_UmiMomWorkCenter_Efficiency", "CAST([EfficiencyPercent] AS NUMERIC) >= 1 AND CAST([EfficiencyPercent] AS NUMERIC) <= 100");
                         });
                 });
 
