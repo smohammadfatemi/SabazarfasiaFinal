@@ -438,10 +438,10 @@ export class AppComponent implements OnInit{
   if(!page||!Array.isArray(page.rows)||!Array.isArray(page.columns))return;
   const quote=(value:unknown)=>{const raw=value===null||value===undefined?'':String(value);return '"'+raw.replace(/"/g,'""')+'"';};
   const csv=[page.columns.map(quote).join(','),...page.rows.map((row:any)=>page.columns.map((column:string)=>quote(row[column])).join(','))].join('\r\n');
-  const blob=new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8;'});
+  const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);
   const anchor=document.createElement('a');
-  anchor.href=url;anchor.download='UMI-MOM-'+String(page.tableKey||'data').replace(/[^\\p{L}\\p{N}-]+/gu,'-')+'-page-'+page.page+'.csv';
+  anchor.href=url;anchor.download='UMI-MOM-'+String(page.tableKey||'data').replace(/[^\p{L}\p{N}-]+/gu,'-')+'-page-'+page.page+'.csv';
   anchor.click();URL.revokeObjectURL(url);
  }
  printPortalTablePage():void{if(this.portalTablePage())window.print();}
