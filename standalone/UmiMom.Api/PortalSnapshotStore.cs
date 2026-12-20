@@ -71,7 +71,10 @@ public static class UmiMomPortalSnapshotStore
                 throw new ArgumentException($"Snapshot target key for '{table.Name}' exceeds 180 characters.", nameof(snapshot));
 
             var rowsJson = rows.GetRawText();
-            var rowCount = rows.GetArrayLength();
+            var rowCount = table.Value.TryGetProperty("totalCount", out var totalCountValue) &&
+                           totalCountValue.TryGetInt32(out var reportedTotal)
+                ? reportedTotal
+                : rows.GetArrayLength();
             totalRows += rowCount;
 
             var isTruncated = table.Value.TryGetProperty("truncated", out var truncated) &&
