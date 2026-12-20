@@ -48,7 +48,7 @@ function Test-EngineHealth([string]$ExpectedMode) {
 try {
     if ($PSCmdlet.ShouldProcess($appRoot, "Back up UMI-MOM app/data and deploy integrated engine from $PackagePath")) {
         New-Item -ItemType Directory -Path $stage -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $PackagePath '*') -Destination $stage -Recurse -Force
+        Copy-Item -Path (Join-Path $PackagePath '*') -Destination $stage -Recurse -Force
         if (-not (Test-Path (Join-Path $stage 'UmiMom.Api.dll'))) { throw 'Staging copy is missing UmiMom.Api.dll.' }
 
         $oldConfigPath = Join-Path $appRoot 'web.config'
@@ -109,7 +109,7 @@ try {
         New-Item -ItemType Directory -Path $backupData -Force | Out-Null
         Copy-Item -Path (Join-Path $DataDirectory '*') -Destination $backupData -Recurse -Force
         Get-ChildItem -LiteralPath $appRoot -Force | Remove-Item -Recurse -Force
-        Copy-Item -LiteralPath (Join-Path $stage '*') -Destination $appRoot -Recurse -Force
+        Copy-Item -Path (Join-Path $stage '*') -Destination $appRoot -Recurse -Force
 
         $acl = "IIS AppPool\$appPool" + ':(OI)(CI)(M)'
         & icacls.exe $DataDirectory /grant $acl /T /C | Out-Null
@@ -144,7 +144,7 @@ catch {
         try {
             if ((Get-WebAppPoolState -Name $appPool).Value -eq 'Started') { Stop-WebAppPool -Name $appPool; Wait-ForPoolStop -Name $appPool }
             Get-ChildItem -LiteralPath $appRoot -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-            Copy-Item -LiteralPath (Join-Path $backupApp '*') -Destination $appRoot -Recurse -Force
+            Copy-Item -Path (Join-Path $backupApp '*') -Destination $appRoot -Recurse -Force
             if ($poolWasStarted) { Start-WebAppPool -Name $appPool }
             if ($siteWasStarted) { Start-Website -Name $SiteName }
             Write-Warning "Previous UMI-MOM application restored from $backupApp"
