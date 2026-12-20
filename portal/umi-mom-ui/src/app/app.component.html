@@ -29,13 +29,13 @@
  <div class="panel-heading"><div><h3>جریان ارزش اصلی؛ از تقاضا تا تحویل و بازخورد</h3><p>جریان اصلی سفارش و تولید به‌صورت مرحله‌ای نمایش داده می‌شود؛ مسیر ساخت، مواد، مراکز کاری و نقاط کنترل باید برای هر خانواده محصول و نسخه مهندسی قابل تعریف باشد.</p></div><span class="tag">زنجیره ارزش ۰ تا ۱۰۰</span></div>
  <div class="lifecycle">
   <button type="button" class="life-step" (click)="active.set('market')"><i>🧾</i><b>۱. بازار و دریافت تقاضا</b><small>پیش‌بینی، مشتری، سفارش، قرارداد و نیاز تحویل</small></button>
-  <button type="button" class="life-step" (click)="active.set('order-evaluation')"><i>💹</i><b>۲. ارزیابی اقتصادی سفارش</b><small>حاشیه سود، هزینه مرتبط، ریسک و شرایط تجاری</small></button>
-  <button type="button" class="life-step" (click)="active.set('feasibility')"><i>📈</i><b>۳. امکان‌سنجی و ظرفیت</b><small>ظرفیت، منابع، سرمایه‌گذاری و توان تحویل</small></button>
+  <button type="button" class="life-step" (click)="active.set('feasibility')"><i>📈</i><b>۲. امکان‌سنجی و ظرفیت</b><small>ظرفیت، منابع، سرمایه‌گذاری و توان تحویل</small></button>
+  <button type="button" class="life-step" (click)="active.set('order-evaluation')"><i>💹</i><b>۳. ارزیابی اقتصادی سفارش</b><small>حاشیه سود، هزینه مرتبط، ریسک و شرایط تجاری</small></button>
   <button type="button" class="life-step" (click)="active.set('engineering')"><i>🧩</i><b>۴. مهندسی محصول و مسیر ساخت</b><small>مشخصات، نسخه، ساختار مواد و توالی عملیات</small></button>
-  <button type="button" class="life-step" (click)="active.set('logistics')"><i>🤝</i><b>۵. تأمین و ارزیابی تأمین‌کننده</b><small>خرید بیرونی، ساخت داخل، سفارش و ارزیابی منبع</small></button>
-  <button type="button" class="life-step" (click)="active.set('quality')"><i>🔎</i><b>۶. دریافت و کنترل ورودی</b><small>بازرسی مواد و قطعات بر اساس مشخصات و طرح کنترل مصوب</small></button>
-  <button type="button" class="life-step" (click)="active.set('logistics')"><i>🏷️</i><b>۷. شناسایی و انبارش</b><small>شناسه، بچ، وضعیت کیفیت، مکان و شرایط نگهداری مصوب</small></button>
-  <button type="button" class="life-step" (click)="active.set('production')"><i>🧮</i><b>۸. محاسبه نیاز مواد و منابع</b><small>ساختار مواد، موجودی، ظرفیت و زمان تأمین</small></button>
+  <button type="button" class="life-step" (click)="active.set('production')"><i>🧮</i><b>۵. محاسبه نیاز مواد و منابع</b><small>ساختار مواد، موجودی، ظرفیت و زمان تأمین</small></button>
+  <button type="button" class="life-step" (click)="active.set('logistics')"><i>🤝</i><b>۶. تأمین و ارزیابی تأمین‌کننده</b><small>خرید بیرونی، ساخت داخل، سفارش و ارزیابی منبع</small></button>
+  <button type="button" class="life-step" (click)="active.set('quality')"><i>🔎</i><b>۷. دریافت و کنترل ورودی</b><small>بازرسی مواد و قطعات بر اساس مشخصات و طرح کنترل مصوب</small></button>
+  <button type="button" class="life-step" (click)="active.set('logistics')"><i>🏷️</i><b>۸. شناسایی و انبارش</b><small>شناسه، بچ، وضعیت کیفیت، مکان و شرایط نگهداری مصوب</small></button>
   <button type="button" class="life-step" (click)="active.set('planning')"><i>⏱️</i><b>۹. برنامه‌ریزی و زمان‌بندی</b><small>دستورکار، توالی عملیات، مرکز کاری و تقویم</small></button>
   <button type="button" class="life-step" (click)="active.set('execution')"><i>📤</i><b>۱۰. حواله مواد و ردیابی بچ</b><small>مصرف، برگشت، ضایعات و پیوند مواد با سفارش تولید</small></button>
   <button type="button" class="life-step" (click)="active.set('execution')"><i>🏭</i><b>۱۱. اجرای مسیر ساخت</b><small>عملیات تعریف‌شده برای همان محصول، مرکز کاری و نسخه مهندسی</small></button>
