@@ -80,7 +80,7 @@ public sealed class UmiMomEngineeringBomConfiguration : IEntityTypeConfiguration
         b.Property(x => x.OutputQuantity).HasPrecision(20, 6);
         b.HasOne<InvestmentProject>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<UmiMomEngineeringItem>().WithMany().HasForeignKey(x => x.ProductItemId).OnDelete(DeleteBehavior.Restrict);
-        b.ToTable(t => t.HasCheckConstraint("CK_UmiMomEngineeringBom_OutputQuantity", "[OutputQuantity] > 0"));
+        b.ToTable(t => t.HasCheckConstraint("CK_UmiMomEngineeringBom_OutputQuantity", "CAST([OutputQuantity] AS NUMERIC) > 0"));
     }
 }
 
@@ -96,8 +96,8 @@ public sealed class UmiMomEngineeringBomLineConfiguration : IEntityTypeConfigura
         b.HasOne<UmiMomEngineeringBom>().WithMany().HasForeignKey(x => x.BomId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<UmiMomEngineeringItem>().WithMany().HasForeignKey(x => x.ComponentItemId).OnDelete(DeleteBehavior.Restrict);
         b.ToTable(t => {
-            t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Quantity", "[QuantityPerOutput] > 0");
-            t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Scrap", "[ScrapAllowancePercent] >= 0 AND [ScrapAllowancePercent] <= 100");
+            t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Quantity", "CAST([QuantityPerOutput] AS NUMERIC) > 0");
+            t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Scrap", "CAST([ScrapAllowancePercent] AS NUMERIC) >= 0 AND CAST([ScrapAllowancePercent] AS NUMERIC) <= 100");
             t.HasCheckConstraint("CK_UmiMomEngineeringBomLine_Sequence", "[Sequence] >= 1");
         });
     }
