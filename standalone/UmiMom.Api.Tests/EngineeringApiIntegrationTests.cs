@@ -143,6 +143,58 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, invalidDate.StatusCode);
     }
 
+    [Fact]
+    public async Task WorkCenters_Routings_And_CapacityCheck_Aggregate_Shared_Resource_Load()
+    {
+        var projectId = await CreateProjectAsync("ROUTE-001");
+        var productId = await CreateItemAsync(projectId, "POT-ROUTE", "ظرف برنامه‌ریزی", "FinishedProduct", "PCS");
+        var centerResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/production/work-centers",
+            new { code = "PRESS-01", name = "پرس شکل‌دهی", availableMinutesPerShift = 480,
+                shiftsPerDay = 2, efficiencyPercent = 85m });
+        Assert.Equal(HttpStatusCode.Created, centerResponse.StatusCode);
+        using var centerJson = JsonDocument.Parse(await centerResponse.Content.ReadAsStringAsync());
+        var centerId = centerJson.RootElement.GetProperty("id").GetGuid();
+
+        var firstRouteResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/production/routings",
+            new { productItemId = productId, workCenterId = centerId, sequence = 1,
+                operationCode = "FORM", operationName = "شکل‌دهی", setupMinutes = 30m,
+                runMinutesPerUnit = 15m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱", effectiveToJalali = (string?)null });
+        Assert.Equal(HttpStatusCode.Created, firstRouteResponse.StatusCode);
+
+        var secondRouteResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/production/routings",
+            new { productItemId = productId, workCenterId = centerId, sequence = 2,
+                operationCode = "TRIM", operationName = "لبه‌گیری", setupMinutes = 10m,
+                runMinutesPerUnit = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱", effectiveToJalali = (string?)null });
+        Assert.Equal(HttpStatusCode.Created, secondRouteResponse.StatusCode);
+        using var secondRouteJson = JsonDocument.Parse(await secondRouteResponse.Content.ReadAsStringAsync());
+        var secondRouteId = secondRouteJson.RootElement.GetProperty("id").GetGuid();
+
+        var capacity = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/production/capacity-check",
+            new { productItemId = productId, outputQuantity = 100m, planningDays = 2,
+                effectiveOnJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.OK, capacity.StatusCode);
+        using var capacityJson = JsonDocument.Parse(await capacity.Content.ReadAsStringAsync());
+        Assert.False(capacityJson.RootElement.GetProperty("isFeasible").GetBoolean());
+        var centerLoad = Assert.Single(capacityJson.RootElement.GetProperty("workCenters").EnumerateArray());
+        Assert.Equal(1640m, centerLoad.GetProperty("requiredMinutes").GetDecimal());
+        Assert.Equal(8m, centerLoad.GetProperty("shortfallMinutes").GetDecimal());
+
+        var routeUpdate = await _client.PutAsJsonAsync($"/api/umi-mom/projects/{projectId}/production/routings/{secondRouteId}",
+            new { workCenterId = centerId, operationCode = "TRIM", operationName = "لبه‌گیری",
+                setupMinutes = 10m, runMinutesPerUnit = 0.9m,
+                effectiveFromJalali = "۱۴۰۵/۰۹/۰۱", effectiveToJalali = (string?)null, isActive = true });
+        Assert.Equal(HttpStatusCode.OK, routeUpdate.StatusCode);
+
+        var recalculated = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/production/capacity-check",
+            new { productItemId = productId, outputQuantity = 100m, planningDays = 2,
+                effectiveOnJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.OK, recalculated.StatusCode);
+        using var recalculatedJson = JsonDocument.Parse(await recalculated.Content.ReadAsStringAsync());
+        Assert.True(recalculatedJson.RootElement.GetProperty("isFeasible").GetBoolean());
+        var routings = await _client.GetFromJsonAsync<JsonElement[]>($"/api/umi-mom/projects/{projectId}/production/routings?productItemId={productId}");
+        Assert.Equal(2, routings!.Length);
+    }
+
     private async Task<Guid> CreateProjectAsync(string code)
     {
         var response = await _client.PostAsJsonAsync("/api/umi-mom/projects", new {
