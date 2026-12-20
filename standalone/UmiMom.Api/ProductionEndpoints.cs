@@ -257,7 +257,6 @@ public static class UmiMomProductionEndpoints
                     operations
                 });
             });
-            });
 
         return endpoints;
     }
