@@ -121,3 +121,16 @@
  .cycle-support-grid>div{break-inside:avoid;page-break-inside:avoid}
  .lifecycle .life-step{break-inside:avoid;page-break-inside:avoid}
 }
+
+/* منوی گروه‌بندی‌شده؛ فقط یک گروه در هر لحظه باز می‌ماند. */
+.sidebar .grouped-nav{display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0}
+.nav-group{border:1px solid #edf0f3;border-radius:12px;background:#fff;overflow:hidden}
+.nav-group-toggle{width:100%;border:0;background:#fff;display:flex;align-items:center;gap:10px;padding:9px 10px;text-align:right;color:#344256;cursor:pointer;font:inherit}
+.nav-group-toggle:hover,.nav-group-toggle.expanded{background:#fff7ed;color:#c2410c}
+.nav-group-toggle b{font-size:12px;flex:1}
+.nav-chevron{font-size:17px;color:#9aa4b2}
+.nav-group-items{display:grid;gap:3px;padding:4px 8px 8px;background:#fffdfa}
+.nav-group-items .nav-item{width:100%;padding:8px 10px 8px 6px;border-radius:8px;border-right:2px solid transparent}
+.nav-group-items .nav-item.selected{border-right-color:#f97316;background:#fff0e4;color:#c2410c;box-shadow:none}
+.nav-group-items .nav-copy b{font-size:11px}
+.nav-group-items .nav-copy small{font-size:9px;line-height:1.6}
