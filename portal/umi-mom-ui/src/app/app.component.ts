@@ -355,7 +355,7 @@ selectEngineeringProject(projectId:string):void{
   const projectId=this.selectedProjectId();
   if(!projectId){this.engineeringItems.set([]);this.engineeringBoms.set([]);return;}
   this.http.get<EngineeringItemSummary[]>('/api/umi-mom/projects/'+projectId+'/engineering/items')
-   .pipe(catchError(()=>of([]))).subscribe(items=>{this.engineeringItems.set(items);if(!items.some(x=>x.id===this.engineeringBomProductItemId()))this.engineeringBomProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');if(!items.some(x=>x.id===this.productionProductItemId()))this.productionProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');});
+   .pipe(catchError(()=>of([]))).subscribe(items=>{this.engineeringItems.set(items);if(!items.some(x=>x.id===this.engineeringBomProductItemId()))this.engineeringBomProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');if(!items.some(x=>x.id===this.productionProductItemId()))this.productionProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');if(!items.some(x=>x.id===this.inventoryReceiptItemId()))this.inventoryReceiptItemId.set(items.find(x=>x.itemType==='RawMaterial'||x.itemType==='Packaging'||x.itemType==='ExternalComponent')?.id??'');if(!items.some(x=>x.id===this.mrpProductItemId()))this.mrpProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');});
   this.http.get<EngineeringBomSummary[]>('/api/umi-mom/projects/'+projectId+'/engineering/boms')
    .pipe(catchError(()=>of([]))).subscribe(boms=>{this.engineeringBoms.set(boms);if(!boms.some(x=>x.id===this.engineeringSelectedBomId()))this.engineeringSelectedBomId.set(boms.find(x=>x.status==='DRAFT')?.id??boms[0]?.id??'');});
  }
@@ -363,6 +363,8 @@ selectEngineeringProject(projectId:string):void{
  selectLogisticsProject(projectId:string):void{
   this.loadScenarios(projectId);
   this.inventorySelectedLotId.set('');
+  this.inventoryReceiptItemId.set('');
+  this.mrpProductItemId.set('');
   this.inventoryMovements.set([]);
   this.mrpNetResult.set(null);
   this.loadInventoryWorkspace();
@@ -381,7 +383,7 @@ selectEngineeringProject(projectId:string):void{
   const projectId=this.selectedProjectId(),itemId=this.inventoryReceiptItemId(),lotCode=this.inventoryLotCode().trim(),warehouseCode=this.inventoryWarehouseCode().trim();
   const quantity=this.inventoryReceiptQuantity(),unitCost=this.inventoryUnitCost(),received=this.inventoryReceivedOn().trim(),expiry=this.inventoryExpiresOn().trim();
   if(!projectId||!itemId||!lotCode||!warehouseCode||quantity===null||quantity<=0||unitCost===null||unitCost<0||!received){this.notice.set('قلم، شماره بچ، انبار، مقدار، بهای واحد و تاریخ شمسی ورود را کامل کنید.');return;}
-  this.post('/api/umi-mom/projects/'+projectId+'/inventory/receipts',{itemId,lotCode,warehouseCode,quantity,unitCost,receivedOnJalali:received,expiresOnJalali:expiry||null})
+  this.post<{id:string}>('/api/umi-mom/projects/'+projectId+'/inventory/receipts',{itemId,lotCode,warehouseCode,quantity,unitCost,receivedOnJalali:received,expiresOnJalali:expiry||null})
    .subscribe({next:r=>{this.inventorySelectedLotId.set(r.id);this.inventoryLotCode.set('');this.inventoryReceiptQuantity.set(null);this.inventoryQualityReference.set('');this.notice.set('بچ وارد شد و تا ثبت مدرک کنترل کیفیت در قرنطینه قرار گرفت.');this.loadInventoryWorkspace();},
     error:()=>this.notice.set('ثبت رسید انجام نشد؛ شماره بچ تکراری یا تاریخ و مقدار نامعتبر است.')});
  }
