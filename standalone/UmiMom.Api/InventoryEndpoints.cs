@@ -102,7 +102,8 @@ public static class UmiMomInventoryEndpoints
                 var movements = await db.InventoryMovements.AsNoTracking().Where(x => x.ProjectId == projectId && x.LotId == lotId)
                     .OrderBy(x => x.OccurredAtUtc).Select(x => new {
                         x.Id, movementType = x.MovementType.ToString().ToUpperInvariant(),
-                        x.Quantity, x.OccurredAtUtc, x.ReferenceCode, x.Notes
+                        x.Quantity, occurredOnJalali = UmiMomJalaliDate.Format(DateOnly.FromDateTime(x.OccurredAtUtc)),
+                        x.ReferenceCode, x.Notes
                     }).ToListAsync(ct);
                 return Results.Ok(movements);
             });
