@@ -38,8 +38,8 @@ function Wait-ForPoolStop([string]$Name, [int]$Seconds = 90) {
     while ((Get-WebAppPoolState -Name $Name).Value -ne 'Stopped' -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
     if ((Get-WebAppPoolState -Name $Name).Value -ne 'Stopped') { throw "IIS app pool '$Name' did not stop." }
 }
-function Test-EngineHealth([string]$ExpectedMode) {
-    $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8090/api/umi-mom/health' -TimeoutSec 20
+function Test-EngineHealth([string]$ExpectedMode, [string]$SelectedMode) {
+    $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8090/api/umi-mom/health' -Headers @{ 'X-UMI-Data-Mode' = $SelectedMode } -TimeoutSec 20
     if ($health.status -ne 'ok' -or $health.storageMode -ne $ExpectedMode) {
         throw "Unexpected UMI-MOM engine health: $($health | ConvertTo-Json -Compress)"
     }
@@ -119,18 +119,27 @@ try {
         if ($siteWasStarted) { Start-Website -Name $SiteName }
         $deadline = (Get-Date).AddSeconds(60)
         do {
-            try { Test-EngineHealth 'portal-company-connected-sqlite'; break }
+            try {
+                Test-EngineHealth 'portal-company-connected-sqlite' 'connected'
+                Test-EngineHealth 'standalone-sqlite' 'independent'
+                break
+            }
             catch { if ((Get-Date) -ge $deadline) { throw }; Start-Sleep -Seconds 2 }
         } while ((Get-Date) -lt $deadline)
 
-        try {
-            Invoke-RestMethod -Uri 'http://127.0.0.1:8090/api/umi-mom/projects' -TimeoutSec 10 | Out-Null
-            throw 'Direct UMI-MOM API request without Portal identity unexpectedly succeeded.'
-        } catch {
-            if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 401) {
-                Write-Host 'Direct API access without Portal gateway identity correctly returns 401.'
-            } elseif ($_.Exception.Message -like '*unexpectedly succeeded*') { throw }
-            else { throw "Direct API rejection check failed: $($_.Exception.Message)" }
+        foreach ($mode in @('connected','independent')) {
+            try {
+                Invoke-RestMethod -Uri 'http://127.0.0.1:8090/api/umi-mom/projects' -Headers @{ 'X-UMI-Data-Mode' = $mode } -TimeoutSec 10 | Out-Null
+                throw "Unauthenticated direct UMI-MOM API request unexpectedly succeeded in $mode mode."
+            } catch {
+                if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 401) {
+                    Write-Host "Direct unauthenticated API access correctly returns 401 in $mode mode."
+                } elseif ($_.Exception.Message -like '*unexpectedly succeeded*') { throw }
+                else { throw "Direct API rejection check failed in $mode mode: $($_.Exception.Message)" }
+            }
+        }
+        if (-not (Test-Path -LiteralPath (Join-Path $DataDirectory 'umi-mom.db') -PathType Leaf)) {
+            throw 'The independent UMI-MOM database was not created.'
         }
 
         $committed = $true
