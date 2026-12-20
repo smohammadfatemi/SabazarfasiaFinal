@@ -147,3 +147,17 @@
 .portal-page-navigation input{width:76px;direction:ltr;text-align:center}
 @media(max-width:720px){.portal-data-toolbar{align-items:stretch;flex-direction:column}.portal-data-actions>*{flex:1}.portal-page-navigation{justify-content:stretch}.portal-page-navigation>*{flex:1}}
 @media print{.portal-data-toolbar select,.portal-data-actions,.portal-page-navigation{display:none!important}.portal-data-toolbar{border:0;background:#fff;padding:0}}
+
+
+/* انتقال کامل و قابل ادامه داده‌های سازمان */
+.portal-full-import{display:grid;grid-template-columns:minmax(220px,1fr) minmax(280px,1.4fr);gap:14px;align-items:center;margin:14px 0 18px;padding:14px;border:1px solid #dfe7ef;border-radius:14px;background:linear-gradient(120deg,#fff,#fff8f0)}
+.portal-full-import-actions{display:grid;gap:7px}
+.portal-full-import-actions .primary{justify-self:start;min-height:40px;padding:9px 16px}
+.portal-full-import-actions p{margin:0;color:#64748b;font-size:11px;line-height:1.8}
+.portal-import-progress{display:grid;gap:8px;min-width:0}
+.portal-import-progress-label{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#475569;font-size:11px}
+.portal-import-track{height:10px;overflow:hidden;border-radius:99px;background:#e8edf2}
+.portal-import-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f59e0b,#16a34a);transition:width .2s ease}
+.portal-import-error{grid-column:1/-1;margin:0;color:#b42318;font-size:12px;line-height:1.8}
+@media(max-width:720px){.portal-full-import{grid-template-columns:1fr}.portal-full-import-actions .primary{width:100%}}
+@media print{.portal-full-import{display:none!important}}
