@@ -447,7 +447,8 @@ export class AppComponent implements OnInit{
   const pageSize=500;
   const tables=Object.entries(snapshot.tables).map(([key,value]:[string,any])=>({
    key,
-   totalRows:Number(value?.totalCount??value?.count??value?.rows?.length??0)
+   totalRows:Number(value?.totalCount??value?.count??value?.rows?.length??0),
+   loadedRows:Array.isArray(value?.rows)?value.rows.length:0
   })).filter(item=>Number.isFinite(item.totalRows)&&item.totalRows>item.loadedRows);
   const totalRows=tables.reduce((sum,item)=>sum+item.totalRows,0);
   const totalPagesAll=tables.reduce((sum,item)=>sum+Math.ceil(item.totalRows/pageSize),0);
