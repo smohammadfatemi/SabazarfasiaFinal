@@ -16,6 +16,23 @@ public sealed class ExternalConnectorPolicyTests
         Assert.Contains("Id", allowed[0].Columns);
     }
 
+    [Theory]
+    [InlineData("تولید.دستورهای_تولید")]
+    [InlineData("نگهداری.دارایی‌ها")]
+    [InlineData("مالی.اسناد_حسابداری")]
+    public void Accepts_Allowed_Module_Target_Datasets(string targetKey)
+    {
+        Assert.True(UmiMomSnapshotDatasetKeys.IsAllowed(targetKey));
+    }
+
+    [Theory]
+    [InlineData("dbo.Users")]
+    [InlineData("SELECT * FROM Users")]
+    public void Rejects_Unknown_Module_Target_Datasets(string targetKey)
+    {
+        Assert.False(UmiMomSnapshotDatasetKeys.IsAllowed(targetKey));
+    }
+
     [Fact]
     public void Rejects_SQL_Identifier_Injection_In_Allowlist()
     {

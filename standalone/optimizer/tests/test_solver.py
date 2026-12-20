@@ -36,7 +36,8 @@ def test_solves_flexible_job_shop_and_independently_validates():
     assert result["status"] in {"OPTIMAL", "FEASIBLE_NOT_PROVEN_OPTIMAL"}
     assert result["makespan"] >= 3
     assert len(result["schedule"]) == 3
-    assert result["requires_human_approval"] is True
+    assert result["requires_human_approval"] is False
+    assert result["execution_permit_required"] is True
     assert result["dispatch_issued"] is False
 
 

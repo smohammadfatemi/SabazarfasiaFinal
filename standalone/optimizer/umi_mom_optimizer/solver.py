@@ -194,7 +194,8 @@ def solve_schedule(request: ScheduleRequest) -> dict[str, Any]:
         "solver_version": scipy.__version__,
         "optimality_gap": float(result.mip_gap) if getattr(result, "mip_gap", None) is not None else None,
         "solver_message": str(result.message),
-        "requires_human_approval": True,
+        "requires_human_approval": False,
+        "execution_permit_required": True,
         "dispatch_issued": False,
     }
 

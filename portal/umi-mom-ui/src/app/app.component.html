@@ -1,22 +1,68 @@
-@if(!authReady()){
+@if(!modeSelected()){
+<div class="mode-selection-shell"><section class="mode-selection">
+ <div class="mode-hero"><span class="overline">سامانه جامع هوشمند مدیریت صنعتی</span><h1>جهش صنعتی را چگونه اجرا می‌کنید؟</h1><p>پیش از ورود، نوع فضای کاری را انتخاب کنید. هر دو حالت موتور محاسبات و امکانات کامل ماژول را دارند.</p></div>
+ <div class="mode-options">
+  <button type="button" class="mode-option independent" (click)="chooseDataMode('independent')"><span class="mode-symbol">◈</span><strong>اجرای مستقل</strong><b>پایگاه داده جداگانه</b><span>بدون وابستگی به اطلاعات پورتال؛ مناسب اجرای مستقل و عرضه جداگانه محصول. داده‌ها در بانک اختصاصی این ماژول نگهداری می‌شوند.</span><i>ورود به محیط مستقل ←</i></button>
+  <button type="button" class="mode-option connected" (click)="chooseDataMode('connected')"><span class="mode-symbol">⇄</span><strong>اتصال سازمانی</strong><b>استفاده از داده‌های پورتال</b><span>اتصال امن و فقط‌خواندنی به داده‌های مرتبط سازمان، همراه با نگهداری نسخه تحلیلی مستقل؛ بدون وابستگی به نرم‌افزار کامفار یا سامانه خارجی برای محاسبات.</span><i>ورود با اتصال سازمانی ←</i></button>
+ </div>
+ <div class="mode-note">این انتخاب در هر بار اجرا قابل تغییر است؛ دو پایگاه داده کاملاً جدا نگهداری می‌شوند و محاسبات، پیش‌بینی و زمان‌بندی به‌صورت خودکار انجام می‌شود.</div>
+</section></div>
+}
+@else if(!authReady()){
 <div class="auth-shell"><section class="auth-card"><div class="brand-mark">U</div><h1>در حال بررسی نشست امن…</h1><p>اتصال به سامانه مستقل UMI-MOM</p></section></div>
 }
 @else if(!authenticated()){
-<div class="auth-shell"><section class="auth-card"><div class="brand-mark">U</div><span class="overline">STANDALONE INDUSTRIAL INTELLIGENCE</span><h1>ورود به UMI-MOM</h1><p>برای دسترسی به اطلاعات و ابزارهای سازمانی وارد حساب مجاز شوید.</p>
+<div class="auth-shell"><section class="auth-card"><div class="brand-mark">U</div><span class="overline">هوشمندی صنعتی مستقل</span><h1>ورود به UMI-MOM</h1><p>برای دسترسی به اطلاعات و ابزارهای سازمانی وارد حساب مجاز شوید.</p>
 <label>نام کاربری<input autocomplete="username" [ngModel]="authUserName()" (ngModelChange)="authUserName.set($event)"></label>
 <label>رمز عبور<input type="password" autocomplete="current-password" [ngModel]="authPassword()" (ngModelChange)="authPassword.set($event)" (keyup.enter)="login()"></label>
 @if(authError()){<p class="auth-error">{{authError()}}</p>}
-@if(!apiOnline()){<p class="auth-error">سرویس API در دسترس نیست.</p>}
+@if(!apiOnline()){<p class="auth-error">سرویس ارتباطی سامانه در دسترس نیست.</p>}
 <button class="primary" [disabled]="!apiOnline()||!authUserName().trim()||!authPassword()" (click)="login()">ورود امن</button>
 <p class="helper">ثبت‌نام عمومی غیرفعال است. حساب مدیر اولیه از طریق تنظیمات امن میزبان ایجاد می‌شود.</p>
 </section></div>
 }
 @else{
-<div class="shell"><aside class="sidebar"><div class="brand"><div class="brand-mark">U</div><div><strong>UMI-MOM</strong><small>جهش صنعتی هوشمند</small></div></div><div class="side-caption">محیط عملیاتی</div><nav aria-label="بخش‌های سامانه">@for(item of sections;track item.key){<button class="nav-item" [class.selected]="active()===item.key" (click)="open(item.key)"><span class="nav-icon">{{item.icon}}</span><span class="nav-copy"><b>{{item.title}}</b><small>{{item.caption}}</small></span></button>}</nav><div class="sidebar-foot"><span class="status-dot" [class.offline]="!apiOnline()"></span>{{apiOnline()?(portalMode()?'PORTAL ENGINE CONNECTED':'INDEPENDENT ENGINE CONNECTED'):'PREVIEW MODE'}}</div></aside>
-<main class="main"><header class="topbar"><div><div class="eyebrow">UNIVERSAL MODULAR INDUSTRIAL MANAGEMENT</div><h1>{{currentSection()?.title}}</h1></div><div class="top-actions"><span class="mode-chip">{{portalMode() ? 'PORTAL INTEGRATED' : 'STANDALONE'}}</span><span class="user-chip">{{authUserName()}} · {{authRoles().join(', ')}}</span>@if(portalMode()){<a class="secondary" href="/">Back to Portal</a>}@else{<button class="secondary" (click)="logout()">Sign out</button>}</div></header><div class="notice" role="status">{{notice()}}</div>
-@if(active()==='overview'){<section class="welcome"><div><span class="overline">INDUSTRIAL INTELLIGENCE PLATFORM</span><h2>از داده خام تا تصمیم صنعتی قابل ردیابی</h2><p>تحلیل، طراحی، امکان‌سنجی، برنامه‌ریزی، اجرا و بهبود مستمر؛ در یک محصول مستقل و قابل اتصال به سامانه‌های سازمانی.</p></div><div class="welcome-orbit"><div class="orbit-core">UMI</div><span class="orbit-node n1">DATA</span><span class="orbit-node n2">MODEL</span><span class="orbit-node n3">ACTION</span></div></section><section class="metric-grid"><article class="metric-card"><span>پرونده‌های پروژه</span><b>{{projects().length}}</b><small>ثبت‌شده در بانک مستقل</small></article><article class="metric-card"><span>سناریوهای ارزیابی</span><b>{{scenarios().length}}</b><small>سناریوهای پرونده انتخابی</small></article><article class="metric-card"><span>ظرفیت قابل برنامه‌ریزی</span><b>—</b><small>وابسته به منابع و تقویم کاری</small></article><article class="metric-card"><span>ریسک و انحراف</span><b>—</b><small>پس از محاسبه مدل‌ها</small></article></section><section class="panel"><div class="panel-heading"><div><h3>چرخه کامل مدیریت صنعتی</h3><p>تمام مراحل در خود محصول قابل ایجاد، ثبت و ردیابی هستند.</p></div><span class="tag">END-TO-END</span></div><div class="lifecycle">@for(name of ['بازار','امکان‌سنجی','مهندسی','برنامه‌ریزی','اجرا','کیفیت','نگهداری','مالی','بهینه‌سازی'];track name;let i=$index){<div class="life-step"><i>{{i+1}}</i><b>{{name}}</b></div>}</div></section>}
+<div class="shell"><aside class="sidebar"><div class="brand"><div class="brand-mark">U</div><div><strong>UMI-MOM</strong><small>جهش صنعتی هوشمند</small></div></div><div class="side-caption">محیط عملیاتی</div><nav aria-label="بخش‌های سامانه">@for(item of sections;track item.key){<button class="nav-item" [class.selected]="active()===item.key" (click)="open(item.key)"><span class="nav-icon">{{item.icon}}</span><span class="nav-copy"><b>{{item.title}}</b><small>{{item.caption}}</small></span></button>}</nav><div class="sidebar-foot"><span class="status-dot" [class.offline]="!apiOnline()||dataMode()!=='connected'||!organizationSnapshot()"></span>{{apiOnline()&&dataMode()==='connected'&&organizationSnapshot()?'PORTAL ENGINE CONNECTED':(apiOnline()?'PORTAL ENGINE DISCONNECTED':'موتور در دسترس نیست')}}</div></aside>
+<main class="main"><div class="print-header"><h1>{{currentSection()?.title}}</h1><p>گزارش سامانه جهش صنعتی</p></div><header class="topbar"><div><div class="eyebrow">سامانه جامع هوشمند مدیریت صنعتی</div><h1>{{currentSection()?.title}}</h1></div><div class="top-actions"><span class="mode-chip">{{dataMode()==='connected'?'اتصال سازمانی':'پایگاه مستقل'}}</span><button class="secondary print-action" type="button" (click)="printCurrentView()">چاپ گزارش</button>@if(portalMode()){<a class="secondary" href="/" target="_top">بازگشت به منوهای پورتال</a>}@else{<button class="secondary" (click)="logout()">خروج</button>}</div></header><div class="notice" role="status">{{notice()}}</div>
+@if(active()==='overview'){<section class="welcome"><div><span class="overline">بستر هوشمند مدیریت صنعتی</span><h2>از داده خام تا تصمیم صنعتی قابل ردیابی</h2><p>تحلیل، طراحی، امکان‌سنجی، برنامه‌ریزی، اجرا و بهبود مستمر؛ در یک محصول مستقل و قابل اتصال به سامانه‌های سازمانی.</p></div><div class="welcome-orbit"><div class="orbit-core">UMI</div><span class="orbit-node n1">داده</span><span class="orbit-node n2">مدل</span><span class="orbit-node n3">اقدام</span></div></section><section class="metric-grid"><article class="metric-card"><span>پرونده‌های پروژه</span><b>{{projects().length}}</b><small>ثبت‌شده در بانک مستقل</small></article><article class="metric-card"><span>سناریوهای ارزیابی</span><b>{{scenarios().length}}</b><small>سناریوهای پرونده انتخابی</small></article><article class="metric-card"><span>رکوردهای داده سازمانی</span><b>{{organizationSummary().totalRows|number:'1.0-0':'fa-IR'}}</b><small>{{snapshotLoading()?'در حال دریافت داده‌ها':(dataMode()==='connected'?'از پایگاه داده پورتال':'در حالت مستقل، جداگانه ثبت می‌شود')}}</small></article><article class="metric-card"><span>دارایی‌های ثبت‌شده</span><b>{{organizationSummary().assets|number:'1.0-0':'fa-IR'}}</b><small>دارایی‌ها و تجهیزات سازمان</small></article></section><section class="panel data-coverage-panel"><div class="panel-heading"><div><h3>نقشه پوشش داده‌های سازمان</h3><p>حجم واقعی اطلاعات دریافت‌شده از بخش‌های مختلف پورتال؛ بدون داده نمایشی و ساختگی.</p></div><span class="tag">{{snapshotLoading()?'در حال دریافت':(dataMode()==='connected'?'اتصال سازمانی':'بانک مستقل')}}</span></div>@if(snapshotLoading()){<div class="empty-state"><h3>در حال دریافت اطلاعات سازمان</h3><p>جداول مرتبط در حال خواندن و دسته‌بندی هستند.</p></div>}@else if(snapshotCoverage().length){<div class="coverage-chart">@for(item of snapshotCoverage();track item.name){<div class="coverage-row"><div class="coverage-label"><b>{{item.name}}</b><span>{{item.count|number:'1.0-0':'fa-IR'}}</span></div><div class="coverage-track"><i [style.width.%]="item.percent"></i></div></div>}</div>}@else{<div class="empty-state"><h3>هنوز داده‌ای برای نمایش وجود ندارد</h3><p>در حالت مستقل، داده‌ها را در همین ماژول ثبت کنید؛ در حالت اتصال، پس از دریافت داده‌های پورتال این نمودار تکمیل می‌شود.</p></div>}</section>
+<section class="panel lifecycle-panel">
+ <div class="panel-heading"><div><h3>چرخه اجرایی صبا ظرف آسیا؛ از سفارش مشتری تا تحویل و بهبود</h3><p>این چرخه بر مبنای دستورالعمل‌های تولید، خرید و نگهداری و تعمیرات و فرآیندهای فروش، محصول نامنطبق، اقدام اصلاحی و پایش تنظیم شده است؛ هر مرحله ورودی، خروجی و سابقه قابل ردیابی دارد.</p></div><span class="tag">مدل مرجع ۰ تا ۱۰۰</span></div>
+ <div class="lifecycle">
+  <button type="button" class="life-step" (click)="active.set('market')"><i>🧾</i><b>۱. تقاضا و سفارش مشتری</b><small>قرارداد، پیش‌پرداخت و سفارش؛ SZA-PC-10</small></button>
+  <button type="button" class="life-step" (click)="active.set('feasibility')"><i>📈</i><b>۲. امکان‌سنجی و ظرفیت</b><small>توان ساخت، زمان تحویل و بازده اقتصادی</small></button>
+  <button type="button" class="life-step" (click)="active.set('order-evaluation')"><i>💹</i><b>۳. ارزیابی اقتصادی سفارش</b><small>بهای مرتبط، حاشیه سود و ریسک</small></button>
+  <button type="button" class="life-step" (click)="active.set('engineering')"><i>🧩</i><b>۴. مهندسی محصول و ساختار مواد</b><small>مشخصات، فرمول، نسخه و ساختار مواد</small></button>
+  <button type="button" class="life-step" (click)="active.set('production')"><i>🧮</i><b>۵. محاسبه نیاز مواد</b><small>A: نقطه سفارش؛ B: ماهانه/فوری؛ C: برحسب نیاز</small></button>
+  <button type="button" class="life-step" (click)="active.set('logistics')"><i>🤝</i><b>۶. ارزیابی تأمین‌کننده و خرید</b><small>ارزیابی سالانه تأمین‌کننده؛ SZA-PC-12 و فرم‌های خرید</small></button>
+  <button type="button" class="life-step" (click)="active.set('quality')"><i>🔎</i><b>۷. دریافت و بازرسی ورودی</b><small>نمونه ۱۰ متر/۱۰۰ گرم؛ سطح کیفیت قابل قبول ۲٫۵٪؛ SZA-FO-10</small></button>
+  <button type="button" class="life-step" (click)="active.set('logistics')"><i>🏷️</i><b>۸. شناسایی و انبارش مواد</b><small>کارت سبز/زرد/قرمز؛ تفلون و پرایمر در ۱۵ تا ۲۵ درجه؛ SZA-FO-08/02</small></button>
+  <button type="button" class="life-step" (click)="active.set('production')"><i>🗓️</i><b>۹. برنامه‌ریزی تولید</b><small>مواد، ظرفیت، شیفت و منابع</small></button>
+  <button type="button" class="life-step" (click)="active.set('planning')"><i>⏱️</i><b>۱۰. زمان‌بندی عملیات</b><small>توالی، ماشین، تقویم و توقف تعمیراتی</small></button>
+  <button type="button" class="life-step" (click)="active.set('execution')"><i>📤</i><b>۱۱. حواله مواد و کارت رهگیری</b><small>مواد مصرفی و کارت محصول؛ SZA-FO-07/09/30</small></button>
+  <button type="button" class="life-step" (click)="active.set('execution')"><i>🏭</i><b>۱۲. اجرای فرایند ساخت</b><small>سندبلاست، شست‌وشو، پرایمر، تفلون، پخت، پرس، رنگ پودری، خط‌زنی، پانچ/پرچ و مونتاژ</small></button>
+  <button type="button" class="life-step" (click)="active.set('quality')"><i>🧪</i><b>۱۳. کنترل کیفیت حین تولید</b><small>نمونه‌برداری ۳ تا ۴ نوبت در روز؛ SZA-FO-15/26</small></button>
+  <button type="button" class="life-step" (click)="active.set('quality-management')"><i>🚦</i><b>۱۴. محصول نامنطبق و دوباره‌کاری</b><small>توقف، تفکیک، تعیین تکلیف؛ SZA-PC-09</small></button>
+  <button type="button" class="life-step" (click)="active.set('quality')"><i>🛡️</i><b>۱۵. بازرسی نهایی و آزادسازی</b><small>بازرسی نهایی SZA-FO-29؛ کالیبراسیون SZA-FO-23؛ آزادسازی مجاز</small></button>
+  <button type="button" class="life-step" (click)="active.set('logistics')"><i>📦</i><b>۱۶. بسته‌بندی و انبار محصول</b><small>شناسه محصول، بچ و موجودی محصول نهایی</small></button>
+  <button type="button" class="life-step" (click)="active.set('market')"><i>🚛</i><b>۱۷. ارسال و تحویل مشتری</b><small>حواله، حمل و تأیید تحویل؛ پیوسته با SZA-FO-30</small></button>
+  <button type="button" class="life-step" (click)="active.set('maintenance')"><i>🔧</i><b>۱۸. نگهداری و تعمیرات</b><small>درخواست FO-49؛ بازرسی/روغن‌کاری FO-50/51؛ PM FO-52؛ قطعات از انبار/خرید/ساخت</small></button>
+  <button type="button" class="life-step" (click)="active.set('finance')"><i>💰</i><b>۱۹. بهای تمام‌شده و مالی</b><small>مواد، نیروی انسانی، ماشین، سربار و ضایعات</small></button>
+  <button type="button" class="life-step" (click)="active.set('ergonomics')"><i>🦺</i><b>۲۰. ایمنی و بهره‌وری نیروی کار</b><small>بارکاری، مهارت، زمان کار و ارگونومی</small></button>
+  <button type="button" class="life-step" (click)="active.set('optimization')"><i>📊</i><b>۲۱. شاخص‌ها و بهبود مستمر</b><small>روش پنج چرا، نمودار استخوان ماهی، تحلیل حالات خرابی و سنجش اثربخشی؛ SZA-PC-13/14</small></button>
+ </div>
+ <div class="cycle-reference-strip">
+  <div><b>بازرسی مواد ورودی</b><span>استاندارد نمونه‌برداری MIL-STD-105 و سطح پذیرش سطح کیفیت قابل قبول ۲٫۵٪</span></div>
+  <div><b>کنترل حین تولید</b><span>۳ تا ۴ نوبت پایش روزانه و ثبت در نمودارهای کنترلی</span></div>
+  <div><b>ردیابی محصول</b><span>کارت SZA-FO-30 از دریافت مواد اولیه تا تحویل به مشتری</span></div>
+  <div><b>هدف کیفیت</b><span>محصول نامنطبق حداکثر ۱٪؛ ضایعات حداکثر ۰٫۵٪ تولید</span></div>
+  <div><b>هدف نگهداری</b><span>اجرای پیشگیرانه حداقل ۹۰٪؛ تعمیر اضطراری حداکثر ۳۰٪</span></div>
+  <div><b>هدف تأمین</b><span>امتیاز تأمین‌کننده حداقل ۷۰؛ برگشت مواد حداکثر ۰٫۵٪؛ خرید نقدی حداقل ۶۰٪</span></div>
+ </div>
+ <p class="cycle-feedback">حلقه‌های بازخورد خودکار: توقف ماشین ← باززمان‌بندی؛ کسری مواد ← پیشنهاد خرید؛ عدم انطباق ← توقف مصرف و اقدام اصلاحی؛ شکایت مشتری ← ریشه‌یابی؛ تأمین‌کننده نامطلوب ← ارزیابی مجدد؛ هزینه واقعی و ضایعات ← اصلاح بهای تمام‌شده.</p>
+</section>}
+
 @else if(active()==='market'){
-<section class="panel"><div class="panel-heading"><div><h3>تاریخچه فروش و تقاضای واقعی</h3><p>ثبت مستقل داده‌های فروش با تفکیک بازار، منطقه، واحد، محدودیت ظرفیت و کیفیت منبع.</p></div><span class="tag">MARKET DATA</span></div>
+<section class="panel"><div class="panel-heading"><div><h3>تاریخچه فروش و تقاضای واقعی</h3><p>ثبت مستقل داده‌های فروش با تفکیک بازار، منطقه، واحد، محدودیت ظرفیت و کیفیت منبع.</p></div><span class="tag">داده‌های بازار</span></div>
 <div class="form-grid">
 <label>کد محصول<input [ngModel]="marketProductCode()" (ngModelChange)="marketProductCode.set($event)"></label>
 <label>بخش بازار<input [ngModel]="marketSegment()" (ngModelChange)="marketSegment.set($event)"></label>
@@ -30,37 +76,37 @@
 <label>شناسه / ارجاع منبع<input [ngModel]="marketSourceReference()" (ngModelChange)="marketSourceReference.set($event)"></label>
 </div><button class="primary" [disabled]="!apiOnline()" (click)="addMarketSales()">ثبت مشاهده فروش</button>
 </section>
-<section class="panel"><div class="panel-heading"><div><h3>پیش‌بینی تقاضا و آزمون غلتان</h3><p>انتخاب بین Naive، میانگین متحرک سه‌دوره‌ای و Seasonal Naive با معیار WAPE و سپس MAE.</p></div><span class="tag">DEMAND FORECAST</span></div>
+<section class="panel"><div class="panel-heading"><div><h3>پیش‌بینی تقاضا و آزمون غلتان</h3><p>انتخاب بین Naive، میانگین متحرک سه‌دوره‌ای و Seasonal Naive با معیار WAPE و سپس MAE.</p></div><span class="tag">پیش‌بینی تقاضا</span></div>
 <button class="primary" [disabled]="!apiOnline()" (click)="runMarketForecast()">اجرای پیش‌بینی دوره بعد</button>
-@if(marketForecastResult();as f){<div class="metric-grid"><article class="metric-card"><span>روش منتخب</span><b>{{f.selectedMethod}}</b></article><article class="metric-card"><span>دوره پیش‌بینی</span><b>{{f.forecastPeriodNumber|number:'1.0-0':'fa-IR'}}</b></article><article class="metric-card"><span>تقاضای پیش‌بینی‌شده</span><b>{{f.forecastQuantity|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>WAPE</span><b>{{f.wape|percent:'fa-IR'}}</b></article><article class="metric-card"><span>MAE</span><b>{{f.mae|number:'1.0-2':'fa-IR'}}</b></article></div><p class="helper">بازه {{f.lowerQuantity|number:'1.0-2':'fa-IR'}} تا {{f.upperQuantity|number:'1.0-2':'fa-IR'}} بر پایه MAE است و فاصله اطمینان کالیبره‌شده محسوب نمی‌شود. هش داده: {{f.snapshotHash}}</p>}
+@if(marketForecastResult();as f){<div class="metric-grid"><article class="metric-card"><span>روش منتخب</span><b>{{translateStatus(f.selectedMethod)}}</b></article><article class="metric-card"><span>دوره پیش‌بینی</span><b>{{f.forecastPeriodNumber|number:'1.0-0':'fa-IR'}}</b></article><article class="metric-card"><span>تقاضای پیش‌بینی‌شده</span><b>{{f.forecastQuantity|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>WAPE</span><b>{{f.wape|percent:'fa-IR'}}</b></article><article class="metric-card"><span>MAE</span><b>{{f.mae|number:'1.0-2':'fa-IR'}}</b></article></div><p class="helper">بازه {{f.lowerQuantity|number:'1.0-2':'fa-IR'}} تا {{f.upperQuantity|number:'1.0-2':'fa-IR'}} بر پایه MAE است و فاصله اطمینان کالیبره‌شده محسوب نمی‌شود. هش داده: {{f.snapshotHash}}</p>}
 </section>
 <section class="panel"><div class="panel-heading"><div><h3>مشاهدات قیمت قابل‌مقایسه</h3><p>گرید، منطقه، ارز، واحد، شرایط تحویل و پرداخت باید یکسان باشند. تاریخ فقط شمسی ثبت می‌شود.</p></div></div>
 <div class="form-grid">
 <label>کد محصول<input [ngModel]="priceProduct()" (ngModelChange)="priceProduct.set($event)"></label><label>گرید / مشخصات<input [ngModel]="priceGrade()" (ngModelChange)="priceGrade.set($event)"></label><label>منطقه جغرافیایی<input [ngModel]="priceGeography()" (ngModelChange)="priceGeography.set($event)"></label>
-<label>ارز<select [ngModel]="priceCurrency()" (ngModelChange)="priceCurrency.set($event)"><option value="">انتخاب کنید</option><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label><label>واحد قیمت<input [ngModel]="priceUnit()" (ngModelChange)="priceUnit.set($event)"></label><label>تاریخ مشاهده (شمسی)<input [ngModel]="priceDateJalali()" (ngModelChange)="priceDateJalali.set($event)" placeholder="Û±Û´Û°Ûµ/Û°Û¹/Û²Û¸"></label>
+<label>ارز<select [ngModel]="priceCurrency()" (ngModelChange)="priceCurrency.set($event)"><option value="">انتخاب کنید</option><option value="نرخ بازده داخلی">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label><label>واحد قیمت<input [ngModel]="priceUnit()" (ngModelChange)="priceUnit.set($event)"></label><label>تاریخ مشاهده (شمسی)<input [ngModel]="priceDateJalali()" (ngModelChange)="priceDateJalali.set($event)" placeholder="۱۴۰۵/۰۹/۲۸"></label>
 <label>قیمت واحد<input type="number" min="0" step="0.01" [ngModel]="priceAmount()" (ngModelChange)="priceAmount.set($event===null?null:+$event)"></label><label>حجم معامله (اختیاری)<input type="number" min="0.0001" step="0.01" [ngModel]="priceVolume()" (ngModelChange)="priceVolume.set($event===null?null:+$event)"></label>
 <label>شرایط تحویل<input [ngModel]="priceDelivery()" (ngModelChange)="priceDelivery.set($event)"></label><label>شرایط پرداخت<input [ngModel]="pricePayment()" (ngModelChange)="pricePayment.set($event)"></label><label>نام منبع<input [ngModel]="priceSourceName()" (ngModelChange)="priceSourceName.set($event)"></label><label>ارجاع منبع<input [ngModel]="priceSourceReference()" (ngModelChange)="priceSourceReference.set($event)"></label>
 </div><div class="top-actions"><button class="primary" [disabled]="!apiOnline()" (click)="addMarketPrice()">ثبت مشاهده قیمت</button><button class="primary" [disabled]="!apiOnline()" (click)="runPriceBenchmark()">محاسبه میانه قیمت‌های همسان</button></div>
 @if(priceBenchmark();as b){<div class="metric-grid"><article class="metric-card"><span>میانه قیمت واحد</span><b>{{b.medianUnitPrice|number:'1.0-2':'fa-IR'}} {{b.currencyCode}}</b></article><article class="metric-card"><span>تعداد مشاهدات همسان</span><b>{{b.observationCount|number:'1.0-0':'fa-IR'}}</b></article><article class="metric-card"><span>بازه تاریخ شمسی</span><b>{{b.firstObservedOnJalali}} تا {{b.lastObservedOnJalali}}</b></article></div>}
 </section>
-<section class="panel"><div class="panel-heading"><div><h3>فرصت فروش و ارزش اقتصادی مورد انتظار</h3><p>مطابق DOC08؛ بدون احتمال برد کالیبره‌شده، EV تولید نمی‌شود و وزن نهایی APS نیز حدس زده نمی‌شود.</p></div><span class="tag">OPPORTUNITY SCORING</span></div>
+<section class="panel"><div class="panel-heading"><div><h3>فرصت فروش و ارزش اقتصادی مورد انتظار</h3><p>مطابق DOC08؛ بدون احتمال برد کالیبره‌شده، EV تولید نمی‌شود و وزن نهایی APS نیز حدس زده نمی‌شود.</p></div><span class="tag">امتیازدهی فرصت فروش</span></div>
 <div class="form-grid">
 <label>کد فرصت<input [ngModel]="oppCode()" (ngModelChange)="oppCode.set($event)"></label><label>عنوان فرصت<input [ngModel]="oppTitle()" (ngModelChange)="oppTitle.set($event)"></label><label>کد محصول<input [ngModel]="oppProduct()" (ngModelChange)="oppProduct.set($event)"></label><label>بخش بازار<input [ngModel]="oppSegment()" (ngModelChange)="oppSegment.set($event)"></label><label>منطقه<input [ngModel]="oppRegion()" (ngModelChange)="oppRegion.set($event)"></label><label>واحد<input [ngModel]="oppUnit()" (ngModelChange)="oppUnit.set($event)"></label>
-<label>ارز<select [ngModel]="oppCurrency()" (ngModelChange)="oppCurrency.set($event)"><option value="">انتخاب کنید</option><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
+<label>ارز<select [ngModel]="oppCurrency()" (ngModelChange)="oppCurrency.set($event)"><option value="">انتخاب کنید</option><option value="نرخ بازده داخلی">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
 <label>مقدار مورد انتظار<input type="number" min="0" step="0.01" [ngModel]="oppQuantity()" (ngModelChange)="oppQuantity.set($event===null?null:+$event)"></label><label>قیمت خالص مورد انتظار واحد<input type="number" min="0" step="0.01" [ngModel]="oppPrice()" (ngModelChange)="oppPrice.set($event===null?null:+$event)"></label><label>هزینه متغیر واحد<input type="number" min="0" step="0.01" [ngModel]="oppVariableCost()" (ngModelChange)="oppVariableCost.set($event===null?null:+$event)"></label><label>هزینه افزایشی در صورت برد<input type="number" min="0" step="0.01" [ngModel]="oppIncrementalCost()" (ngModelChange)="oppIncrementalCost.set($event===null?null:+$event)"></label><label>هزینه جذب/پیگیری افزایشی<input type="number" min="0" step="0.01" [ngModel]="oppAcquisitionCost()" (ngModelChange)="oppAcquisitionCost.set($event===null?null:+$event)"></label>
-<label>وضعیت کالیبراسیون احتمال برد<select [ngModel]="oppCalibrationStatus()" (ngModelChange)="oppCalibrationStatus.set($event)"><option value="UNAVAILABLE">مدل کالیبره‌شده ندارم</option><option value="VALIDATED">مدل کالیبره‌شده و تأییدشده دارم</option></select></label>
-@if(oppCalibrationStatus()==='VALIDATED'){<label>احتمال برد (۰ تا ۱)<input type="number" min="0" max="1" step="0.001" [ngModel]="oppWinProbability()" (ngModelChange)="oppWinProbability.set($event===null?null:+$event)"></label><label>افق تبدیل (روز)<input type="number" min="1" [ngModel]="oppHorizonDays()" (ngModelChange)="oppHorizonDays.set($event===null?null:+$event)"></label><label>نسخه مدل احتمال<input [ngModel]="oppModelVersion()" (ngModelChange)="oppModelVersion.set($event)"></label>}
+<label>وضعیت کالیبراسیون احتمال برد<select [ngModel]="oppCalibrationStatus()" (ngModelChange)="oppCalibrationStatus.set($event)"><option value="UNAVAILABLE">مدل کالیبره‌شده ندارم</option><option value="تأییدشده">مدل کالیبره‌شده و تأییدشده دارم</option></select></label>
+@if(oppCalibrationStatus()==='تأییدشده'){<label>احتمال برد (۰ تا ۱)<input type="number" min="0" max="1" step="0.001" [ngModel]="oppWinProbability()" (ngModelChange)="oppWinProbability.set($event===null?null:+$event)"></label><label>افق تبدیل (روز)<input type="number" min="1" [ngModel]="oppHorizonDays()" (ngModelChange)="oppHorizonDays.set($event===null?null:+$event)"></label><label>نسخه مدل احتمال<input [ngModel]="oppModelVersion()" (ngModelChange)="oppModelVersion.set($event)"></label>}
 <label>وضعیت ظرفیت<select [ngModel]="oppCapacityStatus()" (ngModelChange)="oppCapacityStatus.set($event)"><option value="UNKNOWN">نامشخص</option><option value="COMPATIBLE">سازگار</option><option value="INCOMPATIBLE">ناسازگار</option></select></label>
 <label>شاخص ریسک (۰ تا ۱)<input type="number" min="0" max="1" step="0.01" [ngModel]="oppRisk()" (ngModelChange)="oppRisk.set($event===null?null:+$event)"></label><label>شاخص فوریت (۰ تا ۱)<input type="number" min="0" max="1" step="0.01" [ngModel]="oppUrgency()" (ngModelChange)="oppUrgency.set($event===null?null:+$event)"></label><label>کیفیت داده (۰ تا ۱)<input type="number" min="0" max="1" step="0.01" [ngModel]="oppDataQuality()" (ngModelChange)="oppDataQuality.set($event===null?null:+$event)"></label>
 <label>مانع سخت قانونی/فنی/اعتباری؟<select [ngModel]="oppHardBlocker()" (ngModelChange)="oppHardBlocker.set($event===''?null:$event==='true')"><option value="">تعیین نشده</option><option value="true">بله</option><option value="false">خیر</option></select></label>
 </div><button class="primary" [disabled]="!apiOnline()||saving()" (click)="scoreOpportunity()">{{saving()?'در حال امتیازدهی…':'ثبت فرصت و ایجاد Snapshot امتیاز'}}</button>
 <p class="helper">اگر احتمال برد کالیبره‌شده ندارید، بخش احتمال را خالی بگذارید؛ سیستم EV را تولید نمی‌کند. APS تا تصویب وزن‌ها محاسبه نمی‌شود.</p>
-@if(opportunityScore();as o){<div class="metric-grid"><article class="metric-card"><span>حاشیه مشارکت در صورت برد</span><b>{{o.expectedContribution===null?'نامشخص':(o.expectedContribution|number:'1.0-2':'fa-IR')}}</b></article><article class="metric-card"><span>ارزش مورد انتظار EV</span><b>{{o.expectedValue===null?'قابل محاسبه نیست':(o.expectedValue|number:'1.0-2':'fa-IR')}}</b></article><article class="metric-card"><span>اقدام پیشنهادی</span><b>{{o.recommendedAction}}</b></article><article class="metric-card"><span>امتیاز APS</span><b>محاسبه نشده؛ وزن مصوب موجود نیست</b></article></div><ul>@for(reason of o.reasons;track reason){<li>{{reason}}</li>}</ul><p class="helper">هش Snapshot: {{o.snapshotHash}}</p>}
+@if(opportunityScore();as o){<div class="metric-grid"><article class="metric-card"><span>حاشیه مشارکت در صورت برد</span><b>{{o.expectedContribution===null?'نامشخص':(o.expectedContribution|number:'1.0-2':'fa-IR')}}</b></article><article class="metric-card"><span>ارزش مورد انتظار EV</span><b>{{o.expectedValue===null?'قابل محاسبه نیست':(o.expectedValue|number:'1.0-2':'fa-IR')}}</b></article><article class="metric-card"><span>اقدام پیشنهادی</span><b>{{translateStatus(o.recommendedAction)}}</b></article><article class="metric-card"><span>امتیاز APS</span><b>محاسبه نشده؛ وزن مصوب موجود نیست</b></article></div><ul>@for(reason of o.reasons;track reason){<li>{{reason}}</li>}</ul><p class="helper">هش Snapshot: {{o.snapshotHash}}</p>}
 </section>
-}@else if(active()==='feasibility'){<section class="panel"><div class="panel-heading"><div><h3>۱. تعریف پروژه امکان‌سنجی</h3><p>پرونده مستقل، چندنسخه‌ای و بدون وابستگی به داده بیرونی.</p></div><span class="tag">PROJECT MODEL</span></div><div class="form-grid"><label>کد پروژه<input [ngModel]="caseCode()" (ngModelChange)="caseCode.set($event)" placeholder="PRJ-1405-001" required></label><label>عنوان پروژه<input [ngModel]="caseTitle()" (ngModelChange)="caseTitle.set($event)" placeholder="عنوان طرح صنعتی" required></label><label>ارز پایه<select [ngModel]="currency()" (ngModelChange)="currency.set($event)"><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label><label>افق تحلیل (دوره)<input type="number" min="2" max="120" [ngModel]="horizon()" (ngModelChange)="horizon.set(+$event)"></label><label>نرخ تنزیل هر دوره<input type="number" min="-0.99" max="10" step="0.001" [ngModel]="discountRate()" (ngModelChange)="discountRate.set(+$event)"></label><label>وجه نقد قابل‌استفاده اولیه<input type="number" min="0" step="0.01" [ngModel]="openingCash()" (ngModelChange)="openingCash.set($event===null?null:+$event)" placeholder="الزامی؛ صفر را فقط در صورت صحت وارد کنید"></label><label>سطح اطمینان CVaR<input type="number" min="0.01" max="0.999" step="0.001" [ngModel]="cvarConfidence()" (ngModelChange)="cvarConfidence.set(+$event)"></label><label>نرخ تأمین مالی هر دوره برای MIRR (اختیاری)<input type="number" min="-0.99" max="10" step="0.001" [ngModel]="financeRate()" (ngModelChange)="financeRate.set($event===null?null:+$event)"></label><label>نرخ سرمایه‌گذاری مجدد برای MIRR (اختیاری)<input type="number" min="-0.99" max="10" step="0.001" [ngModel]="reinvestmentRate()" (ngModelChange)="reinvestmentRate.set($event===null?null:+$event)"></label><label>&#1606;&#1585;&#1582; &#1605;&#1575;&#1604;&#1740;&#1575;&#1578; (0 &#1578;&#1575; 1)<input type="number" min="0" max="1" step="0.001" [ngModel]="taxRate()" (ngModelChange)="taxRate.set($event===null?null:+$event)"></label></div><button class="primary" [disabled]="saving()||!apiOnline()" (click)="saveDraft()">{{saving()?'در حال ثبت…':'ثبت پرونده در بانک مستقل'}}</button><p class="helper">ثبت واقعی از طریق API مستقل و پایگاه SQLite داخلی انجام می‌شود. هیچ داده‌ای از پورتال یا تدبیر برای ایجاد پرونده لازم نیست.</p></section>
+}@else if(active()==='feasibility'){<section class="panel"><div class="panel-heading"><div><h3>۱. تعریف پروژه امکان‌سنجی</h3><p>پرونده مستقل، چندنسخه‌ای و بدون وابستگی به داده بیرونی.</p></div><span class="tag">مدل پروژه</span></div><div class="form-grid"><label>کد پروژه<input [ngModel]="caseCode()" (ngModelChange)="caseCode.set($event)" placeholder="PRJ-1405-001" required></label><label>عنوان پروژه<input [ngModel]="caseTitle()" (ngModelChange)="caseTitle.set($event)" placeholder="عنوان طرح صنعتی" required></label><label>ارز پایه<select [ngModel]="currency()" (ngModelChange)="currency.set($event)"><option value="نرخ بازده داخلی">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label><label>افق تحلیل (دوره)<input type="number" min="2" max="120" [ngModel]="horizon()" (ngModelChange)="horizon.set(+$event)"></label><label>نرخ تنزیل هر دوره<input type="number" min="-0.99" max="10" step="0.001" [ngModel]="discountRate()" (ngModelChange)="discountRate.set(+$event)"></label><label>وجه نقد قابل‌استفاده اولیه<input type="number" min="0" step="0.01" [ngModel]="openingCash()" (ngModelChange)="openingCash.set($event===null?null:+$event)" placeholder="الزامی؛ صفر را فقط در صورت صحت وارد کنید"></label><label>سطح اطمینان ریسک دنباله‌ای مشروط<input type="number" min="0.01" max="0.999" step="0.001" [ngModel]="cvarConfidence()" (ngModelChange)="cvarConfidence.set(+$event)"></label><label>نرخ تأمین مالی هر دوره برای نرخ بازده داخلی تعدیل‌شده (اختیاری)<input type="number" min="-0.99" max="10" step="0.001" [ngModel]="financeRate()" (ngModelChange)="financeRate.set($event===null?null:+$event)"></label><label>نرخ سرمایه‌گذاری مجدد برای نرخ بازده داخلی تعدیل‌شده (اختیاری)<input type="number" min="-0.99" max="10" step="0.001" [ngModel]="reinvestmentRate()" (ngModelChange)="reinvestmentRate.set($event===null?null:+$event)"></label><label>&#1606;&#1585;&#1582; &#1605;&#1575;&#1604;&#1740;&#1575;&#1578; (0 &#1578;&#1575; 1)<input type="number" min="0" max="1" step="0.001" [ngModel]="taxRate()" (ngModelChange)="taxRate.set($event===null?null:+$event)"></label></div><button class="primary" [disabled]="saving()||!apiOnline()" (click)="saveDraft()">{{saving()?'در حال ثبت…':'ثبت پرونده در بانک مستقل'}}</button><p class="helper">ثبت واقعی از طریق API مستقل و پایگاه SQLite داخلی انجام می‌شود. هیچ داده‌ای از پورتال یا تدبیر برای ایجاد پرونده لازم نیست.</p></section>
 <section class="panel"><div class="panel-heading"><div><h3>۲. سناریوهای اقتصادی</h3><p>احتمال سناریوها باید در مجموع برابر یک شود.</p></div></div><div class="form-grid"><label>انتخاب پرونده<select [ngModel]="selectedProjectId()" (ngModelChange)="loadScenarios($event)"><option value="">انتخاب کنید</option>@for(p of projects();track p.id){<option [value]="p.id">{{p.code}} · نسخه {{p.version}}</option>}</select></label><label>کد سناریو<input [ngModel]="scenarioCode()" (ngModelChange)="scenarioCode.set($event)"></label><label>نام سناریو<input [ngModel]="scenarioName()" (ngModelChange)="scenarioName.set($event)"></label><label>احتمال وقوع (۰ تا ۱)<input type="number" min="0.000001" max="1" step="0.000001" [ngModel]="scenarioProbability()" (ngModelChange)="scenarioProbability.set($event===null?null:+$event)"></label></div><button class="primary" [disabled]="!apiOnline()||!selectedProjectId()" (click)="createScenario()">ثبت سناریو</button>@if(scenarios().length){<div class="project-list">@for(s of scenarios();track s.id){<div class="project-row"><b>{{s.code}} · {{s.name}}</b><span>احتمال {{s.probability|percent:'fa-IR'}} | دوره ثبت‌شده {{s.periodCount}}</span></div>}</div>}</section>
-<section class="panel"><div class="panel-heading"><div><h3>۳. محرک‌های مالی هر دوره</h3><p>همه مقادیر لازم باید صریحاً ثبت شوند؛ داده خالی صفر فرض نمی‌شود.</p></div></div><div class="form-grid"><label>سناریو<select [ngModel]="selectedScenarioId()" (ngModelChange)="selectedScenarioId.set($event)"><option value="">انتخاب کنید</option>@for(s of scenarios();track s.id){<option [value]="s.id">{{s.code}} · {{s.name}}</option>}</select></label><label>شماره دوره<input type="number" min="1" [ngModel]="periodNumber()" (ngModelChange)="periodNumber.set(+$event)"></label><label>درآمد فروش<input type="number" step="0.01" [ngModel]="revenue()" (ngModelChange)="revenue.set($event===null?null:+$event)"></label><label>هزینه متغیر عملیاتی<input type="number" step="0.01" [ngModel]="variableCost()" (ngModelChange)="variableCost.set($event===null?null:+$event)"></label><label>هزینه ثابت عملیاتی<input type="number" step="0.01" [ngModel]="fixedCost()" (ngModelChange)="fixedCost.set($event===null?null:+$event)"></label><label>مخارج سرمایه‌ای<input type="number" step="0.01" [ngModel]="capex()" (ngModelChange)="capex.set($event===null?null:+$event)"></label><label>مالیات پرداختی (اختیاری؛ خالی = محاسبه خودکار در صورت تکمیل مفروضات)<input type="number" step="0.01" [ngModel]="taxPaid()" (ngModelChange)="taxPaid.set($event===null?null:+$event)"></label><label>&#1607;&#1586;&#1740;&#1606;&#1607; &#1575;&#1587;&#1578;&#1607;&#1604;&#1575;&#1705; &#1583;&#1608;&#1585;&#1607;<input type="number" min="0" step="0.01" [ngModel]="depreciationExpense()" (ngModelChange)="depreciationExpense.set($event===null?null:+$event)"></label><label>تغییر سرمایه در گردش<input type="number" step="0.01" [ngModel]="workingCapitalChange()" (ngModelChange)="workingCapitalChange.set($event===null?null:+$event)"></label><label>سایر جریان نقدی خالص<input type="number" step="0.01" [ngModel]="otherCashFlow()" (ngModelChange)="otherCashFlow.set($event===null?null:+$event)"></label><label>دریافت تسهیلات / برداشت بدهی (اختیاری)<input type="number" min="0" step="0.01" [ngModel]="debtDrawdown()" (ngModelChange)="debtDrawdown.set($event===null?null:+$event)"></label><label>هزینه بهره دوره (اختیاری)<input type="number" min="0" step="0.01" [ngModel]="interestExpense()" (ngModelChange)="interestExpense.set($event===null?null:+$event)"></label><label>بازپرداخت اصل بدهی (اختیاری)<input type="number" min="0" step="0.01" [ngModel]="principalRepayment()" (ngModelChange)="principalRepayment.set($event===null?null:+$event)"></label><label>سرمایه‌گذاری نگهداری (زیرمجموعه مخارج سرمایه‌ای)<input type="number" min="0" step="0.01" [ngModel]="maintenanceCapex()" (ngModelChange)="maintenanceCapex.set($event===null?null:+$event)"></label><label>ارزش اسقاط / ارزش پایانی (اختیاری)<input type="number" min="0" step="0.01" [ngModel]="salvageValue()" (ngModelChange)="salvageValue.set($event===null?null:+$event)"></label><p class="helper">برای محاسبه خودکار مالیات، نرخ مالیات پروژه را تعیین و استهلاک و بهره هر دوره را صریح ثبت کنید. در غیر این صورت مالیات پرداختی را دستی وارد کنید. برای DSCR و IRR سهام نیز ورودی‌های تأمین مالی باید در همه دوره‌ها کامل باشند؛ مقدار نامشخص صفر فرض نمی‌شود.</p></div><button class="primary" [disabled]="!apiOnline()||!selectedScenarioId()" (click)="addPeriod()">ثبت دوره و محاسبه</button></section>
-<section class="panel"><div class="panel-heading"><div><h3>&#1662;&#1740;&#1588;&#8204;&#1606;&#1605;&#1575;&#1740;&#1588; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607; &#1576;&#1575;&#1586;&#1662;&#1585;&#1583;&#1575;&#1582;&#1578; &#1578;&#1587;&#1607;&#1740;&#1604;&#1575;&#1578;</h3><p>&#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1575;&#1602;&#1587;&#1575;&#1591; &#1576;&#1583;&#1608;&#1606; &#1578;&#1594;&#1740;&#1740;&#1585; &#1582;&#1608;&#1583;&#1705;&#1575;&#1585; &#1583;&#1575;&#1583;&#1607;&#8204;&#1607;&#1575;&#1740; &#1587;&#1606;&#1575;&#1585;&#1740;&#1608;</p></div><span class="tag">LOAN PREVIEW</span></div>
+<section class="panel"><div class="panel-heading"><div><h3>۳. محرک‌های مالی هر دوره</h3><p>همه مقادیر لازم باید صریحاً ثبت شوند؛ داده خالی صفر فرض نمی‌شود.</p></div></div><div class="form-grid"><label>سناریو<select [ngModel]="selectedScenarioId()" (ngModelChange)="selectedScenarioId.set($event)"><option value="">انتخاب کنید</option>@for(s of scenarios();track s.id){<option [value]="s.id">{{s.code}} · {{s.name}}</option>}</select></label><label>شماره دوره<input type="number" min="1" [ngModel]="periodNumber()" (ngModelChange)="periodNumber.set(+$event)"></label><label>درآمد فروش<input type="number" step="0.01" [ngModel]="revenue()" (ngModelChange)="revenue.set($event===null?null:+$event)"></label><label>هزینه متغیر عملیاتی<input type="number" step="0.01" [ngModel]="variableCost()" (ngModelChange)="variableCost.set($event===null?null:+$event)"></label><label>هزینه ثابت عملیاتی<input type="number" step="0.01" [ngModel]="fixedCost()" (ngModelChange)="fixedCost.set($event===null?null:+$event)"></label><label>مخارج سرمایه‌ای<input type="number" step="0.01" [ngModel]="capex()" (ngModelChange)="capex.set($event===null?null:+$event)"></label><label>مالیات پرداختی (اختیاری؛ خالی = محاسبه خودکار در صورت تکمیل مفروضات)<input type="number" step="0.01" [ngModel]="taxPaid()" (ngModelChange)="taxPaid.set($event===null?null:+$event)"></label><label>&#1607;&#1586;&#1740;&#1606;&#1607; &#1575;&#1587;&#1578;&#1607;&#1604;&#1575;&#1705; &#1583;&#1608;&#1585;&#1607;<input type="number" min="0" step="0.01" [ngModel]="depreciationExpense()" (ngModelChange)="depreciationExpense.set($event===null?null:+$event)"></label><label>تغییر سرمایه در گردش<input type="number" step="0.01" [ngModel]="workingCapitalChange()" (ngModelChange)="workingCapitalChange.set($event===null?null:+$event)"></label><label>سایر جریان نقدی خالص<input type="number" step="0.01" [ngModel]="otherCashFlow()" (ngModelChange)="otherCashFlow.set($event===null?null:+$event)"></label><label>دریافت تسهیلات / برداشت بدهی (اختیاری)<input type="number" min="0" step="0.01" [ngModel]="debtDrawdown()" (ngModelChange)="debtDrawdown.set($event===null?null:+$event)"></label><label>هزینه بهره دوره (اختیاری)<input type="number" min="0" step="0.01" [ngModel]="interestExpense()" (ngModelChange)="interestExpense.set($event===null?null:+$event)"></label><label>بازپرداخت اصل بدهی (اختیاری)<input type="number" min="0" step="0.01" [ngModel]="principalRepayment()" (ngModelChange)="principalRepayment.set($event===null?null:+$event)"></label><label>سرمایه‌گذاری نگهداری (زیرمجموعه مخارج سرمایه‌ای)<input type="number" min="0" step="0.01" [ngModel]="maintenanceCapex()" (ngModelChange)="maintenanceCapex.set($event===null?null:+$event)"></label><label>ارزش اسقاط / ارزش پایانی (اختیاری)<input type="number" min="0" step="0.01" [ngModel]="salvageValue()" (ngModelChange)="salvageValue.set($event===null?null:+$event)"></label><p class="helper">برای محاسبه خودکار مالیات، نرخ مالیات پروژه را تعیین و استهلاک و بهره هر دوره را صریح ثبت کنید. در غیر این صورت مالیات پرداختی را دستی وارد کنید. برای DSCR و نرخ بازده داخلی سهام نیز ورودی‌های تأمین مالی باید در همه دوره‌ها کامل باشند؛ مقدار نامشخص صفر فرض نمی‌شود.</p></div><button class="primary" [disabled]="!apiOnline()||!selectedScenarioId()" (click)="addPeriod()">ثبت دوره و محاسبه</button></section>
+<section class="panel"><div class="panel-heading"><div><h3>&#1662;&#1740;&#1588;&#8204;&#1606;&#1605;&#1575;&#1740;&#1588; &#1576;&#1585;&#1606;&#1575;&#1605;&#1607; &#1576;&#1575;&#1586;&#1662;&#1585;&#1583;&#1575;&#1582;&#1578; &#1578;&#1587;&#1607;&#1740;&#1604;&#1575;&#1578;</h3><p>&#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1575;&#1602;&#1587;&#1575;&#1591; &#1576;&#1583;&#1608;&#1606; &#1578;&#1594;&#1740;&#1740;&#1585; &#1582;&#1608;&#1583;&#1705;&#1575;&#1585; &#1583;&#1575;&#1583;&#1607;&#8204;&#1607;&#1575;&#1740; &#1587;&#1606;&#1575;&#1585;&#1740;&#1608;</p></div><span class="tag">پیش‌نمایش تسهیلات</span></div>
 <div class="form-grid">
 <label>&#1587;&#1606;&#1575;&#1585;&#1740;&#1608;<select [ngModel]="selectedScenarioId()" (ngModelChange)="selectedScenarioId.set($event)"><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1587;&#1606;&#1575;&#1585;&#1740;&#1608;</option>@for(s of scenarios();track s.id){<option [value]="s.id">{{s.code}} Â· {{s.name}}</option>}</select></label>
 <label>&#1575;&#1589;&#1604; &#1578;&#1587;&#1607;&#1740;&#1604;&#1575;&#1578;<input type="number" min="0.01" step="0.01" [ngModel]="loanPrincipal()" (ngModelChange)="loanPrincipal.set($event===null?null:+$event)"></label>
@@ -72,68 +118,515 @@
 </div><button class="primary" [disabled]="!apiOnline()||!selectedScenarioId()" (click)="previewLoanSchedule()">&#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1608; &#1662;&#1740;&#1588;&#8204;&#1606;&#1605;&#1575;&#1740;&#1588;</button>
 <p class="helper">&#1606;&#1585;&#1582; &#1608;&#1585;&#1608;&#1583;&#1740; &#1606;&#1585;&#1582; &#1607;&#1585; &#1583;&#1608;&#1585;&#1607; &#1575;&#1587;&#1578;. &#1583;&#1585; &#1578;&#1606;&#1601;&#1587; &#1605;&#1740;&#8204;&#1578;&#1608;&#1575;&#1606; &#1576;&#1607;&#1585;&#1607; &#1585;&#1575; &#1662;&#1585;&#1583;&#1575;&#1582;&#1578; &#1705;&#1585;&#1583; &#1740;&#1575; &#1576;&#1607; &#1575;&#1589;&#1604; &#1575;&#1601;&#1586;&#1608;&#1583;. &#1575;&#1740;&#1606; &#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1601;&#1602;&#1591; &#1662;&#1740;&#1588;&#8204;&#1606;&#1605;&#1575;&#1740;&#1588; &#1575;&#1587;&#1578;.</p>
 @if(loanSchedule();as l){
-@if(authRoles().includes('Planner')||authRoles().includes('Admin')){
+@if(authRoles().includes('برنامه‌ریز')||authRoles().includes('مدیر')){
 <div class="approval-panel">
 <label class="approval-check"><input type="checkbox" [ngModel]="loanApplyConfirmed()" (ngModelChange)="loanApplyConfirmed.set($event)" [disabled]="loanApplied()||loanApplying()"><span>&#1576;&#1575; &#1576;&#1585;&#1585;&#1587;&#1740; &#1580;&#1583;&#1608;&#1604; &#1575;&#1602;&#1587;&#1575;&#1591; &#1608; &#1662;&#1740;&#1575;&#1605;&#1583;&#1607;&#1575;&#1740; &#1605;&#1575;&#1604;&#1740;&#1548; &#1575;&#1593;&#1605;&#1575;&#1604; &#1570;&#1606; &#1585;&#1575; &#1583;&#1585; &#1587;&#1606;&#1575;&#1585;&#1740;&#1608; &#1578;&#1571;&#1740;&#1740;&#1583; &#1605;&#1740;&#1705;&#1606;&#1605;.</span></label>
 <button class="primary" [disabled]="!apiOnline()||!canApplyLoanSchedule()" (click)="applyLoanSchedule()">{{loanApplying()?'&#1583;&#1585; &#1581;&#1575;&#1604; &#1575;&#1593;&#1605;&#1575;&#1604;...':loanApplied()?'&#1575;&#1593;&#1605;&#1575;&#1604; &#1588;&#1583;':'&#1578;&#1571;&#1740;&#1740;&#1583; &#1608; &#1575;&#1593;&#1605;&#1575;&#1604; &#1583;&#1585; &#1587;&#1606;&#1575;&#1585;&#1740;&#1608;'}}</button>
-<p class="helper">&#1575;&#1593;&#1605;&#1575;&#1604; &#1601;&#1602;&#1591; &#1576;&#1585;&#1575;&#1740; &#1606;&#1602;&#1588; Planner &#1740;&#1575; Admin &#1605;&#1580;&#1575;&#1586; &#1575;&#1587;&#1578;&#1548; &#1605;&#1602;&#1575;&#1583;&#1740;&#1585; &#1605;&#1575;&#1604;&#1740; &#1605;&#1608;&#1580;&#1608;&#1583; &#1585;&#1575; &#1576;&#1575;&#1586;&#1606;&#1608;&#1740;&#1587;&#1740; &#1606;&#1605;&#1740;&#1705;&#1606;&#1583; &#1608; &#1583;&#1585; &#1587;&#1575;&#1576;&#1602;&#1607; &#1605;&#1605;&#1740;&#1586;&#1740; &#1579;&#1576;&#1578; &#1605;&#1740;&#1588;&#1608;&#1583;. &#1608;&#1575;&#1605; &#1576;&#1575; &#1576;&#1607;&#1585;&#1607; &#1587;&#1585;&#1605;&#1575;&#1740;&#1607;&#8204;&#1575;&#1740; &#1583;&#1585; &#1578;&#1606;&#1601;&#1587; &#1601;&#1593;&#1604;&#1575;&#1611; &#1602;&#1575;&#1576;&#1604; &#1575;&#1593;&#1605;&#1575;&#1604; &#1606;&#1740;&#1587;&#1578;.</p>
+<p class="helper">&#1575;&#1593;&#1605;&#1575;&#1604; &#1601;&#1602;&#1591; &#1576;&#1585;&#1575;&#1740; &#1606;&#1602;&#1588; برنامه‌ریز &#1740;&#1575; مدیر &#1605;&#1580;&#1575;&#1586; &#1575;&#1587;&#1578;&#1548; &#1605;&#1602;&#1575;&#1583;&#1740;&#1585; &#1605;&#1575;&#1604;&#1740; &#1605;&#1608;&#1580;&#1608;&#1583; &#1585;&#1575; &#1576;&#1575;&#1586;&#1606;&#1608;&#1740;&#1587;&#1740; &#1606;&#1605;&#1740;&#1705;&#1606;&#1583; &#1608; &#1583;&#1585; &#1587;&#1575;&#1576;&#1602;&#1607; &#1605;&#1605;&#1740;&#1586;&#1740; &#1579;&#1576;&#1578; &#1605;&#1740;&#1588;&#1608;&#1583;. &#1608;&#1575;&#1605; &#1576;&#1575; &#1576;&#1607;&#1585;&#1607; &#1587;&#1585;&#1605;&#1575;&#1740;&#1607;&#8204;&#1575;&#1740; &#1583;&#1585; &#1578;&#1606;&#1601;&#1587; &#1601;&#1593;&#1604;&#1575;&#1611; &#1602;&#1575;&#1576;&#1604; &#1575;&#1593;&#1605;&#1575;&#1604; &#1606;&#1740;&#1587;&#1578;.</p>
 </div>
 }<div class="metric-grid"><article class="metric-card"><span>&#1705;&#1604; &#1576;&#1607;&#1585;&#1607;</span><b>{{l.totalInterestAccrued|number:'1.2-4':'fa-IR'}}</b></article><article class="metric-card"><span>&#1705;&#1604; &#1662;&#1585;&#1583;&#1575;&#1582;&#1578;</span><b>{{l.totalPayments|number:'1.2-4':'fa-IR'}}</b></article><article class="metric-card"><span>&#1605;&#1575;&#1606;&#1583;&#1607; &#1662;&#1575;&#1740;&#1575;&#1606;</span><b>{{l.closingBalance|number:'1.2-4':'fa-IR'}}</b></article></div><div class="scroll"><table><thead><tr><th>&#1583;&#1608;&#1585;&#1607;</th><th>&#1605;&#1575;&#1606;&#1583;&#1607; &#1575;&#1608;&#1604;</th><th>&#1608;&#1575;&#1585;&#1740;&#1586; &#1608;&#1575;&#1605;</th><th>&#1576;&#1607;&#1585;&#1607;</th><th>&#1576;&#1607;&#1585;&#1607; &#1662;&#1585;&#1583;&#1575;&#1582;&#1578;&#1740;</th><th>&#1575;&#1589;&#1604; &#1662;&#1585;&#1583;&#1575;&#1582;&#1578;&#1740;</th><th>&#1605;&#1576;&#1604;&#1594; &#1602;&#1587;&#1591;</th><th>&#1576;&#1607;&#1585;&#1607; &#1587;&#1585;&#1605;&#1575;&#1740;&#1607;&#8204;&#1575;&#1740;</th><th>&#1605;&#1575;&#1606;&#1583;&#1607; &#1662;&#1575;&#1740;&#1575;&#1606;</th></tr></thead><tbody>@for(r of l.rows;track r.periodNumber){<tr><td>{{r.periodNumber|number:'1.0-0':'fa-IR'}}</td><td>{{r.openingBalance|number:'1.2-4':'fa-IR'}}</td><td>{{r.drawdown|number:'1.2-4':'fa-IR'}}</td><td>{{r.interestAccrued|number:'1.2-4':'fa-IR'}}</td><td>{{r.interestPaid|number:'1.2-4':'fa-IR'}}</td><td>{{r.principalPaid|number:'1.2-4':'fa-IR'}}</td><td>{{r.totalPayment|number:'1.2-4':'fa-IR'}}</td><td>{{r.capitalizedInterest|number:'1.2-4':'fa-IR'}}</td><td>{{r.closingBalance|number:'1.2-4':'fa-IR'}}</td></tr>}</tbody></table></div>}
-</section><section class="panel"><div class="panel-heading"><div><h3>۴. نتایج ارزیابی</h3><p>نتایج فقط در صورت تکمیل داده‌های تمام سناریوها ارائه می‌شوند.</p></div><button class="primary" [disabled]="!selectedProjectId()" (click)="runEvaluation()">محاسبه مجدد</button></div>@if(evaluation();as e){<div class="metric-grid"><article class="metric-card"><span>NPV مورد انتظار</span><b>{{e.expectedNpv|number:'1.2-2':'fa-IR'}}</b></article><article class="metric-card"><span>احتمال زیان</span><b>{{e.probabilityOfLoss|percent:'fa-IR'}}</b></article><article class="metric-card"><span>زیان مورد انتظار</span><b>{{e.expectedLoss|number:'1.2-2':'fa-IR'}}</b></article><article class="metric-card"><span>CVaR</span><b>{{e.cvarLoss|number:'1.2-2':'fa-IR'}}</b></article></div><div class="scroll"><table><thead><tr><th>سناریو</th><th>احتمال</th><th>NPV</th><th>IRR</th><th>MIRR</th><th>بازگشت سرمایه</th><th>بازگشت تنزیل‌شده</th><th>PI</th><th>حداقل DSCR</th><th>IRR سهام</th><th>کسری نقدینگی اوج</th></tr></thead><tbody>@for(s of e.scenarios;track s.code){<tr><td>{{s.code}}</td><td>{{s.probability|percent:'fa-IR'}}</td><td>{{s.npv|number:'1.2-2':'fa-IR'}}</td><td>{{s.irr===null?'—':(s.irr|percent:'fa-IR')}}</td><td>{{s.mirr===null?'—':(s.mirr|percent:'fa-IR')}}</td><td>{{s.paybackPeriod===null?'—':(s.paybackPeriod|number:'1.2-2':'fa-IR')}}</td><td>{{s.discountedPaybackPeriod===null?'—':(s.discountedPaybackPeriod|number:'1.2-2':'fa-IR')}}</td><td>{{s.profitabilityIndex===null?'—':(s.profitabilityIndex|number:'1.2-2':'fa-IR')}}</td><td>{{s.minimumDscr===null?'—':(s.minimumDscr|number:'1.2-2':'fa-IR')}}</td><td>{{s.equityIrr===null?'—':(s.equityIrr|percent:'fa-IR')}}</td><td>{{s.peakCashDeficit|number:'1.2-2':'fa-IR'}}</td></tr>}</tbody></table></div><h4>&#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1605;&#1575;&#1604;&#1740;&#1575;&#1578; &#1583;&#1608;&#1585;&#1607;&#8204;&#1575;&#1740;</h4><div class="tax-trace">@for(s of e.scenarios;track s.code){<p><b>{{s.code}}</b> · @for(t of s.taxTrace;track t.periodNumber){<span>&#1583;&#1608;&#1585;&#1607; {{t.periodNumber}}: {{t.taxPaid}} · {{t.taxRate}} · {{t.taxableIncome}} · {{t.equityTaxPaid}} · {{t.equityTaxableIncome}} ({{t.method}}) · </span>}</p>}</div><p class="helper">MIRR فقط با ورود هر دو نرخ تأمین مالی و سرمایه‌گذاری مجدد محاسبه می‌شود. DSCR و IRR سهام فقط در صورت تکمیل برداشت بدهی، بهره، بازپرداخت اصل و سرمایه‌گذاری نگهداری در تمام دوره‌ها نمایش داده می‌شوند؛ داده خالی به‌جای صفر فرض نمی‌شود.</p>}@else{<p class="helper">هنوز نتیجه قابل انتشار وجود ندارد؛ تمام دوره‌ها و مجموع احتمال‌ها را تکمیل کنید.</p>}</section>}
+</section><section class="panel"><div class="panel-heading"><div><h3>۴. نتایج ارزیابی</h3><p>نتایج فقط در صورت تکمیل داده‌های تمام سناریوها ارائه می‌شوند.</p></div><button class="primary" [disabled]="!selectedProjectId()" (click)="runEvaluation()">محاسبه مجدد</button></div>@if(evaluation();as e){<div class="metric-grid"><article class="metric-card"><span>ارزش فعلی خالص مورد انتظار</span><b>{{e.expectedNpv|number:'1.2-2':'fa-IR'}}</b></article><article class="metric-card"><span>احتمال زیان</span><b>{{e.probabilityOfLoss|percent:'fa-IR'}}</b></article><article class="metric-card"><span>زیان مورد انتظار</span><b>{{e.expectedLoss|number:'1.2-2':'fa-IR'}}</b></article><article class="metric-card"><span>ریسک دنباله‌ای مشروط</span><b>{{e.cvarLoss|number:'1.2-2':'fa-IR'}}</b></article></div><div class="scroll"><table><thead><tr><th>سناریو</th><th>احتمال</th><th>ارزش فعلی خالص</th><th>نرخ بازده داخلی</th><th>نرخ بازده داخلی تعدیل‌شده</th><th>بازگشت سرمایه</th><th>بازگشت تنزیل‌شده</th><th>PI</th><th>حداقل DSCR</th><th>نرخ بازده داخلی سهام</th><th>کسری نقدینگی اوج</th></tr></thead><tbody>@for(s of e.scenarios;track s.code){<tr><td>{{s.code}}</td><td>{{s.probability|percent:'fa-IR'}}</td><td>{{s.npv|number:'1.2-2':'fa-IR'}}</td><td>{{s.irr===null?'—':(s.irr|percent:'fa-IR')}}</td><td>{{s.mirr===null?'—':(s.mirr|percent:'fa-IR')}}</td><td>{{s.paybackPeriod===null?'—':(s.paybackPeriod|number:'1.2-2':'fa-IR')}}</td><td>{{s.discountedPaybackPeriod===null?'—':(s.discountedPaybackPeriod|number:'1.2-2':'fa-IR')}}</td><td>{{s.profitabilityIndex===null?'—':(s.profitabilityIndex|number:'1.2-2':'fa-IR')}}</td><td>{{s.minimumDscr===null?'—':(s.minimumDscr|number:'1.2-2':'fa-IR')}}</td><td>{{s.equityIrr===null?'—':(s.equityIrr|percent:'fa-IR')}}</td><td>{{s.peakCashDeficit|number:'1.2-2':'fa-IR'}}</td></tr>}</tbody></table></div><h4>&#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1605;&#1575;&#1604;&#1740;&#1575;&#1578; &#1583;&#1608;&#1585;&#1607;&#8204;&#1575;&#1740;</h4><div class="tax-trace">@for(s of e.scenarios;track s.code){<p><b>{{s.code}}</b> · @for(t of s.taxTrace;track t.periodNumber){<span>&#1583;&#1608;&#1585;&#1607; {{t.periodNumber}}: {{t.taxPaid}} · {{t.taxRate}} · {{t.taxableIncome}} · {{t.equityTaxPaid}} · {{t.equityTaxableIncome}} ({{t.method}}) · </span>}</p>}</div><p class="helper">نرخ بازده داخلی تعدیل‌شده فقط با ورود هر دو نرخ تأمین مالی و سرمایه‌گذاری مجدد محاسبه می‌شود. DSCR و نرخ بازده داخلی سهام فقط در صورت تکمیل برداشت بدهی، بهره، بازپرداخت اصل و سرمایه‌گذاری نگهداری در تمام دوره‌ها نمایش داده می‌شوند؛ داده خالی به‌جای صفر فرض نمی‌شود.</p>}@else{<p class="helper">هنوز نتیجه قابل انتشار وجود ندارد؛ تمام دوره‌ها و مجموع احتمال‌ها را تکمیل کنید.</p>}</section>}
 @else if(active()==='planning'){
-<section class="panel"><div class="panel-heading"><div><h3>زمان‌بندی انعطاف‌پذیر تولید (FJSP)</h3><p>موتور مستقل SciPy MILP؛ ماشین، تقویم، نیروی انسانی، انرژی و توالی عملیات باید صریح باشند.</p></div><span class="tag">RESOURCE-AWARE MILP</span></div>
-<label>درخواست زمان‌بندی ساختاریافته (JSON)<textarea rows="18" spellcheck="false" [ngModel]="planningRequestJson()" (ngModelChange)="planningRequestJson.set($event)" placeholder='{"jobs":[{"job_id":"J1","operations":[{"operation_id":"J1-OP1","eligible_machines":{"M1":3,"M2":4},"labor_per_period":1,"energy_per_period":2,"release_period":0}]}],"time_horizon":24,"labor_capacity_per_period":4,"energy_capacity_per_period":8,"machine_calendars":{"M1":[{"start":0,"end":24}],"M2":[{"start":0,"end":24}]}}'></textarea></label>
-<p class="helper">نمونه فقط راهنمای ساختار است و به‌صورت خودکار وارد یا اجرا نمی‌شود. برای هر ماشین تقویم دسترس‌پذیری و برای هر دوره ظرفیت نیروی انسانی و انرژی را ثبت کنید. زمان‌های توقف را به‌صورت بازه‌های غیرقابل‌دسترس وارد کنید.</p>
-<button class="primary" [disabled]="!apiOnline()||saving()" (click)="runSchedule()">{{saving()?'در حال حل مدل…':'حل مدل و اعتبارسنجی مستقل'}}</button>
+<section class="panel planning-builder">
+ <div class="panel-heading"><div><h3>برنامه‌ریزی و زمان‌بندی هوشمند تولید</h3><p>فرم ساختاریافته برای سفارش، ظرفیت منابع، ماشین‌ها، تقویم کاری و توالی عملیات؛ نیازی به ورود کد یا ساختار داده نیست.</p></div><div class="planning-head-actions">@if(dataMode()==='connected'&&organizationSnapshot()){<button type="button" class="secondary" (click)="buildPlanningFromOrganization()">ساخت برنامه از داده‌های پورتال</button>}<span class="tag">حل‌گر بهینه‌سازی منابع</span></div></div>
+ <div class="form-grid planning-parameters">
+  <label>شناسه سفارش یا کار<input [ngModel]="planJobId()" (ngModelChange)="planJobId.set($event)" placeholder="شناسه سفارش واقعی"></label>
+  <label>افق زمانی (روز کاری)<input type="number" min="1" max="240" [ngModel]="planTimeHorizon()" (ngModelChange)="planTimeHorizon.set($event===null||$event===''?null:+$event)"></label>
+  <label>ظرفیت نیروی انسانی (نفر در روز)<input type="number" min="0" [ngModel]="planLaborCapacity()" (ngModelChange)="planLaborCapacity.set($event===null||$event===''?null:+$event)"></label>
+  <label>ظرفیت انرژی (کیلووات‌ساعت در روز)<input type="number" min="0" [ngModel]="planEnergyCapacity()" (ngModelChange)="planEnergyCapacity.set($event===null||$event===''?null:+$event)"></label>
+  <label>موعد تحویل (روز کاری)<input type="number" min="1" [ngModel]="planDuePeriod()" (ngModelChange)="planDuePeriod.set($event===null||$event===''?null:+$event)"></label>
+  <label>حداکثر زمان حل مدل (ثانیه)<input type="number" min="1" max="300" [ngModel]="planTimeLimit()" (ngModelChange)="planTimeLimit.set(+$event)"></label>
+ </div>
+ <section class="planning-subpanel">
+  <div class="panel-heading"><div><h4>ماشین‌آلات و تقویم دسترس‌پذیری</h4><p>تقویم کاری و توقف‌های نگهداری پورتال به‌صورت خودکار اعمال می‌شود؛ بازه‌ها در صورت نیاز قابل ویرایش هستند.</p></div><button type="button" class="secondary" (click)="addPlanningMachine()">افزودن ماشین</button></div>
+  @if(!planningMachines().length){<div class="empty-state"><p>هنوز ماشینی تعریف نشده است. ماشین‌های واقعی خط تولید را اضافه کنید.</p></div>}
+  @for(machine of planningMachines();track machine.id;let mi=$index){
+   <div class="planning-machine-card">
+    <div class="planning-machine-head"><label>شناسه ماشین<input [ngModel]="machine.id" (ngModelChange)="updatePlanningMachineId(mi,$event)"></label><button type="button" class="ghost danger" (click)="removePlanningMachine(mi)">حذف ماشین</button></div>
+    @if(!machine.windows.length){<p class="helper">برای این ماشین هنوز بازه کاری ثبت نشده است.</p>}
+    @for(window of machine.windows;track $index;let wi=$index){
+     <div class="planning-window-row">
+      <label>شروع روز کاری<input type="number" min="0" [ngModel]="window.start" (ngModelChange)="updatePlanningWindow(mi,wi,'start',$event===null||$event===''?null:+$event)"></label>
+      <label>پایان روز کاری<input type="number" min="1" [ngModel]="window.end" (ngModelChange)="updatePlanningWindow(mi,wi,'end',$event===null||$event===''?null:+$event)"></label>
+      <button type="button" class="ghost danger" (click)="removePlanningWindow(mi,wi)">حذف بازه</button>
+     </div>
+    }
+    <button type="button" class="ghost" (click)="addPlanningWindow(mi)">افزودن بازه کاری یا شیفت</button>
+   </div>
+  }
+ </section>
+ <section class="planning-subpanel">
+  <div class="panel-heading"><div><h4>عملیات و گزینه‌های انجام</h4><p>مدت انجام عملیات روی هر ماشین، نیروی انسانی، انرژی و روز شروع را از داده‌های واقعی یا ورودی مستقل تعیین کنید.</p></div><button type="button" class="secondary" (click)="addPlanningOperation()">افزودن عملیات</button></div>
+  @if(!planningOperations().length){<div class="empty-state"><p>هنوز عملیاتی تعریف نشده است. مسیر ساخت و عملیات واقعی محصول را وارد کنید.</p></div>}
+  @for(operation of planningOperations();track operation.id;let oi=$index){
+   <div class="planning-operation-card">
+    <div class="planning-machine-head"><label>شناسه عملیات<input [ngModel]="operation.id" (ngModelChange)="updatePlanningOperation(oi,'id',$event)"></label><button type="button" class="ghost danger" (click)="removePlanningOperation(oi)">حذف عملیات</button></div>
+    <div class="planning-duration-grid">
+     @for(machine of planningMachines();track machine.id){<label>مدت (روز کاری) روی {{machine.id}}<input type="number" min="1" [ngModel]="operation.machineDurations[machine.id]??null" (ngModelChange)="updatePlanningDuration(oi,machine.id,$event===null||$event===''?null:+$event)"></label>}
+    </div>
+    <div class="planning-resource-grid">
+     <label>نیروی انسانی (نفر در روز)<input type="number" min="0" [ngModel]="operation.labor" (ngModelChange)="updatePlanningOperation(oi,'labor',$event===null||$event===''?null:+$event)"></label>
+     <label>انرژی (کیلووات‌ساعت در روز)<input type="number" min="0" [ngModel]="operation.energy" (ngModelChange)="updatePlanningOperation(oi,'energy',$event===null||$event===''?null:+$event)"></label>
+     <label>اولین روز مجاز<input type="number" min="0" [ngModel]="operation.release" (ngModelChange)="updatePlanningOperation(oi,'release',$event===null||$event===''?null:+$event)"></label>
+    </div>
+   </div>
+  }
+ </section>
+ <div class="planning-actions"><p class="helper">پس از تکمیل داده‌های واقعی، موتور زمان‌بندی بهترین توالی و تخصیص ماشین را محاسبه و محدودیت‌ها را اعتبارسنجی می‌کند.</p><button class="primary" type="button" [disabled]="!apiOnline()||saving()" (click)="runSchedule()">{{saving()?'در حال حل مدل…':'محاسبه و اعتبارسنجی خودکار برنامه'}}</button></div>
 </section>
-@if(scheduleResult();as r){<section class="panel"><div class="panel-heading"><div><h3>نتیجه زمان‌بندی</h3><p>وضعیت: {{r.status}} | تابع هدف: حداقل‌سازی makespan</p></div><span class="tag">{{r.validation.passed?'VALIDATED':'REVIEW'}}</span></div><div class="metric-grid"><article class="metric-card"><span>طول برنامه</span><b>{{r.makespan|number:'1.0-0':'fa-IR'}}</b></article><article class="metric-card"><span>تعداد عملیات زمان‌بندی‌شده</span><b>{{r.schedule.length|number:'1.0-0':'fa-IR'}}</b></article><article class="metric-card"><span>اعتبارسنجی مستقل</span><b>{{r.validation.passed?'موفق':'ناموفق'}}</b></article><article class="metric-card"><span>تأیید انسانی</span><b>{{r.requires_human_approval?'الزامی':'—'}}</b></article></div><div class="scroll"><table><thead><tr><th>سفارش</th><th>عملیات</th><th>ماشین</th><th>شروع</th><th>پایان</th><th>مدت</th></tr></thead><tbody>@for(x of r.schedule;track x.operation_id){<tr><td>{{x.job_id}}</td><td>{{x.operation_id}}</td><td>{{x.machine}}</td><td>{{x.start_period}}</td><td>{{x.finish_period}}</td><td>{{x.duration}}</td></tr>}</tbody></table></div><p class="helper">ارسال به خط تولید انجام نشده است. برنامه صرفاً پیشنهاد محاسباتی است و پیش از هرگونه اجرا به تأیید مجاز نیاز دارد.</p></section>}
-<section class="panel"><div class="panel-heading"><div><h3>سوابق اجرای مدل</h3><p>نسخه ورودی، هش داده و نتیجه حل در بانک مستقل ثبت می‌شود.</p></div></div>@if(scheduleRuns().length===0){<p class="helper">هنوز اجرای زمان‌بندی ثبت نشده است.</p>}@else{@for(run of scheduleRuns();track run.id){<div class="project-row"><b>{{run.status}} · {{run.objective}} · {{run.makespan}}</b><span>اعتبارسنجی: {{run.validationPassed?'موفق':'ناموفق'}} | هش: {{run.inputSnapshotHash}}</span></div>}}</section>
-}@else if(active()==='order-evaluation'){<section class="panel"><div class="panel-heading"><div><h3>ارزیابی اقتصادی سفارش — نسخه مستقل</h3><p>بر مبنای فرمول‌های سند ماژول دوم؛ هزینه‌های تخصیصی مشترک با هزینه‌های افزایشی اشتباه نمی‌شوند.</p></div><span class="tag">ORDER ECONOMICS</span></div><div class="form-grid">
-<label>کد سفارش<input [ngModel]="orderCode()" (ngModelChange)="orderCode.set($event)" placeholder="ORD-1405-001"></label><label>عنوان سفارش<input [ngModel]="orderTitle()" (ngModelChange)="orderTitle.set($event)"></label><label>ارز<select [ngModel]="orderCurrency()" (ngModelChange)="orderCurrency.set($event)"><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
+@if(scheduleResult();as r){<section class="panel"><div class="panel-heading"><div><h3>نتیجه زمان‌بندی</h3><p>وضعیت: {{translateStatus(r.status)}} | هدف: کاهش زمان تکمیل کل</p></div><span class="tag">{{r.validation.passed?'تأییدشده':'نیازمند بررسی'}}</span></div><div class="metric-grid"><article class="metric-card"><span>طول برنامه</span><b>{{r.makespan|number:'1.0-0':'fa-IR'}}</b></article><article class="metric-card"><span>تعداد عملیات زمان‌بندی‌شده</span><b>{{r.schedule.length|number:'1.0-0':'fa-IR'}}</b></article><article class="metric-card"><span>اعتبارسنجی مستقل</span><b>{{r.validation.passed?'موفق':'ناموفق'}}</b></article><article class="metric-card"><span>مجوز اجرای فیزیکی</span><b>{{r.execution_permit_required?'کنترل ایمنی':'آماده اجرا'}}</b></article></div><div class="scroll"><table><thead><tr><th>سفارش</th><th>عملیات</th><th>ماشین</th><th>شروع</th><th>پایان</th><th>مدت</th></tr></thead><tbody>@for(x of r.schedule;track x.operation_id){<tr><td>{{x.job_id}}</td><td>{{x.operation_id}}</td><td>{{x.machine}}</td><td>{{x.start_period}}</td><td>{{x.finish_period}}</td><td>{{x.duration}}</td></tr>}</tbody></table></div><p class="helper">محاسبه و اعتبارسنجی برنامه به‌صورت خودکار انجام شده است؛ ارسال فرمان به ماشین‌آلات فقط پس از اتصال کنترل‌گر خط و عبور از قفل‌های ایمنی مجاز خواهد بود.</p></section>}
+<section class="panel"><div class="panel-heading"><div><h3>سوابق اجرای مدل</h3><p>نسخه ورودی، هش داده و نتیجه حل در بانک مستقل ثبت می‌شود.</p></div></div>@if(scheduleRuns().length===0){<p class="helper">هنوز اجرای زمان‌بندی ثبت نشده است.</p>}@else{@for(run of scheduleRuns();track run.id){<div class="project-row"><b>{{translateStatus(run.status)}} · کاهش زمان تکمیل کل · {{run.makespan}}</b><span>اعتبارسنجی: {{run.validationPassed?'موفق':'ناموفق'}} | هش: {{run.inputSnapshotHash}}</span></div>}}</section>
+}
+@else if(active()==='engineering'){
+ <div class="module-intro"><div><span class="eyebrow">مهندسی محصول و فرایند</span><h2>از مشخصات محصول تا مسیر ساخت</h2><p>ساختار مواد، نسخه مهندسی، مسیر عملیات و ظرفیت مراکز کاری در یک زنجیره قابل ردیابی.</p></div><span class="tag">ردیابی مهندسی</span></div><div class="module-reference">مرجع اجرایی: ساختار مواد و مسیر ساخت؛ کارت رهگیری محصول SZA-FO-30؛ نسخه‌بندی مهندسی و کنترل مصرف مواد.</div>
+ <div class="metric-grid"><div class="metric-card"><span>ساختارهای مواد</span><strong>{{formatMetric(industrialMetrics().boms,0)}}</strong></div><div class="metric-card"><span>مراکز کاری فعال</span><strong>{{formatMetric(industrialMetrics().workCenters,0)}}</strong></div><div class="metric-card"><span>مسیرهای عملیات</span><strong>{{formatMetric(snapshotCount('برنامه‌ریزی.مسیر_عملیات'),0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>نسخه‌های ساختار مواد</h3><p>ساختار مواد محصول و وضعیت نسخه‌های مهندسی.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.ساختار_مواد'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.ساختار_مواد').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.ساختار_مواد');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.ساختار_مواد').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.ساختار_مواد');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.ساختار_مواد')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.ساختار_مواد')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>اجزای ساختار مواد</h3><p>ارتباط محصول مادر با مواد و قطعات مصرفی.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.اقلام_ساختار_مواد'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.اقلام_ساختار_مواد').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.اقلام_ساختار_مواد');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.اقلام_ساختار_مواد').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.اقلام_ساختار_مواد');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.اقلام_ساختار_مواد')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.اقلام_ساختار_مواد')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مسیر عملیات ساخت</h3><p>ترتیب عملیات، مرکز کاری و زمان‌های استاندارد.</p></div><span class="tag">{{formatMetric(snapshotCount('برنامه‌ریزی.مسیر_عملیات'),0)}} رکورد</span></div>
+ @if(snapshotRows('برنامه‌ریزی.مسیر_عملیات').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('برنامه‌ریزی.مسیر_عملیات');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('برنامه‌ریزی.مسیر_عملیات').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('برنامه‌ریزی.مسیر_عملیات');track col){<td>{{formatSnapshotValue(row[col],col,'برنامه‌ریزی.مسیر_عملیات')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('برنامه‌ریزی.مسیر_عملیات')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مراکز کاری و ظرفیت</h3><p>ظرفیت شیفت، روزهای کاری و وضعیت گلوگاه‌ها.</p></div><span class="tag">{{formatMetric(snapshotCount('برنامه‌ریزی.مراکز_کاری'),0)}} رکورد</span></div>
+ @if(snapshotRows('برنامه‌ریزی.مراکز_کاری').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('برنامه‌ریزی.مراکز_کاری');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('برنامه‌ریزی.مراکز_کاری').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('برنامه‌ریزی.مراکز_کاری');track col){<td>{{formatSnapshotValue(row[col],col,'برنامه‌ریزی.مراکز_کاری')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('برنامه‌ریزی.مراکز_کاری')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='production'){
+ <div class="module-intro"><div><span class="eyebrow">تولید</span><h2>کنترل سفارش تا محصول نهایی</h2><p>دستورهای تولید، خروجی سالم، ضایعات، دوباره‌کاری و مصرف مواد در یک نمای عملیاتی.</p></div><span class="tag">ردیابی ۰ تا ۱۰۰</span></div><div class="module-reference">مرجع اجرایی: دستورالعمل تولید SZA-PC-10؛ فرم‌های برنامه و حواله تولید SZA-FO-07 و SZA-FO-09؛ کارت رهگیری SZA-FO-30.</div>
+ <div class="metric-grid"><div class="metric-card"><span>دستورهای تولید</span><strong>{{formatMetric(industrialMetrics().orders,0)}}</strong></div><div class="metric-card"><span>مقدار ورودی</span><strong>{{formatMetric(industrialMetrics().input,0)}}</strong></div><div class="metric-card"><span>محصول سالم</span><strong>{{formatMetric(industrialMetrics().good,0)}}</strong></div><div class="metric-card"><span>ضایعات</span><strong>{{formatMetric(industrialMetrics().scrap,0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>دستورهای تولید</h3><p>سفارش‌های باز، مقدار برنامه‌ریزی‌شده و پیشرفت واقعی.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.دستورهای_تولید'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.دستورهای_تولید').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.دستورهای_تولید');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.دستورهای_تولید').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.دستورهای_تولید');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.دستورهای_تولید')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.دستورهای_تولید')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>خروجی تولید</h3><p>ثبت محصول سالم، ضایعات و دوباره‌کاری هر دستور تولید.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.خروجی_تولید'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.خروجی_تولید').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.خروجی_تولید');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.خروجی_تولید').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.خروجی_تولید');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.خروجی_تولید')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.خروجی_تولید')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مصرف مواد تولید</h3><p>ردیابی مواد مصرف‌شده به تفکیک دستور تولید و کالا.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.مصرف_مواد'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.مصرف_مواد').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.مصرف_مواد');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.مصرف_مواد').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.مصرف_مواد');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.مصرف_مواد')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.مصرف_مواد')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='execution'){
+ <div class="module-intro"><div><span class="eyebrow">کنترل عملیات</span><h2>پایش اجرای واقعی خط تولید</h2><p>مقایسه زمان استاندارد با عملکرد واقعی، توقف‌ها، نیروی انسانی و انرژی مصرفی.</p></div><span class="tag">پایش لحظه‌ای داده‌های ثبت‌شده</span></div><div class="module-reference">برای هر عملیات: زمان شروع و پایان، نیروی انسانی، زمان ماشین، توقف، انرژی، ورودی، خروجی و علت انحراف؛ متصل به کارت رهگیری محصول.</div>
+ <div class="metric-grid"><div class="metric-card"><span>ثبت عملیات</span><strong>{{formatMetric(industrialMetrics().operationEntries,0)}}</strong></div><div class="metric-card"><span>ساعت کار نیروی انسانی</span><strong>{{formatMetric(industrialMetrics().laborHours)}}</strong></div><div class="metric-card"><span>ساعت کار ماشین</span><strong>{{formatMetric(industrialMetrics().machineHours)}}</strong></div><div class="metric-card"><span>ساعت توقف</span><strong>{{formatMetric(industrialMetrics().downtimeHours)}}</strong></div><div class="metric-card"><span>انرژی مصرفی</span><strong>{{formatMetric(industrialMetrics().energyKwh)}} <small>کیلووات‌ساعت</small></strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>دفتر ثبت عملیات</h3><p>ورودی، خروجی، زمان کار، توقف و انرژی هر عملیات.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.عملیات_ثبت‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.عملیات_ثبت‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.عملیات_ثبت‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.عملیات_ثبت‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.عملیات_ثبت‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>سوابق اجرای برنامه</h3><p>نتیجه اجرای برنامه‌های زمان‌بندی و مقدار تابع هدف.</p></div><span class="tag">{{formatMetric(snapshotCount('برنامه‌ریزی.اجرای_برنامه'),0)}} رکورد</span></div>
+ @if(snapshotRows('برنامه‌ریزی.اجرای_برنامه').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('برنامه‌ریزی.اجرای_برنامه');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('برنامه‌ریزی.اجرای_برنامه').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('برنامه‌ریزی.اجرای_برنامه');track col){<td>{{formatSnapshotValue(row[col],col,'برنامه‌ریزی.اجرای_برنامه')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('برنامه‌ریزی.اجرای_برنامه')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='quality'){
+ <div class="module-intro"><div><span class="eyebrow">کنترل کیفیت</span><h2>کیفیت محصول و نرخ ضایعات</h2><p>شاخص‌های کیفیت از داده‌های واقعی ورودی، محصول سالم، ضایعات و دوباره‌کاری استخراج می‌شوند.</p></div><span class="tag">پایش کیفیت تولید</span></div><div class="module-reference">بازرسی ورودی SZA-FO-10 و استاندارد MIL-STD-105؛ نمونه ۱۰ متر/۱۰۰ گرم و سطح کیفیت قابل قبول ۲٫۵٪. کنترل حین تولید ۳ تا ۴ نوبت روزانه با SZA-FO-15 و SZA-FO-26؛ بازرسی نهایی SZA-FO-29.</div>
+ <div class="metric-grid"><div class="metric-card"><span>بازده محصول سالم</span><strong>{{formatMetric(industrialMetrics().yieldRate*100)}}٪</strong></div><div class="metric-card"><span>نرخ ضایعات</span><strong>{{formatMetric(industrialMetrics().scrapRate*100)}}٪</strong></div><div class="metric-card"><span>نرخ دوباره‌کاری</span><strong>{{formatMetric(industrialMetrics().reworkRate*100)}}٪</strong></div><div class="metric-card"><span>مقدار ورودی کنترل‌شده</span><strong>{{formatMetric(industrialMetrics().input,0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>نتایج کیفیت در سطح عملیات</h3><p>مقادیر سالم، ضایعات و دوباره‌کاری ثبت‌شده در هر عملیات.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.عملیات_ثبت‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.عملیات_ثبت‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.عملیات_ثبت‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.عملیات_ثبت‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.عملیات_ثبت‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>اقدامات اصلاحی ثبت‌شده</h3><p>اقدامات اصلاحی ثبت‌شده مرتبط با انحراف‌های عملیاتی و توقف‌ها.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.اقدامات_اصلاحی'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.اقدامات_اصلاحی').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.اقدامات_اصلاحی');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.اقدامات_اصلاحی').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.اقدامات_اصلاحی');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.اقدامات_اصلاحی')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.اقدامات_اصلاحی')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='quality-management'){
+ <div class="module-intro"><div><span class="eyebrow">مدیریت کیفیت و بهبود</span><h2>ریشه‌یابی، اقدام اصلاحی و اثربخشی</h2><p>پیوند رخداد، علت ریشه‌ای، اقدام اصلاحی و شاخص نتیجه برای جلوگیری از تکرار.</p></div><span class="tag">چرخه بهبود مستمر</span></div><div class="module-reference">SZA-PC-09 و SZA-PC-13؛ کارت زرد/قرمز، قرنطینه، بازکاری، اسقاط یا پذیرش مشروط؛ روش پنج چرا، استخوان ماهی، تحلیل حالات خرابی و سنجش اثربخشی.</div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>گزارش‌های ریشه‌یابی</h3><p>یافته‌ها و علل ریشه‌ای ثبت‌شده در سازمان.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.تحلیل_علت_ریشه‌ای'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.تحلیل_علت_ریشه‌ای').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.تحلیل_علت_ریشه‌ای');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.تحلیل_علت_ریشه‌ای').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.تحلیل_علت_ریشه‌ای');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.تحلیل_علت_ریشه‌ای')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.تحلیل_علت_ریشه‌ای')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>اقدامات اصلاحی و پیشگیرانه</h3><p>پیگیری مسئولیت، موعد و وضعیت اقدامات اصلاحی.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.اقدامات_اصلاحی'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.اقدامات_اصلاحی').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.اقدامات_اصلاحی');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.اقدامات_اصلاحی').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.اقدامات_اصلاحی');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.اقدامات_اصلاحی')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.اقدامات_اصلاحی')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>شاخص‌های عملکرد ثبت‌شده</h3><p>روند شاخص‌ها در دوره‌های ثبت‌شده.</p></div><span class="tag">{{formatMetric(snapshotCount('برنامه‌ریزی.بار_ظرفیت'),0)}} رکورد</span></div>
+ @if(snapshotRows('برنامه‌ریزی.بار_ظرفیت').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('برنامه‌ریزی.بار_ظرفیت');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('برنامه‌ریزی.بار_ظرفیت').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('برنامه‌ریزی.بار_ظرفیت');track col){<td>{{formatSnapshotValue(row[col],col,'برنامه‌ریزی.بار_ظرفیت')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('برنامه‌ریزی.بار_ظرفیت')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='maintenance'){
+ <div class="module-intro"><div><span class="eyebrow">نگهداری و تعمیرات</span><h2>سلامت دارایی و قابلیت اطمینان</h2><p>بانک دارایی، دستورکار، توقف، نگهداری پیشگیرانه، ریشه‌یابی و قطعات مصرفی.</p></div><span class="tag">پایش قابلیت اطمینان</span></div><div class="module-reference">SZA-PC-05؛ درخواست تعمیر SZA-FO-49؛ بازرسی و روغن‌کاری SZA-FO-50/51؛ نگهداری پیشگیرانه SZA-FO-52؛ تأمین قطعه از انبار، خرید یا ساخت داخلی.</div>
+ <div class="metric-grid"><div class="metric-card"><span>دارایی‌ها</span><strong>{{formatMetric(industrialMetrics().assets,0)}}</strong></div><div class="metric-card"><span>دستورکارها</span><strong>{{formatMetric(industrialMetrics().maintenanceOrders,0)}}</strong></div><div class="metric-card"><span>ساعت توقف تولید</span><strong>{{formatMetric(industrialMetrics().downtimeHours)}}</strong></div><div class="metric-card"><span>برنامه‌های پیشگیرانه</span><strong>{{formatMetric(snapshotCount('نگهداری.برنامه‌های_پیشگیرانه'),0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>بانک دارایی‌ها</h3><p>شناسه، محل استقرار، اهمیت و وضعیت بهره‌برداری دارایی‌ها.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.دارایی‌ها'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.دارایی‌ها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.دارایی‌ها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.دارایی‌ها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.دارایی‌ها');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.دارایی‌ها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.دارایی‌ها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>دستورکارهای تعمیراتی</h3><p>اولویت، برنامه اجرا و وضعیت تکمیل دستورکارها.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.دستورکارها'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.دستورکارها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.دستورکارها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.دستورکارها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.دستورکارها');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.دستورکارها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.دستورکارها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>رویدادهای توقف</h3><p>مدت توقف و اثر آن بر تولید و هزینه.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.رویدادهای_توقف'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.رویدادهای_توقف').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.رویدادهای_توقف');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.رویدادهای_توقف').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.رویدادهای_توقف');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.رویدادهای_توقف')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.رویدادهای_توقف')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>برنامه نگهداری پیشگیرانه</h3><p>تناوب و سررسید فعالیت‌های پیشگیرانه.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.برنامه‌های_پیشگیرانه'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.برنامه‌های_پیشگیرانه').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.برنامه‌های_پیشگیرانه');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.برنامه‌های_پیشگیرانه').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.برنامه‌های_پیشگیرانه');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.برنامه‌های_پیشگیرانه')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.برنامه‌های_پیشگیرانه')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='ergonomics'){
+ <div class="module-intro"><div><span class="eyebrow">ارگونومی و بهره‌وری نیروی انسانی</span><h2>بارکاری، زمان کار و بهره‌وری</h2><p>تحلیل تجمیعی زمان نیروی انسانی و ماشین؛ بدون نمایش اطلاعات هویتی پرسنل.</p></div><span class="tag">تحلیل بارکاری</span></div><div class="module-reference">پایش زمان کار و بارکاری؛ نسبت محصول سالم به نفر-ساعت؛ تحلیل توقف، تعادل خط و توزیع بار بین ایستگاه‌ها.</div>
+ <div class="metric-grid"><div class="metric-card"><span>ساعت کار نیروی انسانی</span><strong>{{formatMetric(industrialMetrics().laborHours)}}</strong></div><div class="metric-card"><span>ساعت کار ماشین</span><strong>{{formatMetric(industrialMetrics().machineHours)}}</strong></div><div class="metric-card"><span>محصول سالم به ازای ساعت کار</span><strong>{{formatMetric(industrialMetrics().laborHours>0?industrialMetrics().good/industrialMetrics().laborHours:0)}}</strong></div><div class="metric-card"><span>ساعت توقف</span><strong>{{formatMetric(industrialMetrics().downtimeHours)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>بارکاری ثبت‌شده در عملیات</h3><p>زمان نیروی انسانی، زمان ماشین، توقف و خروجی هر عملیات.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.عملیات_ثبت‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.عملیات_ثبت‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.عملیات_ثبت‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.عملیات_ثبت‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.عملیات_ثبت‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.عملیات_ثبت‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='finance'){
+ <div class="module-intro"><div><span class="eyebrow">مالی و بهای تمام‌شده</span><h2>هزینه واقعی تولید و کنترل مالی</h2><p>اتصال هزینه تولید، اسناد حسابداری، مراکز هزینه و بودجه برای محاسبه بهای تمام‌شده.</p></div><span class="tag">تحلیل مالی تولید</span></div><div class="module-reference">هزینه‌یابی مواد مستقیم و غیرمستقیم، دستمزد، ماشین، انرژی، توقف، سربار، ضایعات و دوباره‌کاری؛ اتصال به دستور تولید و مرکز هزینه.</div>
+ <div class="metric-grid"><div class="metric-card"><span>هزینه‌های ثبت‌شده تولید</span><strong>{{formatMetric(industrialMetrics().cost,0)}}</strong></div><div class="metric-card"><span>اسناد حسابداری</span><strong>{{formatMetric(industrialMetrics().financeVouchers,0)}}</strong></div><div class="metric-card"><span>مراکز هزینه</span><strong>{{formatMetric(snapshotCount('مالی.مراکز_هزینه'),0)}}</strong></div><div class="metric-card"><span>بودجه‌ها</span><strong>{{formatMetric(snapshotCount('مالی.بودجه‌ها'),0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>هزینه‌های واقعی تولید</h3><p>مواد، نیروی انسانی، ماشین و سایر هزینه‌های ثبت‌شده.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.هزینه‌های_واقعی'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.هزینه‌های_واقعی').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.هزینه‌های_واقعی');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.هزینه‌های_واقعی').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.هزینه‌های_واقعی');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.هزینه‌های_واقعی')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.هزینه‌های_واقعی')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>تصاویر بهای تمام‌شده</h3><p>نتایج محاسبه بهای تمام‌شده برای محصول و دستور تولید.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.تصاویر_بهای_تمام‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.تصاویر_بهای_تمام‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.تصاویر_بهای_تمام‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.تصاویر_بهای_تمام‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.تصاویر_بهای_تمام‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.تصاویر_بهای_تمام‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.تصاویر_بهای_تمام‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>اقلام بهای تمام‌شده</h3><p>جزئیات مواد، نیروی انسانی، ماشین و سربار در هر تصویر بهای تمام‌شده.</p></div><span class="tag">{{formatMetric(snapshotCount('تولید.اقلام_بهای_تمام‌شده'),0)}} رکورد</span></div>
+ @if(snapshotRows('تولید.اقلام_بهای_تمام‌شده').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تولید.اقلام_بهای_تمام‌شده');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تولید.اقلام_بهای_تمام‌شده').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تولید.اقلام_بهای_تمام‌شده');track col){<td>{{formatSnapshotValue(row[col],col,'تولید.اقلام_بهای_تمام‌شده')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تولید.اقلام_بهای_تمام‌شده')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>اسناد حسابداری</h3><p>شماره، تاریخ، شرح و توازن بدهکار و بستانکار.</p></div><span class="tag">{{formatMetric(snapshotCount('مالی.اسناد_حسابداری'),0)}} رکورد</span></div>
+ @if(snapshotRows('مالی.اسناد_حسابداری').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('مالی.اسناد_حسابداری');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('مالی.اسناد_حسابداری').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('مالی.اسناد_حسابداری');track col){<td>{{formatSnapshotValue(row[col],col,'مالی.اسناد_حسابداری')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('مالی.اسناد_حسابداری')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مراکز هزینه</h3><p>ساختار مراکز هزینه برای تحلیل انحراف و بهای تمام‌شده.</p></div><span class="tag">{{formatMetric(snapshotCount('مالی.مراکز_هزینه'),0)}} رکورد</span></div>
+ @if(snapshotRows('مالی.مراکز_هزینه').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('مالی.مراکز_هزینه');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('مالی.مراکز_هزینه').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('مالی.مراکز_هزینه');track col){<td>{{formatSnapshotValue(row[col],col,'مالی.مراکز_هزینه')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('مالی.مراکز_هزینه')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>بودجه‌های مصوب</h3><p>مبالغ بودجه به تفکیک مرکز و سال مالی.</p></div><span class="tag">{{formatMetric(snapshotCount('مالی.بودجه‌ها'),0)}} رکورد</span></div>
+ @if(snapshotRows('مالی.بودجه‌ها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('مالی.بودجه‌ها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('مالی.بودجه‌ها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('مالی.بودجه‌ها');track col){<td>{{formatSnapshotValue(row[col],col,'مالی.بودجه‌ها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('مالی.بودجه‌ها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='optimization'){
+ <div class="module-intro"><div><span class="eyebrow">بهینه‌سازی و تحلیل عملکرد</span><h2>نمای هوشمند شاخص‌های صنعتی</h2><p>شاخص‌های بازده، ضایعات، دوباره‌کاری، توقف و انرژی از داده‌های واقعی محاسبه می‌شوند.</p></div><span class="tag">تحلیل داده‌محور</span></div><div class="module-reference">اهداف مرجع: ضایعات حداکثر ۰٫۵٪؛ عدم انطباق حداکثر ۱٪؛ اجرای نگهداری پیشگیرانه حداقل ۹۰٪؛ تعمیر اضطراری حداکثر ۳۰٪.</div>
+ <div class="panel chart-panel"><h3>ترکیب عملکرد تولید</h3>
+  <div class="chart-row"><span>بازده محصول سالم</span><div class="bar-track"><div class="bar-fill" [style.width.%]="barWidth(industrialMetrics().yieldRate,1)"></div></div><b>{{formatMetric(industrialMetrics().yieldRate*100)}}٪</b></div>
+  <div class="chart-row"><span>نرخ ضایعات</span><div class="bar-track"><div class="bar-fill warning" [style.width.%]="barWidth(industrialMetrics().scrapRate,1)"></div></div><b>{{formatMetric(industrialMetrics().scrapRate*100)}}٪</b></div>
+  <div class="chart-row"><span>نرخ دوباره‌کاری</span><div class="bar-track"><div class="bar-fill secondary-fill" [style.width.%]="barWidth(industrialMetrics().reworkRate,1)"></div></div><b>{{formatMetric(industrialMetrics().reworkRate*100)}}٪</b></div>
+ </div>
+ <div class="metric-grid"><div class="metric-card"><span>توقف (ساعت)</span><strong>{{formatMetric(industrialMetrics().downtimeHours)}}</strong></div><div class="metric-card"><span>انرژی (کیلووات‌ساعت)</span><strong>{{formatMetric(industrialMetrics().energyKwh)}}</strong></div><div class="metric-card"><span>هزینه تولید</span><strong>{{formatMetric(industrialMetrics().cost,0)}}</strong></div><div class="metric-card"><span>بهره‌وری نیروی انسانی</span><strong>{{formatMetric(industrialMetrics().laborHours>0?industrialMetrics().good/industrialMetrics().laborHours:0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>تعریف شاخص‌های قابلیت اطمینان</h3><p>هدف و واحد شاخص‌های تعریف‌شده در سازمان.</p></div><span class="tag">{{formatMetric(snapshotCount('نگهداری.شاخص‌های_قابلیت_اطمینان'),0)}} رکورد</span></div>
+ @if(snapshotRows('نگهداری.شاخص‌های_قابلیت_اطمینان').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('نگهداری.شاخص‌های_قابلیت_اطمینان');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('نگهداری.شاخص‌های_قابلیت_اطمینان').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('نگهداری.شاخص‌های_قابلیت_اطمینان');track col){<td>{{formatSnapshotValue(row[col],col,'نگهداری.شاخص‌های_قابلیت_اطمینان')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('نگهداری.شاخص‌های_قابلیت_اطمینان')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>مقادیر ثبت‌شده شاخص‌ها</h3><p>بار برنامه‌ریزی‌شده و ظرفیت در دسترس مراکز کاری به تفکیک دوره.</p></div><span class="tag">{{formatMetric(snapshotCount('برنامه‌ریزی.بار_ظرفیت'),0)}} رکورد</span></div>
+ @if(snapshotRows('برنامه‌ریزی.بار_ظرفیت').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('برنامه‌ریزی.بار_ظرفیت');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('برنامه‌ریزی.بار_ظرفیت').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('برنامه‌ریزی.بار_ظرفیت');track col){<td>{{formatSnapshotValue(row[col],col,'برنامه‌ریزی.بار_ظرفیت')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('برنامه‌ریزی.بار_ظرفیت')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='logistics'){
+ <div class="module-intro"><div><span class="eyebrow">زنجیره تأمین و لجستیک</span><h2>تأمین، دریافت، انبار و گردش کالا</h2><p>ردیابی جریان مواد از سفارش خرید تا دریافت، بچ، موجودی و مصرف تولید.</p></div><span class="tag">ردیابی مواد</span></div><div class="module-reference">SZA-PC-12؛ طبقه‌بندی مواد A/B/C؛ ارزیابی سالانه تأمین‌کننده با امتیاز حداقل ۷۰؛ نگهداری تفلون و پرایمر در ۱۵ تا ۲۵ درجه و ثبت دما در SZA-FO-08.</div>
+ <div class="metric-grid"><div class="metric-card"><span>اقلام انبار</span><strong>{{formatMetric(industrialMetrics().inventoryItems,0)}}</strong></div><div class="metric-card"><span>سفارش‌های خرید</span><strong>{{formatMetric(industrialMetrics().purchaseOrders,0)}}</strong></div><div class="metric-card"><span>رسیدهای کالا</span><strong>{{formatMetric(industrialMetrics().goodsReceipts,0)}}</strong></div><div class="metric-card"><span>نیازهای مواد برنامه‌ریزی</span><strong>{{formatMetric(snapshotCount('برنامه‌ریزی.نیاز_مواد'),0)}}</strong></div></div>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>سفارش‌های خرید</h3><p>وضعیت سفارش، تأمین‌کننده، تاریخ و مبلغ خرید.</p></div><span class="tag">{{formatMetric(snapshotCount('تأمین.سفارش‌های_خرید'),0)}} رکورد</span></div>
+ @if(snapshotRows('تأمین.سفارش‌های_خرید').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تأمین.سفارش‌های_خرید');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تأمین.سفارش‌های_خرید').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تأمین.سفارش‌های_خرید');track col){<td>{{formatSnapshotValue(row[col],col,'تأمین.سفارش‌های_خرید')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تأمین.سفارش‌های_خرید')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>رسیدهای کالا</h3><p>ردیابی دریافت کالا و ارتباط با سفارش خرید.</p></div><span class="tag">{{formatMetric(snapshotCount('تأمین.رسیدهای_کالا'),0)}} رکورد</span></div>
+ @if(snapshotRows('تأمین.رسیدهای_کالا').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('تأمین.رسیدهای_کالا');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('تأمین.رسیدهای_کالا').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('تأمین.رسیدهای_کالا');track col){<td>{{formatSnapshotValue(row[col],col,'تأمین.رسیدهای_کالا')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('تأمین.رسیدهای_کالا')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>کارت کالا و موجودی</h3><p>موجودی فعلی و نقطه سفارش هر کالا.</p></div><span class="tag">{{formatMetric(snapshotCount('انبار.کالاها'),0)}} رکورد</span></div>
+ @if(snapshotRows('انبار.کالاها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('انبار.کالاها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('انبار.کالاها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('انبار.کالاها');track col){<td>{{formatSnapshotValue(row[col],col,'انبار.کالاها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('انبار.کالاها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>بچ‌ها و سری ساخت</h3><p>شماره بچ، مقدار، تاریخ دریافت و انقضا.</p></div><span class="tag">{{formatMetric(snapshotCount('انبار.بچ‌ها'),0)}} رکورد</span></div>
+ @if(snapshotRows('انبار.بچ‌ها').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('انبار.بچ‌ها');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('انبار.بچ‌ها').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('انبار.بچ‌ها');track col){<td>{{formatSnapshotValue(row[col],col,'انبار.بچ‌ها')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('انبار.بچ‌ها')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+
+<section class="panel snapshot-panel">
+ <div class="panel-heading"><div><h3>گردش و ردیابی کالا</h3><p>ورود، خروج و مرجع گردش کالا.</p></div><span class="tag">{{formatMetric(snapshotCount('انبار.گردش_کالا'),0)}} رکورد</span></div>
+ @if(snapshotRows('انبار.گردش_کالا').length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr>@for(col of snapshotColumns('انبار.گردش_کالا');track col){<th>{{translateField(col)}}</th>}</tr></thead>
+   <tbody>@for(row of snapshotRows('انبار.گردش_کالا').slice(0,40);track row.Id ?? $index){<tr>@for(col of snapshotColumns('انبار.گردش_کالا');track col){<td>{{formatSnapshotValue(row[col],col,'انبار.گردش_کالا')}}</td>}</tr>}</tbody>
+  </table></div>
+  @if(snapshotTruncated('انبار.گردش_کالا')){<p class="hint">نمایش محدود است؛ برای تحلیل کامل باید دریافت صفحه‌بندی‌شده انجام شود.</p>}
+ }@else{<div class="empty-state"><p>{{emptySnapshotMessage()}}</p></div>}
+</section>
+}
+@else if(active()==='governance'){
+ <div class="module-intro"><div><span class="eyebrow">حاکمیت داده و ردیابی</span><h2>منبع داده، یکپارچگی و قابلیت حسابرسی</h2><p>اثر انگشت داده، زمان همگام‌سازی، پوشش جداول و وضعیت دریافت برای هر شرکت.</p></div><span class="tag">ردیابی داده</span></div><div class="module-reference">SZA-PC-14؛ ممیزی، رضایت مشتری، بازنگری مدیریت و اهداف کیفیت؛ سوابق پایش و فرم‌های SZA-FO-53 تا SZA-FO-60.</div>
+ @if(organizationSnapshot()){
+  <div class="metric-grid"><div class="metric-card"><span>جداول دریافت‌شده</span><strong>{{formatMetric(organizationSnapshot().tableCount,0)}}</strong></div><div class="metric-card"><span>کل رکوردها</span><strong>{{formatMetric(organizationSnapshot().totalRows,0)}}</strong></div><div class="metric-card"><span>جداول ناقص</span><strong>{{formatMetric(snapshotTruncatedCount(),0)}}</strong></div><div class="metric-card"><span>شرکت</span><strong>{{organizationSnapshot().companyId?formatMetric(organizationSnapshot().companyId,0):'مستقل'}}</strong></div></div>
+  <section class="panel"><div class="panel-heading"><div><h3>شناسنامه همگام‌سازی</h3><p>منبع و زمان دریافت داده‌های سازمانی.</p></div><span class="tag">اتصال سازمانی</span></div><p>منبع: {{organizationSnapshot().source}}</p><p>زمان دریافت: {{formatSnapshotValue(organizationSnapshot().generatedAtUtc,'GeneratedAtUtc')}}</p><p>اثر انگشت داده:</p><code class="hash-value">{{organizationSnapshot().snapshotHash}}</code></section>
+  <section class="panel"><div class="panel-heading"><div><h3>پوشش جداول سازمان</h3><p>تعداد رکورد و وضعیت کامل‌بودن هر جدول.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>جدول</th><th>تعداد رکورد</th><th>وضعیت دریافت</th></tr></thead><tbody>@for(item of snapshotTableSummaries();track item.name){<tr><td>{{item.name}}</td><td>{{formatMetric(item.count,0)}}</td><td>{{item.truncated?'نیازمند دریافت تکمیلی':'کامل'}}</td></tr>}</tbody></table></div></section>
+ }@else{<div class="empty-state"><h3>اتصال داده فعال نیست</h3><p>{{emptySnapshotMessage()}}</p></div>}
+}
+
+@else if(active()==='order-evaluation'){<section class="panel"><div class="panel-heading"><div><h3>ارزیابی اقتصادی سفارش — نسخه مستقل</h3><p>بر مبنای فرمول‌های سند ماژول دوم؛ هزینه‌های تخصیصی مشترک با هزینه‌های افزایشی اشتباه نمی‌شوند.</p></div><span class="tag">اقتصاد سفارش</span></div><div class="form-grid">
+<label>کد سفارش<input [ngModel]="orderCode()" (ngModelChange)="orderCode.set($event)" placeholder="ORD-1405-001"></label><label>عنوان سفارش<input [ngModel]="orderTitle()" (ngModelChange)="orderTitle.set($event)"></label><label>ارز<select [ngModel]="orderCurrency()" (ngModelChange)="orderCurrency.set($event)"><option value="نرخ بازده داخلی">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
 <label>مقدار سفارش<input type="number" min="0.0001" step="0.01" [ngModel]="orderQuantity()" (ngModelChange)="orderQuantity.set($event===null?null:+$event)"></label><label>قیمت خالص واحد<input type="number" min="0" step="0.01" [ngModel]="orderPrice()" (ngModelChange)="orderPrice.set($event===null?null:+$event)"></label><label>هزینه متغیر واحد<input type="number" min="0" step="0.01" [ngModel]="orderVariableCost()" (ngModelChange)="orderVariableCost.set($event===null?null:+$event)"></label>
 <label>هزینه ثابت افزایشی<input type="number" min="0" step="0.01" [ngModel]="orderFixedCost()" (ngModelChange)="orderFixedCost.set($event===null?null:+$event)"></label><label>هزینه فرصت ظرفیت<input type="number" min="0" step="0.01" [ngModel]="orderOpportunityCost()" (ngModelChange)="orderOpportunityCost.set($event===null?null:+$event)"></label><label>هزینه تأمین مالی<input type="number" min="0" step="0.01" [ngModel]="orderFinancingCost()" (ngModelChange)="orderFinancingCost.set($event===null?null:+$event)"></label>
 <label>زیان مورد انتظار کیفیت/ریسک<input type="number" min="0" step="0.01" [ngModel]="orderRiskLoss()" (ngModelChange)="orderRiskLoss.set($event===null?null:+$event)"></label><label>سود هدف<input type="number" min="0" step="0.01" [ngModel]="orderTargetProfit()" (ngModelChange)="orderTargetProfit.set($event===null?null:+$event)"></label><label>نیاز سرمایه در گردش<input type="number" min="0" step="0.01" [ngModel]="orderWorkingCapital()" (ngModelChange)="orderWorkingCapital.set($event===null?null:+$event)"></label>
 <label>نقدینگی در دسترس<input type="number" min="0" step="0.01" [ngModel]="orderAvailableLiquidity()" (ngModelChange)="orderAvailableLiquidity.set($event===null?null:+$event)"></label><label>ساعت گلوگاه موردنیاز<input type="number" min="0.0001" step="0.01" [ngModel]="orderBottleneckHours()" (ngModelChange)="orderBottleneckHours.set($event===null?null:+$event)"></label><label>ساعت گلوگاه در دسترس<input type="number" min="0" step="0.01" [ngModel]="orderBottleneckAvailable()" (ngModelChange)="orderBottleneckAvailable.set($event===null?null:+$event)"></label>
 <label>ظرفیت شدنی است؟<select [ngModel]="orderCapacityFeasible()" (ngModelChange)="orderCapacityFeasible.set($event===''?null:$event==='true')"><option value="">تعیین نشده</option><option value="true">بله</option><option value="false">خیر</option></select></label><label>موعد تحویل شدنی است؟<select [ngModel]="orderDeliveryFeasible()" (ngModelChange)="orderDeliveryFeasible.set($event===''?null:$event==='true')"><option value="">تعیین نشده</option><option value="true">بله</option><option value="false">خیر</option></select></label><label>مانع سخت فنی/قانونی/اعتباری؟<select [ngModel]="orderHardBlocker()" (ngModelChange)="orderHardBlocker.set($event===''?null:$event==='true')"><option value="">تعیین نشده</option><option value="true">بله</option><option value="false">خیر</option></select></label>
 </div><button class="primary" [disabled]="!apiOnline()||saving()" (click)="evaluateOrder()">{{saving()?'در حال محاسبه…':'ثبت نسخه و محاسبه سفارش'}}</button><p class="helper">تمام هزینه‌های مرتبط باید صریح ثبت شوند. این خروجی پیشنهاد مدل است و وضعیت تأیید آن تا تصویب انسانی «در انتظار تأیید» باقی می‌ماند.</p></section>
-@if(orderResult();as o){<section class="panel"><div class="panel-heading"><div><h3>نتیجه ارزیابی {{o.code}} — نسخه {{o.version}}</h3><p>مدل {{o.modelVersion}}</p></div><span class="tag">{{o.recommendedDecision}}</span></div><div class="metric-grid"><article class="metric-card"><span>حاشیه مشارکت واحد</span><b>{{o.contributionMarginPerUnit|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>سود اقتصادی سفارش</span><b>{{o.expectedOrderProfit|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>نقطه سربه‌سر</span><b>{{o.breakEvenQuantity|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>حاشیه ایمنی</span><b>{{o.marginOfSafetyPercent|percent:'fa-IR'}}</b></article><article class="metric-card"><span>حداقل قیمت اقتصادی واحد</span><b>{{o.minimumEconomicUnitPrice|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>مشارکت به ازای ساعت گلوگاه</span><b>{{o.contributionPerBottleneckHour|number:'1.0-2':'fa-IR'}}</b></article></div><h3>دلایل پیشنهاد</h3><ul>@for(reason of o.decisionReasons;track reason){<li>{{reason}}</li>}</ul><p class="helper">وضعیت تصویب: {{o.approvalStatus}} — هیچ سفارش یا تعهد قراردادی خودکار ایجاد نشده است.</p></section>}
+@if(orderResult();as o){<section class="panel"><div class="panel-heading"><div><h3>نتیجه ارزیابی {{o.code}} — نسخه {{o.version}}</h3><p>مدل {{o.modelVersion}}</p></div><span class="tag">{{translateStatus(o.recommendedDecision)}}</span></div><div class="metric-grid"><article class="metric-card"><span>حاشیه مشارکت واحد</span><b>{{o.contributionMarginPerUnit|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>سود اقتصادی سفارش</span><b>{{o.expectedOrderProfit|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>نقطه سربه‌سر</span><b>{{o.breakEvenQuantity|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>حاشیه ایمنی</span><b>{{o.marginOfSafetyPercent|percent:'fa-IR'}}</b></article><article class="metric-card"><span>حداقل قیمت اقتصادی واحد</span><b>{{o.minimumEconomicUnitPrice|number:'1.0-2':'fa-IR'}}</b></article><article class="metric-card"><span>مشارکت به ازای ساعت گلوگاه</span><b>{{o.contributionPerBottleneckHour|number:'1.0-2':'fa-IR'}}</b></article></div><h3>دلایل پیشنهاد</h3><ul>@for(reason of o.decisionReasons;track reason){<li>{{reason}}</li>}</ul><p class="helper">وضعیت تصویب: {{translateStatus(o.approvalStatus)}} — هیچ سفارش یا تعهد قراردادی خودکار ایجاد نشده است.</p></section>}
 }
 @else if(active()==='data'){
-<section class="panel"><div class="panel-heading"><div><h3>اتصال اختیاری به پایگاه داده سازمان</h3><p>ماژول مستقل می‌ماند؛ اتصال فقط با مجوز و حساب SQL فقط‌خواندنی فعال می‌شود.</p></div><span class="tag">OPTIONAL DATA CONNECTOR</span></div>
+<section class="panel"><div class="panel-heading"><div><h3>اتصال اختیاری به پایگاه داده سازمان</h3><p>ماژول مستقل می‌ماند؛ اتصال فقط با مجوز و حساب SQL فقط‌خواندنی فعال می‌شود.</p></div><span class="tag">اتصال اختیاری داده‌ها</span></div>
 <div class="independent-banner"><b>پایگاه داده داخلی UMI-MOM همیشه مستقل است.</b><span>اتصال خارجی فقط برای خواندن داده و ایجاد Snapshot محلی استفاده می‌شود؛ هیچ دستور INSERT، UPDATE یا DELETE به منبع خارجی ارسال نمی‌شود.</span><strong>رمز عبور در دیتابیس UMI-MOM ذخیره نمی‌شود.</strong></div>
-<h4>۱. تعریف پروفایل اتصال SQL Server</h4>
+<h4>۱. تعریف پروفایل اتصال پایگاه داده سازمان</h4>
 <div class="form-grid">
 <label>نام منبع<input [ngModel]="connectorName()" (ngModelChange)="connectorName.set($event)"></label>
 <label>سرور / Instance<input [ngModel]="connectorServer()" (ngModelChange)="connectorServer.set($event)" placeholder="server,port"></label>
 <label>نام پایگاه داده<input [ngModel]="connectorDatabase()" (ngModelChange)="connectorDatabase.set($event)"></label>
-<label>Schema پیش‌فرض<input [ngModel]="connectorSchema()" (ngModelChange)="connectorSchema.set($event)"></label>
-<label>مرجع رمز در متغیر محیطی<input [ngModel]="connectorSecretRef()" (ngModelChange)="connectorSecretRef.set($event)" placeholder="UMIMOM_CONNECTOR_PORTAL_READONLY"></label>
+<label>Schema<input [ngModel]="connectorSchema()" (ngModelChange)="connectorSchema.set($event)"></label>
+<label>مرجع رمز در متغیر محیطی<input [ngModel]="connectorSecretRef()" (ngModelChange)="connectorSecretRef.set($event)" placeholder="UMIMOM_CONNECTOR_PORTAL_فقط‌خواندنی"></label>
 </div>
-<label>فهرست مجاز جداول و ستون‌ها (JSON)<textarea rows="7" spellcheck="false" [ngModel]="connectorAllowedObjectsJson()" (ngModelChange)="connectorAllowedObjectsJson.set($event)" placeholder='[{"schema":"dbo","table":"SalesHistory","keyColumn":"Id","columns":["Id","ProductCode","Quantity"]}]'></textarea></label>
-<p class="helper">ابتدا متغیر محیطی مرجع را روی میزبان یا در تنظیمات امن کانتینر تعریف کنید. حساب SQL باید فقط SELECT داشته باشد. پروفایل فقط نام متغیر را ذخیره می‌کند؛ مقدار رمز هرگز به مرورگر یا بانک اطلاعاتی UMI-MOM ارسال نمی‌شود. نام جدول، ستون و کلید باید در Allowlist باشد.</p>
+<label>فهرست مجاز جداول و ستون‌ها<textarea rows="7" spellcheck="false" [ngModel]="connectorAllowedObjectsJson()" (ngModelChange)="connectorAllowedObjectsJson.set($event)" placeholder='[{"schema":"dbo","table":"SalesHistory","keyColumn":"Id","columns":["Id","ProductCode","Quantity"]}]'></textarea></label>
+<p class="helper">ابتدا متغیر محیطی مرجع را روی میزبان یا در تنظیمات امن کانتینر تعریف کنید. حساب SQL باید فقط SELECT داشته باشد. پروفایل فقط نام متغیر را ذخیره می‌کند؛ مقدار رمز هرگز به مرورگر یا بانک اطلاعاتی UMI-MOM ارسال نمی‌شود. نام جدول، ستون و کلید باید در فهرست مجاز باشد.</p>
 <button class="primary" [disabled]="!apiOnline()" (click)="saveConnectorProfile()">ذخیره پروفایل فقط‌خواندنی</button>
 </section>
 <section class="panel"><div class="panel-heading"><div><h3>۲. آزمون اتصال و مجوزها</h3><p>کنترل سرور، پایگاه داده، متغیر رمز و مجوزهای نوشتن روی جداول مجاز.</p></div></div>
-<div class="form-grid"><label>پروفایل ذخیره‌شده<select [ngModel]="connectorProfileId()" (ngModelChange)="connectorProfileId.set($event===null?null:+$event);connectorTestResult.set(null);loadConnectorSnapshots()"><option value="">انتخاب کنید</option>@for(p of connectorProfiles();track p.id){<option [value]="p.id">{{p.name}} · {{p.serverName}} · {{p.databaseName}}</option>}</select></label></div>
-<div class="top-actions"><button class="primary" [disabled]="!apiOnline()||connectorProfileId()===null" (click)="testConnector()">آزمون اتصال و سطح دسترسی</button><button class="secondary" [disabled]="connectorProfileId()===null" (click)="loadConnectorSnapshots()">بازخوانی Snapshotها</button></div>
+<div class="form-grid"><label>پروفایل ذخیره‌شده<select [ngModel]="connectorProfileId()" (ngModelChange)="connectorProfileId.set($event===null?null:+$event);connectorTestResult.set(null);loadConnectorSnapshots();loadOrganizationSnapshot()"><option value="">انتخاب کنید</option>@for(p of connectorProfiles();track p.id){<option [value]="p.id">{{p.name}} · {{p.serverName}} · {{p.databaseName}}</option>}</select></label></div>
+<div class="top-actions"><button class="primary" [disabled]="!apiOnline()||connectorProfileId()===null" (click)="testConnector()">آزمون اتصال و سطح دسترسی</button><button class="secondary" [disabled]="connectorProfileId()===null" (click)="loadConnectorSnapshots();loadOrganizationSnapshot()">بازخوانی Snapshotها</button></div>
 @if(connectorTestResult();as t){<div class="metric-grid"><article class="metric-card"><span>وضعیت اتصال</span><b>موفق</b></article><article class="metric-card"><span>سرور</span><b>{{t.serverName}}</b></article><article class="metric-card"><span>پایگاه داده</span><b>{{t.databaseName}}</b></article><article class="metric-card"><span>کنترل مجوز نوشتن</span><b>{{t.readOnlyPermissionsConfirmedForAllowedObjects?'تأیید شد':'نیازمند بررسی'}}</b></article></div>}
 </section>
-<section class="panel"><div class="panel-heading"><div><h3>۳. ورود کنترل‌شده داده به مخزن مستقل</h3><p>داده خارجی به‌صورت Snapshot نسخه‌دار و قابل ردیابی وارد می‌شود؛ به‌صورت خودکار در محاسبات جایگزین نمی‌شود.</p></div></div>
+<section class="panel"><div class="panel-heading"><div><h3>۳. ورود کنترل‌شده داده به مخزن مستقل</h3><p>با انتخاب نگاشت، داده در داشبورد و تحلیل‌های همان بخش استفاده می‌شود؛ بدون نگاشت فقط در آرشیو منبع می‌ماند.</p></div></div>
 <div class="form-grid">
-<label>Schema<input [ngModel]="connectorImportSchema()" (ngModelChange)="connectorImportSchema.set($event)"></label>
-<label>نام جدول مجاز<input [ngModel]="connectorImportTable()" (ngModelChange)="connectorImportTable.set($event)"></label>
-<label>ستون‌های مجاز (آرایه JSON)<input [ngModel]="connectorImportColumnsJson()" (ngModelChange)="connectorImportColumnsJson.set($event)" placeholder='["Id","ProductCode","Quantity"]'></label>
+<label>ساختار داده<input [ngModel]="connectorImportSchema()" (ngModelChange)="connectorImportSchema.set($event)"></label>
+<label>نام جدول مجاز<input [ngModel]="connectorImportTable()" (ngModelChange)="connectorImportTable.set($event)"></label><label>نگاشت به مجموعه داده ماژول<select [ngModel]="connectorImportTargetKey()" (ngModelChange)="connectorImportTargetKey.set($event)"><option value="">بدون نگاشت؛ فقط آرشیو</option>@for(group of connectorTargetGroups;track group.label){<optgroup [label]="group.label">@for(opt of group.options;track opt.key){<option [value]="opt.key">{{opt.label}}</option>}</optgroup>}</select></label>
+<label>ستون‌های مجاز<input [ngModel]="connectorImportColumnsJson()" (ngModelChange)="connectorImportColumnsJson.set($event)" placeholder='["Id","ProductCode","Quantity"]'></label>
 <label>حداکثر ردیف<input type="number" min="1" max="1000" [ngModel]="connectorRowLimit()" (ngModelChange)="connectorRowLimit.set(+$event)"></label>
 </div>
 <button class="primary" [disabled]="!apiOnline()||connectorProfileId()===null" (click)="importConnectorData()">واردسازی فقط‌خواندنی و ثبت Snapshot</button>
-@if(connectorSnapshots().length===0){<p class="helper">هنوز Snapshotی ثبت نشده است.</p>}@else{@for(s of connectorSnapshots();track s.id){<div class="project-row"><b>{{s.sourceSchema}}.{{s.sourceTable}} · {{s.rowCount}} ردیف</b><span>SHA-256: {{s.snapshotHash}}</span><button class="secondary" (click)="viewConnectorSnapshot(s.id)">مشاهده داده Snapshot</button></div>}}
+@if(connectorSnapshots().length===0){<p class="helper">هنوز تصویر داده‌ای ثبت نشده است.</p>}@else{@for(s of connectorSnapshots();track s.id){<div class="project-row"><b>{{s.sourceSchema}}.{{s.sourceTable}} · {{s.rowCount}} ردیف</b><span>نگاشت: {{s.targetKey||'بدون نگاشت'}} · {{s.truncated?'نمایش محدود':'کامل'}} · SHA-256: {{s.snapshotHash}}</span><button class="secondary" (click)="viewConnectorSnapshot(s.id)">مشاهده تصویر داده</button></div>}}
 @if(connectorSnapshotRows();as snapshot){<pre class="json-preview">{{snapshot.rows|json}}</pre>}
 </section>
 }
 @else if(active()==='guide'){
-<section class="panel"><div class="panel-heading"><div><h3>نقشه کامل ماژول‌ها و کاربردها</h3><p>این فهرست نقشه محصول مستقل است؛ برچسب وضعیت میزان پیاده‌سازی فعلی را نشان می‌دهد و به معنی فعال بودن تمام زیرمنوها نیست.</p></div><span class="tag">PRODUCT MAP</span></div><div class="metric-grid">
+<section class="panel"><div class="panel-heading"><div><h3>نقشه کامل ماژول‌ها و کاربردها</h3><p>این فهرست نقشه محصول مستقل است؛ برچسب وضعیت میزان پیاده‌سازی فعلی را نشان می‌دهد و به معنی فعال بودن تمام زیرمنوها نیست.</p></div><span class="tag">نقشه ماژول‌ها</span></div><div class="metric-grid">
 @for(item of menuGuide;track item.key){<article class="metric-card"><div class="panel-heading"><div><h3>{{item.title}}</h3><p>{{item.purpose}}</p></div><span class="tag">{{item.status}}</span></div><p class="helper"><b>منوها و ابزارها:</b> @for(sub of item.submenus;track sub){<span>{{sub}} · </span>}</p><button class="secondary" (click)="open(item.key)">ورود به این بخش</button></article>}
 </div></section>
-}@else{<section class="panel placeholder"><div class="placeholder-icon">{{currentSection()?.icon}}</div><h3>{{currentSection()?.title}}</h3><p>این حوزه در نقشه محصول مستقل تعریف شده است. فرم‌ها، داده‌های پایه، موتور محاسبات و گردش کار آن بر اساس مستندات UMI-MOM تکمیل می‌شود.</p><span class="tag">INTEGRATED PRODUCT DOMAIN</span></section>}
-<footer><span>UMI-MOM • نسخه توسعه ۰.۱</span><span>محصول مستقل | اتصال سازمانی اختیاری | تصمیم نهایی با تأیید انسانی</span></footer></main></div>
+}@else{<section class="panel placeholder"><div class="placeholder-icon">{{currentSection()?.icon}}</div><h3>{{currentSection()?.title}}</h3><p>این حوزه در نقشه محصول مستقل تعریف شده است. فرم‌ها، داده‌های پایه، موتور محاسبات و گردش کار آن بر اساس مستندات UMI-MOM تکمیل می‌شود.</p><span class="tag">حوزه‌های یکپارچه محصول</span></section>}
+<footer><span>UMI-MOM • نسخه توسعه ۰.۱</span><span>پایش و بهینه‌سازی خودکار | تأیید انسانی فقط برای تصمیم‌های حساس</span></footer></main></div>
 }

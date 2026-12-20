@@ -51,7 +51,7 @@ public sealed class StandaloneMigrationTests
             AllowedObjectsJson = "[{\"schema\":\"dbo\",\"table\":\"Sales\",\"keyColumn\":\"Id\",\"columns\":[\"Id\"]}]" };
         db.ExternalConnectorProfiles.Add(connector);
         db.ExternalDataSnapshots.Add(new ExternalDataSnapshot { ConnectorProfile = connector,
-            SourceSchema = "dbo", SourceTable = "Sales", RequestedColumnsJson = "[\"Id\"]",
+            SourceSchema = "dbo", SourceTable = "Sales", TargetKey = "تولید.دستورهای_تولید", Truncated = true, RequestedColumnsJson = "[\"Id\"]",
             RowCount = 1, RowsJson = "[{\"Id\":1}]", SnapshotHash = new string('D', 64) });
         await db.SaveChangesAsync();
 
@@ -65,7 +65,10 @@ public sealed class StandaloneMigrationTests
         Assert.Equal(1, await db.MarketOpportunityScores.CountAsync());
         Assert.Equal(1, await db.ExternalConnectorProfiles.CountAsync());
         Assert.Equal(1, await db.ExternalDataSnapshots.CountAsync());
-        Assert.Equal(9, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        var savedSnapshot = await db.ExternalDataSnapshots.SingleAsync();
+        Assert.Equal("تولید.دستورهای_تولید", savedSnapshot.TargetKey);
+        Assert.True(savedSnapshot.Truncated);
+        Assert.Equal(10, (await db.Database.GetAppliedMigrationsAsync()).Count());
         await using var identityCommand = connection.CreateCommand();
         identityCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'AspNetUsers'";
         Assert.Equal(1L, (long)(await identityCommand.ExecuteScalarAsync())!);
