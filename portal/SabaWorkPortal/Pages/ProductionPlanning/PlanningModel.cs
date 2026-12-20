@@ -571,14 +571,12 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
 
         var end = DateOnly.FromDateTime(run.HorizonEndUtc);
 
-        var routings = await db.ProductionRoutingOperations.AsNoTracking()
-
-            .Where(x => x.CompanyId == CompanyId && x.IsActive && x.EffectiveFromUtc <= run.HorizonStartUtc &&
-                        (x.EffectiveToUtc == null || x.EffectiveToUtc >= run.HorizonStartUtc))
-
-            .Select(x => new CapacityRouting(x.Id, x.ProductItemId, x.WorkCenterId, x.Sequence, x.SetupMinutes, x.RunMinutesPerUnit))
-
+        var routingEntities = await db.ProductionRoutingOperations.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && x.IsActive)
             .ToListAsync();
+        var routings = ProductionRoutingEffectiveSelector.SelectForDate(routingEntities, run.HorizonStartUtc)
+            .Select(x => new CapacityRouting(x.Id, x.ProductItemId, x.WorkCenterId, x.Sequence, x.SetupMinutes, x.RunMinutesPerUnit))
+            .ToList();
 
         var calendar = await db.ProductionPlanningCalendarDays.AsNoTracking()
 
