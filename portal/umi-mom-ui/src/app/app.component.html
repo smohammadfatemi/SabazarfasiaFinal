@@ -597,6 +597,13 @@
 @if(dataMode()==='connected'&&organizationSnapshot()){
 <section class="panel">
  <div class="panel-heading"><div><h3>دسترسی صفحه‌بندی‌شده به همه رکوردهای سازمان</h3><p>نسخه اولیه محلی حداکثر ۲٬۰۰۰ ردیف از هر جدول را نگه می‌دارد؛ برای دسترسی به کل داده‌ها، همه جدول‌ها از مسیر امن و فقط‌خواندنی صفحه‌بندی می‌شوند تا صدها هزار ردیف یک‌جا در مرورگر بارگذاری نشود.</p></div><span class="tag">{{organizationSnapshot().totalRows|number:'1.0-0':'fa-IR'}} ردیف در {{organizationSnapshot().tableCount|number:'1.0-0':'fa-IR'}} جدول</span></div>
+ <div class="portal-full-import">
+  <div class="portal-full-import-actions"><button class="primary" [disabled]="portalImportRunning()" (click)="importAllPortalData()">{{portalImportRunning()?'در حال انتقال داده‌ها…':(portalImportComplete()?'انتقال کامل شد؛ اجرای دوباره برای همگام‌سازی':'انتقال کامل همه داده‌های سازمان')}}</button><p>انتقال امن و صفحه‌ای همه ردیف‌ها به بانک تحلیلی همین شرکت؛ با ذخیره نقطه پیشرفت و امکان ادامه پس از قطع ارتباط.</p></div>
+  @if(portalImportProgress();as progress){
+   <div class="portal-import-progress"><div class="portal-import-progress-label"><b>{{progress.currentTable}}</b><span>{{progress.completedRows|number:'1.0-0':'fa-IR'}} از {{progress.totalRows|number:'1.0-0':'fa-IR'}} ردیف · {{progress.completedPages|number:'1.0-0':'fa-IR'}} از {{progress.totalPagesAll|number:'1.0-0':'fa-IR'}} صفحه</span></div><div class="portal-import-track"><i [style.width.%]="progress.totalRows?progress.completedRows*100/progress.totalRows:100"></i></div></div>
+  }
+  @if(portalImportError()){<p class="portal-import-error">{{portalImportError()}}</p>}
+ </div>
  @if(portalTableSummaries().length===0){<p class="helper">در تصویر داده فعلی جدول بزرگِ نیازمند صفحه‌بندی وجود ندارد.</p>}
  @for(item of portalTableSummaries();track item.key){
  <div class="project-row"><b>{{item.key}}</b><span>{{item.loadedRows|number:'1.0-0':'fa-IR'}} از {{item.totalRows|number:'1.0-0':'fa-IR'}} ردیف در نسخه اولیه · {{item.truncated?'ادامه از صفحه‌بندی':'دریافت کامل'}}</span><button class="secondary" (click)="loadPortalTablePage(item.key,1)">مشاهده ردیف‌ها</button></div>
