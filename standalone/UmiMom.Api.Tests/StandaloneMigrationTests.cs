@@ -70,6 +70,14 @@ public sealed class StandaloneMigrationTests
         db.RoutingOperations.Add(new UmiMomRoutingOperation { ProjectId = project.Id, ProductItemId = finishedProduct.Id,
             WorkCenterId = workCenter.Id, Sequence = 1, OperationCode = "FORM", OperationName = "شکل‌دهی",
             SetupMinutes = 10m, RunMinutesPerUnit = 2m, EffectiveFrom = new DateOnly(2026, 12, 1) });
+        var inventoryLot = new UmiMomInventoryLot { ProjectId = project.Id, ItemId = rawMaterial.Id,
+            LotCode = "AL-LOT-001", WarehouseCode = "MAIN", OnHandQuantity = 10m,
+            ReservedQuantity = 0m, UnitCost = 125m, ReceivedOn = new DateOnly(2026, 12, 1),
+            QualityStatus = UmiMomInventoryQualityStatus.Quarantine };
+        db.InventoryLots.Add(inventoryLot);
+        db.InventoryMovements.Add(new UmiMomInventoryMovement { ProjectId = project.Id, LotId = inventoryLot.Id,
+            MovementType = UmiMomInventoryMovementType.Receipt, Quantity = 10m,
+            ReferenceCode = "AL-LOT-001", Notes = "ورود آزمایشی" });
         await db.SaveChangesAsync();
 
         Assert.Equal(1, await db.Projects.CountAsync());
@@ -87,10 +95,12 @@ public sealed class StandaloneMigrationTests
         Assert.Equal(1, await db.EngineeringBomLines.CountAsync());
         Assert.Equal(1, await db.WorkCenters.CountAsync());
         Assert.Equal(1, await db.RoutingOperations.CountAsync());
+        Assert.Equal(1, await db.InventoryLots.CountAsync());
+        Assert.Equal(1, await db.InventoryMovements.CountAsync());
         var savedSnapshot = await db.ExternalDataSnapshots.SingleAsync();
         Assert.Equal("تولید.دستورهای_تولید", savedSnapshot.TargetKey);
         Assert.True(savedSnapshot.Truncated);
-        Assert.Equal(12, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(13, (await db.Database.GetAppliedMigrationsAsync()).Count());
         await using var identityCommand = connection.CreateCommand();
         identityCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'AspNetUsers'";
         Assert.Equal(1L, (long)(await identityCommand.ExecuteScalarAsync())!);
