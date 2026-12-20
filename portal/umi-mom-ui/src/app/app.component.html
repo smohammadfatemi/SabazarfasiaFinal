@@ -691,7 +691,7 @@
   </table></div>
  }@else{<div class="empty-state"><p>برای این پروژه بچ انبار ثبت نشده است.</p></div>}
  @if(inventoryMovements().length){
-  <div class="subpanel"><h4>گردش بچ انتخاب‌شده</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>نوع رویداد</th><th>مقدار</th><th>مرجع</th><th>شرح</th><th>زمان ثبت</th></tr></thead><tbody>@for(movement of inventoryMovements();track movement.id){<tr><td>{{movement.movementType==='RECEIPT'?'رسید':movement.movementType==='QUALITYSTATUSCHANGE'?'تغییر وضعیت کیفیت':movement.movementType}}</td><td>{{movement.quantity===null?'—':formatMetric(movement.quantity,6)}}</td><td>{{movement.referenceCode}}</td><td>{{movement.notes}}</td><td>{{movement.occurredAtUtc|date:'yyyy/MM/dd HH:mm'}}</td></tr>}</tbody></table></div></div>
+  <div class="subpanel"><h4>گردش بچ انتخاب‌شده</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>نوع رویداد</th><th>مقدار</th><th>مرجع</th><th>شرح</th><th>زمان ثبت</th></tr></thead><tbody>@for(movement of inventoryMovements();track movement.id){<tr><td>{{movement.movementType==='RECEIPT'?'رسید':movement.movementType==='QUALITYSTATUSCHANGE'?'تغییر وضعیت کیفیت':movement.movementType}}</td><td>{{movement.quantity===null?'—':formatMetric(movement.quantity,6)}}</td><td>{{movement.referenceCode}}</td><td>{{movement.notes}}</td><td>{{movement.occurredOnJalali}}</td></tr>}</tbody></table></div></div>
  }
 </section>
 
@@ -713,7 +713,7 @@
 </section>
 }
 
- <div class="metric-grid"><div class="metric-card"><span>کل بچ‌های انبار</span><strong>{{formatMetric(logisticsMetrics().lots,0)}}</strong></div><div class="metric-card"><span>بچ‌های قرنطینه</span><strong>{{formatMetric(logisticsMetrics().quarantine,0)}}</strong></div><div class="metric-card"><span>بچ‌های آزادشده</span><strong>{{formatMetric(logisticsMetrics().released,0)}}</strong></div><div class="metric-card"><span>موجودی آزاد</span><strong>{{formatMetric(logisticsMetrics().available,3)}}</strong></div></div>
+ <div class="metric-grid"><div class="metric-card"><span>کل بچ‌های انبار</span><strong>{{formatMetric(logisticsMetrics().lots,0)}}</strong></div><div class="metric-card"><span>بچ‌های قرنطینه</span><strong>{{formatMetric(logisticsMetrics().quarantine,0)}}</strong></div><div class="metric-card"><span>بچ‌های آزادشده</span><strong>{{formatMetric(logisticsMetrics().released,0)}}</strong></div><div class="metric-card"><span>بچ‌های دارای موجودی آزاد</span><strong>{{formatMetric(logisticsMetrics().availableLots,0)}}</strong></div></div>
 
 @if(dataMode()==='connected'){
 <section class="panel snapshot-panel">
