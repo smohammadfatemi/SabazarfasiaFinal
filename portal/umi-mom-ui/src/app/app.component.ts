@@ -320,6 +320,7 @@ export class AppComponent implements OnInit{
  open(s:Workspace):void{this.active.set(s);if(typeof document!=='undefined')document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'auto'});if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();if(s==='engineering')this.loadEngineering();} toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
 selectEngineeringProject(projectId:string):void{
   this.loadScenarios(projectId);
+  this.engineeringExplosionResult.set(null);
   this.engineeringSelectedBomId.set('');
   this.engineeringBomProductItemId.set('');
   this.loadEngineering();
