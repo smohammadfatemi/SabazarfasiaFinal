@@ -38,11 +38,11 @@
 @keyframes coverage-grow{from{width:0;opacity:.35}to{opacity:1}}
 .print-action{white-space:nowrap}
 @media print{
- @page{size:A4 landscape;margin:12mm}
- html,body{background:#fff!important;color:#111!important}
+ @page{size:A4 landscape;margin:0}
+ html,body{background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
  .shell{display:block!important;min-height:0!important;background:#fff!important}
  .sidebar,.topbar,.notice,.print-action,button,.no-print{display:none!important}
- .main{width:100%!important;max-width:none!important;padding:0!important;margin:0!important}
+ .main{width:100%!important;max-width:none!important;padding:12mm!important;margin:0!important}
  .print-header{display:block!important;margin:0 0 16px;padding:0 0 10px;border-bottom:2px solid #d97706}
  .print-header h1{font-size:20px;margin:0 0 4px}.print-header p{font-size:10px;color:#64748b;margin:0}
  .panel,.metric-card,.welcome{box-shadow:none!important;border:1px solid #d5dbe2!important;break-inside:avoid;background:#fff!important}
@@ -106,3 +106,13 @@
 .lifecycle-panel .life-step{min-height:118px}
 
 .module-reference{margin:-6px 0 16px;padding:12px 15px;border-right:3px solid #f97316;border-radius:10px;background:#fff7ed;color:#7c2d12;font-size:.82rem;line-height:1.9}
+
+.cycle-support-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}
+.cycle-support-grid>div{background:#fff;border:1px solid #e4e8ee;border-radius:12px;padding:12px;display:grid;gap:6px}
+.cycle-support-grid b{color:#243247;font-size:13px}
+.cycle-support-grid span{color:#64748b;font-size:12px;line-height:1.9}
+@media print{
+ .cycle-support-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .cycle-support-grid>div{break-inside:avoid;page-break-inside:avoid}
+ .lifecycle .life-step{break-inside:avoid;page-break-inside:avoid}
+}
