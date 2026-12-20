@@ -1,15 +1,31 @@
 <section class="analytics-shell" [class.dashboard-mode]="page === 'dashboard'" [class.ratios-mode]="page === 'ratios'">
   @if (page === 'dashboard') {
-    @if (availableTopMetrics.length > 0) {
-      <section class="dashboard-kpi-strip" aria-label="شاخص‌های کلیدی مدیریت">
-        @for (metric of availableTopMetrics; track metric.label) {
-          <a class="dashboard-kpi-card" [attr.data-tone]="metric.tone" [href]="metric.href || '/Reports/Builder'">
-            <span>{{ metric.label }}</span>
-            <strong>{{ formatMetricValue(metric) }}</strong>
-            @if (metric.unit) { <small>{{ metric.unit }}</small> }
-          </a>
-        }
+    <section class="executive-kpi-grid" aria-label="شاخص‌های کلیدی مدیریت">
+      @for (metric of executiveKpis; track metric.key) {
+        <a class="executive-kpi-card" [attr.data-tone]="metric.tone" [href]="metric.href">
+          <span class="executive-kpi-label">{{ metric.label }}</span>
+          <strong>{{ metric.value === null ? '—' : (metric.currency ? formatAmount(metric.value) : format(metric.value)) }}</strong>
+          <small>{{ metric.unit }}</small>
+          <div class="executive-kpi-meta"><span>هدف مصوب: ثبت نشده</span><span>{{ metric.comparison }}</span></div>
+        </a>
+      }
+    </section>
+
+    @if (dashboardAlerts.length > 0) {
+      <section class="executive-action-panel" aria-label="موارد نیازمند تصمیم و اقدام مدیریتی">
+        <header><div><span class="eyebrow">اولویت‌های مدیریتی</span><h2>موارد نیازمند تصمیم و اقدام</h2><p>هشدارهای واقعی استخراج‌شده از اطلاعات مالی، تولید، پروژه، منابع انسانی و درخواست‌ها</p></div><span class="executive-action-total">{{ format(dashboardAlerts.length) }} موضوع</span></header>
+        <div class="executive-action-grid">
+          @for (alert of dashboardAlerts; track alert.title) {
+            <a class="executive-action-card" [class.danger]="alert.tone === 'danger'" [href]="alert.href">
+              <strong class="executive-action-count">{{ format(alert.count ?? 1) }}</strong>
+              <span class="executive-action-copy"><b>{{ alert.title }}</b><small>{{ alert.description }}</small></span>
+              <span class="executive-action-link">رسیدگی ←</span>
+            </a>
+          }
+        </div>
       </section>
+    } @else if (hasAlertInputs) {
+      <div class="executive-healthy-state"><i>✓</i><span>در شاخص‌های پایش‌شده، مورد بحرانی یا معوق ثبت نشده است.</span></div>
     }
 
     @if (availableDomainGroups.length > 0) {
@@ -162,20 +178,7 @@
     </section>
     }
 
-    @if (dashboardAlerts.length > 0) {
-      <section class="dashboard-panel-section">
-        <header><div><span class="eyebrow">هشدارهای تصمیم‌ساز</span><h2>موارد نیازمند توجه مدیریت</h2></div><span class="dashboard-panel-count">{{ format(dashboardAlerts.length) }} مورد</span></header>
-        <div class="dashboard-alert-grid">
-          @for (alert of dashboardAlerts; track alert.title) {
-            <a class="dashboard-alert" [class.danger]="alert.tone === 'danger'" [href]="alert.href">
-              <i>!</i><span><strong>{{ alert.title }}</strong><small>{{ alert.description }}</small></span><b>←</b>
-            </a>
-          }
-        </div>
-      </section>
-    } @else if (hasAlertInputs) {
-      <div class="dashboard-healthy-state"><i>✓</i><span>در شاخص‌های پایش‌شده، هشدار بحرانی ثبت‌شده‌ای وجود ندارد.</span></div>
-    }
+
 
     @if (hasFinanceSnapshot) {
       <section class="dashboard-panel-section">
