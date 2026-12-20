@@ -49,8 +49,13 @@
  .coverage-track{border:1px solid #d5dbe2}
  .coverage-track i{print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .form-grid input,.form-grid select,.form-grid textarea{border:1px solid #9ca3af!important;background:#fff!important}
- table{width:100%!important;border-collapse:collapse!important}
+ table{width:100%!important;border-collapse:collapse!important;break-inside:auto!important}
+ thead{display:table-header-group!important}
+ tfoot{display:table-footer-group!important}
+ tr{break-inside:avoid!important;page-break-inside:avoid!important}
  th,td{border:1px solid #d1d5db!important;padding:5px!important}
+ svg,canvas{max-width:100%!important;height:auto!important}
+ .cycle-support-grid{break-inside:avoid!important}
 }
 .planning-subpanel{margin-top:20px;padding:18px;border:1px solid #e6ebf0;border-radius:16px;background:#fbfcfe}
 .planning-subpanel .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
