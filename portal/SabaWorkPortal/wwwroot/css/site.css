@@ -494,3 +494,25 @@ body{font-feature-settings:"ss01" 1}
 .form-panel input:not([type=checkbox]):not([type=radio]),.form-panel select,.form-panel textarea,.ticket-board-filters input:not([type=checkbox]),.ticket-board-filters select,.ticket-update-form input,.ticket-update-form select,.ticket-assign-form select{width:100%;min-width:0;max-width:100%;font:inherit}
 .form-panel label,.ticket-board-filters label,.ticket-update-form label,.ticket-assign-form label{min-width:0;max-width:100%}
 .ticket-board-pagination{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0;padding:12px}
+
+
+/* UMI-MOM planning report print layout */
+.planning-actions{display:flex;justify-content:flex-start;gap:10px;margin:12px 0 18px}
+.planning-print{border:1px solid #c96a22;background:#fff7ef;color:#873f0d;border-radius:9px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  html,body{background:#fff!important;color:#111!important;font-family:"B Nazanin",Tahoma,sans-serif!important;font-size:10pt!important}
+  .app-sidebar,.app-topbar,.app-footer,.sidebar-scrim,.planning-nav,.planning-actions,
+  .planning-page form,.planning-page button,.planning-page input,.planning-page select,
+  .planning-page textarea,.planning-note[role=alert]{display:none!important}
+  .app-shell,.app-content,.planning-page{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important;box-shadow:none!important}
+  .planning-page h1{font-size:18pt!important;color:#111!important;margin:0 0 5mm!important}
+  .planning-page h2,.planning-page h3{color:#111!important;break-after:avoid}
+  .planning-panel,.planning-grid{display:block!important;width:100%!important;max-width:none!important;break-inside:avoid-page;border:1px solid #999!important;box-shadow:none!important;margin:0 0 5mm!important;padding:4mm!important}
+  .planning-table-wrap{overflow:visible!important;max-width:none!important}
+  .planning-table{width:100%!important;border-collapse:collapse!important;table-layout:auto!important;font-size:9pt!important}
+  .planning-table th,.planning-table td{border:1px solid #777!important;padding:4px 5px!important;color:#111!important;background:#fff!important;white-space:normal!important}
+  .planning-table thead{display:table-header-group}
+  .planning-table tr{break-inside:avoid}
+  a{color:#111!important;text-decoration:none!important}
+}
