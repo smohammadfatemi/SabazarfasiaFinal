@@ -64,6 +64,12 @@ public sealed class StandaloneMigrationTests
         db.EngineeringBoms.Add(bom);
         db.EngineeringBomLines.Add(new UmiMomEngineeringBomLine { BomId = bom.Id, ComponentItemId = rawMaterial.Id,
             QuantityPerOutput = 0.8m, ScrapAllowancePercent = 2m, Sequence = 1 });
+        var workCenter = new UmiMomWorkCenter { ProjectId = project.Id, Code = "PRESS-01",
+            Name = "پرس شکل‌دهی", AvailableMinutesPerShift = 480, ShiftsPerDay = 2, EfficiencyPercent = 85m };
+        db.WorkCenters.Add(workCenter);
+        db.RoutingOperations.Add(new UmiMomRoutingOperation { ProjectId = project.Id, ProductItemId = finishedProduct.Id,
+            WorkCenterId = workCenter.Id, Sequence = 1, OperationCode = "FORM", OperationName = "شکل‌دهی",
+            SetupMinutes = 10m, RunMinutesPerUnit = 2m, EffectiveFrom = new DateOnly(2026, 12, 1) });
         await db.SaveChangesAsync();
 
         Assert.Equal(1, await db.Projects.CountAsync());
@@ -79,10 +85,12 @@ public sealed class StandaloneMigrationTests
         Assert.Equal(2, await db.EngineeringItems.CountAsync());
         Assert.Equal(1, await db.EngineeringBoms.CountAsync());
         Assert.Equal(1, await db.EngineeringBomLines.CountAsync());
+        Assert.Equal(1, await db.WorkCenters.CountAsync());
+        Assert.Equal(1, await db.RoutingOperations.CountAsync());
         var savedSnapshot = await db.ExternalDataSnapshots.SingleAsync();
         Assert.Equal("تولید.دستورهای_تولید", savedSnapshot.TargetKey);
         Assert.True(savedSnapshot.Truncated);
-        Assert.Equal(11, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(12, (await db.Database.GetAppliedMigrationsAsync()).Count());
         await using var identityCommand = connection.CreateCommand();
         identityCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'AspNetUsers'";
         Assert.Equal(1L, (long)(await identityCommand.ExecuteScalarAsync())!);
