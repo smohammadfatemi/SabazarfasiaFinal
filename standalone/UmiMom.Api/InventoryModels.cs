@@ -46,6 +46,39 @@ public sealed class UmiMomInventoryMovement
     public string Notes { get; set; } = "";
 }
 
+
+public sealed class UmiMomMaterialReservation
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ReservationBatchId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid ProductItemId { get; set; }
+    public Guid ItemId { get; set; }
+    public Guid LotId { get; set; }
+    public string ReferenceCode { get; set; } = "";
+    public decimal Quantity { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? ReleasedAtUtc { get; set; }
+}
+
+public sealed class UmiMomMaterialReservationConfiguration : IEntityTypeConfiguration<UmiMomMaterialReservation>
+{
+    public void Configure(EntityTypeBuilder<UmiMomMaterialReservation> b)
+    {
+        b.HasKey(x => x.Id);
+        b.HasIndex(x => new { x.ProjectId, x.ReservationBatchId, x.IsActive });
+        b.HasIndex(x => new { x.ProjectId, x.ItemId, x.IsActive });
+        b.Property(x => x.ReferenceCode).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Quantity).HasPrecision(20, 6);
+        b.HasOne<InvestmentProject>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<UmiMomEngineeringItem>().WithMany().HasForeignKey(x => x.ProductItemId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<UmiMomEngineeringItem>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<UmiMomInventoryLot>().WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t => t.HasCheckConstraint("CK_UmiMomMaterialReservation_Quantity", "CAST([Quantity] AS NUMERIC) > 0"));
+    }
+}
+
 public sealed class UmiMomInventoryLotConfiguration : IEntityTypeConfiguration<UmiMomInventoryLot>
 {
     public void Configure(EntityTypeBuilder<UmiMomInventoryLot> b)
