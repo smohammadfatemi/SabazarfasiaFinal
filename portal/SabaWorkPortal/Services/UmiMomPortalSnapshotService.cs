@@ -98,6 +98,7 @@ public sealed class UmiMomPortalSnapshotService
             companyId,
             generatedAtUtc = DateTimeOffset.UtcNow,
             snapshotHash = hash,
+            snapshotHashScope = "first-page-per-table-plus-total-counts",
             readOnly = true,
             rowLimitPerTable = RowLimit,
             tableCount = tables.Count,
