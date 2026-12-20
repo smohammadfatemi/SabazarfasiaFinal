@@ -218,7 +218,7 @@
  @if(engineeringBoms().length){
   <div class="table-wrap"><table class="data-table">
    <thead><tr><th>محصول</th><th>نسخه</th><th>مقدار خروجی</th><th>اثر از تاریخ</th><th>تعداد اجزا</th><th>وضعیت</th></tr></thead>
-   <tbody>@for(bom of engineeringBoms();track bom.id){<tr [class.selected-row]="engineeringSelectedBomId()===bom.id" (click)="engineeringSelectedBomId.set(bom.id)"><td>{{bom.productCode}} · {{bom.productName}}</td><td>{{bom.version}}</td><td>{{formatMetric(bom.outputQuantity,4)}}</td><td>{{bom.effectiveFromJalali}}</td><td>{{bom.lines.length}}</td><td>{{bom.status==='APPROVED'?'تأییدشده':'پیش‌نویس'}}</td></tr>}</tbody>
+   <tbody>@for(bom of engineeringBoms();track bom.id){<tr [class.selected-row]="engineeringSelectedBomId()===bom.id" (click)="engineeringSelectedBomId.set(bom.id);engineeringExplosionResult.set(null)"><td>{{bom.productCode}} · {{bom.productName}}</td><td>{{bom.version}}</td><td>{{formatMetric(bom.outputQuantity,4)}}</td><td>{{bom.effectiveFromJalali}}</td><td>{{bom.lines.length}}</td><td>{{bom.status==='APPROVED'?'تأییدشده':'پیش‌نویس'}}</td></tr>}</tbody>
   </table></div>
  }@else{<div class="empty-state"><p>برای این پروژه هنوز نسخه ساختار مواد ایجاد نشده است.</p></div>}
 </section>
@@ -239,7 +239,21 @@
    <thead><tr><th>ترتیب</th><th>کد جزء</th><th>نام جزء</th><th>مقدار مصرف</th><th>ضایعات مجاز</th><th>عملیات</th></tr></thead>
    <tbody>@for(line of selectedBom.lines;track line.id){<tr><td>{{line.sequence}}</td><td>{{line.componentCode}}</td><td>{{line.componentName}}</td><td>{{formatMetric(line.quantityPerOutput,6)}}</td><td>{{formatMetric(line.scrapAllowancePercent,3)}}٪</td><td>@if(selectedBom.status==='DRAFT'){<button class="danger small" type="button" (click)="removeEngineeringBomLine(line.id)">حذف</button>}</td></tr>}</tbody>
   </table></div>
+
  }@else{<div class="empty-state"><p>برای تأیید نسخه، حداقل یک جزء مصرفی ثبت کنید.</p></div>}
+ @if(selectedBom.status==='APPROVED'){
+  <div class="form-grid">
+   <label>تعداد محصول موردنیاز برای برنامه‌ریزی<input type="number" min="0.000001" step="0.000001" [ngModel]="engineeringExplosionOutputQuantity()" (ngModelChange)="engineeringExplosionOutputQuantity.set($event===null?null:+$event)"></label>
+   <div class="panel-actions"><button class="primary" type="button" [disabled]="engineeringExplosionOutputQuantity()===null||engineeringExplosionOutputQuantity()!<=0" (click)="calculateEngineeringExplosion()">محاسبه نیاز ناخالص مواد</button></div>
+  </div>
+  @if (engineeringExplosionResult(); as explosion) {
+   <div class="hint">نیاز مواد برای {{formatMetric(explosion.outputQuantity,3)}} واحد محصول {{explosion.productCode}}، با احتساب ضایعات و ساختارهای چندسطحی، در تاریخ {{explosion.effectiveOnJalali}}.</div>
+   <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>کد قلم</th><th>نام ماده / جزء</th><th>واحد</th><th>نیاز ناخالص</th></tr></thead>
+    <tbody>@for(req of explosion.requirements;track req.itemId){<tr><td>{{req.code}}</td><td>{{req.name}}</td><td>{{req.unitCode}}</td><td>{{formatMetric(req.requiredQuantity,6)}}</td></tr>}</tbody>
+   </table></div>
+  }
+ }
 </section>
 }
 }
