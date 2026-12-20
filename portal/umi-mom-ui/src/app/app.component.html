@@ -223,7 +223,7 @@
  }@else{<div class="empty-state"><p>برای این پروژه هنوز نسخه ساختار مواد ایجاد نشده است.</p></div>}
 </section>
 
-@if(engineeringBoms().find(x=>x.id===engineeringSelectedBomId());as selectedBom){
+@if (selectedEngineeringBom(); as selectedBom) {
 <section class="panel">
  <div class="panel-heading"><div><h3>اجزای نسخه {{selectedBom.version}} · {{selectedBom.productCode}}</h3><p>مقدار مصرف برای هر واحد خروجی، به‌علاوه درصد ضایعات مجاز.</p></div><span class="tag">{{selectedBom.status==='APPROVED'?'نسخه تأییدشده':'نسخه قابل ویرایش'}}</span></div>
  @if(selectedBom.status==='DRAFT'){
