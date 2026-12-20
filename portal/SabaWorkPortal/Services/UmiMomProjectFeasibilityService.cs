@@ -70,11 +70,15 @@ public sealed class UmiMomProjectFeasibilityService
     /// <summary>Returns null when no unique conventional IRR is identifiable.</summary>
     private static decimal? CalculateIrr(IReadOnlyList<decimal> flows)
     {
+        // Zero cash-flow periods do not constitute a sign change. Ignoring them for
+        // conventionality detection avoids incorrectly suppressing IRR for [-100, 0, 150].
+        var nonZeroFlows = flows.Where(x => x != 0m).ToArray();
         var signChanges = 0;
-        for (var i = 1; i < flows.Count; i++)
-            if ((flows[i - 1] < 0m && flows[i] > 0m) || (flows[i - 1] > 0m && flows[i] < 0m))
+        for (var i = 1; i < nonZeroFlows.Length; i++)
+            if ((nonZeroFlows[i - 1] < 0m && nonZeroFlows[i] > 0m) ||
+                (nonZeroFlows[i - 1] > 0m && nonZeroFlows[i] < 0m))
                 signChanges++;
-        if (signChanges != 1 || !flows.Any(x => x < 0m) || !flows.Any(x => x > 0m)) return null;
+        if (signChanges != 1 || !nonZeroFlows.Any(x => x < 0m) || !nonZeroFlows.Any(x => x > 0m)) return null;
 
         double Npv(double rate)
         {
