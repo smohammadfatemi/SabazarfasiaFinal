@@ -22,6 +22,14 @@ public sealed class UmiMomProjectFeasibilityServiceTests
     }
 
     [Fact]
+    public void Calculates_Irr_When_Zero_Cash_Flow_Periods_Are_Between_Sign_Changes()
+    {
+        var result = _service.Evaluate([new("BASE", 1m, [-100m, 0m, 150m])], 0m);
+        Assert.NotNull(result.Scenarios[0].Irr);
+        Assert.InRange(result.Scenarios[0].Irr!.Value, 0.2247m, 0.2248m);
+    }
+
+    [Fact]
     public void Computes_Expected_Npv_Probability_Of_Loss_And_Expected_Loss()
     {
         var result = _service.Evaluate(
@@ -45,7 +53,6 @@ public sealed class UmiMomProjectFeasibilityServiceTests
             new("BAD", 0.05m, [-100m, 0m])
         ], 0m, 0.9m);
 
-        // Worst 10%: all 5% loss=100 and 5% of loss=20.
         Assert.Equal(60m, result.CvarLoss);
     }
 
