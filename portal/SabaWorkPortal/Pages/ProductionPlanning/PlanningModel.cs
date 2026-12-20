@@ -323,20 +323,13 @@ public sealed class PlanningModel(PortalDbContext db) : PageModel
 
 
 
-        var boms = await db.ManufacturingBoms.AsNoTracking().Include(x => x.Lines)
-
-            .Where(x => x.CompanyId == CompanyId && x.Status == ManufacturingBomStatus.Approved && x.EffectiveFromUtc < endUtc)
-
+        var approvedBoms = await db.ManufacturingBoms.AsNoTracking().Include(x => x.Lines)
+            .Where(x => x.CompanyId == CompanyId && x.Status == ManufacturingBomStatus.Approved && x.ApprovedAtUtc != null)
             .ToListAsync();
-
-        var bomInputs = boms.GroupBy(x => x.ProductItemId)
-
-            .Select(g => g.OrderByDescending(x => x.EffectiveFromUtc).ThenByDescending(x => x.Id).First())
-
+        var effectiveBoms = ManufacturingBomEffectiveSelector.SelectForDate(approvedBoms, startUtc);
+        var bomInputs = effectiveBoms
             .Select(x => new PlanningBomInput(x.Id, x.ProductItemId, x.OutputQuantity,
-
                 x.Lines.Select(l => new PlanningBomComponentInput(l.ComponentItemId, l.QuantityPerOutput, l.ScrapAllowancePercent)).ToList()))
-
             .ToList();
 
 
