@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
 
 public sealed record LoginRequest(string? UserName, string? Password, bool RememberMe = false);
 public sealed record CreateLocalUserRequest(string? UserName, string? Email, string? Password, string[]? Roles);
@@ -54,10 +53,6 @@ public static class UmiMomIdentityBootstrapper
 
 public static class UmiMomAuthenticationEndpoints
 {
-    private static bool IsPortalConnectedMode(HttpContext context) =>
-        string.Equals(Environment.GetEnvironmentVariable("UMIMOM_MODE"), "PortalIntegrated", StringComparison.OrdinalIgnoreCase) &&
-        string.Equals(context.Request.Headers["X-UMI-Data-Mode"].FirstOrDefault(), "connected", StringComparison.OrdinalIgnoreCase);
-
     public static IEndpointRouteBuilder MapUmiMomAuthentication(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/auth/csrf", (IAntiforgery antiforgery, HttpContext context) =>
@@ -70,8 +65,6 @@ public static class UmiMomAuthenticationEndpoints
             UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn,
             UmiMomDbContext db, HttpContext context, CancellationToken ct) =>
         {
-            if (IsPortalConnectedMode(context))
-                return Results.Problem("Authentication is managed by SabaWorkPortal in connected mode.", statusCode: 410);
             if (string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrWhiteSpace(request.Password))
                 return Results.BadRequest(new { error = "username_and_password_required" });
 
@@ -98,33 +91,21 @@ public static class UmiMomAuthenticationEndpoints
 
         endpoints.MapGet("/api/auth/me", async (HttpContext context, UserManager<IdentityUser> users) =>
         {
-            if (IsPortalConnectedMode(context))
-            {
-                if (context.User.Identity?.IsAuthenticated != true) return Results.Unauthorized();
-                var portalRoles = context.User.FindAll(ClaimTypes.Role).Select(x => x.Value).Distinct().ToArray();
-                return Results.Ok(new { authenticated = true, userName = context.User.Identity.Name,
-                    name = context.User.Identity.Name, roles = portalRoles,
-                    companyId = context.User.FindFirst("company_id")?.Value, authMode = "portal" });
-            }
             var user = await users.GetUserAsync(context.User);
             if (user is null) return Results.Unauthorized();
-            return Results.Ok(new { authenticated = true, userName = user.UserName,
-                roles = await users.GetRolesAsync(user), authMode = "local" });
+            return Results.Ok(new { authenticated = true, userName = user.UserName, roles = await users.GetRolesAsync(user) });
         }).RequireAuthorization();
 
         endpoints.MapPost("/api/auth/logout", async (SignInManager<IdentityUser> signIn,
             UmiMomDbContext db, HttpContext context, CancellationToken ct) =>
         {
-            if (IsPortalConnectedMode(context))
-                return Results.Problem("Sign out through SabaWorkPortal in connected mode.", statusCode: 410);
             await UmiMomSecurityAudit.RecordAsync(db, context, "auth.logout", true, ct: ct);
             await signIn.SignOutAsync();
             return Results.Ok(new { authenticated = false });
         }).RequireAuthorization();
 
-        endpoints.MapGet("/api/auth/audit", async (UmiMomDbContext db, HttpContext context, int? take, CancellationToken ct) =>
+        endpoints.MapGet("/api/auth/audit", async (UmiMomDbContext db, int? take, CancellationToken ct) =>
         {
-            if (IsPortalConnectedMode(context)) return Results.Forbid();
             var limit = Math.Clamp(take ?? 100, 1, 500);
             var rows = await db.SecurityAuditEvents.AsNoTracking().OrderByDescending(x => x.OccurredAtUtc)
                 .Take(limit).Select(x => new { x.Id, x.OccurredAtUtc, x.EventType, x.ActorUserName,
@@ -132,9 +113,8 @@ public static class UmiMomAuthenticationEndpoints
             return Results.Ok(rows);
         }).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
-        endpoints.MapGet("/api/auth/users", async (UserManager<IdentityUser> users, HttpContext context) =>
+        endpoints.MapGet("/api/auth/users", async (UserManager<IdentityUser> users) =>
         {
-            if (IsPortalConnectedMode(context)) return Results.Forbid();
             var rows = await users.Users.AsNoTracking().OrderBy(x => x.UserName).ToListAsync();
             var result = new List<object>();
             foreach (var user in rows)
@@ -146,7 +126,6 @@ public static class UmiMomAuthenticationEndpoints
             UserManager<IdentityUser> users, RoleManager<IdentityRole> roles,
             UmiMomDbContext db, HttpContext context, CancellationToken ct) =>
         {
-            if (IsPortalConnectedMode(context)) return Results.Forbid();
             if (string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrWhiteSpace(request.Password) ||
                 request.UserName.Length > 120 || request.Password.Length < 14)
                 return Results.BadRequest(new { error = "valid_username_and_14_character_password_required" });
