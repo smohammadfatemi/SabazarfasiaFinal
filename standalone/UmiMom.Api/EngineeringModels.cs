@@ -54,6 +54,80 @@ public sealed class UmiMomEngineeringBomLine
     public int Sequence { get; set; }
 }
 
+
+public sealed class UmiMomWorkCenter
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ProjectId { get; set; }
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int AvailableMinutesPerShift { get; set; } = 480;
+    public int ShiftsPerDay { get; set; } = 1;
+    public decimal EfficiencyPercent { get; set; } = 85m;
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class UmiMomRoutingOperation
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ProjectId { get; set; }
+    public Guid ProductItemId { get; set; }
+    public Guid WorkCenterId { get; set; }
+    public int Sequence { get; set; }
+    public string OperationCode { get; set; } = "";
+    public string OperationName { get; set; } = "";
+    public decimal SetupMinutes { get; set; }
+    public decimal RunMinutesPerUnit { get; set; }
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class UmiMomWorkCenterConfiguration : IEntityTypeConfiguration<UmiMomWorkCenter>
+{
+    public void Configure(EntityTypeBuilder<UmiMomWorkCenter> b)
+    {
+        b.HasKey(x => x.Id);
+        b.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique();
+        b.Property(x => x.Code).HasMaxLength(80).IsRequired();
+        b.Property(x => x.Name).HasMaxLength(180).IsRequired();
+        b.Property(x => x.EfficiencyPercent).HasPrecision(9, 6);
+        b.HasOne<InvestmentProject>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        b.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_UmiMomWorkCenter_AvailableMinutes", "[AvailableMinutesPerShift] >= 1 AND [AvailableMinutesPerShift] <= 1440");
+            t.HasCheckConstraint("CK_UmiMomWorkCenter_Shifts", "[ShiftsPerDay] >= 1 AND [ShiftsPerDay] <= 4");
+            t.HasCheckConstraint("CK_UmiMomWorkCenter_Efficiency", "CAST([EfficiencyPercent] AS NUMERIC) > 0 AND CAST([EfficiencyPercent] AS NUMERIC) <= 100");
+        });
+    }
+}
+
+public sealed class UmiMomRoutingOperationConfiguration : IEntityTypeConfiguration<UmiMomRoutingOperation>
+{
+    public void Configure(EntityTypeBuilder<UmiMomRoutingOperation> b)
+    {
+        b.HasKey(x => x.Id);
+        b.HasIndex(x => new { x.ProjectId, x.ProductItemId, x.Sequence, x.EffectiveFrom }).IsUnique();
+        b.HasIndex(x => new { x.ProjectId, x.ProductItemId, x.EffectiveFrom, x.IsActive });
+        b.Property(x => x.OperationCode).HasMaxLength(80).IsRequired();
+        b.Property(x => x.OperationName).HasMaxLength(180).IsRequired();
+        b.Property(x => x.SetupMinutes).HasPrecision(20, 6);
+        b.Property(x => x.RunMinutesPerUnit).HasPrecision(20, 6);
+        b.HasOne<InvestmentProject>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<UmiMomEngineeringItem>().WithMany().HasForeignKey(x => x.ProductItemId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<UmiMomWorkCenter>().WithMany().HasForeignKey(x => x.WorkCenterId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_UmiMomRoutingOperation_Sequence", "[Sequence] >= 1");
+            t.HasCheckConstraint("CK_UmiMomRoutingOperation_Setup", "CAST([SetupMinutes] AS NUMERIC) >= 0");
+            t.HasCheckConstraint("CK_UmiMomRoutingOperation_Run", "CAST([RunMinutesPerUnit] AS NUMERIC) > 0");
+            t.HasCheckConstraint("CK_UmiMomRoutingOperation_EffectiveRange", "[EffectiveTo] IS NULL OR [EffectiveTo] >= [EffectiveFrom]");
+        });
+    }
+}
+
 public sealed class UmiMomEngineeringItemConfiguration : IEntityTypeConfiguration<UmiMomEngineeringItem>
 {
     public void Configure(EntityTypeBuilder<UmiMomEngineeringItem> b)
