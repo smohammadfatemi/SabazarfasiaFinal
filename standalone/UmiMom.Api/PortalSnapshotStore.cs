@@ -1,0 +1,119 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+
+public sealed record PortalSnapshotStoreResult(
+    int ProfileId,
+    int TableCount,
+    int SavedTables,
+    int UnchangedTables,
+    int TotalRows,
+    int TruncatedTables,
+    string SnapshotHash,
+    DateTime ImportedAtUtc);
+
+public static class UmiMomPortalSnapshotStore
+{
+    public static async Task<PortalSnapshotStoreResult> StoreAsync(
+        UmiMomDbContext db,
+        JsonElement snapshot,
+        CancellationToken cancellationToken)
+    {
+        if (!snapshot.TryGetProperty("tables", out var tables) || tables.ValueKind != JsonValueKind.Object)
+            throw new ArgumentException("Portal snapshot must contain a tables object.", nameof(snapshot));
+
+        var profile = await db.ExternalConnectorProfiles
+            .SingleOrDefaultAsync(x => x.Provider == "PORTAL_INTERNAL", cancellationToken);
+
+        if (profile is null)
+        {
+            profile = new ExternalConnectorProfile
+            {
+                Name = "Portal internal snapshot",
+                Provider = "PORTAL_INTERNAL",
+                ServerName = "INTERNAL",
+                DatabaseName = "SabaWorkPortal",
+                DefaultSchema = "dbo",
+                SecretReference = "PORTAL_INTERNAL",
+                AllowedObjectsJson = "[]",
+                Enabled = false
+            };
+            db.ExternalConnectorProfiles.Add(profile);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        var saved = 0;
+        var unchanged = 0;
+        var totalRows = 0;
+        var truncatedTables = 0;
+        var importedAt = DateTime.UtcNow;
+
+        foreach (var table in tables.EnumerateObject())
+        {
+            if (table.Value.ValueKind != JsonValueKind.Object ||
+                !table.Value.TryGetProperty("rows", out var rows) ||
+                rows.ValueKind != JsonValueKind.Array)
+                continue;
+
+            var rowsJson = rows.GetRawText();
+            var rowCount = rows.GetArrayLength();
+            totalRows += rowCount;
+
+            if (table.Value.TryGetProperty("truncated", out var truncated) &&
+                truncated.ValueKind == JsonValueKind.True)
+                truncatedTables++;
+
+            var columns = rowCount > 0 && rows[0].ValueKind == JsonValueKind.Object
+                ? rows[0].EnumerateObject().Select(x => x.Name).ToArray()
+                : Array.Empty<string>();
+            var columnsJson = JsonSerializer.Serialize(columns);
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rowsJson)));
+
+            var latestHash = await db.ExternalDataSnapshots.AsNoTracking()
+                .Where(x => x.ConnectorProfileId == profile.Id &&
+                            x.SourceSchema == "PORTAL" &&
+                            x.SourceTable == table.Name)
+                .OrderByDescending(x => x.ImportedAtUtc)
+                .Select(x => x.SnapshotHash)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (string.Equals(latestHash, hash, StringComparison.OrdinalIgnoreCase))
+            {
+                unchanged++;
+                continue;
+            }
+
+            db.ExternalDataSnapshots.Add(new ExternalDataSnapshot
+            {
+                ConnectorProfileId = profile.Id,
+                SourceSchema = "PORTAL",
+                SourceTable = table.Name,
+                RequestedColumnsJson = columnsJson,
+                RowCount = rowCount,
+                RowsJson = rowsJson,
+                SnapshotHash = hash,
+                ImportedAtUtc = importedAt
+            });
+            saved++;
+        }
+
+        profile.LastTestedAtUtc = importedAt;
+        await db.SaveChangesAsync(cancellationToken);
+
+        var overallHash = snapshot.TryGetProperty("snapshotHash", out var snapshotHash) &&
+                          snapshotHash.ValueKind == JsonValueKind.String
+            ? snapshotHash.GetString() ?? string.Empty
+            : string.Empty;
+
+        return new PortalSnapshotStoreResult(
+            profile.Id,
+            tables.EnumerateObject().Count(),
+            saved,
+            unchanged,
+            totalRows,
+            truncatedTables,
+            overallHash,
+            importedAt);
+    }
+}

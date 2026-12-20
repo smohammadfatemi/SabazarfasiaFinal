@@ -166,6 +166,33 @@ app.Use(async (context, next) =>
 });
 app.UseAuthorization();
 app.MapGet("/api/umi-mom/health", (HttpContext context) => { var mode = string.Equals(context.Request.Headers["X-UMI-Data-Mode"].FirstOrDefault(), "independent", StringComparison.OrdinalIgnoreCase) ? "independent" : (integratedMode ? "connected" : "standalone"); return Results.Ok(new { status = "ok", product = "UMI-MOM", dataMode = mode, storageMode = integratedMode ? (mode == "independent" ? "portal-company-independent-sqlite" : "portal-company-connected-sqlite") : "standalone-sqlite", version = "0.1.0" }); });
+app.MapPost("/api/umi-mom/organization-snapshot", async (
+    System.Text.Json.JsonElement snapshot,
+    UmiMomDbContext db,
+    HttpContext context,
+    CancellationToken cancellationToken) =>
+{
+    var selectedMode = context.Request.Headers["X-UMI-Data-Mode"].FirstOrDefault();
+    if (!integratedMode || !string.Equals(selectedMode, "connected", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!int.TryParse(context.User.FindFirst("company_id")?.Value, out var companyId) ||
+        !snapshot.TryGetProperty("companyId", out var snapshotCompany) ||
+        !snapshotCompany.TryGetInt32(out var snapshotCompanyId) ||
+        snapshotCompanyId != companyId ||
+        !snapshot.TryGetProperty("source", out var source) ||
+        !string.Equals(source.GetString(), "SabaWorkPortal", StringComparison.Ordinal))
+        return Results.Forbid();
+
+    try
+    {
+        var result = await UmiMomPortalSnapshotStore.StoreAsync(db, snapshot, cancellationToken);
+        return Results.Ok(result);
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+}).RequireAuthorization();
 if (!integratedMode)
 {
     await using var scope = app.Services.CreateAsyncScope();
