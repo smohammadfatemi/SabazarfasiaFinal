@@ -179,6 +179,16 @@ export class AppComponent implements OnInit{
  {key:'data',title:'مرکز داده و اتصال‌ها',caption:'بانک مستقل و منابع مجاز',icon:'⇄'},
  {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'},
  {key:'guide',title:'راهنمای ماژول‌ها',caption:'کاربردها، زیرمنوها و وضعیت تکمیل',icon:'☷'}];
+ readonly expandedMenuGroup=signal('management');
+ readonly menuGroups:{key:string;title:string;icon:string;items:Workspace[]}[]=[
+  {key:'management',title:'مدیریت و بازار',icon:'⌂',items:['overview','market']},
+  {key:'investment',title:'مطالعات و ارزیابی اقتصادی',icon:'◇',items:['feasibility','order-evaluation']},
+  {key:'industrial',title:'مهندسی و تولید',icon:'⚙',items:['engineering','production','planning','execution']},
+  {key:'reliability',title:'کیفیت و قابلیت اطمینان',icon:'✓',items:['quality','quality-management','maintenance','ergonomics']},
+  {key:'resources',title:'مالی و بهینه‌سازی منابع',icon:'₮',items:['finance','optimization']},
+  {key:'supply',title:'زنجیره تأمین و داده',icon:'⇄',items:['logistics','data']},
+  {key:'governance',title:'حاکمیت و راهنما',icon:'◈',items:['governance','guide']}
+ ];
  readonly menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:string[]}[]=[
  {key:'market',title:'هوشمندی بازار و فرصت فروش',purpose:'ثبت داده‌های بازار، تحلیل تقاضا و قیمت و ارزیابی فرصت فروش.',status:'عملیاتی محدود',submenus:['تعریف محصول و بازار','تاریخچه فروش و تقاضا','مشاهدات قیمت و شرایط معامله','پیش‌بینی و آزمون دقت پیش‌بینی','امتیازدهی فرصت فروش','رقبا و کشش قیمت (در توسعه)']},
  {key:'feasibility',title:'امکان‌سنجی سرمایه‌گذاری مستقل',purpose:'مدل‌سازی مستقل امکان‌سنجی، جریان نقدی، سودآوری مالی و اقتصادی و سنجش ریسک پروژه؛ بدون وابستگی به نرم‌افزار بیرونی.',status:'هسته مالی عملیاتی؛ برابری کامل در توسعه',submenus:['تعریف پروژه و افق زمانی','محصولات و برنامه تولید/فروش','سرمایه‌گذاری ثابت و راه‌اندازی','هزینه‌های تولید و فروش','سرمایه در گردش','تأمین مالی و اقساط بدهی','مالیات و استهلاک (تکمیل لازم)','صورت سود و زیان و ترازنامه','ارزش فعلی خالص، نرخ بازده داخلی، نرخ بازده تعدیل‌شده و دوره بازگشت','سناریو و حساسیت','تحلیل اقتصادی و قیمت سایه‌ای (در توسعه)','گزارش گزارش چاپی و فایل صفحه‌گسترده (در توسعه)']},
@@ -278,7 +288,7 @@ export class AppComponent implements OnInit{
  }
  private post<T>(url:string,body:unknown){return this.http.post<T>(url,body,{headers:{'X-XSRF-TOKEN':this.csrfToken()}});}loadProjects():void{this.http.get<ProjectSummary[]>('/api/umi-mom/projects').pipe(catchError(()=>of([]))).subscribe(x=>this.projects.set(x));}
  loadScenarios(projectId:string):void{this.selectedProjectId.set(projectId);this.evaluation.set(null);if(!projectId){this.scenarios.set([]);this.selectedScenarioId.set('');return;}this.http.get<ScenarioSummary[]>('/api/umi-mom/projects/'+projectId+'/scenarios').pipe(catchError(()=>of([]))).subscribe(x=>{this.scenarios.set(x);this.selectedScenarioId.set(x[0]?.id??'');});}
- open(s:Workspace):void{this.active.set(s);if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
+ open(s:Workspace):void{this.active.set(s);if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();} toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
  saveDraft():void{
   if(!this.caseCode().trim()||!this.caseTitle().trim()||!this.currency().trim()||this.horizon()===null||this.horizon()!<2||this.discountRate()===null||this.discountRate()!<=-1||this.cvarConfidence()===null||this.cvarConfidence()!<=0||this.cvarConfidence()!>=1||this.openingCash()===null||this.openingCash()!<0||(this.financeRate()!==null&&(this.financeRate()!<=-1||this.financeRate()!>10))||(this.reinvestmentRate()!==null&&(this.reinvestmentRate()!<=-1||this.reinvestmentRate()!>10))||(this.taxRate()!==null&&(this.taxRate()!<0||this.taxRate()!>1))){this.notice.set('کد، عنوان و وجه نقد اولیه باید صریحاً وارد شوند؛ مقدار نامشخص صفر فرض نمی‌شود.');return;}
   this.saving.set(true);
