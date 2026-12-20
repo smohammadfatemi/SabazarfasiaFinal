@@ -78,6 +78,9 @@ public sealed class StandaloneMigrationTests
         db.InventoryMovements.Add(new UmiMomInventoryMovement { ProjectId = project.Id, LotId = inventoryLot.Id,
             MovementType = UmiMomInventoryMovementType.Receipt, Quantity = 10m,
             ReferenceCode = "AL-LOT-001", Notes = "ورود آزمایشی" });
+        db.MaterialReservations.Add(new UmiMomMaterialReservation { ReservationBatchId = Guid.NewGuid(),
+            ProjectId = project.Id, ProductItemId = finishedProduct.Id, ItemId = rawMaterial.Id,
+            LotId = inventoryLot.Id, ReferenceCode = "WO-001", Quantity = 2m });
         await db.SaveChangesAsync();
 
         Assert.Equal(1, await db.Projects.CountAsync());
@@ -97,10 +100,11 @@ public sealed class StandaloneMigrationTests
         Assert.Equal(1, await db.RoutingOperations.CountAsync());
         Assert.Equal(1, await db.InventoryLots.CountAsync());
         Assert.Equal(1, await db.InventoryMovements.CountAsync());
+        Assert.Equal(1, await db.MaterialReservations.CountAsync());
         var savedSnapshot = await db.ExternalDataSnapshots.SingleAsync();
         Assert.Equal("تولید.دستورهای_تولید", savedSnapshot.TargetKey);
         Assert.True(savedSnapshot.Truncated);
-        Assert.Equal(13, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(14, (await db.Database.GetAppliedMigrationsAsync()).Count());
         await using var identityCommand = connection.CreateCommand();
         identityCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'AspNetUsers'";
         Assert.Equal(1L, (long)(await identityCommand.ExecuteScalarAsync())!);
