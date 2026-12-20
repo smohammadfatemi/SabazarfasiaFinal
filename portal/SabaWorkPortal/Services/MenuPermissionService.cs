@@ -12,6 +12,7 @@ public static class PortalMenuCatalog
 {
     private static readonly (string Prefix, string Key)[] RestrictedPortalRoutes =
     [
+        ("/UMIMOM", "Manufacturing"),
         ("/Finance", "Finance"),
         ("/Sales", "Sales"),
         ("/Procurement", "Procurement"),

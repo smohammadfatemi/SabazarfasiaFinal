@@ -105,6 +105,7 @@ builder.Services.AddScoped<IActiveDirectoryAuthenticator, ActiveDirectoryAuthent
 builder.Services.AddRazorPages();
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient("PortalWidgets", client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient("UmiMomBackend", client => { client.BaseAddress = new Uri("http://127.0.0.1:8090"); client.Timeout = TimeSpan.FromMinutes(3); });
 builder.Services.AddScoped<IssabelCdrCsvParser>();
 builder.Services.AddScoped<IssabelCdrPreviewStore>();
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IssabelIntegrationOptions>, IssabelIntegrationOptionsValidator>();
@@ -200,6 +201,41 @@ app.UseAuthentication();
 app.UseMiddleware<SabaWorkPortal.Services.CompanyContextMiddleware>();
 app.UseMiddleware<MenuAuthorizationMiddleware>();
 app.UseAuthorization();
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (!path.StartsWithSegments("/api/umi-mom", StringComparison.OrdinalIgnoreCase) && !path.StartsWithSegments("/api/auth", StringComparison.OrdinalIgnoreCase)) { await next(); return; }
+    if (context.User.Identity?.IsAuthenticated != true) { context.Response.Headers["X-Portal-Login-Required"] = "true"; context.Response.StatusCode = 401; return; }
+    var companyId = context.User.FindFirst("company_id")?.Value;
+    var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    if (!int.TryParse(companyId, out var tenantId) || tenantId <= 0 || string.IsNullOrWhiteSpace(userId)) { context.Response.StatusCode = 403; return; }
+    var permissions = context.RequestServices.GetRequiredService<MenuPermissionService>();
+    if (!await permissions.CanAccessAsync(context.User, "Manufacturing", context.RequestAborted)) { context.Response.StatusCode = 403; return; }
+    using var outbound = new HttpRequestMessage(new HttpMethod(context.Request.Method), path + context.Request.QueryString);
+    var hasBody = context.Request.ContentLength.GetValueOrDefault() > 0 || (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method));
+    if (hasBody) outbound.Content = new StreamContent(context.Request.Body);
+    foreach (var header in context.Request.Headers)
+    {
+        if (header.Key.Equals("Host", StringComparison.OrdinalIgnoreCase) || header.Key.Equals("Connection", StringComparison.OrdinalIgnoreCase) || header.Key.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase) || header.Key.Equals("Content-Length", StringComparison.OrdinalIgnoreCase)) continue;
+        if (header.Key.StartsWith("Content-", StringComparison.OrdinalIgnoreCase)) { if (outbound.Content is not null) outbound.Content.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray()); }
+        else outbound.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
+    }
+    var moduleRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Viewer", "Analyst", "Planner" };
+    if (context.User.IsInRole("CompanyAdmin")) moduleRoles.Add("DataAdmin");
+    if (context.User.IsInRole("SuperAdmin")) moduleRoles.UnionWith(["Admin", "DataAdmin", "Approver"]);
+    outbound.Headers.Remove("X-Forwarded-For"); outbound.Headers.Remove("X-Forwarded-Proto"); outbound.Headers.Remove("X-Forwarded-Host");
+    outbound.Headers.Remove("X-Portal-UserId"); outbound.Headers.Remove("X-Portal-UserName"); outbound.Headers.Remove("X-Portal-CompanyId"); outbound.Headers.Remove("X-Portal-Roles");
+    outbound.Headers.TryAddWithoutValidation("X-Portal-UserId", userId);
+    outbound.Headers.TryAddWithoutValidation("X-Portal-UserName", context.User.Identity?.Name ?? userId);
+    outbound.Headers.TryAddWithoutValidation("X-Portal-CompanyId", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    outbound.Headers.TryAddWithoutValidation("X-Portal-Roles", string.Join(",", moduleRoles));
+    var client = context.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient("UmiMomBackend");
+    using var response = await client.SendAsync(outbound, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
+    context.Response.StatusCode = (int)response.StatusCode;
+    foreach (var h in response.Headers) if (!h.Key.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase) && !h.Key.Equals("Connection", StringComparison.OrdinalIgnoreCase)) context.Response.Headers[h.Key] = h.Value.ToArray();
+    foreach (var h in response.Content.Headers) if (!h.Key.Equals("Content-Length", StringComparison.OrdinalIgnoreCase) && !h.Key.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase)) context.Response.Headers[h.Key] = h.Value.ToArray();
+    await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
+});
 app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }))
     .AllowAnonymous()
     .RequireRateLimiting("PortalRequests");

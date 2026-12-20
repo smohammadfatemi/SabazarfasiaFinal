@@ -16,7 +16,7 @@ type OrderResult={id:string;code:string;version:number;currencyCode:string;contr
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
  readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly csrfToken=signal("");
- readonly authReady=signal(false); readonly authenticated=signal(false); readonly authUserName=signal('');
+ readonly authReady=signal(false); readonly authenticated=signal(false); readonly portalMode=signal(false); readonly authUserName=signal('');
  readonly authPassword=signal(''); readonly authRoles=signal<string[]>([]); readonly authError=signal('');
  readonly health=signal<Health|null>(null);
  readonly projects=signal<ProjectSummary[]>([]); readonly scenarios=signal<ScenarioSummary[]>([]); readonly evaluation=signal<Evaluation|null>(null);
@@ -115,9 +115,9 @@ export class AppComponent implements OnInit{
  }
  refreshAuth():void{
   this.http.get<any>('/api/auth/me').subscribe({next:r=>{
-   this.authenticated.set(true);this.authUserName.set(r.userName??'');this.authRoles.set(r.roles??[]);
+   this.authenticated.set(true);this.portalMode.set(r.authMode==='portal');this.authUserName.set(r.userName??r.name??'');this.authRoles.set(r.roles??[]);
    this.authReady.set(true);this.loadProjects();
-  },error:()=>{this.authenticated.set(false);this.authRoles.set([]);this.authReady.set(true);}});
+  },error:e=>{if(e.status===401&&e.headers?.get('X-Portal-Login-Required')==='true'){window.top?.location.assign('/Account/Login?ReturnUrl=%2FUMIMOM');return;}this.authenticated.set(false);this.portalMode.set(false);this.authRoles.set([]);this.authReady.set(true);}});
  }
  login():void{
   this.authError.set('');

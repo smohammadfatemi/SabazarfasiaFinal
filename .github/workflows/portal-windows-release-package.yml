@@ -4,21 +4,27 @@ name: Build Windows IIS deployment package
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/tadbir-sales-parity-20261217, feature/executive-dashboard-breadcrumb-20261218, feature/finance-ledger-trialbalance-20261218, feature/finance-treasury-stage4-20261218, main]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/tadbir-sales-parity-20261217, feature/executive-dashboard-breadcrumb-20261218, feature/finance-ledger-trialbalance-20261218, feature/finance-treasury-stage4-20261218, feature/umi-mom-foundation-20261219, main]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
       - 'portal/analytics-ui/**'
+      - 'portal/umi-mom-ui/**'
+      - 'standalone/UmiMom.Api/**'
+      - 'standalone/UmiMom.Api.Tests/**'
       - 'portal/deploy/**'
       - 'portal/ARCHITECTURE_FA.md'
       - 'docs/enterprise-portal-product-architecture-fa.md'
       - '.github/workflows/portal-windows-release-package.yml'
   pull_request:
-    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/executive-dashboard-audit-20261216, feature/executive-dashboard-breadcrumb-20261218]
+    branches: [feature/internal-correspondence-inbox, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/executive-dashboard-audit-20261216, feature/executive-dashboard-breadcrumb-20261218, feature/umi-mom-foundation-20261219, main]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/umi-mom-ui/**'
+      - 'standalone/UmiMom.Api/**'
+      - 'standalone/UmiMom.Api.Tests/**'
       - 'portal/deploy/**'
       - 'portal/ARCHITECTURE_FA.md'
       - '.github/workflows/portal-windows-release-package.yml'
@@ -42,6 +48,21 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run build
+      - name: Build UMI-MOM Angular application
+        working-directory: portal/umi-mom-ui
+        run: |
+          npm install --no-audit --no-fund
+          npm run build -- --base-href /UMIMOM/app/
+      - name: Stage UMI-MOM application assets inside Portal
+        shell: pwsh
+        run: |
+          $uiOutput = './portal/umi-mom-ui/dist/umi-mom'
+          if (Test-Path (Join-Path $uiOutput 'browser/index.html')) { $uiOutput = Join-Path $uiOutput 'browser' }
+          if (-not (Test-Path (Join-Path $uiOutput 'index.html'))) { throw 'UMI-MOM Angular build did not produce index.html.' }
+          $destination = './portal/SabaWorkPortal/wwwroot/UMIMOM/app'
+          New-Item -ItemType Directory -Force $destination | Out-Null
+          Copy-Item (Join-Path $uiOutput '*') $destination -Recurse -Force
+          if (-not (Test-Path (Join-Path $destination 'index.html'))) { throw 'UMI-MOM assets were not staged into Portal wwwroot.' }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -60,11 +81,16 @@ jobs:
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --configuration Release
       - name: Publish framework-dependent IIS app
         run: dotnet publish portal/SabaWorkPortal/SabaWorkPortal.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/WorkPortal
+      - name: Test UMI-MOM API
+        run: dotnet test standalone/UmiMom.Api.Tests/UmiMom.Api.Tests.csproj --configuration Release
+      - name: Publish integrated UMI-MOM engine
+        run: dotnet publish standalone/UmiMom.Api/UmiMom.Api.csproj --configuration Release --runtime win-x64 --self-contained false --output ./artifacts/UMI-MOM
       - name: Verify published IIS output
         shell: pwsh
         run: |
           if (-not (Test-Path ./artifacts/WorkPortal/SabaWorkPortal.dll)) { throw 'Published SabaWorkPortal.dll is missing.' }
           if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
+          if (-not (Test-Path ./artifacts/WorkPortal/wwwroot/UMIMOM/app/index.html)) { throw 'Published Portal package is missing the integrated UMI-MOM Angular app.' }
           foreach ($asset in @('wwwroot/analytics/main.js','wwwroot/analytics/styles.css')) { if (-not (Test-Path (Join-Path './artifacts/WorkPortal' $asset))) { throw "Angular analytics asset is missing: $asset" } }
           $quoteSeedPath = './artifacts/WorkPortal/Data/Seeds/daily-quotes.jsonl'
           if (-not (Test-Path $quoteSeedPath)) { throw 'Published daily quote seed file is missing.' }
@@ -128,6 +154,7 @@ jobs:
             'portal/deploy/Backup-PortalDatabase.ps1',
             'portal/deploy/Restore-PortalDatabase.ps1',
             'portal/deploy/Deploy-PortalRelease.ps1',
+            'portal/deploy/Deploy-UMIMOM-Integrated.ps1',
             'portal/deploy/New-PortalReleaseNotes.ps1'
           )
           foreach ($file in $files) {
@@ -142,6 +169,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force ./artifacts/WorkPortal-deployment/deploy | Out-Null
           Copy-Item ./artifacts/WorkPortal/* ./artifacts/WorkPortal-deployment/ -Recurse -Force
+          New-Item -ItemType Directory -Force ./artifacts/WorkPortal-deployment/UMI-MOM | Out-Null
+          Copy-Item ./artifacts/UMI-MOM/* ./artifacts/WorkPortal-deployment/UMI-MOM/ -Recurse -Force
+          Copy-Item ./portal/deploy/UMIMOM-INTEGRATION_FA.md ./artifacts/WorkPortal-deployment/UMIMOM-INTEGRATION_FA.md -Force
+          Copy-Item ./portal/deploy/Deploy-UMIMOM-Integrated.ps1 ./artifacts/WorkPortal-deployment/deploy/Deploy-UMIMOM-Integrated.ps1 -Force
           Copy-Item ./portal/deploy/INSTALL_FA.md ./artifacts/WorkPortal-deployment/INSTALL_FA.md -Force
           Copy-Item ./portal/deploy/Install-PortalIIS.ps1 ./artifacts/WorkPortal-deployment/deploy/Install-PortalIIS.ps1 -Force
           Copy-Item ./portal/deploy/Test-PortalIisPrerequisites.ps1 ./artifacts/WorkPortal-deployment/deploy/Test-PortalIisPrerequisites.ps1 -Force
@@ -181,8 +212,13 @@ jobs:
           Expand-Archive -LiteralPath ./artifacts/WorkPortal-win-x64.zip -DestinationPath $validationPath
           $requiredFiles = @(
             'SabaWorkPortal.dll',
+            'UMI-MOM/UmiMom.Api.dll',
+            'UMI-MOM/web.config',
+            'UMIMOM-INTEGRATION_FA.md',
+            'deploy/Deploy-UMIMOM-Integrated.ps1',
             'web.config',
             'wwwroot/release-notes.json',
+            'wwwroot/UMIMOM/app/index.html',
             'INSTALL_FA.md',
             'ARCHITECTURE_FA.md',
             'RELEASE_GOVERNANCE_FA.md',
