@@ -99,11 +99,11 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
 
         var crossProject = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{secondProject}/engineering/boms",
             new { productItemId = productId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
-        Assert.Equal(HttpStatusCode.ValidationProblem, crossProject.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, crossProject.StatusCode);
 
         var invalidDate = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{firstProject}/engineering/boms",
             new { productItemId = productId, version = "V2", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۱۳/۴۵" });
-        Assert.Equal(HttpStatusCode.ValidationProblem, invalidDate.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidDate.StatusCode);
     }
 
     private async Task<Guid> CreateProjectAsync(string code)
