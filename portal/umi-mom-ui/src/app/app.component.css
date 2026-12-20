@@ -178,3 +178,24 @@
 .portal-import-error{grid-column:1/-1;margin:0;color:#b42318;font-size:12px;line-height:1.8}
 @media(max-width:720px){.portal-full-import{grid-template-columns:1fr}.portal-full-import-actions .primary{width:100%}}
 @media print{.portal-full-import{display:none!important}}
+
+
+/* Desktop: keep the module navigation fixed while only the work area scrolls. */
+@media screen and (min-width:721px){
+ :host{height:100vh;min-height:0;overflow:hidden}
+ .shell{height:100vh;min-height:0;overflow:hidden}
+ .sidebar{height:100vh;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ .main{height:100vh;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+}
+@media screen and (max-width:720px){
+ :host{height:auto;min-height:100vh;overflow:visible}
+ .shell{height:auto;min-height:100vh;overflow:visible}
+ .sidebar{height:auto;min-height:0;overflow:visible}
+ .main{height:auto;min-height:0;overflow:visible}
+}
+@media print{
+ :host{height:auto!important;min-height:0!important;overflow:visible!important}
+ .shell{height:auto!important;min-height:0!important;overflow:visible!important}
+ .sidebar{height:auto!important;overflow:visible!important}
+ .main{height:auto!important;min-height:0!important;overflow:visible!important}
+}
