@@ -207,6 +207,8 @@ public static class UmiMomProductionEndpoints
                 var product = await db.EngineeringItems.SingleOrDefaultAsync(x => x.ProjectId == projectId &&
                     x.Id == request.ProductItemId && x.IsActive, ct);
                 if (product is null) return Results.NotFound();
+                if (product.ItemType is not (UmiMomEngineeringItemType.SemiFinished or UmiMomEngineeringItemType.FinishedProduct))
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["productItemId"] = ["قلم برنامه‌ریزی ظرفیت باید نیمه‌ساخته یا محصول نهایی باشد."] });
                 var eligibleRoutes = await db.RoutingOperations.AsNoTracking().Where(x => x.ProjectId == projectId &&
                     x.ProductItemId == product.Id && x.IsActive && x.EffectiveFrom <= effectiveAt &&
                     (x.EffectiveTo == null || x.EffectiveTo >= effectiveAt))
