@@ -47,6 +47,7 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
     {
         var projectId = await CreateProjectAsync("ENG-001");
         var rawId = await CreateItemAsync(projectId, "AL-RAW", "آلومینیوم", "RawMaterial", "KG");
+        var semiId = await CreateItemAsync(projectId, "BODY-SF", "بدنه نیمه‌ساخته", "SemiFinished", "PCS");
         var productId = await CreateItemAsync(projectId, "POT-FG", "ظرف نچسب", "FinishedProduct", "PCS");
 
         var bomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
@@ -58,12 +59,15 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
         var line = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/lines",
             new { componentItemId = rawId, quantityPerOutput = 0.82m, scrapAllowancePercent = 2.5m });
         Assert.Equal(HttpStatusCode.Created, line.StatusCode);
+        var semiLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/lines",
+            new { componentItemId = semiId, quantityPerOutput = 1m, scrapAllowancePercent = 0m });
+        Assert.Equal(HttpStatusCode.Created, semiLine.StatusCode);
 
         var boms = await _client.GetFromJsonAsync<JsonElement[]>($"/api/umi-mom/projects/{projectId}/engineering/boms");
         var savedBom = Assert.Single(boms!);
         Assert.Equal("V1", savedBom.GetProperty("version").GetString());
         Assert.Equal("۱۴۰۵/۰۹/۰۱", savedBom.GetProperty("effectiveFromJalali").GetString());
-        Assert.Equal(1, savedBom.GetProperty("lines").GetArrayLength());
+        Assert.Equal(2, savedBom.GetProperty("lines").GetArrayLength());
 
         var approved = await _client.PostAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{bomId}/approve", null);
         Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
@@ -75,8 +79,15 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, immutable.StatusCode);
 
         var cycleBomResponse = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms",
-            new { productItemId = rawId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
-        Assert.Equal(HttpStatusCode.ValidationProblem, cycleBomResponse.StatusCode);
+            new { productItemId = semiId, version = "V1", outputQuantity = 1m, effectiveFromJalali = "۱۴۰۵/۰۹/۰۱" });
+        Assert.Equal(HttpStatusCode.Created, cycleBomResponse.StatusCode);
+        using var cycleBomJson = JsonDocument.Parse(await cycleBomResponse.Content.ReadAsStringAsync());
+        var cycleBomId = cycleBomJson.RootElement.GetProperty("id").GetGuid();
+        var cycleLine = await _client.PostAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{cycleBomId}/lines",
+            new { componentItemId = productId, quantityPerOutput = 1m, scrapAllowancePercent = 0m });
+        Assert.Equal(HttpStatusCode.Created, cycleLine.StatusCode);
+        var cycleApproval = await _client.PostAsync($"/api/umi-mom/projects/{projectId}/engineering/boms/{cycleBomId}/approve", null);
+        Assert.Equal(HttpStatusCode.Conflict, cycleApproval.StatusCode);
     }
 
     [Fact]
