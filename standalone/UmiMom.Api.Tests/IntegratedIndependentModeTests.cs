@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Hosting;
 using Xunit;
 
 [CollectionDefinition("UMIMOM environment", DisableParallelization = true)]
@@ -24,7 +25,7 @@ public sealed class IntegratedIndependentModeTests : IAsyncLifetime
         Environment.SetEnvironmentVariable("UMIMOM_DATA_DIR", _dataDirectory);
         Environment.SetEnvironmentVariable("UMIMOM_BOOTSTRAP_ADMIN_USER", "dual-mode-admin");
         Environment.SetEnvironmentVariable("UMIMOM_BOOTSTRAP_ADMIN_PASSWORD", "Dual-Mode-Admin-Password-2026!");
-        _factory = new WebApplicationFactory<Program>();
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.UseEnvironment("Testing"));
         _independent = _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
         _independent.DefaultRequestHeaders.Add("X-UMI-Data-Mode", "independent");
         return Task.CompletedTask;
