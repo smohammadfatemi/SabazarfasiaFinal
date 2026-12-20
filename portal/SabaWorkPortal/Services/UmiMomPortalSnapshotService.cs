@@ -89,6 +89,9 @@ public sealed class UmiMomPortalSnapshotService
             item => (int)item.Value.GetType().GetProperty("Count")!.GetValue(item.Value)!,
             StringComparer.Ordinal);
 
+        var truncatedTables = tables.Values.Count(value =>
+            (bool)value.GetType().GetProperty("Truncated")!.GetValue(value)!);
+
         return new
         {
             source = "SabaWorkPortal",
@@ -99,8 +102,70 @@ public sealed class UmiMomPortalSnapshotService
             rowLimitPerTable = RowLimit,
             tableCount = tables.Count,
             totalRows = counts.Values.Sum(),
+            truncatedTables,
             counts,
             tables
+        };
+    }
+
+    public async Task<object> ReadTablePageAsync(
+        PortalDbContext db,
+        int companyId,
+        string tableKey,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        if (page < 1 || pageSize is < 1 or > 500)
+            throw new ArgumentOutOfRangeException(nameof(pageSize), "Page must be positive and page size must be between 1 and 500.");
+
+        return tableKey switch
+        {
+            "انبار.کالاها" => await ReadTenantPage(db.InventoryItems, companyId, tableKey, page, pageSize, cancellationToken),
+            "مالی.حساب‌ها" => await ReadTenantPage(db.FinanceAccounts, companyId, tableKey, page, pageSize, cancellationToken),
+            "مالی.اسناد_حسابداری" => await ReadTenantPage(db.FinanceJournals, companyId, tableKey, page, pageSize, cancellationToken),
+            "مالی.اقلام_اسناد_حسابداری" => await ReadTenantPage(db.FinanceJournalLines, companyId, tableKey, page, pageSize, cancellationToken),
+            _ => throw new KeyNotFoundException("این جدول در فهرست مجاز دریافت صفحه‌بندی‌شده نیست.")
+        };
+    }
+
+    private static async Task<object> ReadTenantPage<TEntity>(
+        IQueryable<TEntity> source,
+        int companyId,
+        string tableKey,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+        where TEntity : class
+    {
+        var query = source.AsNoTracking()
+            .Where(entity => EF.Property<int>(entity!, "CompanyId") == companyId);
+        var totalRows = await query.CountAsync(cancellationToken);
+        var rows = await query.OrderBy(entity => EF.Property<int>(entity!, "Id"))
+            .Skip(checked((page - 1) * pageSize))
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var properties = typeof(TEntity).GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .Where(property => property.CanRead && IsScalar(property.PropertyType) && !IsSensitive(property.Name))
+            .ToArray();
+        var values = rows.Select(row =>
+        {
+            var result = new Dictionary<string, object?>(StringComparer.Ordinal);
+            foreach (var property in properties)
+                result[property.Name] = property.GetValue(row);
+            return result;
+        }).ToArray();
+
+        return new
+        {
+            tableKey,
+            page,
+            pageSize,
+            totalRows,
+            totalPages = (int)Math.Ceiling(totalRows / (double)pageSize),
+            columns = properties.Select(property => property.Name).ToArray(),
+            rows = values
         };
     }
 
@@ -110,14 +175,14 @@ public sealed class UmiMomPortalSnapshotService
         CancellationToken cancellationToken)
         where TEntity : class
     {
-        var rows = await source.AsNoTracking()
-            .Where(entity => EF.Property<int>(entity!, "CompanyId") == companyId)
-            .Take(RowLimit + 1)
+        var query = source.AsNoTracking()
+            .Where(entity => EF.Property<int>(entity!, "CompanyId") == companyId);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var rows = await query.OrderBy(entity => EF.Property<int>(entity!, "Id"))
+            .Take(RowLimit)
             .ToListAsync(cancellationToken);
 
-        var truncated = rows.Count > RowLimit;
-        if (truncated)
-            rows.RemoveAt(rows.Count - 1);
+        var truncated = totalCount > RowLimit;
 
         var properties = typeof(TEntity).GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => property.CanRead && IsScalar(property.PropertyType) && !IsSensitive(property.Name))
@@ -131,7 +196,7 @@ public sealed class UmiMomPortalSnapshotService
             return result;
         }).ToArray();
 
-        return new { Count = values.Length, Truncated = truncated, Rows = values };
+        return new { Count = totalCount, TotalCount = totalCount, Truncated = truncated, Rows = values };
     }
 
     private static bool IsScalar(Type type)
