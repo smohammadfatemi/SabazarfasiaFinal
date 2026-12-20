@@ -21,6 +21,10 @@ type EngineeringExplosionResult={bomId:string;bomVersion:string;productItemId:st
 type WorkCenterSummary={id:string;projectId:string;code:string;name:string;availableMinutesPerShift:number;shiftsPerDay:number;efficiencyPercent:number;isActive:boolean};
 type RoutingSummary={id:string;projectId:string;productItemId:string;productCode:string;productName:string;workCenterId:string;workCenterCode:string;workCenterName:string;sequence:number;operationCode:string;operationName:string;setupMinutes:number;runMinutesPerUnit:number;effectiveFromJalali:string;effectiveToJalali:string|null;isActive:boolean};
 type CapacityCheckResult={productItemId:string;code:string;name:string;outputQuantity:number;planningDays:number;effectiveOnJalali:string;isFeasible:boolean;bottleneckWorkCenter:{workCenterId:string;workCenterCode:string;workCenterName:string;requiredMinutes:number;availableInHorizonMinutes:number;requiredDays:number;shortfallMinutes:number};workCenters:{workCenterId:string;workCenterCode:string;workCenterName:string;operationSequences:number[];requiredMinutes:number;dailyAvailableMinutes:number;availableInHorizonMinutes:number;requiredDays:number;shortfallMinutes:number}[];operations:{sequence:number;operationCode:string;operationName:string;workCenterId:string;workCenterCode:string;workCenterName:string;requiredMinutes:number}[]};
+type InventoryLotSummary={id:string;projectId:string;itemId:string;itemCode:string;itemName:string;lotCode:string;warehouseCode:string;onHandQuantity:number;reservedQuantity:number;availableQuantity:number;unitCost:number;receivedOnJalali:string;expiresOnJalali:string|null;qualityStatus:string};
+type InventoryMovementSummary={id:string;movementType:string;quantity:number|null;occurredAtUtc:string;referenceCode:string;notes:string};
+type MrpNetRequirement={itemId:string;code:string;name:string;unitCode:string;grossRequirement:number;availableReleasedQuantity:number;netShortage:number;suggestedPurchaseQuantity:number;eligibleLots:{id:string;lotCode:string;warehouseCode:string;availableQuantity:number;receivedOnJalali:string;expiresOnJalali:string|null}[]};
+type MrpNetResult={productItemId:string;code:string;name:string;bomId:string;bomVersion:string;outputQuantity:number;effectiveOnJalali:string;isMaterialFeasible:boolean;totalShortageLines:number;requirements:MrpNetRequirement[]};
 @Component({selector:'umi-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html',styleUrl:'./app.component.css'})
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
@@ -50,6 +54,15 @@ export class AppComponent implements OnInit{
  readonly productionCapacityOutput=signal<number|null>(1); readonly productionCapacityDays=signal<number|null>(5);
  readonly productionCapacityDate=signal(''); readonly productionCapacityResult=signal<CapacityCheckResult|null>(null);
  readonly productionMetrics=computed(()=>({centers:this.productionWorkCenters().length,activeCenters:this.productionWorkCenters().filter(x=>x.isActive).length,routings:this.productionRoutings().length,activeRoutings:this.productionRoutings().filter(x=>x.isActive).length}));
+ readonly inventoryLots=signal<InventoryLotSummary[]>([]); readonly inventoryMovements=signal<InventoryMovementSummary[]>([]);
+ readonly inventorySelectedLotId=signal(''); readonly inventoryReceiptItemId=signal('');
+ readonly inventoryLotCode=signal(''); readonly inventoryWarehouseCode=signal('MAIN');
+ readonly inventoryReceiptQuantity=signal<number|null>(null); readonly inventoryUnitCost=signal<number|null>(0);
+ readonly inventoryReceivedOn=signal(''); readonly inventoryExpiresOn=signal('');
+ readonly inventoryQualityReference=signal('');
+ readonly mrpProductItemId=signal(''); readonly mrpOutputQuantity=signal<number|null>(1);
+ readonly mrpEffectiveOn=signal(''); readonly mrpNetResult=signal<MrpNetResult|null>(null);
+ readonly logisticsMetrics=computed(()=>({lots:this.inventoryLots().length,quarantine:this.inventoryLots().filter(x=>x.qualityStatus==='QUARANTINE').length,released:this.inventoryLots().filter(x=>x.qualityStatus==='RELEASED').length,available:this.inventoryLots().reduce((n,x)=>n+(x.qualityStatus==='RELEASED'?x.availableQuantity:0),0)}));
  readonly selectedEngineeringBom=computed(()=>this.engineeringBoms().find(x=>x.id===this.engineeringSelectedBomId())??null);
  readonly canApproveEngineeringBom=computed(()=>this.authRoles().includes('Admin')||this.authRoles().includes('Planner'));
  readonly engineeringMetrics=computed(()=>{const items=this.engineeringItems(),boms=this.engineeringBoms();return {items:items.length,boms:boms.length,approved:boms.filter(x=>x.status==='APPROVED').length,components:boms.reduce((n,x)=>n+x.lines.length,0)};});
@@ -330,7 +343,7 @@ export class AppComponent implements OnInit{
  }
  private post<T>(url:string,body:unknown){return this.http.post<T>(url,body,{headers:{'X-XSRF-TOKEN':this.csrfToken()}});}loadProjects():void{this.http.get<ProjectSummary[]>('/api/umi-mom/projects').pipe(catchError(()=>of([]))).subscribe(x=>this.projects.set(x));}
  loadScenarios(projectId:string):void{this.selectedProjectId.set(projectId);this.evaluation.set(null);if(!projectId){this.scenarios.set([]);this.selectedScenarioId.set('');return;}this.http.get<ScenarioSummary[]>('/api/umi-mom/projects/'+projectId+'/scenarios').pipe(catchError(()=>of([]))).subscribe(x=>{this.scenarios.set(x);this.selectedScenarioId.set(x[0]?.id??'');});}
- open(s:Workspace):void{this.active.set(s);if(typeof document!=='undefined')document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'auto'});if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();if(s==='engineering')this.loadEngineering();if(s==='production')this.loadProductionWorkspace();} toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
+ open(s:Workspace):void{this.active.set(s);if(typeof document!=='undefined')document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'auto'});if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();if(s==='engineering')this.loadEngineering();if(s==='production')this.loadProductionWorkspace();if(s==='logistics')this.loadInventoryWorkspace();} toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
 selectEngineeringProject(projectId:string):void{
   this.loadScenarios(projectId);
   this.engineeringExplosionResult.set(null);
@@ -347,6 +360,53 @@ selectEngineeringProject(projectId:string):void{
    .pipe(catchError(()=>of([]))).subscribe(boms=>{this.engineeringBoms.set(boms);if(!boms.some(x=>x.id===this.engineeringSelectedBomId()))this.engineeringSelectedBomId.set(boms.find(x=>x.status==='DRAFT')?.id??boms[0]?.id??'');});
  }
  selectProductionProduct(productItemId:string):void{this.productionProductItemId.set(productItemId);this.productionCapacityResult.set(null);}
+ selectLogisticsProject(projectId:string):void{
+  this.loadScenarios(projectId);
+  this.inventorySelectedLotId.set('');
+  this.inventoryMovements.set([]);
+  this.mrpNetResult.set(null);
+  this.loadInventoryWorkspace();
+ }
+ loadInventoryWorkspace():void{
+  const projectId=this.selectedProjectId();
+  if(!projectId){this.inventoryLots.set([]);this.inventoryMovements.set([]);return;}
+  this.loadEngineering();
+  this.http.get<InventoryLotSummary[]>('/api/umi-mom/projects/'+projectId+'/inventory/lots')
+   .pipe(catchError(()=>of([]))).subscribe(rows=>{
+    this.inventoryLots.set(rows);
+    if(!rows.some(x=>x.id===this.inventorySelectedLotId()))this.inventorySelectedLotId.set(rows[0]?.id??'');
+   });
+ }
+ receiveInventoryLot():void{
+  const projectId=this.selectedProjectId(),itemId=this.inventoryReceiptItemId(),lotCode=this.inventoryLotCode().trim(),warehouseCode=this.inventoryWarehouseCode().trim();
+  const quantity=this.inventoryReceiptQuantity(),unitCost=this.inventoryUnitCost(),received=this.inventoryReceivedOn().trim(),expiry=this.inventoryExpiresOn().trim();
+  if(!projectId||!itemId||!lotCode||!warehouseCode||quantity===null||quantity<=0||unitCost===null||unitCost<0||!received){this.notice.set('قلم، شماره بچ، انبار، مقدار، بهای واحد و تاریخ شمسی ورود را کامل کنید.');return;}
+  this.post('/api/umi-mom/projects/'+projectId+'/inventory/receipts',{itemId,lotCode,warehouseCode,quantity,unitCost,receivedOnJalali:received,expiresOnJalali:expiry||null})
+   .subscribe({next:r=>{this.inventorySelectedLotId.set(r.id);this.inventoryLotCode.set('');this.inventoryReceiptQuantity.set(null);this.inventoryQualityReference.set('');this.notice.set('بچ وارد شد و تا ثبت مدرک کنترل کیفیت در قرنطینه قرار گرفت.');this.loadInventoryWorkspace();},
+    error:()=>this.notice.set('ثبت رسید انجام نشد؛ شماره بچ تکراری یا تاریخ و مقدار نامعتبر است.')});
+ }
+ releaseInventoryLot(lot:InventoryLotSummary):void{
+  const projectId=this.selectedProjectId(),reference=this.inventoryQualityReference().trim();
+  if(!projectId||!reference){this.notice.set('برای آزادسازی بچ، شماره مدرک کنترل کیفیت الزامی است.');return;}
+  this.http.put('/api/umi-mom/projects/'+projectId+'/inventory/lots/'+lot.id+'/quality',
+   {qualityStatus:'Released',referenceCode:reference,notes:'آزادسازی پس از تأیید کنترل کیفیت'},
+   {headers:{'X-XSRF-TOKEN':this.csrfToken()}})
+   .subscribe({next:()=>{this.notice.set('بچ با ارجاع به مدرک کنترل کیفیت آزاد شد.');this.loadInventoryWorkspace();this.loadInventoryMovements(lot.id);},
+    error:()=>this.notice.set('آزادسازی بچ انجام نشد.')});
+ }
+ loadInventoryMovements(lotId:string):void{
+  const projectId=this.selectedProjectId();if(!projectId)return;
+  this.inventorySelectedLotId.set(lotId);
+  this.http.get<InventoryMovementSummary[]>('/api/umi-mom/projects/'+projectId+'/inventory/lots/'+lotId+'/movements')
+   .pipe(catchError(()=>of([]))).subscribe(rows=>this.inventoryMovements.set(rows));
+ }
+ calculateMrpNetRequirements():void{
+  const projectId=this.selectedProjectId(),productItemId=this.mrpProductItemId(),output=this.mrpOutputQuantity(),date=this.mrpEffectiveOn().trim();
+  if(!projectId||!productItemId||output===null||output<=0||!date){this.notice.set('محصول، مقدار تولید و تاریخ شمسی محاسبه نیاز مواد را مشخص کنید.');return;}
+  this.post<MrpNetResult>('/api/umi-mom/projects/'+projectId+'/mrp/net-requirements',{productItemId,outputQuantity:output,effectiveOnJalali:date})
+   .subscribe({next:r=>{this.mrpNetResult.set(r);this.notice.set(r.isMaterialFeasible?'موجودی آزاد و تأییدشده برای نیاز مواد کافی است.':'کمبود خالص مواد و مقدار پیشنهادی خرید محاسبه شد.');},
+    error:e=>{this.mrpNetResult.set(null);const code=e?.error?.error??'';this.notice.set(code==='no_approved_bom_for_mrp_date'?'برای محصول در تاریخ انتخابی ساختار مواد تأییدشده وجود ندارد.':'محاسبه نیاز خالص مواد انجام نشد؛ تاریخ و ساختار مواد را بررسی کنید.');}});
+ }
  selectProductionProject(projectId:string):void{
   this.loadScenarios(projectId);
   this.productionCapacityResult.set(null);
