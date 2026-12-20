@@ -604,9 +604,13 @@
  @if(portalTablePageError()){<p class="helper">{{portalTablePageError()}}</p>}
  @if(portalTablePageLoading()){<p class="helper">در حال دریافت صفحه داده…</p>}
  @if(portalTablePage();as page){
- <div class="panel-heading"><div><h4>{{page.tableKey}}</h4><p>صفحه {{page.page|number:'1.0-0':'fa-IR'}} از {{page.totalPages|number:'1.0-0':'fa-IR'}} · مجموع {{page.totalRows|number:'1.0-0':'fa-IR'}} ردیف</p></div></div>
- <div class="table-wrap"><table><thead><tr>@for(col of page.columns;track col){<th>{{translateField(col)}}</th>}</tr></thead><tbody>@for(row of page.rows;track $index){<tr>@for(col of page.columns;track col){<td>{{formatSnapshotValue(row[col],col,page.tableKey)}}</td>}</tr>}</tbody></table></div>
- <div class="top-actions"><button class="secondary" [disabled]="page.page<=1" (click)="loadPortalTablePage(page.tableKey,page.page-1)">صفحه قبل</button><span>صفحه {{page.page|number:'1.0-0':'fa-IR'}} از {{page.totalPages|number:'1.0-0':'fa-IR'}}</span><button class="secondary" [disabled]="page.page>=page.totalPages" (click)="loadPortalTablePage(page.tableKey,page.page+1)">صفحه بعد</button></div>
+ <div class="portal-data-toolbar">
+  <div><h4>{{page.tableKey}}</h4><p>صفحه {{page.page|number:'1.0-0':'fa-IR'}} از {{page.totalPages|number:'1.0-0':'fa-IR'}} · مجموع {{page.totalRows|number:'1.0-0':'fa-IR'}} ردیف</p></div>
+  <label>تعداد ردیف در صفحه<select [ngModel]="portalTablePageSize()" (ngModelChange)="setPortalTablePageSize($event)"><option [ngValue]="50">۵۰</option><option [ngValue]="100">۱۰۰</option><option [ngValue]="250">۲۵۰</option><option [ngValue]="500">۵۰۰</option></select></label>
+  <div class="portal-data-actions"><button class="secondary" (click)="exportPortalTablePageCsv()">خروجی صفحه به اکسل (CSV)</button><button class="secondary" (click)="printPortalTablePage()">چاپ صفحه</button></div>
+ </div>
+ <div class="table-wrap"><table class="data-table"><thead><tr>@for(col of page.columns;track col){<th>{{translateField(col)}}</th>}</tr></thead><tbody>@for(row of page.rows;track $index){<tr>@for(col of page.columns;track col){<td>{{formatSnapshotValue(row[col],col,page.tableKey)}}</td>}</tr>}</tbody></table></div>
+ <div class="top-actions portal-page-navigation"><button class="secondary" [disabled]="page.page<=1||portalTablePageLoading()" (click)="loadPortalTablePage(page.tableKey,1)">ابتدا</button><button class="secondary" [disabled]="page.page<=1||portalTablePageLoading()" (click)="loadPortalTablePage(page.tableKey,page.page-1)">صفحه قبل</button><label>رفتن به صفحه<input type="number" min="1" [max]="page.totalPages" [ngModel]="portalPageJump()" (ngModelChange)="portalPageJump.set(+$event)"></label><button class="secondary" [disabled]="portalTablePageLoading()" (click)="goToPortalTablePage()">برو</button><span>صفحه {{page.page|number:'1.0-0':'fa-IR'}} از {{page.totalPages|number:'1.0-0':'fa-IR'}}</span><button class="secondary" [disabled]="page.page>=page.totalPages||portalTablePageLoading()" (click)="loadPortalTablePage(page.tableKey,page.page+1)">صفحه بعد</button><button class="secondary" [disabled]="page.page>=page.totalPages||portalTablePageLoading()" (click)="loadPortalTablePage(page.tableKey,page.totalPages)">انتها</button></div>
  }
 </section>
 }

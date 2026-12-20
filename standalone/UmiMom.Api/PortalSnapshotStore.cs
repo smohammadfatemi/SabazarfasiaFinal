@@ -56,6 +56,20 @@ public static class UmiMomPortalSnapshotStore
                 rows.ValueKind != JsonValueKind.Array)
                 continue;
 
+            // Page imports must be stored independently. The source total is metadata,
+            // not the number of rows physically persisted in this snapshot record.
+            var hasPageNumber = table.Value.TryGetProperty("page", out var pageValue);
+            var parsedPage = 0;
+            var hasValidPageNumber = hasPageNumber && pageValue.ValueKind == JsonValueKind.Number &&
+                                     pageValue.TryGetInt32(out parsedPage) && parsedPage > 0;
+            if (hasPageNumber && !hasValidPageNumber)
+                throw new ArgumentException($"Page number for '{table.Name}' must be a positive integer.", nameof(snapshot));
+            var pageNumber = hasValidPageNumber ? parsedPage : 0;
+
+            var targetKey = pageNumber > 0 ? $"{table.Name}#page:{pageNumber}" : table.Name;
+            if (targetKey.Length > 180)
+                throw new ArgumentException($"Snapshot target key for '{table.Name}' exceeds 180 characters.", nameof(snapshot));
+
             var rowsJson = rows.GetRawText();
             var rowCount = table.Value.TryGetProperty("totalCount", out var totalCountValue) &&
                            totalCountValue.TryGetInt32(out var reportedTotal)
@@ -76,7 +90,7 @@ public static class UmiMomPortalSnapshotStore
             var latestHash = await db.ExternalDataSnapshots.AsNoTracking()
                 .Where(x => x.ConnectorProfileId == profile.Id &&
                             x.SourceSchema == "PORTAL" &&
-                            x.SourceTable == table.Name)
+                            x.TargetKey == targetKey)
                 .OrderByDescending(x => x.ImportedAtUtc)
                 .Select(x => x.SnapshotHash)
                 .FirstOrDefaultAsync(cancellationToken);
@@ -92,7 +106,7 @@ public static class UmiMomPortalSnapshotStore
                 ConnectorProfileId = profile.Id,
                 SourceSchema = "PORTAL",
                 SourceTable = table.Name,
-                TargetKey = table.Name,
+                TargetKey = targetKey,
                 Truncated = isTruncated,
                 RequestedColumnsJson = columnsJson,
                 RowCount = rowCount,
