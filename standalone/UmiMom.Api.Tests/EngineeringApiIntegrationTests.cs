@@ -47,6 +47,9 @@ public sealed class EngineeringApiIntegrationTests : IAsyncLifetime
     {
         var projectId = await CreateProjectAsync("ENG-001");
         var rawId = await CreateItemAsync(projectId, "AL-RAW", "آلومینیوم", "RawMaterial", "KG");
+        var itemUpdate = await _client.PutAsJsonAsync($"/api/umi-mom/projects/{projectId}/engineering/items/{rawId}",
+            new { name = "آلومینیوم آلیاژی", unitCode = "KG", specification = "گرید 6061", isActive = true });
+        Assert.Equal(HttpStatusCode.OK, itemUpdate.StatusCode);
         var semiId = await CreateItemAsync(projectId, "BODY-SF", "بدنه نیمه‌ساخته", "SemiFinished", "PCS");
         var productId = await CreateItemAsync(projectId, "POT-FG", "ظرف نچسب", "FinishedProduct", "PCS");
 
