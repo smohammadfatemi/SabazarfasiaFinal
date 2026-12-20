@@ -341,6 +341,14 @@ selectEngineeringProject(projectId:string):void{
    .subscribe({next:()=>{this.saving.set(false);this.engineeringItemCode.set('');this.engineeringItemName.set('');this.engineeringItemSpecification.set('');this.notice.set('شناسنامه قلم در پایگاه مستقل پروژه ثبت شد.');this.loadEngineering();},
     error:()=>{this.saving.set(false);this.notice.set('ثبت قلم انجام نشد؛ کد تکراری یا اطلاعات نامعتبر است.');}});
  }
+ toggleEngineeringItem(item:EngineeringItemSummary):void{
+  const projectId=this.selectedProjectId();if(!projectId)return;
+  this.http.put('/api/umi-mom/projects/'+projectId+'/engineering/items/'+item.id,
+   {name:item.name,unitCode:item.unitCode,specification:item.specification,isActive:!item.isActive},
+   {headers:{'X-XSRF-TOKEN':this.csrfToken()}})
+   .subscribe({next:()=>{this.notice.set(item.isActive?'قلم برای ثبت‌های جدید غیرفعال شد.':'قلم دوباره فعال شد.');this.loadEngineering();},
+    error:()=>this.notice.set('تغییر وضعیت قلم انجام نشد.')});
+ }
  createEngineeringBom():void{
   const projectId=this.selectedProjectId(),productItemId=this.engineeringBomProductItemId(),version=this.engineeringBomVersion().trim(),output=this.engineeringBomOutputQuantity(),date=this.engineeringBomEffectiveFrom().trim();
   if(!projectId||!productItemId||!version||output===null||output<=0||!date){this.notice.set('پروژه، محصول مادر، نسخه، مقدار خروجی و تاریخ شمسی اثرگذاری را تکمیل کنید.');return;}
