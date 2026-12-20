@@ -181,6 +181,69 @@
 }
 @else if(active()==='engineering'){
  <div class="module-intro"><div><span class="eyebrow">مهندسی محصول و فرایند</span><h2>از مشخصات محصول تا مسیر ساخت</h2><p>ساختار مواد، نسخه مهندسی، مسیر عملیات و ظرفیت مراکز کاری در یک زنجیره قابل ردیابی.</p></div><span class="tag">ردیابی مهندسی</span></div><div class="module-reference">مرجع اجرایی: ساختار مواد، نسخه‌بندی مهندسی، مسیر ساخت و کارت رهگیری با شناسه‌های مندرج در فهرست کنترل‌شده اسناد شرکت.</div>
+<section class="panel">
+ <div class="panel-heading"><div><h3>پروژه کاری مهندسی</h3><p>اطلاعات مهندسی هر پروژه در پایگاه مستقل همان پرونده نگهداری می‌شود.</p></div></div>
+ <div class="form-grid">
+  <label>پرونده پروژه<select [ngModel]="selectedProjectId()" (ngModelChange)="selectEngineeringProject($event)"><option value="">انتخاب پرونده</option>@for(p of projects();track p.id){<option [value]="p.id">{{p.code}} · {{p.title}} · نسخه {{p.version}}</option>}</select></label>
+ </div>
+</section>
+@if(selectedProjectId()){
+<section class="panel">
+ <div class="panel-heading"><div><h3>شناسنامه مهندسی اقلام</h3><p>مواد اولیه، نیمه‌ساخته، محصول نهایی، بسته‌بندی، قطعه بیرونی و ابزار.</p></div><span class="tag">{{engineeringItems().length}} قلم</span></div>
+ <div class="form-grid">
+  <label>کد قلم<input [ngModel]="engineeringItemCode()" (ngModelChange)="engineeringItemCode.set($event)" placeholder="AL-6061"></label>
+  <label>نام قلم<input [ngModel]="engineeringItemName()" (ngModelChange)="engineeringItemName.set($event)" placeholder="ورق آلومینیوم"></label>
+  <label>نوع قلم<select [ngModel]="engineeringItemType()" (ngModelChange)="engineeringItemType.set($event)"><option value="RawMaterial">مواد اولیه</option><option value="SemiFinished">نیمه‌ساخته</option><option value="FinishedProduct">محصول نهایی</option><option value="Packaging">بسته‌بندی</option><option value="ExternalComponent">قطعه خریدنی</option><option value="Tooling">قالب و ابزار</option></select></label>
+  <label>واحد اندازه‌گیری<input [ngModel]="engineeringItemUnit()" (ngModelChange)="engineeringItemUnit.set($event)" placeholder="KG / PCS / M"></label>
+  <label class="wide">مشخصات فنی<textarea [ngModel]="engineeringItemSpecification()" (ngModelChange)="engineeringItemSpecification.set($event)" rows="2" placeholder="گرید، ضخامت، ابعاد، استاندارد یا ویژگی فنی"></textarea></label>
+ </div>
+ <div class="panel-actions"><button class="primary" type="button" [disabled]="saving()" (click)="createEngineeringItem()">ثبت شناسنامه قلم</button></div>
+ @if(engineeringItems().length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr><th>کد</th><th>نام قلم</th><th>نوع</th><th>واحد</th><th>مشخصات</th><th>وضعیت</th></tr></thead>
+   <tbody>@for(item of engineeringItems();track item.id){<tr><td>{{item.code}}</td><td>{{item.name}}</td><td>{{item.itemType==='RawMaterial'?'مواد اولیه':item.itemType==='SemiFinished'?'نیمه‌ساخته':item.itemType==='FinishedProduct'?'محصول نهایی':item.itemType==='Packaging'?'بسته‌بندی':item.itemType==='ExternalComponent'?'قطعه خریدنی':'قالب و ابزار'}}</td><td>{{item.unitCode}}</td><td>{{item.specification}}</td><td>{{item.isActive?'فعال':'غیرفعال'}}</td></tr>}</tbody>
+  </table></div>
+ }@else{<div class="empty-state"><p>هنوز قلم مهندسی برای این پروژه ثبت نشده است.</p></div>}
+</section>
+
+<section class="panel">
+ <div class="panel-heading"><div><h3>نسخه‌بندی ساختار مواد محصول</h3><p>هر نسخه به محصول مادر، تاریخ اثرگذاری و مقدار خروجی مشخص متصل است.</p></div><span class="tag">{{engineeringBoms().length}} نسخه</span></div>
+ <div class="form-grid">
+  <label>محصول مادر<select [ngModel]="engineeringBomProductItemId()" (ngModelChange)="engineeringBomProductItemId.set($event)"><option value="">انتخاب محصول</option>@for(item of engineeringItems();track item.id){@if(item.itemType==='FinishedProduct'||item.itemType==='SemiFinished'){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
+  <label>شماره نسخه<input [ngModel]="engineeringBomVersion()" (ngModelChange)="engineeringBomVersion.set($event)" placeholder="V1"></label>
+  <label>مقدار خروجی هر نوبت ساخت<input type="number" min="0.000001" step="0.000001" [ngModel]="engineeringBomOutputQuantity()" (ngModelChange)="engineeringBomOutputQuantity.set($event===null?null:+$event)"></label>
+  <label>تاریخ اثرگذاری (شمسی)<input [ngModel]="engineeringBomEffectiveFrom()" (ngModelChange)="engineeringBomEffectiveFrom.set($event)" placeholder="۱۴۰۵/۰۹/۲۹"></label>
+ </div>
+ <div class="panel-actions"><button class="primary" type="button" [disabled]="saving()" (click)="createEngineeringBom()">ایجاد نسخه پیش‌نویس</button></div>
+ @if(engineeringBoms().length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr><th>محصول</th><th>نسخه</th><th>مقدار خروجی</th><th>اثر از تاریخ</th><th>تعداد اجزا</th><th>وضعیت</th></tr></thead>
+   <tbody>@for(bom of engineeringBoms();track bom.id){<tr [class.selected-row]="engineeringSelectedBomId()===bom.id" (click)="engineeringSelectedBomId.set(bom.id)"><td>{{bom.productCode}} · {{bom.productName}}</td><td>{{bom.version}}</td><td>{{formatMetric(bom.outputQuantity,4)}}</td><td>{{bom.effectiveFromJalali}}</td><td>{{bom.lines.length}}</td><td>{{bom.status==='APPROVED'?'تأییدشده':'پیش‌نویس'}}</td></tr>}</tbody>
+  </table></div>
+ }@else{<div class="empty-state"><p>برای این پروژه هنوز نسخه ساختار مواد ایجاد نشده است.</p></div>}
+</section>
+
+@if(engineeringBoms().find(x=>x.id===engineeringSelectedBomId());as selectedBom){
+<section class="panel">
+ <div class="panel-heading"><div><h3>اجزای نسخه {{selectedBom.version}} · {{selectedBom.productCode}}</h3><p>مقدار مصرف برای هر واحد خروجی، به‌علاوه درصد ضایعات مجاز.</p></div><span class="tag">{{selectedBom.status==='APPROVED'?'نسخه تأییدشده':'نسخه قابل ویرایش'}}</span></div>
+ @if(selectedBom.status==='DRAFT'){
+  <div class="form-grid">
+   <label>جزء مصرفی<select [ngModel]="engineeringComponentItemId()" (ngModelChange)="engineeringComponentItemId.set($event)"><option value="">انتخاب جزء</option>@for(item of engineeringItems();track item.id){@if(item.isActive&&item.id!==selectedBom.productItemId){<option [value]="item.id">{{item.code}} · {{item.name}}</option>}}</select></label>
+   <label>مقدار مصرف<input type="number" min="0.000001" step="0.000001" [ngModel]="engineeringComponentQuantity()" (ngModelChange)="engineeringComponentQuantity.set($event===null?null:+$event)"></label>
+   <label>درصد ضایعات مجاز<input type="number" min="0" max="100" step="0.000001" [ngModel]="engineeringComponentScrap()" (ngModelChange)="engineeringComponentScrap.set($event===null?null:+$event)"></label>
+  </div>
+  <div class="panel-actions"><button class="primary" type="button" (click)="addEngineeringBomLine()">افزودن جزء</button><button class="secondary" type="button" [disabled]="selectedBom.lines.length===0||!authRoles().some(x=>x==='Admin'||x==='Planner')" (click)="approveEngineeringBom()">تأیید مهندسی نسخه</button></div>
+ }@else{<p class="hint">نسخه تأییدشده قفل است و برای تغییر باید نسخه جدید ایجاد شود.</p>}
+ @if(selectedBom.lines.length){
+  <div class="table-wrap"><table class="data-table">
+   <thead><tr><th>ترتیب</th><th>کد جزء</th><th>نام جزء</th><th>مقدار مصرف</th><th>ضایعات مجاز</th><th>عملیات</th></tr></thead>
+   <tbody>@for(line of selectedBom.lines;track line.id){<tr><td>{{line.sequence}}</td><td>{{line.componentCode}}</td><td>{{line.componentName}}</td><td>{{formatMetric(line.quantityPerOutput,6)}}</td><td>{{formatMetric(line.scrapAllowancePercent,3)}}٪</td><td>@if(selectedBom.status==='DRAFT'){<button class="danger small" type="button" (click)="removeEngineeringBomLine(line.id)">حذف</button>}</td></tr>}</tbody>
+  </table></div>
+ }@else{<div class="empty-state"><p>برای تأیید نسخه، حداقل یک جزء مصرفی ثبت کنید.</p></div>}
+</section>
+}
+}
+
  <div class="metric-grid"><div class="metric-card"><span>ساختارهای مواد</span><strong>{{formatMetric(industrialMetrics().boms,0)}}</strong></div><div class="metric-card"><span>مراکز کاری فعال</span><strong>{{formatMetric(industrialMetrics().workCenters,0)}}</strong></div><div class="metric-card"><span>مسیرهای عملیات</span><strong>{{formatMetric(snapshotCount('برنامه‌ریزی.مسیر_عملیات'),0)}}</strong></div></div>
 
 <section class="panel snapshot-panel">
