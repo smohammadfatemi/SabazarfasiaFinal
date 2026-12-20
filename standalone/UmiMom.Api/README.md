@@ -1,6 +1,6 @@
 # UMI-MOM Standalone API
 
-This project is independent of the Portal host and starts with its own SQLite database. When deployed behind the optional Portal gateway (UMIMOM_MODE=PortalIntegrated), requests explicitly marked X-UMI-Data-Mode: independent still use this product-owned database and local Identity accounts; only connected requests require verified Portal identity and use the per-company connected database.
+This project is independent of the Portal host and starts with its own SQLite database.
 
 Run: `dotnet run --project standalone/UmiMom.Api`
 
