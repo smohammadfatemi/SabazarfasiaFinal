@@ -172,6 +172,36 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
     }
 
+    [Fact]
+    public async Task PortalIntegratedMode_AllowsAnonymousCsrfBootstrap_AndKeepsProjectDataProtected()
+    {
+        var previousMode = Environment.GetEnvironmentVariable("UMIMOM_MODE");
+        var previousDataDirectory = Environment.GetEnvironmentVariable("UMIMOM_DATA_DIR");
+        var integratedDataDirectory = Path.Combine(_dataDirectory, "integrated-mode");
+        try
+        {
+            Environment.SetEnvironmentVariable("UMIMOM_MODE", "PortalIntegrated");
+            Environment.SetEnvironmentVariable("UMIMOM_DATA_DIR", integratedDataDirectory);
+            using var integratedFactory = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder => builder.UseEnvironment("Testing"));
+            using var client = integratedFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+            client.DefaultRequestHeaders.Add("X-UMI-Data-Mode", "connected");
+
+            var csrf = await client.GetAsync("/api/auth/csrf");
+            Assert.Equal(HttpStatusCode.OK, csrf.StatusCode);
+            var csrfPayload = await csrf.Content.ReadFromJsonAsync<CsrfResponse>();
+            Assert.False(string.IsNullOrWhiteSpace(csrfPayload?.RequestToken));
+
+            var anonymousProjects = await client.GetAsync("/api/umi-mom/projects");
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymousProjects.StatusCode);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("UMIMOM_MODE", previousMode);
+            Environment.SetEnvironmentVariable("UMIMOM_DATA_DIR", previousDataDirectory);
+        }
+    }
+
     private static async Task RefreshCsrfAsync(HttpClient client)
     {
         var response = await client.GetFromJsonAsync<CsrfResponse>("/api/auth/csrf");
