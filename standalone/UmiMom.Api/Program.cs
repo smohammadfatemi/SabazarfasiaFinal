@@ -113,7 +113,8 @@ if (integratedMode)
         }
         var remote = context.Connection.RemoteIpAddress;
         if (!app.Environment.IsEnvironment("Testing") && (remote is null || !IPAddress.IsLoopback(remote))) { context.Response.StatusCode = 403; return; }
-        if (context.Request.Path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase))
+        if (context.Request.Path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase) ||
+            context.Request.Path.Equals("/api/auth/csrf", StringComparison.OrdinalIgnoreCase))
         {
             await next();
             return;
