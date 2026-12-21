@@ -212,12 +212,17 @@ app.Use(async (context, next) =>
     var bootstrapRead = HttpMethods.IsGet(context.Request.Method) &&
         (path.Equals("/api/auth/csrf", StringComparison.OrdinalIgnoreCase) ||
          path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase));
-    if (!bootstrapRead && context.User.Identity?.IsAuthenticated != true) { context.Response.Headers["X-Portal-Login-Required"] = "true"; context.Response.StatusCode = 401; return; }
+    var isAuthenticated = context.User.Identity?.IsAuthenticated == true;
+    // Independent mode uses the UMI-MOM Identity cookie and must not require a
+    // SabaWorkPortal session. Protected API calls remain authenticated by UMI-MOM.
+    var isIndependentMode = UmiMomProxyAccessPolicy.IsIndependentMode(context.Request);
+    if (!bootstrapRead && !isAuthenticated && !isIndependentMode) { context.Response.Headers["X-Portal-Login-Required"] = "true"; context.Response.StatusCode = 401; return; }
     var companyId = context.User.FindFirst("company_id")?.Value;
     var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     var tenantId = 0;
-    if (!bootstrapRead && (!int.TryParse(companyId, out tenantId) || tenantId <= 0 || string.IsNullOrWhiteSpace(userId))) { context.Response.StatusCode = 403; return; }
-    if (!bootstrapRead)
+    var hasValidPortalContext = isAuthenticated && int.TryParse(companyId, out tenantId) && tenantId > 0 && !string.IsNullOrWhiteSpace(userId);
+    if (!bootstrapRead && !isIndependentMode && !hasValidPortalContext) { context.Response.StatusCode = 403; return; }
+    if (!bootstrapRead && !isIndependentMode)
     {
         var permissions = context.RequestServices.GetRequiredService<MenuPermissionService>();
         if (!await permissions.CanAccessAsync(context.User, "Manufacturing", context.RequestAborted)) { context.Response.StatusCode = 403; return; }
@@ -238,7 +243,7 @@ app.Use(async (context, next) =>
     // The UMI-MOM engine is behind this loopback proxy. Preserve the browser-facing scheme so its forwarded-header middleware can enforce secure antiforgery cookies correctly.
     outbound.Headers.TryAddWithoutValidation("X-Forwarded-Proto", context.Request.Scheme);
     outbound.Headers.Remove("X-Portal-UserId"); outbound.Headers.Remove("X-Portal-UserName"); outbound.Headers.Remove("X-Portal-CompanyId"); outbound.Headers.Remove("X-Portal-Roles");
-    if (!bootstrapRead)
+    if (hasValidPortalContext && !isIndependentMode)
     {
         outbound.Headers.TryAddWithoutValidation("X-Portal-UserId", userId!);
         outbound.Headers.TryAddWithoutValidation("X-Portal-UserName", context.User.Identity?.Name ?? userId!);
