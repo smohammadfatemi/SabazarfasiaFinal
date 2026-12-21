@@ -19,7 +19,10 @@ public static class UmiMomIdentityBootstrapper
             if (!await roles.RoleExistsAsync(role))
             {
                 var created = await roles.CreateAsync(new IdentityRole(role));
-                if (!created.Succeeded) throw new InvalidOperationException($"Could not create UMI-MOM role {role}: {string.Join("; ", created.Errors.Select(x => x.Description))}");
+                // A concurrent startup may have inserted the role after RoleExistsAsync.
+                // Re-check before failing so bootstrap remains idempotent.
+                if (!created.Succeeded && !await roles.RoleExistsAsync(role))
+                    throw new InvalidOperationException($"Could not create UMI-MOM role {role}: {string.Join("; ", created.Errors.Select(x => x.Description))}");
             }
 
         var userName = Environment.GetEnvironmentVariable("UMIMOM_BOOTSTRAP_ADMIN_USER");
