@@ -113,28 +113,34 @@ if (integratedMode)
         }
         var remote = context.Connection.RemoteIpAddress;
         if (!app.Environment.IsEnvironment("Testing") && (remote is null || !IPAddress.IsLoopback(remote))) { context.Response.StatusCode = 403; return; }
-        if (context.Request.Path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase) ||
-            context.Request.Path.Equals("/api/auth/csrf", StringComparison.OrdinalIgnoreCase))
-        {
-            await next();
-            return;
-        }
+        var bootstrapRead = context.Request.Path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase) ||
+            context.Request.Path.Equals("/api/auth/csrf", StringComparison.OrdinalIgnoreCase);
         var userId = context.Request.Headers["X-Portal-UserId"].FirstOrDefault();
         var userName = context.Request.Headers["X-Portal-UserName"].FirstOrDefault();
         var companyValue = context.Request.Headers["X-Portal-CompanyId"].FirstOrDefault();
         var roleValues = context.Request.Headers["X-Portal-Roles"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(userName)
-            || !int.TryParse(companyValue, out var companyId) || companyId <= 0 || string.IsNullOrWhiteSpace(roleValues))
-        { context.Response.StatusCode = 401; return; }
-        var claims = new List<Claim>
+        var hasPortalIdentity = !string.IsNullOrWhiteSpace(userId) ||
+            !string.IsNullOrWhiteSpace(userName) || !string.IsNullOrWhiteSpace(companyValue) ||
+            !string.IsNullOrWhiteSpace(roleValues);
+        var companyId = 0;
+        if (hasPortalIdentity)
         {
-            new(ClaimTypes.NameIdentifier,userId), new(ClaimTypes.Name,userName),
-            new("company_id",companyId.ToString(System.Globalization.CultureInfo.InvariantCulture))
-        };
-        claims.AddRange(roleValues.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Select(role=>new Claim(ClaimTypes.Role,role)));
-        context.User = new ClaimsPrincipal(new ClaimsIdentity(claims,"VerifiedPortalLoopback",ClaimTypes.Name,ClaimTypes.Role));
-        var migrationKey = $"{companyId}:connected";
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(userName)
+                || !int.TryParse(companyValue, out companyId) || companyId <= 0 || string.IsNullOrWhiteSpace(roleValues))
+            { context.Response.StatusCode = 401; return; }
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier,userId), new(ClaimTypes.Name,userName),
+                new("company_id",companyId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            };
+            claims.AddRange(roleValues.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase).Select(role=>new Claim(ClaimTypes.Role,role)));
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(claims,"VerifiedPortalLoopback",ClaimTypes.Name,ClaimTypes.Role));
+        }
+        // Bootstrap remains anonymous when no Portal identity is supplied. When the
+        // authenticated Portal shell supplies its identity, bind the CSRF token to it.
+        if (bootstrapRead) { await next(); return; }
+        if (!hasPortalIdentity) { context.Response.StatusCode = 401; return; }        var migrationKey = $"{companyId}:connected";
         if (context.Request.Path.StartsWithSegments("/api/umi-mom")
             && !context.Request.Path.Equals("/api/umi-mom/health",StringComparison.OrdinalIgnoreCase)
             && !migratedTenantDatabases.ContainsKey(migrationKey))

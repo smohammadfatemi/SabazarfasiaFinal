@@ -203,6 +203,58 @@ public sealed class AuthenticationApiIntegrationTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task PortalIntegratedMode_BindsCsrfToTrustedPortalIdentity_AndIsolatesTenantData()
+    {
+        var previousMode = Environment.GetEnvironmentVariable("UMIMOM_MODE");
+        var previousDataDirectory = Environment.GetEnvironmentVariable("UMIMOM_DATA_DIR");
+        var integratedDataDirectory = Path.Combine(_dataDirectory, "authenticated-integrated-mode");
+        try
+        {
+            Environment.SetEnvironmentVariable("UMIMOM_MODE", "PortalIntegrated");
+            Environment.SetEnvironmentVariable("UMIMOM_DATA_DIR", integratedDataDirectory);
+            using var integratedFactory = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder => builder.UseEnvironment("Testing"));
+            using var tenantOne = integratedFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+            tenantOne.DefaultRequestHeaders.Add("X-UMI-Data-Mode", "connected");
+            tenantOne.DefaultRequestHeaders.Add("X-Portal-UserId", "portal-csrf-user");
+            tenantOne.DefaultRequestHeaders.Add("X-Portal-UserName", "Portal CSRF User");
+            tenantOne.DefaultRequestHeaders.Add("X-Portal-CompanyId", "41");
+            tenantOne.DefaultRequestHeaders.Add("X-Portal-Roles", "Admin,DataAdmin,Approver,Planner,Analyst,Viewer");
+
+            var csrf = await tenantOne.GetFromJsonAsync<CsrfResponse>("/api/auth/csrf");
+            Assert.False(string.IsNullOrWhiteSpace(csrf?.RequestToken));
+            tenantOne.DefaultRequestHeaders.Add("X-XSRF-TOKEN", csrf!.RequestToken);
+
+            var created = await tenantOne.PostAsJsonAsync("/api/umi-mom/projects", new
+            {
+                code = "PORTAL-CSRF-001", title = "Portal authenticated CSRF test", currencyCode = "IRR",
+                horizonPeriods = 12, discountRatePerPeriod = 0.02m, cvarConfidence = 0.95m,
+                openingAvailableCash = 0m, assumptionsJson = "{}",
+                financeRatePerPeriod = 0.01m, reinvestmentRatePerPeriod = 0.01m, taxRate = 0m
+            });
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            using var createdJson = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+            var projectId = createdJson.RootElement.GetProperty("id").GetGuid();
+
+            using var tenantTwo = integratedFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+            tenantTwo.DefaultRequestHeaders.Add("X-UMI-Data-Mode", "connected");
+            tenantTwo.DefaultRequestHeaders.Add("X-Portal-UserId", "portal-csrf-user");
+            tenantTwo.DefaultRequestHeaders.Add("X-Portal-UserName", "Portal CSRF User");
+            tenantTwo.DefaultRequestHeaders.Add("X-Portal-CompanyId", "42");
+            tenantTwo.DefaultRequestHeaders.Add("X-Portal-Roles", "Admin,DataAdmin,Approver,Planner,Analyst,Viewer");
+            var otherCompanyProjects = await tenantTwo.GetAsync("/api/umi-mom/projects");
+            Assert.Equal(HttpStatusCode.OK, otherCompanyProjects.StatusCode);
+            Assert.Equal("[]", await otherCompanyProjects.Content.ReadAsStringAsync());
+            var crossTenant = await tenantTwo.GetAsync($"/api/umi-mom/projects/{projectId}/scenarios");
+            Assert.Equal(HttpStatusCode.NotFound, crossTenant.StatusCode);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("UMIMOM_MODE", previousMode);
+            Environment.SetEnvironmentVariable("UMIMOM_DATA_DIR", previousDataDirectory);
+        }
+    }
     private static async Task RefreshCsrfAsync(HttpClient client)
     {
         var response = await client.GetFromJsonAsync<CsrfResponse>("/api/auth/csrf");

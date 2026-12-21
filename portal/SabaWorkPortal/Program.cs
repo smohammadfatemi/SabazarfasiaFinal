@@ -212,17 +212,18 @@ app.Use(async (context, next) =>
     var bootstrapRead = HttpMethods.IsGet(context.Request.Method) &&
         (path.Equals("/api/auth/csrf", StringComparison.OrdinalIgnoreCase) ||
          path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase));
-    if (!bootstrapRead && context.User.Identity?.IsAuthenticated != true) { context.Response.Headers["X-Portal-Login-Required"] = "true"; context.Response.StatusCode = 401; return; }
+    var isAuthenticated = context.User.Identity?.IsAuthenticated == true;
+    if (!bootstrapRead && !isAuthenticated) { context.Response.Headers["X-Portal-Login-Required"] = "true"; context.Response.StatusCode = 401; return; }
     var companyId = context.User.FindFirst("company_id")?.Value;
     var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     var tenantId = 0;
-    if (!bootstrapRead && (!int.TryParse(companyId, out tenantId) || tenantId <= 0 || string.IsNullOrWhiteSpace(userId))) { context.Response.StatusCode = 403; return; }
+    var hasValidPortalContext = isAuthenticated && int.TryParse(companyId, out tenantId) && tenantId > 0 && !string.IsNullOrWhiteSpace(userId);
+    if (!bootstrapRead && !hasValidPortalContext) { context.Response.StatusCode = 403; return; }
     if (!bootstrapRead)
     {
         var permissions = context.RequestServices.GetRequiredService<MenuPermissionService>();
         if (!await permissions.CanAccessAsync(context.User, "Manufacturing", context.RequestAborted)) { context.Response.StatusCode = 403; return; }
-    }
-    using var outbound = new HttpRequestMessage(new HttpMethod(context.Request.Method), path + context.Request.QueryString);
+    }    using var outbound = new HttpRequestMessage(new HttpMethod(context.Request.Method), path + context.Request.QueryString);
     var hasBody = context.Request.ContentLength.GetValueOrDefault() > 0 || (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method));
     if (hasBody) outbound.Content = new StreamContent(context.Request.Body);
     foreach (var header in context.Request.Headers)
@@ -238,14 +239,13 @@ app.Use(async (context, next) =>
     // The UMI-MOM engine is behind this loopback proxy. Preserve the browser-facing scheme so its forwarded-header middleware can enforce secure antiforgery cookies correctly.
     outbound.Headers.TryAddWithoutValidation("X-Forwarded-Proto", context.Request.Scheme);
     outbound.Headers.Remove("X-Portal-UserId"); outbound.Headers.Remove("X-Portal-UserName"); outbound.Headers.Remove("X-Portal-CompanyId"); outbound.Headers.Remove("X-Portal-Roles");
-    if (!bootstrapRead)
+    if (hasValidPortalContext)
     {
         outbound.Headers.TryAddWithoutValidation("X-Portal-UserId", userId!);
         outbound.Headers.TryAddWithoutValidation("X-Portal-UserName", context.User.Identity?.Name ?? userId!);
         outbound.Headers.TryAddWithoutValidation("X-Portal-CompanyId", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         outbound.Headers.TryAddWithoutValidation("X-Portal-Roles", string.Join(",", moduleRoles));
-    }
-    var client = context.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient("UmiMomBackend");
+    }    var client = context.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient("UmiMomBackend");
     using var response = await client.SendAsync(outbound, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
     context.Response.StatusCode = (int)response.StatusCode;
     foreach (var h in response.Headers) if (!h.Key.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase) && !h.Key.Equals("Connection", StringComparison.OrdinalIgnoreCase)) context.Response.Headers[h.Key] = h.Value.ToArray();
