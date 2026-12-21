@@ -160,14 +160,14 @@ public sealed class TenantWriteBoundaryTests
         {
             var project = editor.Projects.Single(x => x.Id == projectId);
             project.CompanyId = 99;
-            project.Name = "ویرایش مجاز بدون انتقال مالکیت";
-            editor.SaveChanges();
+            project.Name = "تلاش برای انتقال مالکیت";
+            Assert.Throws<InvalidOperationException>(() => editor.SaveChanges());
         }
 
         using var verifier = CreateContext(42, databaseName);
         var saved = Assert.Single(verifier.Projects);
         Assert.Equal(42, saved.CompanyId);
-        Assert.Equal("ویرایش مجاز بدون انتقال مالکیت", saved.Name);
+        Assert.Equal("رکورد متعلق به شرکت ۴۲", saved.Name);
     }
 
     [Fact]
@@ -243,13 +243,13 @@ public sealed class TenantWriteBoundaryTests
         {
             var project = await editor.Projects.SingleAsync(x => x.Id == projectId);
             project.CompanyId = 99;
-            project.Name = "ویرایش غیرهمزمان بدون انتقال مالکیت";
-            await editor.SaveChangesAsync();
+            project.Name = "تلاش غیرهمزمان برای انتقال مالکیت";
+            await Assert.ThrowsAsync<InvalidOperationException>(() => editor.SaveChangesAsync());
         }
 
         await using var verifier = CreateContext(42, databaseName);
         var saved = Assert.Single(await verifier.Projects.ToListAsync());
         Assert.Equal(42, saved.CompanyId);
-        Assert.Equal("ویرایش غیرهمزمان بدون انتقال مالکیت", saved.Name);
+        Assert.Equal("رکورد متعلق به شرکت ۴۲", saved.Name);
     }
 }
