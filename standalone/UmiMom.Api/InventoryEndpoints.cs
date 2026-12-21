@@ -6,6 +6,10 @@ public sealed record UmiMomInventoryReceiptRequest(Guid ItemId, string? LotCode,
 public sealed record UmiMomInventoryQualityUpdateRequest(string? QualityStatus, string? ReferenceCode, string? Notes);
 
 public sealed record UmiMomMrpNetRequirementsRequest(Guid ProductItemId, decimal? OutputQuantity, string? EffectiveOnJalali);
+public sealed record UmiMomMaterialReservationRequest(Guid ProductItemId, decimal? OutputQuantity,
+    string? EffectiveOnJalali, string? ReferenceCode);
+
+public sealed record UmiMomMaterialReservationReleaseRequest(string? ReferenceCode, string? Notes);
 
 public static class UmiMomInventoryEndpoints
 {
@@ -175,6 +179,185 @@ public static class UmiMomInventoryEndpoints
                 });
             });
 
+        endpoints.MapGet("/api/umi-mom/projects/{projectId:guid}/inventory/reservations",
+            async (Guid projectId, Guid? productItemId, UmiMomDbContext db, CancellationToken ct) =>
+            {
+                if (!await db.Projects.AnyAsync(x => x.Id == projectId, ct)) return Results.NotFound();
+                var query = db.MaterialReservations.AsNoTracking()
+                    .Where(x => x.ProjectId == projectId && x.IsActive);
+                if (productItemId.HasValue) query = query.Where(x => x.ProductItemId == productItemId.Value);
+                var rows = await query.OrderBy(x => x.CreatedAtUtc).ToListAsync(ct);
+                var itemIds = rows.Select(x => x.ItemId).Distinct().ToArray();
+                var lotIds = rows.Select(x => x.LotId).Distinct().ToArray();
+                var items = await db.EngineeringItems.AsNoTracking()
+                    .Where(x => x.ProjectId == projectId && itemIds.Contains(x.Id))
+                    .ToDictionaryAsync(x => x.Id, ct);
+                var lots = await db.InventoryLots.AsNoTracking()
+                    .Where(x => x.ProjectId == projectId && lotIds.Contains(x.Id))
+                    .ToDictionaryAsync(x => x.Id, ct);
+                return Results.Ok(rows.Select(x => new
+                {
+                    x.Id, x.ReservationBatchId, x.ProjectId, x.ProductItemId, x.ItemId,
+                    itemCode = items.GetValueOrDefault(x.ItemId)?.Code ?? "",
+                    x.LotId, lotCode = lots.GetValueOrDefault(x.LotId)?.LotCode ?? "",
+                    x.ReferenceCode, x.Quantity, x.CreatedAtUtc
+                }).ToArray());
+            });
+
+        endpoints.MapPost("/api/umi-mom/projects/{projectId:guid}/inventory/reservations",
+            async (Guid projectId, UmiMomMaterialReservationRequest request, UmiMomDbContext db, CancellationToken ct) =>
+            {
+                if (!await db.Projects.AnyAsync(x => x.Id == projectId, ct)) return Results.NotFound();
+                var referenceCode = (request.ReferenceCode ?? "").Trim().ToUpperInvariant();
+                if (request.OutputQuantity is null or <= 0m or > 999999999999m ||
+                    !UmiMomJalaliDate.TryParse(request.EffectiveOnJalali, out var effectiveAt) ||
+                    referenceCode.Length is < 1 or > 100)
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["reservation"] = ["Reservation quantity, effective date, and reference code are required."] });
+
+                var product = await db.EngineeringItems.SingleOrDefaultAsync(x => x.ProjectId == projectId &&
+                    x.Id == request.ProductItemId && x.IsActive &&
+                    (x.ItemType == UmiMomEngineeringItemType.SemiFinished || x.ItemType == UmiMomEngineeringItemType.FinishedProduct), ct);
+                if (product is null) return Results.NotFound();
+                var bom = await db.EngineeringBoms.AsNoTracking().Where(x => x.ProjectId == projectId &&
+                        x.ProductItemId == product.Id && x.Status == UmiMomEngineeringBomStatus.Approved &&
+                        x.EffectiveFrom <= effectiveAt)
+                    .OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.Id)
+                    .FirstOrDefaultAsync(ct);
+                if (bom is null) return Results.Conflict(new { error = "no_approved_bom_for_reservation_date" });
+
+                var items = await db.EngineeringItems.AsNoTracking().Where(x => x.ProjectId == projectId)
+                    .ToDictionaryAsync(x => x.Id, ct);
+                var grossRequirements = new Dictionary<Guid, decimal>();
+                var exploded = await UmiMomBomExplosionCalculator.ExplodeAsync(db, projectId, bom,
+                    request.OutputQuantity.Value, effectiveAt, items, grossRequirements, new HashSet<Guid>(), 0, ct);
+                if (!exploded) return Results.Conflict(new { error = "engineering_bom_cycle_or_depth_limit" });
+
+                await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+                var requiredIds = grossRequirements.Keys.ToArray();
+                var lots = await db.InventoryLots.Where(x => x.ProjectId == projectId &&
+                        requiredIds.Contains(x.ItemId) && x.QualityStatus == UmiMomInventoryQualityStatus.Released &&
+                        x.ReceivedOn <= effectiveAt && (x.ExpiresOn == null || x.ExpiresOn >= effectiveAt))
+                    .OrderBy(x => x.ReceivedOn).ThenBy(x => x.LotCode).ToListAsync(ct);
+                var availableByItem = lots.GroupBy(x => x.ItemId)
+                    .ToDictionary(g => g.Key, g => g.Sum(x => x.OnHandQuantity - x.ReservedQuantity));
+                var shortages = grossRequirements.Where(x => availableByItem.GetValueOrDefault(x.Key) < x.Value)
+                    .Select(x => new
+                    {
+                        itemId = x.Key,
+                        code = items[x.Key].Code,
+                        requiredQuantity = decimal.Round(x.Value, 6, MidpointRounding.AwayFromZero),
+                        availableQuantity = decimal.Round(availableByItem.GetValueOrDefault(x.Key), 6, MidpointRounding.AwayFromZero),
+                        shortage = decimal.Round(x.Value - availableByItem.GetValueOrDefault(x.Key), 6, MidpointRounding.AwayFromZero)
+                    }).ToArray();
+                if (shortages.Length > 0)
+                    return Results.Conflict(new { error = "insufficient_released_inventory", shortages });
+
+                var batchId = Guid.NewGuid();
+                var allocations = new List<object>();
+                foreach (var requirement in grossRequirements.OrderBy(x => items[x.Key].Code, StringComparer.Ordinal))
+                {
+                    var remaining = requirement.Value;
+                    foreach (var lot in lots.Where(x => x.ItemId == requirement.Key))
+                    {
+                        var available = lot.OnHandQuantity - lot.ReservedQuantity;
+                        if (available <= 0m || remaining <= 0m) continue;
+                        var quantity = Math.Min(available, remaining);
+                        lot.ReservedQuantity += quantity;
+                        var reservation = new UmiMomMaterialReservation
+                        {
+                            ReservationBatchId = batchId,
+                            ProjectId = projectId,
+                            ProductItemId = product.Id,
+                            ItemId = requirement.Key,
+                            LotId = lot.Id,
+                            ReferenceCode = referenceCode,
+                            Quantity = quantity
+                        };
+                        db.MaterialReservations.Add(reservation);
+                        db.InventoryMovements.Add(new UmiMomInventoryMovement
+                        {
+                            ProjectId = projectId,
+                            LotId = lot.Id,
+                            MovementType = UmiMomInventoryMovementType.Reservation,
+                            Quantity = quantity,
+                            ReferenceCode = referenceCode,
+                            Notes = "Material reserved for the approved production BOM."
+                        });
+                        allocations.Add(new
+                        {
+                            reservationId = reservation.Id,
+                            itemId = requirement.Key,
+                            itemCode = items[requirement.Key].Code,
+                            lotId = lot.Id,
+                            lotCode = lot.LotCode,
+                            warehouseCode = lot.WarehouseCode,
+                            quantity
+                        });
+                        remaining -= quantity;
+                    }
+                    if (remaining > 0m)
+                        return Results.Conflict(new { error = "inventory_changed_during_reservation" });
+                }
+
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+                return Results.Created($"/api/umi-mom/projects/{projectId}/inventory/reservations/{batchId}",
+                    new
+                    {
+                        reservationBatchId = batchId,
+                        referenceCode,
+                        productItemId = product.Id,
+                        product.Code,
+                        request.OutputQuantity,
+                        effectiveOnJalali = UmiMomJalaliDate.Format(effectiveAt),
+                        reservations = allocations
+                    });
+            });
+
+        endpoints.MapPost("/api/umi-mom/projects/{projectId:guid}/inventory/reservations/{reservationBatchId:guid}/release",
+            async (Guid projectId, Guid reservationBatchId, UmiMomMaterialReservationReleaseRequest request,
+                UmiMomDbContext db, CancellationToken ct) =>
+            {
+                if (!await db.Projects.AnyAsync(x => x.Id == projectId, ct)) return Results.NotFound();
+                var referenceCode = (request.ReferenceCode ?? "").Trim().ToUpperInvariant();
+                var notes = (request.Notes ?? "").Trim();
+                if (referenceCode.Length is < 1 or > 100 || notes.Length > 1000)
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["release"] = ["Release reference code is required and notes must be at most 1000 characters."] });
+
+                await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+                var reservations = await db.MaterialReservations.Where(x => x.ProjectId == projectId &&
+                    x.ReservationBatchId == reservationBatchId && x.IsActive).ToListAsync(ct);
+                if (reservations.Count == 0) return Results.NotFound();
+                var lotIds = reservations.Select(x => x.LotId).Distinct().ToArray();
+                var lots = await db.InventoryLots.Where(x => x.ProjectId == projectId && lotIds.Contains(x.Id))
+                    .ToDictionaryAsync(x => x.Id, ct);
+                foreach (var reservation in reservations)
+                {
+                    if (!lots.TryGetValue(reservation.LotId, out var lot) || lot.ReservedQuantity < reservation.Quantity)
+                        return Results.Conflict(new { error = "reservation_inventory_balance_mismatch" });
+                    lot.ReservedQuantity -= reservation.Quantity;
+                    reservation.IsActive = false;
+                    reservation.ReleasedAtUtc = DateTime.UtcNow;
+                    db.InventoryMovements.Add(new UmiMomInventoryMovement
+                    {
+                        ProjectId = projectId,
+                        LotId = lot.Id,
+                        MovementType = UmiMomInventoryMovementType.ReservationRelease,
+                        Quantity = reservation.Quantity,
+                        ReferenceCode = referenceCode,
+                        Notes = notes
+                    });
+                }
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+                return Results.Ok(new
+                {
+                    reservationBatchId,
+                    releasedCount = reservations.Count,
+                    releasedQuantity = reservations.Sum(x => x.Quantity),
+                    referenceCode
+                });
+            });
         return endpoints;
     }
 }
