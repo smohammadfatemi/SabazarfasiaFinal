@@ -7,6 +7,7 @@
     <h1>برنامه‌ریزی تولید | ظرفیت و مسیر ساخت (CRP)</h1>
     <p>ظرفیت واقعی مراکز کاری، تقویم شیفت‌ها، زمان استاندارد عملیات و گلوگاه‌ها را با برنامه تولید تطبیق دهید.</p>
     @await Html.PartialAsync("_PlanningNav")
+    <div class="planning-actions"><button type="button" class="planning-print" data-print-page>چاپ گزارش / ذخیره به PDF</button></div>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
 
     <div class="planning-panel">

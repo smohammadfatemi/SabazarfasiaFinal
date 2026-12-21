@@ -17,6 +17,30 @@
     <div><strong>@Model.Lot.ReceivingDocumentNumber</strong><span>&#1587;&#1606;&#1583; &#1583;&#1585;&#1740;&#1575;&#1601;&#1578;</span></div>
     <div><strong>@Model.Lot.QualityStatus</strong><span>&#1608;&#1590;&#1593;&#1740;&#1578; &#1705;&#1740;&#1601;&#1740;&#1578;</span></div>
 </section>
+
+@if (Model.QualityReviews.Count > 0)
+{
+    <section class="form-panel">
+        <div class="section-heading"><div><h2>سوابق تصمیم کنترل کیفیت</h2><p class="ticket-meta">شواهد، گواهی آنالیز و دلیل آزادسازی یا رد محموله</p></div></div>
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>تاریخ</th><th>تصمیم</th><th>کاربر بررسی‌کننده</th><th>مستندات و نتیجه بازرسی</th></tr></thead>
+                <tbody>
+                @foreach (var review in Model.QualityReviews)
+                {
+                    <tr>
+                        <td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(review.OccurredAt)</td>
+                        <td>@(review.ActionKey == "inventory.lot.quality.released" ? "آزادسازی" : "رد محموله")</td>
+                        <td>@review.UserId</td>
+                        <td>@review.Description</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
 <section class="form-panel">
     <div class="section-heading"><div><h2>&#1583;&#1601;&#1578;&#1585; &#1585;&#1583;&#1740;&#1575;&#1576;&#1740; &#1576;&#1670;</h2><p class="ticket-meta">&#1578;&#1605;&#1575;&#1605; &#1608;&#1585;&#1608;&#1583;&#1548; &#1582;&#1585;&#1608;&#1580; &#1608; &#1578;&#1581;&#1608;&#1740;&#1604;&#8204;&#1607;&#1575;&#1740; &#1579;&#1576;&#1578;&#8204;&#1588;&#1583;&#1607; &#1576;&#1585;&#1575;&#1740; &#1575;&#1740;&#1606; &#1576;&#1670;</p></div></div>
     <div class="crm-customer-table-wrap">
@@ -27,7 +51,7 @@
             @foreach (var movement in Model.Movements)
             {
                 <tr>
-                    <td>@movement.OccurredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                    <td>@SabaWorkPortal.Services.PersianDateFormatter.FormatLocal(movement.OccurredAtUtc)</td>
                     <td>@(movement.Type switch { SabaWorkPortal.Models.InventoryMovementType.Receipt => "ورود محموله", SabaWorkPortal.Models.InventoryMovementType.Issue => "تحویل به تولید", SabaWorkPortal.Models.InventoryMovementType.AdjustmentIncrease => "افزایش اصلاحی", _ => "کاهش اصلاحی" })</td>
                     <td>@movement.LocationName</td>
                     <td>@movement.Quantity.ToString("N6") @movement.Unit</td>

@@ -14,6 +14,17 @@ type ProjectSummary={id:string;code:string;title:string;currencyCode:string;vers
 type ScenarioSummary={id:string;code:string;name:string;probability:number;periodCount:number};
 type Evaluation={isComplete:boolean;missingInputs:string[];expectedNpv:number|null;probabilityOfLoss:number|null;expectedLoss:number|null;cvarLoss:number|null;worstCaseNpv:number|null;bestCaseNpv:number|null;scenarios:{code:string;probability:number;npv:number;peakCashDeficit:number;irr:number|null;mirr:number|null;paybackPeriod:number|null;discountedPaybackPeriod:number|null;profitabilityIndex:number|null;minimumDscr:number|null;equityIrr:number|null;financingMetricsComplete:boolean;taxTrace:{periodNumber:number;taxPaid:number;equityTaxPaid:number|null;taxRate:number|null;taxableIncome:number|null;equityTaxableIncome:number|null;method:string}[]}[]};
 type OrderResult={id:string;code:string;version:number;currencyCode:string;contributionMarginPerUnit:number;totalContribution:number;relevantCostTotal:number;expectedOrderProfit:number;breakEvenQuantity:number|null;marginOfSafetyQuantity:number|null;marginOfSafetyPercent:number|null;minimumEconomicUnitPrice:number;contributionPerBottleneckHour:number;workingCapitalNeed:number;availableLiquidity:number;liquidityFeasible:boolean;recommendedDecision:string;decisionReasons:string[];approvalStatus:string;requiresHumanApproval:boolean;modelVersion:string};
+type EngineeringItemSummary={id:string;projectId:string;code:string;name:string;itemType:string;unitCode:string;specification:string;isActive:boolean};
+type EngineeringBomLineSummary={id:string;componentItemId:string;componentCode:string;componentName:string;quantityPerOutput:number;scrapAllowancePercent:number;sequence:number};
+type EngineeringBomSummary={id:string;projectId:string;productItemId:string;productCode:string;productName:string;version:string;outputQuantity:number;effectiveFromJalali:string;status:string;createdAtUtc:string;approvedAtUtc:string|null;lines:EngineeringBomLineSummary[]};
+type EngineeringExplosionResult={bomId:string;bomVersion:string;productItemId:string;productCode:string;outputQuantity:number;effectiveOnJalali:string;requirements:{itemId:string;code:string;name:string;unitCode:string;requiredQuantity:number}[]};
+type WorkCenterSummary={id:string;projectId:string;code:string;name:string;availableMinutesPerShift:number;shiftsPerDay:number;efficiencyPercent:number;isActive:boolean};
+type RoutingSummary={id:string;projectId:string;productItemId:string;productCode:string;productName:string;workCenterId:string;workCenterCode:string;workCenterName:string;sequence:number;operationCode:string;operationName:string;setupMinutes:number;runMinutesPerUnit:number;effectiveFromJalali:string;effectiveToJalali:string|null;isActive:boolean};
+type CapacityCheckResult={productItemId:string;code:string;name:string;outputQuantity:number;planningDays:number;effectiveOnJalali:string;isFeasible:boolean;bottleneckWorkCenter:{workCenterId:string;workCenterCode:string;workCenterName:string;requiredMinutes:number;availableInHorizonMinutes:number;requiredDays:number;shortfallMinutes:number};workCenters:{workCenterId:string;workCenterCode:string;workCenterName:string;operationSequences:number[];requiredMinutes:number;dailyAvailableMinutes:number;availableInHorizonMinutes:number;requiredDays:number;shortfallMinutes:number}[];operations:{sequence:number;operationCode:string;operationName:string;workCenterId:string;workCenterCode:string;workCenterName:string;requiredMinutes:number}[]};
+type InventoryLotSummary={id:string;projectId:string;itemId:string;itemCode:string;itemName:string;lotCode:string;warehouseCode:string;onHandQuantity:number;reservedQuantity:number;availableQuantity:number;unitCost:number;receivedOnJalali:string;expiresOnJalali:string|null;qualityStatus:string};
+type InventoryMovementSummary={id:string;movementType:string;quantity:number|null;occurredOnJalali:string;referenceCode:string;notes:string};
+type MrpNetRequirement={itemId:string;code:string;name:string;unitCode:string;grossRequirement:number;availableReleasedQuantity:number;netShortage:number;suggestedPurchaseQuantity:number;eligibleLots:{id:string;lotCode:string;warehouseCode:string;availableQuantity:number;receivedOnJalali:string;expiresOnJalali:string|null}[]};
+type MrpNetResult={productItemId:string;code:string;name:string;bomId:string;bomVersion:string;outputQuantity:number;effectiveOnJalali:string;isMaterialFeasible:boolean;totalShortageLines:number;requirements:MrpNetRequirement[]};
 @Component({selector:'umi-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html',styleUrl:'./app.component.css'})
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
@@ -23,9 +34,41 @@ export class AppComponent implements OnInit{
  readonly health=signal<Health|null>(null); readonly organizationSnapshot=signal<any|null>(null); readonly snapshotLoading=signal(false); readonly organizationSummary=computed(()=>{const x=this.organizationSnapshot();return {totalRows:x?.totalRows??0,tableCount:x?.tableCount??0,assets:x?.counts?.["نگهداری.دارایی‌ها"]??0,items:x?.counts?.["انبار.کالاها"]??0};}); readonly snapshotCoverage=computed(()=>{const c=this.organizationSnapshot()?.counts??{};const groups=[{name:"فروش",keys:["بازار.مشتریان","فروش.پیش‌فاکتورها","فروش.سفارش‌ها"]},{name:"تأمین",keys:["تأمین.درخواست‌های_خرید","تأمین.سفارش‌های_خرید","تأمین.رسیدهای_کالا"]},{name:"انبار",keys:["انبار.کالاها","انبار.بچ‌ها","انبار.گردش_کالا"]},{name:"تولید",keys:["تولید.ساختار_مواد","تولید.دستورهای_تولید","تولید.خروجی_تولید","تولید.مصرف_مواد"]},{name:"برنامه‌ریزی",keys:["برنامه‌ریزی.اجرای_برنامه","برنامه‌ریزی.نیاز_مواد"]},{name:"نگهداری",keys:["نگهداری.دارایی‌ها","نگهداری.دستورکارها","نگهداری.رویدادهای_توقف"]},{name:"مالی",keys:["مالی.اسناد_حسابداری","مالی.اقلام_اسناد_حسابداری","مالی.حساب‌ها"]},{name:"پروژه",keys:["پروژه.پروژه‌ها","پروژه.فعالیت‌ها"]}];const rows=groups.map(g=>({name:g.name,count:g.keys.reduce((n,k)=>n+(c[k]??0),0)}));const total=rows.reduce((n,x)=>n+x.count,0);return rows.map(x=>({...x,percent:total?Math.max(3,Math.round(x.count/total*100)):0})).filter(x=>x.count>0);});
  readonly projects=signal<ProjectSummary[]>([]); readonly scenarios=signal<ScenarioSummary[]>([]); readonly evaluation=signal<Evaluation|null>(null);
  readonly orderResult=signal<OrderResult|null>(null); readonly saving=signal(false);
+ readonly engineeringItems=signal<EngineeringItemSummary[]>([]);
+ readonly engineeringBoms=signal<EngineeringBomSummary[]>([]);
+ readonly engineeringItemCode=signal(''); readonly engineeringItemName=signal('');
+ readonly engineeringItemType=signal('RawMaterial'); readonly engineeringItemUnit=signal('KG'); readonly engineeringItemSpecification=signal('');
+ readonly engineeringBomProductItemId=signal(''); readonly engineeringBomVersion=signal('V1');
+ readonly engineeringBomOutputQuantity=signal<number|null>(1); readonly engineeringBomEffectiveFrom=signal('');
+ readonly engineeringSelectedBomId=signal(''); readonly engineeringComponentItemId=signal('');
+ readonly engineeringComponentQuantity=signal<number|null>(null); readonly engineeringComponentScrap=signal<number|null>(0);
+ readonly engineeringExplosionOutputQuantity=signal<number|null>(1); readonly engineeringExplosionResult=signal<EngineeringExplosionResult|null>(null);
+ readonly canCalculateEngineeringExplosion=computed(()=>{const q=this.engineeringExplosionOutputQuantity();return q!==null&&q>0;});
+ readonly productionWorkCenters=signal<WorkCenterSummary[]>([]); readonly productionRoutings=signal<RoutingSummary[]>([]);
+ readonly productionWorkCenterCode=signal(''); readonly productionWorkCenterName=signal('');
+ readonly productionMinutesPerShift=signal<number|null>(480); readonly productionShiftsPerDay=signal<number|null>(1); readonly productionEfficiency=signal<number|null>(85);
+ readonly productionProductItemId=signal(''); readonly productionRoutingWorkCenterId=signal('');
+ readonly productionRoutingSequence=signal<number|null>(1); readonly productionOperationCode=signal(''); readonly productionOperationName=signal('');
+ readonly productionSetupMinutes=signal<number|null>(0); readonly productionRunMinutes=signal<number|null>(1);
+ readonly productionRoutingEffectiveFrom=signal(''); readonly productionRoutingEffectiveTo=signal('');
+ readonly productionCapacityOutput=signal<number|null>(1); readonly productionCapacityDays=signal<number|null>(5);
+ readonly productionCapacityDate=signal(''); readonly productionCapacityResult=signal<CapacityCheckResult|null>(null);
+ readonly productionMetrics=computed(()=>({centers:this.productionWorkCenters().length,activeCenters:this.productionWorkCenters().filter(x=>x.isActive).length,routings:this.productionRoutings().length,activeRoutings:this.productionRoutings().filter(x=>x.isActive).length}));
+ readonly inventoryLots=signal<InventoryLotSummary[]>([]); readonly inventoryMovements=signal<InventoryMovementSummary[]>([]);
+ readonly inventorySelectedLotId=signal(''); readonly inventoryReceiptItemId=signal('');
+ readonly inventoryLotCode=signal(''); readonly inventoryWarehouseCode=signal('MAIN');
+ readonly inventoryReceiptQuantity=signal<number|null>(null); readonly inventoryUnitCost=signal<number|null>(0);
+ readonly inventoryReceivedOn=signal(''); readonly inventoryExpiresOn=signal('');
+ readonly inventoryQualityReference=signal('');
+ readonly mrpProductItemId=signal(''); readonly mrpOutputQuantity=signal<number|null>(1);
+ readonly mrpEffectiveOn=signal(''); readonly mrpNetResult=signal<MrpNetResult|null>(null);
+ readonly logisticsMetrics=computed(()=>({lots:this.inventoryLots().length,quarantine:this.inventoryLots().filter(x=>x.qualityStatus==='QUARANTINE').length,released:this.inventoryLots().filter(x=>x.qualityStatus==='RELEASED').length,availableLots:this.inventoryLots().filter(x=>x.qualityStatus==='RELEASED'&&x.availableQuantity>0).length}));
+ readonly selectedEngineeringBom=computed(()=>this.engineeringBoms().find(x=>x.id===this.engineeringSelectedBomId())??null);
+ readonly canApproveEngineeringBom=computed(()=>this.authRoles().includes('Admin')||this.authRoles().includes('Planner'));
+ readonly engineeringMetrics=computed(()=>{const items=this.engineeringItems(),boms=this.engineeringBoms();return {items:items.length,boms:boms.length,approved:boms.filter(x=>x.status==='APPROVED').length,components:boms.reduce((n,x)=>n+x.lines.length,0)};});
  readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal('');
  readonly notice=signal('محیط مستقل آماده پیکربندی است.'); readonly caseCode=signal(''); readonly caseTitle=signal('');
- readonly currency=signal(''); readonly horizon=signal<number|null>(null); readonly discountRate=signal<number|null>(null);
+ readonly currency=signal('IRR'); readonly horizon=signal<number|null>(null); readonly discountRate=signal<number|null>(null);
  readonly openingCash=signal<number|null>(null); readonly cvarConfidence=signal<number|null>(null); readonly financeRate=signal<number|null>(null); readonly reinvestmentRate=signal<number|null>(null); readonly taxRate=signal<number|null>(null);
  readonly scenarioCode=signal('BASE'); readonly scenarioName=signal('سناریوی مبنا'); readonly scenarioProbability=signal<number|null>(1);
  readonly loanPrincipal=signal<number|null>(null); readonly loanDisbursementPeriod=signal<number|null>(null); readonly loanRatePerPeriod=signal<number|null>(null); readonly loanPeriods=signal<number|null>(null); readonly loanGracePeriods=signal<number|null>(null); readonly loanRepaymentMethod=signal(''); readonly loanGraceInterestMode=signal(''); readonly loanRoundingDigits=signal(4); readonly loanSchedule=signal<LoanSchedule|null>(null); readonly loanPreviewInputs=signal<LoanScheduleInputs|null>(null); readonly loanPreviewScenarioId=signal(""); readonly loanApplying=signal(false); readonly loanApplied=signal(false); readonly loanApplyConfirmed=signal(false);
@@ -33,7 +76,7 @@ export class AppComponent implements OnInit{
  readonly fixedCost=signal<number|null>(null); readonly capex=signal<number|null>(null); readonly taxPaid=signal<number|null>(null); readonly depreciationExpense=signal<number|null>(null);
  readonly workingCapitalChange=signal<number|null>(null); readonly otherCashFlow=signal<number|null>(null);
  readonly debtDrawdown=signal<number|null>(null); readonly interestExpense=signal<number|null>(null); readonly principalRepayment=signal<number|null>(null); readonly maintenanceCapex=signal<number|null>(null); readonly salvageValue=signal<number|null>(null);
- readonly orderCode=signal(''); readonly orderTitle=signal(''); readonly orderCurrency=signal('');
+ readonly orderCode=signal(''); readonly orderTitle=signal(''); readonly orderCurrency=signal('IRR');
  readonly orderQuantity=signal<number|null>(null); readonly orderPrice=signal<number|null>(null); readonly orderVariableCost=signal<number|null>(null);
  readonly orderFixedCost=signal<number|null>(null); readonly orderOpportunityCost=signal<number|null>(null); readonly orderFinancingCost=signal<number|null>(null);
  readonly orderRiskLoss=signal<number|null>(null); readonly orderTargetProfit=signal<number|null>(null);
@@ -45,7 +88,7 @@ export class AppComponent implements OnInit{
  readonly marketCapacityConstrained=signal<boolean|null>(null); readonly marketQuality=signal<number|null>(null);
  readonly marketSourceName=signal(''); readonly marketSourceReference=signal('');
  readonly marketForecastResult=signal<{selectedMethod:string;forecastPeriodNumber:number;forecastQuantity:number;lowerQuantity:number;upperQuantity:number;mae:number;wape:number;intervalType:string;snapshotHash:string}|null>(null);
- readonly priceProduct=signal(''); readonly priceGrade=signal(''); readonly priceGeography=signal(''); readonly priceCurrency=signal('');
+ readonly priceProduct=signal(''); readonly priceGrade=signal(''); readonly priceGeography=signal(''); readonly priceCurrency=signal('IRR');
  readonly priceUnit=signal(''); readonly priceDateJalali=signal(''); readonly priceAmount=signal<number|null>(null);
  readonly priceDelivery=signal(''); readonly pricePayment=signal(''); readonly priceVolume=signal<number|null>(null);
  readonly priceSourceName=signal(''); readonly priceSourceReference=signal('');
@@ -53,7 +96,7 @@ export class AppComponent implements OnInit{
  readonly planningRequestJson=signal(''); readonly planJobId=signal(''); readonly planDuePeriod=signal<number|null>(null); readonly planTimeHorizon=signal<number|null>(null); readonly planLaborCapacity=signal<number|null>(null); readonly planEnergyCapacity=signal<number|null>(null); readonly planTimeLimit=signal(30); readonly planningMachines=signal<PlanningMachine[]>([]); readonly planningOperations=signal<PlanningOperation[]>([]); readonly scheduleResult=signal<{status:string;makespan:number;schedule:{job_id:string;operation_id:string;machine:string;start_period:number;finish_period:number;duration:number}[];validation:{passed:boolean;errors:string[]};requires_human_approval:boolean;execution_permit_required:boolean;dispatch_issued:boolean}|null>(null);
  readonly scheduleRuns=signal<{id:string;status:string;objective:string;makespan:number;validationPassed:boolean;requiresHumanApproval:boolean;inputSnapshotHash:string}[]>([]);
  readonly oppCode=signal(''); readonly oppTitle=signal(''); readonly oppProduct=signal(''); readonly oppSegment=signal('');
- readonly oppRegion=signal(''); readonly oppUnit=signal(''); readonly oppCurrency=signal('');
+ readonly oppRegion=signal(''); readonly oppUnit=signal(''); readonly oppCurrency=signal('IRR');
  readonly oppQuantity=signal<number|null>(null); readonly oppPrice=signal<number|null>(null); readonly oppVariableCost=signal<number|null>(null);
  readonly oppIncrementalCost=signal<number|null>(null); readonly oppAcquisitionCost=signal<number|null>(null);
  readonly oppWinProbability=signal<number|null>(null); readonly oppHorizonDays=signal<number|null>(null);
@@ -198,8 +241,8 @@ export class AppComponent implements OnInit{
  {key:'market',title:'هوشمندی بازار و فرصت فروش',purpose:'ثبت داده‌های بازار، تحلیل تقاضا و قیمت و ارزیابی فرصت فروش.',status:'عملیاتی محدود',submenus:['تعریف محصول و بازار','تاریخچه فروش و تقاضا','مشاهدات قیمت و شرایط معامله','پیش‌بینی و آزمون دقت پیش‌بینی','امتیازدهی فرصت فروش','رقبا و کشش قیمت (در توسعه)']},
  {key:'feasibility',title:'امکان‌سنجی سرمایه‌گذاری مستقل',purpose:'مدل‌سازی مستقل امکان‌سنجی، جریان نقدی، سودآوری مالی و اقتصادی و سنجش ریسک پروژه؛ بدون وابستگی به نرم‌افزار بیرونی.',status:'هسته مالی عملیاتی؛ برابری کامل در توسعه',submenus:['تعریف پروژه و افق زمانی','محصولات و برنامه تولید/فروش','سرمایه‌گذاری ثابت و راه‌اندازی','هزینه‌های تولید و فروش','سرمایه در گردش','تأمین مالی و اقساط بدهی','مالیات و استهلاک (تکمیل لازم)','صورت سود و زیان و ترازنامه','ارزش فعلی خالص، نرخ بازده داخلی، نرخ بازده تعدیل‌شده و دوره بازگشت','سناریو و حساسیت','تحلیل اقتصادی و قیمت سایه‌ای (در توسعه)','گزارش گزارش چاپی و فایل صفحه‌گسترده (در توسعه)']},
  {key:'order-evaluation',title:'ارزیابی اقتصادی سفارش',purpose:'ارزیابی خودکار سفارش و پیشنهاد پذیرش، مذاکره یا رد بر پایه هزینه مرتبط، گلوگاه، نقدینگی و ریسک.',status:'عملیاتی محدود',submenus:['ثبت سفارش','هزینه متغیر و ثابت افزایشی','هزینه فرصت و تأمین مالی','ریسک و زیان کیفیت','سربه‌سر و حاشیه ایمنی','حداقل قیمت اقتصادی','ظرفیت، تحویل و نقدینگی','پیشنهاد تصمیم خودکار و کنترل مجوز اجرا']},
- {key:'engineering',title:'مهندسی محصول، فرمول و ساختار مواد',purpose:'تعریف مواد، نیمه‌ساخته، عملیات و محصول نهایی برای ردیابی مصرف و بهای ساخت.',status:'در حال توسعه',submenus:['شناسنامه مهندسی','درخت محصول و ساختار مواد چندسطحی','فرمول و نسبت مصرف مواد','مسیر ساخت و توالی عملیات','نسخه‌بندی مهندسی','ضایعات و بازده','ردیابی مصرف مواد در محصول']},
- {key:'production',title:'تولید و برنامه‌ریزی مواد',purpose:'تبدیل سفارش و برنامه تولید به نیاز مواد، ظرفیت و پیشنهاد تأمین.',status:'در حال توسعه',submenus:['برنامه اصلی تولید','محاسبه نیاز مواد','موجودی و رزرو مواد','پیشنهاد خرید و ساخت','ظرفیت‌سنجی','کمبود و جایگزین مواد','پیوند BOM و انبار']},
+ {key:'engineering',title:'مهندسی محصول، فرمول و ساختار مواد',purpose:'تعریف مواد، نیمه‌ساخته، عملیات و محصول نهایی برای ردیابی مصرف و بهای ساخت.',status:'شناسنامه اقلام و ساختار مواد عملیاتی؛ مسیر ساخت در توسعه',submenus:['شناسنامه مهندسی و نسخه‌بندی اقلام','درخت محصول و ساختار مواد چندسطحی','فرمول و نسبت مصرف مواد','تأیید نسخه و جلوگیری از چرخه ساخت','مسیر ساخت و توالی عملیات (در توسعه)','ردیابی مصرف مواد در محصول (در توسعه)']},
+ {key:'production',title:'تولید و برنامه‌ریزی مواد',purpose:'تبدیل سفارش و برنامه تولید به نیاز مواد، ظرفیت و پیشنهاد تأمین.',status:'مراکز کاری، مسیر ساخت و ظرفیت‌سنجی اولیه عملیاتی؛ اجرای سفارش در توسعه',submenus:['تعریف مراکز کاری و ظرفیت شیفت','مسیر ساخت و توالی عملیات','برآورد ظرفیت و شناسایی گلوگاه','دستور تولید و ثبت خروجی (در توسعه)','مصرف مواد و ردیابی محصول (در توسعه)']},
  {key:'planning',title:'زمان‌بندی و کنترل تولید',purpose:'زمان‌بندی عملیات و منابع محدود با موتور مستقل و اعتبارسنجی برنامه.',status:'هسته زمان‌بندی عملیاتی',submenus:['تعریف سفارش و عملیات','ماشین و تقویم کاری','شیفت و نیروی انسانی','انرژی و توقفات','حل هوشمند زمان‌بندی و بهینه‌سازی ریاضی','تقدم و توالی عملیات','باززمان‌بندی و تأخیر (تکمیل لازم)','کنترل مجوز اجرا']},
  {key:'execution',title:'کنترل عملیات و تولید',purpose:'ثبت اجرای واقعی و مقایسه برنامه با عملکرد خط تولید.',status:'در حال توسعه',submenus:['دستورکار و مجوز شروع','ثبت شروع، توقف و پایان','تولید سالم و ضایعات','مصرف واقعی مواد و انرژی','علت توقف','محصول در جریان ساخت و ردیابی بچ','انحراف از برنامه']},
  {key:'quality',title:'کنترل آماری کیفیت',purpose:'پایش اندازه‌گیری‌ها و تشخیص خروج فرایند از کنترل آماری.',status:'در حال توسعه',submenus:['طرح بازرسی','ثبت اندازه‌گیری','نمودار کنترل آماری فرایند','شاخص‌های قابلیت فرایند و عملکرد','روند عیب و ضایعات','هشدار حدود کنترل','ردیابی بچ']},
@@ -208,7 +251,7 @@ export class AppComponent implements OnInit{
  {key:'ergonomics',title:'ارگونومی و بهره‌وری نیروی کار',purpose:'اندازه‌گیری کار، زمان استاندارد، مهارت و بهره‌وری نیروی انسانی.',status:'در حال توسعه',submenus:['مطالعه روش و حرکت','زمان‌سنجی','توازن خط و بارکاری','ماتریس مهارت','بهره‌وری نفر-ساعت','ارزیابی ارگونومی','بهبود روش کار']},
  {key:'finance',title:'مالی، حسابداری صنعتی و بهای تمام‌شده',purpose:'ردیابی مواد، دستمزد، ماشین، انرژی و سربار و محاسبه بهای تمام‌شده و جریان نقدی.',status:'بخشی عملیاتی؛ هزینه‌یابی بر مبنای فعالیت و زمان و تکمیل بهای تمام‌شده در توسعه',submenus:['مراکز هزینه','هزینه‌یابی مستقیم و جذبی','هزینه‌یابی بر مبنای فعالیت و زمان','مواد مستقیم و غیرمستقیم','دستمزد و سربار نیروی کار','ماشین، انرژی و توقف','تخصیص سربار','بهای تمام‌شده مرحله‌ای','جریان نقدی، بدهی و مالیات','نسبت‌های مالی و گزارش']},
  {key:'optimization',title:'تصمیم‌سازی، ریسک و بهینه‌سازی',purpose:'مقایسه گزینه‌ها و سناریوها با مدل ریاضی، بهینه‌سازی منابع و سنجش ریسک.',status:'هسته محاسباتی عملیاتی؛ توسعه پیشرفته لازم',submenus:['سناریو و عدم‌قطعیت','بهینه‌سازی ریاضی و زمان‌بندی انعطاف‌پذیر','حساسیت و نقاط بحرانی','شبیه‌سازی احتمالاتی (در توسعه)','ریسک دنباله‌ای مشروط','مقایسه اقتصادی','توضیح‌پذیری تصمیم']},
- {key:'logistics',title:'لجستیک، تحویل و ارتباط مشتری',purpose:'مدیریت تأمین، دریافت و ارسال کالا و ارتباط با مشتری تا تحویل.',status:'در حال توسعه',submenus:['تأمین‌کنندگان','درخواست خرید و تأمین','دریافت و کنترل ورودی','انبار و جابه‌جایی','بسته‌بندی و ارسال','حمل و تحویل','شکایت و بازخورد','مدیریت ارتباط با مشتری']},
+ {key:'logistics',title:'لجستیک، تحویل و ارتباط مشتری',purpose:'مدیریت تأمین، دریافت و ارسال کالا و ارتباط با مشتری تا تحویل.',status:'رسید بچ، کنترل کیفیت، ردیابی و محاسبه نیاز خالص مواد عملیاتی؛ رزرو و ارسال در توسعه',submenus:['ثبت رسید و ایجاد بچ انبار','قرنطینه و آزادسازی کیفیت با مدرک','ردیابی گردش هر بچ','محاسبه نیاز ناخالص و خالص مواد','تشخیص کسری و پیشنهاد خرید','رزرو و حواله مواد (در توسعه)','بسته‌بندی و ارسال (در توسعه)']},
  {key:'data',title:'مرکز داده و اتصال‌ها',purpose:'نگهداری داده‌های بومی UMI-MOM و تبادل کنترل‌شده با منابع بیرونی؛ اتصال اختیاری است.',status:'مخزن مستقل و SQL فقط‌خواندنی عملیاتی',submenus:['داده پایه مستقل','ورود فایل صفحه‌گسترده و پرونده متنی','تنظیم منبع داده سازمانی','فهرست مجاز جداول و ستون‌ها','تصویر داده نسخه‌دار و شناسه صحت','رابط تبادل داده (در توسعه)','منشأ داده']},
  {key:'governance',title:'حاکمیت، امنیت و ردیابی',purpose:'کنترل هویت و نقش، ثبت رخداد، نسخه مدل و داده، گردش تأیید و ممیزی.',status:'پایه امنیت و Audit عملیاتی؛ تکمیل لازم',submenus:['کاربران و نقش‌ها','سطوح دسترسی','گردش کار و کنترل مجوز اجرا','ماتریس مسئولیت‌ها','منشأ و نسخه داده','سوابق ممیزی','پشتیبان‌گیری و بازیابی','نسخه و مجوز بهره‌برداری']}
  ]; readonly currentSection=computed(()=>this.sections.find(x=>x.key===this.active()));
@@ -300,7 +343,178 @@ export class AppComponent implements OnInit{
  }
  private post<T>(url:string,body:unknown){return this.http.post<T>(url,body,{headers:{'X-XSRF-TOKEN':this.csrfToken()}});}loadProjects():void{this.http.get<ProjectSummary[]>('/api/umi-mom/projects').pipe(catchError(()=>of([]))).subscribe(x=>this.projects.set(x));}
  loadScenarios(projectId:string):void{this.selectedProjectId.set(projectId);this.evaluation.set(null);if(!projectId){this.scenarios.set([]);this.selectedScenarioId.set('');return;}this.http.get<ScenarioSummary[]>('/api/umi-mom/projects/'+projectId+'/scenarios').pipe(catchError(()=>of([]))).subscribe(x=>{this.scenarios.set(x);this.selectedScenarioId.set(x[0]?.id??'');});}
- open(s:Workspace):void{this.active.set(s);if(typeof document!=='undefined')document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'auto'});if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();} toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
+ open(s:Workspace):void{this.active.set(s);if(typeof document!=='undefined')document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'auto'});if(s==='planning')this.loadScheduleRuns();if(s==='data')this.loadConnectors();if(s==='engineering')this.loadEngineering();if(s==='production')this.loadProductionWorkspace();if(s==='logistics')this.loadInventoryWorkspace();} toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
+selectEngineeringProject(projectId:string):void{
+  this.loadScenarios(projectId);
+  this.engineeringExplosionResult.set(null);
+  this.engineeringSelectedBomId.set('');
+  this.engineeringBomProductItemId.set('');
+  this.loadEngineering();
+ }
+ loadEngineering():void{
+  const projectId=this.selectedProjectId();
+  if(!projectId){this.engineeringItems.set([]);this.engineeringBoms.set([]);return;}
+  this.http.get<EngineeringItemSummary[]>('/api/umi-mom/projects/'+projectId+'/engineering/items')
+   .pipe(catchError(()=>of([]))).subscribe(items=>{this.engineeringItems.set(items);if(!items.some(x=>x.id===this.engineeringBomProductItemId()))this.engineeringBomProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');if(!items.some(x=>x.id===this.productionProductItemId()))this.productionProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');if(!items.some(x=>x.id===this.inventoryReceiptItemId()))this.inventoryReceiptItemId.set(items.find(x=>x.itemType==='RawMaterial'||x.itemType==='Packaging'||x.itemType==='ExternalComponent')?.id??'');if(!items.some(x=>x.id===this.mrpProductItemId()))this.mrpProductItemId.set(items.find(x=>x.itemType==='FinishedProduct'||x.itemType==='SemiFinished')?.id??'');});
+  this.http.get<EngineeringBomSummary[]>('/api/umi-mom/projects/'+projectId+'/engineering/boms')
+   .pipe(catchError(()=>of([]))).subscribe(boms=>{this.engineeringBoms.set(boms);if(!boms.some(x=>x.id===this.engineeringSelectedBomId()))this.engineeringSelectedBomId.set(boms.find(x=>x.status==='DRAFT')?.id??boms[0]?.id??'');});
+ }
+ selectProductionProduct(productItemId:string):void{this.productionProductItemId.set(productItemId);this.productionCapacityResult.set(null);}
+ selectLogisticsProject(projectId:string):void{
+  this.loadScenarios(projectId);
+  this.inventorySelectedLotId.set('');
+  this.inventoryReceiptItemId.set('');
+  this.mrpProductItemId.set('');
+  this.inventoryMovements.set([]);
+  this.mrpNetResult.set(null);
+  this.loadInventoryWorkspace();
+ }
+ loadInventoryWorkspace():void{
+  const projectId=this.selectedProjectId();
+  if(!projectId){this.inventoryLots.set([]);this.inventoryMovements.set([]);return;}
+  this.loadEngineering();
+  this.http.get<InventoryLotSummary[]>('/api/umi-mom/projects/'+projectId+'/inventory/lots')
+   .pipe(catchError(()=>of([]))).subscribe(rows=>{
+    this.inventoryLots.set(rows);
+    if(!rows.some(x=>x.id===this.inventorySelectedLotId()))this.inventorySelectedLotId.set(rows[0]?.id??'');
+   });
+ }
+ receiveInventoryLot():void{
+  const projectId=this.selectedProjectId(),itemId=this.inventoryReceiptItemId(),lotCode=this.inventoryLotCode().trim(),warehouseCode=this.inventoryWarehouseCode().trim();
+  const quantity=this.inventoryReceiptQuantity(),unitCost=this.inventoryUnitCost(),received=this.inventoryReceivedOn().trim(),expiry=this.inventoryExpiresOn().trim();
+  if(!projectId||!itemId||!lotCode||!warehouseCode||quantity===null||quantity<=0||unitCost===null||unitCost<0||!received){this.notice.set('قلم، شماره بچ، انبار، مقدار، بهای واحد و تاریخ شمسی ورود را کامل کنید.');return;}
+  this.post<{id:string}>('/api/umi-mom/projects/'+projectId+'/inventory/receipts',{itemId,lotCode,warehouseCode,quantity,unitCost,receivedOnJalali:received,expiresOnJalali:expiry||null})
+   .subscribe({next:r=>{this.inventorySelectedLotId.set(r.id);this.inventoryLotCode.set('');this.inventoryReceiptQuantity.set(null);this.inventoryQualityReference.set('');this.notice.set('بچ وارد شد و تا ثبت مدرک کنترل کیفیت در قرنطینه قرار گرفت.');this.loadInventoryWorkspace();},
+    error:()=>this.notice.set('ثبت رسید انجام نشد؛ شماره بچ تکراری یا تاریخ و مقدار نامعتبر است.')});
+ }
+ releaseInventoryLot(lot:InventoryLotSummary):void{
+  const projectId=this.selectedProjectId(),reference=this.inventoryQualityReference().trim();
+  if(!projectId||!reference){this.notice.set('برای آزادسازی بچ، شماره مدرک کنترل کیفیت الزامی است.');return;}
+  this.http.put('/api/umi-mom/projects/'+projectId+'/inventory/lots/'+lot.id+'/quality',
+   {qualityStatus:'Released',referenceCode:reference,notes:'آزادسازی پس از تأیید کنترل کیفیت'},
+   {headers:{'X-XSRF-TOKEN':this.csrfToken()}})
+   .subscribe({next:()=>{this.notice.set('بچ با ارجاع به مدرک کنترل کیفیت آزاد شد.');this.loadInventoryWorkspace();this.loadInventoryMovements(lot.id);},
+    error:()=>this.notice.set('آزادسازی بچ انجام نشد.')});
+ }
+ loadInventoryMovements(lotId:string):void{
+  const projectId=this.selectedProjectId();if(!projectId)return;
+  this.inventorySelectedLotId.set(lotId);
+  this.http.get<InventoryMovementSummary[]>('/api/umi-mom/projects/'+projectId+'/inventory/lots/'+lotId+'/movements')
+   .pipe(catchError(()=>of([]))).subscribe(rows=>this.inventoryMovements.set(rows));
+ }
+ calculateMrpNetRequirements():void{
+  const projectId=this.selectedProjectId(),productItemId=this.mrpProductItemId(),output=this.mrpOutputQuantity(),date=this.mrpEffectiveOn().trim();
+  if(!projectId||!productItemId||output===null||output<=0||!date){this.notice.set('محصول، مقدار تولید و تاریخ شمسی محاسبه نیاز مواد را مشخص کنید.');return;}
+  this.post<MrpNetResult>('/api/umi-mom/projects/'+projectId+'/mrp/net-requirements',{productItemId,outputQuantity:output,effectiveOnJalali:date})
+   .subscribe({next:r=>{this.mrpNetResult.set(r);this.notice.set(r.isMaterialFeasible?'موجودی آزاد و تأییدشده برای نیاز مواد کافی است.':'کمبود خالص مواد و مقدار پیشنهادی خرید محاسبه شد.');},
+    error:e=>{this.mrpNetResult.set(null);const code=e?.error?.error??'';this.notice.set(code==='no_approved_bom_for_mrp_date'?'برای محصول در تاریخ انتخابی ساختار مواد تأییدشده وجود ندارد.':'محاسبه نیاز خالص مواد انجام نشد؛ تاریخ و ساختار مواد را بررسی کنید.');}});
+ }
+ selectProductionProject(projectId:string):void{
+  this.loadScenarios(projectId);
+  this.productionCapacityResult.set(null);
+  this.productionProductItemId.set('');
+  this.productionRoutingWorkCenterId.set('');
+  this.loadProductionWorkspace();
+ }
+ loadProductionWorkspace():void{
+  const projectId=this.selectedProjectId();
+  this.productionCapacityResult.set(null);
+  if(!projectId){this.productionWorkCenters.set([]);this.productionRoutings.set([]);return;}
+  this.loadEngineering();
+  this.http.get<WorkCenterSummary[]>('/api/umi-mom/projects/'+projectId+'/production/work-centers')
+   .pipe(catchError(()=>of([]))).subscribe(rows=>{this.productionWorkCenters.set(rows);if(!rows.some(x=>x.id===this.productionRoutingWorkCenterId()))this.productionRoutingWorkCenterId.set(rows.find(x=>x.isActive)?.id??'');});
+  this.http.get<RoutingSummary[]>('/api/umi-mom/projects/'+projectId+'/production/routings')
+   .pipe(catchError(()=>of([]))).subscribe(rows=>this.productionRoutings.set(rows));
+ }
+ createProductionWorkCenter():void{
+  const projectId=this.selectedProjectId(),code=this.productionWorkCenterCode().trim(),name=this.productionWorkCenterName().trim();
+  const minutes=this.productionMinutesPerShift(),shifts=this.productionShiftsPerDay(),efficiency=this.productionEfficiency();
+  if(!projectId||!code||!name||minutes===null||shifts===null||efficiency===null){this.notice.set('پروژه و مشخصات مرکز کاری را کامل کنید.');return;}
+  this.post('/api/umi-mom/projects/'+projectId+'/production/work-centers',{code,name,availableMinutesPerShift:minutes,shiftsPerDay:shifts,efficiencyPercent:efficiency})
+   .subscribe({next:()=>{this.productionWorkCenterCode.set('');this.productionWorkCenterName.set('');this.notice.set('مرکز کاری در پروژه ثبت شد.');this.loadProductionWorkspace();},
+    error:()=>this.notice.set('ثبت مرکز کاری انجام نشد؛ کد تکراری یا ظرفیت نامعتبر است.')});
+ }
+ toggleProductionWorkCenter(center:WorkCenterSummary):void{
+  const projectId=this.selectedProjectId();if(!projectId)return;
+  this.http.put('/api/umi-mom/projects/'+projectId+'/production/work-centers/'+center.id,
+   {name:center.name,availableMinutesPerShift:center.availableMinutesPerShift,shiftsPerDay:center.shiftsPerDay,efficiencyPercent:center.efficiencyPercent,isActive:!center.isActive},
+   {headers:{'X-XSRF-TOKEN':this.csrfToken()}})
+   .subscribe({next:()=>{this.notice.set(center.isActive?'مرکز کاری غیرفعال شد.':'مرکز کاری فعال شد.');this.loadProductionWorkspace();},
+    error:()=>this.notice.set('تغییر وضعیت مرکز کاری انجام نشد.')});
+ }
+ createProductionRouting():void{
+  const projectId=this.selectedProjectId(),productItemId=this.productionProductItemId(),workCenterId=this.productionRoutingWorkCenterId();
+  const sequence=this.productionRoutingSequence(),code=this.productionOperationCode().trim(),name=this.productionOperationName().trim();
+  const setup=this.productionSetupMinutes(),run=this.productionRunMinutes(),from=this.productionRoutingEffectiveFrom().trim(),to=this.productionRoutingEffectiveTo().trim();
+  if(!projectId||!productItemId||!workCenterId||sequence===null||!code||!name||setup===null||run===null||!from){this.notice.set('محصول، مرکز کاری، توالی، شرح عملیات، زمان‌ها و تاریخ شمسی را تکمیل کنید.');return;}
+  this.post('/api/umi-mom/projects/'+projectId+'/production/routings',{productItemId,workCenterId,sequence,operationCode:code,operationName:name,setupMinutes:setup,runMinutesPerUnit:run,effectiveFromJalali:from,effectiveToJalali:to||null})
+   .subscribe({next:()=>{this.productionRoutingSequence.set(sequence+1);this.productionOperationCode.set('');this.productionOperationName.set('');this.notice.set('عملیات به مسیر ساخت محصول افزوده شد.');this.loadProductionWorkspace();},
+    error:()=>this.notice.set('ثبت عملیات انجام نشد؛ توالی تکراری یا تاریخ و زمان نامعتبر است.')});
+ }
+ deactivateProductionRouting(route:RoutingSummary):void{
+  const projectId=this.selectedProjectId();if(!projectId)return;
+  this.http.delete('/api/umi-mom/projects/'+projectId+'/production/routings/'+route.id,{headers:{'X-XSRF-TOKEN':this.csrfToken()}})
+   .subscribe({next:()=>{this.notice.set('عملیات مسیر ساخت غیرفعال شد.');this.loadProductionWorkspace();},error:()=>this.notice.set('غیرفعال‌سازی عملیات انجام نشد.')});
+ }
+ calculateProductionCapacity():void{
+  const projectId=this.selectedProjectId(),productItemId=this.productionProductItemId(),output=this.productionCapacityOutput(),days=this.productionCapacityDays(),date=this.productionCapacityDate().trim();
+  if(!projectId||!productItemId||output===null||output<=0||days===null||days<1||!date){this.notice.set('محصول، مقدار تولید، افق روزانه و تاریخ شمسی را مشخص کنید.');return;}
+  this.post<CapacityCheckResult>('/api/umi-mom/projects/'+projectId+'/production/capacity-check',{productItemId,outputQuantity:output,planningDays:days,effectiveOnJalali:date})
+   .subscribe({next:r=>{this.productionCapacityResult.set(r);this.notice.set(r.isFeasible?'ظرفیت مراکز کاری برای افق انتخابی کافی است.':'کمبود ظرفیت در یک یا چند مرکز کاری شناسایی شد.');},
+    error:e=>{this.productionCapacityResult.set(null);const code=e?.error?.error??'';this.notice.set(code==='no_effective_routing_for_product'?'برای محصول در تاریخ انتخابی مسیر ساخت مؤثر ثبت نشده است.':'محاسبه ظرفیت انجام نشد؛ مسیر و مراکز کاری را بررسی کنید.');}});
+ }
+ createEngineeringItem():void{
+  const projectId=this.selectedProjectId(),code=this.engineeringItemCode().trim(),name=this.engineeringItemName().trim(),unit=this.engineeringItemUnit().trim();
+  if(!projectId||!code||!name||!unit){this.notice.set('ابتدا پروژه و کد، نام، نوع و واحد قلم را مشخص کنید.');return;}
+  this.saving.set(true);
+  this.post('/api/umi-mom/projects/'+projectId+'/engineering/items',{code,name,itemType:this.engineeringItemType(),unitCode:unit,specification:this.engineeringItemSpecification()})
+   .subscribe({next:()=>{this.saving.set(false);this.engineeringItemCode.set('');this.engineeringItemName.set('');this.engineeringItemSpecification.set('');this.notice.set('شناسنامه قلم در پایگاه مستقل پروژه ثبت شد.');this.loadEngineering();},
+    error:()=>{this.saving.set(false);this.notice.set('ثبت قلم انجام نشد؛ کد تکراری یا اطلاعات نامعتبر است.');}});
+ }
+ toggleEngineeringItem(item:EngineeringItemSummary):void{
+  const projectId=this.selectedProjectId();if(!projectId)return;
+  this.http.put('/api/umi-mom/projects/'+projectId+'/engineering/items/'+item.id,
+   {name:item.name,unitCode:item.unitCode,specification:item.specification,isActive:!item.isActive},
+   {headers:{'X-XSRF-TOKEN':this.csrfToken()}})
+   .subscribe({next:()=>{this.notice.set(item.isActive?'قلم برای ثبت‌های جدید غیرفعال شد.':'قلم دوباره فعال شد.');this.loadEngineering();},
+    error:()=>this.notice.set('تغییر وضعیت قلم انجام نشد.')});
+ }
+ createEngineeringBom():void{
+  const projectId=this.selectedProjectId(),productItemId=this.engineeringBomProductItemId(),version=this.engineeringBomVersion().trim(),output=this.engineeringBomOutputQuantity(),date=this.engineeringBomEffectiveFrom().trim();
+  if(!projectId||!productItemId||!version||output===null||output<=0||!date){this.notice.set('پروژه، محصول مادر، نسخه، مقدار خروجی و تاریخ شمسی اثرگذاری را تکمیل کنید.');return;}
+  this.saving.set(true);
+  this.post<any>('/api/umi-mom/projects/'+projectId+'/engineering/boms',{productItemId,version,outputQuantity:output,effectiveFromJalali:date})
+   .subscribe({next:r=>{this.saving.set(false);this.engineeringBomVersion.set('V'+(Number.parseInt(version.replace(/^V/i,''),10)+1||2));this.engineeringSelectedBomId.set(r.id);this.notice.set('نسخه پیش‌نویس ساختار مواد ایجاد شد؛ اجزای مصرفی را ثبت کنید.');this.loadEngineering();},
+    error:()=>{this.saving.set(false);this.notice.set('ساخت نسخه BOM انجام نشد؛ محصول باید در همین پروژه تعریف شده و نسخه تکراری نباشد.');}});
+ }
+ addEngineeringBomLine():void{
+  const projectId=this.selectedProjectId(),bomId=this.engineeringSelectedBomId(),componentItemId=this.engineeringComponentItemId(),quantity=this.engineeringComponentQuantity(),scrap=this.engineeringComponentScrap();
+  if(!projectId||!bomId||!componentItemId||quantity===null||quantity<=0||scrap===null||scrap<0||scrap>100){this.notice.set('نسخه پیش‌نویس، جزء، مقدار مصرف و درصد ضایعات معتبر را مشخص کنید.');return;}
+  this.post('/api/umi-mom/projects/'+projectId+'/engineering/boms/'+bomId+'/lines',{componentItemId,quantityPerOutput:quantity,scrapAllowancePercent:scrap})
+   .subscribe({next:()=>{this.engineeringComponentQuantity.set(null);this.engineeringComponentScrap.set(0);this.notice.set('جزء ساختار مواد ثبت شد.');this.loadEngineering();},
+    error:()=>this.notice.set('ثبت جزء انجام نشد؛ نسخه باید پیش‌نویس باشد و جزء تکراری نباشد.')});
+ }
+ approveEngineeringBom():void{
+  const projectId=this.selectedProjectId(),bomId=this.engineeringSelectedBomId();
+  if(!projectId||!bomId){this.notice.set('نسخه ساختار مواد را انتخاب کنید.');return;}
+  if(!this.authRoles().some(x=>x==='Admin'||x==='Planner')){this.notice.set('تأیید نسخه ساختار مواد فقط با نقش مدیر یا برنامه‌ریز مجاز است.');return;}
+  this.post('/api/umi-mom/projects/'+projectId+'/engineering/boms/'+bomId+'/approve',{})
+   .subscribe({next:()=>{this.notice.set('نسخه ساختار مواد پس از کنترل اجزا و چرخه‌ها تأیید شد.');this.loadEngineering();},
+    error:e=>{const code=e?.error?.error??'';this.notice.set(code==='engineering_bom_cycle_detected'?'چرخه بازگشتی در ساختار مواد شناسایی شد؛ تأیید ممکن نیست.':'تأیید نسخه انجام نشد؛ وجود اجزا و کامل بودن ساختار را بررسی کنید.');}});
+ }
+ calculateEngineeringExplosion():void{
+  const projectId=this.selectedProjectId(),bomId=this.engineeringSelectedBomId(),output=this.engineeringExplosionOutputQuantity();
+  if(!projectId||!bomId||output===null||output<=0){this.notice.set('نسخه تأییدشده و مقدار محصول معتبر را انتخاب کنید.');return;}
+  this.post<EngineeringExplosionResult>('/api/umi-mom/projects/'+projectId+'/engineering/boms/'+bomId+'/explode',{outputQuantity:output})
+   .subscribe({next:r=>{this.engineeringExplosionResult.set(r);this.notice.set('نیاز ناخالص مواد برای ساخت چندسطحی محاسبه شد.');},
+    error:e=>{this.engineeringExplosionResult.set(null);const code=e?.error?.error??'';this.notice.set(code==='engineering_bom_cycle_or_depth_limit'?'چرخه یا عمق غیرمجاز در ساختار مواد وجود دارد.':'محاسبه نیاز مواد انجام نشد؛ نسخه باید تأییدشده باشد.');}});
+ }
+ removeEngineeringBomLine(lineId:string):void{
+  const projectId=this.selectedProjectId(),bomId=this.engineeringSelectedBomId();
+  if(!projectId||!bomId)return;
+  this.http.delete('/api/umi-mom/projects/'+projectId+'/engineering/boms/'+bomId+'/lines/'+lineId,{headers:{'X-XSRF-TOKEN':this.csrfToken()}})
+   .subscribe({next:()=>{this.notice.set('جزء از نسخه پیش‌نویس حذف شد.');this.loadEngineering();},error:()=>this.notice.set('حذف جزء انجام نشد؛ نسخه تأییدشده قابل تغییر نیست.')});
+ }
  saveDraft():void{
   if(!this.caseCode().trim()||!this.caseTitle().trim()||!this.currency().trim()||this.horizon()===null||this.horizon()!<2||this.discountRate()===null||this.discountRate()!<=-1||this.cvarConfidence()===null||this.cvarConfidence()!<=0||this.cvarConfidence()!>=1||this.openingCash()===null||this.openingCash()!<0||(this.financeRate()!==null&&(this.financeRate()!<=-1||this.financeRate()!>10))||(this.reinvestmentRate()!==null&&(this.reinvestmentRate()!<=-1||this.reinvestmentRate()!>10))||(this.taxRate()!==null&&(this.taxRate()!<0||this.taxRate()!>1))){this.notice.set('کد، عنوان و وجه نقد اولیه باید صریحاً وارد شوند؛ مقدار نامشخص صفر فرض نمی‌شود.');return;}
   this.saving.set(true);

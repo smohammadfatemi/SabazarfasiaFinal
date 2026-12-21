@@ -7,6 +7,7 @@
     <h1>برنامه‌ریزی تولید | برنامه‌ریزی نیازمندی مواد (MRP)</h1>
     <p>نیاز ناخالص BOM چندسطحی، ضایعات مجاز، موجودی آزاد و رزروهای فعال را در سطح هر قلم و موعد نیاز کنترل کنید.</p>
     @await Html.PartialAsync("_PlanningNav")
+    <div class="planning-actions"><button type="button" class="planning-print" data-print-page>چاپ گزارش / ذخیره به PDF</button></div>
     @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="planning-note">@Model.Notice</div> }
     <div class="planning-panel">
         <h3>نیازمندی مواد آخرین نسخه محاسبه‌شده</h3>

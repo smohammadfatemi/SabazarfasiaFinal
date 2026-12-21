@@ -13,10 +13,12 @@ public sealed class LotTraceModel(PortalDbContext db) : PageModel
 {
     public sealed record MovementRow(DateTime OccurredAtUtc, InventoryMovementType Type,
         decimal Quantity, string Unit, string LocationName, string? ReferenceNumber, string? Notes);
+    public sealed record QualityReviewRow(DateTime OccurredAt, string UserId, string ActionKey, string Description);
 
     public InventoryLot Lot { get; private set; } = null!;
     public InventoryItem Item { get; private set; } = null!;
     public IReadOnlyList<MovementRow> Movements { get; private set; } = [];
+    public IReadOnlyList<QualityReviewRow> QualityReviews { get; private set; } = [];
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
@@ -50,6 +52,14 @@ public sealed class LotTraceModel(PortalDbContext db) : PageModel
             orderby movement.OccurredAtUtc descending, movement.Id descending
             select new MovementRow(movement.OccurredAtUtc, movement.Type, movement.Quantity,
                 Item.Unit, location.Name, movement.ReferenceNumber, movement.Notes))
+            .ToListAsync();
+
+        QualityReviews = await db.ActivityLogs.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.EntityType == nameof(InventoryLot) &&
+                        x.EntityId == lot.LotCode &&
+                        (x.ActionKey == "inventory.lot.quality.released" || x.ActionKey == "inventory.lot.quality.rejected"))
+            .OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id)
+            .Select(x => new QualityReviewRow(x.OccurredAt, x.UserId, x.ActionKey, x.Description))
             .ToListAsync();
         return Page();
     }

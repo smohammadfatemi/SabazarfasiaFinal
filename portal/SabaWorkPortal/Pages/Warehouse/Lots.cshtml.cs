@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
 using SabaWorkPortal.Models;
+using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.Warehouse;
 
@@ -33,8 +34,9 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
     [BindProperty] public string? SupplierName { get; set; }
     [BindProperty] public string? SupplierLotCode { get; set; }
     [BindProperty] public string? ReceivingDocumentNumber { get; set; }
-    [BindProperty] public DateTime ReceivedAt { get; set; } = DateTime.Today;
-    [BindProperty] public DateTime? ExpiryDate { get; set; }
+    [BindProperty] public string ReceivedAt { get; set; } = PersianDateFormatter.Today;
+    [BindProperty] public string? ExpiryDate { get; set; }
+    [BindProperty] public string QualityReviewNote { get; set; } = "";
     [BindProperty] public string IssueLotLocationKey { get; set; } = "";
     [BindProperty] public decimal IssueQuantity { get; set; }
     [BindProperty] public string IssueReference { get; set; } = "";
@@ -78,18 +80,27 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
         SupplierLotCode = string.IsNullOrWhiteSpace(SupplierLotCode) ? null : SupplierLotCode.Trim();
         ReceivingDocumentNumber = string.IsNullOrWhiteSpace(ReceivingDocumentNumber) ? null : ReceivingDocumentNumber.Trim();
 
+        var receivedDateValid = PersianDateParser.TryParseDate(ReceivedAt, out var receivedDate);
+        DateOnly? expiryDate = null;
+        var expiryDateValid = true;
+        if (!string.IsNullOrWhiteSpace(ExpiryDate))
+        {
+            expiryDateValid = PersianDateParser.TryParseDate(ExpiryDate, out var parsedExpiryDate);
+            if (expiryDateValid) expiryDate = parsedExpiryDate;
+        }
+
         if (Quantity <= 0m || Quantity > 999999999999m || Quantity != decimal.Round(Quantity, 6) || UnitCost <= 0m || UnitCost > 999999999999m || UnitCost != decimal.Round(UnitCost, 6) || CurrencyCode.Length != 3 || !CurrencyCode.All(char.IsAsciiLetter) ||
             SupplierName is { Length: > 160 } || SupplierLotCode is { Length: > 80 } ||
-            ReceivingDocumentNumber is { Length: > 80 } || ReceivedAt == default ||
-            (ExpiryDate.HasValue && ExpiryDate.Value.Date < ReceivedAt.Date))
+            ReceivingDocumentNumber is { Length: > 80 } || !receivedDateValid || !expiryDateValid ||
+            (expiryDate.HasValue && expiryDate.Value < receivedDate))
         {
             ModelState.AddModelError(string.Empty, "مقدار، بهای واحد خرید، تاریخ یا مشخصات محموله معتبر نیست. بهای واحد باید مثبت و دقت مقدار حداکثر شش رقم اعشار باشد.");
             await LoadAsync();
             return Page();
         }
 
-        var item = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == ItemId && x.IsActive);
-        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.Id == LocationId && x.IsActive);
+        var item = await db.InventoryItems.SingleOrDefaultAsync(x => x.CompanyId == db.CurrentCompanyId && x.Id == ItemId && x.IsActive);
+        var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.CompanyId == db.CurrentCompanyId && x.Id == LocationId && x.IsActive);
         if (item is null || location is null)
         {
             ModelState.AddModelError(string.Empty, "کالا یا محل انبار انتخاب‌شده معتبر نیست.");
@@ -107,8 +118,8 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
             SupplierName = SupplierName,
             SupplierLotCode = SupplierLotCode,
             ReceivingDocumentNumber = ReceivingDocumentNumber,
-            ReceivedAtUtc = DateTime.SpecifyKind(ReceivedAt.Date, DateTimeKind.Utc),
-            ExpiryDate = ExpiryDate?.Date,
+            ReceivedAtUtc = DateTime.SpecifyKind(receivedDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc),
+            ExpiryDate = expiryDate?.ToDateTime(TimeOnly.MinValue),
             QualityStatus = InventoryLotQualityStatus.Quarantined,
             UnitCost = UnitCost,
             CurrencyCode = CurrencyCode,
@@ -153,10 +164,13 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
         if (!CanReviewQuality || status is not (InventoryLotQualityStatus.Released or InventoryLotQualityStatus.Rejected))
             return Forbid();
 
-        var lot = await db.InventoryLots.SingleOrDefaultAsync(x => x.Id == lotId);
+        var lot = await db.InventoryLots.SingleOrDefaultAsync(x => x.CompanyId == db.CurrentCompanyId && x.Id == lotId);
         if (lot is null) return NotFound();
+        QualityReviewNote = (QualityReviewNote ?? "").Trim();
+        if (QualityReviewNote.Length is < 10 or > 1000)
+            return await InvalidQualityAsync("شرح بازرسی، نتیجه آزمون یا مرجع گواهی کیفیت باید بین ۱۰ تا ۱۰۰۰ نویسه باشد.");
         if (lot.CreatedByUserId == UserId)
-            return await InvalidQualityAsync("The receiver cannot approve the quality release of the same lot.");
+            return await InvalidQualityAsync("ثبت‌کننده محموله نمی‌تواند همان محموله را از نظر کیفیت تأیید کند.");
         if (lot.QualityStatus != InventoryLotQualityStatus.Quarantined)
         {
             ModelState.AddModelError(string.Empty, "وضعیت این بچ قبلاً تعیین شده و قابل تغییر مستقیم نیست.");
@@ -186,7 +200,7 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
         {
             UserId = UserId,
             ActionKey = status == InventoryLotQualityStatus.Released ? "inventory.lot.quality.released" : "inventory.lot.quality.rejected",
-            Description = status == InventoryLotQualityStatus.Released ? "بچ پس از کنترل کیفیت آزاد شد." : "بچ پس از کنترل کیفیت رد شد.",
+            Description = (status == InventoryLotQualityStatus.Released ? "بچ پس از کنترل کیفیت آزاد شد. " : "بچ پس از کنترل کیفیت رد شد. ") + "مستندات و نتیجه بازرسی: " + QualityReviewNote,
             EntityType = nameof(InventoryLot),
             EntityId = lot.LotCode,
             OccurredAt = DateTime.UtcNow
@@ -211,10 +225,10 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
     }
     private async Task LoadAsync()
     {
-        Items = await db.InventoryItems.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
-        Locations = await db.WarehouseLocations.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
-        var lots = await db.InventoryLots.AsNoTracking().OrderByDescending(x => x.ReceivedAtUtc).Take(500).ToListAsync();
-        var balances = await db.InventoryMovements.AsNoTracking().Where(x => x.InventoryLotId != null)
+        Items = await db.InventoryItems.AsNoTracking().Where(x => x.CompanyId == db.CurrentCompanyId && x.IsActive).OrderBy(x => x.Name).ToListAsync();
+        Locations = await db.WarehouseLocations.AsNoTracking().Where(x => x.CompanyId == db.CurrentCompanyId && x.IsActive).OrderBy(x => x.Name).ToListAsync();
+        var lots = await db.InventoryLots.AsNoTracking().Where(x => x.CompanyId == db.CurrentCompanyId).OrderByDescending(x => x.ReceivedAtUtc).Take(500).ToListAsync();
+        var balances = await db.InventoryMovements.AsNoTracking().Where(x => x.CompanyId == db.CurrentCompanyId && x.InventoryLotId != null)
             .GroupBy(x => x.InventoryLotId)
             .Select(g => new
             {
@@ -224,7 +238,7 @@ public sealed class LotsModel(PortalDbContext db) : PageModel
             }).ToListAsync();
         var itemById = Items.ToDictionary(x => x.Id);
         var balanceByLot = balances.ToDictionary(x => x.LotId, x => x.Inbound - x.Outbound);
-        var lotLocationBalances = await db.InventoryMovements.AsNoTracking().Where(x => x.InventoryLotId != null)
+        var lotLocationBalances = await db.InventoryMovements.AsNoTracking().Where(x => x.CompanyId == db.CurrentCompanyId && x.InventoryLotId != null)
             .GroupBy(x => new { LotId = x.InventoryLotId!.Value, x.WarehouseLocationId })
             .Select(g => new
             {

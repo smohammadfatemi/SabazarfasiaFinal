@@ -17,6 +17,7 @@ public static class UmiMomAuthorizationPolicy
             return user.IsInRole("Planner");
         var roles = IsUnder(path, "/api/umi-mom/connectors") ? new[] { "DataAdmin" }
             : IsUnder(path, "/api/umi-mom/planning") ? new[] { "Planner" }
+            : IsUnder(path, "/api/umi-mom/engineering") ? new[] { "Planner", "Analyst" }
             : IsUnder(path, "/api/umi-mom/market") ? new[] { "Analyst", "DataAdmin" }
             : IsUnder(path, "/api/umi-mom/orders") || IsUnder(path, "/api/umi-mom/projects") || IsUnder(path, "/api/umi-mom/scenarios") || IsUnder(path, "/api/umi-mom/periods") ? new[] { "Analyst", "Planner" }
             : Array.Empty<string>();

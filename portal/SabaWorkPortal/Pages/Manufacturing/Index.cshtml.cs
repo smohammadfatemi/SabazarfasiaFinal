@@ -190,7 +190,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             return await InvalidAsync(role, "LIFO برای گزارش مالی IFRS/استاندارد محلی بدون مجوز مشخص قابل انتخاب نیست؛ فقط در US GAAP یا گزارش مدیریتی مستقل فعال می‌شود.");
         if (SelectedReportingFramework == InventoryReportingFramework.ManagementOnly) ManagementOnly = true;
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var active = await db.CompanyCostingPolicies.Where(x => x.IsActive).ToListAsync();
+        var active = await db.CompanyCostingPolicies.Where(x => x.CompanyId == CompanyId && x.IsActive).ToListAsync();
         foreach (var policy in active) policy.IsActive = false;
         db.CompanyCostingPolicies.Add(new CompanyCostingPolicy {
             ValuationMethod = SelectedValuationMethod,
@@ -217,7 +217,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             return await InvalidAsync(role, "نوع نرخ، مبلغ، ارز یا تاریخ اثرگذاری معتبر نیست.");
 
         var effectiveFrom = DateTime.SpecifyKind(costRateDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
-        if (await db.ManufacturingCostRates.AnyAsync(x => x.RateType == CostRateType && x.EffectiveFromUtc == effectiveFrom))
+        if (await db.ManufacturingCostRates.AnyAsync(x => x.CompanyId == CompanyId && x.RateType == CostRateType && x.EffectiveFromUtc == effectiveFrom))
             return await InvalidAsync(role, "برای این سرفصل در تاریخ انتخاب‌شده نرخ ثبت شده است؛ تاریخ جدید انتخاب کنید تا سابقه نرخ‌ها حفظ شود.");
 
         db.ManufacturingCostRates.Add(new ManufacturingCostRate
@@ -238,13 +238,13 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var role = await RoleAsync();
         if (role is null || !await CanApproveAsync(role)) return Forbid();
         BomVersion = (BomVersion ?? "").Trim();
-        var product = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == ProductItemId && x.IsActive);
-        var component = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == ComponentItemId && x.IsActive);
+        var product = await db.InventoryItems.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == ProductItemId && x.IsActive);
+        var component = await db.InventoryItems.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == ComponentItemId && x.IsActive);
         if (product is null || component is null || product.Id == component.Id ||
             BomVersion.Length is < 1 or > 40 || BomOutputQuantity <= 0 ||
             ComponentQuantity <= 0 || ScrapAllowancePercent is < 0 or > 100)
             return await InvalidAsync(role, "مشخصات محصول، ماده، نسخه یا مقادیر فرمول معتبر نیست.");
-        if (await db.ManufacturingBoms.AnyAsync(x => x.ProductItemId == product.Id && x.Version == BomVersion))
+        if (await db.ManufacturingBoms.AnyAsync(x => x.CompanyId == CompanyId && x.ProductItemId == product.Id && x.Version == BomVersion))
             return await InvalidAsync(role, "این نسخه از فرمول برای محصول قبلاً ثبت شده است.");
 
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -261,12 +261,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         var role = await RoleAsync();
         if (role is null || !await CanApproveAsync(role)) return Forbid();
-        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == BomId);
-        var component = await db.InventoryItems.SingleOrDefaultAsync(x => x.Id == LineComponentItemId && x.IsActive);
+        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == BomId);
+        var component = await db.InventoryItems.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == LineComponentItemId && x.IsActive);
         if (bom is null || bom.Status != ManufacturingBomStatus.Draft || component is null ||
             LineQuantity <= 0 || LineScrapPercent is < 0 or > 100)
             return await InvalidAsync(role, "فقط به فرمول پیش‌نویس می‌توان ماده معتبر اضافه کرد.");
-        if (await db.ManufacturingBomLines.AnyAsync(x => x.BomId == bom.Id && x.ComponentItemId == component.Id))
+        if (await db.ManufacturingBomLines.AnyAsync(x => x.CompanyId == CompanyId && x.BomId == bom.Id && x.ComponentItemId == component.Id))
             return await InvalidAsync(role, "این ماده قبلاً در فرمول ثبت شده است.");
         var sequence = await db.ManufacturingBomLines.Where(x => x.CompanyId == CompanyId && x.BomId == bom.Id).Select(x => (int?)x.Sequence).MaxAsync() ?? 0;
         db.ManufacturingBomLines.Add(new ManufacturingBomLine { BomId = bom.Id, ComponentItemId = component.Id, QuantityPerOutput = LineQuantity, ScrapAllowancePercent = LineScrapPercent, Sequence = sequence + 1 });
@@ -284,7 +284,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (bom.Status != ManufacturingBomStatus.Draft || lines.Count == 0 || lines.Any(x => x.QuantityPerOutput <= 0))
             return await InvalidAsync(role, "فرمول خالی یا نامعتبر قابل تأیید نیست.");
         // Prevent circular product recipes before approval.
-        if (await HasBomCycleAsync(bom.ProductItemId, bom.Id, new HashSet<int>(), 0))
+        if (await HasBomCycleAsync(CompanyId, bom.ProductItemId, bom.Id, new HashSet<int>(), 0))
             return await InvalidAsync(role, "چرخه ارجاع در فرمول‌های چندسطحی شناسایی شد؛ تأیید ممکن نیست.");
         bom.Status = ManufacturingBomStatus.Approved;
         bom.ApprovedAtUtc = DateTime.UtcNow;
@@ -293,15 +293,15 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         return RedirectNotice("نسخه فرمول تأیید و برای دستورهای تولید قابل استفاده شد.");
     }
 
-    private async Task<bool> HasBomCycleAsync(int productItemId, int currentBomId, HashSet<int> visited, int depth)
+    private async Task<bool> HasBomCycleAsync(int companyId, int productItemId, int currentBomId, HashSet<int> visited, int depth)
     {
         if (depth > 20 || !visited.Add(productItemId)) return true;
-        var componentIds = await db.ManufacturingBomLines.Where(x => x.BomId == currentBomId).Select(x => x.ComponentItemId).ToListAsync();
+        var componentIds = await db.ManufacturingBomLines.Where(x => x.CompanyId == companyId && x.BomId == currentBomId).Select(x => x.ComponentItemId).ToListAsync();
         foreach (var componentId in componentIds)
         {
-            var childBom = await db.ManufacturingBoms.Where(x => x.ProductItemId == componentId && x.Status == ManufacturingBomStatus.Approved)
+            var childBom = await db.ManufacturingBoms.Where(x => x.CompanyId == companyId && x.ProductItemId == componentId && x.Status == ManufacturingBomStatus.Approved)
                 .OrderByDescending(x => x.EffectiveFromUtc).ThenByDescending(x => x.Id).Select(x => (int?)x.Id).FirstOrDefaultAsync();
-            if (childBom.HasValue && await HasBomCycleAsync(componentId, childBom.Value, visited, depth + 1)) return true;
+            if (childBom.HasValue && await HasBomCycleAsync(companyId, componentId, childBom.Value, visited, depth + 1)) return true;
             visited.Remove(componentId);
         }
         return false;
@@ -311,7 +311,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         var role = await RoleAsync();
         if (!HasAnyCompanyRole(role, "CompanyAdmin", "ProductionManager", "ProductionPlanner")) return Forbid();
-        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.Id == OrderBomId && x.Status == ManufacturingBomStatus.Approved);
+        var bom = await db.ManufacturingBoms.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == OrderBomId && x.Status == ManufacturingBomStatus.Approved);
         if (bom is null || PlannedQuantity <= 0 || PlannedQuantity > 999999999999m || !PersianDateParser.TryParseDate(PlannedStart, out var plannedStartDate))
             return await InvalidAsync(role, "دستور تولید فقط از فرمول تأییدشده و با مقدار برنامه معتبر ایجاد می‌شود.");
         var orderNumber = $"MO-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}"[..26].ToUpperInvariant();
@@ -628,7 +628,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var effectiveRateHistory = await db.ManufacturingCostRates.AsNoTracking()
-            .Where(x => x.EffectiveFromUtc <= now).OrderByDescending(x => x.EffectiveFromUtc).ToListAsync();
+            .Where(x => x.CompanyId == CompanyId && x.EffectiveFromUtc <= now).OrderByDescending(x => x.EffectiveFromUtc).ToListAsync();
         var effectiveRates = effectiveRateHistory.GroupBy(x => x.RateType).Select(x => x.First()).ToArray();
         IReadOnlyList<ManufacturingOperationCostLine> operationCosts;
         try
@@ -640,14 +640,14 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         catch (InvalidOperationException ex) { return await InvalidAsync(role, ex.Message); }
         var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == OrderId && x.Status == ProductionOrderStatus.InProgress);
         if (order is null) return await InvalidAsync(role, "فقط دستور در حال اجرا عملیات می‌پذیرد.");
-        var priorSequence = await db.ProductionOperationEntries.Where(x => x.ProductionOrderId == order.Id).Select(x => (int?)x.Sequence).MaxAsync() ?? 0;
+        var priorSequence = await db.ProductionOperationEntries.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id).Select(x => (int?)x.Sequence).MaxAsync() ?? 0;
         if (OperationSequence < priorSequence || OperationSequence > priorSequence + 1)
             return await InvalidAsync(role, "ترتیب عملیات باید پیوسته باشد؛ مرحله قبلی را تکمیل کنید.");
-        var stageEntries = await db.ProductionOperationEntries.Where(x => x.ProductionOrderId == order.Id && x.Sequence == OperationSequence).ToListAsync();
+        var stageEntries = await db.ProductionOperationEntries.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id && x.Sequence == OperationSequence).ToListAsync();
         var alreadyProcessed = stageEntries.Sum(x => x.InputQuantity);
         if (OperationSequence > 1)
         {
-            var priorOutput = await db.ProductionOperationEntries.Where(x => x.ProductionOrderId == order.Id && x.Sequence == OperationSequence - 1)
+            var priorOutput = await db.ProductionOperationEntries.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id && x.Sequence == OperationSequence - 1)
                 .SumAsync(x => (decimal?)(x.GoodQuantity + x.ReworkQuantity)) ?? 0m;
             if (InputQuantity + alreadyProcessed > priorOutput)
                 return await InvalidAsync(role, $"ورودی این مرحله از خروجی قابل‌دسترس مرحله قبل بیشتر است. مقدار قابل پردازش: {Math.Max(0m, priorOutput - alreadyProcessed):N3}.");
@@ -709,9 +709,9 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var location = await db.WarehouseLocations.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == OutputLocationId && x.IsActive);
         if (order is null || location is null || OutputQuantity <= 0 || OutputLotCode.Length is < 2 or > 48)
             return await InvalidAsync(role, "دستور، محل انبار یا مشخصات بچ محصول نهایی معتبر نیست.");
-        if (await db.InventoryLots.AnyAsync(x => x.LotCode == OutputLotCode))
+        if (await db.InventoryLots.AnyAsync(x => x.CompanyId == CompanyId && x.LotCode == OutputLotCode))
             return await InvalidAsync(role, "شناسه بچ محصول نهایی تکراری است.");
-        var existingOutput = await db.ProductionOutputs.Where(x => x.ProductionOrderId == order.Id).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var existingOutput = await db.ProductionOutputs.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
         if (existingOutput + OutputQuantity > order.GoodQuantity)
             return await InvalidAsync(role, "مقدار محصول نهایی نمی‌تواند از محصول سالم ثبت‌شده در عملیات بیشتر باشد.");
         var now = DateTime.UtcNow;
@@ -732,21 +732,21 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var order = await db.ProductionOrders.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == orderId);
         if (order is null) return NotFound();
-        var outputs = await db.ProductionOutputs.Where(x => x.ProductionOrderId == order.Id).ToListAsync();
+        var outputs = await db.ProductionOutputs.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id).ToListAsync();
         if (order.Status != ProductionOrderStatus.InProgress || outputs.Count == 0 ||
             outputs.Sum(x => x.Quantity) != order.GoodQuantity)
             return await InvalidAsync(role, "بستن دستور ممکن نیست؛ مقدار محصول نهایی باید دقیقاً با محصول سالم ثبت‌شده برابر باشد.");
         var outputLotIds = outputs.Select(x => x.FinishedLotId).ToArray();
-        var allReleased = await db.InventoryLots.Where(x => outputLotIds.Contains(x.Id)).AllAsync(x => x.QualityStatus == InventoryLotQualityStatus.Released);
+        var allReleased = await db.InventoryLots.Where(x => x.CompanyId == CompanyId && outputLotIds.Contains(x.Id)).AllAsync(x => x.QualityStatus == InventoryLotQualityStatus.Released);
         if (!allReleased) return await InvalidAsync(role, "همه بچ‌های محصول نهایی باید ابتدا توسط کنترل کیفیت آزاد شوند.");
-        var materialIssues = await db.ProductionMaterialIssues.Where(x => x.ProductionOrderId == order.Id).ToListAsync();
-        var otherCosts = await db.ProductionCostEntries.Where(x => x.ProductionOrderId == order.Id).ToListAsync();
+        var materialIssues = await db.ProductionMaterialIssues.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id).ToListAsync();
+        var otherCosts = await db.ProductionCostEntries.Where(x => x.CompanyId == CompanyId && x.ProductionOrderId == order.Id).ToListAsync();
         var currencies = materialIssues.Select(x => x.CurrencyCode).Concat(otherCosts.Select(x => x.CurrencyCode)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (currencies.Count > 1) return await InvalidAsync(role, "بستن دستور نیازمند یکسان‌سازی ارز هزینه‌هاست؛ تبدیل ارز باید با نرخ مصوب ثبت شود.");
         var totalActualCost = materialIssues.Sum(x => x.ExtendedCost) + otherCosts.Sum(x => x.Amount);
         var unitCost = order.GoodQuantity > 0 ? decimal.Round(totalActualCost / order.GoodQuantity, 6, MidpointRounding.AwayFromZero) : 0m;
         var currency = currencies.SingleOrDefault() ?? "IRR";
-        var finishedLots = await db.InventoryLots.Where(x => outputLotIds.Contains(x.Id)).ToListAsync();
+        var finishedLots = await db.InventoryLots.Where(x => x.CompanyId == CompanyId && outputLotIds.Contains(x.Id)).ToListAsync();
         foreach (var finishedLot in finishedLots) { finishedLot.UnitCost = unitCost; finishedLot.CurrencyCode = currency; }
         order.Status = ProductionOrderStatus.Completed;
         order.CompletedAtUtc = DateTime.UtcNow;
@@ -785,7 +785,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             return await InvalidAsync(role, "عنوان، علت ریشه‌ای، اقدام، مسئول یا موعد معتبر نیست.");
         var ownerExists = await db.CompanyMemberships.AnyAsync(x => x.CompanyId == CompanyId && x.UserId == ActionOwnerUserId && x.IsActive);
         if (!ownerExists) return await InvalidAsync(role, "مسئول انتخاب‌شده عضو فعال شرکت نیست.");
-        if (ActionOrderId.HasValue && !await db.ProductionOrders.AnyAsync(x => x.Id == ActionOrderId.Value))
+        if (ActionOrderId.HasValue && !await db.ProductionOrders.AnyAsync(x => x.CompanyId == CompanyId && x.Id == ActionOrderId.Value))
             return await InvalidAsync(role, "دستور تولید مرتبط در شرکت فعال وجود ندارد.");
         db.ManufacturingCorrectiveActions.Add(new ManufacturingCorrectiveAction { ProductionOrderId = ActionOrderId, Title = ActionTitle, RootCause = RootCause, CorrectiveAction = CorrectiveActionText, OwnerUserId = ActionOwnerUserId, DueAtUtc = DateTime.SpecifyKind(actionDueDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc), Status = CorrectiveActionStatus.Open });
         await db.SaveChangesAsync();
@@ -799,7 +799,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (role is null || !await CanOperateAsync(role)) return Forbid();
         if (status is not (CorrectiveActionStatus.InProgress or CorrectiveActionStatus.PendingEffectiveness))
             return await InvalidAsync(role, "وضعیت درخواستی مجاز نیست.");
-        var action = await db.ManufacturingCorrectiveActions.SingleOrDefaultAsync(x => x.Id == actionId);
+        var action = await db.ManufacturingCorrectiveActions.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == actionId);
         if (action is null) return NotFound();
         var isOwner = action.OwnerUserId == UserId;
         if (!isOwner && !await CanApproveAsync(role)) return Forbid();
@@ -817,7 +817,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var role = await RoleAsync();
         if (!HasAnyCompanyRole(role, "CompanyAdmin", "QualityManager")) return Forbid();
         EffectivenessEvidence = (EffectivenessEvidence ?? "").Trim();
-        var action = await db.ManufacturingCorrectiveActions.SingleOrDefaultAsync(x => x.Id == VerifyActionId);
+        var action = await db.ManufacturingCorrectiveActions.SingleOrDefaultAsync(x => x.CompanyId == CompanyId && x.Id == VerifyActionId);
         if (action is null) return NotFound();
         if (action.Status is not (CorrectiveActionStatus.InProgress or CorrectiveActionStatus.PendingEffectiveness) ||
             EffectivenessScore is < 0 or > 100 || EffectivenessEvidence.Length is < 10 or > 2000)
