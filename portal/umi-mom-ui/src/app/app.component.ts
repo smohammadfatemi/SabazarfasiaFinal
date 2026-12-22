@@ -232,7 +232,7 @@ export class AppComponent implements OnInit{
   this.http.get<any>('/api/auth/me').subscribe({next:r=>{
    this.authenticated.set(true);this.portalMode.set(r.authMode==='portal');this.authUserName.set(r.userName??r.name??'');this.authRoles.set(r.roles??[]);
    this.authReady.set(true);this.loadProjects();if(this.dataMode()==='independent')this.loadConnectors();else this.loadOrganizationSnapshot();
-  },error:e=>{if(this.dataMode()==='connected'&&e.status===401){window.top?.location.assign('/Account/Login?ReturnUrl=%2FUMIMOM');return;}if(e.status===401&&e.headers?.get('X-Portal-Login-Required')==='true'){window.top?.location.assign('/Account/Login?ReturnUrl=%2FUMIMOM');return;}this.authenticated.set(false);this.portalMode.set(false);this.authRoles.set([]);this.authReady.set(true);}});
+  },error:e=>{if(this.dataMode()==='connected'&&e.status===401){window.top?.location.assign('/Account/Login?ReturnUrl=%2FUMIMOM');return;}if(e.status===401&&e.headers?.get('X-Portal-Login-Required')==='true'){window.top?.location.assign('/Account/Login?ReturnUrl=%2FUMIMOM');return;}if(e.status===403&&e.headers?.get('X-Portal-Company-Required')==='true'){window.top?.location.assign('/Companies/Select?returnUrl=%2FUMIMOM%2Fapp%2Findex.html');return;}this.authenticated.set(false);this.portalMode.set(false);this.authRoles.set([]);this.authReady.set(true);}});
  }
  printCurrentView():void{window.print();}
  translateStatus(value:string|null|undefined):string{
