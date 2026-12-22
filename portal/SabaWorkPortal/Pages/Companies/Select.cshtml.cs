@@ -12,14 +12,17 @@ public class SelectModel(PortalDbContext db) : PageModel
 {
     public sealed record CompanyOption(int Id, string Name, string Code);
     public IReadOnlyList<CompanyOption> Companies { get; private set; } = [];
+    [BindProperty(SupportsGet = true)]
+    public string? ReturnUrl { get; set; }
 
     public async Task OnGetAsync()
     {
         await LoadCompaniesAsync();
     }
 
-    public async Task<IActionResult> OnPostAsync(int companyId)
+    public async Task<IActionResult> OnPostAsync(int companyId, string? returnUrl = null)
     {
+        ReturnUrl = returnUrl;
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId) || companyId <= 0)
             return Forbid();
@@ -51,7 +54,9 @@ public class SelectModel(PortalDbContext db) : PageModel
             Path = "/"
         });
 
-        return RedirectToPage("/Index");
+        return !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : RedirectToPage("/Index");
     }
 
     private async Task LoadCompaniesAsync()
