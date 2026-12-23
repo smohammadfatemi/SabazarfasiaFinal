@@ -16,6 +16,9 @@
     var portalVersion = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0";
     var currentReturnUrl = Context.Request.Path + Context.Request.QueryString;
     var path = Context.Request.Path.Value ?? "/";
+    var isUmiMomExperience = path.StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase)
+        || (path.StartsWith("/Account/Login", StringComparison.OrdinalIgnoreCase)
+            && Context.Request.Query["ReturnUrl"].ToString().StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase));
     var currentPageLabel = path == "/" ? L("صفحه اصلی", "Home")
         : path.StartsWith("/Reports/Overview", StringComparison.OrdinalIgnoreCase) ? L("داشبورد مدیریت", "Management Dashboard")
         : path.StartsWith("/Reports/Builder", StringComparison.OrdinalIgnoreCase) ? L("ساخت گزارش", "Report Builder")
@@ -87,7 +90,7 @@
     <link rel="stylesheet" href="~/css/home-fx.css" asp-append-version="true" />
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
 </head>
-<body class="@(path.StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase) ? "umi-mom-active" : "")" data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
+<body class="@(isUmiMomExperience ? "umi-mom-active" : "")" data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
 <a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
