@@ -736,3 +736,10 @@ footer{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;border-top:1
 }
 
 .process-flow-note{margin:0 0 8px;color:#56736d;font-size:13px;line-height:1.85;background:#f4f8f4;border-right:3px solid #d2ac5c;border-radius:7px;padding:8px 11px}
+
+/* Remove remaining low-contrast navy/gold module-intro surfaces */
+.module-intro{background:linear-gradient(115deg,#fff 8%,#e8f4ef 68%,#fdf7e8)!important;border:1px solid #b9d8cd!important;border-radius:16px;box-shadow:0 10px 28px #1c514312;color:#24484a!important}
+.module-intro h2,.module-intro .eyebrow{color:#20474a!important}
+.module-intro p{color:#526f6e!important;font-size:15px;line-height:2}
+.module-reference{background:#f7f3e5!important;border:1px solid #e3d5a9!important;border-right:4px solid #218d85!important;color:#405d58!important;font-size:14px;line-height:1.9}
+.module-intro .tag{background:#fff4d6!important;color:#705321!important;border-color:#e3ce91!important}

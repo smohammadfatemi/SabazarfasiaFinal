@@ -9,10 +9,10 @@
 </section></div>
 }
 @else if(!authReady()){
-<div class="auth-shell"><section class="auth-card"><div class="brand-mark">U</div><h1>در حال بررسی نشست امن…</h1><p>اتصال به سامانه مستقل UMI-MOM</p></section></div>
+<div class="auth-shell"><section class="auth-card"><div class="brand-mark"><span class="brand-pulse-core">UMI</span><i class="brand-data-node node-a"></i><i class="brand-data-node node-b"></i><i class="brand-data-node node-c"></i></div><h1>در حال بررسی نشست امن…</h1><p>اتصال به سامانه مستقل UMI-MOM</p></section></div>
 }
 @else if(!authenticated()){
-<div class="auth-shell"><section class="auth-card"><div class="brand-mark">U</div><span class="overline">هوشمندی صنعتی مستقل</span><h1>ورود به UMI-MOM</h1><p>برای دسترسی به اطلاعات و ابزارهای سازمانی وارد حساب مجاز شوید.</p>
+<div class="auth-shell"><section class="auth-card"><div class="brand-mark"><span class="brand-pulse-core">UMI</span><i class="brand-data-node node-a"></i><i class="brand-data-node node-b"></i><i class="brand-data-node node-c"></i></div><span class="overline">هوشمندی صنعتی مستقل</span><h1>ورود به UMI-MOM</h1><p>برای دسترسی به اطلاعات و ابزارهای سازمانی وارد حساب مجاز شوید.</p>
 <label>نام کاربری<input autocomplete="username" [ngModel]="authUserName()" (ngModelChange)="authUserName.set($event)"></label>
 <label>رمز عبور<input type="password" autocomplete="current-password" [ngModel]="authPassword()" (ngModelChange)="authPassword.set($event)" (keyup.enter)="login()"></label>
 @if(authError()){<p class="auth-error">{{authError()}}</p>}
@@ -24,7 +24,7 @@
 @else{
 <div class="shell"><aside class="sidebar">
  <button type="button" class="brand-home" (click)="openHome()" aria-label="بازگشت به صفحه نخست">
-  <span class="brand-mark"><span>U</span></span><span class="brand-copy"><strong>UMI-MOM</strong><small>جهش صنعتی هوشمند</small><em>صفحه نخست سامانه</em></span><span class="brand-home-arrow">⌂</span>
+  <span class="brand-mark"><span class="brand-pulse-core">UMI</span><i class="brand-data-node node-a"></i><i class="brand-data-node node-b"></i><i class="brand-data-node node-c"></i></span><span class="brand-copy"><strong>UMI-MOM</strong><small>جهش صنعتی هوشمند</small><em>صفحه نخست سامانه</em></span><span class="brand-home-arrow">⌂</span>
  </button>
  <div class="side-caption"><span class="side-caption-dot"></span>ناوبری محیط عملیاتی</div>
  <label class="menu-search"><span aria-hidden="true">⌕</span><input type="search" [ngModel]="menuSearch()" (ngModelChange)="menuSearch.set($event)" placeholder="جست‌وجوی منو و زیرمنو..." aria-label="جست‌وجوی منو"/></label>
