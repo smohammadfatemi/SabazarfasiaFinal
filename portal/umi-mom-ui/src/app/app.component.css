@@ -734,3 +734,5 @@ footer{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;border-top:1
  .report-hub-card .secondary,.report-hub-intro .primary{display:none!important}
  .report-hub-card.print-selected{display:flex!important;min-height:0;box-shadow:none;border:0}
 }
+
+.process-flow-note{margin:0 0 8px;color:#56736d;font-size:13px;line-height:1.85;background:#f4f8f4;border-right:3px solid #d2ac5c;border-radius:7px;padding:8px 11px}
