@@ -22,8 +22,38 @@
 </section></div>
 }
 @else{
-<div class="shell"><aside class="sidebar"><div class="brand"><div class="brand-mark">U</div><div><strong>UMI-MOM</strong><small>جهش صنعتی هوشمند</small></div></div><div class="side-caption">محیط عملیاتی</div><nav aria-label="بخش‌های سامانه" class="grouped-nav">@for(group of menuGroups;track group.key){<section class="nav-group"><button type="button" class="nav-group-toggle" [class.expanded]="expandedMenuGroup()===group.key" [attr.aria-expanded]="expandedMenuGroup()===group.key" (click)="toggleMenuGroup(group.key)"><span class="nav-icon">{{group.icon}}</span><b>{{group.title}}</b><span class="nav-chevron">{{expandedMenuGroup()===group.key?'−':'+'}}</span></button>@if(expandedMenuGroup()===group.key){<div class="nav-group-items">@for(entry of group.items;track $index){@for(item of sections;track item.key){@if(item.key===entry.key){<button type="button" class="nav-item" [class.selected]="active()===item.key" (click)="open(item.key)"><span class="nav-symbol" aria-hidden="true">{{menuItemSymbol(entry.title)}}</span><span class="nav-copy"><b>{{entry.title}}</b><small>{{entry.caption}}</small></span></button>}}}</div>}</section>}</nav><div class="sidebar-foot"><span class="status-dot" [class.offline]="!(apiOnline()&&dataMode()==='connected'&&portalMode()&&organizationSnapshot())"></span>{{apiOnline()&&dataMode()==='connected'&&portalMode()&&organizationSnapshot()?'PORTAL ENGINE CONNECTED':'PORTAL ENGINE DISCONNECTED'}}</div></aside>
-<main class="main"><div class="print-header"><h1>{{currentSection()?.title}}</h1><p>گزارش سامانه جهش صنعتی | {{dataMode()==='connected'?'اتصال سازمانی':'پایگاه مستقل'}} | {{printTimestamp}}</p></div><header class="topbar"><div><div class="eyebrow">سامانه جامع هوشمند مدیریت صنعتی</div><h1>{{currentSection()?.title}}</h1></div><div class="top-actions"><span class="mode-chip">{{dataMode()==='connected'?'اتصال سازمانی':'پایگاه مستقل'}}</span><button class="secondary print-action" type="button" (click)="printCurrentView()">چاپ گزارش</button>@if(portalMode()){<a class="secondary" href="/" target="_top">بازگشت به منوهای پورتال</a>}@else{<button class="secondary" (click)="logout()">خروج</button>}</div></header><div class="notice" role="status">{{notice()}}</div>
+<div class="shell"><aside class="sidebar">
+ <button type="button" class="brand-home" (click)="open('overview')" aria-label="بازگشت به صفحه نخست">
+  <span class="brand-mark"><span>U</span></span><span class="brand-copy"><strong>UMI-MOM</strong><small>جهش صنعتی هوشمند</small><em>صفحه نخست سامانه</em></span><span class="brand-home-arrow">⌂</span>
+ </button>
+ <div class="side-caption"><span class="side-caption-dot"></span>ناوبری محیط عملیاتی</div>
+ <label class="menu-search"><span aria-hidden="true">⌕</span><input type="search" [ngModel]="menuSearch()" (ngModelChange)="menuSearch.set($event)" placeholder="جست‌وجوی منو و زیرمنو..." aria-label="جست‌وجوی منو"/></label>
+ <nav aria-label="بخش‌های سامانه" class="grouped-nav">
+  @for(group of menuGroups;track group.key;let i=$index){
+   @if(menuGroupVisible(group)){
+    <section class="nav-group" [style.--nav-index]="i">
+     <button type="button" class="nav-group-toggle" [class.expanded]="expandedMenuGroup()===group.key" [attr.aria-expanded]="expandedMenuGroup()===group.key" (click)="toggleMenuGroup(group.key)">
+      <span class="nav-icon">{{group.icon}}</span><b>{{group.title}}</b><span class="nav-chevron">{{expandedMenuGroup()===group.key?'−':'+'}}</span>
+     </button>
+     @if(expandedMenuGroup()===group.key || menuSearch().trim()){
+      <div class="nav-group-items">
+       @for(entry of group.items;track $index){
+        @if(menuItemVisible(entry)){
+         <button type="button" class="nav-item" [class.selected]="active()===entry.key" (click)="open(entry.key)">
+          <span class="nav-symbol" aria-hidden="true">{{menuItemSymbol(entry.title)}}</span><span class="nav-copy"><b>{{entry.title}}</b><small>{{entry.caption}}</small></span><span class="nav-item-arrow">‹</span>
+         </button>
+        }
+       }
+      </div>
+     }
+    </section>
+   }
+  }
+ </nav>
+ <div class="sidebar-foot"><span class="status-dot" [class.offline]="!(apiOnline()&&dataMode()==='connected'&&portalMode()&&organizationSnapshot())"></span><span>{{apiOnline()&&dataMode()==='connected'&&portalMode()&&organizationSnapshot()?'اتصال دادهٔ سازمان برقرار':'محیط عملیاتی آماده'}}</span></div>
+ <div class="sidebar-meta"><span>برنامه‌نویس: سید محمد فاطمی</span><a href="/Communications" target="_top">تماس</a><a href="/" target="_top">پورتال اصلی</a></div>
+</aside>
+<main class="main"><div class="print-header"><h1>{{currentSection()?.title}}</h1><p>گزارش سامانه جهش صنعتی | {{dataMode()==='connected'?'اتصال سازمانی':'پایگاه مستقل'}} | {{printTimestamp}}</p></div><header class="topbar"><div><div class="eyebrow">سامانه جامع هوشمند مدیریت صنعتی</div><h1>{{currentSection()?.title}}</h1></div><div class="top-actions"><button class="secondary home-action" type="button" (click)="open('overview')">⌂ صفحهٔ نخست</button><span class="mode-chip">{{dataMode()==='connected'?'اتصال سازمانی':'پایگاه مستقل'}}</span><button class="secondary print-action" type="button" (click)="printCurrentView()">چاپ گزارش</button>@if(portalMode()){<a class="secondary" href="/" target="_top">بازگشت به منوهای پورتال</a>}@else{<button class="secondary" (click)="logout()">خروج</button>}</div></header><div class="notice" role="status">{{notice()}}</div>
 @if(active()==='overview'){<section class="welcome"><div><span class="overline">بستر هوشمند مدیریت صنعتی</span><h2>از داده خام تا تصمیم صنعتی قابل ردیابی</h2><p>تحلیل، طراحی، امکان‌سنجی، برنامه‌ریزی، اجرا و بهبود مستمر؛ در یک محصول مستقل و قابل اتصال به سامانه‌های سازمانی.</p></div><div class="welcome-orbit"><div class="orbit-core">UMI</div><span class="orbit-node n1">داده</span><span class="orbit-node n2">مدل</span><span class="orbit-node n3">اقدام</span></div></section><section class="metric-grid"><article class="metric-card"><span>پرونده‌های پروژه</span><b>{{projects().length}}</b><small>ثبت‌شده در بانک مستقل</small></article><article class="metric-card"><span>سناریوهای ارزیابی</span><b>{{scenarios().length}}</b><small>سناریوهای پرونده انتخابی</small></article><article class="metric-card"><span>رکوردهای داده سازمانی</span><b>{{organizationSummary().totalRows|number:'1.0-0':'fa-IR'}}</b><small>{{snapshotLoading()?'در حال دریافت داده‌ها':(dataMode()==='connected'?'از پایگاه داده پورتال':'در حالت مستقل، جداگانه ثبت می‌شود')}}</small></article><article class="metric-card"><span>دارایی‌های ثبت‌شده</span><b>{{organizationSummary().assets|number:'1.0-0':'fa-IR'}}</b><small>دارایی‌ها و تجهیزات سازمان</small></article></section><section class="panel data-coverage-panel"><div class="panel-heading"><div><h3>نقشه پوشش داده‌های سازمان</h3><p>حجم واقعی اطلاعات دریافت‌شده از بخش‌های مختلف پورتال؛ بدون داده نمایشی و ساختگی.</p></div><span class="tag">{{snapshotLoading()?'در حال دریافت':(dataMode()==='connected'?'اتصال سازمانی':'بانک مستقل')}}</span></div>@if(snapshotLoading()){<div class="empty-state"><h3>در حال دریافت اطلاعات سازمان</h3><p>جداول مرتبط در حال خواندن و دسته‌بندی هستند.</p></div>}@else if(snapshotCoverage().length){<div class="coverage-chart">@for(item of snapshotCoverage();track item.name){<div class="coverage-row"><div class="coverage-label"><b>{{item.name}}</b><span>{{item.count|number:'1.0-0':'fa-IR'}}</span></div><div class="coverage-track"><i [style.width.%]="item.percent"></i></div></div>}</div>}@else{<div class="empty-state"><h3>هنوز داده‌ای برای نمایش وجود ندارد</h3><p>در حالت مستقل، داده‌ها را در همین ماژول ثبت کنید؛ در حالت اتصال، پس از دریافت داده‌های پورتال این نمودار تکمیل می‌شود.</p></div>}</section>
 <section class="panel lifecycle-panel">
  <div class="panel-heading"><div><h3>جریان ارزش اصلی؛ از تقاضا تا تحویل و بازخورد</h3><p>جریان اصلی سفارش و تولید به‌صورت مرحله‌ای نمایش داده می‌شود؛ مسیر ساخت، مواد، مراکز کاری و نقاط کنترل باید برای هر خانواده محصول و نسخه مهندسی قابل تعریف باشد.</p></div><span class="tag">زنجیره ارزش ۰ تا ۱۰۰</span></div>
@@ -45,22 +75,24 @@
   <button type="button" class="life-step" (click)="active.set('logistics')"><i>📦</i><b>۱۵. بسته‌بندی، انبار و تحویل</b><small>شناسه محصول، موجودی، حواله، حمل و تأیید دریافت</small></button>
   <button type="button" class="life-step" (click)="active.set('market')"><i>🔁</i><b>۱۶. بازخورد مشتری و بهبود</b><small>شکایت، مرجوعی، تحلیل علت و اصلاح محصول و فرایند</small></button>
  </div>
- <div class="cycle-reference-strip">
-  <div><b>ردیابی سرتاسری</b><span>بچ ماده اولیه، تأمین‌کننده، حواله، عملیات، نتایج کیفیت، محصول نهایی و تحویل به هم متصل می‌شوند.</span></div>
-  <div><b>مسیر ساخت قابل تنظیم</b><span>هر خانواده محصول مسیر، مراکز کاری، مواد و نقاط کنترل مخصوص خود را دارد؛ یک مسیر ثابت به همه محصولات تحمیل نمی‌شود.</span></div>
-  <div><b>تأمین داخل و خارج</b><span>برای هر جزء و عملیات، منبع تأمین یا محل ساخت واقعی مشخص می‌شود و برون‌سپاری نیز قابل ردیابی است.</span></div>
-  <div><b>واقعیت زنجیره تأمین گروه</b><span>آلومینیوم اولیه از مسیر خرید بیرونی تأمین می‌شود؛ قپه و دستگیره در فرایند داخلی مورد اشاره ساخته نمی‌شوند؛ ظرفیت‌های مرتبط نورد آلومینیوم، درب شیشه‌ای و پیرکس و کارتن‌سازی جداگانه ثبت می‌شوند.</span></div>
-  <div><b>نمونه مسیر ظروف نچسب</b><span>آماده‌سازی سطح، اعمال پوشش، پخت، مونتاژ و بازرسی به‌عنوان مسیر قابل تنظیم همان خانواده محصول تعریف می‌شوند.</span></div>
-  <div><b>حدود کنترل و فرم‌ها</b><span>مقادیر پذیرش، نمونه‌برداری، شرایط انبار و شناسه فرم‌ها فقط از اسناد و طرح‌های کنترل مصوب خوانده می‌شوند.</span></div>
+ <div class="panel-heading principle-heading"><div><h3>۱۱ اصل راهبر جهش صنعتی</h3><p>این اصول در صفحهٔ نخست ثابت می‌مانند تا مبنای طراحی و اجرای تمام بخش‌ها روشن باشد.</p></div><span class="tag">چارچوب مرجع عملیات</span></div><div class="cycle-reference-strip">
+  <article class="principle-card" data-principle="1"><span class="principle-index">01</span><div><b>ردیابی سرتاسری</b><span>بچ ماده اولیه، تأمین‌کننده، حواله، عملیات، نتایج کیفیت، محصول نهایی و تحویل به هم متصل می‌شوند.</span></div></article>
+  <article class="principle-card" data-principle="2"><span class="principle-index">02</span><div><b>مسیر ساخت قابل تنظیم</b><span>هر خانواده محصول مسیر، مراکز کاری، مواد و نقاط کنترل مخصوص خود را دارد؛ یک مسیر ثابت به همه محصولات تحمیل نمی‌شود.</span></div></article>
+  <article class="principle-card" data-principle="3"><span class="principle-index">03</span><div><b>تأمین داخل و خارج</b><span>برای هر جزء و عملیات، منبع تأمین یا محل ساخت واقعی مشخص می‌شود و برون‌سپاری نیز قابل ردیابی است.</span></div></article>
+  <article class="principle-card" data-principle="4"><span class="principle-index">04</span><div><b>واقعیت زنجیره تأمین گروه</b><span>آلومینیوم اولیه از مسیر خرید بیرونی تأمین می‌شود؛ قپه و دستگیره در فرایند داخلی مورد اشاره ساخته نمی‌شوند؛ ظرفیت‌های مرتبط نورد آلومینیوم، درب شیشه‌ای و پیرکس و کارتن‌سازی جداگانه ثبت می‌شوند.</span></div></article>
+  <article class="principle-card" data-principle="5"><span class="principle-index">05</span><div><b>نمونه مسیر ظروف نچسب</b><span>آماده‌سازی سطح، اعمال پوشش، پخت، مونتاژ و بازرسی به‌عنوان مسیر قابل تنظیم همان خانواده محصول تعریف می‌شوند.</span></div></article>
+  <article class="principle-card" data-principle="6"><span class="principle-index">06</span><div><b>حدود کنترل و فرم‌ها</b><span>مقادیر پذیرش، نمونه‌برداری، شرایط انبار و شناسه فرم‌ها فقط از اسناد و طرح‌های کنترل مصوب خوانده می‌شوند.</span></div></article>
  </div>
  <div class="cycle-support-grid">
-  <div><b>نگهداری و قابلیت اطمینان</b><span>پایش دارایی، نگهداری پیشگیرانه، خرابی، توقف و مجوز بازگشت به سرویس در تمام عملیات تولید.</span></div>
-  <div><b>مالی و بهای تمام‌شده</b><span>ثبت مواد، نیروی انسانی، ماشین، انرژی، سربار، ضایعات و دوباره‌کاری در لحظه وقوع هر فعالیت.</span></div>
-  <div><b>ایمنی و ارگونومی</b><span>ارزیابی ریسک، بارکاری، مهارت، ایمنی شغلی و حفظ سلامت و امنیت نیروی کار در همه شیفت‌ها.</span></div>
-  <div><b>تصمیم‌سازی، نوآوری و خودکفایی</b><span>تحلیل ظرفیت، کیفیت، توقف، هزینه و تحویل؛ توسعه خودکفایی صنعتی، طراحی و ساخت قالب، ایجاد خطوط جدید و سنجش پایداری طرح‌ها.</span></div>
-  <div><b>داده و حاکمیت</b><span>منبع داده، دسترسی، نسخه، ثبت تغییر، تأیید و ردپای تصمیم در کل چرخه.</span></div>
+  <article class="principle-card" data-principle="7"><span class="principle-index">07</span><div><b>نگهداری و قابلیت اطمینان</b><span>پایش دارایی، نگهداری پیشگیرانه، خرابی، توقف و مجوز بازگشت به سرویس در تمام عملیات تولید.</span></div></article>
+  <article class="principle-card" data-principle="8"><span class="principle-index">08</span><div><b>مالی و بهای تمام‌شده</b><span>ثبت مواد، نیروی انسانی، ماشین، انرژی، سربار، ضایعات و دوباره‌کاری در لحظه وقوع هر فعالیت.</span></div></article>
+  <article class="principle-card" data-principle="9"><span class="principle-index">09</span><div><b>ایمنی و ارگونومی</b><span>ارزیابی ریسک، بارکاری، مهارت، ایمنی شغلی و حفظ سلامت و امنیت نیروی کار در همه شیفت‌ها.</span></div></article>
+  <article class="principle-card" data-principle="10"><span class="principle-index">10</span><div><b>تصمیم‌سازی، نوآوری و خودکفایی</b><span>تحلیل ظرفیت، کیفیت، توقف، هزینه و تحویل؛ توسعه خودکفایی صنعتی، طراحی و ساخت قالب، ایجاد خطوط جدید و سنجش پایداری طرح‌ها.</span></div></article>
+  <article class="principle-card" data-principle="11"><span class="principle-index">11</span><div><b>داده و حاکمیت</b><span>منبع داده، دسترسی، نسخه، ثبت تغییر، تأیید و ردپای تصمیم در کل چرخه.</span></div></article>
  </div>
- <p class="cycle-feedback">حلقه‌های بازخورد پیوسته: خرابی ماشین ← باززمان‌بندی؛ کسری مواد ← پیشنهاد تأمین؛ عدم انطباق ← توقف و اقدام اصلاحی؛ انحراف هزینه ← بازنگری بهای تمام‌شده؛ شکایت مشتری ← ریشه‌یابی و اصلاح مهندسی یا فرایند.</p>
+ <section class="feedback-panel"><div class="feedback-heading"><div><h3>حلقه‌های بازخورد پیوسته</h3><p>هر رخداد عملیاتی باید به اقدام اصلاحی متناظر و قابل ردیابی منتهی شود.</p></div><span class="feedback-live"><i></i>چرخهٔ بهبود</span></div><div class="feedback-grid">
+ <div class="feedback-item"><b>خرابی ماشین</b><span>باززمان‌بندی تولید</span></div><div class="feedback-item"><b>کسری مواد</b><span>پیشنهاد تأمین</span></div><div class="feedback-item"><b>عدم انطباق</b><span>توقف و اقدام اصلاحی</span></div><div class="feedback-item"><b>انحراف هزینه</b><span>بازنگری بهای تمام‌شده</span></div><div class="feedback-item"><b>شکایت مشتری</b><span>ریشه‌یابی و اصلاح مهندسی یا فرایند</span></div>
+ </div></section>
 </section>}
 
 @else if(active()==='market'){

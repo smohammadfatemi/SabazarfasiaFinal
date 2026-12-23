@@ -184,7 +184,7 @@ export class AppComponent implements OnInit{
  {key:'data',title:'مرکز داده و اتصال‌ها',caption:'بانک مستقل و منابع مجاز',icon:'⇄'},
  {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'},
  {key:'guide',title:'راهنمای ماژول‌ها',caption:'کاربردها، زیرمنوها و وضعیت تکمیل',icon:'☷'}];
- readonly expandedMenuGroup=signal('');
+ readonly expandedMenuGroup=signal(''); readonly menuSearch=signal('');
  readonly menuGroups:{key:string;title:string;icon:string;items:{key:Workspace;title:string;caption:string}[]}[]=[
   {key:'settings',title:'تنظیمات',icon:'⚙',items:[{key:'data',title:'تنظیمات و اتصال داده',caption:'پروفایل اتصال، منابع مجاز و تنظیمات داده'}]},
   {key:'machines',title:'ماشین‌آلات و تقویم',icon:'▦',items:[{key:'planning',title:'ماشین‌آلات',caption:'تعریف منابع، ظرفیت و زمان‌بندی'},{key:'planning',title:'تقویم',caption:'تقویم کاری و پنجره‌های دسترس‌پذیری ماشین'}]},
@@ -307,7 +307,7 @@ menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:stri
   const symbols:Record<string,string>={'تنظیمات':'⚙️','ماشین‌آلات':'🏭','تقویم':'🗓️','سفارش‌ها':'📋','ارتباطات':'🔗','BOM':'🧩','مواد':'🧱','پیشنهادها':'💡','تحویل':'📦','سناریوها':'🔀','اثرات':'📈','نگهداری':'🛠️','مالی':'💰','نقدینگی':'💧','اعتبار':'🏦','ویژگی‌ها':'🔬','تاریخچه خرابی':'⚠️','مبنای مرجع':'🎯','واژه‌نامه':'📚','نمونه':'🧪','کنترل‌ها':'🛡️','SOP و RACI':'🧭','نتایج':'📊','حاکمیت':'🔐','راهنمای اصلی':'📖'};
   return symbols[title]??'⚙️';
  }
- toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
+ menuGroupVisible(group:{title:string;items:{key:Workspace;title:string;caption:string}[]}):boolean{const q=this.menuSearch().trim().toLowerCase();return !q||group.title.toLowerCase().includes(q)||group.items.some(x=>x.title.toLowerCase().includes(q)||x.caption.toLowerCase().includes(q));} menuItemVisible(entry:{key:Workspace;title:string;caption:string}):boolean{const q=this.menuSearch().trim().toLowerCase();return !q||entry.title.toLowerCase().includes(q)||entry.caption.toLowerCase().includes(q)||this.menuGroups.some(g=>g.title.toLowerCase().includes(q)&&g.items.includes(entry));} toggleMenuGroup(key:string):void{this.expandedMenuGroup.set(this.expandedMenuGroup()===key?'':key);} setConnector(v:boolean):void{this.connectorEnabled.set(v);}
  saveDraft():void{
   if(!this.caseCode().trim()||!this.caseTitle().trim()||!this.currency().trim()||this.horizon()===null||this.horizon()!<2||this.discountRate()===null||this.discountRate()!<=-1||this.cvarConfidence()===null||this.cvarConfidence()!<=0||this.cvarConfidence()!>=1||this.openingCash()===null||this.openingCash()!<0||(this.financeRate()!==null&&(this.financeRate()!<=-1||this.financeRate()!>10))||(this.reinvestmentRate()!==null&&(this.reinvestmentRate()!<=-1||this.reinvestmentRate()!>10))||(this.taxRate()!==null&&(this.taxRate()!<0||this.taxRate()!>1))){this.notice.set('کد، عنوان و وجه نقد اولیه باید صریحاً وارد شوند؛ مقدار نامشخص صفر فرض نمی‌شود.');return;}
   this.saving.set(true);
