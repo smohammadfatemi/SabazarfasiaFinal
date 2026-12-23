@@ -685,3 +685,17 @@
 @media(prefers-reduced-motion:reduce){.report-hub-card,.report-chart-bar{animation:none!important}}
 
 footer{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;border-top:1px solid #c8dcd2;color:#55716d;font-size:13px;padding:18px 4px;margin-top:24px}
+
+/* Final readability and hover-stability pass */
+:host{font-size:16px}
+:host p{font-size:14px}
+:host small{font-size:13px!important;line-height:1.65}
+:host button,:host input,:host select,:host textarea{font-size:15px}
+.nav-item:hover .nav-symbol,.nav-group-toggle:hover .nav-icon,.nav-group-toggle.expanded .nav-icon{animation:none!important;transform:none!important}
+.nav-item:hover,.nav-group-toggle:hover,.nav-group:hover{transform:none!important}
+.nav-copy small{font-size:13px!important}
+.side-caption{font-size:15px}
+.process-flow-heading span{font-size:11px}
+.report-card-top span{font-size:12px}
+.report-hub-card p{font-size:14px}
+.change-register-copy small{font-size:12px}
