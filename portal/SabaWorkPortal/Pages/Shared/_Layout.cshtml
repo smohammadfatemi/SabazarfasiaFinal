@@ -16,9 +16,7 @@
     var portalVersion = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0";
     var currentReturnUrl = Context.Request.Path + Context.Request.QueryString;
     var path = Context.Request.Path.Value ?? "/";
-    var isUmiMomExperience = path.StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase)
-        || (path.StartsWith("/Account/Login", StringComparison.OrdinalIgnoreCase)
-            && Context.Request.Query["ReturnUrl"].ToString().StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase));
+    var isUmiMomExperience = path.StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase);
     var currentPageLabel = path == "/" ? L("صفحه اصلی", "Home")
         : path.StartsWith("/Reports/Overview", StringComparison.OrdinalIgnoreCase) ? L("داشبورد مدیریت", "Management Dashboard")
         : path.StartsWith("/Reports/Builder", StringComparison.OrdinalIgnoreCase) ? L("ساخت گزارش", "Report Builder")
