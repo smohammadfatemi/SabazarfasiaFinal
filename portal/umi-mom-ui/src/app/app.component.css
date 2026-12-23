@@ -221,3 +221,50 @@
 .nav-item.selected{border-inline-start:3px solid #e87924}
 @keyframes industrial-pulse{0%,100%{filter:drop-shadow(0 0 0 rgba(232,121,36,0));transform:scale(1)}50%{filter:drop-shadow(0 0 5px rgba(232,121,36,.4));transform:scale(1.09)}}
 @media(prefers-reduced-motion:reduce){.nav-group-toggle,.nav-item,.nav-group-toggle .nav-icon{transition:none!important;animation:none!important}}
+
+/* Industrial visual identity and motion layer */
+.shell{background:radial-gradient(ellipse at 82% 0%,#fff4e8 0,transparent 34%),linear-gradient(135deg,#f7f9fc 0%,#eef3f8 100%)}
+.sidebar{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,#fff 0%,#fbfcfe 70%,#fff7ed 100%);box-shadow:-12px 0 36px #172b4508}
+.sidebar:before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#f59e0b,#f97316,#ea580c,#fbbf24);background-size:220% 100%;animation:industrial-flow 7s linear infinite}
+.brand-mark{position:relative;overflow:hidden;box-shadow:0 7px 18px #ea580c35;animation:brand-pulse 4s ease-in-out infinite}
+.brand-mark:after{content:"";position:absolute;inset:-60% auto -60% -45%;width:35%;transform:rotate(25deg);background:#ffffff55;animation:brand-sheen 5s ease-in-out infinite}
+.grouped-nav,.sidebar nav{gap:8px}
+.nav-group{border:1px solid #e8edf3;border-radius:13px;background:#ffffffd9;overflow:hidden;box-shadow:0 2px 8px #172b4505;transition:border-color .22s,box-shadow .22s,transform .22s}
+.nav-group:hover{border-color:#fed7aa;box-shadow:0 8px 20px #9a34120c;transform:translateX(-2px)}
+.nav-group-toggle{width:100%;min-height:48px;display:flex;align-items:center;gap:11px;padding:8px 10px;border:0;background:transparent;color:#334155;text-align:right;cursor:pointer;transition:background .22s,color .22s}
+.nav-group-toggle.expanded{background:linear-gradient(90deg,#fff7ed,#fff);color:#9a3412}
+.nav-group-toggle .nav-icon{width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:linear-gradient(145deg,#fff1e5,#ffdfc5);color:#c2410c;font-size:17px;box-shadow:inset 0 0 0 1px #fed7aa80;transition:transform .28s,box-shadow .28s}
+.nav-group-toggle:hover .nav-icon,.nav-group-toggle.expanded .nav-icon{transform:rotate(-8deg) scale(1.08);box-shadow:0 5px 13px #ea580c20}
+.nav-group-toggle b{font-size:12px;line-height:1.6;flex:1}
+.nav-chevron{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#f1f5f9;color:#64748b;font-size:15px;transition:transform .25s,background .25s,color .25s}
+.nav-group-toggle.expanded .nav-chevron{transform:rotate(180deg);background:#ffedd5;color:#c2410c}
+.nav-group-items{display:grid;gap:5px;padding:7px 9px 10px;border-top:1px solid #f1f3f6;animation:menu-reveal .28s cubic-bezier(.2,.8,.2,1) both;transform-origin:top}
+.nav-item{position:relative;width:100%;min-height:52px;padding:8px 9px;gap:10px;border:1px solid transparent;border-radius:11px;overflow:hidden;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+.nav-item:after{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#fb923c,#ea580c);transform:scaleY(0);transition:transform .22s;transform-origin:center}
+.nav-item:hover{background:linear-gradient(100deg,#fff7ed,#fff);border-color:#ffedd5;transform:translateX(-3px);box-shadow:0 4px 12px #9a34120a}
+.nav-item.selected{background:linear-gradient(100deg,#fff0e4,#fffaf5);border-color:#fed7aa;color:#9a3412;box-shadow:0 5px 15px #ea580c12,inset 0 0 0 1px #fff}
+.nav-item.selected:after{transform:scaleY(1)}
+.nav-symbol{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#f3f6f9;color:#475569;font-size:17px;filter:saturate(.88);transition:transform .25s,background .25s,box-shadow .25s}
+.nav-item:hover .nav-symbol{transform:translateY(-2px) rotate(-5deg);background:#ffedd5}
+.nav-item.selected .nav-symbol{background:linear-gradient(145deg,#ffdfc5,#ffedd5);box-shadow:inset 0 0 0 1px #fdba7480;transform:scale(1.04)}
+.nav-copy{min-width:0;flex:1}
+.nav-copy b{font-size:12px;line-height:1.55}
+.nav-copy small{font-size:10px;line-height:1.6;color:#8995a5}
+.sidebar-foot{background:#fff;border:1px solid #edf0f3;border-radius:11px;padding:12px 10px}
+.welcome{position:relative;background:linear-gradient(112deg,#fff 0%,#fff8f0 58%,#ffedd5 100%);box-shadow:0 14px 36px #9a34120b}
+.welcome:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,transparent,#fb923c,#ea580c,transparent);background-size:200% 100%;animation:industrial-flow 8s linear infinite}
+.welcome-orbit{animation:orbit-float 6s ease-in-out infinite}
+.orbit-core{box-shadow:0 0 0 13px #ffedd5,0 0 0 27px #fff7ed,0 9px 30px #ea580c30}
+.orbit-node{box-shadow:0 4px 14px #9a341212;animation:node-drift 4s ease-in-out infinite}
+.n2{animation-delay:-1.3s}.n3{animation-delay:-2.6s}
+.metric-card{position:relative;overflow:hidden;transition:transform .22s,box-shadow .22s,border-color .22s}
+.metric-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#fdba74,#ea580c);transform:scaleX(.25);transform-origin:right;transition:transform .25s}
+.metric-card:hover{transform:translateY(-4px);border-color:#fed7aa;box-shadow:0 12px 26px #9a34120d}
+.metric-card:hover:before{transform:scaleX(1)}
+@keyframes industrial-flow{to{background-position:220% 0}}
+@keyframes menu-reveal{from{opacity:0;transform:translateY(-7px) scaleY(.96)}to{opacity:1;transform:translateY(0) scaleY(1)}}
+@keyframes brand-pulse{0%,100%{box-shadow:0 7px 18px #ea580c25}50%{box-shadow:0 9px 25px #ea580c45}}
+@keyframes brand-sheen{0%,65%,100%{left:-45%}80%{left:130%}}
+@keyframes orbit-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes node-drift{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@media(prefers-reduced-motion:reduce){.sidebar:before,.brand-mark,.brand-mark:after,.welcome:after,.welcome-orbit,.orbit-node{animation:none!important}.nav-group,.nav-group-toggle,.nav-item,.nav-symbol,.nav-icon,.nav-chevron,.metric-card{transition:none!important}.nav-group:hover,.nav-item:hover,.metric-card:hover{transform:none!important}.nav-group-items{animation:none!important}}
