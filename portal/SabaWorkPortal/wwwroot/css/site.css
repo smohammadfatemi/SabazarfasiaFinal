@@ -550,3 +550,78 @@ body.umi-mom-active .sidebar-scrim{background:#020914b8}
  body.umi-mom-active .nav-group>summary:hover .group-icon{transform:rotate(-9deg) scale(1.1);box-shadow:0 0 16px #36bfd833}
 }
 @keyframes umiPortalGoldPulse{0%,100%{box-shadow:0 0 0 4px #d69a3a20,0 8px 22px #e6a83c20}50%{box-shadow:0 0 0 5px #36bfd822,0 10px 28px #e6a83c45}}
+
+
+/* Dedicated UMI-MOM login: reference-matched navy / steel / copper-gold / cyan identity */
+body.umi-mom-login{--umi-login-ink:#eaf3fb;--umi-login-muted:#9db5ca;background:#061321!important;color:var(--umi-login-ink)}
+body.umi-mom-login .app-shell{display:block;min-height:100vh;background:transparent}
+body.umi-mom-login .app-sidebar,body.umi-mom-login .app-topbar,body.umi-mom-login .app-footer{display:none!important}
+body.umi-mom-login .app-main{display:block;min-height:100vh;width:100%;margin:0;padding:0}
+body.umi-mom-login .app-content{min-height:100vh;padding:0!important;margin:0}
+body.umi-mom-login .skip-to-content{display:none}
+body.umi-mom-login .umi-login-shell{min-height:100vh;position:relative;display:grid;place-items:center;overflow:hidden;padding:38px 28px;background:radial-gradient(ellipse at 18% 18%,#153d5c 0,transparent 34%),radial-gradient(ellipse at 88% 82%,#15334c 0,transparent 32%),linear-gradient(135deg,#061321 0%,#091b2e 48%,#0b2137 100%);isolation:isolate}
+body.umi-mom-login .umi-login-ambient{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+body.umi-mom-login .ambient-grid{position:absolute;inset:-20%;opacity:.18;background-image:linear-gradient(#55a5c51a 1px,transparent 1px),linear-gradient(90deg,#55a5c51a 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(ellipse at center,#000 0,transparent 72%);animation:umiLoginGrid 18s linear infinite}
+body.umi-mom-login .ambient-orb{position:absolute;border-radius:50%;filter:blur(1px);border:1px solid #45c6df30;box-shadow:0 0 90px #36bfd81a,inset 0 0 40px #36bfd80c}
+body.umi-mom-login .orb-a{width:440px;height:440px;top:-210px;right:-120px;animation:umiLoginDrift 18s ease-in-out infinite}
+body.umi-mom-login .orb-b{width:330px;height:330px;bottom:-170px;left:-100px;border-color:#e4b65a35;animation:umiLoginDrift 22s ease-in-out infinite reverse}
+body.umi-mom-login .orb-c{width:160px;height:160px;top:18%;left:18%;border-color:#e4b65a44;animation:umiLoginDrift 14s ease-in-out infinite}
+body.umi-mom-login .umi-login-stage{width:min(1120px,100%);min-height:680px;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);direction:rtl;border:1px solid #355671;border-radius:28px;overflow:hidden;background:linear-gradient(145deg,#10263d,#091a2c);box-shadow:0 35px 110px #020914b8,0 0 0 1px #ffffff08;animation:umiLoginStageIn .9s cubic-bezier(.2,.8,.2,1) both}
+body.umi-mom-login .umi-login-panel{padding:clamp(28px,4vw,58px);display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2;background:linear-gradient(155deg,#10263d 0%,#0b1c30 100%)}
+body.umi-mom-login .umi-login-heading{margin-bottom:26px}
+body.umi-mom-login .umi-login-kicker{display:inline-flex;align-items:center;gap:9px;color:#62d0e0;font-size:10px;font-weight:900;letter-spacing:2px;direction:ltr}
+body.umi-mom-login .umi-login-kicker:before{content:"";width:22px;height:2px;background:linear-gradient(90deg,#36bfd8,#f2c65a);box-shadow:0 0 12px #36bfd8}
+body.umi-mom-login .umi-login-heading h1{font-size:clamp(25px,3vw,34px);line-height:1.5;margin:12px 0 8px;color:#f5f8fc;font-weight:900}
+body.umi-mom-login .umi-login-heading p{font-size:13px;line-height:2;color:#a9bfd2;margin:0;max-width:520px}
+body.umi-mom-login .umi-login-form{display:grid;gap:17px}
+body.umi-mom-login .umi-login-field{display:grid;gap:8px;color:#d4e2ef;font-size:12px;font-weight:800}
+body.umi-mom-login .umi-login-field input{width:100%;height:50px;border:1px solid #3a5b74;border-radius:12px;padding:0 15px;background:linear-gradient(120deg,#071727,#0c2034);color:#f3f7fc;outline:none;font:inherit;direction:rtl;box-shadow:inset 0 1px #ffffff08;transition:border-color .3s,box-shadow .3s,transform .3s}
+body.umi-mom-login .umi-login-field input::placeholder{color:#718ba3;font-weight:400}
+body.umi-mom-login .umi-login-field input:focus{border-color:#43c9df;box-shadow:0 0 0 4px #36bfd822,0 0 22px #36bfd822;transform:translateY(-1px)}
+body.umi-mom-login .umi-login-captcha{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;color:#d4e2ef;font-size:12px;font-weight:800}
+body.umi-mom-login .umi-login-captcha strong{padding:8px 14px;border:1px solid #a87b3d;border-radius:10px;background:linear-gradient(145deg,#f3d16c,#d69a43);color:#102238;direction:ltr;letter-spacing:1px}
+body.umi-mom-login .umi-login-captcha input{grid-column:1/-1;width:100%;height:46px;border:1px solid #3a5b74;border-radius:11px;padding:0 14px;background:#071727;color:#f3f7fc;font:inherit}
+body.umi-mom-login .umi-login-captcha input:focus{outline:2px solid #36bfd855;border-color:#36bfd8}
+body.umi-mom-login .umi-login-remember{display:flex;align-items:center;gap:9px;color:#b9cadd;font-size:12px}
+body.umi-mom-login .umi-login-remember input{width:16px;height:16px;accent-color:#e4b65a}
+body.umi-mom-login .umi-login-submit{height:54px;width:100%;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:15px;border:1px solid #ffe29a;border-radius:13px;background:linear-gradient(105deg,#f3d16c,#d69a43 58%,#b77a34);color:#102238;font:inherit;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 8px 26px #d69a4338;transition:transform .3s,box-shadow .3s}
+body.umi-mom-login .umi-login-submit:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,#ffffff88 48%,transparent 72%);transform:translateX(120%);animation:umiLoginButtonSweep 5s ease-in-out infinite}
+body.umi-mom-login .umi-login-submit:hover{transform:translateY(-3px);box-shadow:0 14px 34px #d69a4355}
+body.umi-mom-login .umi-login-submit b{font-size:20px;transition:transform .3s}body.umi-mom-login .umi-login-submit:hover b{transform:translateX(-6px)}
+body.umi-mom-login .umi-login-forgot{margin:0;text-align:center;font-size:12px}body.umi-mom-login .umi-login-forgot a{color:#6bd3e3;text-decoration:none}body.umi-mom-login .umi-login-forgot a:hover{color:#f4d57d}
+body.umi-mom-login .umi-login-hint{margin:0;padding:12px 14px;border:1px solid #2e506a;border-right:3px solid #d69a43;border-radius:10px;background:#102a40;color:#9eb6ca;font-size:10px;line-height:1.9}
+body.umi-mom-login .umi-login-validation,body.umi-mom-login .validation{color:#ffb6bf;font-size:11px}
+body.umi-mom-login .umi-login-message{margin:0;padding:11px 13px;border:1px solid #3b6c70;border-radius:10px;background:#123d45;color:#c8f4e9;font-size:11px;line-height:1.8}
+body.umi-mom-login .umi-login-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:24px;padding-top:15px;border-top:1px solid #29445d;color:#7895ad;font-size:9px}
+body.umi-mom-login .umi-login-footer a{color:#e5c46e;text-decoration:none}body.umi-mom-login .umi-login-footer a:hover{color:#64d2e3}
+body.umi-mom-login .umi-login-visual{position:relative;min-height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:52px 44px;background:radial-gradient(circle at 50% 52%,#17405b 0,transparent 44%),linear-gradient(145deg,#0d2b43,#081827 78%);border-right:1px solid #355671;overflow:hidden}
+body.umi-mom-login .umi-login-visual:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 25%,#36bfd814 50%,#f2c65a14 70%,transparent);transform:translateX(100%);animation:umiLoginVisualSweep 10s ease-in-out infinite}
+body.umi-mom-login .umi-login-visual-copy{position:relative;z-index:2}
+body.umi-mom-login .umi-login-visual-copy>span{font-size:10px;letter-spacing:2px;color:#62d0e0;direction:ltr;display:block}
+body.umi-mom-login .umi-login-visual-copy h2{font-size:clamp(28px,3.4vw,43px);line-height:1.65;color:#f4f7fb;margin:16px 0}
+body.umi-mom-login .umi-login-visual-copy p{font-size:12px;line-height:2;color:#a8bfd2;max-width:370px}
+body.umi-mom-login .umi-login-emblem{position:relative;width:min(330px,90%);aspect-ratio:1;margin:4px auto;display:grid;place-items:center;filter:drop-shadow(0 18px 34px #02091488)}
+body.umi-mom-login .emblem-ring{position:absolute;border:1px solid #4fc6d866;border-radius:50%;box-shadow:0 0 28px #36bfd81a,inset 0 0 24px #36bfd811}
+body.umi-mom-login .ring-one{inset:8%;border-top-color:#f2c65a;border-bottom-color:#f2c65a;animation:umiLoginOrbit 14s linear infinite}
+body.umi-mom-login .ring-two{inset:18%;border-left:2px solid #f2c65a;border-right:2px solid #36bfd8;transform:rotate(35deg);animation:umiLoginOrbit 10s linear infinite reverse}
+body.umi-mom-login .ring-three{inset:28%;border-style:dashed;border-color:#6dcbdc88;animation:umiLoginOrbit 22s linear infinite}
+body.umi-mom-login .emblem-core{width:42%;height:42%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,#f7dc8b,#d39a43 48%,#704a28 100%);border:1px solid #ffe9aa;color:#102238;box-shadow:0 0 0 12px #d69a4322,0 0 0 25px #36bfd81b,0 0 55px #f2c65a55;animation:umiLoginCorePulse 4s ease-in-out infinite}
+body.umi-mom-login .emblem-core strong{font-size:30px;font-weight:950;letter-spacing:2px}body.umi-mom-login .emblem-core span{font-size:15px;color:#fff4cf}body.umi-mom-login .emblem-core b{font-size:13px;letter-spacing:4px}
+body.umi-mom-login .emblem-node{position:absolute;width:12px;height:12px;border-radius:50%;background:#56d4e8;border:2px solid #e8fbff;box-shadow:0 0 18px #36bfd8;animation:umiLoginNode 3s ease-in-out infinite}
+body.umi-mom-login .node-one{top:12%;right:26%}body.umi-mom-login .node-two{bottom:18%;left:13%;animation-delay:-1s;background:#f2c65a;box-shadow:0 0 18px #f2c65a}body.umi-mom-login .node-three{top:48%;left:3%;animation-delay:-2s}
+body.umi-mom-login .umi-login-visual-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;color:#8ba8bf;font-size:9px;position:relative;z-index:2}
+body.umi-mom-login .umi-login-visual-foot span{display:flex;align-items:center;gap:8px;direction:ltr}
+body.umi-mom-login .umi-login-visual-foot i{width:7px;height:7px;border-radius:50%;background:#5ad4c2;box-shadow:0 0 14px #5ad4c2;animation:umiLoginLive 2s infinite}
+body.umi-mom-login .umi-login-visual-foot b{color:#e6c46e;font-size:10px}
+@keyframes umiLoginGrid{to{background-position:42px 42px}}
+@keyframes umiLoginDrift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(24px,-18px,0) scale(1.05)}}
+@keyframes umiLoginStageIn{from{opacity:0;transform:translateY(25px) scale(.985);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes umiLoginButtonSweep{0%,65%,100%{transform:translateX(120%)}82%{transform:translateX(-120%)}}
+@keyframes umiLoginVisualSweep{0%,70%,100%{transform:translateX(100%)}86%{transform:translateX(-100%)}}
+@keyframes umiLoginOrbit{to{transform:rotate(360deg)}}
+@keyframes umiLoginCorePulse{0%,100%{filter:drop-shadow(0 0 0 #f2c65a00)}50%{filter:drop-shadow(0 0 24px #f2c65a88)}}
+@keyframes umiLoginNode{0%,100%{transform:scale(.8);opacity:.65}50%{transform:scale(1.35);opacity:1}}
+@keyframes umiLoginLive{0%,100%{box-shadow:0 0 0 0 #5ad4c244}50%{box-shadow:0 0 0 8px #5ad4c200}}
+@media(max-width:850px){body.umi-mom-login .umi-login-stage{grid-template-columns:1fr;min-height:0}body.umi-mom-login .umi-login-visual{grid-row:1;min-height:350px;padding:28px 30px 18px}body.umi-mom-login .umi-login-emblem{width:210px;margin:0 auto}body.umi-mom-login .umi-login-visual-copy h2{font-size:28px;margin:8px 0}body.umi-mom-login .umi-login-visual-copy p{display:none}body.umi-mom-login .umi-login-panel{grid-row:2;padding:30px}}
+@media(max-width:520px){body.umi-mom-login .umi-login-shell{padding:12px}body.umi-mom-login .umi-login-stage{border-radius:18px}body.umi-mom-login .umi-login-visual{min-height:280px;padding:22px 20px 14px}body.umi-mom-login .umi-login-emblem{width:165px}body.umi-mom-login .umi-login-panel{padding:23px 18px}body.umi-mom-login .umi-login-footer{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){body.umi-mom-login .ambient-grid,body.umi-mom-login .ambient-orb,body.umi-mom-login .umi-login-stage,body.umi-mom-login .umi-login-submit:before,body.umi-mom-login .umi-login-visual:before,body.umi-mom-login .emblem-ring,body.umi-mom-login .emblem-core,body.umi-mom-login .emblem-node,body.umi-mom-login .umi-login-visual-foot i{animation:none!important;transition:none!important}}
