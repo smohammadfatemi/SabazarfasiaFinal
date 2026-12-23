@@ -23,6 +23,7 @@
         : path.StartsWith("/Sales", StringComparison.OrdinalIgnoreCase) ? L("فروش", "Sales")
         : path.StartsWith("/CRM", StringComparison.OrdinalIgnoreCase) ? L("مدیریت ارتباط با مشتری", "Customer Relations")
         : path.StartsWith("/Finance", StringComparison.OrdinalIgnoreCase) ? L("امور مالی", "Finance")
+        : path.StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase) ? L("جهش هوش صنعتی", "Industrial Intelligence Leap")
         : path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? L("تولید و ردیابی", "Manufacturing & Traceability")
         : path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? L("انبار و ردیابی", "Warehouse & Traceability")
         : path.StartsWith("/Inventory", StringComparison.OrdinalIgnoreCase) ? L("انبار و موجودی", "Inventory")
@@ -114,6 +115,15 @@
                     @if (!authenticated) { <a class="side-link" href="/Account/Login"><span class="side-icon">↪</span><span>@L("ورود کاربران", "Sign in")</span></a> }
                 </div>
             </details>
+            @if (authenticated && visibleMenuKeys.Contains("Manufacturing"))
+            {
+                <details class="nav-group @(path.StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")">
+                    <summary><span class="group-icon">✧</span><span>@L("جهش هوش صنعتی", "Industrial Intelligence Leap")</span><span class="group-chevron">⌄</span></summary>
+                    <div class="nav-group-links">
+                        <a class="side-link @(path.StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/UMIMOM"><span class="side-icon">◉</span><span>@L("ورود به سامانه جهش هوش صنعتی", "Open Industrial Intelligence")</span></a>
+                    </div>
+                </details>
+            }
             @if (authenticated)
             {
                 @if (visibleMenuKeys.Contains("Finance"))
@@ -347,7 +357,7 @@
                 {
                 <details class="nav-group">
                     <summary><span class="group-icon">▧</span><span>@L("تولید و بهای تمام‌شده", "Manufacturing & Product Costing")</span><span class="group-chevron">⌄</span></summary>
-                    <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a><a class="side-link @(path.StartsWith("/UMIMOM", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/UMIMOM"><span class="side-icon">&#x25CE;</span><span>&#1662;&#1585;&#1608;&#1688;&#1607; &#1580;&#1607;&#1588; &#1589;&#1606;&#1593;&#1578;&#1740;</span></a></div>
+                    <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a></div>
                 </details>
                 }
                 @if (visibleMenuKeys.Contains("Warehouse"))
