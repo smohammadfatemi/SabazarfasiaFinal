@@ -683,3 +683,5 @@
 @media(max-width:1250px){.report-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.report-hub-intro{align-items:flex-start;flex-direction:column}.report-hub-grid{grid-template-columns:1fr}.report-coverage-chart{min-width:680px}.report-chart-panel{overflow-x:auto}.report-integrity-note{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.report-hub-card,.report-chart-bar{animation:none!important}}
+
+footer{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;border-top:1px solid #c8dcd2;color:#55716d;font-size:13px;padding:18px 4px;margin-top:24px}
