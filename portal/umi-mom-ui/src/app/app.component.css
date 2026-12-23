@@ -208,3 +208,16 @@
 @media print{
  .main>.topbar{position:static!important;backdrop-filter:none!important;background:#fff!important;border:0!important}
 }
+
+/* Industrial navigation motion and visual hierarchy */
+.nav-group{position:relative}
+.nav-group-toggle{transition:background .22s ease,transform .22s ease,box-shadow .22s ease}
+.nav-group-toggle:hover{transform:translateX(-2px);box-shadow:0 7px 18px rgba(15,55,80,.09)}
+.nav-group-toggle .nav-icon{display:inline-grid;place-items:center;transition:transform .35s ease,color .25s ease;transform-origin:center}
+.nav-group-toggle:hover .nav-icon{transform:rotate(-12deg) scale(1.13);color:#e87924}
+.nav-group-toggle.expanded .nav-icon{animation:industrial-pulse 2.8s ease-in-out infinite}
+.nav-item{transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.nav-item:hover{transform:translateX(-3px);border-inline-start:3px solid #ed8b35}
+.nav-item.selected{border-inline-start:3px solid #e87924}
+@keyframes industrial-pulse{0%,100%{filter:drop-shadow(0 0 0 rgba(232,121,36,0));transform:scale(1)}50%{filter:drop-shadow(0 0 5px rgba(232,121,36,.4));transform:scale(1.09)}}
+@media(prefers-reduced-motion:reduce){.nav-group-toggle,.nav-item,.nav-group-toggle .nav-icon{transition:none!important;animation:none!important}}

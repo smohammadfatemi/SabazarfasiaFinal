@@ -185,16 +185,19 @@ export class AppComponent implements OnInit{
  {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'},
  {key:'guide',title:'راهنمای ماژول‌ها',caption:'کاربردها، زیرمنوها و وضعیت تکمیل',icon:'☷'}];
  readonly expandedMenuGroup=signal('');
- readonly menuGroups:{key:string;title:string;icon:string;items:Workspace[]}[]=[
-  {key:'management',title:'مدیریت و بازار',icon:'⌂',items:['overview','market']},
-  {key:'investment',title:'مطالعات و ارزیابی اقتصادی',icon:'◇',items:['feasibility','order-evaluation']},
-  {key:'industrial',title:'مهندسی و تولید',icon:'⚙',items:['engineering','production','planning','execution']},
-  {key:'reliability',title:'کیفیت و قابلیت اطمینان',icon:'✓',items:['quality','quality-management','maintenance','ergonomics']},
-  {key:'resources',title:'مالی و بهینه‌سازی منابع',icon:'₮',items:['finance','optimization']},
-  {key:'supply',title:'زنجیره تأمین و داده',icon:'⇄',items:['logistics','data']},
-  {key:'governance',title:'حاکمیت و راهنما',icon:'◈',items:['governance','guide']}
+ readonly menuGroups:{key:string;title:string;icon:string;items:{key:Workspace;title:string;caption:string}[]}[]=[
+  {key:'settings',title:'تنظیمات',icon:'⚙',items:[{key:'data',title:'تنظیمات',caption:'پیکربندی و اتصال‌های مجاز'}]},
+  {key:'machines',title:'ماشین‌آلات و تقویم',icon:'▦',items:[{key:'planning',title:'ماشین‌آلات',caption:'ظرفیت و زمان‌بندی منابع'},{key:'ergonomics',title:'تقویم',caption:'زمان و ظرفیت کاری'}]},
+  {key:'orders',title:'سفارش‌ها، ارتباطات و BOM',icon:'⇄',items:[{key:'production',title:'سفارش‌ها',caption:'نیاز مواد و برنامه تولید'},{key:'logistics',title:'ارتباطات',caption:'پیوندهای زنجیره تأمین'},{key:'engineering',title:'BOM',caption:'ساختار مواد و مهندسی محصول'}]},
+  {key:'materials',title:'مواد، پیشنهادها و تحویل',icon:'⬡',items:[{key:'quality',title:'مواد',caption:'کنترل و پایش مواد'},{key:'market',title:'پیشنهادها',caption:'اطلاعات بازار و پیشنهادهای تأمین'},{key:'logistics',title:'تحویل',caption:'لجستیک و تحویل'}]},
+  {key:'scenarios',title:'سناریوها، اثرات و نگهداری',icon:'⟳',items:[{key:'feasibility',title:'سناریوها',caption:'مدل‌سازی و ارزیابی سناریو'},{key:'optimization',title:'اثرات',caption:'تحلیل و بهینه‌سازی'},{key:'maintenance',title:'نگهداری',caption:'تعمیرات و قابلیت اطمینان'}]},
+  {key:'finance',title:'مالی، نقدینگی و اعتبار',icon:'₮',items:[{key:'finance',title:'مالی',caption:'هزینه و بهای تمام‌شده'},{key:'finance',title:'نقدینگی',caption:'جریان نقدی و منابع'},{key:'order-evaluation',title:'اعتبار',caption:'ارزیابی اقتصادی و محدودیت‌ها'}]},
+  {key:'features',title:'ویژگی‌ها، تاریخچه خرابی و مبنا',icon:'◈',items:[{key:'overview',title:'ویژگی‌ها',caption:'نمای کلان شاخص‌ها'},{key:'quality',title:'تاریخچه خرابی',caption:'کیفیت و رخدادهای عملیاتی'},{key:'quality-management',title:'مبنای مرجع',caption:'مدیریت کیفیت و بهبود'}]},
+  {key:'dictionary',title:'واژه‌نامه و نمونه',icon:'☷',items:[{key:'data',title:'واژه‌نامه',caption:'داده‌ها و تعاریف سامانه'},{key:'guide',title:'نمونه',caption:'راهنمای داده نمونه و ساختارها'}]},
+  {key:'checks',title:'کنترل‌ها، SOP، RACI و نتایج',icon:'✓',items:[{key:'governance',title:'کنترل‌ها',caption:'ردیابی و حاکمیت'},{key:'guide',title:'SOP و RACI',caption:'راهنمای رویه‌ها و مسئولیت‌ها'},{key:'overview',title:'نتایج',caption:'نمای نتایج و شاخص‌ها'}]},
+  {key:'governance-guide',title:'حاکمیت و راهنما',icon:'⌘',items:[{key:'governance',title:'حاکمیت',caption:'منشأ داده، نسخه و تأیید'},{key:'guide',title:'راهنمای اصلی',caption:'راهنمای ماژول‌ها'}]}
  ];
- readonly menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:string[]}[]=[
+menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:string[]}[]=[
  {key:'market',title:'هوشمندی بازار و فرصت فروش',purpose:'ثبت داده‌های بازار، تحلیل تقاضا و قیمت و ارزیابی فرصت فروش.',status:'عملیاتی محدود',submenus:['تعریف محصول و بازار','تاریخچه فروش و تقاضا','مشاهدات قیمت و شرایط معامله','پیش‌بینی و آزمون دقت پیش‌بینی','امتیازدهی فرصت فروش','رقبا و کشش قیمت (در توسعه)']},
  {key:'feasibility',title:'امکان‌سنجی سرمایه‌گذاری مستقل',purpose:'مدل‌سازی مستقل امکان‌سنجی، جریان نقدی، سودآوری مالی و اقتصادی و سنجش ریسک پروژه؛ بدون وابستگی به نرم‌افزار بیرونی.',status:'هسته مالی عملیاتی؛ برابری کامل در توسعه',submenus:['تعریف پروژه و افق زمانی','محصولات و برنامه تولید/فروش','سرمایه‌گذاری ثابت و راه‌اندازی','هزینه‌های تولید و فروش','سرمایه در گردش','تأمین مالی و اقساط بدهی','مالیات و استهلاک (تکمیل لازم)','صورت سود و زیان و ترازنامه','ارزش فعلی خالص، نرخ بازده داخلی، نرخ بازده تعدیل‌شده و دوره بازگشت','سناریو و حساسیت','تحلیل اقتصادی و قیمت سایه‌ای (در توسعه)','گزارش گزارش چاپی و فایل صفحه‌گسترده (در توسعه)']},
  {key:'order-evaluation',title:'ارزیابی اقتصادی سفارش',purpose:'ارزیابی خودکار سفارش و پیشنهاد پذیرش، مذاکره یا رد بر پایه هزینه مرتبط، گلوگاه، نقدینگی و ریسک.',status:'عملیاتی محدود',submenus:['ثبت سفارش','هزینه متغیر و ثابت افزایشی','هزینه فرصت و تأمین مالی','ریسک و زیان کیفیت','سربه‌سر و حاشیه ایمنی','حداقل قیمت اقتصادی','ظرفیت، تحویل و نقدینگی','پیشنهاد تصمیم خودکار و کنترل مجوز اجرا']},
