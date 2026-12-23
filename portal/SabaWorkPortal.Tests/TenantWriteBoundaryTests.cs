@@ -252,4 +252,26 @@ public sealed class TenantWriteBoundaryTests
         Assert.Equal(42, saved.CompanyId);
         Assert.Equal("رکورد متعلق به شرکت ۴۲", saved.Name);
     }
+    [Fact]
+    public async Task SaveChangesAsync_RejectsWritesForEveryTenantOwnedEntityWithoutCompany()
+    {
+        await using var modelContext = CreateContext(42);
+        var tenantTypes = modelContext.Model.GetEntityTypes()
+            .Where(entityType => entityType.FindProperty("CompanyId") is not null)
+            .Select(entityType => entityType.ClrType)
+            .ToArray();
+
+        foreach (var tenantType in tenantTypes)
+        {
+            await using var db = CreateContext(null);
+            var entity = Activator.CreateInstance(tenantType);
+            Assert.NotNull(entity);
+            db.Add(entity!);
+
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => db.SaveChangesAsync());
+            Assert.Contains("no validated active company", exception.Message);
+        }
+    }
+
 }
