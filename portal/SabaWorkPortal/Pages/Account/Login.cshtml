@@ -1,9 +1,37 @@
-﻿@page
+@page
 @model SabaWorkPortal.Pages.Account.LoginModel
-<section class="page-head"><h1>ورود به پورتال</h1><p>با حساب داخلی یا حساب سازمانی خود وارد شوید.</p></section>
-<div class="form-panel login-panel">
-@if (TempData["InitialSetupCompleted"] is not null) { <p class="form-message success">شرکت و مدیر اولیه با موفقیت ایجاد شدند. اکنون با ایمیل و گذرواژه مدیر وارد شوید.</p> }
-@if (Model.PasswordUpdated) { <p class="form-message success">گذرواژه با موفقیت تغییر کرد. اکنون با گذرواژه جدید وارد شوید.</p> }
-<form method="post"><label>نام کاربری<input asp-for="Username" autocomplete="username" required/></label><label>گذرواژه<input asp-for="Password" type="password" autocomplete="current-password" required/></label><label class="login-captcha">پاسخ پرسش امنیتی <strong>@Model.CaptchaQuestion</strong><input asp-for="CaptchaAnswer" inputmode="numeric" autocomplete="off" maxlength="2" required aria-label="پاسخ پرسش امنیتی"/><span asp-validation-for="CaptchaAnswer" class="validation"></span></label><input asp-for="CaptchaToken" type="hidden"/><label class="remember"><input asp-for="RememberMe" type="checkbox"/> مرا به خاطر بسپار</label><button class="btn primary" type="submit">ورود امن</button><div asp-validation-summary="ModelOnly" class="validation"></div><p><a href="/Account/ForgotPassword">گذرواژه را فراموش کرده‌اید؟ درخواست بازیابی</a></p>
-<p class="ad-login-hint">در صورت پیکربندی اتصال سازمانی شرکت، نام کاربری شبکه را به‌صورت UPN مانند user@@domain وارد کنید. گذرواژه شبکه در پرتال ذخیره نمی‌شود.</p>
-</form></div>
+<div class="umi-login-shell">
+ <div class="umi-login-ambient" aria-hidden="true"><span class="ambient-orb orb-a"></span><span class="ambient-orb orb-b"></span><span class="ambient-orb orb-c"></span><span class="ambient-grid"></span></div>
+ <div class="umi-login-stage">
+  <section class="umi-login-panel">
+   <div class="umi-login-heading">
+    <span class="umi-login-kicker">SECURE INDUSTRIAL WORKSPACE</span>
+    <h1>ورود به جهش صنعتی هوشمند</h1>
+    <p>برای ورود به محیط یکپارچهٔ مدیریت و هوشمندی عملیات صنعتی، اطلاعات حساب مجاز را وارد کنید.</p>
+   </div>
+   @if (TempData["InitialSetupCompleted"] is not null) { <p class="umi-login-message success">شرکت و مدیر اولیه با موفقیت ایجاد شدند. اکنون با حساب مدیر وارد شوید.</p> }
+   @if (Model.PasswordUpdated) { <p class="umi-login-message success">گذرواژه با موفقیت تغییر کرد. اکنون با گذرواژه جدید وارد شوید.</p> }
+   <form method="post" class="umi-login-form">
+    <label class="umi-login-field"><span>نام کاربری</span><input asp-for="Username" autocomplete="username" required placeholder="نام کاربری سازمانی یا محلی"/></label>
+    <label class="umi-login-field"><span>گذرواژه</span><input asp-for="Password" type="password" autocomplete="current-password" required placeholder="گذرواژه حساب"/></label>
+    <label class="umi-login-captcha"><span>پاسخ پرسش امنیتی</span><strong>@Model.CaptchaQuestion</strong><input asp-for="CaptchaAnswer" inputmode="numeric" autocomplete="off" maxlength="2" required aria-label="پاسخ پرسش امنیتی"/><span asp-validation-for="CaptchaAnswer" class="validation"></span></label>
+    <input asp-for="CaptchaToken" type="hidden"/>
+    <label class="umi-login-remember"><input asp-for="RememberMe" type="checkbox"/> <span>مرا به خاطر بسپار</span></label>
+    <button class="umi-login-submit" type="submit"><span>ورود امن به سامانه</span><b>←</b></button>
+    <div asp-validation-summary="ModelOnly" class="umi-login-validation"></div>
+    <p class="umi-login-forgot"><a href="/Account/ForgotPassword">گذرواژه را فراموش کرده‌اید؟ درخواست بازیابی</a></p>
+    <p class="umi-login-hint">در صورت پیکربندی اتصال سازمانی شرکت، نام کاربری شبکه را به‌صورت UPN مانند user@@domain وارد کنید. گذرواژه شبکه در پورتال ذخیره نمی‌شود.</p>
+   </form>
+   <div class="umi-login-footer"><a href="/" target="_top">بازگشت به پورتال اصلی</a><span>UMI-MOM · Industrial Intelligence</span></div>
+  </section>
+  <section class="umi-login-visual" aria-label="جهش صنعتی هوشمند">
+   <div class="umi-login-visual-copy"><span>UNIFIED INDUSTRIAL OPERATIONS</span><h2>از داده تا تصمیم؛<br/>از تصمیم تا جهش</h2><p>ردیابی، مهندسی، تولید، کیفیت، نگهداری و بهای تمام‌شده در یک چرخهٔ هوشمند و قابل اتکا.</p></div>
+   <div class="umi-login-emblem" aria-hidden="true">
+    <div class="emblem-ring ring-one"></div><div class="emblem-ring ring-two"></div><div class="emblem-ring ring-three"></div>
+    <div class="emblem-core"><strong>UMI</strong><span>✦</span><b>MOM</b></div>
+    <i class="emblem-node node-one"></i><i class="emblem-node node-two"></i><i class="emblem-node node-three"></i>
+   </div>
+   <div class="umi-login-visual-foot"><span><i></i> INDUSTRIAL INTELLIGENCE</span><b>۰ تا ۱۰۰ · ردیابی سرتاسری</b></div>
+  </section>
+ </div>
+</div>
