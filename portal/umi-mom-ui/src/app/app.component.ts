@@ -18,13 +18,13 @@ type OrderResult={id:string;code:string;version:number;currencyCode:string;contr
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
  get printTimestamp():string{return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'long',timeStyle:'short'}).format(new Date());} readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly csrfToken=signal("");
- readonly modeSelected=signal(false); readonly dataMode=signal<string>("independent"); readonly authReady=signal(false); readonly authenticated=signal(false); readonly portalMode=signal(false); readonly authUserName=signal('');
+ readonly modeSelected=signal(true); readonly dataMode=signal<string>("connected"); readonly authReady=signal(false); readonly authenticated=signal(false); readonly portalMode=signal(false); readonly authUserName=signal('');
  readonly authPassword=signal(''); readonly authRoles=signal<string[]>([]); readonly authError=signal('');
  readonly health=signal<Health|null>(null); readonly organizationSnapshot=signal<any|null>(null); readonly snapshotLoading=signal(false); readonly organizationSummary=computed(()=>{const x=this.organizationSnapshot();return {totalRows:x?.totalRows??0,tableCount:x?.tableCount??0,assets:x?.counts?.["نگهداری.دارایی‌ها"]??0,items:x?.counts?.["انبار.کالاها"]??0};}); readonly snapshotCoverage=computed(()=>{const c=this.organizationSnapshot()?.counts??{};const groups=[{name:"فروش",keys:["بازار.مشتریان","فروش.پیش‌فاکتورها","فروش.سفارش‌ها"]},{name:"تأمین",keys:["تأمین.درخواست‌های_خرید","تأمین.سفارش‌های_خرید","تأمین.رسیدهای_کالا"]},{name:"انبار",keys:["انبار.کالاها","انبار.بچ‌ها","انبار.گردش_کالا"]},{name:"تولید",keys:["تولید.ساختار_مواد","تولید.دستورهای_تولید","تولید.خروجی_تولید","تولید.مصرف_مواد"]},{name:"برنامه‌ریزی",keys:["برنامه‌ریزی.اجرای_برنامه","برنامه‌ریزی.نیاز_مواد"]},{name:"نگهداری",keys:["نگهداری.دارایی‌ها","نگهداری.دستورکارها","نگهداری.رویدادهای_توقف"]},{name:"مالی",keys:["مالی.اسناد_حسابداری","مالی.اقلام_اسناد_حسابداری","مالی.حساب‌ها"]},{name:"پروژه",keys:["پروژه.پروژه‌ها","پروژه.فعالیت‌ها"]}];const rows=groups.map(g=>({name:g.name,count:g.keys.reduce((n,k)=>n+(c[k]??0),0)}));const total=rows.reduce((n,x)=>n+x.count,0);return rows.map(x=>({...x,percent:total?Math.max(3,Math.round(x.count/total*100)):0})).filter(x=>x.count>0);});
  readonly projects=signal<ProjectSummary[]>([]); readonly scenarios=signal<ScenarioSummary[]>([]); readonly evaluation=signal<Evaluation|null>(null);
  readonly orderResult=signal<OrderResult|null>(null); readonly saving=signal(false);
  readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal('');
- readonly notice=signal('محیط مستقل آماده پیکربندی است.'); readonly caseCode=signal(''); readonly caseTitle=signal('');
+ readonly notice=signal('اتصال سازمانی در حال آماده‌سازی است.'); readonly caseCode=signal(''); readonly caseTitle=signal('');
  readonly currency=signal(''); readonly horizon=signal<number|null>(null); readonly discountRate=signal<number|null>(null);
  readonly openingCash=signal<number|null>(null); readonly cvarConfidence=signal<number|null>(null); readonly financeRate=signal<number|null>(null); readonly reinvestmentRate=signal<number|null>(null); readonly taxRate=signal<number|null>(null);
  readonly scenarioCode=signal('BASE'); readonly scenarioName=signal('سناریوی مبنا'); readonly scenarioProbability=signal<number|null>(1);
@@ -218,20 +218,19 @@ menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:stri
  ]; readonly currentSection=computed(()=>this.sections.find(x=>x.key===this.active())); readonly currentTitle=computed(()=>this.selectedMenuItem()||this.currentSection()?.title||'');
  ngOnInit():void{
    if(typeof window==='undefined')return;
-   const saved=window.localStorage.getItem('umi-mom-data-mode');
-   if(saved==='independent'||saved==='connected'){
-    this.dataMode.set(saved);
-    this.modeSelected.set(true);
-    this.notice.set(saved==='connected'?'در حال بازیابی اتصال سازمانی…':'در حال بازیابی محیط مستقل…');
-    this.initializeSession();
-   }
-  }
-  chooseDataMode(mode:string):void{
-   if(mode!=="independent"&&mode!=="connected")return;
-   this.dataMode.set(mode);
-   localStorage.setItem("umi-mom-data-mode",mode);
+   // This build is embedded in SabaWorkPortal; its only supported mode is the authenticated company context.
+   this.dataMode.set('connected');
    this.modeSelected.set(true);
-   this.notice.set(mode==="connected"?"در حال اتصال امن به داده‌های سازمان…":"محیط مستقل با پایگاه داده جداگانه در حال آماده‌سازی است…");
+   window.localStorage.setItem('umi-mom-data-mode','connected');
+   this.notice.set('در حال بازیابی اتصال سازمانی…');
+   this.initializeSession();
+  }
+  chooseDataMode(_mode:string):void{
+   // Compatibility guard for stale templates: independent mode is disabled in the Portal deployment.
+   this.dataMode.set('connected');
+   localStorage.setItem('umi-mom-data-mode','connected');
+   this.modeSelected.set(true);
+   this.notice.set('در حال اتصال امن به داده‌های سازمان…');
    this.initializeSession();
   }
   initializeSession():void{
@@ -377,11 +376,11 @@ menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:stri
  saveDraft():void{
   if(!this.caseCode().trim()||!this.caseTitle().trim()||!this.currency().trim()||this.horizon()===null||this.horizon()!<2||this.discountRate()===null||this.discountRate()!<=-1||this.cvarConfidence()===null||this.cvarConfidence()!<=0||this.cvarConfidence()!>=1||this.openingCash()===null||this.openingCash()!<0||(this.financeRate()!==null&&(this.financeRate()!<=-1||this.financeRate()!>10))||(this.reinvestmentRate()!==null&&(this.reinvestmentRate()!<=-1||this.reinvestmentRate()!>10))||(this.taxRate()!==null&&(this.taxRate()!<0||this.taxRate()!>1))){this.notice.set('کد، عنوان و وجه نقد اولیه باید صریحاً وارد شوند؛ مقدار نامشخص صفر فرض نمی‌شود.');return;}
   this.saving.set(true);
-  this.post<{id:string;code:string;title:string;version:number}>('/api/umi-mom/projects',{code:this.caseCode().trim(),title:this.caseTitle().trim(),currencyCode:this.currency(),horizonPeriods:this.horizon()!,discountRatePerPeriod:this.discountRate()!,cvarConfidence:this.cvarConfidence()!,openingAvailableCash:this.openingCash(),assumptionsJson:'{}',financeRatePerPeriod:this.financeRate(),reinvestmentRatePerPeriod:this.reinvestmentRate(),taxRate:this.taxRate()}).subscribe({next:p=>{this.saving.set(false);this.notice.set('پرونده '+p.code+' نسخه '+p.version+' در بانک مستقل ثبت شد.');this.caseCode.set('');this.caseTitle.set('');this.loadProjects();this.loadScenarios(p.id);},error:()=>{this.saving.set(false);this.notice.set('ثبت انجام نشد؛ اتصال API و اعتبار ورودی‌ها را بررسی کنید.');}});
+  this.post<{id:string;code:string;title:string;version:number}>('/api/umi-mom/projects',{code:this.caseCode().trim(),title:this.caseTitle().trim(),currencyCode:this.currency(),horizonPeriods:this.horizon()!,discountRatePerPeriod:this.discountRate()!,cvarConfidence:this.cvarConfidence()!,openingAvailableCash:this.openingCash(),assumptionsJson:'{}',financeRatePerPeriod:this.financeRate(),reinvestmentRatePerPeriod:this.reinvestmentRate(),taxRate:this.taxRate()}).subscribe({next:p=>{this.saving.set(false);this.notice.set('پرونده '+p.code+' نسخه '+p.version+' در بانک اطلاعاتی شرکت ثبت شد.');this.caseCode.set('');this.caseTitle.set('');this.loadProjects();this.loadScenarios(p.id);},error:()=>{this.saving.set(false);this.notice.set('ثبت انجام نشد؛ اتصال API و اعتبار ورودی‌ها را بررسی کنید.');}});
  }
  createScenario():void{
   if(!this.selectedProjectId()||!this.scenarioCode().trim()||!this.scenarioName().trim()||this.scenarioProbability()===null||this.scenarioProbability()!<=0||this.scenarioProbability()!>1){this.notice.set('پرونده، کد، نام و احتمال معتبر سناریو را وارد کنید.');return;}
-  this.post('/api/umi-mom/projects/'+this.selectedProjectId()+'/scenarios',{code:this.scenarioCode(),name:this.scenarioName(),probability:this.scenarioProbability()}).subscribe({next:()=>{this.notice.set('سناریو در بانک مستقل ثبت شد.');this.loadScenarios(this.selectedProjectId());},error:()=>this.notice.set('ثبت سناریو انجام نشد؛ کد تکراری یا اطلاعات نامعتبر است.')});
+  this.post('/api/umi-mom/projects/'+this.selectedProjectId()+'/scenarios',{code:this.scenarioCode(),name:this.scenarioName(),probability:this.scenarioProbability()}).subscribe({next:()=>{this.notice.set('سناریو در بانک اطلاعاتی شرکت ثبت شد.');this.loadScenarios(this.selectedProjectId());},error:()=>this.notice.set('ثبت سناریو انجام نشد؛ کد تکراری یا اطلاعات نامعتبر است.')});
  }
   previewLoanSchedule():void{
    const principal=this.loanPrincipal(),rate=this.loanRatePerPeriod(),periods=this.loanPeriods(),grace=this.loanGracePeriods(),disbursement=this.loanDisbursementPeriod();
