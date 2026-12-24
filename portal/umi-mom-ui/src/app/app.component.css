@@ -743,3 +743,108 @@ footer{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;border-top:1
 .module-intro p{color:#526f6e!important;font-size:15px;line-height:2}
 .module-reference{background:#f7f3e5!important;border:1px solid #e3d5a9!important;border-right:4px solid #218d85!important;color:#405d58!important;font-size:14px;line-height:1.9}
 .module-intro .tag{background:#fff4d6!important;color:#705321!important;border-color:#e3ce91!important}
+
+/* Readable light industrial palette: ivory, mint, teal and soft gold */
+:host{color:#244447;font-size:16px}
+.shell{background:radial-gradient(ellipse at 82% 0%,#e6f4ee 0,transparent 38%),radial-gradient(ellipse at 8% 90%,#fbf2df 0,transparent 32%),linear-gradient(135deg,#f8fbf8 0%,#edf5f1 58%,#fffaf0 100%)!important}
+.sidebar{background:linear-gradient(180deg,#fff 0%,#f7fbf8 72%,#eef6f1 100%)!important;color:#24484a!important;border-left:1px solid #c9ded4!important;box-shadow:-12px 0 34px #1a514b12!important}
+.brand-home{color:#23494a!important;border-bottom:1px solid #d6e5dc!important}
+.brand-copy strong{color:#174f4d!important;font-size:21px!important}
+.brand-copy small{color:#557875!important;font-size:14px!important}
+.brand-copy em{color:#8a692c!important;font-size:12px!important}
+.brand-mark{background:radial-gradient(circle at 35% 25%,#fff4c9,#e6bd5b 54%,#b88b38 100%)!important;color:#174b4b!important;border:1px solid #f6dfa0!important;box-shadow:0 0 0 5px #d6ad4a22,0 8px 26px #c79b3c28!important;animation:umiMarkPulse 3.1s ease-in-out infinite}
+.brand-mark:before,.brand-mark:after{border-color:#28a7a0aa!important;border-radius:50%!important;animation:brandOrbit 7s linear infinite!important}
+.brand-mark:after{border-color:#d6aa48aa!important;animation-direction:reverse!important;animation-duration:11s!important}
+.brand-mark .brand-pulse-core{display:grid;place-items:center;font-size:24px!important;font-weight:950;letter-spacing:1px;color:#174b4b;animation:umiCoreBeat 2.4s ease-in-out infinite}
+.brand-data-node{position:absolute;z-index:3;width:7px;height:7px;border-radius:50%;background:#24aaa3;border:1px solid #fff;box-shadow:0 0 0 3px #24aaa322,0 0 12px #24aaa3;pointer-events:none}
+.brand-data-node.node-a{top:2px;right:10px;animation:umiNodeBeat 2.4s ease-in-out infinite}
+.brand-data-node.node-b{bottom:4px;left:7px;background:#d5a744;box-shadow:0 0 0 3px #d5a74422,0 0 12px #d5a744;animation:umiNodeBeat 2.4s ease-in-out -0.8s infinite}
+.brand-data-node.node-c{top:25px;left:0;background:#4a9bca;box-shadow:0 0 0 3px #4a9bca22,0 0 12px #4a9bca;animation:umiNodeBeat 2.4s ease-in-out -1.6s infinite}
+.side-caption{color:#557875!important;font-size:14px!important}
+.side-caption-dot{background:#24aaa3!important;box-shadow:0 0 0 5px #24aaa322,0 0 16px #24aaa3!important}
+.menu-search{background:linear-gradient(120deg,#fff,#f1f8f4)!important;border:1px solid #bfd9ce!important;color:#287e78!important;box-shadow:inset 0 1px #fff,0 5px 16px #1a514b0c!important}
+.menu-search input{color:#23484a!important;font-size:15px!important}
+.menu-search input::placeholder{color:#6c8c86!important}
+.grouped-nav{gap:9px!important}
+.nav-category-card{min-height:58px!important;background:linear-gradient(140deg,#e9f5ef,#dcefe7)!important;border:1px solid #b9d8cc!important;color:#1f5753!important;box-shadow:0 3px 10px #245e5510!important;transition:background-color .24s,border-color .24s,box-shadow .24s,color .24s!important;transform:none!important}
+.nav-category-card:hover{background:#d7eee5!important;border-color:#79b7a4!important;box-shadow:0 5px 15px #245e5518!important;transform:none!important;animation:none!important}
+.nav-category-card.active{background:linear-gradient(110deg,#f8f0d7,#e3f2e9)!important;border-color:#c7a24d!important;color:#184d4b!important;box-shadow:inset -4px 0 #c7a24d,0 5px 16px #245e5518!important}
+.nav-category-card .nav-icon{background:#fff!important;color:#218b83!important;border:1px solid #c8e0d5!important;font-size:21px!important}
+.nav-category-card.active .nav-icon{background:#fff3ce!important;color:#75591e!important}
+.nav-category-title{font-size:17px!important;line-height:1.55!important;font-weight:900!important;color:inherit!important}
+.nav-category-arrow{color:#3f897f!important}
+.nav-submenu-panel{background:linear-gradient(150deg,#fff,#edf7f1)!important;border:1px solid #b9d8cc!important;box-shadow:0 18px 42px #1b514322!important}
+.nav-submenu-heading{border-bottom-color:#c9dfd4!important}
+.nav-submenu-heading small{font-size:14px!important;color:#557a73!important}
+.nav-submenu-heading strong{font-size:19px!important;color:#1e5551!important}
+.nav-submenu-close{background:#fff!important;color:#24655f!important;border-color:#c5ded2!important;font-size:25px!important}
+.nav-submenu-list .nav-item{min-height:64px!important;background:#fff!important;border:1px solid #d0e3d9!important;color:#24494a!important;box-shadow:0 2px 8px #1c4d4a0b!important;transition:background-color .22s,border-color .22s,box-shadow .22s,color .22s!important;transform:none!important}
+.nav-submenu-list .nav-item:hover{background:#eff8f3!important;border-color:#84bba9!important;box-shadow:0 3px 10px #1c4d4a14!important;transform:none!important;animation:none!important}
+.nav-submenu-list .nav-item.selected{background:#d8eee5!important;border-color:#6eaa9b!important;color:#174e4b!important;box-shadow:inset -4px 0 #c49a43!important}
+.nav-submenu-list .nav-copy b{font-size:17px!important;color:#214b4b!important}
+.nav-submenu-list .nav-copy small{font-size:14px!important;color:#557774!important;line-height:1.7!important}
+.nav-submenu-list .nav-symbol{background:#e2f1e9!important;color:#187a73!important;font-size:18px!important}
+.sidebar-foot,.sidebar-meta{color:#557773!important;font-size:13px!important;border-color:#d7e6de!important}
+.sidebar-meta a{color:#1a7771!important}
+.main{color:#254548!important}
+.topbar h1{font-size:29px!important;color:#1d5050!important}
+.eyebrow,.overline{font-size:12px!important;letter-spacing:.8px!important;color:#187f78!important}
+.top-actions{align-items:center;flex-wrap:wrap}
+.top-actions .secondary{font-size:14px!important;color:#245a55!important;border-color:#c5ded3!important;background:#fff!important;box-shadow:0 2px 8px #1b514b0b!important}
+.top-actions .secondary:hover{background:#eaf5ef!important;border-color:#78b5a3!important;transform:none!important}
+.mode-chip{font-size:13px!important;color:#245f58!important;background:#e7f4ed!important;border-color:#c6dfd3!important}
+.notice{font-size:15px!important;line-height:1.9!important;color:#315d59!important;background:#f0f8f3!important;border-color:#d1e5d9!important;border-right-color:#29988d!important}
+.welcome{background:linear-gradient(115deg,#fff 12%,#e6f4ed 70%,#fff6df)!important;border-color:#c4dfd3!important;box-shadow:0 14px 36px #245e5510!important}
+.welcome h2{font-size:31px!important;color:#1c5d58!important}
+.welcome p{font-size:16px!important;line-height:2.1!important;color:#4f6e6a!important}
+.welcome-orbit{filter:drop-shadow(0 10px 24px #1e766c18);animation:umiOrbitFloat 7s ease-in-out infinite}
+.orbit-core{background:radial-gradient(circle at 35% 25%,#67c7b1,#16877e 65%,#12655f)!important;color:#fff!important;box-shadow:0 0 0 13px #d7eee4,0 0 0 27px #f4edcf,0 0 38px #36a99a55!important;animation:umiCoreBeat 2.8s ease-in-out infinite}
+.orbit-node{font-size:13px!important;color:#245c55!important;border-color:#c6ddce!important;box-shadow:0 4px 12px #1c514b12!important}
+.metric-card,.panel{border-color:#d5e5dc!important;box-shadow:0 7px 22px #245e5509!important;color:#294c4c!important}
+.metric-card span{font-size:15px!important;color:#52736e!important}
+.metric-card b{font-size:29px!important;color:#1b625b!important}
+.metric-card small{font-size:13px!important;color:#63817b!important}
+.panel h3,.panel-heading h3{font-size:19px!important;color:#205653!important}
+.panel-heading p,.panel p{font-size:15px!important;line-height:1.95!important;color:#56746f!important}
+.tag{font-size:13px!important;color:#356a61!important;background:#edf6ef!important;border-color:#d1e3d5!important}
+.form-grid label,.panel>label{font-size:15px!important;color:#315e58!important}
+.form-grid input,.form-grid select,.panel textarea{font-size:15px!important;border-color:#c9ddd2!important;color:#23494a!important}
+.primary{background:linear-gradient(110deg,#258f83,#176f6c)!important;color:#fff!important;border:1px solid #6ab8a7!important;box-shadow:0 7px 18px #19796d25!important;font-size:15px!important}
+.secondary{font-size:14px!important;color:#245a55!important}
+.process-flow-panel{background:linear-gradient(135deg,#fff,#eef7f1)!important;border:1px solid #c5dfd3!important;box-shadow:0 10px 28px #245e5510!important}
+.process-flow-heading h2{font-size:21px!important;color:#205b55!important}
+.process-flow-heading>b{font-size:16px!important;color:#735d2d!important}
+.process-flow-note{font-size:15px!important;color:#416c65!important;background:#f1f8f2!important;border-right-color:#c5a04d!important}
+.flow-node-label{font-size:16px!important;fill:#24514d!important}
+.flow-node-number{font-size:16px!important}
+.flow-track{stroke:#b9d9cc!important}
+.flow-current{filter:drop-shadow(0 0 4px #2aa79b66)}
+.flow-node-halo{fill:#fff4ce!important;stroke:#c8a14a!important}
+.flow-node-core{fill:#208c82!important}
+.change-register-panel{border-color:#c6ded2!important;background:linear-gradient(145deg,#fff,#f1f8f3)!important}
+.change-register-row{border-color:#d4e5dc!important;background:#fff!important}
+.change-register-copy b{font-size:16px!important;color:#245752!important}
+.change-register-copy span{font-size:14px!important;color:#56746f!important}
+.change-register-copy small{font-size:13px!important;color:#8a6a2f!important}
+.change-register-meter{min-width:220px!important;display:grid!important;gap:8px!important}
+.register-progress{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.register-progress span{font-size:12px;color:#557772}
+.register-progress strong{font-size:14px;color:#1e716a}
+.register-progress>div{grid-column:1/-1;height:8px;border-radius:999px;background:#e8f0eb;overflow:hidden}
+.register-progress i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2aa79b,#d1a54b);transition:width .7s ease}
+.report-hub-card,.report-chart-panel{border-color:#d4e4dc!important;background:#fff!important;color:#2a4d4c!important;box-shadow:0 8px 24px #245e550d!important}
+.report-hub-card h3,.report-chart-panel h3{font-size:18px!important;color:#205b55!important}
+.report-hub-card p,.report-chart-panel p{font-size:14px!important;color:#5b7772!important;line-height:1.9!important}
+.coverage-track{background:#e6f0e9!important}
+.coverage-track i{background:linear-gradient(90deg,#2aa79b,#73b69a,#d2aa4f)!important}
+.empty-state{color:#55736e!important;font-size:15px!important}
+.nav-category-card:focus-visible,.nav-submenu-list .nav-item:focus-visible,.brand-home:focus-visible,.top-actions button:focus-visible{outline:3px solid #d3a94c!important;outline-offset:3px}
+@keyframes umiMarkPulse{0%,100%{box-shadow:0 0 0 5px #d6ad4a22,0 8px 26px #c79b3c22}50%{box-shadow:0 0 0 9px #26a99c18,0 0 34px #2ca99c55}}
+@keyframes umiCoreBeat{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.075);filter:brightness(1.12)}}
+@keyframes umiNodeBeat{0%,100%{transform:scale(.75);opacity:.68}50%{transform:scale(1.35);opacity:1}}
+@keyframes umiOrbitFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes cardLiftIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.metric-card,.report-hub-card,.report-chart-panel{animation:cardLiftIn .55s ease both}
+.nav-category-card:hover,.nav-submenu-list .nav-item:hover,.nav-submenu-close:hover{transform:none!important;animation:none!important}
+@media(max-width:720px){.topbar h1{font-size:24px!important}.nav-category-title{font-size:16px!important}.nav-submenu-list .nav-copy b{font-size:16px!important}.nav-submenu-list .nav-copy small{font-size:13px!important}.change-register-meter{min-width:0!important}}
+@media(prefers-reduced-motion:reduce){.brand-mark,.brand-mark:before,.brand-mark:after,.brand-pulse-core,.brand-data-node,.welcome-orbit,.orbit-core,.metric-card,.report-hub-card,.report-chart-panel,.register-progress i{animation:none!important;transition:none!important}}
