@@ -178,7 +178,9 @@ public class LoginModel(
 
         if (localAccount is not null)
             await LogAuthenticationEventAsync(localAccount, "security.authentication.login.failed");
-        ModelState.AddModelError(string.Empty, "نام کاربری یا گذرواژه نادرست است، یا حساب موقتاً قفل شده.");
+        ModelState.AddModelError(string.Empty, localAccount is null
+            ? "برای این نام کاربری هنوز حساب و عضویت فعال پورتال ایجاد نشده است؛ با مدیر سامانه تماس بگیرید."
+            : "نام کاربری یا گذرواژه نادرست است، یا حساب موقتاً قفل شده.");
         return Page();
     }
 
