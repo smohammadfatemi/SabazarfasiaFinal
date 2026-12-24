@@ -18,13 +18,13 @@ type OrderResult={id:string;code:string;version:number;currencyCode:string;contr
 export class AppComponent implements OnInit{
  private readonly http=inject(HttpClient);
  get printTimestamp():string{return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'long',timeStyle:'short'}).format(new Date());} readonly active=signal<Workspace>('overview'); readonly apiOnline=signal(false); readonly csrfToken=signal("");
- readonly modeSelected=signal(false); readonly dataMode=signal<string>("independent"); readonly authReady=signal(false); readonly authenticated=signal(false); readonly portalMode=signal(false); readonly authUserName=signal('');
+ readonly modeSelected=signal(true); readonly dataMode=signal<string>("connected"); readonly authReady=signal(false); readonly authenticated=signal(false); readonly portalMode=signal(false); readonly authUserName=signal('');
  readonly authPassword=signal(''); readonly authRoles=signal<string[]>([]); readonly authError=signal('');
  readonly health=signal<Health|null>(null); readonly organizationSnapshot=signal<any|null>(null); readonly snapshotLoading=signal(false); readonly organizationSummary=computed(()=>{const x=this.organizationSnapshot();return {totalRows:x?.totalRows??0,tableCount:x?.tableCount??0,assets:x?.counts?.["نگهداری.دارایی‌ها"]??0,items:x?.counts?.["انبار.کالاها"]??0};}); readonly snapshotCoverage=computed(()=>{const c=this.organizationSnapshot()?.counts??{};const groups=[{name:"فروش",keys:["بازار.مشتریان","فروش.پیش‌فاکتورها","فروش.سفارش‌ها"]},{name:"تأمین",keys:["تأمین.درخواست‌های_خرید","تأمین.سفارش‌های_خرید","تأمین.رسیدهای_کالا"]},{name:"انبار",keys:["انبار.کالاها","انبار.بچ‌ها","انبار.گردش_کالا"]},{name:"تولید",keys:["تولید.ساختار_مواد","تولید.دستورهای_تولید","تولید.خروجی_تولید","تولید.مصرف_مواد"]},{name:"برنامه‌ریزی",keys:["برنامه‌ریزی.اجرای_برنامه","برنامه‌ریزی.نیاز_مواد"]},{name:"نگهداری",keys:["نگهداری.دارایی‌ها","نگهداری.دستورکارها","نگهداری.رویدادهای_توقف"]},{name:"مالی",keys:["مالی.اسناد_حسابداری","مالی.اقلام_اسناد_حسابداری","مالی.حساب‌ها"]},{name:"پروژه",keys:["پروژه.پروژه‌ها","پروژه.فعالیت‌ها"]}];const rows=groups.map(g=>({name:g.name,count:g.keys.reduce((n,k)=>n+(c[k]??0),0)}));const total=rows.reduce((n,x)=>n+x.count,0);return rows.map(x=>({...x,percent:total?Math.max(3,Math.round(x.count/total*100)):0})).filter(x=>x.count>0);});
  readonly projects=signal<ProjectSummary[]>([]); readonly scenarios=signal<ScenarioSummary[]>([]); readonly evaluation=signal<Evaluation|null>(null);
  readonly orderResult=signal<OrderResult|null>(null); readonly saving=signal(false);
  readonly selectedProjectId=signal(''); readonly selectedScenarioId=signal('');
- readonly notice=signal('محیط مستقل آماده پیکربندی است.'); readonly caseCode=signal(''); readonly caseTitle=signal('');
+ readonly notice=signal('اتصال سازمانی در حال آماده‌سازی است.'); readonly caseCode=signal(''); readonly caseTitle=signal('');
  readonly currency=signal(''); readonly horizon=signal<number|null>(null); readonly discountRate=signal<number|null>(null);
  readonly openingCash=signal<number|null>(null); readonly cvarConfidence=signal<number|null>(null); readonly financeRate=signal<number|null>(null); readonly reinvestmentRate=signal<number|null>(null); readonly taxRate=signal<number|null>(null);
  readonly scenarioCode=signal('BASE'); readonly scenarioName=signal('سناریوی مبنا'); readonly scenarioProbability=signal<number|null>(1);
@@ -181,7 +181,7 @@ export class AppComponent implements OnInit{
  {key:'finance',title:'مالی و بهای تمام‌شده',caption:'هزینه‌یابی بر مبنای فعالیت و زمان؛ جریان نقدی',icon:'₮'},
  {key:'optimization',title:'تصمیم‌سازی و بهینه‌سازی',caption:'بهینه‌سازی ریاضی، ریسک و سناریو',icon:'⌘'},
  {key:'logistics',title:'لجستیک، تحویل و ارتباط مشتری',caption:'تأمین، انبار، ارسال و ارتباط با مشتری',icon:'⇢'},
- {key:'data',title:'مرکز داده و اتصال‌ها',caption:'بانک مستقل و منابع مجاز',icon:'⇄'},
+ {key:'data',title:'مرکز داده و اتصال‌ها',caption:'داده‌های سازمان و منابع مجاز',icon:'⇄'},
  {key:'governance',title:'ردیابی و حاکمیت',caption:'منشأ داده، نسخه و تأیید',icon:'◈'},
  {key:'guide',title:'راهنمای ماژول‌ها',caption:'کاربردها، زیرمنوها و وضعیت تکمیل',icon:'☷'},{key:'reports',title:'گزارش‌ها و نمودارها',caption:'نمای یکپارچه گزارش‌های ماژول‌ها و چاپ',icon:'▥'}];
  readonly expandedMenuGroup=signal(''); readonly menuSearch=signal(''); readonly selectedMenuItem=signal(''); readonly navigationHistory=signal<{workspace:Workspace;menuTitle:string}[]>([]);
@@ -212,26 +212,25 @@ menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:stri
  {key:'finance',title:'مالی، حسابداری صنعتی و بهای تمام‌شده',purpose:'ردیابی مواد، دستمزد، ماشین، انرژی و سربار و محاسبه بهای تمام‌شده و جریان نقدی.',status:'بخشی عملیاتی؛ هزینه‌یابی بر مبنای فعالیت و زمان و تکمیل بهای تمام‌شده در توسعه',submenus:['مراکز هزینه','هزینه‌یابی مستقیم و جذبی','هزینه‌یابی بر مبنای فعالیت و زمان','مواد مستقیم و غیرمستقیم','دستمزد و سربار نیروی کار','ماشین، انرژی و توقف','تخصیص سربار','بهای تمام‌شده مرحله‌ای','جریان نقدی، بدهی و مالیات','نسبت‌های مالی و گزارش']},
  {key:'optimization',title:'تصمیم‌سازی، ریسک و بهینه‌سازی',purpose:'مقایسه گزینه‌ها و سناریوها با مدل ریاضی، بهینه‌سازی منابع و سنجش ریسک.',status:'هسته محاسباتی عملیاتی؛ توسعه پیشرفته لازم',submenus:['سناریو و عدم‌قطعیت','بهینه‌سازی ریاضی و زمان‌بندی انعطاف‌پذیر','حساسیت و نقاط بحرانی','شبیه‌سازی احتمالاتی (در توسعه)','ریسک دنباله‌ای مشروط','مقایسه اقتصادی','توضیح‌پذیری تصمیم']},
  {key:'logistics',title:'لجستیک، تحویل و ارتباط مشتری',purpose:'مدیریت تأمین، دریافت و ارسال کالا و ارتباط با مشتری تا تحویل.',status:'در حال توسعه',submenus:['تأمین‌کنندگان','درخواست خرید و تأمین','دریافت و کنترل ورودی','انبار و جابه‌جایی','بسته‌بندی و ارسال','حمل و تحویل','شکایت و بازخورد','مدیریت ارتباط با مشتری']},
- {key:'data',title:'مرکز داده و اتصال‌ها',purpose:'نگهداری داده‌های بومی UMI-MOM و تبادل کنترل‌شده با منابع بیرونی؛ اتصال اختیاری است.',status:'مخزن مستقل و SQL فقط‌خواندنی عملیاتی',submenus:['داده پایه مستقل','ورود فایل صفحه‌گسترده و پرونده متنی','تنظیم منبع داده سازمانی','فهرست مجاز جداول و ستون‌ها','تصویر داده نسخه‌دار و شناسه صحت','رابط تبادل داده (در توسعه)','منشأ داده']},
+ {key:'data',title:'مرکز داده و اتصال‌ها',purpose:'داده‌های سازمانی و تبادل کنترل‌شده در چارچوب مجوزهای پورتال؛ ثبت منشأ و نسخهٔ داده الزامی است.',status:'مخزن اختصاصی شرکت و SQL فقط‌خواندنی برای منبع سازمانی',submenus:['داده‌های پایه سازمان','ورود فایل صفحه‌گسترده و پرونده متنی','تنظیم منبع داده سازمانی','فهرست مجاز جداول و ستون‌ها','تصویر داده نسخه‌دار و شناسه صحت','رابط تبادل داده (در توسعه)','منشأ داده']},
  {key:'governance',title:'حاکمیت، امنیت و ردیابی',purpose:'کنترل هویت و نقش، ثبت رخداد، نسخه مدل و داده، گردش تأیید و ممیزی.',status:'پایه امنیت و Audit عملیاتی؛ تکمیل لازم',submenus:['کاربران و نقش‌ها','سطوح دسترسی','گردش کار و کنترل مجوز اجرا','ماتریس مسئولیت‌ها','منشأ و نسخه داده','سوابق ممیزی','پشتیبان‌گیری و بازیابی','نسخه و مجوز بهره‌برداری']},
  {key:'reports',title:'گزارش‌ها و نمودارها',purpose:'نمای تجمیعی گزارش‌های ماژول‌ها با منشأ داده مشخص و خروجی چاپی.',status:'گزارش‌های داده‌محور و چاپ؛ توسعه تکمیلی لازم',submenus:['پوشش داده سازمانی','مواد، BOM و زنجیره تأمین','تولید و زمان‌بندی','مالی و بهای تمام‌شده','نگهداری و قابلیت اطمینان','کیفیت و کنترل فرایند','حاکمیت و ردپای تصمیم']}
  ]; readonly currentSection=computed(()=>this.sections.find(x=>x.key===this.active())); readonly currentTitle=computed(()=>this.selectedMenuItem()||this.currentSection()?.title||'');
  ngOnInit():void{
    if(typeof window==='undefined')return;
-   const saved=window.localStorage.getItem('umi-mom-data-mode');
-   if(saved==='independent'||saved==='connected'){
-    this.dataMode.set(saved);
-    this.modeSelected.set(true);
-    this.notice.set(saved==='connected'?'در حال بازیابی اتصال سازمانی…':'در حال بازیابی محیط مستقل…');
-    this.initializeSession();
-   }
-  }
-  chooseDataMode(mode:string):void{
-   if(mode!=="independent"&&mode!=="connected")return;
-   this.dataMode.set(mode);
-   localStorage.setItem("umi-mom-data-mode",mode);
+   // This build is embedded in SabaWorkPortal; its only supported mode is the authenticated company context.
+   this.dataMode.set('connected');
    this.modeSelected.set(true);
-   this.notice.set(mode==="connected"?"در حال اتصال امن به داده‌های سازمان…":"محیط مستقل با پایگاه داده جداگانه در حال آماده‌سازی است…");
+   window.localStorage.setItem('umi-mom-data-mode','connected');
+   this.notice.set('در حال بازیابی اتصال سازمانی…');
+   this.initializeSession();
+  }
+  chooseDataMode(_mode:string):void{
+   // Compatibility guard for stale templates: independent mode is disabled in the Portal deployment.
+   this.dataMode.set('connected');
+   localStorage.setItem('umi-mom-data-mode','connected');
+   this.modeSelected.set(true);
+   this.notice.set('در حال اتصال امن به داده‌های سازمان…');
    this.initializeSession();
   }
   initializeSession():void{
@@ -259,13 +258,13 @@ menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:stri
    this.snapshotLoading.set(true);
    this.http.get<any>("/api/umi-mom/connectors/"+id+"/bundle").pipe(catchError(error=>{
     this.snapshotLoading.set(false);this.organizationSnapshot.set(null);
-    this.notice.set(error.status===403?"دسترسی خواندن داده منبع مستقل مجاز نیست.":"دریافت تصویر داده مستقل ناموفق بود.");
+    this.notice.set(error.status===403?"دسترسی خواندن دادهٔ سازمانی مجاز نیست.":"دریافت تصویر دادهٔ سازمانی ناموفق بود.");
     return of(null);
    })).subscribe(snapshot=>{
     this.snapshotLoading.set(false);
     if(!snapshot||!snapshot.tableCount){this.organizationSnapshot.set(snapshot??null);this.notice.set("هنوز داده‌ای به بخش‌های ماژول نگاشت نشده است؛ از مرکز داده، جدول‌ها را وارد و نگاشت کنید.");return;}
     this.organizationSnapshot.set(snapshot);
-    this.notice.set("تصویر داده مستقل بارگذاری شد؛ "+snapshot.totalRows+" ردیف از "+snapshot.tableCount+" مجموعه داده.");
+    this.notice.set("تصویر دادهٔ سازمانی بارگذاری شد؛ "+snapshot.totalRows+" ردیف از "+snapshot.tableCount+" مجموعه داده.");
    });
    return;
   }
@@ -317,7 +316,7 @@ menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:stri
  openMenuEntry(entry:{key:Workspace;title:string}):void{if(entry.key!==this.active()||entry.title!==this.selectedMenuItem()){this.navigationHistory.update(h=>[...h,{workspace:this.active(),menuTitle:this.selectedMenuItem()}].slice(-30));}this.selectedMenuItem.set(entry.title);this.active.set(entry.key);this.expandedMenuGroup.set('');if(typeof document!=='undefined'){document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'auto'});window.scrollTo({top:0,behavior:'auto'});}if(entry.key==='planning')this.loadScheduleRuns();if(entry.key==='data')this.loadConnectors();}
  openHome():void{this.navigationHistory.set([]);this.selectedMenuItem.set('');this.expandedMenuGroup.set('');this.menuSearch.set('');this.active.set('overview');if(typeof document!=='undefined'){document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'smooth'});window.scrollTo({top:0,behavior:'smooth'});}}
  goBack():void{const h=[...this.navigationHistory()];const previous=h.pop()??{workspace:'overview' as Workspace,menuTitle:''};this.navigationHistory.set(h);this.expandedMenuGroup.set('');this.active.set(previous.workspace);this.selectedMenuItem.set(previous.menuTitle);if(typeof document!=='undefined'){document.querySelector<HTMLElement>('.main')?.scrollTo({top:0,behavior:'smooth'});window.scrollTo({top:0,behavior:'smooth'});}if(previous.workspace==='planning')this.loadScheduleRuns();if(previous.workspace==='data')this.loadConnectors();}
- currentFlowNote():string{const s=this.active();if(s==='engineering'||s==='production')return 'این مسیر فقط نمونهٔ خانوادهٔ ظروف نچسب است؛ برای سایر خانواده‌ها، مسیر مستقل از نسخهٔ مهندسی مصوب خوانده می‌شود.';if(s==='quality'||s==='quality-management')return 'حدود پذیرش، نمونه‌برداری و شناسهٔ فرم فقط از طرح کنترل مصوب خوانده می‌شوند؛ مقدار تأییدنشده در این نما ساخته نمی‌شود.';return 'این فلوچارت راهنمای فرایند است؛ ثبت عملیاتی و تصمیم اجرایی تابع دادهٔ معتبر، مجوز و تأییدهای مصوب است.';}
+ currentFlowNote():string{const s=this.active();if(s==='engineering'||s==='production')return 'این مسیر فقط نمونهٔ خانوادهٔ ظروف نچسب است؛ برای سایر خانواده‌ها، مسیر اختصاصی از نسخهٔ مهندسی مصوب خوانده می‌شود.';if(s==='quality'||s==='quality-management')return 'حدود پذیرش، نمونه‌برداری و شناسهٔ فرم فقط از طرح کنترل مصوب خوانده می‌شوند؛ مقدار تأییدنشده در این نما ساخته نمی‌شود.';return 'این فلوچارت راهنمای فرایند است؛ ثبت عملیاتی و تصمیم اجرایی تابع دادهٔ معتبر، مجوز و تأییدهای مصوب است.';}
  currentFlow():string[]{
   const menuFlows:Record<string,string[]>={
    'تنظیمات و اتصال داده':['منبع داده','مجوز دسترسی','اعتبارسنجی اتصال','Snapshot سازمانی','ثبت ممیزی'],
@@ -377,11 +376,11 @@ menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:stri
  saveDraft():void{
   if(!this.caseCode().trim()||!this.caseTitle().trim()||!this.currency().trim()||this.horizon()===null||this.horizon()!<2||this.discountRate()===null||this.discountRate()!<=-1||this.cvarConfidence()===null||this.cvarConfidence()!<=0||this.cvarConfidence()!>=1||this.openingCash()===null||this.openingCash()!<0||(this.financeRate()!==null&&(this.financeRate()!<=-1||this.financeRate()!>10))||(this.reinvestmentRate()!==null&&(this.reinvestmentRate()!<=-1||this.reinvestmentRate()!>10))||(this.taxRate()!==null&&(this.taxRate()!<0||this.taxRate()!>1))){this.notice.set('کد، عنوان و وجه نقد اولیه باید صریحاً وارد شوند؛ مقدار نامشخص صفر فرض نمی‌شود.');return;}
   this.saving.set(true);
-  this.post<{id:string;code:string;title:string;version:number}>('/api/umi-mom/projects',{code:this.caseCode().trim(),title:this.caseTitle().trim(),currencyCode:this.currency(),horizonPeriods:this.horizon()!,discountRatePerPeriod:this.discountRate()!,cvarConfidence:this.cvarConfidence()!,openingAvailableCash:this.openingCash(),assumptionsJson:'{}',financeRatePerPeriod:this.financeRate(),reinvestmentRatePerPeriod:this.reinvestmentRate(),taxRate:this.taxRate()}).subscribe({next:p=>{this.saving.set(false);this.notice.set('پرونده '+p.code+' نسخه '+p.version+' در بانک مستقل ثبت شد.');this.caseCode.set('');this.caseTitle.set('');this.loadProjects();this.loadScenarios(p.id);},error:()=>{this.saving.set(false);this.notice.set('ثبت انجام نشد؛ اتصال API و اعتبار ورودی‌ها را بررسی کنید.');}});
+  this.post<{id:string;code:string;title:string;version:number}>('/api/umi-mom/projects',{code:this.caseCode().trim(),title:this.caseTitle().trim(),currencyCode:this.currency(),horizonPeriods:this.horizon()!,discountRatePerPeriod:this.discountRate()!,cvarConfidence:this.cvarConfidence()!,openingAvailableCash:this.openingCash(),assumptionsJson:'{}',financeRatePerPeriod:this.financeRate(),reinvestmentRatePerPeriod:this.reinvestmentRate(),taxRate:this.taxRate()}).subscribe({next:p=>{this.saving.set(false);this.notice.set('پرونده '+p.code+' نسخه '+p.version+' در بانک اطلاعاتی شرکت ثبت شد.');this.caseCode.set('');this.caseTitle.set('');this.loadProjects();this.loadScenarios(p.id);},error:()=>{this.saving.set(false);this.notice.set('ثبت انجام نشد؛ اتصال API و اعتبار ورودی‌ها را بررسی کنید.');}});
  }
  createScenario():void{
   if(!this.selectedProjectId()||!this.scenarioCode().trim()||!this.scenarioName().trim()||this.scenarioProbability()===null||this.scenarioProbability()!<=0||this.scenarioProbability()!>1){this.notice.set('پرونده، کد، نام و احتمال معتبر سناریو را وارد کنید.');return;}
-  this.post('/api/umi-mom/projects/'+this.selectedProjectId()+'/scenarios',{code:this.scenarioCode(),name:this.scenarioName(),probability:this.scenarioProbability()}).subscribe({next:()=>{this.notice.set('سناریو در بانک مستقل ثبت شد.');this.loadScenarios(this.selectedProjectId());},error:()=>this.notice.set('ثبت سناریو انجام نشد؛ کد تکراری یا اطلاعات نامعتبر است.')});
+  this.post('/api/umi-mom/projects/'+this.selectedProjectId()+'/scenarios',{code:this.scenarioCode(),name:this.scenarioName(),probability:this.scenarioProbability()}).subscribe({next:()=>{this.notice.set('سناریو در بانک اطلاعاتی شرکت ثبت شد.');this.loadScenarios(this.selectedProjectId());},error:()=>this.notice.set('ثبت سناریو انجام نشد؛ کد تکراری یا اطلاعات نامعتبر است.')});
  }
   previewLoanSchedule():void{
    const principal=this.loanPrincipal(),rate=this.loanRatePerPeriod(),periods=this.loanPeriods(),grace=this.loanGracePeriods(),disbursement=this.loanDisbursementPeriod();
@@ -636,7 +635,7 @@ menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:stri
   }
   return String(value);
  }
- emptySnapshotMessage():string{return this.dataMode()==="connected"?"در پایگاه سازمانی برای این بخش رکوردی ثبت نشده است.":"پایگاه مستقل ماژول فعال است؛ داده‌های این بخش را از مرکز داده وارد و به مجموعه داده متناظر نگاشت کنید.";}
+ emptySnapshotMessage():string{return this.dataMode()==="connected"?"در پایگاه سازمانی برای این بخش رکوردی ثبت نشده است.":"داده‌های سازمانی این بخش هنوز دریافت یا به مجموعهٔ متناظر نگاشت نشده‌اند.";}
 
  readonly industrialMetrics=computed(()=>{const rows=(key:string)=>this.snapshotRows(key);const sum=(list:any[],field:string)=>list.reduce((n:number,x:any)=>n+Number(x[field]??0),0);const ops=rows("\u062a\u0648\u0644\u06cc\u062f\u002e\u0639\u0645\u0644\u06cc\u0627\u062a\u005f\u062b\u0628\u062a\u200c\u0634\u062f\u0647");const input=sum(ops,"InputQuantity"),good=sum(ops,"GoodQuantity"),scrap=sum(ops,"ScrapQuantity"),rework=sum(ops,"ReworkQuantity"),labor=sum(ops,"LaborMinutes"),machine=sum(ops,"MachineMinutes"),downtime=sum(ops,"DowntimeMinutes"),energy=sum(ops,"EnergyKwh");const costRows=rows("\u062a\u0648\u0644\u06cc\u062f\u002e\u0647\u0632\u06cc\u0646\u0647\u200c\u0647\u0627\u06cc\u005f\u0648\u0627\u0642\u0639\u06cc");const cost=costRows.reduce((n:number,x:any)=>n+Number(x.Amount??x.CostAmount??0),0);return {orders:rows("\u062a\u0648\u0644\u06cc\u062f\u002e\u062f\u0633\u062a\u0648\u0631\u0647\u0627\u06cc\u005f\u062a\u0648\u0644\u06cc\u062f").length,operationEntries:ops.length,input,good,scrap,rework,scrapRate:input>0?scrap/input:0,yieldRate:input>0?good/input:0,reworkRate:input>0?rework/input:0,laborHours:labor/60,machineHours:machine/60,downtimeHours:downtime/60,energyKwh:energy,cost,inventoryItems:rows("\u0627\u0646\u0628\u0627\u0631\u002e\u06a9\u0627\u0644\u0627\u0647\u0627").length,purchaseOrders:rows("\u062a\u0623\u0645\u06cc\u0646\u002e\u0633\u0641\u0627\u0631\u0634\u200c\u0647\u0627\u06cc\u005f\u062e\u0631\u06cc\u062f").length,goodsReceipts:rows("\u062a\u0623\u0645\u06cc\u0646\u002e\u0631\u0633\u06cc\u062f\u0647\u0627\u06cc\u005f\u06a9\u0627\u0644\u0627").length,assets:rows("\u0646\u06af\u0647\u062f\u0627\u0631\u06cc\u002e\u062f\u0627\u0631\u0627\u06cc\u06cc\u200c\u0647\u0627").length,maintenanceOrders:rows("\u0646\u06af\u0647\u062f\u0627\u0631\u06cc\u002e\u062f\u0633\u062a\u0648\u0631\u06a9\u0627\u0631\u0647\u0627").length,financeVouchers:rows("\u0645\u0627\u0644\u06cc\u002e\u0627\u0633\u0646\u0627\u062f\u005f\u062d\u0633\u0627\u0628\u062f\u0627\u0631\u06cc").length,workCenters:rows("\u0628\u0631\u0646\u0627\u0645\u0647\u200c\u0631\u06cc\u0632\u06cc\u002e\u0645\u0631\u0627\u06a9\u0632\u005f\u06a9\u0627\u0631\u06cc").length,boms:rows("\u062a\u0648\u0644\u06cc\u062f\u002e\u0633\u0627\u062e\u062a\u0627\u0631\u005f\u0645\u0648\u0627\u062f").length,projects:rows("\u067e\u0631\u0648\u0698\u0647\u002e\u067e\u0631\u0648\u0698\u0647\u200c\u0647\u0627").length};});
  formatMetric(value:number,digits=1):string{return new Intl.NumberFormat("fa-IR",{maximumFractionDigits:digits}).format(Number(value)||0);}
