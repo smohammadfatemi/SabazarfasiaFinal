@@ -172,7 +172,7 @@ public class LoginModel(
 
                 await signIn.SignInAsync(local, RememberMe);
                 await LogAuthenticationEventAsync(local, "security.authentication.ad_login.succeeded");
-                return RedirectToPage("/Index");
+                return LocalRedirect(GetSafeReturnUrl());
             }
         }
 
