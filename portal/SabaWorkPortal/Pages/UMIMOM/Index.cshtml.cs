@@ -7,5 +7,5 @@ namespace SabaWorkPortal.Pages.UMIMOM;
 [Authorize]
 public sealed class IndexModel : PageModel
 {
-    public IActionResult OnGet() => Redirect("/UMIMOM/app/index.html");
+    public IActionResult OnGet() => Redirect("/UMIMOM/app/index.html?mode=connected");
 }
