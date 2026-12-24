@@ -274,4 +274,28 @@ public sealed class TenantWriteBoundaryTests
         }
     }
 
+
+    [Fact]
+    public async Task SaveChangesAsync_RejectsDetachedUpdateAndDeleteFromAnotherCompany()
+    {
+        await using (var updateDb = CreateContext(42))
+        {
+            var foreignProject = new WorkProject { Id = 15, CompanyId = 7, Name = "رکورد شرکت دیگر" };
+            updateDb.Attach(foreignProject);
+            updateDb.Entry(foreignProject).State = EntityState.Modified;
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => updateDb.SaveChangesAsync());
+        }
+
+        await using (var deleteDb = CreateContext(42))
+        {
+            var foreignProject = new WorkProject { Id = 16, CompanyId = 7, Name = "رکورد شرکت دیگر" };
+            deleteDb.Attach(foreignProject);
+            deleteDb.Entry(foreignProject).State = EntityState.Deleted;
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => deleteDb.SaveChangesAsync());
+        }
+    }
+
+
 }
