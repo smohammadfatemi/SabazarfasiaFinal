@@ -368,7 +368,8 @@ menuGuide:{key:Workspace;title:string;purpose:string;status:string;submenus:stri
   {area:'انطباق اسناد و فرمول‌ها',change:'ردیابی بندها، معادلات، واحدها، قیود و حدود پذیرش به فرم و گردش‌کار',implementation:65,verification:40,status:'مدل ریاضی و آزمون‌ها بررسی شده؛ تطبیق عملیاتی همه فرم‌ها باز است'},
   {area:'یکپارچگی و صحت داده',change:'DBCC، قیود، شمارش رکوردها، مهاجرت‌ها و اعتبار Backup/Restore',implementation:100,verification:85,status:'DBCC و Backup Verify موفق؛ یک FK اصلاح و Snapshot داده سازمانی باید آزمون شود'},
   {area:'پذیرش کارخانه',change:'اعتبارسنجی با داده واقعی، کالیبراسیون و پذیرش مشترک تولید/مالی/نگهداری',implementation:0,verification:0,status:'طبق سند انتشار، هنوز پذیرش صنعتی و اعتبارسنجی داده کارخانه انجام نشده'}
- ] menuItemSymbol(title:string):string{
+ ];
+ menuItemSymbol(title:string):string{
   const symbols:Record<string,string>={'تنظیمات':'⚙️','ماشین‌آلات':'🏭','تقویم':'🗓️','سفارش‌ها':'📋','ارتباطات':'🔗','BOM':'🧩','مواد':'🧱','پیشنهادها':'💡','تحویل':'📦','سناریوها':'🔀','اثرات':'📈','نگهداری':'🛠️','مالی':'💰','نقدینگی':'💧','اعتبار':'🏦','ویژگی‌ها':'🔬','تاریخچه خرابی':'⚠️','مبنای مرجع':'🎯','واژه‌نامه':'📚','نمونه':'🧪','کنترل‌ها':'🛡️','SOP و RACI':'🧭','نتایج':'📊','حاکمیت':'🔐','راهنمای اصلی':'📖'};
   return symbols[title]??'⚙️';
  }
