@@ -625,3 +625,71 @@ body.umi-mom-login .umi-login-visual-foot b{color:#e6c46e;font-size:10px}
 @media(max-width:850px){body.umi-mom-login .umi-login-stage{grid-template-columns:1fr;min-height:0}body.umi-mom-login .umi-login-visual{grid-row:1;min-height:350px;padding:28px 30px 18px}body.umi-mom-login .umi-login-emblem{width:210px;margin:0 auto}body.umi-mom-login .umi-login-visual-copy h2{font-size:28px;margin:8px 0}body.umi-mom-login .umi-login-visual-copy p{display:none}body.umi-mom-login .umi-login-panel{grid-row:2;padding:30px}}
 @media(max-width:520px){body.umi-mom-login .umi-login-shell{padding:12px}body.umi-mom-login .umi-login-stage{border-radius:18px}body.umi-mom-login .umi-login-visual{min-height:280px;padding:22px 20px 14px}body.umi-mom-login .umi-login-emblem{width:165px}body.umi-mom-login .umi-login-panel{padding:23px 18px}body.umi-mom-login .umi-login-footer{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){body.umi-mom-login .ambient-grid,body.umi-mom-login .ambient-orb,body.umi-mom-login .umi-login-stage,body.umi-mom-login .umi-login-submit:before,body.umi-mom-login .umi-login-visual:before,body.umi-mom-login .emblem-ring,body.umi-mom-login .emblem-core,body.umi-mom-login .emblem-node,body.umi-mom-login .umi-login-visual-foot i{animation:none!important;transition:none!important}}
+
+/* Persian light industrial login theme */
+body.umi-mom-login .umi-login-shell{background:radial-gradient(ellipse at 14% 12%,#dcefe7 0,transparent 38%),radial-gradient(ellipse at 88% 84%,#e7f2eb 0,transparent 36%),linear-gradient(135deg,#f8fcf9 0%,#edf6f1 52%,#e5f1ea 100%)}
+body.umi-mom-login .ambient-grid{opacity:.22;background-image:linear-gradient(#2c8c7d18 1px,transparent 1px),linear-gradient(90deg,#2c8c7d18 1px,transparent 1px)}
+body.umi-mom-login .ambient-orb{border-color:#2b9a8830;box-shadow:0 0 90px #2b9a8812,inset 0 0 40px #2b9a880c}
+body.umi-mom-login .umi-login-stage{background:linear-gradient(145deg,#ffffff,#f5faf7);border:1px solid #cfe2d7;box-shadow:0 28px 80px #173f3618,0 0 0 1px #ffffff}
+body.umi-mom-login .umi-login-panel{background:linear-gradient(155deg,#ffffff 0%,#f7fbf8 100%)}
+body.umi-mom-login .umi-login-heading{margin-bottom:28px}
+body.umi-mom-login .umi-login-kicker{color:#168678;font-size:13px;letter-spacing:0;direction:rtl;font-weight:900}
+body.umi-mom-login .umi-login-kicker:before{background:linear-gradient(90deg,#229c8d,#c59a4c);box-shadow:0 0 10px #229c8d55}
+body.umi-mom-login .umi-login-heading h1{color:#183d37;font-size:clamp(28px,3vw,36px)}
+body.umi-mom-login .umi-login-heading p{color:#5d776e;font-size:14px}
+body.umi-mom-login .umi-login-field{color:#284b42;font-size:14px}
+body.umi-mom-login .umi-login-field input{height:54px;border:1px solid #c9ddd3;background:#ffffff;color:#183d37;font-size:14px;box-shadow:inset 0 1px #ffffff}
+body.umi-mom-login .umi-login-field input::placeholder{color:#81988f}
+body.umi-mom-login .umi-login-field input:focus{border-color:#239b8c;box-shadow:0 0 0 4px #239b8c20,0 0 20px #239b8c18}
+body.umi-mom-login .umi-login-captcha{color:#284b42;font-size:14px}
+body.umi-mom-login .umi-login-captcha strong{border-color:#d5c08d;background:linear-gradient(145deg,#f5e8c4,#e7d19c);color:#36534a}
+body.umi-mom-login .umi-login-captcha input{height:50px;border:1px solid #c9ddd3;background:#fff;color:#183d37;font-size:14px}
+body.umi-mom-login .umi-login-captcha input:focus{outline:2px solid #239b8c33;border-color:#239b8c}
+body.umi-mom-login .umi-login-remember{color:#58736a;font-size:14px}
+body.umi-mom-login .umi-login-remember input{accent-color:#218d80}
+body.umi-mom-login .umi-login-submit{height:56px;border:1px solid #2c9e8d;background:linear-gradient(105deg,#269c8c,#19796f 58%,#145e58);color:#fff;font-size:15px;box-shadow:0 8px 26px #1a8b7b28}
+body.umi-mom-login .umi-login-submit:before{background:linear-gradient(110deg,transparent 20%,#ffffff55 48%,transparent 72%)}
+body.umi-mom-login .umi-login-submit:hover{box-shadow:0 14px 34px #1a8b7b38}
+body.umi-mom-login .umi-login-forgot{font-size:13px}
+body.umi-mom-login .umi-login-forgot a{color:#168678}
+body.umi-mom-login .umi-login-forgot a:hover{color:#a87931}
+body.umi-mom-login .umi-login-hint{border:1px solid #d8e8df;border-right:3px solid #259b8b;background:#f0f7f3;color:#5e786e;font-size:12px;line-height:2}
+body.umi-mom-login .umi-login-validation,body.umi-mom-login .validation{color:#b43e4b;font-size:12px}
+body.umi-mom-login .umi-login-message{border:1px solid #b9ded0;background:#eaf7f0;color:#236b56;font-size:13px}
+body.umi-mom-login .umi-login-footer{border-top:1px solid #dce9e2;color:#70877e;font-size:11px}
+body.umi-mom-login .umi-login-footer a{color:#168678}
+body.umi-mom-login .umi-login-footer a:hover{color:#9a6a22}
+body.umi-mom-login .umi-login-visual{background:radial-gradient(circle at 50% 52%,#d9eee5 0,transparent 48%),linear-gradient(145deg,#f2faf5,#e3f1e9 78%);border-right:1px solid #cfe2d7}
+body.umi-mom-login .umi-login-visual:before{background:linear-gradient(120deg,transparent 25%,#239b8c12 50%,#c59a4c12 70%,transparent)}
+body.umi-mom-login .umi-login-visual-copy>span{font-size:13px;letter-spacing:0;color:#168678;direction:rtl}
+body.umi-mom-login .umi-login-visual-copy h2{color:#183d37}
+body.umi-mom-login .umi-login-visual-copy p{font-size:14px;color:#5d776e}
+body.umi-mom-login .emblem-ring{border-color:#239b8c66;box-shadow:0 0 28px #239b8c18,inset 0 0 24px #239b8c11}
+body.umi-mom-login .ring-one{border-top-color:#bd9855;border-bottom-color:#bd9855}
+body.umi-mom-login .ring-two{border-left-color:#bd9855;border-right-color:#239b8c}
+body.umi-mom-login .ring-three{border-color:#5a9e8d88}
+body.umi-mom-login .emblem-core{background:radial-gradient(circle at 35% 25%,#4bb7a5,#208879 48%,#155c55 100%);border:1px solid #8ad5c4;color:#fff;box-shadow:0 0 0 12px #239b8c1c,0 0 0 25px #bd98551a,0 0 55px #239b8c38}
+body.umi-mom-login .emblem-core span{color:#f7e9c6}
+body.umi-mom-login .emblem-node{background:#239b8c;border-color:#e8fff8;box-shadow:0 0 18px #239b8c}
+body.umi-mom-login .node-two{background:#c59a4c;box-shadow:0 0 18px #c59a4c}
+body.umi-mom-login .umi-login-visual-foot{color:#688177;font-size:11px}
+body.umi-mom-login .umi-login-visual-foot b{color:#96702e;font-size:12px}
+@media(prefers-reduced-motion:reduce){body.umi-mom-login .ambient-grid,body.umi-mom-login .ambient-orb,body.umi-mom-login .umi-login-stage,body.umi-mom-login .umi-login-submit:before,body.umi-mom-login .umi-login-visual:before,body.umi-mom-login .emblem-ring,body.umi-mom-login .emblem-core,body.umi-mom-login .emblem-node,body.umi-mom-login .umi-login-visual-foot i{animation:none!important;transition:none!important}}
+/* Animated factory vector for the Portal sign-in scene */
+body.umi-mom-login .umi-login-emblem{isolation:isolate}
+body.umi-mom-login .login-factory-svg{position:absolute;inset:8% 2% 5%;width:96%;height:87%;z-index:0;overflow:visible;opacity:.96;filter:drop-shadow(0 10px 12px #1a77661c)}
+body.umi-mom-login .login-factory-building{transform-origin:50% 100%;animation:loginFactoryBreath 6s ease-in-out infinite}
+body.umi-mom-login .login-factory-conveyor{animation:loginFactoryBelt 2.4s linear infinite}
+body.umi-mom-login .login-factory-product{animation:loginFactoryProducts 5s linear infinite}
+body.umi-mom-login .login-factory-robot{transform-box:fill-box;transform-origin:70% 50%;animation:loginFactoryRobot 3.8s ease-in-out infinite}
+body.umi-mom-login .factory-smoke{animation:loginFactorySmoke 4.5s ease-in-out infinite}
+body.umi-mom-login .login-factory-beacon{animation:loginFactoryBeacon 1.7s ease-in-out infinite}
+body.umi-mom-login .emblem-ring{z-index:1}
+body.umi-mom-login .emblem-core{position:relative;z-index:2}
+@keyframes loginFactoryBreath{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes loginFactoryBelt{to{stroke-dashoffset:-48}}
+@keyframes loginFactoryProducts{0%{transform:translateX(-22px)}100%{transform:translateX(42px)}}
+@keyframes loginFactoryRobot{0%,100%{transform:rotate(0)}45%{transform:rotate(-8deg)}70%{transform:rotate(5deg)}}
+@keyframes loginFactorySmoke{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:.9;transform:translateY(-8px)}}
+@keyframes loginFactoryBeacon{0%,100%{opacity:.55;filter:drop-shadow(0 0 0 #d8ae5c00)}50%{opacity:1;filter:drop-shadow(0 0 9px #d8ae5c)}}
+@media(prefers-reduced-motion:reduce){body.umi-mom-login .login-factory-svg,body.umi-mom-login .login-factory-building,body.umi-mom-login .login-factory-conveyor,body.umi-mom-login .login-factory-product,body.umi-mom-login .login-factory-robot,body.umi-mom-login .factory-smoke,body.umi-mom-login .login-factory-beacon{animation:none!important}}
