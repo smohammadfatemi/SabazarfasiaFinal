@@ -20,6 +20,9 @@ public static class SuggestionWorkflow
 
     public static void Transition(EmployeeSuggestion suggestion, SuggestionStatus next, string actorUserId, string? details, DateTime nowUtc)
     {
+        ArgumentNullException.ThrowIfNull(suggestion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+
         if (!CanTransition(suggestion.Status, next))
             throw new InvalidOperationException($"Invalid suggestion transition: {suggestion.Status} -> {next}.");
         suggestion.Status = next;
