@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "sourceWorkbook": "UMI_MOM_Plant_Test_Data.xlsx",
+  "sourceSheetCount": 25,
+  "topLevelCount": 10,
+  "destinationCount": 25,
+  "language": "fa-IR",
+  "direction": "rtl",
+  "purposeDisplay": "Use the existing workspace section caption as the menu item's hover tooltip and accessible label.",
+  "groups": [
+    {
+      "key": "guide",
+      "title": "راهنمای اصلی",
+      "sourceSheets": [
+        "Guide"
+      ],
+      "destinations": [
+        "overview",
+        "management",
+        "guide",
+        "faq"
+      ]
+    },
+    {
+      "key": "settings",
+      "title": "تنظیمات",
+      "sourceSheets": [
+        "Settings"
+      ],
+      "destinations": [
+        "data"
+      ]
+    },
+    {
+      "key": "machines",
+      "title": "ماشین‌آلات و تقویم",
+      "sourceSheets": [
+        "Machines",
+        "Calendar"
+      ],
+      "destinations": [
+        "planning",
+        "ergonomics"
+      ]
+    },
+    {
+      "key": "orders",
+      "title": "سفارش‌ها، پیوندها و ساختار مواد",
+      "sourceSheets": [
+        "Orders",
+        "Links",
+        "BOM"
+      ],
+      "destinations": [
+        "engineering",
+        "production",
+        "execution"
+      ]
+    },
+    {
+      "key": "materials",
+      "title": "مواد، پیشنهادها و تحویل",
+      "sourceSheets": [
+        "Materials",
+        "Offers",
+        "Delivery"
+      ],
+      "destinations": [
+        "inventory",
+        "logistics"
+      ]
+    },
+    {
+      "key": "scenarios",
+      "title": "سناریوها، اثرات و نگهداری",
+      "sourceSheets": [
+        "Scenarios",
+        "Effects",
+        "Maintenance"
+      ],
+      "destinations": [
+        "market",
+        "feasibility",
+        "dynamics",
+        "optimization",
+        "maintenance"
+      ]
+    },
+    {
+      "key": "finance",
+      "title": "مالی، نقدینگی و اعتبار",
+      "sourceSheets": [
+        "Finance",
+        "Cash",
+        "Credit"
+      ],
+      "destinations": [
+        "finance",
+        "order-evaluation"
+      ]
+    },
+    {
+      "key": "features",
+      "title": "ویژگی‌ها، سابقه خرابی و خط مبنا",
+      "sourceSheets": [
+        "Features",
+        "FailureHistory",
+        "Baseline"
+      ],
+      "destinations": [
+        "intelligence",
+        "quality",
+        "quality-management"
+      ]
+    },
+    {
+      "key": "dictionary",
+      "title": "واژه‌نامه و نمونه‌ها",
+      "sourceSheets": [
+        "Dictionary",
+        "Sample"
+      ],
+      "destinations": [
+        "governance"
+      ]
+    },
+    {
+      "key": "checks",
+      "title": "کنترل‌ها، دستورالعمل‌ها، مسئولیت‌ها و نتایج",
+      "sourceSheets": [
+        "Checks",
+        "SOP",
+        "RACI",
+        "Results"
+      ],
+      "destinations": [
+        "kanbo",
+        "reports"
+      ]
+    }
+  ]
+}
