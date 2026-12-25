@@ -55,4 +55,19 @@ public sealed class SuggestionWorkflowTests
     [Fact]
     public void RejectsNegativeBenefitInputs()
         => Assert.Throws<ArgumentOutOfRangeException>(() => SuggestionWorkflow.CalculateNetBenefit(-1, 0));
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Transition_RejectsMissingAuditActor(string? actorUserId)
+    {
+        var item = new EmployeeSuggestion { CompanyId = 7, Status = SuggestionStatus.Submitted };
+
+        Assert.Throws<ArgumentException>(() =>
+            SuggestionWorkflow.Transition(item, SuggestionStatus.UnderReview, actorUserId!, null, DateTime.UtcNow));
+
+        Assert.Equal(SuggestionStatus.Submitted, item.Status);
+        Assert.Empty(item.Events);
+    }
+
 }
