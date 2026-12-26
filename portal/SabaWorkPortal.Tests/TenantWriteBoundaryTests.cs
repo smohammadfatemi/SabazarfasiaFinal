@@ -204,7 +204,10 @@ public sealed class TenantWriteBoundaryTests
         {
             var entityType = db.Model.FindEntityType(type);
             Assert.NotNull(entityType);
-            Assert.NotNull(entityType!.GetQueryFilter());
+            var queryFilter = entityType!.GetQueryFilter();
+            Assert.NotNull(queryFilter);
+            Assert.Contains("CurrentCompanyId", queryFilter!.Body.ToString());
+            Assert.Contains("CompanyId", queryFilter.Body.ToString());
         }
     }
 
