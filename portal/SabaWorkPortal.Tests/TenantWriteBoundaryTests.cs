@@ -301,4 +301,39 @@ public sealed class TenantWriteBoundaryTests
     }
 
 
+    [Fact]
+    public void SaveChanges_ModifiedNonKeyTenantEntity_CannotMoveRecordToAnotherCompany()
+    {
+        var databaseName = Guid.NewGuid().ToString("N");
+        int notificationId;
+
+        using (var seed = CreateContext(42, databaseName))
+        {
+            var notification = new PortalNotification
+            {
+                UserId = "user-42",
+                Title = "اعلان اصلی",
+                Message = "متن اصلی"
+            };
+            seed.Notifications.Add(notification);
+            seed.SaveChanges();
+            notificationId = notification.Id;
+        }
+
+        using (var editor = CreateContext(42, databaseName))
+        {
+            var notification = editor.Notifications.Single(x => x.Id == notificationId);
+            notification.CompanyId = 99;
+            notification.Title = "ویرایش مجاز";
+            editor.SaveChanges();
+        }
+
+        using var verifier = CreateContext(42, databaseName);
+        var saved = Assert.Single(verifier.Notifications);
+        Assert.Equal(42, saved.CompanyId);
+        Assert.Equal("ویرایش مجاز", saved.Title);
+        Assert.Equal("متن اصلی", saved.Message);
+    }
+
+
 }
