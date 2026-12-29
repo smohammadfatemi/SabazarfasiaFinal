@@ -89,6 +89,7 @@
     <link rel="stylesheet" href="~/css/dashboard-layout.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/home-fx.css" asp-append-version="true" />
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/css/home-calendar.css" asp-append-version="true" />
 </head>
 <body class="@(isUmiMomExperience ? "umi-mom-active" : isUmiMomLogin ? "umi-mom-login" : "")" data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
 <a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
@@ -186,31 +187,59 @@
                 @if (visibleMenuKeys.Contains("CRM"))
                 {
                 <details class="nav-group">
-                    <summary><span class="group-icon">♧</span><span>@L("مدیریت ارتباط با مشتری (CRM)", "Customer Relationship Management (CRM)")</span><span class="group-chevron">⌄</span></summary>
+                    <summary><span class="group-icon">&#128101;</span><span>@L("مدیریت ارتباط با مشتری (CRM)", "Customer Relationship Management (CRM)")</span><span class="group-chevron">&#8964;</span></summary>
                     <div class="nav-group-links">
-<details class="nav-subgroup">
-                            <summary><span>@L("مشتریان و بازار", "Customers & Market")</span><span class="group-chevron">⌄</span></summary>
+                        <details class="nav-subgroup">
+                            <summary><span>@L("\u0627\u0634\u062e\u0627\u0635\u0020\u0648\u0020\u0645\u0634\u062a\u0631\u06cc\u0627\u0646", "Customers & Contacts")</span><span class="group-chevron">&#8964;</span></summary>
                             <div class="nav-subgroup-links">
-                                <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">⌂</span><span>@L("نمای کلی مشتریان", "Customer Overview")</span></a>
-
-                                <a class="side-link @(path.StartsWith("/CRM/Customers", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Customers"><span class="side-icon">◉</span><span>@L("دفتر مشتریان", "Customer Directory")</span></a>
-                                <a class="side-link @(path.Contains("Opportunities", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Opportunities"><span class="side-icon">↗</span><span>@L("فرصت‌های فروش", "Sales Opportunities")</span></a>
-                                <a class="side-link @(path.Contains("TargetGroups", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/TargetGroups"><span class="side-icon">◎</span><span>@L("گروه‌های هدف", "Target Groups")</span></a>
-                                <a class="side-link @(path.Contains("Campaigns", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Campaigns"><span class="side-icon">✧</span><span>@L("کمپین‌های بازاریابی", "Marketing Campaigns")</span></a>
-                                <a class="side-link @(path.Contains("FollowUps", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/FollowUps"><span class="side-icon">◷</span><span>@L("پیگیری‌های فروش", "Sales Follow-ups")</span></a>
-                                <a class="side-link @(path.Contains("PriceRequests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/PriceRequests"><span class="side-icon">▤</span><span>@L("درخواست‌های قیمت", "Price Requests")</span></a>
-                                @if (visibleMenuKeys.Contains("Quotations")) { <a class="side-link @(path.Contains("Quotation", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Quotations"><span class="side-icon">▧</span><span>@L("پیش‌فاکتورها", "Quotations")</span></a> }
-                                @if (isCompanyAdmin || isSuperAdmin) { <a class="side-link @(path.Contains("QuotationTemplate", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/QuotationTemplate"><span class="side-icon">▤</span><span>@L("قالب پیش‌فاکتور", "Quotation Templates")</span></a> }
+                                <a class="side-link @(path == "/CRM" ? "active" : "")" href="/CRM"><span class="side-icon">&#128101;</span><span>@L("نمای کلی CRM", "CRM Overview")</span></a>
+                                <a class="side-link @(path.StartsWith("/CRM/Customers", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Customers"><span class="side-icon">&#128221;</span><span>@L("\u067e\u0631\u0648\u0646\u062f\u0647\u0020\u0645\u0634\u062a\u0631\u06cc\u0627\u0646", "Customer Directory")</span></a>
+                                <a class="side-link @(path.Contains("TargetGroups", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/TargetGroups"><span class="side-icon">&#128222;</span><span>@L("\u06af\u0631\u0648\u0647\u200c\u0628\u0646\u062f\u06cc\u0020\u0645\u0634\u062a\u0631\u06cc\u0627\u0646", "Customer Groups & Segments")</span></a>
+                                <a class="side-link @(path.StartsWith("/CRM/Contacts", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Contacts"><span class="side-icon">&#128100;</span><span>@L("اشخاص تماس", "Contact Persons")</span></a>
+                                <a class="side-link @(path.StartsWith("/CRM/ContactGroups", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/ContactGroups"><span class="side-icon">&#128101;</span><span>@L("گروه‌های مخاطبان", "Contact Groups")</span></a>
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary><span>@L("\u062a\u0639\u0627\u0645\u0644\u0627\u062a\u0020\u0648\u0020\u067e\u06cc\u06af\u06cc\u0631\u06cc\u200c\u0647\u0627", "Interactions & Follow-ups")</span><span class="group-chevron">&#8964;</span></summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link @(path.Contains("FollowUps", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/FollowUps"><span class="side-icon">&#128279;</span><span>@L("\u0628\u0631\u0646\u0627\u0645\u0647\u0020\u067e\u06cc\u06af\u06cc\u0631\u06cc", "Follow-up Schedule")</span></a>
                                 @if (visibleMenuKeys.Contains("CrmAdmin")) {
-                                    <a class="side-link @(path.Contains("SalesReport", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/SalesReport"><span class="side-icon">▥</span><span>@L("گزارش فروش", "Sales Report")</span></a>
-                                    <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">☎</span><span>@L("مرکز تماس", "Call Center")</span></a>
+                                    <a class="side-link @(path.Contains("/Calls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Calls"><span class="side-icon">&#127919;</span><span>@L("\u0645\u0631\u06a9\u0632\u0020\u062a\u0645\u0627\u0633\u0020\u0648\u0020\u0633\u0648\u0627\u0628\u0642\u0020\u062a\u0645\u0627\u0633", "Call Center & Call History")</span></a>
+                                    <a class="side-link @(path.Contains("ImportCalls", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/ImportCalls"><span class="side-icon">&#128176;</span><span>@L("\u0648\u0631\u0648\u062f\u0020\u0633\u0648\u0627\u0628\u0642\u0020\u062a\u0645\u0627\u0633", "Import Call Records")</span></a>
+                                    <a class="side-link @(path.Contains("IssabelConnection", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/IssabelConnection"><span class="side-icon">&#128196;</span><span>@L("\u0627\u062a\u0635\u0627\u0644\u0020\u0645\u0631\u06a9\u0632\u0020\u062a\u0644\u0641\u0646", "PBX Connection")</span></a>
+                                }
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary><span>@L("\u0641\u0631\u0635\u062a\u200c\u0647\u0627\u0020\u0648\u0020\u0641\u0631\u0627\u06cc\u0646\u062f\u0020\u0641\u0631\u0648\u0634", "Opportunities & Sales Process")</span><span class="group-chevron">&#8964;</span></summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link @(path.Contains("Opportunities", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Opportunities"><span class="side-icon">&#128202;</span><span>@L("\u0633\u0631\u0646\u062e\u200c\u0647\u0627\u0020\u0648\u0020\u0641\u0631\u0635\u062a\u200c\u0647\u0627\u06cc\u0020\u0641\u0631\u0648\u0634", "Sales Leads & Opportunities")</span></a>
+                                <a class="side-link @(path.Contains("PriceRequests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/PriceRequests"><span class="side-icon">&#128101;</span><span>@L("\u062f\u0631\u062e\u0648\u0627\u0633\u062a\u200c\u0647\u0627\u06cc\u0020\u0642\u06cc\u0645\u062a", "Price Requests")</span></a>
+                                @if (visibleMenuKeys.Contains("Quotations")) {
+                                    <a class="side-link @(path.Contains("Quotation", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Quotations"><span class="side-icon">&#128200;</span><span>@L("\u067e\u06cc\u0634\u200c\u0641\u0627\u06a9\u062a\u0648\u0631\u0647\u0627\u0020\u0648\u0020\u067e\u06cc\u0634\u0646\u0647\u0627\u062f\u0647\u0627\u06cc\u0020\u0641\u0631\u0648\u0634", "Quotations & Sales Proposals")</span></a>
+                                }
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary><span>@L("\u0628\u0627\u0632\u0627\u0631\u06cc\u0627\u0628\u06cc\u0020\u0648\u0020\u06a9\u0645\u067e\u06cc\u0646\u200c\u0647\u0627", "Marketing & Campaigns")</span><span class="group-chevron">&#8964;</span></summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link @(path.Contains("Campaigns", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/Campaigns"><span class="side-icon">&#128101;</span><span>@L("\u06a9\u0645\u067e\u06cc\u0646\u200c\u0647\u0627\u06cc\u0020\u0628\u0627\u0632\u0627\u0631\u06cc\u0627\u0628\u06cc", "Marketing Campaigns")</span></a>
+                            </div>
+                        </details>
+                        <details class="nav-subgroup">
+                            <summary><span>@L("\u0645\u062f\u06cc\u0631\u06cc\u062a\u0020\u0648\u0020\u06af\u0632\u0627\u0631\u0634\u200c\u0647\u0627\u06cc\u0020\u0043\u0052\u004d", "CRM Administration & Reports")</span><span class="group-chevron">&#8964;</span></summary>
+                            <div class="nav-subgroup-links">
+                                @if (isCompanyAdmin || isSuperAdmin) {
+                                    <a class="side-link @(path.Contains("QuotationTemplate", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/QuotationTemplate"><span class="side-icon">&#128222;</span><span>@L("\u0642\u0627\u0644\u0628\u0020\u067e\u06cc\u0634\u200c\u0641\u0627\u06a9\u062a\u0648\u0631", "Quotation Templates")</span></a>
+                                }
+                                @if (visibleMenuKeys.Contains("CrmAdmin")) {
+                                    <a class="side-link @(path.Contains("SalesReport", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/CRM/SalesReport"><span class="side-icon">&#128229;</span><span>@L("\u06af\u0632\u0627\u0631\u0634\u0020\u0639\u0645\u0644\u06a9\u0631\u062f\u0020\u0641\u0631\u0648\u0634", "Sales Performance Report")</span></a>
                                 }
                             </div>
                         </details>
                     </div>
                 </details>
-                }
-                @if (visibleMenuKeys.Contains("Sales"))
+                }                @if (visibleMenuKeys.Contains("Sales"))
                 {
                 <details class="nav-group @(path.StartsWith("/Sales", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")">
                     <summary><span class="group-icon">♧</span><span>@L("عملیات فروش", "Sales Operations")</span><span class="group-chevron">⌄</span></summary>

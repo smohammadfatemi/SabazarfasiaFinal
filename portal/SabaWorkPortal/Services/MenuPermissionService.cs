@@ -26,12 +26,15 @@ public static class PortalMenuCatalog
     private static readonly (string Prefix, string Key)[] RestrictedCrmRoutes =
     [
         ("/CRM/Customers", "CRM"),
+        ("/CRM/Contacts", "CRM"),
+        ("/CRM/ContactGroups", "CRM"),
         ("/CRM/Opportunities", "CRM"),
         ("/CRM/TargetGroups", "CRM"),
         ("/CRM/Campaigns", "CRM"),
         ("/CRM/FollowUps", "CRM"),
         ("/CRM/PriceRequests", "CRM"),
         ("/CRM/Calls", "CrmAdmin"),
+        ("/CRM/IssabelConnection", "CrmAdmin"),
         ("/CRM/ImportCalls", "CrmAdmin"),
         ("/CRM/SalesReport", "CrmAdmin"),
         ("/CRM/Quotations", "Quotations"),

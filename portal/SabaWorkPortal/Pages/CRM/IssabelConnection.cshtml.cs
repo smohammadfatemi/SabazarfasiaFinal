@@ -5,7 +5,7 @@ using SabaWorkPortal.Services;
 
 namespace SabaWorkPortal.Pages.CRM;
 
-[Authorize(Roles = "SuperAdmin")]
+[Authorize(Roles = "SuperAdmin,CompanyAdmin")]
 public sealed class IssabelConnectionModel(IssabelAmiConnectionService connectionService) : PageModel
 {
     public IssabelAmiConnectionResult? Result { get; private set; }

@@ -1,0 +1,76 @@
+@page
+@model SabaWorkPortal.Pages.CRM.ContactsModel
+@{
+    ViewData["Title"] = "اشخاص تماس";
+}
+<section class="page-head crm-head">
+    <p class="eyebrow">CRM · اشخاص و مشتریان</p>
+    <h1>اشخاص تماس مشتریان</h1>
+    <p>برای هر مشتری چندین مخاطب مستقل ثبت کنید؛ اطلاعات شخص تماس از تلفن و ایمیل عمومی پرونده مشتری جدا نگهداری می‌شود.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" href="/CRM/Customers">پرونده مشتریان</a>
+        <a class="btn secondary" href="/CRM/ContactGroups">گروه‌های مخاطبان</a>
+        <a class="btn secondary" href="/CRM">بازگشت به CRM</a>
+    </div>
+</section>
+@if (Model.SchemaReady && !string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert success">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert danger">@Model.Error</div> }
+@if (!Model.SchemaReady)
+{
+    <div class="alert warning">@Model.Notice</div>
+}
+else
+{
+<div class="form-panel">
+    <h2>@(Model.EditId.HasValue ? "ویرایش شخص تماس" : "ثبت شخص تماس جدید")</h2>
+    <form method="post" asp-page-handler="Save" class="form-grid">
+        <input type="hidden" asp-for="EditId" />
+        <label>مشتری
+            <select asp-for="CustomerId" required>
+                <option value="">انتخاب مشتری</option>
+                @foreach (var customer in Model.Customers) { <option value="@customer.Id">@customer.Name</option> }
+            </select>
+        </label>
+        <label>نام و نام خانوادگی<input asp-for="FullName" maxlength="160" required /></label>
+        <label>سمت<input asp-for="JobTitle" maxlength="120" /></label>
+        <label>واحد سازمانی<input asp-for="Department" maxlength="120" /></label>
+        <label>تلفن ثابت<input asp-for="Phone" maxlength="40" /></label>
+        <label>تلفن همراه<input asp-for="Mobile" maxlength="40" /></label>
+        <label>رایانامه<input asp-for="Email" type="email" maxlength="254" /></label>
+        <label class="wide">یادداشت<textarea asp-for="Notes" maxlength="2000" rows="2"></textarea></label>
+        <label class="check-line"><input asp-for="IsPrimary" /> مخاطب اصلی مشتری</label>
+        <label class="check-line"><input asp-for="IsActive" /> فعال</label>
+        <div class="form-actions">
+            <button class="btn primary" type="submit">ذخیره</button>
+            @if (Model.EditId.HasValue) { <a class="btn secondary" href="/CRM/Contacts">لغو ویرایش</a> }
+        </div>
+    </form>
+</div>
+<div class="form-panel">
+    <div class="section-heading"><h2>فهرست اشخاص تماس</h2><span>@Model.Contacts.Count رکورد</span></div>
+    <form method="get" class="crm-filter-row">
+        <input name="q" value="@Request.Query["q"]" placeholder="جست‌وجو در نام، مشتری، تلفن یا رایانامه" />
+        <button class="btn secondary" type="submit">جست‌وجو</button>
+        <a class="btn secondary" href="/CRM/Contacts">پاک‌کردن</a>
+    </form>
+    <div class="table-responsive">
+        <table class="crm-customer-table">
+            <thead><tr><th>مشتری</th><th>شخص تماس</th><th>سمت / واحد</th><th>تلفن‌ها</th><th>رایانامه</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Contacts)
+            {
+                <tr>
+                    <td>@item.CustomerName</td><td><strong>@item.FullName</strong>@if(item.IsPrimary){<small class="crm-status-active">مخاطب اصلی</small>}</td>
+                    <td>@item.JobTitle <small>@item.Department</small></td>
+                    <td>@item.Mobile <small>@item.Phone</small></td><td>@item.Email</td>
+                    <td>@(item.IsActive ? "فعال" : "غیرفعال")</td>
+                    <td class="table-actions"><a class="btn secondary small" href="/CRM/Contacts?editId=@item.Id">ویرایش</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" onsubmit="return confirm('شخص تماس حذف شود؟');"><button class="btn danger small" type="submit">حذف</button></form></td>
+                </tr>
+            }
+            @if (Model.Contacts.Count == 0) { <tr><td colspan="7">مخاطبی برای نمایش وجود ندارد.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+}

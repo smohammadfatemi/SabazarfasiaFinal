@@ -116,18 +116,23 @@ public class SalesReportModel(PortalDbContext db) : PageModel
             }).ToListAsync();
 
         // Keep currencies separate: aggregating different currency units would be misleading.
-        PriceValueByCurrency = await db.CrmPriceRequests.AsNoTracking()
+        var priceValueRows = await db.CrmPriceRequests.AsNoTracking()
             .Where(x => x.RequestedAtUtc >= SinceUtc && x.RequestedAtUtc <= now &&
-                x.Amount.HasValue && x.CurrencyCode != null &&
-                (x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted ||
-                 x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted))
+                x.Amount.HasValue && x.CurrencyCode != null)
+            .Where(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted ||
+                       x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted)
             .GroupBy(x => x.CurrencyCode!)
-            .Select(g => new CurrencyValueRow(
-                g.Key,
-                g.Sum(x => (x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Quoted || x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted) ? x.Amount!.Value : 0m),
-                g.Sum(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted ? x.Amount!.Value : 0m)))
+            .Select(g => new
+            {
+                CurrencyCode = g.Key,
+                QuotedAmount = g.Sum(x => x.Amount ?? 0m),
+                AcceptedAmount = g.Sum(x => x.Status == SabaWorkPortal.Models.CrmPriceRequestStatus.Accepted ? x.Amount ?? 0m : 0m)
+            })
             .OrderBy(x => x.CurrencyCode)
             .ToListAsync();
+        PriceValueByCurrency = priceValueRows
+            .Select(x => new CurrencyValueRow(x.CurrencyCode, x.QuotedAmount, x.AcceptedAmount))
+            .ToList();
 
         // Keep this as a correlated NOT EXISTS query. Materializing every recently active
         // customer ID first can consume substantial memory and exceed SQL Server's

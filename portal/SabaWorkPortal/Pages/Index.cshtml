@@ -46,8 +46,8 @@
     <section class="portal-home-hero">
         <div class="portal-home-copy">
             <span class="portal-home-eyebrow"><i></i> @T("پرتال سازمانی", "Integrated Workspace")</span>
-            <h1>@T("خوش آمدید به", "Welcome to") <strong>@companyName</strong></h1>
-            <p>@T("سامانه یکپارچه مدیریت و عملیات سازمان؛ دسترسی سریع به ابزارهای موردنیاز شما، بر اساس نقش و مسئولیت.", "An organization portal with role-based access to the tools you need.")</p>
+            <h1>@T("به پورتال هوشمند صــباظرف آسیا خوش آمدید", "Welcome to Saba Zarf Asia Smart Portal")</h1>
+            <p>@T("سامانه جامع مدیریت و عملیات سازمان؛ بستری یکپارچه برای دسترسی هوشمند، سریع و آسان به ابزارها و امکانات موردنیاز، متناسب با نقش، مسئولیت و جایگاه سازمانی.", "A unified platform for smart, fast and easy access to organizational tools and services, tailored to your role, responsibilities, and position.")</p>
             @if (!authenticated)
             {
                 <a class="portal-home-primary" href="/Account/Login">@T("ورود به سامانه", "Sign in") <span>←</span></a>
@@ -182,6 +182,8 @@
                 </div>
             }
         </section></section>
+<section id="portalDeskCalendar" class="portal-desk-calendar" data-authenticated="@authenticated.ToString().ToLowerInvariant()" aria-label="تقویم رومیزی و یادآوری‌ها"></section>
+<form id="calendarAntiforgery" hidden>@Html.AntiForgeryToken()</form>
 @if (authenticated)
 {
     <section class="portal-home-public">
@@ -226,3 +228,4 @@ else
 <script src="~/js/home-fx.js" asp-append-version="true"></script>
 <script src="~/js/home-motivation.js" asp-append-version="true"></script>
 <script src="~/js/home-widgets.js" asp-append-version="true"></script>
+<script src="~/js/home-calendar.js" asp-append-version="true"></script>
