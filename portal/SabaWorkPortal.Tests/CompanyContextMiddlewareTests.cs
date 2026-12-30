@@ -206,4 +206,90 @@ public sealed class CompanyContextMiddlewareTests
         Assert.Equal("/Companies/Select", context.Response.Headers.Location.ToString());
     }
 
+
+    [Fact]
+    public async Task AuthenticatedWithoutCompany_ConnectedBootstrapHealthIsAllowed()
+    {
+        await using var services = CreateServices(Guid.NewGuid().ToString("N"));
+        var context = CreateAuthenticatedContext(services, string.Empty);
+        context.Request.Path = "/api/umi-mom/health";
+        context.Request.Method = HttpMethods.Get;
+        context.Request.Headers["X-UMI-Data-Mode"] = "connected";
+        var nextCalled = false;
+        var middleware = new CompanyContextMiddleware(_ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
+
+        await middleware.InvokeAsync(context);
+
+        Assert.True(nextCalled);
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Null(context.Response.Headers["X-Portal-Company-Required"].FirstOrDefault());
+    }
+
+    [Fact]
+    public async Task AuthenticatedWithoutCompany_ConnectedProtectedApiReturnsExplicitCompanyRequired()
+    {
+        await using var services = CreateServices(Guid.NewGuid().ToString("N"));
+        var context = CreateAuthenticatedContext(services, string.Empty);
+        context.Request.Path = "/api/umi-mom/projects";
+        context.Request.Headers["X-UMI-Data-Mode"] = "connected";
+        var nextCalled = false;
+        var middleware = new CompanyContextMiddleware(_ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
+
+        await middleware.InvokeAsync(context);
+
+        Assert.False(nextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+        Assert.Equal("true", context.Response.Headers["X-Portal-Company-Required"].ToString());
+    }
+
+    [Fact]
+    public async Task AuthenticatedWithoutCompany_IndependentUmiMomApiRemainsAvailable()
+    {
+        await using var services = CreateServices(Guid.NewGuid().ToString("N"));
+        var context = CreateAuthenticatedContext(services, string.Empty);
+        context.Request.Path = "/api/umi-mom/projects";
+        context.Request.Headers["X-UMI-Data-Mode"] = "independent";
+        var nextCalled = false;
+        var middleware = new CompanyContextMiddleware(_ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
+
+        await middleware.InvokeAsync(context);
+
+        Assert.True(nextCalled);
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Null(context.Response.Headers["X-Portal-Company-Required"].FirstOrDefault());
+    }
+
+    [Fact]
+    public async Task AuthenticatedWithoutCompany_CsrfBootstrapIsAllowed()
+    {
+        await using var services = CreateServices(Guid.NewGuid().ToString("N"));
+        var context = CreateAuthenticatedContext(services, string.Empty);
+        context.Request.Path = "/api/auth/csrf";
+        context.Request.Method = HttpMethods.Get;
+        context.Request.Headers["X-UMI-Data-Mode"] = "connected";
+        var nextCalled = false;
+        var middleware = new CompanyContextMiddleware(_ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
+
+        await middleware.InvokeAsync(context);
+
+        Assert.True(nextCalled);
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+    }
+
 }

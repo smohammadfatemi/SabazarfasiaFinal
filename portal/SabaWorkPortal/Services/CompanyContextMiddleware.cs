@@ -23,6 +23,14 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
         }
 
         var path = context.Request.Path;
+        var isUmiMomApiRequest =
+            path.StartsWithSegments("/api/umi-mom", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWithSegments("/api/auth", StringComparison.OrdinalIgnoreCase);
+        var isUmiMomBootstrapRead = HttpMethods.IsGet(context.Request.Method) &&
+            (path.Equals("/api/auth/csrf", StringComparison.OrdinalIgnoreCase) ||
+             path.Equals("/api/umi-mom/health", StringComparison.OrdinalIgnoreCase));
+        var isIndependentUmiMomRequest = isUmiMomApiRequest &&
+            UmiMomProxyAccessPolicy.IsIndependentMode(context.Request);
         var isCompanySelectionPage = path.StartsWithSegments("/Companies/Select", StringComparison.OrdinalIgnoreCase);
         var isAccountPage = path.StartsWithSegments("/Account", StringComparison.OrdinalIgnoreCase);
         var isErrorPage = path.StartsWithSegments("/Error", StringComparison.OrdinalIgnoreCase);
@@ -80,9 +88,20 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
                 Path = "/"
             });
 
+            // UMI-MOM API requests must never receive an HTML company-picker redirect.
+            // Bootstrap reads remain available; connected-mode API calls receive an explicit
+            // machine-readable company-required response. Independent mode remains tenant-free.
+            if (isUmiMomApiRequest && !isIndependentUmiMomRequest && !isUmiMomBootstrapRead)
+            {
+                context.Response.Headers["X-Portal-Company-Required"] = "true";
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+
             // Keep login/recovery and the company picker reachable, but block all operational pages
             // until a current, server-validated company context exists.
-            if (!isCompanySelectionPage && !isAccountPage && !isErrorPage && !isSuperAdminCompanyManagement)
+            if (!isCompanySelectionPage && !isAccountPage && !isErrorPage &&
+                !isSuperAdminCompanyManagement && !isUmiMomApiRequest)
             {
                 context.Response.Redirect("/Companies/Select");
                 return;
