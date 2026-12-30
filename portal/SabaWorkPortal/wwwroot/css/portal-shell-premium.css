@@ -1032,3 +1032,17 @@ html[lang="fa"] .app-content table.table :is(input,select,button,a) {
 :root{--brand:#167d82!important;--brand-dark:#105e63!important;--brand-soft:#e7f4f3!important;--accent:#167d82!important;--accent-color:#167d82!important;--primary:#167d82!important;--primary-color:#167d82!important;--focus-ring:#167d82!important}
 :where(button,a,.btn,.nav-link,[role=button],input,select,textarea):focus-visible{outline-color:#167d82!important}
 :where(input,select,textarea,button){accent-color:#167d82}
+
+/* 2026-12-30 consistent top-level menu alignment */
+.app-sidebar .sidebar-nav>.nav-group{width:100%;margin:0 0 5px!important;box-sizing:border-box}
+.app-sidebar .sidebar-nav>.nav-group>summary{width:100%;min-height:50px;height:50px;box-sizing:border-box;display:grid;grid-template-columns:24px minmax(0,1fr) 18px;align-items:center;column-gap:9px;padding:0 12px!important;border-radius:12px;white-space:nowrap;overflow:hidden}
+.app-sidebar .sidebar-nav>.nav-group>summary>span:not(.group-icon):not(.group-chevron):not(.side-icon){min-width:0;width:100%;display:block;white-space:nowrap;overflow:visible;text-overflow:clip;font-size:13.5px!important;line-height:1.5;font-weight:700;letter-spacing:0;word-spacing:normal;text-align:right}
+.app-sidebar .sidebar-nav>.nav-group>summary>.group-icon,.app-sidebar .sidebar-nav>.nav-group>summary>.side-icon{width:24px;min-width:24px;justify-self:center;text-align:center}
+.app-sidebar .sidebar-nav>.nav-group>summary>.group-chevron{width:18px;justify-self:center;text-align:center}
+.app-sidebar .sidebar-nav>.nav-group>.nav-group-links{margin-inline:0;padding:5px 8px 9px}
+.app-sidebar .nav-subgroup{border-color:#e2e8ee;background:#f8fafc}
+.app-sidebar .nav-subgroup>summary{background:#f4f7fa!important;color:#425466!important;border-inline-start:2px solid #9aabb9}
+.app-sidebar .nav-subgroup>summary:hover,.app-sidebar .nav-subgroup[open]>summary{background:#eaf1f5!important;color:#245b63!important;box-shadow:inset -3px 0 #477f83!important}
+.app-sidebar .nav-subgroup-links .side-link:hover{background:#edf4f5!important;color:#245b63!important}
+.app-sidebar .nav-subgroup-links .side-link.active{background:#e5f0f0!important;color:#245b63!important;box-shadow:inset -3px 0 #477f83!important}
+@media(max-width:900px){.app-sidebar .sidebar-nav>.nav-group>summary{min-height:48px;height:48px}.app-sidebar .sidebar-nav>.nav-group>summary>span:not(.group-icon):not(.group-chevron):not(.side-icon){font-size:13px!important}}

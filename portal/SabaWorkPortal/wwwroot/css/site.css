@@ -649,3 +649,20 @@ body{overscroll-behavior-y:auto}
 .app-sidebar{height:100vh;max-height:100vh;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
 .sidebar-nav{overflow:visible!important;min-height:auto!important;flex:1 0 auto!important}
 @media(max-width:900px){.app-main,.app-content{min-height:0!important;height:auto!important;overflow:visible!important}.app-sidebar{height:auto;max-height:none}}
+
+/* Forms control palette: neutral teal and slate; no pink/orange */
+.eqms-page{color:#263b50!important}
+.eqms-page .eqms-hero{border-color:#dce7eb!important;background:linear-gradient(115deg,#fff 5%,#f2f7f8 100%)!important}
+.eqms-page .eqms-eyebrow,.eqms-page .eqms-section-head>div>span{color:#477f83!important}
+.eqms-page .eqms-hero-mark{color:#477f83!important}
+.eqms-page .eqms-tabs a,.eqms-page .eqms-download{color:#356b70!important;border-color:#d9e5e8!important;background:#fff!important}
+.eqms-page .eqms-admin-chip{background:#edf3f5!important;color:#45616d!important}
+.eqms-page .eqms-code{color:#356b70!important}
+.eqms-page .eqms-status{background:#edf3f5!important;color:#536b78!important}
+.eqms-page .eqms-status.is-approved{background:#e8f4ef!important;color:#286c53!important}
+.eqms-page .eqms-action,.eqms-page .eqms-primary{background:#477f83!important;color:#fff!important}
+.eqms-page .eqms-secondary{background:#f1f5f7!important;color:#356b70!important;border-color:#d9e5e8!important}
+.eqms-page .eqms-reject{background:#f3f5f6!important;color:#586b78!important;border-color:#dce4e8!important}
+.eqms-page .eqms-upload-form{background:#f7fafb!important;border-color:#cbdde1!important}
+.eqms-page .eqms-section-head>strong{color:#477f83!important}
+.eqms-page .eqms-action:hover,.eqms-page .eqms-primary:hover{background:#356b70!important}
