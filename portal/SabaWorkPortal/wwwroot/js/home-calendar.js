@@ -3,8 +3,8 @@
 const root=document.getElementById('portalDeskCalendar');if(!root)return;
 const fa=new Intl.NumberFormat('fa-IR',{useGrouping:false});
 const fmt=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
-const months=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
-const weeks=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const months=['\u0641\u0631\u0648\u0631\u062f\u06cc\u0646','\u0627\u0631\u062f\u06cc\u0628\u0647\u0634\u062a','\u062e\u0631\u062f\u0627\u062f','\u062a\u06cc\u0631','\u0645\u0631\u062f\u0627\u062f','\u0634\u0647\u0631\u06cc\u0648\u0631','\u0645\u0647\u0631','\u0622\u0628\u0627\u0646','\u0622\u0630\u0631','\u062f\u06cc','\u0628\u0647\u0645\u0646','\u0627\u0633\u0641\u0646\u062f'];
+const weeks=['\u0634\u0646\u0628\u0647','\u06cc\u06a9\u0634\u0646\u0628\u0647','\u062f\u0648\u0634\u0646\u0628\u0647','\u0633\u0647\u200c\u0634\u0646\u0628\u0647','\u0686\u0647\u0627\u0631\u0634\u0646\u0628\u0647','\u067e\u0646\u062c\u0634\u0646\u0628\u0647','\u062c\u0645\u0639\u0647'];
 const pad=n=>String(n).padStart(2,'0'),parts=d=>Object.fromEntries(fmt.formatToParts(d).filter(x=>x.type!=='literal').map(x=>[x.type,+x.value]));
 const cmp=(a,b)=>a.year-b.year||a.month-b.month||a.day-b.day;
 function fromJ(y,m,d){let lo=Date.UTC(y+620,0,1)/86400000,hi=Date.UTC(y+623,0,1)/86400000,t={year:y,month:m,day:d};while(lo<hi){let mid=Math.floor((lo+hi)/2);if(cmp(parts(new Date(mid*86400000)),t)<0)lo=mid+1;else hi=mid;}let out=new Date(lo*86400000);return cmp(parts(out),t)===0?out:null;}
@@ -15,8 +15,10 @@ const jkey=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d);
 const jtext=d=>{let p=parts(d);return fa.format(p.day)+' '+months[p.month-1]+' '+fa.format(p.year);};
 root.innerHTML='<header class="deskcal-top"><div class="deskcal-title"><span class="deskcal-symbol">◷</span><div><span class="deskcal-kicker">برنامه‌ریز روزانه</span><h2>تقویم رومیزی</h2><p>تقویم شمسی، مناسبت‌ها و یادآوری‌های شخصی</p></div></div><div class="deskcal-actions"><button type="button" id="dcToday">امروز</button><button type="button" id="dcNotify">فعال‌سازی اعلان</button></div></header><div class="deskcal-date-strip" aria-label="تاریخ‌های روز انتخاب‌شده"><div class="deskcal-date-cell solar"><small>تاریخ خورشیدی</small><strong id="dcSolarDate">—</strong><span id="dcSolarWeekday">—</span></div><div class="deskcal-date-cell gregorian"><small>تاریخ میلادی</small><strong id="dcGregorianDate">—</strong><span id="dcGregorianWeekday">—</span></div><div class="deskcal-date-cell hijri"><small>تاریخ قمری ایران</small><strong id="dcHijriDate">—</strong><span id="dcHijriWeekday">—</span></div><div class="deskcal-date-cell zodiac"><small>برج فلکی</small><strong id="dcZodiac">—</strong><span>بر پایه ماه خورشیدی</span></div></div><div class="deskcal-main"><section class="deskcal-month"><div class="deskcal-monthbar"><button type="button" id="dcPrev" aria-label="ماه قبل">‹</button><strong id="dcMonth"></strong><button type="button" id="dcNext" aria-label="ماه بعد">›</button></div><div class="deskcal-grid" id="dcGrid"></div><div class="deskcal-legend"><span>● امروز</span><span>● تعطیل رسمی</span><span>● یادآوری</span></div></section><aside class="deskcal-side"><div class="deskcal-selected"><span>روز انتخاب‌شده</span><strong id="dcDate"></strong><small id="dcWeekday"></small></div><section><h3>مناسبت‌ها و تعطیلات</h3><div id="dcEvents">در حال دریافت مناسبت‌ها…</div></section></aside></div><section class="deskcal-reminders"><div class="deskcal-reminder-list"><h3>یادآوری‌های این روز</h3><div id="dcNotes">یادآوری‌ای ثبت نشده است.</div></div>'+(root.dataset.authenticated==='true'?'<form id="dcForm" method="post"><input type="hidden" name="__RequestVerificationToken" id="dcToken"><input type="hidden" name="ReminderDate" id="dcJDate"><input type="hidden" name="ReminderOffsetMinutes" id="dcOffset"><label for="dcText">متن یادآوری</label><textarea id="dcText" name="ReminderText" rows="2" maxlength="4000" required placeholder="متن یادآوری را بنویسید…"></textarea><label for="dcTime">ساعت یادآوری</label><input id="dcTime" name="ReminderTime" type="time" value="09:00" required><button class="deskcal-save" type="submit">ثبت یادآوری</button><small id="dcMessage" aria-live="polite"></small></form>':'<p class="deskcal-muted">برای ثبت یادآوری وارد حساب کاربری شوید.</p>')+'</section><div class="deskcal-toast" id="dcToast" hidden role="alert"></div>';
 const $=id=>document.getElementById(id);
+['solar','gregorian','hijri','zodiac'].forEach((kind,i)=>{const el=document.querySelector('.deskcal-date-cell.'+kind+' small');if(el)el.textContent=['\u062a\u0627\u0631\u06cc\u062e \u062e\u0648\u0631\u0634\u06cc\u062f\u06cc','\u062a\u0627\u0631\u06cc\u062e \u0645\u06cc\u0644\u0627\u062f\u06cc','\u062a\u0627\u0631\u06cc\u062e \u0642\u0645\u0631\u06cc','\u0628\u0631\u062c \u0641\u0644\u06a9\u06cc'][i];});
+const zodiacHint=document.querySelector('.deskcal-date-cell.zodiac span:last-child');if(zodiacHint)zodiacHint.textContent='\u0628\u0631\u062c \u0645\u062a\u0646\u0627\u0638\u0631 \u0628\u0627 \u0645\u0627\u0647 \u062e\u0648\u0631\u0634\u06cc\u062f\u06cc';
 $('dcToken')&&($('dcToken').value=document.querySelector('#calendarAntiforgery input[name="__RequestVerificationToken"]')?.value||'');
-const notesOn=d=>notes.filter(n=>{if(n.isCompleted||!n.reminderAtUtc)return false;const r=new Date(n.reminderAtUtc);return r.getFullYear()===d.getUTCFullYear()&&r.getMonth()===d.getUTCMonth()&&r.getDate()===d.getUTCDate();});
+const notesOn=d=>notes.filter(n=>{if(n.isCompleted||!n.reminderAtUtc)return false;const r=new Date(n.reminderAtUtc);return r.getUTCFullYear()===d.getUTCFullYear()&&r.getUTCMonth()===d.getUTCMonth()&&r.getUTCDate()===d.getUTCDate();});
 function render(){
  const first=fromJ(shown.y,shown.m,1),next=shown.m===12?fromJ(shown.y+1,1,1):fromJ(shown.y,shown.m+1,1),count=(next-first)/86400000|0;
  $('dcMonth').textContent=months[shown.m-1]+' '+fa.format(shown.y);
@@ -30,7 +32,7 @@ function render(){
  const hp=Object.fromEntries(hijriParts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
  const hijriWeekday=new Intl.DateTimeFormat('ar-SA',{weekday:'long',timeZone:'UTC'}).format(selected);
  const hijriMonthName=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{month:'long',timeZone:'UTC'}).format(iranHijri);
- const zodiac=["حمل","ثور","جوزا","سرطان","اسد","سنبله","میزان","عقرب","قوس","جدی","دلو","حوت"][spDate.month-1];
+ const zodiac=['\u062d\u0645\u0644','\u062b\u0648\u0631','\u062c\u0648\u0632\u0627','\u0633\u0631\u0637\u0627\u0646','\u0627\u0633\u062f','\u0633\u0646\u0628\u0644\u0647','\u0645\u06cc\u0632\u0627\u0646','\u0639\u0642\u0631\u0628','\u0642\u0648\u0633','\u062c\u062f\u06cc','\u062f\u0644\u0648','\u062d\u0648\u062a'][spDate.month-1];
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
  set('dcSolarDate',fa.format(spDate.year)+'/'+fa2(spDate.month)+'/'+fa2(spDate.day));
  set('dcSolarWeekday',solarWeek+' - '+fa2(spDate.day)+' '+months[spDate.month-1]+' '+fa.format(spDate.year));
@@ -55,17 +57,17 @@ function render(){
   if(root.dataset.authenticated==='true'){
     const del=document.createElement('button');del.type='button';del.className='deskcal-note-delete';del.textContent=String.fromCodePoint(0x062D,0x0630,0x0641);del.setAttribute('aria-label',String.fromCodePoint(0x062D,0x0630,0x0641,32,0x06CC,0x0627,0x062F,0x0622,0x0648,0x0631));
     del.addEventListener('click',async()=>{
-      if(!window.confirm('این یادآور حذف شود؟'))return;
+      if(!window.confirm('\u0627\u06cc\u0627\u062f\u0622\u0648\u0631\u06cc \u062d\u0630\u0641 \u0634\u0648\u062f\u061f'))return;
       del.disabled=true;
       try{
         const fd=new FormData();fd.set('__RequestVerificationToken',$('dcToken')?.value||'');fd.set('ReminderId',String(n.id));
         const response=await fetch('/Calendar?handler=DeleteReminder',{method:'POST',body:fd,headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
         const result=await response.json().catch(()=>({success:false}));
-        if(!response.ok||!result.success)throw new Error('حذف یادآور انجام نشد.');
+        if(!response.ok||!result.success)throw new Error('\u062d\u0630\u0641 \u06cc\u0627\u062f\u0622\u0648\u0631\u06cc \u0627\u0646\u062c\u0627\u0645 \u0646\u0634\u062f.');
         notes=notes.filter(x=>x.id!==n.id);
         localStorage.setItem('saba-calendar-alerted',JSON.stringify((JSON.parse(localStorage.getItem('saba-calendar-alerted')||'[]')).filter(x=>x!==n.id)));
         render();
-      }catch(error){del.disabled=false;window.alert(error.message||'خطا در حذف یادآور');}
+      }catch(error){del.disabled=false;window.alert(error.message||'\u062e\u0637\u0627 \u062f\u0631 \u062d\u0630\u0641 \u06cc\u0627\u062f\u0622\u0648\u0631\u06cc.');}
     });
     card.append(del);
   }
