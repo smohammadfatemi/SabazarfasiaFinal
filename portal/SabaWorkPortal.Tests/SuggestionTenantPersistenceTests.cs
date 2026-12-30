@@ -28,6 +28,14 @@ public sealed class SuggestionTenantPersistenceTests
         var databaseName = Guid.NewGuid().ToString("N");
         await using (var writer = CreateContext(databaseName, 7))
         {
+            writer.Companies.Add(new Company
+            {
+                Id = 7,
+                Name = "شرکت آزمون",
+                Code = "TEST-7",
+                IsActive = true
+            });
+
             var suggestion = new EmployeeSuggestion
             {
                 Id = 100,
