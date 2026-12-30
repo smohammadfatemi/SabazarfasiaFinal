@@ -95,6 +95,7 @@ export class AppComponent implements OnInit {
   requestStackedData: ChartData<'bar'> = { labels: [], datasets: [] };
   requestStacked100Data: ChartData<'bar'> = { labels: [], datasets: [] };
   financeGaugeData: ChartData<'doughnut'> = { labels: [], datasets: [] };
+  emptyGaugeData: ChartData<'doughnut'> = { labels: ['No data'], datasets: [{ data: [1], backgroundColor: ['#dce6ec'], borderWidth: 0 }] };
   salesHeatmap: Array<{ month: number; label: string; value: number; intensity: number }> = [];
   productTreemap: Array<{ code: string; label: string; value: number; share: number }> = [];
   productShareData: ChartData<'bar'> = { labels: [], datasets: [] };
@@ -299,6 +300,21 @@ export class AppComponent implements OnInit {
     return this.dashboardChartChoices.filter(option => available.has(option.key));
   }
 
+  gaugePercent(data: ChartData<'doughnut'>, kind: 'audit' | 'requests' | 'production' | 'personnel'): number | null {
+    const labels = (data.labels ?? []).map(value => String(value).toLocaleLowerCase('fa-IR'));
+    const values = (data.datasets[0]?.data ?? []).map(value => Number(value) || 0);
+    const total = values.reduce((sum, value) => sum + value, 0);
+    if (total <= 0) return null;
+    if (kind === 'audit') return Math.round(values[0] / total * 100);
+    const patterns: Record<Exclude<typeof kind, 'audit'>, RegExp> = {
+      requests: /\u0628\u0633\u062a\u0647|\u062a\u06a9\u0645\u06cc\u0644|\u0627\u0646\u062c\u0627\u0645|\u062a\u0623\u06cc\u06cc\u062f|\u0645\u0635\u0648\u0628|closed|complete|done|approved/i,
+      production: /\u062a\u06a9\u0645\u06cc\u0644|\u067e\u0627\u06cc\u0627\u0646|\u0628\u0633\u062a\u0647|\u062a\u062d\u0648\u06cc\u0644|finished|complete|closed/i,
+      personnel: /\u0641\u0639\u0627\u0644|\u0634\u0627\u063a\u0644|active|employed/i
+    };
+    const index = labels.findIndex(label => patterns[kind as Exclude<typeof kind, 'audit'>].test(label));
+    const measured = index >= 0 ? values[index] : Math.max(...values);
+    return Math.round(measured / total * 100);
+  }
   private prepareDashboard(): void {
     const audit = this.payload.dataQuality;
     this.financeAuditData = {

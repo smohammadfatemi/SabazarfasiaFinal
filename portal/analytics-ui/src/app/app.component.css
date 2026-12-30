@@ -586,3 +586,31 @@
 .reference-treemap-item span{font-size:.62rem;font-weight:800}
 @media(max-width:1100px){.reference-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.reference-chart-grid{grid-template-columns:1fr}.reference-chart-canvas{height:210px}.reference-heatmap{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Executive instrument cluster: compact, animated, data-led and responsive. */
+.analytics-shell.dashboard-mode .dashboard-instrument-panel{position:relative;overflow:hidden;padding:13px 15px 15px;border:1px solid #dce8ee;border-radius:17px;background:linear-gradient(118deg,#f8fcff 0%,#eef7f7 48%,#f4f7fc 100%);box-shadow:0 12px 30px rgba(34,65,88,.08),inset 0 1px 0 #fff}
+.analytics-shell.dashboard-mode .dashboard-instrument-panel:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#168b82,#5487b6,#7d74b8)}
+.analytics-shell.dashboard-mode .instrument-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 11px}
+.analytics-shell.dashboard-mode .instrument-panel-heading h2{margin:2px 0;font-size:14px;font-weight:900;color:#263b50}
+.analytics-shell.dashboard-mode .instrument-panel-heading p{margin:2px 0;color:#77889a;font-size:10px}
+.analytics-shell.dashboard-mode .instrument-eyebrow{font-size:9px;font-weight:900;color:#168b82}
+.analytics-shell.dashboard-mode .instrument-live{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid #d6e8e4;border-radius:99px;background:#fff;color:#427b79;font-size:9px;font-weight:800;white-space:nowrap}
+.analytics-shell.dashboard-mode .instrument-live i{width:7px;height:7px;border-radius:50%;background:#20a37a;box-shadow:0 0 0 4px rgba(32,163,122,.13);animation:instrumentPulse 1.8s ease-in-out infinite}
+.analytics-shell.dashboard-mode .instrument-gauge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.analytics-shell.dashboard-mode .instrument-gauge-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 112px;grid-template-rows:1fr auto;align-items:center;gap:5px 8px;min-width:0;min-height:132px;padding:10px 11px;border:1px solid rgba(215,228,235,.95);border-radius:13px;background:linear-gradient(145deg,#fff 0%,#f8fbfd 68%,#eef5f8 100%);color:inherit;text-decoration:none;box-shadow:0 5px 14px rgba(38,59,80,.055),inset 0 1px 0 #fff;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;transform-style:preserve-3d}
+.analytics-shell.dashboard-mode .instrument-gauge-card:hover{transform:translateY(-3px) perspective(700px) rotateX(1.5deg);border-color:#9fc8c7;box-shadow:0 12px 24px rgba(38,59,80,.12)}
+.analytics-shell.dashboard-mode .instrument-gauge-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.analytics-shell.dashboard-mode .instrument-gauge-copy>span{font-size:10px;font-weight:900;color:#42566c;line-height:1.55}
+.analytics-shell.dashboard-mode .instrument-gauge-copy>strong{font-size:clamp(22px,2vw,29px);line-height:1.15;font-weight:900;color:#176f75;font-variant-numeric:tabular-nums}
+.analytics-shell.dashboard-mode .instrument-gauge-copy>small{font-size:9px;line-height:1.6;color:#8492a1}
+.analytics-shell.dashboard-mode .instrument-gauge-visual{position:relative;width:112px;height:76px;align-self:center;overflow:hidden}
+.analytics-shell.dashboard-mode .instrument-gauge-visual canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.analytics-shell.dashboard-mode .instrument-gauge-visual>b{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:12px;font-weight:900;color:#2c465c;font-variant-numeric:tabular-nums}
+.analytics-shell.dashboard-mode .instrument-gauge-link{grid-column:1/-1;padding-top:6px;border-top:1px solid #e8eef2;color:#427b79;font-size:9px;font-weight:800}
+.analytics-shell.dashboard-mode .instrument-gauge-card[data-gauge="finance"] .instrument-gauge-copy>strong{color:#168b82}
+.analytics-shell.dashboard-mode .instrument-gauge-card[data-gauge="requests"] .instrument-gauge-copy>strong{color:#5487b6}
+.analytics-shell.dashboard-mode .instrument-gauge-card[data-gauge="production"] .instrument-gauge-copy>strong{color:#299a78}
+.analytics-shell.dashboard-mode .instrument-gauge-card[data-gauge="people"] .instrument-gauge-copy>strong{color:#7d74b8}
+@keyframes instrumentPulse{0%,100%{box-shadow:0 0 0 3px rgba(32,163,122,.12)}50%{box-shadow:0 0 0 6px rgba(32,163,122,.05)}}
+@media(max-width:1250px){.analytics-shell.dashboard-mode .instrument-gauge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.analytics-shell.dashboard-mode .instrument-panel-heading{align-items:flex-start;flex-direction:column}.analytics-shell.dashboard-mode .instrument-gauge-grid{grid-template-columns:1fr}.analytics-shell.dashboard-mode .instrument-gauge-card{grid-template-columns:minmax(0,1fr) 120px}}
+@media(prefers-reduced-motion:reduce){.analytics-shell.dashboard-mode .instrument-live i{animation:none}.analytics-shell.dashboard-mode .instrument-gauge-card{transition:none}}
