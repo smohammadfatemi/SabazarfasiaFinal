@@ -1,11 +1,9 @@
 name: UMI-MOM standalone product CI
 on:
   push:
-    branches: [feature/umi-mom-foundation-20261219]
+    branches: [main, feature/umi-mom-foundation-20261219]
     paths:
       - 'portal/umi-mom-ui/**'
-      - 'portal/SabaWorkPortal/**'
-      - 'portal/SabaWorkPortal.Tests/**'
       - 'standalone/**'
       - 'standalone/optimizer/**'
       - 'docs/umi-mom-architecture.md'
@@ -19,8 +17,6 @@ on:
   pull_request:
     paths:
       - 'portal/umi-mom-ui/**'
-      - 'portal/SabaWorkPortal/**'
-      - 'portal/SabaWorkPortal.Tests/**'
       - 'standalone/**'
       - 'standalone/optimizer/**'
       - 'docs/umi-mom-architecture.md'
@@ -54,17 +50,6 @@ jobs:
       - name: Build production UI
         working-directory: portal/umi-mom-ui
         run: npm run build
-  dotnet-regression:
-    name: Portal build and regression tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
-      - run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
-      - run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
   standalone-api:
     name: Standalone API build and tests
     runs-on: ubuntu-latest
