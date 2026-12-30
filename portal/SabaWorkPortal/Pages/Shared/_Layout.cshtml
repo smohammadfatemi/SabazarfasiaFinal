@@ -1,4 +1,4 @@
-﻿@using System.Security.Claims
+@using System.Security.Claims
 @using System.Globalization
 @using Microsoft.EntityFrameworkCore
 @inject SabaWorkPortal.Data.PortalDbContext PortalDb
@@ -268,7 +268,7 @@
                                 <a class="side-link" href="/Sales/Registers?kind=shipments"><span class="side-icon">⇢</span><span>@L("ارسال و تحویل", "Shipments & Delivery")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=return-links"><span class="side-icon">↶</span><span>@L("برگشت از فروش", "Sales Returns")</span></a>
                                 <a class="side-link" href="/Sales/Registers?kind=stock-orders"><span class="side-icon">⇥</span><span>@L("درخواست خروج و تحویل انبار", "Warehouse Release Requests")</span></a>
-                        @if (visibleMenuKeys.Contains("Warehouse")) { <a class="side-link @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">&#x25A5;</span><span>@L("\u0627\u0646\u0628\u0627\u0631", "Warehouse")</span></a> }
+
                             </div>
                         </details>
                         <details class="nav-subgroup">
@@ -331,7 +331,66 @@
                     </div>
                 </details>
                 }
-                @if (visibleMenuKeys.Contains("Procurement"))
+                @if (visibleMenuKeys.Contains("Warehouse"))
+{
+    <details class="nav-group" data-menu-key="Warehouse">
+        <summary><span class="side-icon">&#128230;</span><span>&#1575;&#1606;&#1576;&#1575;&#1585;&#32;&#1608;&#32;&#1705;&#1606;&#1578;&#1585;&#1604;&#32;&#1605;&#1608;&#1580;&#1608;&#1583;&#1740;</span><span class="group-chevron">&#8250;</span></summary>
+        <div class="nav-group-links">
+            <a class="side-link @(path.Equals("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">&#9635;</span><span>&#1606;&#1605;&#1575;&#1740;&#32;&#1705;&#1604;&#1740;&#32;&#1575;&#1606;&#1576;&#1575;&#1585;</span></a>
+            <details class="nav-subgroup">
+                <summary><span>&#1575;&#1591;&#1604;&#1575;&#1593;&#1575;&#1578;&#32;&#1662;&#1575;&#1740;&#1607;</span><span class="group-chevron">&#8250;</span></summary>
+                <div class="nav-subgroup-links">
+                    <a class="side-link @(path.StartsWith("/Warehouse/MasterData", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/MasterData"><span class="side-icon">&#9881;</span><span>&#1575;&#1591;&#1604;&#1575;&#1593;&#1575;&#1578;&#32;&#1662;&#1575;&#1740;&#1607;&#32;&#1705;&#1575;&#1604;&#1575;&#32;&#1608;&#32;&#1575;&#1606;&#1576;&#1575;&#1585;</span></a>
+                </div>
+            </details>
+            <details class="nav-subgroup">
+                <summary><span>&#1711;&#1585;&#1583;&#1588;&#32;&#1608;&#32;&#1593;&#1605;&#1604;&#1740;&#1575;&#1578;</span><span class="group-chevron">&#8250;</span></summary>
+                <div class="nav-subgroup-links">
+                    <a class="side-link @(path.StartsWith("/Warehouse/Movements", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Movements"><span class="side-icon">&#8644;</span><span>&#1583;&#1601;&#1578;&#1585;&#32;&#1711;&#1585;&#1583;&#1588;&#32;&#1705;&#1575;&#1604;&#1575;</span></a>
+                    <a class="side-link @(path.StartsWith("/Warehouse/Transfers", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Transfers"><span class="side-icon">&#8646;</span><span>&#1575;&#1606;&#1578;&#1602;&#1575;&#1604;&#32;&#1576;&#1740;&#1606;&#32;&#1575;&#1606;&#1576;&#1575;&#1585;&#1607;&#1575;</span></a>
+                    <a class="side-link @(path.StartsWith("/Warehouse/TransferReversals", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/TransferReversals"><span class="side-icon">&#8634;</span><span>&#1576;&#1585;&#1711;&#1588;&#1578;&#32;&#1575;&#1606;&#1578;&#1602;&#1575;&#1604;</span></a>
+                </div>
+            </details>
+            <details class="nav-subgroup">
+                <summary><span>&#1575;&#1606;&#1576;&#1575;&#1585;&#1711;&#1585;&#1583;&#1575;&#1606;&#1740;</span><span class="group-chevron">&#8250;</span></summary>
+                <div class="nav-subgroup-links">
+                    <a class="side-link @(path.StartsWith("/Warehouse/Stocktake", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Stocktake"><span class="side-icon">&#9745;</span><span>&#1575;&#1606;&#1576;&#1575;&#1585;&#1711;&#1585;&#1583;&#1575;&#1606;&#1740;</span></a>
+                </div>
+            </details>
+            <details class="nav-subgroup">
+                <summary><span>&#1576;&#1670;&#32;&#1608;&#32;&#1585;&#1607;&#1711;&#1740;&#1585;&#1740;</span><span class="group-chevron">&#8250;</span></summary>
+                <div class="nav-subgroup-links">
+                    <a class="side-link @(path.StartsWith("/Warehouse/Lots", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Lots"><span class="side-icon">&#9638;</span><span>&#1576;&#1670;&#8204;&#1607;&#1575;&#1740;&#32;&#1575;&#1606;&#1576;&#1575;&#1585;</span></a>
+                    <a class="side-link @(path.StartsWith("/Warehouse/LotTrace", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/LotTrace"><span class="side-icon">&#8981;</span><span>&#1585;&#1607;&#1711;&#1740;&#1585;&#1740;&#32;&#1576;&#1670;</span></a>
+                </div>
+            </details>
+            <details class="nav-subgroup">
+                <summary><span>&#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578;&#32;&#1608;&#32;&#1585;&#1586;&#1585;&#1608;</span><span class="group-chevron">&#8250;</span></summary>
+                <div class="nav-subgroup-links">
+                    <a class="side-link @(path.StartsWith("/Warehouse/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Requests"><span class="side-icon">&#9993;</span><span>&#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578;&#8204;&#1607;&#1575;&#1740;&#32;&#1705;&#1575;&#1604;&#1575;</span></a>
+                    <a class="side-link @(path.StartsWith("/Warehouse/Reservations", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Reservations"><span class="side-icon">&#128221;</span><span>&#1585;&#1586;&#1585;&#1608;&#32;&#1605;&#1608;&#1580;&#1608;&#1583;&#1740;</span></a>
+                </div>
+            </details>
+            <details class="nav-subgroup">
+                <summary><span>&#1662;&#1575;&#1740;&#1588;&#32;&#1605;&#1608;&#1580;&#1608;&#1583;&#1740;</span><span class="group-chevron">&#8250;</span></summary>
+                <div class="nav-subgroup-links">
+                    <a class="side-link @(path.StartsWith("/Warehouse/Availability", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Availability"><span class="side-icon">&#9678;</span><span>&#1605;&#1608;&#1580;&#1608;&#1583;&#1740;&#32;&#1602;&#1575;&#1576;&#1604;&#32;&#1575;&#1587;&#1578;&#1601;&#1575;&#1583;&#1607;</span></a>
+                    <a class="side-link @(path.StartsWith("/Warehouse/StockControl", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/StockControl"><span class="side-icon">&#9888;</span><span>&#1705;&#1606;&#1578;&#1585;&#1604;&#32;&#1581;&#1583;&#1575;&#1602;&#1604;&#32;&#1608;&#32;&#1581;&#1583;&#1575;&#1705;&#1579;&#1585;&#32;&#1605;&#1608;&#1580;&#1608;&#1583;&#1740;</span></a>
+                </div>
+            </details>
+        </div>
+    </details>
+}
+    @if (isSuperAdmin || isCompanyAdmin)
+                {
+                    <details class="nav-group">
+                        <summary><span class="group-icon">♙</span><span>@L("مدیریت سازمان", "Organization Administration")</span><span class="group-chevron">⌄</span></summary>
+                        <div class="nav-group-links">
+
+                            @if (isSuperAdmin) { <a class=side-link href=/Admin/BackupSchedules><span>↻</span><span>پشتیبان‌گیری خودکار</span></a> }
+                            <a class="side-link @(path.StartsWith("/Admin/Memberships", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>@L("کاربران و عضویت‌ها", "Users & Memberships")</span></a>
+
+@if (visibleMenuKeys.Contains("Procurement"))
                 {
                     <details class="nav-group @(path.StartsWith("/Procurement", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")">
                         <summary><span class="group-icon">⇄</span><span>@L("تدارکات و خرید", "Procurement & Purchasing")</span><span class="group-chevron">⌄</span></summary>
@@ -392,76 +451,7 @@
                     <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a></div>
                 </details>
                 }
-                @if (visibleMenuKeys.Contains("Warehouse"))
-                {
-                                <details class="nav-group @(path.StartsWith("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")">
-                    <summary><span class="group-icon">&#x25A3;</span><span>@L("انبار", "Warehouse")</span><span class="group-chevron">&#8250;</span></summary>
-                    <div class="nav-group-links">
-                        <details class="nav-subgroup">
-                            <summary><span>داشبورد و موجودی</span><span class="group-chevron">&#8250;</span></summary>
-                            <div class="nav-subgroup-links">
-                                <a class="side-link @(path.Equals("/Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse"><span class="side-icon">&#9635;</span><span>نمای کلی انبار</span></a>
-                            </div>
-                        </details>
-                        <details class="nav-subgroup">
-                            <summary><span>اطلاعات پایه و ساختار انبار</span><span class="group-chevron">&#8250;</span></summary>
-                            <div class="nav-subgroup-links">
-                                <a class="side-link @(path.StartsWith("/Warehouse/MasterData", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/MasterData"><span class="side-icon">&#9776;</span><span>کالاها، گروه‌ها و واحدها</span></a>
-                            </div>
-                        </details>
-                        <details class="nav-subgroup">
-                            <summary>اسناد ورود و خروج <span class="group-chevron">&#8250;</span></summary>
-                            <div class="nav-subgroup-links">
-                                <a class="side-link @(path.StartsWith("/Warehouse/Movements", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Movements"><span class="side-icon">&#8644;</span><span>ثبت رسید و حواله</span></a>
-                            </div>
-                        </details>
-                        <details class="nav-subgroup">
-                            <summary>انتقال بین انبارها <span class="group-chevron">&#8250;</span></summary>
-                            <div class="nav-subgroup-links">
-                                <a class="side-link @(path.StartsWith("/Warehouse/Transfers", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Transfers"><span class="side-icon">&#8646;</span><span>ثبت انتقال</span></a>
-                            </div>
-                        </details>
-                        <details class="nav-subgroup">
-<summary><span>انبارگردانی و کنترل مغایرت</span><span class="group-chevron">&#8250;</span></summary>
-<div class="nav-subgroup-links">
-<a class="side-link @(path.StartsWith("/Warehouse/Stocktake", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Stocktake"><span class="side-icon">&#10003;</span><span>برگه‌های شمارش و تأیید مغایرت</span></a>
-</div>
-</details>
-<details class="nav-subgroup">
-                            <summary><span>موجودی، بچ و ردیابی</span><span class="group-chevron">&#8250;</span></summary>
-                            <div class="nav-subgroup-links">
-                                <a class="side-link @(path.StartsWith("/Warehouse/Lots", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Lots"><span class="side-icon">&#9638;</span><span>مدیریت بچ و محموله</span></a>
-                                <a class="side-link @(path.StartsWith("/Warehouse/LotTrace", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/LotTrace"><span class="side-icon">&#8644;</span><span>ردیابی مسیر کالا و بچ</span></a>
-                            </div>
-                        </details>
-
-                        <details class="nav-subgroup">
-                            <summary><span>&#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578; &#1705;&#1575;&#1604;&#1575;</span><span class="group-chevron">&#8250;</span></summary>
-                            <div class="nav-subgroup-links"><a class="side-link @(path.StartsWith("/Warehouse/Requests", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Requests"><span>&#1583;&#1585;&#1582;&#1608;&#1575;&#1587;&#1578; &#1705;&#1575;&#1604;&#1575; &#1608; &#1711;&#1585;&#1583;&#1588; &#1578;&#1571;&#1740;&#1740;&#1583;</span></a></div>
-                        </details>
-                        <details class="nav-subgroup">
-                            <summary><span>&#1585;&#1586;&#1585;&#1608; &#1608; &#1578;&#1582;&#1589;&#1740;&#1589; &#1605;&#1608;&#1580;&#1608;&#1583;&#1740;</span><span class="group-chevron">&#8250;</span></summary>
-                            <div class="nav-subgroup-links"><a class="side-link @(path.StartsWith("/Warehouse/Reservations", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Reservations"><span>&#1605;&#1583;&#1740;&#1585;&#1740;&#1578; &#1585;&#1586;&#1585;&#1608;&#1607;&#1575;</span></a></div>
-                            <div class="nav-subgroup-links"><a class="side-link @(path.StartsWith("/Warehouse/Availability", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/Availability"><span>&#1711;&#1586;&#1575;&#1585;&#1588; &#1605;&#1608;&#1580;&#1608;&#1583;&#1740;&#1548; &#1585;&#1586;&#1585;&#1608; &#1608; &#1605;&#1608;&#1580;&#1608;&#1583;&#1740; &#1570;&#1586;&#1575;&#1583;</span></a></div>
-                        </details>
-<details class="nav-subgroup">
-                            <summary><span>کنترل سطح و نقطه سفارش</span><span class="group-chevron">&#8250;</span></summary>
-                            <div class="nav-subgroup-links">
-                                <a class="side-link @(path.StartsWith("/Warehouse/StockControl", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Warehouse/StockControl"><span class="side-icon">&#8645;</span><span>نقطه سفارش و حداقل/حداکثر</span></a>
-                            </div>
-                        </details>
-</div>
-                </details>
-                }
-                @if (isSuperAdmin || isCompanyAdmin)
-                {
-                    <details class="nav-group">
-                        <summary><span class="group-icon">♙</span><span>@L("مدیریت سازمان", "Organization Administration")</span><span class="group-chevron">⌄</span></summary>
-                        <div class="nav-group-links">
-
-                            @if (isSuperAdmin) { <a class=side-link href=/Admin/BackupSchedules><span>↻</span><span>پشتیبان‌گیری خودکار</span></a> }
-                            <a class="side-link @(path.StartsWith("/Admin/Memberships", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>@L("کاربران و عضویت‌ها", "Users & Memberships")</span></a>
-                            @if (visibleMenuKeys.Contains("UserGroups")) { <a class="side-link @(path.StartsWith("/Admin/UserGroups", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/UserGroups"><span class="side-icon">♧</span><span>@L("گروه‌ها و تیم‌های سازمانی", "Groups & Teams")</span></a> }
+                @if (visibleMenuKeys.Contains("UserGroups")) { <a class="side-link @(path.StartsWith("/Admin/UserGroups", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/UserGroups"><span class="side-icon">♧</span><span>@L("گروه‌ها و تیم‌های سازمانی", "Groups & Teams")</span></a> }
                             @if (visibleMenuKeys.Contains("RolePermissions")) { <a class="side-link @(path.StartsWith("/Admin/RolePermissions", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/RolePermissions"><span class="side-icon">♧</span><span>@L("نقش‌ها و دسترسی منوها", "Roles & Menu Permissions")</span></a> }
                             @if (visibleMenuKeys.Contains("Branding")) { <a class="side-link @(path.StartsWith("/Admin/Branding", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Branding"><span class="side-icon">▧</span><span>@L("تنظیمات ظاهر و لوگو", "Branding & Appearance")</span></a> }
                             @if (visibleMenuKeys.Contains("Integrations")) { <a class="side-link @(path.StartsWith("/Admin/Integrations", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Integrations"><span class="side-icon">⇄</span><span>@L("مرکز اتصال و یکپارچه‌سازی", "Integration Hub")</span></a> }
