@@ -326,3 +326,11 @@
 .report-bar-fill-alt{background:linear-gradient(90deg,#fdba74,#c2410c)}
 .report-bar-value{font-size:13px;font-variant-numeric:tabular-nums;color:#9a4d0a;text-align:left}
 @media(max-width:620px){.report-bar-row{grid-template-columns:minmax(84px,110px) minmax(60px,1fr) 48px;gap:8px}.report-bar-label,.report-bar-value{font-size:12px}}
+
+/* Prevent long Persian welcome headings from escaping the hero card. */
+.workspace-welcome > .welcome-copy{min-width:0;max-width:100%}
+.workspace-welcome .welcome-copy h1{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;font-size:clamp(23px,2.7vw,38px);line-height:1.45}
+.workspace-welcome .welcome-copy p{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:1000px){.workspace-welcome .welcome-copy h1{font-size:clamp(22px,3.4vw,32px)}}
+@media(max-width:680px){.workspace-welcome .welcome-copy h1{font-size:clamp(22px,6vw,29px);letter-spacing:normal}}
+
