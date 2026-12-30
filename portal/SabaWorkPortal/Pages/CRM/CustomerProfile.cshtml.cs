@@ -29,9 +29,11 @@ public sealed class CustomerProfileModel(PortalDbContext db) : PageModel
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
+        if (customerId <= 0) return RedirectToPage("/CRM/Customers");
         CustomerId = customerId;
-        Customer = await db.CrmCustomers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == customerId)
-            ?? throw new InvalidOperationException("Customer not found in the active company.");
+        var customer = await db.CrmCustomers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == customerId);
+        if (customer is null) return NotFound();
+        Customer = customer;
         Profile = await db.CrmCustomerProfiles.SingleOrDefaultAsync(x => x.CustomerId == customerId)
             ?? new CrmCustomerProfile { CustomerId = customerId };
         return Page();
@@ -41,9 +43,11 @@ public sealed class CustomerProfileModel(PortalDbContext db) : PageModel
     {
         if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
         if (db.CurrentCompanyId is null) return Forbid();
+        if (customerId <= 0) return RedirectToPage("/CRM/Customers");
         CustomerId = customerId;
-        Customer = await db.CrmCustomers.SingleOrDefaultAsync(x => x.Id == customerId)
-            ?? throw new InvalidOperationException("Customer not found in the active company.");
+        var customer = await db.CrmCustomers.SingleOrDefaultAsync(x => x.Id == customerId);
+        if (customer is null) return NotFound();
+        Customer = customer;
 
         Profile.CustomerId = customerId;
         Profile.CompanyId = db.CurrentCompanyId.Value;
