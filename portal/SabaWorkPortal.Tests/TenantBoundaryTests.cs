@@ -733,4 +733,18 @@ public sealed class TenantBoundaryTests
         }
     }
 
+    [Fact]
+    public async Task EveryTenantOwnedEntity_RejectsCrossCompanyUpdateThroughAsyncSave()
+    {
+        foreach (var entity in CreateTenantOwnedEntities(companyId: 51))
+        {
+            await using var db = CreateContext(Guid.NewGuid().ToString("N"), companyId: 52);
+            db.Attach(entity);
+            db.Entry(entity).State = EntityState.Modified;
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => db.SaveChangesAsync(acceptAllChangesOnSuccess: true, CancellationToken.None));
+        }
+    }
+
 }
