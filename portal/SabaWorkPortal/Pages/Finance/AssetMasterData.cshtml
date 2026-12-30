@@ -1,0 +1,133 @@
+@page
+@model SabaWorkPortal.Pages.Finance.AssetMasterDataModel
+@{
+    ViewData["Title"] = "اطلاعات پایه دارایی ثابت";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">مالی / اموال و دارایی‌ها</span>
+        <h1>اطلاعات پایه دارایی ثابت</h1>
+        <p>تعریف طبقه‌بندی، روش استهلاک، مکان‌های سازمانی و مسئولان نگهداری دارایی.</p>
+    </div>
+    <div class="page-actions">
+        <a class="button button-secondary" asp-page="/Finance/FixedAssets">دفتر دارایی‌ها</a>
+        <a class="button button-secondary" asp-page="/Finance">بازگشت به مالی</a>
+    </div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="success-message" role="status">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="validation-message" role="alert">@Model.Error</div> }
+
+@if (Model.CanManage)
+{
+<div class="grid-two">
+<section class="content-card">
+    <div class="section-heading"><div><h2>گروه دارایی</h2><p>طبقه‌بندی اصلی و حساب پیش‌فرض دارایی.</p></div></div>
+    <form method="post" asp-page-handler="CreateGroup" class="form-grid">
+        <label>کد گروه<input asp-for="Group.Code" maxlength="32" required /></label>
+        <label>نام گروه<input asp-for="Group.Name" maxlength="200" required /></label>
+        <label>حساب دارایی پیش‌فرض<select asp-for="Group.AssetAccountId" asp-items="Model.AssetAccountOptions"><option value="">انتخاب حساب</option></select></label>
+        <label>مرکز هزینه پیش‌فرض<select asp-for="Group.CostCenterId" asp-items="Model.CostCenterOptions"><option value="">بدون پیش‌فرض</option></select></label>
+        <label>حساب تفصیلی پیش‌فرض<select asp-for="Group.AssetFinancialAccountId" asp-items="Model.DetailAccountOptions"><option value="">بدون حساب تفصیلی</option></select></label>
+        <label>پروژه پیش‌فرض<select asp-for="Group.ProjectId" asp-items="Model.ProjectOptions"><option value="">بدون پروژه</option></select></label>
+        <label class="form-field-wide">شرح<textarea asp-for="Group.Description" maxlength="500" rows="2"></textarea></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ثبت گروه</button></div>
+    </form>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>جدول استهلاک</h2><p>روش و نرخ مورد استفاده در گروه‌های دارایی.</p></div></div>
+    <form method="post" asp-page-handler="CreateDepreciation" class="form-grid">
+        <label>کد جدول<input asp-for="Depreciation.Code" maxlength="32" required /></label>
+        <label>نام جدول<input asp-for="Depreciation.Name" maxlength="200" required /></label>
+        <label>روش استهلاک<select asp-for="Depreciation.Method"><option value="1">خط مستقیم</option><option value="2">مانده نزولی</option></select></label>
+        <label>نرخ سالانه (درصد)<input asp-for="Depreciation.RatePercent" type="number" min="0" max="100" step="0.0001" /></label>
+        <label class="form-field-wide">شرح<textarea asp-for="Depreciation.Description" maxlength="500" rows="2"></textarea></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ثبت جدول استهلاک</button></div>
+    </form>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>زیرگروه دارایی</h2><p>اتصال گروه به جدول استهلاک و سه حساب مالی مرتبط.</p></div></div>
+    <form method="post" asp-page-handler="CreateSubGroup" class="form-grid">
+        <label>گروه اصلی<select asp-for="SubGroup.AssetGroupId" asp-items="Model.GroupOptions" required><option value="">انتخاب گروه</option></select></label>
+        <label>کد زیرگروه<input asp-for="SubGroup.Code" maxlength="32" required /></label>
+        <label>نام زیرگروه<input asp-for="SubGroup.Name" maxlength="200" required /></label>
+        <label>جدول استهلاک<select asp-for="SubGroup.DepreciationTableId" asp-items="Model.DepreciationOptions" required><option value="">انتخاب جدول</option></select></label>
+        <label>حساب دارایی<select asp-for="SubGroup.AssetAccountId" asp-items="Model.AssetAccountOptions" required><option value="">انتخاب حساب</option></select></label>
+        <label>حساب استهلاک انباشته<select asp-for="SubGroup.AccumulatedDepreciationAccountId" asp-items="Model.AccumulatedAccountOptions" required><option value="">انتخاب حساب</option></select></label>
+        <label>حساب هزینه استهلاک<select asp-for="SubGroup.DepreciationExpenseAccountId" asp-items="Model.ExpenseAccountOptions" required><option value="">انتخاب حساب</option></select></label>
+        <label>مرکز هزینه<select asp-for="SubGroup.CostCenterId" asp-items="Model.CostCenterOptions"><option value="">بدون پیش‌فرض</option></select></label>
+        <label>پروژه زیرگروه<select asp-for="SubGroup.ProjectId" asp-items="Model.ProjectOptions"><option value="">استفاده از پروژه گروه</option></select></label>
+        <label>حساب تفصیلی دارایی<select asp-for="SubGroup.AssetFinancialAccountId" asp-items="Model.DetailAccountOptions"><option value="">استفاده از گروه</option></select></label>
+        <label>حساب تفصیلی استهلاک انباشته<select asp-for="SubGroup.AccumulatedDepreciationFinancialAccountId" asp-items="Model.DetailAccountOptions"><option value="">بدون تفصیلی</option></select></label>
+        <label>مرکز هزینه استهلاک انباشته<select asp-for="SubGroup.AccumulatedDepreciationCostCenterId" asp-items="Model.CostCenterOptions"><option value="">استفاده از مرکز هزینه دارایی</option></select></label>
+        <label>پروژه استهلاک انباشته<select asp-for="SubGroup.AccumulatedDepreciationProjectId" asp-items="Model.ProjectOptions"><option value="">استفاده از پروژه دارایی</option></select></label>
+        <label>حساب تفصیلی هزینه استهلاک<select asp-for="SubGroup.DepreciationExpenseFinancialAccountId" asp-items="Model.DetailAccountOptions"><option value="">بدون تفصیلی</option></select></label>
+        <label>مرکز هزینه هزینه استهلاک<select asp-for="SubGroup.DepreciationExpenseCostCenterId" asp-items="Model.CostCenterOptions"><option value="">استفاده از مرکز هزینه دارایی</option></select></label>
+        <label>پروژه هزینه استهلاک<select asp-for="SubGroup.DepreciationExpenseProjectId" asp-items="Model.ProjectOptions"><option value="">استفاده از پروژه دارایی</option></select></label>
+        <label class="form-field-wide">شرح<textarea asp-for="SubGroup.Description" maxlength="500" rows="2"></textarea></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ثبت زیرگروه</button></div>
+    </form>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>مکان سازمانی دارایی</h2><p>ساختار سلسله‌مراتبی چهارسطحی؛ هر مکان می‌تواند زیرمجموعه مکان بالادست باشد.</p></div></div>
+    <form method="post" asp-page-handler="CreateLocation" class="form-grid">
+        <label>مکان بالادست<select asp-for="Location.ParentLocationId" asp-items="Model.ParentLocationOptions"><option value="">سطح اول</option></select></label>
+        <label>کد مکان<input asp-for="Location.Code" maxlength="32" required /></label>
+        <label>نام مکان<input asp-for="Location.Name" maxlength="200" required /></label>
+        <label class="form-field-wide">شرح<textarea asp-for="Location.Description" maxlength="500" rows="2"></textarea></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ثبت مکان</button></div>
+    </form>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>مسئولان دارایی</h2><p>ثبت تحویل‌گیرنده و متولی نگهداری دارایی.</p></div></div>
+    <form method="post" asp-page-handler="CreatePersonnel" class="form-grid">
+        <label>کد مسئول<input asp-for="Personnel.Code" maxlength="32" required /></label>
+        <label>نام و نام خانوادگی<input asp-for="Personnel.Name" maxlength="200" required /></label>
+        <label>شماره پرسنلی<input asp-for="Personnel.PersonnelNumber" maxlength="80" /></label>
+        <label>واحد سازمانی<input asp-for="Personnel.Department" maxlength="120" /></label>
+        <label>داخلی تماس<input asp-for="Personnel.PhoneExtension" maxlength="40" /></label>
+        <label class="form-field-wide">شرح<textarea asp-for="Personnel.Description" maxlength="500" rows="2"></textarea></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ثبت مسئول</button></div>
+    </form>
+</section>
+</div>
+}
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>فهرست گروه‌ها</h2></div><span class="status-pill status-info">@Model.Groups.Count گروه</span></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>کد</th><th>نام گروه</th><th>حساب پیش‌فرض</th><th>مرکز هزینه</th><th>وضعیت</th></tr></thead><tbody>
+    @foreach (var x in Model.Groups) { <tr><td>@x.Code</td><td>@x.Name</td><td>@x.AssetAccountCode</td><td>@x.CostCenterCode</td><td>@(x.IsActive ? "فعال" : "غیرفعال")</td></tr> }
+    </tbody></table></div>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>فهرست جداول استهلاک</h2></div><span class="status-pill status-info">@Model.DepreciationTables.Count جدول</span></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>کد</th><th>نام</th><th>روش</th><th>نرخ سالانه</th><th>وضعیت</th></tr></thead><tbody>
+    @foreach (var x in Model.DepreciationTables) { <tr><td>@x.Code</td><td>@x.Name</td><td>@(x.Method == SabaWorkPortal.Models.FinanceDepreciationMethod.StraightLine ? "خط مستقیم" : "مانده نزولی")</td><td>@x.RatePercent.ToString("N4")٪</td><td>@(x.IsActive ? "فعال" : "غیرفعال")</td></tr> }
+    </tbody></table></div>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>فهرست زیرگروه‌ها</h2></div><span class="status-pill status-info">@Model.SubGroups.Count زیرگروه</span></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>گروه</th><th>کد زیرگروه</th><th>نام</th><th>جدول استهلاک</th><th>حساب دارایی</th><th>استهلاک انباشته</th><th>هزینه استهلاک</th><th>وضعیت</th></tr></thead><tbody>
+    @foreach (var x in Model.SubGroups) { <tr><td>@x.GroupName</td><td>@x.Code</td><td>@x.Name</td><td>@x.DepreciationName</td><td>@x.AssetAccountCode</td><td>@x.AccumulatedAccountCode</td><td>@x.ExpenseAccountCode</td><td>@(x.IsActive ? "فعال" : "غیرفعال")</td></tr> }
+    </tbody></table></div>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>طول کد سطوح مکان</h2><p>طول مجاز کد هر سطح را مانند تنظیمات ساختار مکان در تدبیر تعیین کنید؛ مقدار هر سطح از یک تا هشت نویسه است.</p></div></div>
+    <form method="post" asp-page-handler="SaveLocationCodeLengths" class="form-grid">
+        <label>سطح اول<input asp-for="LocationCodeLengths.Level1Length" type="number" min="1" max="8" required /></label>
+        <label>سطح دوم<input asp-for="LocationCodeLengths.Level2Length" type="number" min="1" max="8" required /></label>
+        <label>سطح سوم<input asp-for="LocationCodeLengths.Level3Length" type="number" min="1" max="8" required /></label>
+        <label>سطح چهارم<input asp-for="LocationCodeLengths.Level4Length" type="number" min="1" max="8" required /></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ذخیره طول کدها</button></div>
+    </form>
+</section><section class="content-card">
+    <div class="section-heading"><div><h2>ساختار مکان‌ها</h2></div><span class="status-pill status-info">@Model.Locations.Count مکان</span></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>سطح</th><th>کد</th><th>نام مکان</th><th>مکان بالادست</th><th>وضعیت</th></tr></thead><tbody>
+    @foreach (var x in Model.Locations) { <tr><td>@x.Level از ۴</td><td>@x.Code</td><td>@x.Name</td><td>@x.ParentName</td><td>@(x.IsActive ? "فعال" : "غیرفعال")</td></tr> }
+    </tbody></table></div>
+</section>
+<section class="content-card">
+    <div class="section-heading"><div><h2>فهرست مسئولان</h2></div><span class="status-pill status-info">@Model.PersonnelRows.Count مسئول</span></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>کد</th><th>نام</th><th>شماره پرسنلی</th><th>واحد</th><th>داخلی</th><th>وضعیت</th></tr></thead><tbody>
+    @foreach (var x in Model.PersonnelRows) { <tr><td>@x.Code</td><td>@x.Name</td><td>@x.PersonnelNumber</td><td>@x.Department</td><td>@x.PhoneExtension</td><td>@(x.IsActive ? "فعال" : "غیرفعال")</td></tr> }
+    </tbody></table></div>
+</section>

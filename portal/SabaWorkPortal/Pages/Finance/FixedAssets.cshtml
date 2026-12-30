@@ -1,15 +1,18 @@
 @page
 @model SabaWorkPortal.Pages.Finance.FixedAssetsModel
 @{
-    ViewData["Title"] = "دارایی‌های ثابت و استهلاک";
+    ViewData["Title"] = "مدیریت دارایی‌های ثابت";
 }
 <section class="page-header">
     <div>
-        <span class="eyebrow">مالی / دارایی‌های ثابت</span>
+        <span class="eyebrow">مالی / اموال و دارایی‌ها</span>
         <h1>مدیریت دارایی‌های ثابت</h1>
-        <p>ثبت شناسنامه دارایی، بهای تحصیل، عمر مفید، مراکز هزینه و محاسبه استهلاک با اتصال به حساب‌های دفتر کل.</p>
+        <p>ثبت شناسنامه دارایی، نگهداری اطلاعات مالی و محاسبه استهلاک با کنترل دوره مالی.</p>
     </div>
-    <div class="page-actions"><a class="button button-secondary" asp-page="/Finance">بازگشت به مالی</a></div>
+    <div class="page-actions">
+        <a class="button button-secondary" asp-page="/Finance/AssetMasterData">اطلاعات پایه دارایی</a>
+        <a class="button button-secondary" asp-page="/Finance">بازگشت به مالی</a>
+    </div>
 </section>
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="success-message" role="status">@Model.Notice</div> }
 @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="validation-message" role="alert">@Model.Error</div> }
@@ -18,30 +21,55 @@
 {
 <section class="content-card">
     <div class="section-heading">
-        <div><h2>ثبت دارایی جدید</h2><p>کد و برچسب دارایی در هر شرکت یکتا است. حساب‌های دارایی، استهلاک انباشته و هزینه استهلاک باید از حساب‌های تفصیلی قابل ثبت همان شرکت انتخاب شوند.</p></div>
+        <div><h2>ثبت دارایی جدید</h2><p>اطلاعات شناسنامه‌ای و حساب‌های مرتبط را تکمیل کنید. انتخاب زیرگروه، حساب‌های پیش‌فرض آن را اعمال می‌کند.</p></div>
     </div>
     <form method="post" asp-page-handler="Create" class="form-grid">
         <label>کد دارایی<input asp-for="Input.AssetCode" maxlength="40" required /></label>
         <label>نام دارایی<input asp-for="Input.Name" maxlength="200" required /></label>
-        <label>برچسب دارایی<input asp-for="Input.AssetTag" maxlength="40" required /></label>
-        <label>شماره سریال<input asp-for="Input.SerialNumber" maxlength="100" /></label>
-        <label>گروه دارایی<input asp-for="Input.Category" maxlength="100" /></label>
-        <label>محل استقرار<input asp-for="Input.LocationCode" maxlength="100" required /></label>
-        <label>شماره سند تحصیل<input asp-for="Input.AcquisitionDocumentNumber" maxlength="80" required /></label>
+        <label>پلاک دارایی<input asp-for="Input.AssetTag" maxlength="40" required /></label>
+        <label>شماره سریال<input asp-for="Input.SerialNumber" maxlength="100" /></label>        <label>نوع دارایی<input asp-for="Input.AssetType" maxlength="80" /></label>
+        <label>ابعاد / اندازه<input asp-for="Input.SizeDescription" maxlength="80" /></label>
+        <label>مدل<input asp-for="Input.Model" maxlength="100" /></label>
+        <label>سازنده<input asp-for="Input.Manufacturer" maxlength="120" /></label>
+        <label>شماره بیمه‌نامه<input asp-for="Input.InsurancePolicyNumber" maxlength="120" /></label>
+        <label>شماره مرجع خرید<input asp-for="Input.ReferenceNumber" maxlength="120" /></label>
+        <label>تاریخ شروع بهره‌برداری (شمسی)<input asp-for="Input.UseDateJalali" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" /></label>
+        <label>سن مؤثر (سال)<input asp-for="Input.EffectiveAgeYears" type="number" min="0" max="999999" step="0.01" /></label>
+        <label>کد وضعیت فیزیکی (۰ تا ۱۰)<input asp-for="Input.ConditionCode" type="number" min="0" max="10" /></label>
+        <label>وضعیت سیستمی (۰ تا ۱۰)<input asp-for="Input.SystemConditionCode" type="number" min="0" max="10" /></label>
+        <label>سن فعلی (سال)<input asp-for="Input.CurrentAgeYears" type="number" min="0" step="0.01" /></label>
+        <label>کد قبلی دارایی<input asp-for="Input.PreviousAssetCode" maxlength="40" /></label>
+        <label class="form-field-wide">نشانی تصویر دارایی<input asp-for="Input.PictureReference" maxlength="255" /></label>
+        <label>طبقه‌بندی تکمیلی<input asp-for="Input.Category" maxlength="100" /></label>
+        <label>گروه دارایی<select asp-for="Input.AssetGroupId" asp-items="Model.AssetGroupOptions"><option value="">انتخاب گروه</option></select></label>
+        <label>زیرگروه دارایی<select asp-for="Input.AssetSubGroupId" asp-items="Model.AssetSubGroupOptions"><option value="">انتخاب زیرگروه</option></select></label>
+        <label>مکان سازمانی<select asp-for="Input.LocationId" asp-items="Model.AssetLocationOptions"><option value="">انتخاب مکان</option></select></label>
+        <label>مسئول دارایی<select asp-for="Input.PersonnelId" asp-items="Model.AssetPersonnelOptions"><option value="">انتخاب مسئول</option></select></label>
+        <label>کد محل استقرار<input asp-for="Input.LocationCode" maxlength="100" required /></label>
+        <label>شماره سند خرید<input asp-for="Input.AcquisitionDocumentNumber" maxlength="80" required /></label>
         <label>تأمین‌کننده<input asp-for="Input.SupplierName" maxlength="160" /></label>
         <label>مرکز هزینه<select asp-for="Input.CostCenterId" asp-items="Model.CostCenterOptions" required><option value="">انتخاب مرکز هزینه</option></select></label>
-        <label>تاریخ تحصیل (شمسی)<input asp-for="Input.AcquisitionDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required /></label>
+        <label>حساب تفصیلی دارایی<select asp-for="Input.DetailAccountId" asp-items="Model.DetailAccountOptions"><option value="">بدون حساب تفصیلی</option></select></label>
+        <label>پروژه مرتبط<select asp-for="Input.ProjectId" asp-items="Model.ProjectOptions"><option value="">بدون پروژه</option></select></label>
+        <label>حساب تفصیلی استهلاک انباشته<select asp-for="Input.AccumulatedDepreciationDetailAccountId" asp-items="Model.DetailAccountOptions"><option value="">بدون تفصیلی</option></select></label>
+        <label>مرکز هزینه استهلاک انباشته<select asp-for="Input.AccumulatedDepreciationCostCenterId" asp-items="Model.CostCenterOptions"><option value="">استفاده از مرکز هزینه دارایی</option></select></label>
+        <label>پروژه استهلاک انباشته<select asp-for="Input.AccumulatedDepreciationProjectId" asp-items="Model.ProjectOptions"><option value="">استفاده از پروژه دارایی</option></select></label>
+        <label>حساب تفصیلی هزینه استهلاک<select asp-for="Input.DepreciationExpenseDetailAccountId" asp-items="Model.DetailAccountOptions"><option value="">بدون تفصیلی</option></select></label>
+        <label>مرکز هزینه هزینه استهلاک<select asp-for="Input.DepreciationExpenseCostCenterId" asp-items="Model.CostCenterOptions"><option value="">استفاده از مرکز هزینه دارایی</option></select></label>
+        <label>پروژه هزینه استهلاک<select asp-for="Input.DepreciationExpenseProjectId" asp-items="Model.ProjectOptions"><option value="">استفاده از پروژه دارایی</option></select></label>
+        <label>تاریخ خرید (شمسی)<input asp-for="Input.AcquisitionDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required /></label>
         <label>بهای تحصیل (ریال)<input asp-for="Input.AcquisitionCost" type="number" min="0.01" step="0.0001" required /></label>
         <label>ارزش اسقاط (ریال)<input asp-for="Input.ResidualValue" type="number" min="0" step="0.0001" required /></label>
         <label>عمر مفید (ماه)<input asp-for="Input.UsefulLifeMonths" type="number" min="1" max="1200" required /></label>
         <label>روش استهلاک
             <select asp-for="Input.DepreciationMethod">
                 <option value="1">خط مستقیم</option>
-                <option value="2">مانده نزولی مضاعف</option>
+                <option value="2">مانده نزولی</option>
             </select>
         </label>
         <label>حساب دارایی<select asp-for="Input.AssetAccountId" asp-items="Model.AssetAccountOptions" required><option value="">انتخاب حساب دارایی</option></select></label>
         <label>حساب استهلاک انباشته<select asp-for="Input.AccumulatedDepreciationAccountId" asp-items="Model.AccumulatedAccountOptions" required><option value="">انتخاب حساب استهلاک انباشته</option></select></label>
+        <label class="form-field-wide">شرح دارایی<textarea asp-for="Input.Description" maxlength="500" rows="2"></textarea></label>
         <label class="form-field-wide">حساب هزینه استهلاک<select asp-for="Input.DepreciationExpenseAccountId" asp-items="Model.ExpenseAccountOptions" required><option value="">انتخاب حساب هزینه استهلاک</option></select></label>
         <div class="form-actions"><button class="button button-primary" type="submit">ثبت دارایی</button></div>
     </form>
@@ -50,19 +78,19 @@
 
 <section class="content-card">
     <div class="section-heading">
-        <div><h2>دفتر دارایی‌های ثابت</h2><p>ارزش دفتری از بهای تحصیل منهای استهلاک انباشته محاسبه می‌شود؛ مبلغ استهلاک پیشنهادی از ارزش اسقاط عبور نمی‌کند.</p></div>
+        <div><h2>دفتر دارایی‌های ثابت</h2><p>ارزش دفتری، استهلاک انباشته و برآورد استهلاک ماهانه هر دارایی.</p></div>
         <span class="status-pill status-info">@Model.Assets.Count دارایی</span>
     </div>
     @if (Model.Assets.Count == 0)
     {
-        <div class="empty-state"><strong>هنوز دارایی ثابتی ثبت نشده است.</strong><p>برای شروع، دارایی را همراه با سند تحصیل، مرکز هزینه و حساب‌های مرتبط ثبت کنید.</p></div>
+        <div class="empty-state"><strong>هنوز دارایی ثابتی ثبت نشده است.</strong><p>پس از تعریف اطلاعات پایه، نخستین دارایی را ثبت کنید.</p></div>
     }
     else
     {
     <div class="table-wrap"><table class="data-table">
         <thead><tr>
-            <th>کد / نام</th><th>برچسب / سریال</th><th>محل / مرکز هزینه</th><th>سند تحصیل / تأمین‌کننده</th>
-            <th>تاریخ تحصیل</th><th>بهای تحصیل</th><th>استهلاک انباشته</th><th>ارزش دفتری</th>
+            <th>کد / نام</th><th>پلاک / سریال</th><th>محل / مرکز هزینه</th><th>سند خرید / تأمین‌کننده</th>
+            <th>تاریخ خرید</th><th>بهای تحصیل</th><th>استهلاک انباشته</th><th>ارزش دفتری</th>
             <th>استهلاک ماهانه</th><th>روش</th><th>وضعیت</th><th>عملیات</th>
         </tr></thead>
         <tbody>
@@ -76,16 +104,17 @@
                 <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(a.AcquisitionDate.ToDateTime(TimeOnly.MinValue))</td>
                 <td>@a.Cost.ToString("N0")</td><td>@a.AccumulatedDepreciation.ToString("N0")</td>
                 <td>@a.NetBookValue.ToString("N0")</td><td>@a.MonthlyEstimate.ToString("N0")</td>
-                <td>@(a.Method == SabaWorkPortal.Models.FinanceDepreciationMethod.StraightLine ? "خط مستقیم" : "مانده نزولی مضاعف")</td>
+                <td>@(a.Method == SabaWorkPortal.Models.FinanceDepreciationMethod.StraightLine ? "خط مستقیم" : "مانده نزولی")</td>
                 <td>@(a.Status == SabaWorkPortal.Models.FinanceAssetStatus.Active ? "فعال" : a.Status.ToString())</td>
                 <td>
+                    <a class="button button-small button-secondary" asp-page="/Finance/AssetDetails" asp-route-assetId="@a.Id">&#1588;&#1606;&#1575;&#1587;&#1606;&#1575;&#1605;&#1607;</a>
                     @if (Model.CanManage && a.Status == SabaWorkPortal.Models.FinanceAssetStatus.Active && a.MonthlyEstimate > 0)
                     {
                         <form method="post" asp-page-handler="CreateDepreciationJournal" class="inline-form">
                             <input type="hidden" name="assetId" value="@a.Id"/>
                             <input type="text" name="DepreciationDateJalali" value="@Model.DepreciationDateJalali" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required/>
-                            <select name="DepreciationFiscalPeriodId" asp-items="Model.PeriodOptions"><option value="">دوره مالی باز</option></select>
-                            <button class="button button-small button-primary" type="submit">ایجاد سند پیش‌نویس استهلاک</button>
+                            <select name="DepreciationFiscalPeriodId" asp-items="Model.PeriodOptions"><option value="">انتخاب دوره مالی</option></select>
+                            <button class="button button-small button-primary" type="submit">ایجاد پیش‌نویس سند استهلاک</button>
                         </form>
                     }
                     else { <span>—</span> }

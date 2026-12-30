@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using SabaWorkPortal.Data;
@@ -26,6 +26,7 @@ public static class PortalMenuCatalog
     private static readonly (string Prefix, string Key)[] RestrictedCrmRoutes =
     [
         ("/CRM/Customers", "CRM"),
+        ("/CRM/CustomerProfile", "CRM"),
         ("/CRM/Contacts", "CRM"),
         ("/CRM/ContactGroups", "CRM"),
         ("/CRM/Opportunities", "CRM"),

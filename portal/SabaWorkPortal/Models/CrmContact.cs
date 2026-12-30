@@ -4,7 +4,7 @@ public sealed class CrmContact
 {
     public int CompanyId { get; set; }
     public int Id { get; set; }
-    public int CustomerId { get; set; }
+    public int? CustomerId { get; set; }
     public string FullName { get; set; } = "";
     public string JobTitle { get; set; } = "";
     public string Department { get; set; } = "";
@@ -37,4 +37,13 @@ public sealed class CrmContactGroupMember
     public int ContactId { get; set; }
     public string AddedByUserId { get; set; } = "";
     public DateTime AddedAtUtc { get; set; } = DateTime.UtcNow;
+}
+public sealed class CrmContactCustomerLink
+{
+    public int CompanyId { get; set; }
+    public int ContactId { get; set; }
+    public int CustomerId { get; set; }
+    public bool IsPrimary { get; set; }
+    public string CreatedByUserId { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

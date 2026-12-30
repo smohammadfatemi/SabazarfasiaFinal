@@ -215,6 +215,33 @@ public sealed class FinanceFixedAsset
     [Required, MaxLength(40)] public string AssetCode { get; set; } = "";
     [Required, MaxLength(200)] public string Name { get; set; } = "";
     [MaxLength(100)] public string? Category { get; set; }
+    public int? AssetGroupId { get; set; }
+    public int? AssetSubGroupId { get; set; }
+    public int? DepreciationTableId { get; set; }
+    public int? DetailAccountId { get; set; }
+    public int? ProjectId { get; set; }
+    public int? AccumulatedDepreciationDetailAccountId { get; set; }
+    public int? AccumulatedDepreciationCostCenterId { get; set; }
+    public int? AccumulatedDepreciationProjectId { get; set; }
+    public int? DepreciationExpenseDetailAccountId { get; set; }
+    public int? DepreciationExpenseCostCenterId { get; set; }
+    public int? DepreciationExpenseProjectId { get; set; }
+    [Precision(9, 4)] public decimal? DepreciationRatePercent { get; set; }    public int? LocationId { get; set; }
+    public int? PersonnelId { get; set; }
+    public DateOnly? UseDate { get; set; }
+    [Precision(9, 2)] public decimal? EffectiveAgeYears { get; set; }
+    public int? ConditionCode { get; set; }
+    public int? SystemConditionCode { get; set; }
+    [Precision(9, 2)] public decimal? CurrentAgeYears { get; set; }
+    [MaxLength(40)] public string? PreviousAssetCode { get; set; }
+    [MaxLength(255)] public string? PictureReference { get; set; }
+    [MaxLength(80)] public string? AssetType { get; set; }
+    [MaxLength(80)] public string? SizeDescription { get; set; }
+    [MaxLength(100)] public string? Model { get; set; }
+    [MaxLength(120)] public string? Manufacturer { get; set; }
+    [MaxLength(120)] public string? InsurancePolicyNumber { get; set; }
+    [MaxLength(500)] public string? Description { get; set; }
+    [MaxLength(120)] public string? ReferenceNumber { get; set; }
     public DateOnly AcquisitionDate { get; set; }
     [Precision(19, 4)] public decimal AcquisitionCost { get; set; }
     [Precision(19, 4)] public decimal ResidualValue { get; set; }

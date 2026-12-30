@@ -37,7 +37,9 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<PortalActivityLogArchive> ActivityLogArchives => Set<PortalActivityLogArchive>();
     public DbSet<DailyQuoteEntry> DailyQuotes => Set<DailyQuoteEntry>();
     public DbSet<CrmCustomer> CrmCustomers => Set<CrmCustomer>();
+public DbSet<CrmCustomerProfile> CrmCustomerProfiles => Set<CrmCustomerProfile>();
     public DbSet<CrmContact> CrmContacts => Set<CrmContact>();
+public DbSet<CrmContactCustomerLink> CrmContactCustomerLinks => Set<CrmContactCustomerLink>();
     public DbSet<CrmContactGroup> CrmContactGroups => Set<CrmContactGroup>();
     public DbSet<CrmContactGroupMember> CrmContactGroupMembers => Set<CrmContactGroupMember>();
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
@@ -58,6 +60,19 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<WarehouseLocation> WarehouseLocations => Set<WarehouseLocation>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
     public DbSet<InventoryLot> InventoryLots => Set<InventoryLot>();
+    public DbSet<InventoryValuationLayer> InventoryValuationLayers => Set<InventoryValuationLayer>();
+    public DbSet<InventoryValuationAllocation> InventoryValuationAllocations => Set<InventoryValuationAllocation>();
+    public DbSet<InventoryValuationTransferLine> InventoryValuationTransferLines => Set<InventoryValuationTransferLine>();
+    public DbSet<InventoryValuationTransferReversal> InventoryValuationTransferReversals => Set<InventoryValuationTransferReversal>();
+    public DbSet<InventoryCategory> InventoryCategories => Set<InventoryCategory>();
+    public DbSet<InventoryUnit> InventoryUnits => Set<InventoryUnit>();
+    public DbSet<InventoryUnitConversion> InventoryUnitConversions => Set<InventoryUnitConversion>();
+    public DbSet<InventoryBin> InventoryBins => Set<InventoryBin>();
+    public DbSet<InventoryCount> InventoryCounts => Set<InventoryCount>();
+    public DbSet<InventoryCountLine> InventoryCountLines => Set<InventoryCountLine>();
+    public DbSet<InventoryRequest> InventoryRequests => Set<InventoryRequest>();
+    public DbSet<InventoryRequestLine> InventoryRequestLines => Set<InventoryRequestLine>();
+    public DbSet<InventoryReservation> InventoryReservations => Set<InventoryReservation>();
     public DbSet<ProcurementSupplier> ProcurementSuppliers => Set<ProcurementSupplier>();
     public DbSet<PurchaseRequest> PurchaseRequests => Set<PurchaseRequest>();
     public DbSet<PurchaseRequestLine> PurchaseRequestLines => Set<PurchaseRequestLine>();
@@ -109,6 +124,9 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<UmiMomInvestmentScenario> UmiMomInvestmentScenarios => Set<UmiMomInvestmentScenario>();
     public DbSet<UmiMomInvestmentPeriod> UmiMomInvestmentPeriods => Set<UmiMomInvestmentPeriod>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
+public DbSet<CrmSyncItem> CrmSyncItems => Set<CrmSyncItem>();
+public DbSet<CrmSyncRun> CrmSyncRuns => Set<CrmSyncRun>();
+public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>();
     public DbSet<CorrespondenceRegistry> CorrespondenceRegistries => Set<CorrespondenceRegistry>();
     public DbSet<CorrespondenceLetter> CorrespondenceLetters => Set<CorrespondenceLetter>();
     public DbSet<CorrespondenceRoute> CorrespondenceRoutes => Set<CorrespondenceRoute>();
@@ -156,6 +174,14 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<FinanceBudgetLine> FinanceBudgetLines => Set<FinanceBudgetLine>();
     public DbSet<FinanceTaxCode> FinanceTaxCodes => Set<FinanceTaxCode>();
     public DbSet<FinanceFixedAsset> FinanceFixedAssets => Set<FinanceFixedAsset>();
+    public DbSet<FinanceAssetGroup> FinanceAssetGroups => Set<FinanceAssetGroup>();
+    public DbSet<FinanceAssetSubGroup> FinanceAssetSubGroups => Set<FinanceAssetSubGroup>();
+    public DbSet<FinanceAssetDepreciationTable> FinanceAssetDepreciationTables => Set<FinanceAssetDepreciationTable>();
+    public DbSet<FinanceAssetLocation> FinanceAssetLocations => Set<FinanceAssetLocation>();
+    public DbSet<FinanceAssetLocationCodeLength> FinanceAssetLocationCodeLengths => Set<FinanceAssetLocationCodeLength>();
+    public DbSet<FinanceAssetPersonnel> FinanceAssetPersonnels => Set<FinanceAssetPersonnel>();
+    public DbSet<FinanceFixedAssetPart> FinanceFixedAssetParts => Set<FinanceFixedAssetPart>();
+    public DbSet<FinanceFixedAssetOperation> FinanceFixedAssetOperations => Set<FinanceFixedAssetOperation>();
     public DbSet<FinanceCashbox> FinanceCashboxes => Set<FinanceCashbox>();
     public DbSet<FinanceCashTransaction> FinanceCashTransactions => Set<FinanceCashTransaction>();
     public DbSet<FinanceCheckBook> FinanceCheckBooks => Set<FinanceCheckBook>();
@@ -485,9 +511,17 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<InventoryItem>().Property(x => x.Name).HasMaxLength(200).IsRequired();
         builder.Entity<InventoryItem>().Property(x => x.Unit).HasMaxLength(30).IsRequired();
         builder.Entity<InventoryItem>().Property(x => x.ReorderPoint).HasPrecision(18, 3);
+        builder.Entity<InventoryItem>().Property(x => x.MinimumStockLevel).HasPrecision(18, 3);
+        builder.Entity<InventoryItem>().Property(x => x.MaximumStockLevel).HasPrecision(18, 3);
         builder.Entity<InventoryItem>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<InventoryItem>().HasIndex(x => new { x.CompanyId, x.Sku }).IsUnique();
-        builder.Entity<InventoryItem>().ToTable(t => t.HasCheckConstraint("CK_InventoryItems_ReorderPoint_NonNegative", "[ReorderPoint] >= (0)"));
+        builder.Entity<InventoryItem>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_InventoryItems_ReorderPoint_NonNegative", "[ReorderPoint] >= (0)");
+            t.HasCheckConstraint("CK_InventoryItems_MinimumStockLevel_NonNegative", "[MinimumStockLevel] IS NULL OR [MinimumStockLevel] >= (0)");
+            t.HasCheckConstraint("CK_InventoryItems_MaximumStockLevel_NonNegative", "[MaximumStockLevel] IS NULL OR [MaximumStockLevel] >= (0)");
+            t.HasCheckConstraint("CK_InventoryItems_StockRange_Valid", "[MinimumStockLevel] IS NULL OR [MaximumStockLevel] IS NULL OR [MaximumStockLevel] >= [MinimumStockLevel]");
+        });
         builder.Entity<WarehouseLocation>().Property(x => x.Code).HasMaxLength(32).IsRequired();
         builder.Entity<WarehouseLocation>().Property(x => x.Name).HasMaxLength(120).IsRequired();
         builder.Entity<WarehouseLocation>().Property(x => x.Description).HasMaxLength(500);
@@ -505,6 +539,57 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<InventoryLot>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<InventoryLot>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<InventoryLot>().HasAlternateKey(x => new { x.CompanyId, x.InventoryItemId, x.Id });
+builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryValuationLayer>().Property(x => x.OriginalQuantity).HasPrecision(18, 6);
+        builder.Entity<InventoryValuationLayer>().Property(x => x.RemainingQuantity).HasPrecision(18, 6);
+        builder.Entity<InventoryValuationLayer>().Property(x => x.UnitCost).HasPrecision(18, 6);
+        builder.Entity<InventoryValuationLayer>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<InventoryValuationLayer>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryValuationLayer>().HasIndex(x => new { x.CompanyId, x.InventoryItemId, x.WarehouseLocationId, x.EffectiveAtUtc });
+        builder.Entity<InventoryValuationLayer>().HasIndex(x => new { x.CompanyId, x.SourceMovementId }).IsUnique();
+        builder.Entity<InventoryValuationLayer>().HasOne<InventoryLot>().WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId, x.InventoryLotId }).HasPrincipalKey(x => new { x.CompanyId, x.InventoryItemId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationLayer>().HasOne<WarehouseLocation>().WithMany().HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationLayer>().HasOne<InventoryMovement>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SourceMovementId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationLayer>().ToTable(t => t.HasCheckConstraint("CK_InventoryValuationLayers_Quantities", "[OriginalQuantity] > 0 AND [RemainingQuantity] >= 0 AND [RemainingQuantity] <= [OriginalQuantity]"));
+        builder.Entity<InventoryValuationAllocation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryValuationAllocation>().Property(x => x.Quantity).HasPrecision(18, 6);
+        builder.Entity<InventoryValuationAllocation>().Property(x => x.UnitCostSnapshot).HasPrecision(18, 6);
+        builder.Entity<InventoryValuationAllocation>().Property(x => x.ExtendedCost).HasPrecision(18, 2);
+        builder.Entity<InventoryValuationAllocation>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<InventoryValuationAllocation>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryValuationAllocation>().HasOne<InventoryValuationLayer>().WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryValuationLayerId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationAllocation>().HasOne<InventoryMovement>().WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryMovementId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationAllocation>().HasIndex(x => new { x.CompanyId, x.InventoryMovementId });
+        builder.Entity<InventoryValuationAllocation>().HasOne<ProductionMaterialIssue>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ProductionMaterialIssueId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationAllocation>().ToTable(t => t.HasCheckConstraint("CK_InventoryValuationAllocations_Quantity_Positive", "[Quantity] > 0"));
+        builder.Entity<InventoryValuationTransferLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryValuationTransferLine>().Property(x => x.TransferReference).HasMaxLength(80).IsRequired();
+        builder.Entity<InventoryValuationTransferLine>().Property(x => x.Quantity).HasPrecision(18, 6);
+        builder.Entity<InventoryValuationTransferLine>().Property(x => x.UnitCostSnapshot).HasPrecision(18, 6);
+        builder.Entity<InventoryValuationTransferLine>().Property(x => x.ExtendedCost).HasPrecision(18, 2);
+        builder.Entity<InventoryValuationTransferLine>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<InventoryValuationTransferLine>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryValuationTransferLine>().HasIndex(x => new { x.CompanyId, x.TransferReference, x.SourceValuationLayerId }).IsUnique();
+        builder.Entity<InventoryValuationTransferLine>().HasOne<InventoryMovement>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SourceMovementId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationTransferLine>().HasOne<InventoryMovement>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DestinationMovementId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationTransferLine>().HasOne<InventoryValuationLayer>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SourceValuationLayerId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationTransferLine>().HasOne<InventoryValuationLayer>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DestinationValuationLayerId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationTransferLine>().ToTable(t => t.HasCheckConstraint("CK_InventoryValuationTransferLines_Amounts", "[Quantity] > 0 AND [UnitCostSnapshot] >= 0 AND [ExtendedCost] >= 0"));
+        builder.Entity<InventoryValuationTransferReversal>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryValuationTransferReversal>().Property(x => x.IdempotencyKey).HasMaxLength(80).IsRequired();
+        builder.Entity<InventoryValuationTransferReversal>().Property(x => x.ReversalReference).HasMaxLength(80).IsRequired();
+        builder.Entity<InventoryValuationTransferReversal>().Property(x => x.Quantity).HasPrecision(18, 6);
+        builder.Entity<InventoryValuationTransferReversal>().Property(x => x.UnitCostSnapshot).HasPrecision(18, 6);
+        builder.Entity<InventoryValuationTransferReversal>().Property(x => x.ExtendedCost).HasPrecision(18, 2);
+        builder.Entity<InventoryValuationTransferReversal>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<InventoryValuationTransferReversal>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryValuationTransferReversal>().HasIndex(x => new { x.CompanyId, x.IdempotencyKey, x.OriginalTransferLineId }).IsUnique();
+        builder.Entity<InventoryValuationTransferReversal>().HasOne<InventoryValuationTransferLine>().WithMany().HasForeignKey(x => new { x.CompanyId, x.OriginalTransferLineId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationTransferReversal>().HasOne<InventoryMovement>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SourceMovementId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationTransferReversal>().HasOne<InventoryMovement>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DestinationMovementId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationTransferReversal>().HasOne<InventoryValuationLayer>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SourceValuationLayerId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationTransferReversal>().HasOne<InventoryValuationLayer>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DestinationValuationLayerId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryValuationTransferReversal>().ToTable(t => t.HasCheckConstraint("CK_InventoryValuationTransferReversals_Amounts", "[Quantity] > 0 AND [UnitCostSnapshot] >= 0 AND [ExtendedCost] >= 0"));
         builder.Entity<InventoryLot>().HasIndex(x => new { x.CompanyId, x.InventoryItemId, x.LotCode }).IsUnique();
         builder.Entity<InventoryLot>().HasOne(x => x.InventoryItem).WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<InventoryMovement>().HasOne(x => x.InventoryLot).WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId, x.InventoryLotId }).HasPrincipalKey(x => new { x.CompanyId, x.InventoryItemId, x.Id }).OnDelete(DeleteBehavior.Restrict);
@@ -521,6 +606,70 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<InventoryMovement>().HasOne(x => x.WarehouseLocation).WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryItem>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<WarehouseLocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryMovement>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryLot>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryValuationLayer>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryValuationAllocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryValuationTransferLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryValuationTransferReversal>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryCategory>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryUnit>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryUnitConversion>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryCount>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryCount>().HasIndex(x => new { x.CompanyId, x.CountNumber }).IsUnique();
+        builder.Entity<InventoryCount>().HasIndex(x => new { x.CompanyId, x.WarehouseLocationId }).IsUnique().HasFilter("[Status] = 1");
+        builder.Entity<InventoryCount>().Property(x => x.CountNumber).HasMaxLength(32).IsRequired();
+        builder.Entity<InventoryCount>().Property(x => x.Notes).HasMaxLength(1000);
+        builder.Entity<InventoryCount>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryCount>().Property(x => x.ApprovedByUserId).HasMaxLength(450);
+        builder.Entity<InventoryCount>().HasOne(x => x.WarehouseLocation).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryCountLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryCountLine>().Property(x => x.BookQuantity).HasPrecision(18, 6);
+        builder.Entity<InventoryCountLine>().Property(x => x.CountedQuantity).HasPrecision(18, 6);
+        builder.Entity<InventoryCountLine>().Property(x => x.Notes).HasMaxLength(500);
+        builder.Entity<InventoryCountLine>().HasIndex(x => new { x.CompanyId, x.InventoryCountId, x.InventoryItemId }).IsUnique();
+        builder.Entity<InventoryCountLine>().HasOne(x => x.InventoryCount).WithMany(x => x.Lines)
+            .HasForeignKey(x => new { x.CompanyId, x.InventoryCountId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<InventoryCountLine>().HasOne(x => x.InventoryItem).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.InventoryItemId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryCount>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryRequest>().HasAlternateKey(x=>new{x.CompanyId,x.Id});
+        builder.Entity<InventoryRequest>().HasIndex(x=>new{x.CompanyId,x.RequestNumber}).IsUnique();
+        builder.Entity<InventoryRequest>().Property(x=>x.RequestNumber).HasMaxLength(48).IsRequired();
+        builder.Entity<InventoryRequest>().Property(x=>x.RequesterUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryRequest>().Property(x=>x.Purpose).HasMaxLength(300).IsRequired();
+        builder.Entity<InventoryRequest>().Property(x=>x.ReviewedByUserId).HasMaxLength(450);
+        builder.Entity<InventoryRequest>().Property(x=>x.ReviewComment).HasMaxLength(1000);
+        builder.Entity<InventoryRequest>().HasOne(x=>x.WarehouseLocation).WithMany().HasForeignKey(x=>new{x.CompanyId,x.WarehouseLocationId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryRequestLine>().HasAlternateKey(x=>new{x.CompanyId,x.Id});
+        builder.Entity<InventoryRequestLine>().Property(x=>x.RequestedQuantity).HasPrecision(18,6);
+        builder.Entity<InventoryRequestLine>().HasIndex(x=>new{x.CompanyId,x.InventoryRequestId,x.LineNumber}).IsUnique();
+        builder.Entity<InventoryRequestLine>().HasIndex(x=>new{x.CompanyId,x.InventoryRequestId,x.InventoryItemId}).IsUnique();
+        builder.Entity<InventoryRequestLine>().HasOne(x=>x.InventoryRequest).WithMany(x=>x.Lines).HasForeignKey(x=>new{x.CompanyId,x.InventoryRequestId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<InventoryRequestLine>().HasOne(x=>x.InventoryItem).WithMany().HasForeignKey(x=>new{x.CompanyId,x.InventoryItemId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryRequestLine>().ToTable(t=>t.HasCheckConstraint("CK_InventoryRequestLines_Quantity_Positive","[RequestedQuantity] > (0)"));
+        builder.Entity<InventoryReservation>().HasAlternateKey(x=>new{x.CompanyId,x.Id});
+        builder.Entity<InventoryReservation>().Property(x=>x.Quantity).HasPrecision(18,6);
+        builder.Entity<InventoryReservation>().Property(x=>x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryReservation>().Property(x=>x.ReleasedByUserId).HasMaxLength(450);
+        builder.Entity<InventoryReservation>().HasIndex(x=>new{x.CompanyId,x.InventoryItemId,x.WarehouseLocationId,x.Status});
+        builder.Entity<InventoryReservation>().HasIndex(x=>new{x.CompanyId,x.InventoryRequestLineId}).IsUnique();
+        builder.Entity<InventoryReservation>().HasOne(x=>x.InventoryRequest).WithMany().HasForeignKey(x=>new{x.CompanyId,x.InventoryRequestId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryReservation>().HasOne(x=>x.InventoryRequestLine).WithMany(x=>x.Reservations).HasForeignKey(x=>new{x.CompanyId,x.InventoryRequestLineId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryReservation>().HasOne(x=>x.InventoryItem).WithMany().HasForeignKey(x=>new{x.CompanyId,x.InventoryItemId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryReservation>().HasOne(x=>x.WarehouseLocation).WithMany().HasForeignKey(x=>new{x.CompanyId,x.WarehouseLocationId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryReservation>().ToTable(t=>t.HasCheckConstraint("CK_InventoryReservations_Quantity_Positive","[Quantity] > (0)"));
+        builder.Entity<InventoryRequest>().HasQueryFilter(x=>CurrentCompanyId!=null&&x.CompanyId==CurrentCompanyId);
+        builder.Entity<InventoryRequestLine>().HasQueryFilter(x=>CurrentCompanyId!=null&&x.CompanyId==CurrentCompanyId);
+        builder.Entity<InventoryReservation>().HasQueryFilter(x=>CurrentCompanyId!=null&&x.CompanyId==CurrentCompanyId);
+        builder.Entity<InventoryCountLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryBin>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
         // Manufacturing: composite company keys prevent cross-tenant BOM, order, lot and cost links.
         builder.Entity<ManufacturingBom>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -548,6 +697,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
             .HasForeignKey(x => new { x.CompanyId, x.BomId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ProductionOrder>().HasOne<InventoryItem>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.ProductItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ProductionMaterialIssue>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ProductionMaterialIssue>().HasOne<ProductionOrder>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.ProductionOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ProductionMaterialIssue>().HasOne<InventoryLot>().WithMany()
@@ -1084,7 +1234,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<PortalActivityLogArchive>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalActivityLogArchive>().HasIndex(x => new { x.CompanyId, x.OccurredAt });
         builder.Entity<PortalActivityLogArchive>().HasIndex(x => x.OriginalActivityLogId).IsUnique();
-        builder.Entity<CrmCustomer>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
         builder.Entity<CrmContact>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<CrmContact>().Property(x => x.FullName).HasMaxLength(160).IsRequired();
         builder.Entity<CrmContact>().Property(x => x.JobTitle).HasMaxLength(120);
@@ -1098,6 +1248,98 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
             .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<CrmContact>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<CrmCustomerProfile>(entity =>
+        {
+            entity.HasKey(x => new { x.CompanyId, x.CustomerId });
+            entity.Property(x => x.Mobile).HasMaxLength(255);
+            entity.Property(x => x.Fax).HasMaxLength(64);
+            entity.Property(x => x.Website).HasMaxLength(255);
+            entity.Property(x => x.AddressLine1).HasMaxLength(1024);
+            entity.Property(x => x.AddressLine2).HasMaxLength(1024);
+            entity.Property(x => x.PostalCode).HasMaxLength(32);
+            entity.Property(x => x.Country).HasMaxLength(64);
+            entity.Property(x => x.Province).HasMaxLength(32);
+            entity.Property(x => x.City).HasMaxLength(32);
+            entity.Property(x => x.Township).HasMaxLength(32);
+            entity.Property(x => x.Zone).HasMaxLength(32);
+            entity.Property(x => x.EconomicCode).HasMaxLength(64);
+            entity.Property(x => x.RegistrationCode).HasMaxLength(64);
+            entity.Property(x => x.ManufacturerNumber).HasMaxLength(64);
+            entity.Property(x => x.CeoEmail).HasMaxLength(255);
+            entity.Property(x => x.FinanceEmail).HasMaxLength(255);
+            entity.Property(x => x.SalesEmail).HasMaxLength(255);
+            entity.Property(x => x.WhatsApp).HasMaxLength(64);
+            entity.Property(x => x.Telegram).HasMaxLength(255);
+            entity.Property(x => x.LinkedIn).HasMaxLength(255);
+            entity.Property(x => x.Facebook).HasMaxLength(255);
+            entity.Property(x => x.Instagram).HasMaxLength(255);
+            entity.Property(x => x.TaxProvinceCode).HasMaxLength(8);
+            entity.Property(x => x.TaxTownshipCode).HasMaxLength(8);
+            entity.Property(x => x.TaxCityCode).HasMaxLength(8);
+            entity.Property(x => x.TaxValidationCode).HasMaxLength(64);
+            entity.Property(x => x.TaxBranchCode).HasMaxLength(10);
+            entity.HasOne<CrmCustomer>().WithOne().HasForeignKey<CrmCustomerProfile>(x => new { x.CompanyId, x.CustomerId })
+                .HasPrincipalKey<CrmCustomer>(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<CrmExternalMapping>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.Property(x => x.SourceSystem).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.SourceEntityType).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.ExternalPartition).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.ExternalId).HasMaxLength(128).IsRequired();
+            entity.Property(x => x.TargetEntityType).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.ExternalVersion).HasMaxLength(128);
+            entity.Property(x => x.LastPayloadHash).HasMaxLength(128);
+            entity.HasIndex(x => new { x.CompanyId, x.SourceSystem, x.SourceEntityType, x.ExternalPartition, x.ExternalId }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.TargetEntityType, x.TargetEntityId });
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<CrmSyncRun>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.Property(x => x.SourceSystem).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Direction).HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Trigger).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.RequestedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(x => x.CorrelationId).HasMaxLength(128);
+            entity.Property(x => x.ErrorSummary).HasMaxLength(2000);
+            entity.HasIndex(x => new { x.CompanyId, x.SourceSystem, x.Status, x.StartedAtUtc });
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<CrmSyncItem>(entity =>
+        {
+            entity.Property(x => x.SourceEntityType).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.ExternalPartition).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.ExternalId).HasMaxLength(128).IsRequired();
+            entity.Property(x => x.TargetEntityType).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.Operation).HasMaxLength(24).IsRequired();
+            entity.Property(x => x.PayloadHash).HasMaxLength(128);
+            entity.Property(x => x.ErrorCode).HasMaxLength(80);
+            entity.Property(x => x.ErrorMessage).HasMaxLength(2000);
+            entity.HasIndex(x => new { x.CompanyId, x.SyncRunId, x.SourceEntityType, x.ExternalPartition, x.ExternalId }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.Status, x.StartedAtUtc });
+            entity.HasOne<CrmSyncRun>().WithMany().HasForeignKey(x => new { x.CompanyId, x.SyncRunId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<CrmContactCustomerLink>().HasKey(x => new { x.CompanyId, x.ContactId, x.CustomerId });
+        builder.Entity<CrmContactCustomerLink>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<CrmContactCustomerLink>().HasIndex(x => new { x.CompanyId, x.ContactId }).IsUnique().HasFilter("[IsPrimary] = 1");
+        builder.Entity<CrmContactCustomerLink>().HasOne<CrmContact>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ContactId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<CrmContactCustomerLink>().HasOne<CrmCustomer>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CustomerId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CrmContactCustomerLink>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
 
         builder.Entity<CrmContactGroup>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<CrmContactGroup>().Property(x => x.Name).HasMaxLength(120).IsRequired();
@@ -1115,6 +1357,8 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
             .HasForeignKey(x => new { x.CompanyId, x.ContactId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<CrmContactGroupMember>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<CrmCustomer>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ServiceRequestMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ServiceRequestSlaPolicy>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyMenuPermission>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -1130,6 +1374,66 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<WarehouseLocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<InventoryMovement>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<InventoryLot>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryValuationLayer>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryValuationAllocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryValuationTransferLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryValuationTransferReversal>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryCategory>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryUnit>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryUnitConversion>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryCount>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryCount>().HasIndex(x => new { x.CompanyId, x.CountNumber }).IsUnique();
+        builder.Entity<InventoryCount>().HasIndex(x => new { x.CompanyId, x.WarehouseLocationId }).IsUnique().HasFilter("[Status] = 1");
+        builder.Entity<InventoryCount>().Property(x => x.CountNumber).HasMaxLength(32).IsRequired();
+        builder.Entity<InventoryCount>().Property(x => x.Notes).HasMaxLength(1000);
+        builder.Entity<InventoryCount>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryCount>().Property(x => x.ApprovedByUserId).HasMaxLength(450);
+        builder.Entity<InventoryCount>().HasOne(x => x.WarehouseLocation).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.WarehouseLocationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryCountLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<InventoryCountLine>().Property(x => x.BookQuantity).HasPrecision(18, 6);
+        builder.Entity<InventoryCountLine>().Property(x => x.CountedQuantity).HasPrecision(18, 6);
+        builder.Entity<InventoryCountLine>().Property(x => x.Notes).HasMaxLength(500);
+        builder.Entity<InventoryCountLine>().HasIndex(x => new { x.CompanyId, x.InventoryCountId, x.InventoryItemId }).IsUnique();
+        builder.Entity<InventoryCountLine>().HasOne(x => x.InventoryCount).WithMany(x => x.Lines)
+            .HasForeignKey(x => new { x.CompanyId, x.InventoryCountId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<InventoryCountLine>().HasOne(x => x.InventoryItem).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.InventoryItemId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryCount>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryRequest>().HasAlternateKey(x=>new{x.CompanyId,x.Id});
+        builder.Entity<InventoryRequest>().HasIndex(x=>new{x.CompanyId,x.RequestNumber}).IsUnique();
+        builder.Entity<InventoryRequest>().Property(x=>x.RequestNumber).HasMaxLength(48).IsRequired();
+        builder.Entity<InventoryRequest>().Property(x=>x.RequesterUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryRequest>().Property(x=>x.Purpose).HasMaxLength(300).IsRequired();
+        builder.Entity<InventoryRequest>().Property(x=>x.ReviewedByUserId).HasMaxLength(450);
+        builder.Entity<InventoryRequest>().Property(x=>x.ReviewComment).HasMaxLength(1000);
+        builder.Entity<InventoryRequest>().HasOne(x=>x.WarehouseLocation).WithMany().HasForeignKey(x=>new{x.CompanyId,x.WarehouseLocationId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryRequestLine>().HasAlternateKey(x=>new{x.CompanyId,x.Id});
+        builder.Entity<InventoryRequestLine>().Property(x=>x.RequestedQuantity).HasPrecision(18,6);
+        builder.Entity<InventoryRequestLine>().HasIndex(x=>new{x.CompanyId,x.InventoryRequestId,x.LineNumber}).IsUnique();
+        builder.Entity<InventoryRequestLine>().HasIndex(x=>new{x.CompanyId,x.InventoryRequestId,x.InventoryItemId}).IsUnique();
+        builder.Entity<InventoryRequestLine>().HasOne(x=>x.InventoryRequest).WithMany(x=>x.Lines).HasForeignKey(x=>new{x.CompanyId,x.InventoryRequestId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<InventoryRequestLine>().HasOne(x=>x.InventoryItem).WithMany().HasForeignKey(x=>new{x.CompanyId,x.InventoryItemId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryRequestLine>().ToTable(t=>t.HasCheckConstraint("CK_InventoryRequestLines_Quantity_Positive","[RequestedQuantity] > (0)"));
+        builder.Entity<InventoryReservation>().HasAlternateKey(x=>new{x.CompanyId,x.Id});
+        builder.Entity<InventoryReservation>().Property(x=>x.Quantity).HasPrecision(18,6);
+        builder.Entity<InventoryReservation>().Property(x=>x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<InventoryReservation>().Property(x=>x.ReleasedByUserId).HasMaxLength(450);
+        builder.Entity<InventoryReservation>().HasIndex(x=>new{x.CompanyId,x.InventoryItemId,x.WarehouseLocationId,x.Status});
+        builder.Entity<InventoryReservation>().HasIndex(x=>new{x.CompanyId,x.InventoryRequestLineId}).IsUnique();
+        builder.Entity<InventoryReservation>().HasOne(x=>x.InventoryRequest).WithMany().HasForeignKey(x=>new{x.CompanyId,x.InventoryRequestId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryReservation>().HasOne(x=>x.InventoryRequestLine).WithMany(x=>x.Reservations).HasForeignKey(x=>new{x.CompanyId,x.InventoryRequestLineId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryReservation>().HasOne(x=>x.InventoryItem).WithMany().HasForeignKey(x=>new{x.CompanyId,x.InventoryItemId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryReservation>().HasOne(x=>x.WarehouseLocation).WithMany().HasForeignKey(x=>new{x.CompanyId,x.WarehouseLocationId}).HasPrincipalKey(x=>new{x.CompanyId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<InventoryReservation>().ToTable(t=>t.HasCheckConstraint("CK_InventoryReservations_Quantity_Positive","[Quantity] > (0)"));
+        builder.Entity<InventoryRequest>().HasQueryFilter(x=>CurrentCompanyId!=null&&x.CompanyId==CurrentCompanyId);
+        builder.Entity<InventoryRequestLine>().HasQueryFilter(x=>CurrentCompanyId!=null&&x.CompanyId==CurrentCompanyId);
+        builder.Entity<InventoryReservation>().HasQueryFilter(x=>CurrentCompanyId!=null&&x.CompanyId==CurrentCompanyId);
+        builder.Entity<InventoryCountLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<InventoryBin>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<ProcurementSupplier>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ProcurementSupplier>().HasIndex(x => new { x.CompanyId, x.SupplierCode }).IsUnique();
         builder.Entity<ProcurementSupplier>().HasIndex(x => new { x.CompanyId, x.NationalId });
@@ -1404,6 +1708,8 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<FinanceTadbirJournalImport>().HasOne<FinanceJournal>().WithMany().HasForeignKey(x => new { x.CompanyId, x.JournalId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceTadbirJournalImport>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceAccount>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceDetailAccount>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceDetailAccount>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceAccountAnalysisMapping>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinanceAccountAnalysisMapping>().HasIndex(x => new { x.CompanyId, x.AccountId, x.Role, x.EffectiveFrom }).IsUnique();
         builder.Entity<FinanceAccountAnalysisMapping>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
@@ -1462,12 +1768,78 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
         builder.Entity<FinanceTaxCode>().HasIndex(x => new { x.CompanyId, x.Code, x.EffectiveFrom }).IsUnique();
         builder.Entity<FinanceTaxCode>().HasCheckConstraint("CK_FinanceTaxCodes_Rate_Range", "[RatePercent] >= 0 AND [RatePercent] <= 100");
         builder.Entity<FinanceTaxCode>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
-        builder.Entity<FinanceFixedAsset>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAssetGroup>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAssetGroup>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<FinanceAssetGroup>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetGroup>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetGroup>().HasOne<FinanceDetailAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetFinancialAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetGroup>().HasOne<WorkProject>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ProjectId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetGroup>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceAssetDepreciationTable>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAssetDepreciationTable>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<FinanceAssetDepreciationTable>().HasCheckConstraint("CK_FinanceAssetDepreciationTables_RatePercent", "[RatePercent] >= 0 AND [RatePercent] <= 100");
+        builder.Entity<FinanceAssetDepreciationTable>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceAssetSubGroup>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAssetSubGroup>().HasIndex(x => new { x.CompanyId, x.AssetGroupId, x.Code }).IsUnique();
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceAssetGroup>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetGroupId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceAssetDepreciationTable>().WithMany().HasForeignKey(x => new { x.CompanyId, DepreciationTableId = x.DepreciationTableId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, AccountId = x.AccumulatedDepreciationAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, AccountId = x.DepreciationExpenseAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<WorkProject>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ProjectId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceDetailAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetFinancialAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceDetailAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccumulatedDepreciationFinancialAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceDetailAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DepreciationExpenseFinancialAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccumulatedDepreciationCostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DepreciationExpenseCostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<WorkProject>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccumulatedDepreciationProjectId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasOne<WorkProject>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DepreciationExpenseProjectId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetSubGroup>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);        builder.Entity<FinanceFixedAsset>().HasOne<FinanceAssetGroup>().WithMany().HasForeignKey(x => new { x.CompanyId, AssetGroupId = x.AssetGroupId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceAssetSubGroup>().WithMany().HasForeignKey(x => new { x.CompanyId, AssetSubGroupId = x.AssetSubGroupId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceAssetDepreciationTable>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DepreciationTableId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceAssetLocation>().WithMany().HasForeignKey(x => new { x.CompanyId, x.LocationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceAssetPersonnel>().WithMany().HasForeignKey(x => new { x.CompanyId, x.PersonnelId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);        builder.Entity<FinanceFixedAsset>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceFixedAsset>().HasCheckConstraint("CK_FinanceFixedAssets_ConditionAge", "([ConditionCode] IS NULL OR [ConditionCode] BETWEEN 0 AND 10) AND ([SystemConditionCode] IS NULL OR [SystemConditionCode] BETWEEN 0 AND 10) AND ([EffectiveAgeYears] IS NULL OR [EffectiveAgeYears] >= 0) AND ([CurrentAgeYears] IS NULL OR [CurrentAgeYears] >= 0)");
         builder.Entity<FinanceFixedAsset>().HasIndex(x => new { x.CompanyId, x.AssetCode }).IsUnique();
         builder.Entity<FinanceFixedAsset>().HasIndex(x => new { x.CompanyId, x.AssetTag }).IsUnique().HasFilter("[AssetTag] IS NOT NULL");
         builder.Entity<FinanceFixedAsset>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.CostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceDetailAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DetailAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<WorkProject>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ProjectId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceDetailAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccumulatedDepreciationDetailAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceDetailAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DepreciationExpenseDetailAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccumulatedDepreciationCostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<FinanceCostCenter>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DepreciationExpenseCostCenterId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<WorkProject>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AccumulatedDepreciationProjectId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAsset>().HasOne<WorkProject>().WithMany().HasForeignKey(x => new { x.CompanyId, x.DepreciationExpenseProjectId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<FinanceFixedAsset>().HasOne<FinanceAccount>().WithMany().HasForeignKey(x => new { x.CompanyId, x.AssetAccountId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
-        builder.Entity<FinanceFixedAsset>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceAssetLocationCodeLength>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAssetLocationCodeLength>().HasIndex(x => new { x.CompanyId, x.Level }).IsUnique();
+        builder.Entity<FinanceAssetLocationCodeLength>().HasCheckConstraint("CK_FinanceAssetLocationCodeLengths_Range", "[Level] BETWEEN 1 AND 4 AND [Length] BETWEEN 1 AND 8");
+        builder.Entity<FinanceAssetLocationCodeLength>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceAssetLocation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAssetLocation>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<FinanceAssetLocation>().HasCheckConstraint("CK_FinanceAssetLocations_Level", "[Level] BETWEEN 1 AND 4");
+        builder.Entity<FinanceAssetLocation>().HasOne<FinanceAssetLocation>().WithMany().HasForeignKey(x => new { x.CompanyId, ParentLocationId = x.ParentLocationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceAssetLocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceAssetPersonnel>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceAssetPersonnel>().HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+        builder.Entity<FinanceAssetPersonnel>().HasIndex(x => new { x.CompanyId, x.PersonnelNumber }).IsUnique().HasFilter("[PersonnelNumber] IS NOT NULL");
+        builder.Entity<FinanceAssetPersonnel>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceFixedAssetPart>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceFixedAssetPart>().HasCheckConstraint("CK_FinanceFixedAssetParts_Cost", "[AcquisitionCost] > 0 AND [AccumulatedDepreciation] >= 0 AND [AccumulatedDepreciation] <= [AcquisitionCost]");
+        builder.Entity<FinanceFixedAssetPart>().HasIndex(x => new { x.CompanyId, x.AssetId, x.Code }).IsUnique();
+        builder.Entity<FinanceFixedAssetPart>().HasOne<FinanceFixedAsset>().WithMany().HasForeignKey(x => new { x.CompanyId, AssetId = x.AssetId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAssetPart>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<FinanceFixedAssetOperation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<FinanceFixedAssetOperation>().HasCheckConstraint("CK_FinanceFixedAssetOperations_Values", "[OperationType] IN ('LocationTransfer', 'CustodyTransfer', 'RepairRecord', 'ConditionChange') AND ([Amount] IS NULL OR [Amount] >= 0) AND ([NewConditionCode] IS NULL OR [NewConditionCode] BETWEEN 0 AND 10)");
+        builder.Entity<FinanceFixedAssetOperation>().HasIndex(x => new { x.CompanyId, x.AssetId, x.OperationDate });
+        builder.Entity<FinanceFixedAssetOperation>().HasOne<FinanceFixedAsset>().WithMany().HasForeignKey(x => new { x.CompanyId, AssetId = x.AssetId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAssetOperation>().HasOne<FinanceAssetLocation>().WithMany().HasForeignKey(x => new { x.CompanyId, FromLocationId = x.FromLocationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAssetOperation>().HasOne<FinanceAssetLocation>().WithMany().HasForeignKey(x => new { x.CompanyId, ToLocationId = x.ToLocationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAssetOperation>().HasOne<FinanceAssetPersonnel>().WithMany().HasForeignKey(x => new { x.CompanyId, FromPersonnelId = x.FromPersonnelId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAssetOperation>().HasOne<FinanceAssetPersonnel>().WithMany().HasForeignKey(x => new { x.CompanyId, ToPersonnelId = x.ToPersonnelId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinanceFixedAssetOperation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);        builder.Entity<FinanceFixedAsset>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<FinanceTadbirImportBatch>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<FinanceTadbirImportBatch>().HasIndex(x => new { x.CompanyId, x.SourceSystem, x.SourceDatabase, x.ImportedAtUtc });
         builder.Entity<FinanceTadbirImportBatch>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -1580,7 +1952,7 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmContact and not CrmContactGroup and not CrmContactGroupMember and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmOpportunityStageEvent and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceFixedAsset and not FinanceCashbox and not FinanceCashTransaction and not FinanceCheckBook and not FinanceCheck and not FinanceCheckStatusHistory and not FinanceBankStatement and not FinanceBankStatementLine and not FinanceBankReconciliation and not UmiMomMarketIntelligence and not UmiMomOpportunityAssessment and not UmiMomOrderEvaluation and not UmiMomCashFlowProjection and not UmiMomDecisionApproval and not UmiMomInvestmentCase and not UmiMomInvestmentScenario and not UmiMomInvestmentPeriod and not UmiMomSalesHistory and not UmiMomPriceObservation and not ControlledDocument and not DocumentChangeRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmContact and not CrmContactGroup and not CrmContactGroupMember and not CrmCustomerProfile and not CrmContactCustomerLink and not CrmExternalMapping and not CrmSyncRun and not CrmSyncItem and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmOpportunityStageEvent and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not InventoryValuationLayer and not InventoryValuationAllocation and not InventoryValuationTransferLine and not InventoryValuationTransferReversal and not InventoryCategory and not InventoryUnit and not InventoryUnitConversion and not InventoryBin and not InventoryCount and not InventoryCountLine and not InventoryRequest and not InventoryRequestLine and not InventoryReservation and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceAssetGroup and not FinanceAssetSubGroup and not FinanceAssetDepreciationTable and not FinanceAssetLocation and not FinanceAssetLocationCodeLength and not FinanceAssetPersonnel and not FinanceFixedAssetPart and not FinanceFixedAssetOperation and not FinanceFixedAsset and not FinanceCashbox and not FinanceCashTransaction and not FinanceCheckBook and not FinanceCheck and not FinanceCheckStatusHistory and not FinanceBankStatement and not FinanceBankStatementLine and not FinanceBankReconciliation and not UmiMomMarketIntelligence and not UmiMomOpportunityAssessment and not UmiMomOrderEvaluation and not UmiMomCashFlowProjection and not UmiMomDecisionApproval and not UmiMomInvestmentCase and not UmiMomInvestmentScenario and not UmiMomInvestmentPeriod and not UmiMomSalesHistory and not UmiMomPriceObservation and not ControlledDocument and not DocumentChangeRequest)
                 continue;
 
             if (tenantId is null || tenantId <= 0)

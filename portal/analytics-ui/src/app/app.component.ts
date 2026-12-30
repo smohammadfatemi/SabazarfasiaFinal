@@ -53,6 +53,18 @@ type AnalyticsPayload = {
 })
 export class AppComponent implements OnInit {
   private readonly changeDetector = inject(ChangeDetectorRef);
+  readonly dashboardReportNavLabel = '\u06af\u0632\u0627\u0631\u0634\u200c\u0647\u0627\u06cc \u0645\u062f\u06cc\u0631\u06cc\u062a\u06cc';
+  readonly dashboardReportLinks = [
+    { href: '#report-summary', label: '\u0646\u0645\u0627\u06cc \u06a9\u0644\u06cc' },
+    { href: '#report-sales', label: '\u0641\u0631\u0648\u0634 \u0648 \u0645\u0634\u062a\u0631\u06cc\u0627\u0646' },
+    { href: '#report-finance', label: '\u0645\u0627\u0644\u06cc \u0648 \u0628\u0648\u062f\u062c\u0647' },
+    { href: '#report-operations', label: '\u0639\u0645\u0644\u06cc\u0627\u062a \u0648 \u062a\u0648\u0644\u06cc\u062f' },
+    { href: '#report-people', label: '\u0645\u0646\u0627\u0628\u0639 \u0627\u0646\u0633\u0627\u0646\u06cc' },
+    { href: '#report-projects', label: '\u067e\u0631\u0648\u0698\u0647\u200c\u0647\u0627 \u0648 \u0639\u0645\u0644\u06a9\u0631\u062f' },
+    { href: '#report-service', label: '\u062e\u062f\u0645\u0627\u062a \u0648 \u062f\u0631\u062e\u0648\u0627\u0633\u062a\u200c\u0647\u0627' },
+    { href: '#report-risks', label: '\u0631\u06cc\u0633\u06a9 \u0648 \u0647\u0634\u062f\u0627\u0631\u0647\u0627' },
+    { href: '#report-charts', label: '\u0646\u0645\u0648\u062f\u0627\u0631\u0647\u0627\u06cc \u062a\u062d\u0644\u06cc\u0644\u06cc' },
+  ];
   page = 'dashboard';
   payload: AnalyticsPayload = { page: 'dashboard' };
   readonly numberFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
@@ -67,6 +79,9 @@ export class AppComponent implements OnInit {
   };
   financialData: ChartData<'line'> = { labels: [], datasets: [] };
   financeAuditData: ChartData<'doughnut'> = { labels: [], datasets: [] };
+  financeStructureData: ChartData<'doughnut'> = { labels: [], datasets: [] };
+  tadbirCustomerRankData: ChartData<'bar'> = { labels: [], datasets: [] };
+  tadbirProductRankData: ChartData<'bar'> = { labels: [], datasets: [] };
   dashboardRatioCharts: Array<{ unit: string; label: string; data: ChartData<'bar'> }> = [];
   dashboardRequestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   dashboardProductionData: ChartData<'doughnut'> = { labels: [], datasets: [] };
@@ -77,6 +92,9 @@ export class AppComponent implements OnInit {
   readonly dashboardChartChoices = [
     { key: 'financial', label: 'روند مالی و سودآوری' },
     { key: 'financial-ratios', label: 'تحلیل نسبت‌های مالی' },
+    { key: 'finance-structure', label: '\u0633\u0627\u062e\u062a\u0627\u0631 \u062f\u0627\u0631\u0627\u06cc\u06cc \u0648 \u0633\u0631\u0645\u0627\u06cc\u0647' },
+    { key: 'sales-customers-chart', label: '\u0646\u0645\u0648\u062f\u0627\u0631 \u0645\u0634\u062a\u0631\u06cc\u0627\u0646 \u0628\u0631\u062a\u0631' },
+    { key: 'sales-products-chart', label: '\u0646\u0645\u0648\u062f\u0627\u0631 \u0645\u062d\u0635\u0648\u0644\u0627\u062a \u0628\u0631\u062a\u0631' },
     { key: 'finance-audit', label: 'سلامت و توازن اسناد مالی' },
     { key: 'requests-status', label: 'ترکیب وضعیت درخواست‌ها' },
     { key: 'production-status', label: 'ترکیب وضعیت تولید' },
@@ -225,6 +243,7 @@ export class AppComponent implements OnInit {
     if (this.hasFinancialTrend) available.add('financial');
     if (this.availableExecutiveRatios.length > 0) available.add('financial-ratios');
     if (this.hasFinanceAuditData) available.add('finance-audit');
+    if (this.payload.financeSnapshot) available.add('finance-structure');
     if (this.hasDashboardRequestData) available.add('requests-status');
     if (this.hasDashboardProductionData) available.add('production-status');
     if (this.hasDashboardPersonnelData) available.add('personnel-status');
@@ -233,8 +252,8 @@ export class AppComponent implements OnInit {
       available.add('sales-count');
       available.add('sales-amount');
     }
-    if ((this.payload.tadbirTopCustomers?.length ?? 0) > 0) available.add('sales-customers');
-    if ((this.payload.tadbirTopProducts?.length ?? 0) > 0) available.add('sales-products');
+    if ((this.payload.tadbirTopCustomers?.length ?? 0) > 0) { available.add('sales-customers'); available.add('sales-customers-chart'); }
+    if ((this.payload.tadbirTopProducts?.length ?? 0) > 0) { available.add('sales-products'); available.add('sales-products-chart'); }
     return this.dashboardChartChoices.filter(option => available.has(option.key));
   }
 
@@ -242,8 +261,14 @@ export class AppComponent implements OnInit {
     const audit = this.payload.dataQuality;
     this.financeAuditData = {
       labels: ['اسناد قطعی متوازن', 'اسناد قطعی نامتوازن'],
-      datasets: [{ data: [Math.max(0, (audit?.postedJournals ?? 0) - (audit?.unbalancedPostedJournals ?? 0)), audit?.unbalancedPostedJournals ?? 0], backgroundColor: ['#27866d', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }]
+      datasets: [{ data: [Math.max(0, (audit?.postedJournals ?? 0) - (audit?.unbalancedPostedJournals ?? 0)), audit?.unbalancedPostedJournals ?? 0], backgroundColor: ['#168b82', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }]
     };
+    const finance = this.payload.financeSnapshot;
+    this.financeStructureData = { labels: ['\u062f\u0627\u0631\u0627\u06cc\u06cc\u200c\u0647\u0627', '\u0628\u062f\u0647\u06cc\u200c\u0647\u0627', '\u062d\u0642\u0648\u0642 \u0645\u0627\u0644\u06a9\u0627\u0646\u0647'], datasets: [{ data: [finance?.totalAssets ?? 0, finance?.totalLiabilities ?? 0, finance?.totalEquity ?? 0], backgroundColor: ['#5487b6', '#7d74b8', '#299a78'], borderWidth: 0, hoverOffset: 8, spacing: 3 }] };
+    const customers = (this.payload.tadbirTopCustomers ?? []).slice(0, 8);
+    this.tadbirCustomerRankData = { labels: customers.map(x => x.customerName), datasets: [{ label: '\u0645\u0628\u0644\u063a \u0641\u0631\u0648\u0634', data: customers.map(x => x.invoiceTotal), backgroundColor: '#299a78', borderRadius: 6, barThickness: 13 }] };
+    const products = (this.payload.tadbirTopProducts ?? []).slice(0, 8);
+    this.tadbirProductRankData = { labels: products.map(x => x.productName), datasets: [{ label: '\u0641\u0631\u0648\u0634 \u062e\u0627\u0644\u0635', data: products.map(x => x.netSales), backgroundColor: '#5487b6', borderRadius: 6, barThickness: 13 }] };
     const groupedRatios = new Map<string, ExecutiveRatio[]>();
     for (const ratio of this.availableExecutiveRatios) {
       const unit = ratio.unit || 'بدون واحد';
@@ -251,7 +276,7 @@ export class AppComponent implements OnInit {
       items.push(ratio);
       groupedRatios.set(unit, items);
     }
-    const ratioPalette = ['#e87532', '#27866d', '#5487b6', '#9578b7', '#d4a044', '#c84c4c'];
+    const ratioPalette = ['#168b82', '#168b82', '#5487b6', '#9578b7', '#7d74b8', '#c84c4c'];
     this.dashboardRatioCharts = [...groupedRatios.entries()].map(([unit, items], groupIndex) => ({
       unit,
       label: unit === '%' ? 'نسبت‌های درصدی' : unit === 'برابر' ? 'نسبت‌های ضریبی' : unit === 'بار در دوره' ? 'نسبت‌های گردش' : 'شاخص‌ها بر حسب ' + unit,
@@ -261,32 +286,32 @@ export class AppComponent implements OnInit {
       }
     }));
     const requests = (this.payload.requestStatuses ?? []).filter(x => x.count > 0);
-    this.dashboardRequestData = { labels: requests.map(x => x.status), datasets: [{ data: requests.map(x => x.count), backgroundColor: ['#e87532', '#27866d', '#5487b6', '#9578b7', '#d4a044', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }] };
+    this.dashboardRequestData = { labels: requests.map(x => x.status), datasets: [{ data: requests.map(x => x.count), backgroundColor: ['#168b82', '#168b82', '#5487b6', '#9578b7', '#7d74b8', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }] };
     const production = (this.payload.productionStatusBreakdown ?? []).filter(x => x.count > 0);
-    this.dashboardProductionData = { labels: production.map(x => x.label), datasets: [{ data: production.map(x => x.count), backgroundColor: ['#27866d', '#e87532', '#5487b6', '#9578b7', '#d4a044', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }] };
+    this.dashboardProductionData = { labels: production.map(x => x.label), datasets: [{ data: production.map(x => x.count), backgroundColor: ['#168b82', '#168b82', '#5487b6', '#9578b7', '#7d74b8', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }] };
     const personnel = (this.payload.personnelStatusBreakdown ?? []).filter(x => x.count > 0);
-    this.dashboardPersonnelData = { labels: personnel.map(x => x.label), datasets: [{ data: personnel.map(x => x.count), backgroundColor: ['#27866d', '#5487b6', '#d4a044', '#e87532', '#9578b7', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }] };
+    this.dashboardPersonnelData = { labels: personnel.map(x => x.label), datasets: [{ data: personnel.map(x => x.count), backgroundColor: ['#168b82', '#5487b6', '#7d74b8', '#168b82', '#9578b7', '#c84c4c'], borderWidth: 0, hoverOffset: 9, spacing: 3 }] };
     const trends = this.payload.financialTrend ?? [];
     this.financialData = {
       labels: trends.map(x => x.monthLabel),
       datasets: [
-        { label: 'فروش امسال', data: trends.map(x => x.netSales), borderColor: '#e87532', backgroundColor: '#e8753224', fill: true, tension: .42, pointRadius: 3, pointHoverRadius: 6, pointBackgroundColor: '#fff', pointBorderWidth: 2, borderWidth: 3 },
-        { label: 'فروش سال قبل', data: trends.map(x => x.previousYearNetSales), borderColor: '#e8753280', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 },
-        { label: 'سود عملیاتی', data: trends.map(x => x.operatingProfit), borderColor: '#27866d', backgroundColor: '#27866d18', fill: true, tension: .42, pointRadius: 3, pointHoverRadius: 6, pointBackgroundColor: '#fff', pointBorderWidth: 2, borderWidth: 3 },
-        { label: 'سود عملیاتی سال قبل', data: trends.map(x => x.previousYearOperatingProfit), borderColor: '#27866d80', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 }
+        { label: 'فروش امسال', data: trends.map(x => x.netSales), borderColor: '#168b82', backgroundColor: '#168b8224', fill: true, tension: .42, pointRadius: 3, pointHoverRadius: 6, pointBackgroundColor: '#fff', pointBorderWidth: 2, borderWidth: 3 },
+        { label: 'فروش سال قبل', data: trends.map(x => x.previousYearNetSales), borderColor: '#168b8280', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 },
+        { label: 'سود عملیاتی', data: trends.map(x => x.operatingProfit), borderColor: '#168b82', backgroundColor: '#168b8218', fill: true, tension: .42, pointRadius: 3, pointHoverRadius: 6, pointBackgroundColor: '#fff', pointBorderWidth: 2, borderWidth: 3 },
+        { label: 'سود عملیاتی سال قبل', data: trends.map(x => x.previousYearOperatingProfit), borderColor: '#168b8280', borderDash: [5, 4], tension: .35, pointRadius: 1, borderWidth: 1.5 }
       ]
     };
     const sales = this.payload.tadbirMonthlySales ?? [];
     this.tadbirInvoiceCountData = { labels: sales.map(x => x.monthLabel), datasets: [
-      { label: 'تعداد فاکتورهای فروش', data: sales.map(x => x.invoiceCount), backgroundColor: '#e87532', borderRadius: 6, barThickness: 18 }
+      { label: 'تعداد فاکتورهای فروش', data: sales.map(x => x.invoiceCount), backgroundColor: '#168b82', borderRadius: 6, barThickness: 18 }
     ] };
     this.tadbirInvoiceAmountData = { labels: sales.map(x => x.monthLabel), datasets: [
-      { label: 'مبلغ فاکتورهای فروش', data: sales.map(x => x.invoiceTotal), backgroundColor: '#27866d', borderRadius: 6, barThickness: 18 }
+      { label: 'مبلغ فاکتورهای فروش', data: sales.map(x => x.invoiceTotal), backgroundColor: '#168b82', borderRadius: 6, barThickness: 18 }
     ] };
     const op = this.payload.operationalTrend ?? [];
     const configs: { key: string; title: string; current: keyof OpTrend; previous: keyof OpTrend; color: string }[] = [
-      { key: 'ops-production', title: 'تولید', current: 'productionCurrent', previous: 'productionPrevious', color: '#e87532' },
-      { key: 'ops-purchase', title: 'خرید', current: 'purchaseCurrent', previous: 'purchasePrevious', color: '#27866d' },
+      { key: 'ops-production', title: 'تولید', current: 'productionCurrent', previous: 'productionPrevious', color: '#168b82' },
+      { key: 'ops-purchase', title: 'خرید', current: 'purchaseCurrent', previous: 'purchasePrevious', color: '#168b82' },
       { key: 'ops-sales', title: 'پیش‌فاکتور فروش', current: 'salesCurrent', previous: 'salesPrevious', color: '#5487b6' },
       { key: 'ops-requests', title: 'درخواست‌ها', current: 'requestsCurrent', previous: 'requestsPrevious', color: '#9578b7' }
     ];
@@ -309,31 +334,31 @@ export class AppComponent implements OnInit {
     const p = this.payload;
     this.personnelStatusData = { labels: ['فعال','مرخصی','تعلیق','غیرفعال','خاتمه همکاری','نیازمند بازبینی'], datasets: [{ data: [p.activeCount ?? 0,p.onLeaveCount ?? 0,p.suspendedCount ?? 0,p.inactiveCount ?? 0,p.terminatedCount ?? 0,p.pendingReviewCount ?? 0], backgroundColor: ['#329765','#e8a23d','#8570c2','#9aa4b2','#d36b63','#5487b6'], borderWidth: 0 }] };
     const departments = p.departments ?? [];
-    this.departmentData = { labels: departments.map(x => x.name), datasets: [{ label: 'تعداد کارکنان', data: departments.map(x => x.count), backgroundColor: '#e87532', borderRadius: 5, barThickness: 12 }] };
+    this.departmentData = { labels: departments.map(x => x.name), datasets: [{ label: 'تعداد کارکنان', data: departments.map(x => x.count), backgroundColor: '#168b82', borderRadius: 5, barThickness: 12 }] };
     const hiring = p.hiringTrend ?? [];
-    this.hiringData = { labels: hiring.map(x => x.label), datasets: [{ label: 'جذب و استخدام', data: hiring.map(x => x.count), borderColor: '#27866d', backgroundColor: '#27866d20', fill: true, tension: .35, pointRadius: 2, borderWidth: 2 }] };
+    this.hiringData = { labels: hiring.map(x => x.label), datasets: [{ label: 'جذب و استخدام', data: hiring.map(x => x.count), borderColor: '#168b82', backgroundColor: '#168b8220', fill: true, tension: .35, pointRadius: 2, borderWidth: 2 }] };
   }
 
   private prepareProjectGantt(): void {
     const phases = this.payload.ganttPhases ?? [];
     this.ganttData = { labels: phases.map(x => x.name), datasets: [
       { label: 'فاصله از شروع پروژه (روز)', data: phases.map(x => x.offsetDays), backgroundColor: 'transparent', borderWidth: 0, stack: 'gantt', barThickness: 15 },
-      { label: 'پیشرفت واقعی (روز)', data: phases.map(x => x.durationDays * Math.max(0, Math.min(100, x.progressPercent)) / 100), backgroundColor: '#27866d', borderWidth: 0, stack: 'gantt', barThickness: 15 },
-      { label: 'باقی‌مانده برنامه (روز)', data: phases.map(x => x.durationDays * (1 - Math.max(0, Math.min(100, x.progressPercent)) / 100)), backgroundColor: '#e87532', borderWidth: 0, stack: 'gantt', barThickness: 15 }
+      { label: 'پیشرفت واقعی (روز)', data: phases.map(x => x.durationDays * Math.max(0, Math.min(100, x.progressPercent)) / 100), backgroundColor: '#168b82', borderWidth: 0, stack: 'gantt', barThickness: 15 },
+      { label: 'باقی‌مانده برنامه (روز)', data: phases.map(x => x.durationDays * (1 - Math.max(0, Math.min(100, x.progressPercent)) / 100)), backgroundColor: '#168b82', borderWidth: 0, stack: 'gantt', barThickness: 15 }
     ] };
   }
 
   private prepareTrialBalance(): void {
     const rows = this.payload.rows ?? [];
     this.trialBalanceData = { labels: rows.map(x => x.code + ' · ' + x.name), datasets: [
-      { label: 'مانده بدهکار', data: rows.map(x => x.debitBalance), backgroundColor: '#e87532', borderRadius: 4, barThickness: 10 },
-      { label: 'مانده بستانکار', data: rows.map(x => x.creditBalance), backgroundColor: '#27866d', borderRadius: 4, barThickness: 10 }
+      { label: 'مانده بدهکار', data: rows.map(x => x.debitBalance), backgroundColor: '#168b82', borderRadius: 4, barThickness: 10 },
+      { label: 'مانده بستانکار', data: rows.map(x => x.creditBalance), backgroundColor: '#168b82', borderRadius: 4, barThickness: 10 }
     ] };
   }
 
   private prepareFinanceJournals(): void {
     const months = this.payload.monthlyJournalCounts ?? [];
-    this.financeJournalData = { labels: months.map(x => x.name), datasets: [{ label: 'تعداد اسناد قطعی', data: months.map(x => x.count), backgroundColor: '#e87532', borderRadius: 5, barThickness: 13 }] };
+    this.financeJournalData = { labels: months.map(x => x.name), datasets: [{ label: 'تعداد اسناد قطعی', data: months.map(x => x.count), backgroundColor: '#168b82', borderRadius: 5, barThickness: 13 }] };
     const peak = [...months].sort((a, b) => b.count - a.count)[0];
     this.maxJournalMonth = peak && peak.count > 0 ? peak.name : '—';
     this.averageJournalsPerMonth = months.length ? months.reduce((sum, x) => sum + x.count, 0) / months.length : 0;
@@ -342,8 +367,8 @@ export class AppComponent implements OnInit {
   private prepareRequests(): void {
     const s = this.payload;
     const values = [s.completed ?? 0, s.inProgress ?? 0, s.blocked ?? 0, s.overdue ?? 0];
-    this.requestData = { labels: ['تکمیل‌شده', 'در حال اجرا', 'متوقف', 'معوق'], datasets: [{ data: values, backgroundColor: ['#27866d', '#e87532', '#718096', '#c84c4c'], borderWidth: 0, hoverOffset: 5 }] };
-    this.requestStatusData = { labels: ['تکمیل‌شده', 'در حال اجرا', 'متوقف', 'معوق'], datasets: [{ label: 'تعداد درخواست', data: values, backgroundColor: ['#27866d', '#e87532', '#718096', '#c84c4c'], borderRadius: 5, barThickness: 15 }] };
+    this.requestData = { labels: ['تکمیل‌شده', 'در حال اجرا', 'متوقف', 'معوق'], datasets: [{ data: values, backgroundColor: ['#168b82', '#168b82', '#718096', '#c84c4c'], borderWidth: 0, hoverOffset: 5 }] };
+    this.requestStatusData = { labels: ['تکمیل‌شده', 'در حال اجرا', 'متوقف', 'معوق'], datasets: [{ label: 'تعداد درخواست', data: values, backgroundColor: ['#168b82', '#168b82', '#718096', '#c84c4c'], borderRadius: 5, barThickness: 15 }] };
   }
 
   private prepareRatios(): void {
@@ -354,7 +379,7 @@ export class AppComponent implements OnInit {
       items.push(ratio);
       grouped.set(ratio.unit, items);
     }
-    const palette = ['#e87532', '#27866d', '#5487b6', '#9578b7', '#d4a044', '#c84c4c'];
+    const palette = ['#168b82', '#168b82', '#5487b6', '#9578b7', '#7d74b8', '#c84c4c'];
     this.ratioCharts = [...grouped.entries()].map(([unit, items], groupIndex) => ({
       unit,
       label: unit === '%' ? 'نسبت‌های درصدی' : unit === 'برابر' ? 'نسبت‌های ضریبی' : unit === 'بار در دوره' ? 'نسبت‌های گردش' : 'شاخص‌ها بر حسب ' + unit,
@@ -387,21 +412,21 @@ export class AppComponent implements OnInit {
 
   private dashboardChartStorageKey(): string {
     const userId = document.body?.dataset['dashboardUser'] || 'anonymous';
-    return 'saba-dashboard-charts:v2:' + userId;
+    return 'saba-dashboard-charts:v3:' + userId;
   }
 
   private restoreDashboardChartSelection(): void {
     try {
       const rawSelection = localStorage.getItem(this.dashboardChartStorageKey());
       if (!rawSelection) {
-        this.selectedDashboardCharts = new Set(['financial', 'financial-ratios', 'finance-audit', 'sales-amount', 'sales-customers']);
+        this.selectedDashboardCharts = new Set(this.dashboardChartChoices.map(x => x.key));
         return;
       }
       const saved = JSON.parse(rawSelection) as unknown;
       if (!Array.isArray(saved)) return;
       const allowed = new Set<string>(this.dashboardChartChoices.map(x => x.key));
       this.selectedDashboardCharts = new Set(saved.filter((key): key is string => typeof key === 'string' && allowed.has(key)));
-    } catch { this.selectedDashboardCharts = new Set(['financial', 'financial-ratios', 'finance-audit', 'sales-amount', 'sales-customers']); }
+    } catch { this.selectedDashboardCharts = new Set(this.dashboardChartChoices.map(x => x.key)); }
   }
 
   isDashboardChartSelected(key: string): boolean { return this.selectedDashboardCharts.has(key); }

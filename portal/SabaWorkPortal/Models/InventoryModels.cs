@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace SabaWorkPortal.Models;
 
@@ -17,6 +17,8 @@ public sealed class InventoryItem
     public string Unit { get; set; } = "";
 
     public decimal ReorderPoint { get; set; }
+    public decimal? MinimumStockLevel { get; set; }
+    public decimal? MaximumStockLevel { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

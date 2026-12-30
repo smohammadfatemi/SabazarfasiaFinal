@@ -1,0 +1,26 @@
+@page
+@model SabaWorkPortal.Pages.Warehouse.StocktakeModel
+<section class="page-head"><p class="eyebrow">WAREHOUSE CONTROL</p><h1>انبارگردانی و کنترل مغایرت</h1><p>ثبت شمارش فیزیکی، مقایسه با مانده دفتری و انتقال اصلاحات پس از تأیید مجاز</p></section>
+@if (TempData["Notice"] is string notice) { <div class="form-message success" role="status">@notice</div> }
+<div asp-validation-summary="ModelOnly" class="form-message error"></div>
+@if (Model.Selected is null)
+{
+<section class="form-panel"><h2>ایجاد برگه انبارگردانی</h2><form method="post" asp-page-handler="Create" class="crm-register-grid">
+<label>انبار<select asp-for="LocationId" required><option value="">انتخاب انبار</option>@foreach(var l in Model.Locations){<option value="@l.Id">@l.Code - @l.Name</option>}</select></label>
+<label>شرح برگه<input asp-for="CountNotes" maxlength="1000" /></label><button class="btn primary" type="submit">ایجاد برگه و تثبیت مانده دفتری</button></form></section>
+<section class="form-panel"><h2>برگه‌های اخیر</h2><div class="crm-customer-table-wrap"><table class="crm-customer-table"><thead><tr><th>شماره برگه</th><th>انبار</th><th>تاریخ ایجاد</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+@foreach(var c in Model.Counts){<tr><td>@c.CountNumber</td><td>@c.WarehouseLocation?.Name</td><td>@c.CreatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td><td>@(c.Status==SabaWorkPortal.Models.InventoryCountStatus.Draft?"در حال شمارش":c.Status==SabaWorkPortal.Models.InventoryCountStatus.Approved?"تأیید نهایی":"لغوشده")</td><td><a class="btn secondary" asp-page="/Warehouse/Stocktake" asp-route-id="@c.Id">مشاهده و شمارش</a></td></tr>}
+@if(Model.Counts.Count==0){<tr><td colspan="5">هنوز برگه‌ای ایجاد نشده است.</td></tr>}</tbody></table></div></section>
+}
+else
+{
+<section class="form-panel"><div class="section-heading"><div><h2>@Model.Selected.CountNumber</h2><p>@Model.Selected.WarehouseLocation?.Name — @Model.Selected.CreatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</p></div><span class="ticket-status">@(Model.Selected.Status==SabaWorkPortal.Models.InventoryCountStatus.Draft?"در حال شمارش":Model.Selected.Status==SabaWorkPortal.Models.InventoryCountStatus.Approved?"تأیید نهایی":"لغوشده")</span></div>
+<p>@Model.Selected.Notes</p><div class="crm-customer-table-wrap"><table class="crm-customer-table"><thead><tr><th>کد کالا</th><th>شرح کالا</th><th>واحد</th><th>مانده دفتری</th><th>شمارش فیزیکی</th><th>مغایرت</th></tr></thead><tbody>
+@foreach(var line in Model.Lines){<tr><td>@line.Sku</td><td>@line.Name</td><td>@line.Unit</td><td>@line.Book.ToString("N3")</td><td>
+@if(Model.Selected.Status==SabaWorkPortal.Models.InventoryCountStatus.Draft){<form method="post" asp-page-handler="SaveLine" class="crm-register-grid"><input type="hidden" name="CountId" value="@Model.Selected.Id"/><input type="hidden" name="LineId" value="@line.Id"/><input name="CountedQuantity" type="number" min="0" step="0.000001" value="@line.Counted?.ToString(System.Globalization.CultureInfo.InvariantCulture)" required/><input name="LineNotes" maxlength="500" value="@line.Notes"/><button class="btn secondary" type="submit">ذخیره شمارش</button></form>}
+else{@line.Counted?.ToString("N3")}</td><td>@(line.Counted.HasValue?(line.Counted.Value-line.Book).ToString("N3"):"در انتظار شمارش")</td></tr>}
+</tbody></table></div>
+@if(Model.Selected.Status==SabaWorkPortal.Models.InventoryCountStatus.Draft && Model.CanApprove){<form method="post" asp-page-handler="Approve"><input type="hidden" name="CountId" value="@Model.Selected.Id"/><button class="btn primary" type="submit">تأیید نهایی و ثبت اسناد اصلاح موجودی</button></form>}
+@if(Model.Selected.Status==SabaWorkPortal.Models.InventoryCountStatus.Draft && Model.CanApprove){<form method="post" asp-page-handler="Cancel"><input type="hidden" name="CountId" value="@Model.Selected.Id"/><button class="btn secondary" type="submit">لغو برگه شمارش</button></form>}
+</section>
+}

@@ -1,0 +1,20 @@
+@page
+@model SabaWorkPortal.Pages.Warehouse.RequestsModel
+@{ViewData["Title"]="درخواست کالا";}
+<div class="page-header"><h1>درخواست کالا از انبار</h1><p>ثبت درخواست چندقلمی، ارسال برای بررسی و رزرو موجودی پس از تأیید.</p></div>
+@if(Model.Notice is not null){<div class="alert alert-info">@Model.Notice</div>}
+@if(!ViewData.ModelState.IsValid){<div class="alert alert-danger" asp-validation-summary="All"></div>}
+<section class="card p-3"><h2>درخواست جدید</h2><form method="post" asp-page-handler="Create"><div class="row g-3">
+<div class="col-md-4"><label>انبار مقصد</label><select class="form-select" asp-for="WarehouseLocationId" asp-items="Model.Warehouses"><option value="">انتخاب انبار</option></select></div>
+<div class="col-md-4"><label>تاریخ نیاز (شمسی)</label><input class="form-control" asp-for="RequiredByJalali" placeholder="۱۴۰۵/۱۰/۱۰" dir="ltr"/></div>
+<div class="col-md-4"><label>شرح درخواست</label><input class="form-control" asp-for="Purpose" maxlength="300"/></div></div>
+<h3 class="mt-3">اقلام درخواستی</h3><div class="table-responsive"><table class="table"><thead><tr><th>ردیف</th><th>کالا</th><th>مقدار</th></tr></thead><tbody>
+@for(var i=0;i<Model.Lines.Count;i++){<tr><td>@(i+1)</td><td><select class="form-select" name="Lines[@i].InventoryItemId"><option value="0">انتخاب کالا</option>@foreach(var item in Model.Items){<option value="@item.Value">@item.Text</option>}</select></td><td><input class="form-control" name="Lines[@i].Quantity" type="number" min="0" step="0.001"/></td></tr>}
+</tbody></table></div><button class="btn btn-primary" type="submit">ثبت پیش‌نویس درخواست</button></form></section>
+<section class="card p-3 mt-4"><h2>سوابق درخواست‌ها</h2><div class="table-responsive"><table class="table"><thead><tr><th>شماره</th><th>شرح</th><th>انبار</th><th>اقلام</th><th>وضعیت</th><th>تاریخ نیاز</th><th>عملیات</th></tr></thead><tbody>
+@foreach(var r in Model.Rows){<tr><td>@r.Number</td><td>@r.Purpose</td><td>@r.Warehouse</td><td>@r.Items</td><td>@(r.Status switch{InventoryRequestStatus.Draft=>"پیش‌نویس",InventoryRequestStatus.Submitted=>"در انتظار تأیید",InventoryRequestStatus.Approved=>"تأیید و رزرو شده",InventoryRequestStatus.Rejected=>"رد شده",_=>"لغو شده"})</td><td>@Model.JalaliLabel(r.RequiredByDate)</td><td>
+@if(r.Status==InventoryRequestStatus.Draft){<form method="post" asp-page-handler="Submit" class="d-inline"><input type="hidden" name="RequestId" value="@r.Id"/><button class="btn btn-sm btn-outline-primary">ارسال</button></form>}
+@if(r.Status==InventoryRequestStatus.Submitted){<form method="post" asp-page-handler="Approve" class="d-inline"><input type="hidden" name="RequestId" value="@r.Id"/><button class="btn btn-sm btn-success">تأیید و رزرو</button></form><form method="post" asp-page-handler="Reject" class="d-inline"><input type="hidden" name="RequestId" value="@r.Id"/><input class="form-control form-control-sm" name="ReviewComment" maxlength="1000" placeholder="علت رد درخواست (حداقل ۵ نویسه)"/><button class="btn btn-sm btn-outline-danger">رد</button></form>}
+@if(r.Status is not InventoryRequestStatus.Cancelled and not InventoryRequestStatus.Rejected){<form method="post" asp-page-handler="Cancel" class="d-inline"><input type="hidden" name="RequestId" value="@r.Id"/><button class="btn btn-sm btn-outline-secondary">لغو</button></form>}
+@if(!string.IsNullOrWhiteSpace(r.ReviewComment)){<small class="d-block">@r.ReviewComment</small>}</td></tr>}
+</tbody></table></div></section>

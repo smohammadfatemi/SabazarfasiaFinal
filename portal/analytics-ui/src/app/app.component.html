@@ -1,6 +1,10 @@
 <section class="analytics-shell" [class.dashboard-mode]="page === 'dashboard'" [class.ratios-mode]="page === 'ratios'">
   @if (page === 'dashboard') {
-    <section class="executive-kpi-grid" aria-label="شاخص‌های کلیدی مدیریت">
+        <nav class="dashboard-report-nav" [attr.aria-label]="dashboardReportNavLabel">
+      @for (link of dashboardReportLinks; track link.href) {
+        <a [href]="link.href">{{ link.label }}</a>
+      }
+    </nav>    <section id="report-summary" class="executive-kpi-grid" aria-label="شاخص‌های کلیدی مدیریت">
       @for (metric of executiveKpis; track metric.key) {
         <a class="executive-kpi-card" [attr.data-tone]="metric.tone" [href]="metric.href">
           <span class="executive-kpi-label">{{ metric.label }}</span>
@@ -12,7 +16,7 @@
     </section>
 
     @if (dashboardAlerts.length > 0) {
-      <section class="executive-action-panel" aria-label="موارد نیازمند تصمیم و اقدام مدیریتی">
+      <section id="report-risks" class="executive-action-panel" aria-label="موارد نیازمند تصمیم و اقدام مدیریتی">
         <header><div><span class="eyebrow">اولویت‌های مدیریتی</span><h2>موارد نیازمند تصمیم و اقدام</h2><p>هشدارهای واقعی استخراج‌شده از اطلاعات مالی، تولید، پروژه، منابع انسانی و درخواست‌ها</p></div><span class="executive-action-total">{{ format(dashboardAlerts.length) }} موضوع</span></header>
         <div class="executive-action-grid">
           @for (alert of dashboardAlerts; track alert.title) {
@@ -29,9 +33,9 @@
     }
 
     @if (availableDomainGroups.length > 0) {
-      <div class="domain-overview-grid" aria-label="حوزه‌های کلیدی مدیریت">
+      <div id="report-domains" class="domain-overview-grid" aria-label="حوزه‌های کلیدی مدیریت">
         @for (group of availableDomainGroups; track group.key) {
-          <article class="domain-overview-card" [attr.data-domain]="group.key">
+          <article class="domain-overview-card" [attr.data-domain]="group.key" [attr.id]="group.key === 'people' ? 'report-people' : null">
             <header>
               <div><h3>{{ group.title }}</h3><p>{{ group.subtitle }}</p></div>
               <span class="domain-metric-count">{{ format(group.metrics.length) }} شاخص</span>
@@ -66,7 +70,7 @@
     }
 
     @if (hasSelectedDashboardCharts) {
-      <div class="chart-grid">
+      <div id="report-charts" class="chart-grid">
         @if (isDashboardChartSelected('financial') && hasFinancialTrend) {
           <article class="chart-card financial-chart">
             <header><div><h3>روند مالی مقایسه‌ای</h3><p>فروش و سود عملیاتی · {{ (payload.throughMonth ?? 0) > 0 ? 'تا ماه ' + format(payload.throughMonth) : 'دوره انتخابی' }}</p></div><a href="/Finance/Statements">جزئیات</a></header>
@@ -89,6 +93,11 @@
                 </div>
               </section>
             }
+          </article>
+        }
+        @if (isDashboardChartSelected('finance-structure') && hasFinanceSnapshot) {
+          <article class="chart-card status-chart-card"><header><div><h3>&#1587;&#1575;&#1582;&#1578;&#1575;&#1585; &#1583;&#1575;&#1585;&#1575;&#1740;&#1740;&#1548; &#1576;&#1583;&#1607;&#1740; &#1608; &#1581;&#1602;&#1608;&#1602; &#1605;&#1575;&#1604;&#1705;&#1575;&#1606;&#1607;</h3><p>&#1578;&#1585;&#1705;&#1740;&#1576; &#1575;&#1602;&#1604;&#1575;&#1605; &#1575;&#1589;&#1604;&#1740; &#1578;&#1585;&#1575;&#1586;&#1606;&#1575;&#1605;&#1607; &#1576;&#1585; &#1575;&#1587;&#1575;&#1587; &#1578;&#1589;&#1608;&#1740;&#1585; &#1605;&#1575;&#1604;&#1740; &#1578;&#1571;&#1740;&#1740;&#1583;&#1588;&#1583;&#1607;</p></div></header>
+            <div class="status-donut-area"><canvas baseChart [type]="'doughnut'" [data]="financeStructureData" [options]="requestDoughnutOptions"></canvas></div>
           </article>
         }
         @if (isDashboardChartSelected('finance-audit') && hasFinanceAuditData) {
@@ -131,7 +140,7 @@
     }
 
     @if (hasSalesAnalyticsData) {
-    <section class="sales-analytics-section">
+    <section id="report-sales" class="sales-analytics-section">
       <div class="analytics-heading sales-analytics-heading">
         <div><span class="eyebrow">تحلیل فروش و مشتریان</span><h2>عملکرد فروش و مشتریان برتر</h2>
           <p>{{ (payload.fiscalYear ?? 0) > 0 ? 'سال مالی ' + format(payload.fiscalYear) : 'سال مالی انتخاب نشده' }} · {{ (payload.throughMonth ?? 0) > 0 ? 'اطلاعات تا پایان ماه ' + format(payload.throughMonth) : 'دوره انتخابی' }} · بر پایه داده‌های معتبر و کنترل‌شده</p></div>
@@ -152,6 +161,16 @@
         </div>
       }
       <div class="sales-ranking-grid">
+        @if (isDashboardChartSelected('sales-customers-chart') && (payload.tadbirTopCustomers?.length ?? 0) > 0) {
+          <article class="chart-card"><header><div><h3>&#1585;&#1578;&#1576;&#1607;&#8204;&#1576;&#1606;&#1583;&#1740; &#1605;&#1588;&#1578;&#1585;&#1740;&#1575;&#1606; &#1576;&#1585; &#1575;&#1587;&#1575;&#1587; &#1601;&#1585;&#1608;&#1588;</h3><p>&#1605;&#1588;&#1578;&#1585;&#1740;&#1575;&#1606; &#1576;&#1585;&#1578;&#1585; &#1583;&#1585; &#1583;&#1608;&#1585;&#1607; &#1605;&#1575;&#1604;&#1740; &#1575;&#1606;&#1578;&#1582;&#1575;&#1576;&#8204;&#1588;&#1583;&#1607;</p></div></header>
+            <div class="sales-chart-area"><canvas baseChart [type]="'bar'" [data]="tadbirCustomerRankData" [options]="ratioChartOptions"></canvas></div>
+          </article>
+        }
+        @if (isDashboardChartSelected('sales-products-chart') && (payload.tadbirTopProducts?.length ?? 0) > 0) {
+          <article class="chart-card"><header><div><h3>&#1585;&#1578;&#1576;&#1607;&#8204;&#1576;&#1606;&#1583;&#1740; &#1605;&#1581;&#1589;&#1608;&#1604;&#1575;&#1578; &#1576;&#1585; &#1575;&#1587;&#1575;&#1587; &#1601;&#1585;&#1608;&#1588; &#1582;&#1575;&#1604;&#1589;</h3><p>&#1605;&#1581;&#1589;&#1608;&#1604;&#1575;&#1578; &#1576;&#1585;&#1578;&#1585; &#1583;&#1585; &#1583;&#1608;&#1585;&#1607; &#1605;&#1575;&#1604;&#1740; &#1575;&#1606;&#1578;&#1582;&#1575;&#1576;&#8204;&#1588;&#1583;&#1607;</p></div></header>
+            <div class="sales-chart-area"><canvas baseChart [type]="'bar'" [data]="tadbirProductRankData" [options]="ratioChartOptions"></canvas></div>
+          </article>
+        }
         @if (isDashboardChartSelected('sales-customers') && (payload.tadbirTopCustomers?.length ?? 0) > 0) {
         <article class="chart-card"><header><div><h3>۱۰ مشتری برتر بر اساس مبلغ خرید</h3><p>تعداد فاکتور و مبلغ خرید در دوره انتخابی</p></div><a href="/Sales/Registers?kind=customers">دفتر مشتریان ←</a></header>
           @if ((payload.tadbirTopCustomers?.length ?? 0) > 0) {
@@ -181,7 +200,7 @@
 
 
     @if (hasFinanceSnapshot) {
-      <section class="dashboard-panel-section">
+      <section id="report-finance" class="dashboard-panel-section">
         <header><div><span class="eyebrow">وضعیت مالی</span><h2>ساختار دارایی و سرمایه</h2><p>{{ payload.financialSnapshotStatus }}</p></div><a href="/Finance/Statements">صورت‌های مالی ←</a></header>
         <div class="dashboard-finance-grid">
           <article><span>جمع دارایی‌ها</span><strong>{{ formatAmount(payload.financeSnapshot?.totalAssets) }}</strong><small>ریال</small></article>
@@ -195,7 +214,7 @@
     }
 
     @if ((payload.dataQuality?.totalJournals ?? 0) > 0) {
-      <section class="dashboard-panel-section">
+      <section id="report-finance-audit" class="dashboard-panel-section">
         <header><div><span class="eyebrow">کنترل هوشمند گردش مالی</span><h2>آمادگی زیرساخت اسناد حسابداری</h2></div><a href="/Finance/Journals">دفتر اسناد حسابداری ←</a></header>
         <div class="dashboard-finance-grid">
           <article><span>کل اسناد</span><strong>{{ format(payload.dataQuality?.totalJournals) }}</strong></article>
@@ -207,7 +226,7 @@
     }
 
     @if (hasHeavyTransactions) {
-      <section class="dashboard-panel-section">
+      <section id="report-finance-transactions" class="dashboard-panel-section">
         <header><div><span class="eyebrow">کنترل هوشمند گردش مالی</span><h2>آخرین تراکنش‌های سنگین حسابداری</h2><p>آستانه تشخیص: {{ formatAmount(payload.heavyTransactionThresholdRial) }} ریال</p></div><a href="/Finance/Journals">دفتر اسناد حسابداری ←</a></header>
         <div class="dashboard-heavy-grid">
           @for (item of (payload.heavyTransactions ?? []); track item.id) {
@@ -223,7 +242,7 @@
     }
 
     @if (hasProductionSummary) {
-      <section class="dashboard-panel-section">
+      <section id="report-operations" class="dashboard-panel-section">
         <header><div><span class="eyebrow">عملکرد تولید</span><h2>خروجی تولید و کیفیت</h2></div><a href="/Manufacturing/Orders">گزارش تولید ←</a></header>
         <div class="dashboard-summary-grid">
           @if (payload.productionMetrics?.goodQuantitySummary && payload.productionMetrics?.goodQuantitySummary !== '—') { <article><span>محصول سالم</span><strong>{{ payload.productionMetrics?.goodQuantitySummary }}</strong></article> }
@@ -235,7 +254,7 @@
     }
 
     @if (hasProjectOverview) {
-      <section class="dashboard-panel-section">
+      <section id="report-projects" class="dashboard-panel-section">
         <header><div><span class="eyebrow">میز خدمت و تجربه مشتری</span><h2>پروژه‌ها و پیگیری مشتریان</h2></div><a href="/Projects">مدیریت پروژه‌ها ←</a></header>
         <div class="dashboard-summary-grid">
           <article><span>پروژه فعال</span><strong>{{ format(payload.projectStats?.activeProjects) }}</strong></article>
@@ -250,7 +269,7 @@
     }
 
     @if (hasRecentRequests) {
-      <section class="dashboard-panel-section">
+      <section id="report-service" class="dashboard-panel-section">
         <header><div><span class="eyebrow">پیگیری روزانه و تداوم خدمت</span><h2>آخرین درخواست‌های سازمان</h2><p>درخواست‌های تازه ثبت‌شده و وضعیت پیگیری آن‌ها در شرکت فعال.</p></div><a href="/Requests">همه درخواست‌ها ←</a></header>
         <div class="dashboard-recent-list">
           @for (item of (payload.recentRequests ?? []); track item.code) {

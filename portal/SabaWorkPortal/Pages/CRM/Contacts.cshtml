@@ -6,7 +6,7 @@
 <section class="page-head crm-head">
     <p class="eyebrow">CRM · اشخاص و مشتریان</p>
     <h1>اشخاص تماس مشتریان</h1>
-    <p>برای هر مشتری چندین مخاطب مستقل ثبت کنید؛ اطلاعات شخص تماس از تلفن و ایمیل عمومی پرونده مشتری جدا نگهداری می‌شود.</p>
+    <p>اشخاص تماس می‌توانند مستقل ثبت شوند و به یک یا چند مشتری ارتباط داشته باشند. اطلاعات شخص تماس از تلفن و رایانامه عمومی پرونده مشتری جدا نگهداری می‌شود.</p>
     <div class="crm-dashboard-actions">
         <a class="btn secondary" href="/CRM/Customers">پرونده مشتریان</a>
         <a class="btn secondary" href="/CRM/ContactGroups">گروه‌های مخاطبان</a>
@@ -25,9 +25,9 @@ else
     <h2>@(Model.EditId.HasValue ? "ویرایش شخص تماس" : "ثبت شخص تماس جدید")</h2>
     <form method="post" asp-page-handler="Save" class="form-grid">
         <input type="hidden" asp-for="EditId" />
-        <label>مشتری
-            <select asp-for="CustomerId" required>
-                <option value="">انتخاب مشتری</option>
+        <label>مشتری اصلی (اختیاری)
+            <select asp-for="CustomerId">
+                <option value="">بدون اتصال مستقیم به مشتری</option>
                 @foreach (var customer in Model.Customers) { <option value="@customer.Id">@customer.Name</option> }
             </select>
         </label>
@@ -38,7 +38,7 @@ else
         <label>تلفن همراه<input asp-for="Mobile" maxlength="40" /></label>
         <label>رایانامه<input asp-for="Email" type="email" maxlength="254" /></label>
         <label class="wide">یادداشت<textarea asp-for="Notes" maxlength="2000" rows="2"></textarea></label>
-        <label class="check-line"><input asp-for="IsPrimary" /> مخاطب اصلی مشتری</label>
+        <label class="check-line"><input asp-for="IsPrimary" /> مخاطب اصلی مشتری انتخاب‌شده</label>
         <label class="check-line"><input asp-for="IsActive" /> فعال</label>
         <div class="form-actions">
             <button class="btn primary" type="submit">ذخیره</button>
@@ -55,17 +55,43 @@ else
     </form>
     <div class="table-responsive">
         <table class="crm-customer-table">
-            <thead><tr><th>مشتری</th><th>شخص تماس</th><th>سمت / واحد</th><th>تلفن‌ها</th><th>رایانامه</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <thead><tr><th>مشتریان مرتبط</th><th>شخص تماس</th><th>سمت / واحد</th><th>تلفن‌ها</th><th>رایانامه</th><th>وضعیت</th><th>عملیات</th></tr></thead>
             <tbody>
             @foreach (var item in Model.Contacts)
             {
                 <tr>
-                    <td>@item.CustomerName</td><td><strong>@item.FullName</strong>@if(item.IsPrimary){<small class="crm-status-active">مخاطب اصلی</small>}</td>
+                    <td>
+                        <div class="crm-contact-links">
+                            @if (item.CustomerLinks.Count == 0) { <small>بدون ارتباط با مشتری</small> }
+                            @foreach (var link in item.CustomerLinks)
+                            {
+                                <div class="crm-contact-link">
+                                    <span>@link.CustomerName @(link.IsPrimary ? " (اصلی)" : "")</span>
+                                    <form method="post" asp-page-handler="RemoveCustomer" asp-route-contactId="@item.Id" asp-route-customerId="@link.CustomerId" onsubmit="return confirm('ارتباط این شخص با مشتری حذف شود؟');">
+                                        <button class="btn danger small" type="submit">قطع ارتباط</button>
+                                    </form>
+                                </div>
+                            }
+                            <form method="post" asp-page-handler="AddCustomer" asp-route-contactId="@item.Id" class="crm-contact-add-link">
+                                <select name="customerId" required>
+                                    <option value="">افزودن مشتری...</option>
+                                    @foreach (var customer in Model.Customers) { <option value="@customer.Id">@customer.Name</option> }
+                                </select>
+                                <button class="btn secondary small" type="submit">افزودن</button>
+                            </form>
+                        </div>
+                    </td>
+                    <td><strong>@item.FullName</strong>@if(item.IsPrimary){<small class="crm-status-active">مخاطب اصلی</small>}</td>
                     <td>@item.JobTitle <small>@item.Department</small></td>
-                    <td>@item.Mobile <small>@item.Phone</small></td><td>@item.Email</td>
+                    <td>@item.Mobile <small>@item.Phone</small></td>
+                    <td>@item.Email</td>
                     <td>@(item.IsActive ? "فعال" : "غیرفعال")</td>
-                    <td class="table-actions"><a class="btn secondary small" href="/CRM/Contacts?editId=@item.Id">ویرایش</a>
-                        <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" onsubmit="return confirm('شخص تماس حذف شود؟');"><button class="btn danger small" type="submit">حذف</button></form></td>
+                    <td class="table-actions">
+                        <a class="btn secondary small" href="/CRM/Contacts?editId=@item.Id">ویرایش</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" onsubmit="return confirm('شخص تماس حذف شود؟');">
+                            <button class="btn danger small" type="submit">حذف</button>
+                        </form>
+                    </td>
                 </tr>
             }
             @if (Model.Contacts.Count == 0) { <tr><td colspan="7">مخاطبی برای نمایش وجود ندارد.</td></tr> }

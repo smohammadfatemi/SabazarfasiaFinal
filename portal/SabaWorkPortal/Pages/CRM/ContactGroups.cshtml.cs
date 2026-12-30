@@ -95,8 +95,14 @@ public sealed class ContactGroupsModel(PortalDbContext db) : PageModel
         if (db.CurrentCompanyId is null) return Forbid();
         if (!await HasContactSchemaAsync()) return StatusCode(503);
         if (ContactGroupId <= 0 || ContactId <= 0) return BadRequest();
-        if (!await db.CrmContactGroups.AnyAsync(x => x.Id == ContactGroupId) ||
-            !await db.CrmContacts.AnyAsync(x => x.Id == ContactId)) return NotFound();
+        var group = await db.CrmContactGroups.SingleOrDefaultAsync(x => x.Id == ContactGroupId);
+        if (group is null || !await db.CrmContacts.AnyAsync(x => x.Id == ContactId)) return NotFound();
+        if (!group.IsActive)
+        {
+            Error = "به گروه غیرفعال نمی‌توان مخاطب افزود.";
+            await OnGetAsync(EditId);
+            return Page();
+        }
         if (!await db.CrmContactGroupMembers.AnyAsync(x => x.ContactGroupId == ContactGroupId && x.ContactId == ContactId))
         {
             db.CrmContactGroupMembers.Add(new CrmContactGroupMember

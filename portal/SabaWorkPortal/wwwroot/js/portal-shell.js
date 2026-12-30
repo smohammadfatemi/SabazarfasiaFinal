@@ -275,7 +275,12 @@
       const updateClock = () => {
         const now = new Date();
         if (clock) clock.textContent = new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(now);
-        if (clockDate) clockDate.textContent = new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "long", day: "numeric" }).format(now);
+        if (clockDate) {
+          const jalali = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+          const gregorian = new Intl.DateTimeFormat("fa-IR-u-ca-gregory", { year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+          const weekday = new Intl.DateTimeFormat("fa-IR", { weekday: "long" }).format(now);
+          clockDate.textContent = weekday + " | شمسی: " + jalali + " | میلادی: " + gregorian;
+        }
       };
       updateClock();
       window.setInterval(updateClock, 1000);

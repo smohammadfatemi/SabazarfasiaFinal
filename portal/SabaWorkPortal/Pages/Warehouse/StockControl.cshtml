@@ -1,0 +1,14 @@
+@page
+@model SabaWorkPortal.Pages.Warehouse.StockControlModel
+@{ ViewData["Title"]="کنترل سطح موجودی"; }
+<div class="page-header"><h1>کنترل سطح موجودی</h1><p>تعیین نقطه سفارش، حداقل و حداکثر موجودی کالا و پایش مانده فعلی بر اساس گردش ثبت‌شده.</p></div>
+@if(!ViewData.ModelState.IsValid){<div class="alert alert-danger" asp-validation-summary="All"></div>}
+@if(Model.Notice is not null){<div class="alert alert-success">@Model.Notice</div>}
+<section class="card p-3"><h2>تعریف حدود هر کالا</h2><p>حداقل و حداکثر اختیاری‌اند؛ خالی یعنی حد مربوطه تعریف نشده است.</p>
+<div class="table-responsive"><table class="table"><thead><tr><th>کد کالا</th><th>شرح کالا</th><th>مانده</th><th>نقطه سفارش</th><th>حداقل</th><th>حداکثر</th><th>ذخیره</th></tr></thead><tbody>
+@foreach(var row in Model.Rows){<tr><td>@row.Sku<input form="stock-@row.Id" type="hidden" name="ItemId" value="@row.Id"/></td><td>@row.Name</td><td>@row.OnHand.ToString("N3") @row.Unit</td>
+<td><input form="stock-@row.Id" name="ReorderPoint" type="number" min="0" step="0.001" value="@row.ReorderPoint" required/></td>
+<td><input form="stock-@row.Id" name="MinimumStockLevel" type="number" min="0" step="0.001" value="@row.Minimum"/></td>
+<td><input form="stock-@row.Id" name="MaximumStockLevel" type="number" min="0" step="0.001" value="@row.Maximum"/></td>
+<td><form id="stock-@row.Id" method="post" asp-page-handler="Save"><button class="btn btn-primary" type="submit">ذخیره</button></form></td></tr>}
+</tbody></table></div></section>

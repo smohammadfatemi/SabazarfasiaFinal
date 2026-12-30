@@ -1,0 +1,18 @@
+@page "/Warehouse/Transfers"
+@model SabaWorkPortal.Pages.Warehouse.TransfersModel
+
+<section class="page-head"><p class="eyebrow">WAREHOUSE OPERATIONS</p><h1>انتقال بین انبارها</h1><p>انتقال دوطرفه کالا با کنترل مانده مبدأ.</p></section>
+@if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
+@if (Model.CanRecordMovement)
+{
+    <section class="form-panel">
+        <h2>&#1575;&#1606;&#1578;&#1602;&#1575;&#1604; &#1576;&#1740;&#1606; &#1605;&#1581;&#1604;&#8204;&#1607;&#1575;&#1740; &#1575;&#1606;&#1576;&#1575;&#1585;</h2>
+        <form method="post" asp-page-handler="Transfer" class="crm-register-grid">
+            <label>&#1705;&#1575;&#1604;&#1575;<select asp-for="TransferItemId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1705;&#1575;&#1604;&#1575;</option>@foreach (var item in Model.Items){<option value="@item.Id">@item.Sku - @item.Name</option>}</select></label>
+            <label>&#1605;&#1581;&#1604; &#1605;&#1576;&#1583;&#1571;<select asp-for="SourceLocationId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1605;&#1576;&#1583;&#1571;</option>@foreach (var location in Model.Locations){<option value="@location.Id">@location.Code - @location.Name</option>}</select></label>
+            <label>&#1605;&#1581;&#1604; &#1605;&#1602;&#1589;&#1583;<select asp-for="DestinationLocationId" required><option value="">&#1575;&#1606;&#1578;&#1582;&#1575;&#1576; &#1605;&#1602;&#1589;&#1583;</option>@foreach (var location in Model.Locations){<option value="@location.Id">@location.Code - @location.Name</option>}</select></label>
+            <label>&#1605;&#1602;&#1583;&#1575;&#1585; &#1575;&#1606;&#1578;&#1602;&#1575;&#1604;<input asp-for="TransferQuantity" type="number" min="0.000001" step="0.000001" required /></label>
+            <button class="btn primary" type="submit">&#1579;&#1576;&#1578; &#1575;&#1606;&#1578;&#1602;&#1575;&#1604;</button>
+        </form>
+    </section>
+}

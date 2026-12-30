@@ -1,0 +1,110 @@
+@page
+@model SabaWorkPortal.Pages.Finance.AssetDetailsModel
+@{
+    ViewData["Title"] = "شناسنامه و گردش دارایی";
+}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">مالی / دارایی ثابت / شناسنامه</span>
+        <h1>شناسنامه و گردش دارایی</h1>
+        @if (Model.Asset is not null)
+        {
+            <p>@Model.Asset.Code — @Model.Asset.Name | پلاک: @Model.Asset.Code | وضعیت: @(Model.Asset.Status == SabaWorkPortal.Models.FinanceAssetStatus.Active ? "فعال" : Model.Asset.Status.ToString())</p>
+        }
+    </div>
+    <div class="page-actions">
+        <a class="button button-secondary" asp-page="/Finance/FixedAssets">بازگشت به دفتر دارایی‌ها</a>
+        <a class="button button-secondary" asp-page="/Finance/AssetMasterData">اطلاعات پایه</a>
+    </div>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="success-message" role="status">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="validation-message" role="alert">@Model.Error</div> }
+
+@if (Model.Asset is not null)
+{
+<div class="grid-two">
+    <section class="content-card">
+        <div class="section-heading"><div><h2>خلاصه مالی دارایی</h2><p>ارقام ثبت‌شده در شناسنامه دارایی.</p></div></div>
+        <div class="table-wrap"><table class="data-table"><tbody>
+            <tr><th>بهای تحصیل</th><td>@Model.Asset.AcquisitionCost.ToString("N0") ریال</td></tr>
+            <tr><th>استهلاک انباشته</th><td>@Model.Asset.AccumulatedDepreciation.ToString("N0") ریال</td></tr>
+            <tr><th>ارزش اسقاط</th><td>@Model.Asset.ResidualValue.ToString("N0") ریال</td></tr>
+            <tr><th>محل فعلی</th><td>@Model.Asset.LocationName</td></tr>
+            <tr><th>مسئول فعلی</th><td>@Model.Asset.PersonnelName</td></tr>
+            <tr><th>تاریخ تحصیل</th><td>@SabaWorkPortal.Services.PersianDateFormatter.Format(Model.Asset.AcquisitionDate.ToDateTime(TimeOnly.MinValue))</td></tr>
+            <tr><th>سن فعلی / سن مؤثر</th><td>@Model.Asset.CurrentAgeYears / @Model.Asset.EffectiveAgeYears سال</td></tr>
+            <tr><th>وضعیت فیزیکی / سیستمی</th><td>@Model.Asset.ConditionCode / @Model.Asset.SystemConditionCode</td></tr>
+            <tr><th>کد قبلی</th><td>@Model.Asset.PreviousAssetCode</td></tr>
+            <tr><th>ارجاع تصویر</th><td>@Model.Asset.PictureReference</td></tr>
+        </tbody></table></div>
+    </section>
+    @if (Model.CanManage && Model.Asset.Status == SabaWorkPortal.Models.FinanceAssetStatus.Active)
+    {
+    <section class="content-card">
+        <div class="section-heading"><div><h2>ثبت جزء یا قطعه</h2><p>ثبت اجزای تشکیل‌دهنده دارایی و ارزش مستقل آن‌ها؛ ثبت این اطلاعات به‌تنهایی سند مالی ایجاد نمی‌کند.</p></div></div>
+        <form method="post" asp-page-handler="CreatePart" class="form-grid">
+            <input type="hidden" asp-for="AssetId" />
+            <label>کد جزء<input asp-for="Part.Code" maxlength="32" required /></label>
+            <label>نام جزء<input asp-for="Part.Name" maxlength="200" required /></label>
+            <label>بهای تحصیل (ریال)<input asp-for="Part.AcquisitionCost" type="number" min="0.0001" step="0.0001" required /></label>
+            <label>استهلاک انباشته (ریال)<input asp-for="Part.AccumulatedDepreciation" type="number" min="0" step="0.0001" required /></label>
+            <label class="form-field-wide">شرح<textarea asp-for="Part.Description" maxlength="500" rows="2"></textarea></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">ثبت جزء</button></div>
+        </form>
+    </section>
+    }
+</div>
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>اجزا و قطعات دارایی</h2><p>فهرست اجزای ثبت‌شده به همراه بهای تحصیل و استهلاک مستقل.</p></div><span class="status-pill status-info">@Model.Parts.Count جزء</span></div>
+    @if (Model.Parts.Count == 0) { <div class="empty-state"><strong>جزئی برای این دارایی ثبت نشده است.</strong></div> }
+    else
+    {
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>کد</th><th>نام جزء</th><th>بهای تحصیل</th><th>استهلاک انباشته</th><th>ارزش دفتری</th><th>وضعیت</th><th>شرح</th></tr></thead><tbody>
+        @foreach (var p in Model.Parts) { <tr><td>@p.Code</td><td>@p.Name</td><td>@p.AcquisitionCost.ToString("N0")</td><td>@p.AccumulatedDepreciation.ToString("N0")</td><td>@p.NetBookValue.ToString("N0")</td><td>@(p.IsActive ? "فعال" : "غیرفعال")</td><td>@p.Description</td></tr> }
+        </tbody></table></div>
+    }
+</section>
+
+@if (Model.CanManage && Model.Asset.Status == SabaWorkPortal.Models.FinanceAssetStatus.Active)
+{
+<section class="content-card">
+    <div class="section-heading"><div><h2>ثبت عملیات دارایی</h2><p>انتقال مکان، تحویل و تحول مسئول، تغییر وضعیت فیزیکی یا ثبت سابقه تعمیر. عملیات مالی مانند فروش و اسقاط تا زمان تکمیل گردش حسابداری جداگانه غیرفعال است.</p></div></div>
+    <form method="post" asp-page-handler="RegisterOperation" class="form-grid">
+        <input type="hidden" asp-for="AssetId" />
+        <label>نوع عملیات<select asp-for="Operation.OperationType">
+            <option value="LocationTransfer">انتقال مکان</option>
+            <option value="CustodyTransfer">تحویل و تحول مسئول</option>
+            <option value="RepairRecord">ثبت سابقه تعمیر</option>
+            <option value="ConditionChange">تغییر وضعیت فیزیکی</option>
+        </select></label>
+        <label>تاریخ عملیات (شمسی)<input asp-for="Operation.OperationDateJalali" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" required /></label>
+        <label>مکان مقصد<select asp-for="Operation.ToLocationId" asp-items="Model.LocationOptions"><option value="">انتخاب مکان مقصد</option></select></label>
+        <label>مسئول جدید<select asp-for="Operation.ToPersonnelId" asp-items="Model.PersonnelOptions"><option value="">انتخاب مسئول جدید</option></select></label>
+        <label>شماره سند / ارجاع<input asp-for="Operation.DocumentNumber" maxlength="80" /></label>
+        <label>وضعیت فیزیکی جدید (۰ تا ۱۰)<input asp-for="Operation.NewConditionCode" type="number" min="0" max="10" /></label>
+        <label>مبلغ عملیات (ریال)<input asp-for="Operation.Amount" type="number" min="0" step="0.0001" /></label>
+        <label class="form-field-wide">شرح و مستندات عملیات<textarea asp-for="Operation.Description" maxlength="1000" rows="3" required></textarea></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">ثبت در دفتر عملیات</button></div>
+    </form>
+</section>
+}
+
+<section class="content-card">
+    <div class="section-heading"><div><h2>دفتر عملیات و سوابق دارایی</h2><p>تاریخچه ثبت‌شده انتقال مکان، تحویل مسئول و تعمیرات.</p></div><span class="status-pill status-info">@Model.Operations.Count رویداد</span></div>
+    @if (Model.Operations.Count == 0) { <div class="empty-state"><strong>سابقه عملیاتی برای این دارایی ثبت نشده است.</strong></div> }
+    else
+    {
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>تاریخ</th><th>نوع عملیات</th><th>مکان مبدأ</th><th>مکان مقصد</th><th>مسئول قبلی</th><th>مسئول جدید</th><th>شماره سند</th><th>شرح</th></tr></thead><tbody>
+        @foreach (var o in Model.Operations)
+        {
+            <tr>
+                <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(o.OperationDate.ToDateTime(TimeOnly.MinValue))</td>
+                <td>@(o.OperationType == "LocationTransfer" ? "انتقال مکان" : o.OperationType == "CustodyTransfer" ? "تحویل و تحول" : o.OperationType == "RepairRecord" ? "تعمیر" : o.OperationType == "ConditionChange" ? "تغییر وضعیت" : o.OperationType)</td>
+                <td>@o.FromLocation</td><td>@o.ToLocation</td><td>@o.FromPersonnel</td><td>@o.ToPersonnel</td><td>@o.DocumentNumber</td><td>@o.Description</td>
+            </tr>
+        }
+        </tbody></table></div>
+    }
+</section>
+}

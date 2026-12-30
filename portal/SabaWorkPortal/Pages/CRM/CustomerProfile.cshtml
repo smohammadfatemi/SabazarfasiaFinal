@@ -1,0 +1,65 @@
+@page
+@model SabaWorkPortal.Pages.CRM.CustomerProfileModel
+<section class="page-head crm-head">
+    <p class="eyebrow">مدیریت ارتباط با مشتریان</p>
+    <h1>اطلاعات تکمیلی مشتری</h1>
+    <p>@Model.Customer.Name</p>
+</section>
+@if (!string.IsNullOrWhiteSpace(Model.Notice))
+{
+    <div class="form-message success crm-feedback">@Model.Notice</div>
+}
+<section class="form-panel crm-customer-profile-panel">
+    <form method="post" asp-page-handler="Save" asp-route-customerId="@Model.CustomerId">
+        <div asp-validation-summary="All" class="form-message error"></div>
+        <input type="hidden" asp-for="CustomerId" />
+        <fieldset>
+            <legend>راه‌های ارتباطی و نشانی</legend>
+            <div class="crm-customer-profile-grid">
+                <label>همراه<input asp-for="Profile.Mobile" maxlength="255" /></label>
+                <label>دورنگار<input asp-for="Profile.Fax" maxlength="64" /></label>
+                <label>وب‌سایت<input asp-for="Profile.Website" maxlength="255" /></label>
+                <label>کدپستی<input asp-for="Profile.PostalCode" maxlength="32" /></label>
+                <label>کشور<input asp-for="Profile.Country" maxlength="64" /></label>
+                <label>استان<input asp-for="Profile.Province" maxlength="32" /></label>
+                <label>شهر<input asp-for="Profile.City" maxlength="32" /></label>
+                <label>شهرستان<input asp-for="Profile.Township" maxlength="32" /></label>
+                <label>منطقه<input asp-for="Profile.Zone" maxlength="32" /></label>
+                <label class="wide">نشانی اصلی<textarea asp-for="Profile.AddressLine1" maxlength="1024" rows="2"></textarea></label>
+                <label class="wide">نشانی تکمیلی<textarea asp-for="Profile.AddressLine2" maxlength="1024" rows="2"></textarea></label>
+            </div>
+        </fieldset>
+        <fieldset>
+            <legend>شناسه‌های تجاری و مالیاتی</legend>
+            <div class="crm-customer-profile-grid">
+                <label>کد اقتصادی<input asp-for="Profile.EconomicCode" maxlength="64" /></label>
+                <label>شماره ثبت<input asp-for="Profile.RegistrationCode" maxlength="64" /></label>
+                <label>شناسه تولیدکننده<input asp-for="Profile.ManufacturerNumber" maxlength="64" /></label>
+                <label>نوع اصلی مالیاتی<input asp-for="Profile.TaxMainTypeCode" type="number" /></label>
+                <label>نوع فرعی مالیاتی<input asp-for="Profile.TaxSecondaryTypeCode" type="number" /></label>
+                <label>کد استان مالیاتی<input asp-for="Profile.TaxProvinceCode" maxlength="8" /></label>
+                <label>کد شهرستان مالیاتی<input asp-for="Profile.TaxTownshipCode" maxlength="8" /></label>
+                <label>کد شهر مالیاتی<input asp-for="Profile.TaxCityCode" maxlength="8" /></label>
+                <label>شناسه اعتبارسنجی مالیاتی<input asp-for="Profile.TaxValidationCode" maxlength="64" /></label>
+                <label>کد شعبه مالیاتی<input asp-for="Profile.TaxBranchCode" maxlength="10" /></label>
+            </div>
+        </fieldset>
+        <fieldset>
+            <legend>ارتباطات سازمانی و پیام‌رسان‌ها</legend>
+            <div class="crm-customer-profile-grid">
+                <label>ایمیل مدیرعامل<input asp-for="Profile.CeoEmail" type="email" maxlength="255" /></label>
+                <label>ایمیل امور مالی<input asp-for="Profile.FinanceEmail" type="email" maxlength="255" /></label>
+                <label>ایمیل فروش<input asp-for="Profile.SalesEmail" type="email" maxlength="255" /></label>
+                <label>واتساپ<input asp-for="Profile.WhatsApp" maxlength="64" /></label>
+                <label>تلگرام<input asp-for="Profile.Telegram" maxlength="255" /></label>
+                <label>لینکدین<input asp-for="Profile.LinkedIn" maxlength="255" /></label>
+                <label>فیسبوک<input asp-for="Profile.Facebook" maxlength="255" /></label>
+                <label>اینستاگرام<input asp-for="Profile.Instagram" maxlength="255" /></label>
+            </div>
+        </fieldset>
+        <div class="crm-dashboard-actions">
+            <button type="submit" class="btn primary">ذخیره اطلاعات تکمیلی</button>
+            <a class="btn secondary" asp-page="/CRM/Customers">بازگشت به مشتریان</a>
+        </div>
+    </form>
+</section>
