@@ -626,7 +626,6 @@ body.umi-mom-login .umi-login-visual-foot b{color:#E6C46E;font-size:10px}
 @media(max-width:520px){body.umi-mom-login .umi-login-shell{padding:12px}body.umi-mom-login .umi-login-stage{border-radius:18px}body.umi-mom-login .umi-login-visual{min-height:280px;padding:22px 20px 14px}body.umi-mom-login .umi-login-emblem{width:165px}body.umi-mom-login .umi-login-panel{padding:23px 18px}body.umi-mom-login .umi-login-footer{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){body.umi-mom-login .ambient-grid,body.umi-mom-login .ambient-orb,body.umi-mom-login .umi-login-stage,body.umi-mom-login .umi-login-submit:before,body.umi-mom-login .umi-login-visual:before,body.umi-mom-login .emblem-ring,body.umi-mom-login .emblem-core,body.umi-mom-login .emblem-node,body.umi-mom-login .umi-login-visual-foot i{animation:none!important;transition:none!important}}
 
-/* Neutralize multicolor emoji icons so no pink accents appear in portal navigation. */
 .side-icon,.group-icon{filter:grayscale(1) saturate(0)}
 
 
