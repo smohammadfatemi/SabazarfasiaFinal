@@ -12,6 +12,7 @@
    @if (TempData["InitialSetupCompleted"] is not null) { <p class="umi-login-message success">شرکت و مدیر اولیه با موفقیت ایجاد شدند. اکنون با حساب مدیر وارد شوید.</p> }
    @if (Model.PasswordUpdated) { <p class="umi-login-message success">گذرواژه با موفقیت تغییر کرد. اکنون با گذرواژه جدید وارد شوید.</p> }
    <form method="post" class="umi-login-form">
+    <input type="hidden" asp-for="ReturnUrl"/>
     <label class="umi-login-field"><span>نام کاربری</span><input asp-for="Username" autocomplete="username" required placeholder="نام کاربری سازمانی یا محلی"/></label>
     <label class="umi-login-field"><span>گذرواژه</span><input asp-for="Password" type="password" autocomplete="current-password" required placeholder="گذرواژه حساب"/></label>
     <label class="umi-login-captcha"><span>پاسخ پرسش امنیتی</span><strong>@Model.CaptchaQuestion</strong><input asp-for="CaptchaAnswer" inputmode="numeric" autocomplete="off" maxlength="2" required aria-label="پاسخ پرسش امنیتی"/><span asp-validation-for="CaptchaAnswer" class="validation"></span></label>

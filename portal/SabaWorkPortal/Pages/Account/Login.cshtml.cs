@@ -21,6 +21,7 @@ public class LoginModel(
     IDataProtectionProvider dataProtectionProvider) : PageModel
 {
     [BindProperty] public string Username { get; set; } = "";
+    [BindProperty(SupportsGet = true)] public string? ReturnUrl { get; set; }
     [BindProperty] public string Password { get; set; } = "";
     [BindProperty] public bool RememberMe { get; set; }
     [BindProperty] public string CaptchaAnswer { get; set; } = "";
@@ -66,7 +67,7 @@ public class LoginModel(
             var signedInUser = await users.FindByNameAsync(Username);
             if (signedInUser is not null)
                 await LogAuthenticationEventAsync(signedInUser, "security.authentication.local_login.succeeded");
-            return RedirectToPage("/Index");
+            return LocalRedirect(GetSafeReturnUrl());
         }
 
         // Never let the AD fallback bypass local account lockout, a required second
@@ -171,16 +172,22 @@ public class LoginModel(
 
                 await signIn.SignInAsync(local, RememberMe);
                 await LogAuthenticationEventAsync(local, "security.authentication.ad_login.succeeded");
-                return RedirectToPage("/Index");
+                return LocalRedirect(GetSafeReturnUrl());
             }
         }
 
         if (localAccount is not null)
             await LogAuthenticationEventAsync(localAccount, "security.authentication.login.failed");
-        ModelState.AddModelError(string.Empty, "نام کاربری یا گذرواژه نادرست است، یا حساب موقتاً قفل شده.");
+        ModelState.AddModelError(string.Empty, localAccount is null
+            ? "برای این نام کاربری هنوز حساب و عضویت فعال پورتال ایجاد نشده است؛ با مدیر سامانه تماس بگیرید."
+            : "نام کاربری یا گذرواژه نادرست است، یا حساب موقتاً قفل شده.");
         return Page();
     }
 
+
+    private string GetSafeReturnUrl() => !string.IsNullOrWhiteSpace(ReturnUrl) && Url.IsLocalUrl(ReturnUrl)
+        ? ReturnUrl
+        : "/Index";
 
     private void CreateCaptcha()
     {

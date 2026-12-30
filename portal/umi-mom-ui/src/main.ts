@@ -6,7 +6,8 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { AppComponent } from './app/app.component';
 registerLocaleData(localeFa);
 const dataModeInterceptor: HttpInterceptorFn = (request, next) => {
- const mode = localStorage.getItem('umi-mom-data-mode') ?? 'independent';
- return next(request.clone({ setHeaders: { 'X-UMI-Data-Mode': mode } }));
+ // The Portal-hosted Angular app is organization-only. Never infer independent mode from browser storage.
+ localStorage.setItem('umi-mom-data-mode', 'connected');
+ return next(request.clone({ setHeaders: { 'X-UMI-Data-Mode': 'connected' } }));
 };
 bootstrapApplication(AppComponent,{providers:[provideHttpClient(withInterceptors([dataModeInterceptor])),provideZonelessChangeDetection(),{provide:LOCALE_ID,useValue:'fa-IR'}]}).catch(error=>console.error('UMI-MOM startup failed',error));
