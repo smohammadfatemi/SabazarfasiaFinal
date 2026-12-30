@@ -1,0 +1,12 @@
+const fs=require('fs'),path=require('path'),assert=require('assert'),Module=require('module'),ts=require('typescript');
+const root=path.resolve(__dirname,'..');
+const file=path.join(root,'src/app/system-dynamics-model-core.ts');
+const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const mod=new Module(file,module);mod.filename=file;mod.paths=Module._nodeModulePaths(path.dirname(file));mod._compile(js,file);
+const {validateSystemDynamicsModel,simulateSystemDynamics,detectCausalLoops}=mod.exports;
+const model={id:'runtime-stock-flow',version:'1',timeUnit:'day',variables:[{id:'inventory',label:'Inventory',kind:'stock',unit:{product:1},initialValue:100}],flows:[{id:'in',label:'Inflow',toStock:'inventory',unit:{product:1,day:-1},equation:{kind:'constant',value:10,unit:{product:1,day:-1}}},{id:'out',label:'Outflow',fromStock:'inventory',unit:{product:1,day:-1},equation:{kind:'constant',value:4,unit:{product:1,day:-1}}}],links:[{from:'inventory',to:'out',polarity:1},{from:'out',to:'inventory',polarity:-1}]};
+const diagnostics=validateSystemDynamicsModel(model);assert.equal(diagnostics.filter(x=>x.severity==='error').length,0);
+const points=simulateSystemDynamics(model,{start:0,stop:30,step:1});assert.equal(points.length,31);assert.equal(points[0].stocks.inventory,100);assert.equal(points[30].stocks.inventory,280);
+const loops=detectCausalLoops(model.links);assert.equal(loops.length,1);assert.equal(loops[0].type,'balancing');
+const invalid=JSON.parse(JSON.stringify(model));invalid.flows[0].unit={product:1};assert(validateSystemDynamicsModel(invalid).some(x=>x.code==='FLOW_STOCK_DIMENSION_MISMATCH'));
+console.log('PASS: generic stock-flow runtime, 31 points, dimensional rejection and balancing-loop classification.');

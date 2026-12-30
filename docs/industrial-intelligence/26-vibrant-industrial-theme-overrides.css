@@ -1,0 +1,53 @@
+/* UMI-MOM Industrial Signal theme — high-contrast, energetic, operational */
+.shell{
+ --umi-bg:#f2f8f6;
+ --umi-surface:#ffffff;
+ --umi-surface-2:#e8f4f1;
+ --umi-line:#c7ded8;
+ --umi-text:#16353a;
+ --umi-muted:#55747a;
+ --umi-gold:#ffbf3f;
+ --umi-copper:#f07845;
+ --umi-cyan:#00a6a6;
+ color:var(--umi-text);
+ background:
+  radial-gradient(ellipse at 86% 0%,rgba(0,166,166,.15) 0,transparent 30%),
+  radial-gradient(ellipse at 4% 92%,rgba(255,191,63,.13) 0,transparent 28%),
+  linear-gradient(135deg,#f7fbfa 0%,#edf6f3 52%,#f8faf5 100%);
+}
+.shell .sidebar,.shell .side-nav,.shell .navigation-rail{
+ background:linear-gradient(165deg,#103e46 0%,#12636a 55%,#0d4c55 100%);
+ color:#f4fffd;
+ border-color:rgba(116,226,211,.25);
+}
+.shell .sidebar a,.shell .side-nav a,.shell .sidebar button,.shell .side-nav button{color:#eafffb}
+.shell .sidebar a:hover,.shell .side-nav a:hover,.shell .sidebar button:hover,.shell .side-nav button:hover{
+ background:rgba(65,226,202,.16);box-shadow:inset 3px 0 0 #ffc247;
+}
+.shell .workspace,.shell .workspace-main,.shell .content-area{color:var(--umi-text)}
+.shell .workspace-header,.shell .page-header{border-bottom:1px solid rgba(0,166,166,.2)}
+.shell .workspace-header h1,.shell .page-header h1{color:#123e43;letter-spacing:-.25px}
+.shell .card,.shell .panel,.shell .workspace-card,.shell .dashboard-card{
+ background:linear-gradient(155deg,#fff 0%,#f8fcfb 100%);
+ border:1px solid #cfe3de;box-shadow:0 8px 24px rgba(13,73,78,.075);
+}
+.shell button.primary,.shell .primary-action,.shell button[type="submit"]{
+ background:linear-gradient(110deg,#008f91,#08b5a7);color:#fff;border:1px solid #007f82;
+ box-shadow:0 5px 15px rgba(0,143,145,.2);
+}
+.shell button.primary:hover,.shell .primary-action:hover,.shell button[type="submit"]:hover{filter:saturate(1.18) brightness(1.04);transform:translateY(-1px)}
+.shell .status-success,.shell .badge-success{background:#d9f6e8!important;color:#126447!important}
+.shell .status-warning,.shell .badge-warning{background:#fff1c9!important;color:#80520a!important}
+.shell .status-danger,.shell .badge-danger{background:#ffe0d8!important;color:#922f25!important}
+.shell input:focus,.shell select:focus,.shell textarea:focus{border-color:#00a6a6!important;box-shadow:0 0 0 3px rgba(0,166,166,.13)!important}
+.shell svg{transition:filter .22s ease,transform .22s ease}
+.shell button:hover svg,.shell a:hover svg{filter:drop-shadow(0 2px 5px rgba(0,166,166,.3))}
+.shell .workspace-header h1:before,.shell .page-header h1:before{
+ content:"⚙";display:inline-block;margin-inline-end:9px;color:#f07845;animation:umi-gear-turn 16s linear infinite;transform-origin:50% 50%;
+}
+.shell .industrial-live-indicator,.shell .umi-pulse-indicator{animation:umi-signal-pulse 2.2s ease-in-out infinite}
+.shell .workspace-process-flow .flow-node,.shell .dynamics-node{transition:transform .22s ease,box-shadow .22s ease}
+.shell .workspace-process-flow .flow-node:hover,.shell .dynamics-node:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,143,145,.17)}
+@keyframes umi-gear-turn{to{transform:rotate(360deg)}}
+@keyframes umi-signal-pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,166,166,.22)}50%{box-shadow:0 0 0 8px rgba(0,166,166,0)}}
+@media(prefers-reduced-motion:reduce){.shell *, .shell *:before, .shell *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}

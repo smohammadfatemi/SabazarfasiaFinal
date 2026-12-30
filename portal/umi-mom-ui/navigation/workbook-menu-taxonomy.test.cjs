@@ -1,0 +1,14 @@
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'workbook-menu-taxonomy.json'),'utf8'));
+assert.equal(manifest.sourceSheetCount,25);
+assert.equal(manifest.topLevelCount,10);
+assert.equal(manifest.destinationCount,25);
+assert.equal(manifest.groups.length,10);
+const sheets=manifest.groups.flatMap(x=>x.sourceSheets);
+assert.equal(sheets.length,25);
+assert.equal(new Set(sheets).size,25,'source workbook sheets must be represented exactly once');
+const destinations=manifest.groups.flatMap(x=>x.destinations);
+assert.equal(destinations.length,25);
+assert.equal(new Set(destinations).size,25,'workspace destinations must be unique');
+assert.deepStrictEqual(manifest.groups.map(x=>x.key),['guide','settings','machines','orders','materials','scenarios','finance','features','dictionary','checks']);
+console.log('PASS: 25 workbook sheets, 10 top-level groups and 25 unique destinations.');
