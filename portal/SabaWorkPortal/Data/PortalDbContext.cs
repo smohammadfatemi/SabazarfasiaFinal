@@ -31,6 +31,13 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
     public DbSet<CrmTargetGroup> CrmTargetGroups => Set<CrmTargetGroup>();
     public DbSet<CrmOpportunity> CrmOpportunities => Set<CrmOpportunity>();
     public DbSet<CrmCampaign> CrmCampaigns => Set<CrmCampaign>();
+    public DbSet<EmployeeSuggestion> EmployeeSuggestions => Set<EmployeeSuggestion>();
+    public DbSet<SuggestionEvent> SuggestionEvents => Set<SuggestionEvent>();
+    public DbSet<SuggestionContributor> SuggestionContributors => Set<SuggestionContributor>();
+    public DbSet<SuggestionReviewVote> SuggestionReviewVotes => Set<SuggestionReviewVote>();
+    public DbSet<CompanySuggestionPolicy> CompanySuggestionPolicies => Set<CompanySuggestionPolicy>();
+    public DbSet<SuggestionAttachment> SuggestionAttachments => Set<SuggestionAttachment>();
+    public DbSet<SuggestionEffectivenessReview> SuggestionEffectivenessReviews => Set<SuggestionEffectivenessReview>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -56,6 +63,58 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<CrmTargetGroup>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<CrmOpportunity>().Property(x => x.CompanyId).IsConcurrencyToken();
         builder.Entity<CrmCampaign>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<EmployeeSuggestion>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<SuggestionEvent>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<SuggestionContributor>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<SuggestionReviewVote>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<CompanySuggestionPolicy>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<SuggestionAttachment>().Property(x => x.CompanyId).IsConcurrencyToken();
+        builder.Entity<SuggestionEffectivenessReview>().Property(x => x.CompanyId).IsConcurrencyToken();
+
+
+        // Employee suggestions are tenant-owned. Composite principal keys and foreign keys
+        // ensure a child row can never reference a suggestion belonging to another company.
+        builder.Entity<EmployeeSuggestion>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<EmployeeSuggestion>().Property(x => x.VerifiedGrossBenefit).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ImplementationCost).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.VerifiedNetBenefit).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ProposedRewardAmount).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().Property(x => x.ApprovedRewardAmount).HasPrecision(18, 2);
+        builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.TrackingCode }).IsUnique();
+        builder.Entity<EmployeeSuggestion>().HasIndex(x => new { x.CompanyId, x.Status, x.SubmittedAtUtc });
+
+        builder.Entity<SuggestionEvent>().HasOne<EmployeeSuggestion>().WithMany(x => x.Events)
+            .HasForeignKey(x => new { x.CompanyId, x.SuggestionId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SuggestionEvent>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.OccurredAtUtc });
+
+        builder.Entity<SuggestionContributor>().HasOne<EmployeeSuggestion>().WithMany(x => x.Contributors)
+            .HasForeignKey(x => new { x.CompanyId, x.SuggestionId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SuggestionContributor>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.UserId }).IsUnique();
+
+        builder.Entity<SuggestionReviewVote>().HasOne<EmployeeSuggestion>().WithMany(x => x.ReviewVotes)
+            .HasForeignKey(x => new { x.CompanyId, x.SuggestionId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SuggestionReviewVote>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.ReviewerUserId }).IsUnique();
+
+        builder.Entity<SuggestionAttachment>().HasOne<EmployeeSuggestion>().WithMany(x => x.Attachments)
+            .HasForeignKey(x => new { x.CompanyId, x.SuggestionId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SuggestionAttachment>().HasIndex(x => new { x.CompanyId, x.StorageKey }).IsUnique();
+
+        builder.Entity<SuggestionEffectivenessReview>().HasOne<EmployeeSuggestion>().WithMany(x => x.EffectivenessReviews)
+            .HasForeignKey(x => new { x.CompanyId, x.SuggestionId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SuggestionEffectivenessReview>().HasIndex(x => new { x.CompanyId, x.SuggestionId, x.ReviewPeriodMonths }).IsUnique();
+        builder.Entity<SuggestionEffectivenessReview>().Property(x => x.VerifiedNetBenefit).HasPrecision(18, 2);
+
+        builder.Entity<CompanySuggestionPolicy>().HasIndex(x => x.CompanyId).IsUnique();
 
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<CrmCustomer>().HasAlternateKey(x => new { x.CompanyId, x.Id });
@@ -168,6 +227,13 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<PortalActivityLog>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmCustomer>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CrmActivity>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<EmployeeSuggestion>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<SuggestionEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<SuggestionContributor>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<SuggestionReviewVote>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<CompanySuggestionPolicy>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<SuggestionAttachment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<SuggestionEffectivenessReview>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<PortalDirectMessage>().HasIndex(x => new { x.CompanyId, x.SenderId, x.RecipientId, x.SentAt });
         builder.Entity<PortalMessageAttachment>().HasOne(x => x.Message).WithMany(x => x.Attachments)
@@ -235,7 +301,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         var tenantId = CurrentCompanyId;
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not CompanyModuleSetting and not UserCompanyMembership and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not CrmCustomer and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmCampaign)
+            // Fail closed for every mapped entity carrying CompanyId, including future modules.
+            if (entry.Metadata.FindProperty(nameof(ServiceRequest.CompanyId)) is null)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
