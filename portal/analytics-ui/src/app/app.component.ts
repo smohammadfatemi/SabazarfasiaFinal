@@ -64,6 +64,7 @@ export class AppComponent implements OnInit {
     { href: '#report-service', label: '\u062e\u062f\u0645\u0627\u062a \u0648 \u062f\u0631\u062e\u0648\u0627\u0633\u062a\u200c\u0647\u0627' },
     { href: '#report-risks', label: '\u0631\u06cc\u0633\u06a9 \u0648 \u0647\u0634\u062f\u0627\u0631\u0647\u0627' },
     { href: '#report-charts', label: '\u0646\u0645\u0648\u062f\u0627\u0631\u0647\u0627\u06cc \u062a\u062d\u0644\u06cc\u0644\u06cc' },
+    { href: '#report-chart-library', label: '\u06af\u0627\u0644\u0631\u06cc \u0646\u0645\u0648\u062f\u0627\u0631\u0647\u0627' },
   ];
   page = 'dashboard';
   payload: AnalyticsPayload = { page: 'dashboard' };
@@ -86,6 +87,17 @@ export class AppComponent implements OnInit {
   dashboardRequestData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   dashboardProductionData: ChartData<'doughnut'> = { labels: [], datasets: [] };
   dashboardPersonnelData: ChartData<'doughnut'> = { labels: [], datasets: [] };
+  financePieData: ChartData<'pie'> = { labels: [], datasets: [] };
+  personnelPolarData: ChartData<'polarArea'> = { labels: [], datasets: [] };
+  ratioRadarData: ChartData<'radar'> = { labels: [], datasets: [] };
+  operationalScatterData: ChartData<'scatter'> = { datasets: [] };
+  salesBubbleData: ChartData<'bubble'> = { datasets: [] };
+  requestStackedData: ChartData<'bar'> = { labels: [], datasets: [] };
+  requestStacked100Data: ChartData<'bar'> = { labels: [], datasets: [] };
+  financeGaugeData: ChartData<'doughnut'> = { labels: [], datasets: [] };
+  salesHeatmap: Array<{ month: number; label: string; value: number; intensity: number }> = [];
+  productTreemap: Array<{ code: string; label: string; value: number; share: number }> = [];
+  productShareData: ChartData<'bar'> = { labels: [], datasets: [] };
   tadbirInvoiceCountData: ChartData<'bar'> = { labels: [], datasets: [] };
   tadbirInvoiceAmountData: ChartData<'bar'> = { labels: [], datasets: [] };
   operationalData: Array<{ key: string; title: string; data: ChartData<'line'> }> = [];
@@ -106,7 +118,18 @@ export class AppComponent implements OnInit {
     { key: 'sales-count', label: 'تعداد فاکتورهای فروش' },
     { key: 'sales-amount', label: 'مبلغ فروش' },
     { key: 'sales-customers', label: 'رتبه‌بندی مشتریان' },
-    { key: 'sales-products', label: 'رتبه‌بندی محصولات' }
+    { key: 'sales-products', label: 'رتبه‌بندی محصولات' },
+    { key: 'finance-pie', label: '\u0646\u0645\u0648\u062f\u0627\u0631 \u062f\u0627\u06cc\u0631\u0647\u200c\u0627\u06cc \u0645\u0627\u0644\u06cc' },
+    { key: 'finance-gauge', label: '\u0633\u0646\u062c\u0634 \u0633\u0644\u0627\u0645\u062a \u0627\u0633\u0646\u0627\u062f' },
+    { key: 'ratio-radar', label: '\u0646\u0645\u0648\u062f\u0627\u0631 \u0631\u0627\u062f\u0627\u0631\u06cc \u0646\u0633\u0628\u062a\u200c\u0647\u0627' },
+    { key: 'ops-scatter', label: '\u067e\u0631\u0627\u06a9\u0646\u062f\u06af\u06cc \u0641\u0631\u0648\u0634 \u0648 \u062a\u0648\u0644\u06cc\u062f' },
+    { key: 'sales-bubble', label: '\u0646\u0645\u0648\u062f\u0627\u0631 \u062d\u0628\u0627\u0628\u06cc \u0645\u0634\u062a\u0631\u06cc\u0627\u0646' },
+    { key: 'people-polar', label: '\u0646\u0645\u0648\u062f\u0627\u0631 \u0642\u0637\u0628\u06cc \u0648\u0636\u0639\u06cc\u062a \u067e\u0631\u0633\u0646\u0644' },
+    { key: 'requests-stacked', label: '\u0645\u06cc\u0644\u0647\u200c\u0627\u06cc \u062a\u062c\u0645\u06cc\u0639\u06cc \u062f\u0631\u062e\u0648\u0627\u0633\u062a\u200c\u0647\u0627' },
+    { key: 'sales-heatmap', label: '\u0646\u0642\u0634\u0647 \u062d\u0631\u0627\u0631\u062a\u06cc \u0641\u0631\u0648\u0634 \u0645\u0627\u0647\u0627\u0646\u0647' },
+    { key: 'products-treemap', label: '\u062f\u0631\u062e\u062a\u200c\u0648\u0627\u0631\u0647 \u0633\u0647\u0645 \u0645\u062d\u0635\u0648\u0644\u0627\u062a' },
+    { key: 'products-share', label: '\u0633\u0647\u0645 \u062f\u0631\u0635\u062f\u06cc \u0641\u0631\u0648\u0634 \u0645\u062d\u0635\u0648\u0644\u0627\u062a' },
+    { key: 'finance-area', label: '\u0646\u0645\u0648\u062f\u0627\u0631 \u0646\u0627\u062d\u06cc\u0647\u0627\u06cc \u0631\u0648\u0646\u062f \u0645\u0627\u0644\u06cc' },
   ] as const;
   selectedDashboardCharts = new Set<string>(this.dashboardChartChoices.map(x => x.key));
   ratioData: ChartData<'bar'> = { labels: [], datasets: [] };
@@ -123,6 +146,14 @@ export class AppComponent implements OnInit {
   ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 6, padding: 6, font: { family: 'Vazirmatn, Tahoma', size: 8 } } }, tooltip: { rtl: true } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
   readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
+  readonly pieChartOptions: ChartOptions<'pie'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 700 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 9 } } }, tooltip: { rtl: true } } };
+  readonly polarChartOptions: ChartOptions<'polarArea'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 750 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 9 } } }, tooltip: { rtl: true } }, scales: { r: { ticks: { display: false }, grid: { color: '#e8edf2' } } } };
+  readonly radarChartOptions: ChartOptions<'radar'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 750 }, plugins: { legend: { display: false }, tooltip: { rtl: true } }, scales: { r: { beginAtZero: true, ticks: { display: false }, grid: { color: '#e8edf2' }, angleLines: { color: '#e8edf2' }, pointLabels: { font: { family: 'Vazirmatn, Tahoma', size: 9 } } } } };
+  readonly scatterChartOptions: ChartOptions<'scatter'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 700 }, plugins: { legend: { display: false }, tooltip: { rtl: true } }, scales: { x: { title: { display: true, text: '\u0641\u0631\u0648\u0634' }, grid: { color: '#edf1f5' } }, y: { title: { display: true, text: '\u0633\u0648\u062f \u0639\u0645\u0644\u06cc\u0627\u062a\u06cc' }, grid: { color: '#edf1f5' } } } };
+  readonly bubbleChartOptions: ChartOptions<'bubble'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 700 }, plugins: { legend: { display: false }, tooltip: { rtl: true } }, scales: { x: { title: { display: true, text: '\u062a\u0639\u062f\u0627\u062f \u0641\u0627\u06a9\u062a\u0648\u0631' }, grid: { color: '#edf1f5' } }, y: { title: { display: true, text: '\u0645\u0628\u0644\u063a \u0641\u0631\u0648\u0634' }, grid: { color: '#edf1f5' } } } };
+  readonly stackedChartOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', animation: { duration: 700 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 9 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, grid: { color: '#edf1f5' } }, y: { stacked: true, grid: { display: false } } } };
+  readonly stacked100ChartOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', animation: { duration: 700 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 9 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, min: 0, max: 100, grid: { color: '#edf1f5' }, ticks: { callback: value => value + '%' } }, y: { stacked: true, grid: { display: false } } } };
+  readonly gaugeChartOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, rotation: -90, circumference: 180, cutout: '78%', plugins: { legend: { display: false }, tooltip: { rtl: true } } };
   readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 9 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 10 } } } } };
   readonly ratioChartOptions: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',
@@ -254,6 +285,17 @@ export class AppComponent implements OnInit {
     }
     if ((this.payload.tadbirTopCustomers?.length ?? 0) > 0) { available.add('sales-customers'); available.add('sales-customers-chart'); }
     if ((this.payload.tadbirTopProducts?.length ?? 0) > 0) { available.add('sales-products'); available.add('sales-products-chart'); }
+    if (this.payload.financeSnapshot) available.add('finance-pie');
+    if (this.hasFinanceAuditData) available.add('finance-gauge');
+    if (this.hasFinancialTrend) available.add('finance-area');
+    if (this.dashboardRatioCharts.length > 0) available.add('ratio-radar');
+    if ((this.payload.operationalTrend?.length ?? 0) > 0) available.add('ops-scatter');
+    if ((this.payload.tadbirTopCustomers?.length ?? 0) > 0) available.add('sales-bubble');
+    if (this.hasDashboardPersonnelData) available.add('people-polar');
+    if ((this.payload.requestStatuses?.length ?? 0) > 0) available.add('requests-stacked');
+    if ((this.payload.tadbirMonthlySales?.length ?? 0) > 0) available.add('sales-heatmap');
+    if ((this.payload.tadbirTopProducts?.length ?? 0) > 0) available.add('products-treemap');
+    if ((this.payload.tadbirTopProducts?.length ?? 0) > 1) available.add('products-share');
     return this.dashboardChartChoices.filter(option => available.has(option.key));
   }
 
@@ -328,6 +370,44 @@ export class AppComponent implements OnInit {
           ]
         }
       }));
+    this.prepareReferenceCharts();
+  }
+
+  private prepareReferenceCharts(): void {
+    const finance = this.payload.financeSnapshot;
+    this.financePieData = {
+      labels: ['\u062f\u0627\u0631\u0627\u06cc\u06cc\u200c\u0647\u0627', '\u0628\u062f\u0647\u06cc\u200c\u0647\u0627', '\u062d\u0642\u0648\u0642 \u0645\u0627\u0644\u06a9\u0627\u0646\u0647'],
+      datasets: [{ data: [finance?.totalAssets ?? 0, finance?.totalLiabilities ?? 0, finance?.totalEquity ?? 0], backgroundColor: ['#5487b6', '#7d74b8', '#299a78'], borderWidth: 0, hoverOffset: 8 }]
+    };
+    this.personnelPolarData = {
+      labels: [...(this.dashboardPersonnelData.labels ?? [])],
+      datasets: [{ data: [...(this.dashboardPersonnelData.datasets[0]?.data as number[] ?? [])], backgroundColor: ['#329765', '#e8a23d', '#8570c2', '#9aa4b2', '#d36b63', '#5487b6'], borderWidth: 0 }]
+    };
+    const radar = this.dashboardRatioCharts[0];
+    this.ratioRadarData = {
+      labels: [...(radar?.data.labels ?? [])],
+      datasets: [{ label: radar?.label ?? '', data: [...(radar?.data.datasets[0]?.data as number[] ?? [])], backgroundColor: 'rgba(22,139,130,.16)', borderColor: '#168b82', pointBackgroundColor: '#168b82', pointRadius: 3, borderWidth: 2 }]
+    };
+    const financialPoints = this.payload.financialTrend ?? [];
+    const scatterPoints = financialPoints.map(x => ({ x: Number(x.netSales), y: Number(x.operatingProfit) })).filter(x => Number.isFinite(x.x) && Number.isFinite(x.y) && (x.x !== 0 || x.y !== 0));
+    this.operationalScatterData = { datasets: [{ label: 'ÙØ±ÙˆØ´ Ø¯Ø± Ø¨Ø±Ø§Ø¨Ø± Ø³ÙˆØ¯ Ø¹Ù…Ù„ÛŒØ§ØªÛŒ', data: scatterPoints, backgroundColor: '#5487b6', pointRadius: 5, pointHoverRadius: 8 }] };    const customers = (this.payload.tadbirTopCustomers ?? []).filter(x => x.invoiceTotal > 0);
+    const maxCustomerValue = Math.max(1, ...customers.map(x => x.invoiceTotal));
+    this.salesBubbleData = { datasets: [{ label: '\u0645\u0634\u062a\u0631\u06cc\u0627\u0646', data: customers.map(x => ({ x: x.invoiceCount, y: x.invoiceTotal, r: Math.max(4, Math.min(20, Math.round(Math.sqrt(x.invoiceTotal / maxCustomerValue) * 20))) })), backgroundColor: 'rgba(22,139,130,.62)', borderColor: '#168b82' }] };
+    const requests = (this.payload.requestStatuses ?? []).filter(x => x.count > 0);
+    const palette = ['#168b82', '#5487b6', '#9578b7', '#c84c4c', '#d69a3a', '#7d74b8'];
+    const requestTotal = Math.max(1, requests.reduce((sum, x) => sum + x.count, 0));
+    this.requestStackedData = { labels: ['\u0648\u0636\u0639\u06cc\u062a \u06a9\u0644 \u062f\u0631\u062e\u0648\u0627\u0633\u062a\u200c\u0647\u0627'], datasets: requests.map((x, i) => ({ label: x.status, data: [x.count], backgroundColor: palette[i % palette.length], stack: 'requests' })) };
+    this.requestStacked100Data = { labels: ['\u0633\u0647\u0645 \u0647\u0631 \u0648\u0636\u0639\u06cc\u062a'], datasets: requests.map((x, i) => ({ label: x.status, data: [Math.round(x.count / requestTotal * 1000) / 10], backgroundColor: palette[i % palette.length], stack: 'requests' })) };
+    const audit = this.payload.dataQuality;
+    const balanced = Math.max(0, (audit?.postedJournals ?? 0) - (audit?.unbalancedPostedJournals ?? 0));
+    this.financeGaugeData = { labels: ['\u0627\u0633\u0646\u0627\u062f \u0645\u062a\u0648\u0627\u0632\u0646', '\u0627\u0633\u0646\u0627\u062f \u0646\u0627\u0645\u062a\u0648\u0627\u0632\u0646'], datasets: [{ data: [balanced, audit?.unbalancedPostedJournals ?? 0], backgroundColor: ['#168b82', '#c84c4c'], borderWidth: 0, hoverOffset: 6 }] };
+    const monthly = this.payload.tadbirMonthlySales ?? [];
+    const maxMonth = Math.max(1, ...monthly.map(x => x.invoiceTotal));
+    this.salesHeatmap = monthly.map(x => ({ month: x.month, label: x.monthLabel, value: x.invoiceTotal, intensity: Math.round(x.invoiceTotal / maxMonth * 100) }));
+    const products = (this.payload.tadbirTopProducts ?? []).filter(x => x.netSales > 0).slice(0, 12);
+    const totalProducts = Math.max(1, products.reduce((sum, x) => sum + x.netSales, 0));
+    this.productTreemap = products.map(x => ({ code: x.productCode, label: x.productName, value: x.netSales, share: Math.max(12, Math.round(x.netSales / totalProducts * 100)) }));
+    this.productShareData = { labels: ['\u0633\u0647\u0645 \u0641\u0631\u0648\u0634'], datasets: products.map((x, i) => ({ label: x.productName, data: [Math.round(x.netSales / totalProducts * 1000) / 10], backgroundColor: palette[i % palette.length], stack: 'products' })) };
   }
 
   private preparePersonnel(): void {
@@ -426,6 +506,9 @@ export class AppComponent implements OnInit {
       if (!Array.isArray(saved)) return;
       const allowed = new Set<string>(this.dashboardChartChoices.map(x => x.key));
       this.selectedDashboardCharts = new Set(saved.filter((key): key is string => typeof key === 'string' && allowed.has(key)));
+      for (const option of this.dashboardChartChoices) {
+        if (!saved.includes(option.key)) this.selectedDashboardCharts.add(option.key);
+      }
     } catch { this.selectedDashboardCharts = new Set(this.dashboardChartChoices.map(x => x.key)); }
   }
 

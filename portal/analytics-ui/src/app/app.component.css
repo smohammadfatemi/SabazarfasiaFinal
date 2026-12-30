@@ -561,3 +561,28 @@
 .analytics-shell.dashboard-mode .executive-action-copy small{font-size:10px!important}
 .analytics-shell.dashboard-mode .executive-action-link{font-size:9px!important}
 .analytics-shell.dashboard-mode .domain-overview-link{font-size:10px!important}
+
+.reference-chart-library{margin:12px 0 16px;min-width:0}
+.reference-chart-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:0 2px}
+.reference-chart-header h2{margin:3px 0;font-size:1.02rem;font-weight:800}
+.reference-chart-header p{margin:2px 0;color:#778395;font-size:.72rem}
+.reference-chart-count{border:1px solid #dfe8ed;border-radius:999px;padding:5px 10px;color:#427b79;font-size:.68rem;white-space:nowrap}
+.reference-chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-items:stretch}
+.reference-chart-card{min-width:0;overflow:hidden;border:1px solid #e3eaf0;border-radius:13px;background:linear-gradient(180deg,#fff,#fbfcfe);padding:10px;box-shadow:0 5px 16px rgba(27,52,75,.045)}
+.reference-chart-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:7px}
+.reference-chart-card h3{margin:0;font-size:.78rem;font-weight:800;color:#26384b}
+.reference-chart-card p{margin:3px 0 0;font-size:.65rem;color:#7a8796;line-height:1.5}
+.reference-chart-card>header>a{flex:none;color:#168b82;font-size:.65rem;text-decoration:none}
+.reference-chart-canvas{height:190px;position:relative;min-width:0}
+.reference-heatmap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-height:190px}
+.reference-heatmap-cell{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;padding:7px;border-radius:8px;background:linear-gradient(135deg,#168b82,#5487b6);color:#fff;text-decoration:none;overflow:hidden}
+.reference-heatmap-cell strong{font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reference-heatmap-cell span{font-size:.62rem;font-weight:700;direction:rtl}
+.reference-treemap{display:flex;flex-wrap:wrap;gap:5px;min-height:190px;align-content:stretch}
+.reference-treemap-item{display:flex;flex:1 1 28%;flex-direction:column;justify-content:space-between;min-width:90px;min-height:70px;padding:8px;border-radius:8px;background:linear-gradient(135deg,#168b82,#5487b6);color:#fff;text-decoration:none;overflow:hidden}
+.reference-treemap-item:nth-child(3n+2){background:linear-gradient(135deg,#5487b6,#7d74b8)}
+.reference-treemap-item:nth-child(3n){background:linear-gradient(135deg,#299a78,#427b79)}
+.reference-treemap-item strong{font-size:.66rem;line-height:1.4;overflow-wrap:anywhere}
+.reference-treemap-item span{font-size:.62rem;font-weight:800}
+@media(max-width:1100px){.reference-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.reference-chart-grid{grid-template-columns:1fr}.reference-chart-canvas{height:210px}.reference-heatmap{grid-template-columns:repeat(3,minmax(0,1fr))}}
