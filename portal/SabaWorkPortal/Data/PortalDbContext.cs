@@ -75,6 +75,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         // Employee suggestions are tenant-owned. Composite principal keys and foreign keys
         // ensure a child row can never reference a suggestion belonging to another company.
         builder.Entity<EmployeeSuggestion>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<EmployeeSuggestion>().HasOne<Company>().WithMany()
+            .HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<EmployeeSuggestion>().Property(x => x.VerifiedGrossBenefit).HasPrecision(18, 2);
         builder.Entity<EmployeeSuggestion>().Property(x => x.ImplementationCost).HasPrecision(18, 2);
         builder.Entity<EmployeeSuggestion>().Property(x => x.VerifiedNetBenefit).HasPrecision(18, 2);
@@ -115,6 +117,8 @@ public class PortalDbContext(DbContextOptions<PortalDbContext> options, ICompany
         builder.Entity<SuggestionEffectivenessReview>().Property(x => x.VerifiedNetBenefit).HasPrecision(18, 2);
 
         builder.Entity<CompanySuggestionPolicy>().HasIndex(x => x.CompanyId).IsUnique();
+        builder.Entity<CompanySuggestionPolicy>().HasOne<Company>().WithMany()
+            .HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<CrmCustomer>().HasAlternateKey(x => new { x.CompanyId, x.Id });
