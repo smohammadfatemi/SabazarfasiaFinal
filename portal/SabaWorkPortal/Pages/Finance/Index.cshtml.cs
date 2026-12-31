@@ -27,9 +27,60 @@ public sealed class IndexModel(
 
     public async Task<IActionResult> OnGetLiveDataAsync(CancellationToken cancellationToken)
     {
-        var pageResult = await OnGetAsync(cancellationToken);
-        if (pageResult is not PageResult) return pageResult;
-        return new JsonResult(new {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
+            return Forbid();
+
+        if (companyScope.CompanyId is not int companyId || companyId <= 0)
+            return RedirectToPage("/Companies/Select");
+
+        var today = PersianFiscalCalendar.Today(DateTime.UtcNow);
+        var activePeriod = await db.FinanceFiscalPeriods.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.Status == FinancePeriodStatus.Open
+                && x.StartDate <= today && x.EndDate >= today)
+            .OrderByDescending(x => x.StartDate)
+            .Select(x => new { x.Id })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (activePeriod is not null)
+        {
+            var posted = db.FinanceJournals.AsNoTracking().Where(
+                x => x.CompanyId == companyId && x.FiscalPeriodId == activePeriod.Id
+                    && x.Status == FinanceJournalStatus.Posted);
+
+            var totals = await posted.GroupBy(_ => 1)
+                .Select(group => new
+                {
+                    Count = group.Count(),
+                    Debits = group.Sum(x => x.TotalDebit),
+                    Credits = group.Sum(x => x.TotalCredit)
+                })
+                .SingleOrDefaultAsync(cancellationToken);
+
+            PostedJournalsThisPeriod = totals?.Count ?? 0;
+            var journalDates = await posted.Select(x => x.JournalDate).ToListAsync(cancellationToken);
+            var persianCalendar = new System.Globalization.PersianCalendar();
+            var counts = journalDates.GroupBy(date => persianCalendar.GetMonth(
+                    date.ToDateTime(TimeOnly.MinValue)))
+                .ToDictionary(group => group.Key, group => group.Count());
+
+            var persianCulture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo
+                .GetCultureInfo("fa-IR").Clone();
+            persianCulture.DateTimeFormat.Calendar = persianCalendar;
+            var monthNames = Enumerable.Range(1, 12)
+                .Select(persianCulture.DateTimeFormat.GetMonthName)
+                .ToArray();
+
+            var throughMonth = Math.Clamp(today.Month, 1, 12);
+            MonthlyJournalCounts = Enumerable.Range(1, throughMonth)
+                .Select(month => new MonthlyJournalPoint(month, monthNames[month - 1],
+                    counts.GetValueOrDefault(month)))
+                .ToArray();
+            MonthlyJournalMaximum = MonthlyJournalCounts.Count == 0
+                ? 0 : MonthlyJournalCounts.Max(x => x.Count);
+        }
+
+        return new JsonResult(new
+        {
             page = "finance-journals",
             postedJournalsThisPeriod = PostedJournalsThisPeriod,
             monthlyJournalCounts = MonthlyJournalCounts,
@@ -37,7 +88,6 @@ public sealed class IndexModel(
             refreshedAt = DateTime.UtcNow.ToString("o")
         });
     }
-
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
