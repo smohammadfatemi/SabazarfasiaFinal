@@ -930,7 +930,7 @@ public sealed class IndexModel(
         if (string.IsNullOrWhiteSpace(userId))
             return Challenge();
         var now = DateTime.UtcNow;
-        db.ForeignExportExchangeAllocations.Add(new ForeignExportExchangeAllocation
+        var allocation = new ForeignExportExchangeAllocation
         {
             CompanyId = companyId,
             CommitmentId = commitment.Id,
@@ -943,7 +943,8 @@ public sealed class IndexModel(
             Notes = ExchangeReceiptInput.Notes,
             CreatedByUserId = userId,
             AllocatedAtUtc = now
-        });
+        };
+        db.ForeignExportExchangeAllocations.Add(allocation);
         if (commitmentCollected + ExchangeReceiptInput.AllocatedAmount >= commitment.RequiredAmount)
         {
             commitment.Status = ForeignExportExchangeCommitmentStatus.Fulfilled;
@@ -954,7 +955,7 @@ public sealed class IndexModel(
         {
             CompanyId = companyId,
             EntityType = "ForeignExportExchangeAllocation",
-            EntityId = db.ForeignExportExchangeAllocations.Local.Last().Id.ToString(),
+            EntityId = allocation.Id.ToString(),
             ActionKey = "Allocated",
             NewValue = $"Commitment={commitment.CommitmentNumber};Receipt={receipt.DocumentNumber};Amount={ExchangeReceiptInput.AllocatedAmount};Rate={exchangeRate.RateToBase}",
             UserId = userId,
