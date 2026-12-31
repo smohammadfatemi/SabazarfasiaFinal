@@ -1,10 +1,14 @@
 name: Build Windows IIS deployment package
 # Build the full migration-aware IIS bundle for the active Portal release branch.
 
+concurrency:
+  group: portal-release-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/tadbir-sales-parity-20261217, feature/executive-dashboard-breadcrumb-20261218, feature/finance-ledger-trialbalance-20261218, feature/finance-treasury-stage4-20261218, feature/umi-mom-foundation-20261219, main]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/foreign-trade-export-customs, feature/tadbir-sales-parity-20261217, feature/executive-dashboard-breadcrumb-20261218, feature/finance-ledger-trialbalance-20261218, feature/finance-treasury-stage4-20261218, feature/umi-mom-foundation-20261219, main]
     tags: ['portal-v*']
     paths:
       - 'portal/SabaWorkPortal/**'
@@ -118,7 +122,7 @@ jobs:
         env:
           ConnectionStrings__Portal: Server=localhost;Database=PortalModelValidation;Integrated Security=True;TrustServerCertificate=True
         run: |
-          dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.15
+          dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.16
           New-Item -ItemType Directory -Force ./artifacts/WorkPortal-deployment/database | Out-Null
           ./.tools/dotnet-ef migrations script --idempotent --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --output ./artifacts/WorkPortal-deployment/database/Apply-Migrations.sql
           if ($LASTEXITCODE -ne 0) { throw 'EF idempotent migration script generation failed.' }

@@ -38,6 +38,7 @@ public sealed class CalendarModel(PortalDbContext db) : PageModel
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var companyId = db.CurrentCompanyId;
         if (string.IsNullOrWhiteSpace(userId) || companyId is null) return null;
+        if (User.IsInRole("SuperAdmin")) return userId;
         return await db.CompanyMemberships.AsNoTracking()
             .AnyAsync(x => x.CompanyId == companyId && x.UserId == userId && x.IsActive, ct) ? userId : null;
     }

@@ -27,6 +27,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var companyId = db.CurrentCompanyId;
         if (string.IsNullOrWhiteSpace(userId) || companyId is null) return null;
+        if (User.IsInRole("SuperAdmin")) return userId;
         var active = await db.CompanyMemberships.AsNoTracking()
             .AnyAsync(x => x.CompanyId == companyId && x.UserId == userId && x.IsActive);
         return active ? userId : null;
@@ -37,7 +38,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var userId = await GetActiveUserIdAsync();
         if (userId is null) return Forbid();
         var now = DateTime.UtcNow;
-        var query = db.Notes.AsNoTracking().Where(x => x.UserId == userId);
+        var query = db.Notes.AsNoTracking().Where(x => x.CompanyId == db.CurrentCompanyId && x.UserId == userId);
         OpenCount = await query.CountAsync(x => !x.IsCompleted, cancellationToken);
         DueCount = await query.CountAsync(x => !x.IsCompleted && x.ReminderAtUtc != null && x.ReminderAtUtc <= now, cancellationToken);
         Filter = Filter is "open" or "completed" or "due" ? Filter : "all";
@@ -82,6 +83,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
         db.Notes.Add(new PortalNote
         {
+            CompanyId = db.CurrentCompanyId!.Value,
             UserId = userId,
             Title = Title,
             Body = Body,

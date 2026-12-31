@@ -2,22 +2,41 @@ name: Portal build and tenant security tests
 on:
   workflow_dispatch:
   push:
-    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center]
+    branches: [feature/lightweight-crm, feature/tadbir-personnel-module, feature/finance-erp-foundation, feature/portal-governance-command-center, feature/foreign-trade-export-customs]
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/SabaWorkPortal.IntegrationTests/**'
       - '.github/workflows/portal-build.yml'
   pull_request:
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/SabaWorkPortal.IntegrationTests/**'
       - '.github/workflows/portal-build.yml'
 concurrency:
-  group: portal-ci-${{ github.ref }}
+  group: portal-ci-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ConnectionStrings__Portal: Server=localhost,1433;Database=PortalIntegrationTests;User Id=sa;Password=SabaPortal_CI_Qa!2026_Strong;TrustServerCertificate=True;MultipleActiveResultSets=True
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: SabaPortal_CI_Qa!2026_Strong
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'SabaPortal_CI_Qa!2026_Strong' -C -Q 'SELECT 1' || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -25,7 +44,15 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Restore portal and tests
         run: dotnet restore portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj
+      - name: Restore SQL Server integration tests
+        run: dotnet restore portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj
       - name: Build portal
         run: dotnet build portal/SabaWorkPortal/SabaWorkPortal.csproj --no-restore --configuration Release
       - name: Run tenant isolation regression tests
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
+      - name: Install Entity Framework tooling
+        run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.16
+      - name: Apply migrations to disposable SQL Server
+        run: ./.tools/dotnet-ef database update --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --connection "$ConnectionStrings__Portal"
+      - name: Run SQL Server integration tests
+        run: dotnet test portal/SabaWorkPortal.IntegrationTests/SabaWorkPortal.IntegrationTests.csproj --configuration Release --logger "console;verbosity=normal"

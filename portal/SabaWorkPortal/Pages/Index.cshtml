@@ -182,7 +182,7 @@
                 </div>
             }
         </section></section>
-<section id="portalDeskCalendar" class="portal-desk-calendar" data-authenticated="@authenticated.ToString().ToLowerInvariant()" aria-label="تقویم رومیزی و یادآوری‌ها"></section>
+<section id="portalDeskCalendar" class="portal-desk-calendar" data-authenticated="@Model.CanCreateReminder.ToString().ToLowerInvariant()" aria-label="تقویم رومیزی و یادآوری‌ها"></section>
 <form id="calendarAntiforgery" hidden>@Html.AntiForgeryToken()</form>
 @if (authenticated)
 {
