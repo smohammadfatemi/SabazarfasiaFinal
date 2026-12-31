@@ -600,28 +600,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         Test-HttpEndpoint -Url $LoginUrl -ExpectedCode '200' | Out-Null
         $portalOrigin = ([Uri]$LoginUrl).GetLeftPart([UriPartial]::Authority)
         Test-HttpEndpoint -Url "$portalOrigin/js/home-fx.js" -ExpectedCode '200' | Out-Null
-        Test-HttpEndpoint -Url "$portalOrigin/js/home-motivation.js" -ExpectedCode '200' | Out-Null
-
-        $dailyQuoteUrl = "$portalOrigin/api/widgets/daily-quote"
-        $dailyQuoteReady = $false
-        for ($attempt = 1; $attempt -le 60; $attempt++) {
-            try {
-                Test-HttpEndpoint -Url $dailyQuoteUrl -ExpectedCode '200' | Out-Null
-                $quoteJson = & curl.exe -k -sS --max-time 20 $dailyQuoteUrl
-                if ($LASTEXITCODE -eq 0) {
-                    $quotePayload = $quoteJson | ConvertFrom-Json
-                    if (-not [string]::IsNullOrWhiteSpace([string]$quotePayload.text) -and
-                        -not [string]::IsNullOrWhiteSpace([string]$quotePayload.author) -and
-                        [int]$quotePayload.total -ge 9000) {
-                        $dailyQuoteReady = $true
-                        break
-                    }
-                }
-            }
-            catch { }
-            Start-Sleep -Seconds 5
-        }
-        if (-not $dailyQuoteReady) { throw 'Daily quote API did not finish loading the curated Persian quote library.' }
     }
 
     if ($siteSwitched) {

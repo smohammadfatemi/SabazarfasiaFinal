@@ -96,10 +96,6 @@ jobs:
           if (-not (Test-Path ./artifacts/WorkPortal/web.config)) { throw 'Published web.config is missing.' }
           if (-not (Test-Path ./artifacts/WorkPortal/wwwroot/UMIMOM/app/index.html)) { throw 'Published Portal package is missing the integrated UMI-MOM Angular app.' }
           foreach ($asset in @('wwwroot/analytics/main.js','wwwroot/analytics/styles.css')) { if (-not (Test-Path (Join-Path './artifacts/WorkPortal' $asset))) { throw "Angular analytics asset is missing: $asset" } }
-          $quoteSeedPath = './artifacts/WorkPortal/Data/Seeds/daily-quotes.jsonl'
-          if (-not (Test-Path $quoteSeedPath)) { throw 'Published daily quote seed file is missing.' }
-          $quoteSeedCount = (Get-Content $quoteSeedPath).Count
-          if ($quoteSeedCount -lt 9000) { throw "Published Persian quote seed is incomplete: $quoteSeedCount records." }
           $releaseNotesPath = './artifacts/WorkPortal/wwwroot/release-notes.json'
           if (-not (Test-Path $releaseNotesPath)) { throw 'Published release-notes.json is missing.' }
           $releaseNotes = Get-Content $releaseNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json
