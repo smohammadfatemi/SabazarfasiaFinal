@@ -45,7 +45,7 @@ public class IndexModel(PortalDbContext db) : PageModel
         if (companyId is not null)
         {
             var ids = await db.CompanyMemberships.AsNoTracking().Where(m => m.CompanyId == companyId && m.IsActive && (m.Role == "Technician" || m.Role == "CompanyAdmin")).Select(m => m.UserId).Distinct().ToListAsync();
-            Technicians = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new AssigneeRow(u.Id, u.DisplayName)).OrderBy(u => u.Name).ToListAsync();
+            Technicians = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).OrderBy(u => u.DisplayName).Select(u => new AssigneeRow(u.Id, u.DisplayName)).ToListAsync();
         }
         if (StatusFilter.HasValue && !Enum.IsDefined(StatusFilter.Value)) StatusFilter = null;
         if (PriorityFilter.HasValue && !Enum.IsDefined(PriorityFilter.Value)) PriorityFilter = null;
@@ -69,24 +69,33 @@ public class IndexModel(PortalDbContext db) : PageModel
 
         var query = from t in db.ServiceRequests.AsNoTracking()
                     join u in db.Users.AsNoTracking() on t.RequesterId equals u.Id
-                    select new TicketRow(t.Id, t.TicketCode, t.Subject, t.RequesterId,
-                        u.DisplayName, t.Department, t.Priority, t.Status, t.AssignedTechnicianId, t.CreatedAt, EF.Functions.DateDiffDay(t.CreatedAt, DateTime.UtcNow));
-        if (StatusFilter.HasValue) query = query.Where(x => x.Status == StatusFilter.Value);
+                    select new { Ticket = t, Requester = u };
+        if (StatusFilter.HasValue) query = query.Where(x => x.Ticket.Status == StatusFilter.Value);
         if (AssignedToMe && !string.IsNullOrWhiteSpace(User.FindFirstValue(ClaimTypes.NameIdentifier)))
-            query = query.Where(x => x.AssignedTechnicianId == User.FindFirstValue(ClaimTypes.NameIdentifier));
+            query = query.Where(x => x.Ticket.AssignedTechnicianId == User.FindFirstValue(ClaimTypes.NameIdentifier));
         if (UnassignedOnly)
-            query = query.Where(x => x.AssignedTechnicianId == null || x.AssignedTechnicianId == "");
-        if (PriorityFilter.HasValue) query = query.Where(x => x.Priority == PriorityFilter.Value);
-        if (WaitingDaysFilter.HasValue && WaitingDaysFilter.Value > 0) query = query.Where(x => x.WaitingDays >= WaitingDaysFilter.Value);
-        if (WaitingDaysFilter.HasValue && WaitingDaysFilter.Value < 0) query = query.Where(x => x.WaitingDays <= Math.Abs(WaitingDaysFilter.Value));
+            query = query.Where(x => x.Ticket.AssignedTechnicianId == null || x.Ticket.AssignedTechnicianId == "");
+        if (PriorityFilter.HasValue) query = query.Where(x => x.Ticket.Priority == PriorityFilter.Value);
+        if (WaitingDaysFilter.HasValue && WaitingDaysFilter.Value > 0)
+            query = query.Where(x => EF.Functions.DateDiffDay(x.Ticket.CreatedAt, DateTime.UtcNow) >= WaitingDaysFilter.Value);
+        if (WaitingDaysFilter.HasValue && WaitingDaysFilter.Value < 0)
+            query = query.Where(x => EF.Functions.DateDiffDay(x.Ticket.CreatedAt, DateTime.UtcNow) <= Math.Abs(WaitingDaysFilter.Value));
         if (!string.IsNullOrWhiteSpace(Search))
         {
             var term = Search.Trim();
-            query = query.Where(x => x.TicketCode.Contains(term) || x.Subject.Contains(term) || x.RequesterName.Contains(term) || x.Department.Contains(term));
+            query = query.Where(x => x.Ticket.TicketCode.Contains(term) || x.Ticket.Subject.Contains(term)
+                || x.Requester.DisplayName.Contains(term) || x.Ticket.Department.Contains(term));
         }
-        Tickets = await query.OrderBy(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته ? 0 : 1)
-            .ThenByDescending(x => x.Priority)
-            .ThenBy(x => x.CreatedAt).Take(200).ToListAsync();
+        Tickets = await query
+            .OrderBy(x => x.Ticket.Status != TicketStatus.حل_شده && x.Ticket.Status != TicketStatus.بسته ? 0 : 1)
+            .ThenByDescending(x => x.Ticket.Priority)
+            .ThenBy(x => x.Ticket.CreatedAt)
+            .Select(x => new TicketRow(x.Ticket.Id, x.Ticket.TicketCode, x.Ticket.Subject, x.Ticket.RequesterId,
+                x.Requester.DisplayName, x.Ticket.Department, x.Ticket.Priority, x.Ticket.Status,
+                x.Ticket.AssignedTechnicianId, x.Ticket.CreatedAt,
+                EF.Functions.DateDiffDay(x.Ticket.CreatedAt, DateTime.UtcNow)))
+            .Take(200)
+            .ToListAsync();
         return Page();
     }
 
