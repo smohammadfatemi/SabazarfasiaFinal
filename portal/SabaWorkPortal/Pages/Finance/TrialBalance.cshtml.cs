@@ -133,7 +133,6 @@ public sealed class TrialBalanceModel(
                        && journal.CompanyId == companyId
                        && journal.Status == FinanceJournalStatus.Posted
                        && journal.JournalDate <= ToDate
-                       && usedAccountIds.Contains(line.AccountId)
                        && !closingJournalIds.Contains(journal.Id)
                        && !subsequentOpeningJournalIds.Contains(journal.Id)
                        && (!openingJournalIds.Contains(journal.Id) || journal.JournalDate < FromDate)
@@ -171,7 +170,6 @@ public sealed class TrialBalanceModel(
                 && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate <= ToDate
-                && usedAccountIds.Contains(line.AccountId)
                 && !closingJournalIds.Contains(journal.Id)
                 && !subsequentOpeningJournalIds.Contains(journal.Id)
                 && (!openingJournalIds.Contains(journal.Id) || journal.JournalDate < FromDate)

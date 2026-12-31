@@ -44,14 +44,13 @@ public static class AuditedReportLedgerSnapshotService
             .GroupBy(x => new { x.AccountId, x.Role })
             .ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
 
-        var accountIds = usedAccountIdsQuery.Distinct();
         var posted =
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
-                && accountIds.Contains(line.AccountId) && journal.JournalDate <= toDate
+                && journal.JournalDate <= toDate
             select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
 
         // Tadbir uses 711 for annual opening vouchers and 712/713 for technical
@@ -216,7 +215,7 @@ public static class AuditedReportLedgerSnapshotService
                 on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
-                && usedAccountIdsQuery.Distinct().Contains(line.AccountId) && journal.JournalDate <= toDate
+                && journal.JournalDate <= toDate
             select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
 
         // Exclude repeated annual opening vouchers (711) and technical closing

@@ -132,7 +132,10 @@ public sealed class RatiosModel(
         var activeMappings = Mappings.Where(x => x.EffectiveFrom <= ToDate &&
             (x.EffectiveTo == null || x.EffectiveTo >= FromDate))
             .GroupBy(x => new { x.AccountId, x.Role }).ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
-        var accountIds = Accounts.Select(x => x.Id).ToArray();
+        // Keep posting-account membership in SQL instead of emitting a 1,900-value IN list.
+        var accountIds = db.FinanceAccounts.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsPosting)
+            .Select(x => x.Id);
         var posted = from line in db.FinanceJournalLines.AsNoTracking()
                      join journal in db.FinanceJournals.AsNoTracking()
                        on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
