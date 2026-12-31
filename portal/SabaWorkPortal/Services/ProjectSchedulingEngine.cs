@@ -235,13 +235,20 @@ public sealed class ProjectWorkingCalendar
         return date;
     }
 
+    public DateOnly NormalizeBackward(DateOnly date)
+    {
+        while (!IsWorkingDay(date)) date = date.AddDays(-1);
+        return date;
+    }
+
     public DateOnly AddWorkingDays(DateOnly date, int workingDays)
     {
-        date = NormalizeForward(date);
-        var remaining = Math.Abs(workingDays);
+        var wasNonWorking = !IsWorkingDay(date);
+        date = workingDays < 0 ? NormalizeBackward(date) : NormalizeForward(date);
+        var remaining = Math.Max(0L, Math.Abs((long)workingDays) - (workingDays < 0 && wasNonWorking ? 1 : 0));
         var direction = workingDays < 0 ? -1 : 1;
-        var attempts = 0;
-        var maxAttempts = checked(remaining * 7 + _holidays.Count + _nonWorkingDays.Count + 14);
+        long attempts = 0;
+        var maxAttempts = checked(remaining * 7 + _holidays.Count + _nonWorkingDays.Count + 14L);
         while (remaining > 0)
         {
             if (++attempts > maxAttempts) throw new InvalidOperationException("The work calendar has no reachable working date.");

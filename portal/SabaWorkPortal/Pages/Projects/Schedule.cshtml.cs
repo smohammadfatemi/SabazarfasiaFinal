@@ -281,6 +281,19 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
             return RedirectToPage(new { id, error = "invalid" });
 
         var links = await db.ProjectTaskDependencies.AsNoTracking().Where(x => x.ProjectId == id).ToListAsync();
+        var savedCalendar = await db.ProjectWorkCalendars.AsNoTracking().FirstOrDefaultAsync(x => x.ProjectId == id);
+        var exceptions = savedCalendar is null
+            ? new List<ProjectCalendarException>()
+            : await db.ProjectCalendarExceptions.AsNoTracking().Where(x => x.CalendarId == savedCalendar.Id).ToListAsync();
+        var nonWorkingDays = (savedCalendar?.NonWorkingDaysCsv ?? "Friday")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(x => Enum.TryParse<DayOfWeek>(x, true, out var day) ? (DayOfWeek?)day : null)
+            .Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToArray();
+        if (nonWorkingDays.Length == 0) nonWorkingDays = [DayOfWeek.Friday];
+        var calendar = new ProjectWorkingCalendar(
+            nonWorkingDays,
+            exceptions.Where(x => !x.IsWorkingDay).Select(x => DateOnly.FromDateTime(x.Date)),
+            exceptions.Where(x => x.IsWorkingDay).Select(x => DateOnly.FromDateTime(x.Date)));
         var candidate = new ProjectScheduleDependency(PredecessorTaskId, SuccessorTaskId,
             Enum.Parse<ProjectDependencyType>(DependencyType), LagWorkingDays);
         try
@@ -291,7 +304,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
                     Math.Max(1, x.DurationWorkingDays))).ToArray(),
                 links.Select(x => new ProjectScheduleDependency(x.PredecessorTaskId, x.SuccessorTaskId,
                     Enum.Parse<ProjectDependencyType>(x.Type), x.LagWorkingDays)).Append(candidate).ToArray(),
-                new ProjectWorkingCalendar([DayOfWeek.Friday]));
+                calendar);
         }
         catch (ArgumentException)
         {

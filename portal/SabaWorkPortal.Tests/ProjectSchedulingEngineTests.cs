@@ -69,6 +69,29 @@ public sealed class ProjectSchedulingEngineTests
     }
 
     [Fact]
+    public void NegativeWorkingDayOffsetNormalizesBackwardFromHoliday()
+    {
+        var friday = new DateOnly(2027, 1, 1);
+        var calendar = new ProjectWorkingCalendar([DayOfWeek.Friday]);
+        Assert.Equal(new DateOnly(2026, 12, 31), calendar.AddWorkingDays(friday, -1));
+        Assert.Equal(new DateOnly(2027, 1, 2), calendar.AddWorkingDays(friday, 0));
+    }
+
+    [Fact]
+    public void NegativeLagUsesBackwardWorkingCalendar()
+    {
+        var start = new DateOnly(2027, 1, 2);
+        var result = new ProjectSchedulingEngine().Calculate(
+            [
+                new ProjectScheduleActivity(1, "A", start, 2),
+                new ProjectScheduleActivity(2, "B", start, 1)
+            ],
+            [new ProjectScheduleDependency(1, 2, ProjectDependencyType.FinishToStart, -1)],
+            Calendar);
+        Assert.Equal(new DateOnly(2027, 1, 3), result.Activities.Single(x => x.Id == 2).EarlyStart);
+    }
+
+    [Fact]
     public void WorkingDayExceptionOverridesWeekendRule()
     {
         var friday = new DateOnly(2027, 1, 1);
