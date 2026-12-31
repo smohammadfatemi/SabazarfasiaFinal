@@ -5231,7 +5231,6 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasAlternateKey("CompanyId", "Id");
-                    b.HasAlternateKey("CompanyId", "SalesOrderId", "Id");
 
                     b.HasIndex("CompanyId", "InventoryItemId");
 
