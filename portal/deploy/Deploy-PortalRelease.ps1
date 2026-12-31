@@ -74,6 +74,37 @@ function Wait-ForIisWorkerExit {
     throw "IIS worker process for application pool '$AppPoolName' did not exit within $TimeoutSeconds seconds. PID(s): $processIds"
 }
 
+function Set-IisAppPoolState {
+    param(
+        [Parameter(Mandatory)][string]$AppPoolName,
+        [Parameter(Mandatory)][ValidateSet('Started','Stopped')][string]$DesiredState,
+        [ValidateRange(1,180)][int]$TimeoutSeconds = 90
+    )
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    $lastError = ''
+    do {
+        try {
+            $state = (Get-WebAppPoolState -Name $AppPoolName -ErrorAction Stop).Value
+            if ($state -eq $DesiredState) { return }
+            if ($DesiredState -eq 'Stopped' -and $state -notin @('Stopped','Stopping')) {
+                Stop-WebAppPool -Name $AppPoolName -ErrorAction Stop
+            }
+            elseif ($DesiredState -eq 'Started' -and $state -notin @('Started','Starting')) {
+                Start-WebAppPool -Name $AppPoolName -ErrorAction Stop
+            }
+        }
+        catch {
+            # WAS can briefly reject control messages while a pool is transitioning.
+            # Re-read its state and retry rather than failing the deployment mid-switch.
+            $lastError = $_.Exception.Message
+        }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $deadline)
+
+    try { $finalState = (Get-WebAppPoolState -Name $AppPoolName -ErrorAction Stop).Value }
+    catch { $finalState = 'Unknown' }
+    throw "IIS application pool '$AppPoolName' did not reach '$DesiredState' within $TimeoutSeconds seconds. Final state: $finalState. Last error: $lastError"
+}
 if (-not (Get-Command $SqlCmdPath -ErrorAction SilentlyContinue)) { throw "sqlcmd was not found: $SqlCmdPath" }
 if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { throw 'curl.exe is required for post-deployment health checks.' }
 Import-Module WebAdministration -ErrorAction Stop
@@ -207,14 +238,7 @@ try {
     # IIS keeps published assemblies open while the worker process is running.
     # Stop only the site's dedicated pool for a consistent, complete file backup.
     if ($backupPoolWasStarted) {
-        Stop-WebAppPool -Name $appPoolName
-        $stopDeadline = (Get-Date).AddSeconds(30)
-        while ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped' -and (Get-Date) -lt $stopDeadline) {
-            Start-Sleep -Seconds 1
-        }
-        if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') {
-            throw "Application Pool '$appPoolName' did not stop in time for a consistent backup."
-        }
+        Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Stopped' -TimeoutSeconds 90
     }
     Wait-ForIisWorkerExit -AppPoolName $appPoolName -TimeoutSeconds 90
 
@@ -285,8 +309,8 @@ if (Test-Path -LiteralPath $dpRoot -PathType Container) {
 }
 finally {
     # Never leave the live site stopped if a backup step fails.
-    if ($backupPoolWasStarted -and (Get-WebAppPoolState -Name $appPoolName).Value -ne 'Started') {
-        Start-WebAppPool -Name $appPoolName
+    if ($backupPoolWasStarted) {
+        Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Started' -TimeoutSeconds 90
     }
 }
 $backupFile = Join-Path ([IO.Path]::GetFullPath($BackupDirectory)) "$Database-$stamp-pre-$($commit.Substring(0,8)).bak"
@@ -315,14 +339,7 @@ $appPoolWasStarted = (Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started
 $siteWasStarted = (Get-WebsiteState -Name $SiteName).Value -eq 'Started'
 try {
     if ($appPoolWasStarted) {
-        Stop-WebAppPool -Name $appPoolName
-        $stopDeadline = (Get-Date).AddSeconds(30)
-        while ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped' -and (Get-Date) -lt $stopDeadline) {
-            Start-Sleep -Seconds 1
-        }
-        if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') {
-            throw "Application Pool '$appPoolName' did not stop before the final backup and migration."
-        }
+        Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Stopped' -TimeoutSeconds 90
     }
     Wait-ForIisWorkerExit -AppPoolName $appPoolName -TimeoutSeconds 90
 
@@ -530,7 +547,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
     if (-not $PSCmdlet.ShouldProcess($SiteName, "Switch IIS physical path to release $commit")) {
         throw 'IIS release switch was not approved; deployment cancelled.'
     }
-    if ($appPoolWasStarted -and (Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
+    if ($appPoolWasStarted) { Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Stopped' -TimeoutSeconds 90 }
     $appCmdPath = Join-Path $env:windir 'System32\inetsrv\appcmd.exe'
     if (-not (Test-Path -LiteralPath $appCmdPath)) { throw "IIS appcmd.exe was not found at '$appCmdPath'." }
     & $appCmdPath set vdir "$SiteName/" "/physicalPath:$releasePath" | Out-Null
@@ -541,7 +558,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
     if (-not [string]::Equals($actualPhysicalPath, $expectedPhysicalPath, [StringComparison]::OrdinalIgnoreCase)) {
         throw "IIS physical-path verification failed. Expected '$expectedPhysicalPath'; found '$actualPhysicalPath'."
     }
-    if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Started') { Start-WebAppPool -Name $appPoolName }
+    Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Started' -TimeoutSeconds 90
     if ((Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
 
     if ($siteSwitched) {
@@ -649,8 +666,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
 }
 catch {
     $failure = $_
-    if (-not $siteSwitched -and $appPoolWasStarted -and (Get-WebAppPoolState -Name $appPoolName).Value -ne 'Started') {
-        Start-WebAppPool -Name $appPoolName
+    if (-not $siteSwitched -and $appPoolWasStarted) {
+        Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Started' -TimeoutSeconds 90
     }
     if (-not $siteSwitched -and (Test-Path -LiteralPath $releasePath)) {
         Remove-Item -LiteralPath $releasePath -Recurse -Force -ErrorAction SilentlyContinue
@@ -658,7 +675,7 @@ catch {
     if ($siteSwitched) {
         Write-Warning 'Release health failed. Restoring the previous IIS physical path; database migrations remain applied and are not automatically rolled back.'
         try {
-            if ((Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started') { Stop-WebAppPool -Name $appPoolName; Start-Sleep -Seconds 2 }
+            if ((Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started') { Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Stopped' -TimeoutSeconds 90 }
             # Keep the previous application compatible with files created during the new release.
             try {
                 $legacyMessageTarget = Join-Path $oldPath 'App_Data\MessageFiles'
@@ -686,7 +703,7 @@ catch {
             if (-not [string]::Equals($restoredPhysicalPath, $expectedOldPath, [StringComparison]::OrdinalIgnoreCase)) {
                 throw "IIS rollback verification failed. Expected '$expectedOldPath'; found '$restoredPhysicalPath'."
             }
-            if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Started') { Start-WebAppPool -Name $appPoolName }
+            Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Started' -TimeoutSeconds 90
             if ((Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
             try { Test-HttpEndpoint -Url $HealthUrl -ExpectedCode '200' | Out-Null; Test-HttpEndpoint -Url $LoginUrl -ExpectedCode '200' | Out-Null } catch { Write-Warning "Previous release was restored but its health check needs attention: $_" }
         }
