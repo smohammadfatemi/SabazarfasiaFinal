@@ -67,6 +67,7 @@ public sealed class AddForeignExportShipments : Migration
                 table.CheckConstraint("CK_ForeignExportShipments_Status", "[Status] BETWEEN 0 AND 6");
                 table.CheckConstraint("CK_ForeignExportShipments_TransportMode", "[TransportMode] BETWEEN 1 AND 5");
                 table.CheckConstraint("CK_ForeignExportShipments_Costs", "[FreightAmount] >= 0 AND [InsuranceAmount] >= 0");
+                table.CheckConstraint("CK_ForeignExportShipments_CurrencyCodes", "LEN([FreightCurrencyCode]) = 3 AND LEN([InsuranceCurrencyCode]) = 3");
                 table.ForeignKey(
                     name: "FK_ForeignExportShipments_ForeignExportOrders_CompanyId_SalesOrderId_ForeignExportOrderId",
                     columns: x => new { x.CompanyId, x.SalesOrderId, x.ForeignExportOrderId },
@@ -105,6 +106,7 @@ public sealed class AddForeignExportShipments : Migration
                 table.PrimaryKey("PK_ForeignExportShipmentLines", x => x.Id);
                 table.UniqueConstraint("AK_ForeignExportShipmentLines_CompanyId_Id", x => new { x.CompanyId, x.Id });
                 table.CheckConstraint("CK_ForeignExportShipmentLines_Quantity", "[Quantity] > 0 AND [PackageCount] > 0");
+                table.CheckConstraint("CK_ForeignExportShipmentLines_LotReference", "[InventoryLotId] IS NULL OR [InventoryItemId] IS NOT NULL");
                 table.CheckConstraint("CK_ForeignExportShipmentLines_Weights", "[NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
                 table.ForeignKey(
                     name: "FK_ForeignExportShipmentLines_ForeignExportShipments_CompanyId_ShipmentId",
