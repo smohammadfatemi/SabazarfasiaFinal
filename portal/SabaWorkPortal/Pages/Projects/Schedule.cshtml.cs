@@ -13,8 +13,10 @@ namespace SabaWorkPortal.Pages.Projects;
 public sealed class ScheduleModel(PortalDbContext db) : PageModel
 {
     public sealed record TaskScheduleRow(int Id, string Title, string Assignee, string StartJalali,
-        int DurationWorkingDays, string FinishJalali, int ProgressPercent, int FloatDays, int OffsetWorkingDays, bool IsCritical);
+        int DurationWorkingDays, string FinishJalali, int ProgressPercent, int FloatDays, int OffsetWorkingDays, int ResourceDelayWorkingDays, bool IsCritical);
     public sealed record CalendarExceptionRow(int Id, string DateJalali, string Name, bool IsWorkingDay);
+    public sealed record ResourceRow(int Id, string Code, string Name, string ResourceType, int MaxUnitsPercent, decimal StandardRate);
+    public sealed record AssignmentRow(int Id, int TaskId, string TaskTitle, int ResourceId, string ResourceName, int UnitsPercent, decimal WorkHours);
     public sealed record DependencyRow(int Id, int PredecessorId, string PredecessorTitle,
         int SuccessorId, string SuccessorTitle, string Type, int LagWorkingDays);
 
@@ -31,6 +33,9 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
     public IReadOnlyList<int> CriticalPathIds { get; private set; } = [];
     public IReadOnlyList<(int Id, string Title)> TaskOptions { get; private set; } = [];
     public IReadOnlyList<CalendarExceptionRow> CalendarExceptions { get; private set; } = [];
+    public IReadOnlyList<ResourceRow> Resources { get; private set; } = [];
+    public IReadOnlyList<AssignmentRow> Assignments { get; private set; } = [];
+    public IReadOnlyList<(int Id, string Name)> ResourceOptions { get; private set; } = [];
 
     [BindProperty] public int TaskId { get; set; }
     [BindProperty] public string PlannedStartJalali { get; set; } = "";
@@ -45,6 +50,16 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
     [BindProperty] public string HolidayDateJalali { get; set; } = "";
     [BindProperty] public string HolidayName { get; set; } = "";
     [BindProperty] public bool HolidayIsWorkingDay { get; set; }
+    [BindProperty] public string ResourceCode { get; set; } = "";
+    [BindProperty] public string ResourceName { get; set; } = "";
+    [BindProperty] public string ResourceType { get; set; } = "Work";
+    [BindProperty] public int ResourceMaxUnitsPercent { get; set; } = 100;
+    [BindProperty] public decimal ResourceStandardRate { get; set; }
+    [BindProperty] public decimal ResourceOvertimeRate { get; set; }
+    [BindProperty] public int AssignmentTaskId { get; set; }
+    [BindProperty] public int AssignmentResourceId { get; set; }
+    [BindProperty] public int AssignmentUnitsPercent { get; set; } = 100;
+    [BindProperty] public decimal AssignmentWorkHours { get; set; }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private static readonly string[] DependencyTypes =
@@ -79,6 +94,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
             "task" => "برنامه فعالیت ذخیره شد.",
             "dependency" => "رابطه پیش‌نیازی ثبت شد.",
             "deleted" => "رابطه پیش‌نیازی حذف شد.",
+            "resource" => "منابع و تخصیص‌ها ذخیره شدند.",
             "calendar" => "تقویم کاری پروژه ذخیره شد.",
             _ => null
         };
@@ -124,6 +140,16 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
             titles.GetValueOrDefault(x.PredecessorTaskId, "فعالیت حذف‌شده"), x.SuccessorTaskId,
             titles.GetValueOrDefault(x.SuccessorTaskId, "فعالیت حذف‌شده"), x.Type, x.LagWorkingDays)).ToList();
         TaskOptions = rows.Select(x => (x.Id, x.Title)).ToList();
+        var resourceRows = await db.ProjectResources.AsNoTracking().Where(x => x.ProjectId == project.Id).OrderBy(x => x.Code).ToListAsync();
+        Resources = resourceRows.Select(x => new ResourceRow(x.Id, x.Code, x.Name, x.ResourceType, x.MaxUnitsPercent, x.StandardRate)).ToList();
+        ResourceOptions = resourceRows.Select(x => (x.Id, x.Name)).ToList();
+        var assignmentRows = await db.ProjectTaskAssignments.AsNoTracking().Where(x => x.ProjectId == project.Id).ToListAsync();
+        var resourceNames = resourceRows.ToDictionary(x => x.Id, x => x.Name);
+        Assignments = assignmentRows.Select(x => new AssignmentRow(x.Id, x.TaskId,
+            titles.GetValueOrDefault(x.TaskId, "ÙØ¹Ø§Ù„ÛŒØª Ø­Ø°Ùâ€ŒØ´Ø¯Ù‡"), x.ResourceId,
+            resourceNames.GetValueOrDefault(x.ResourceId, "Ù…Ù†Ø¨Ø¹ Ø­Ø°Ùâ€ŒØ´Ø¯Ù‡"), x.UnitsPercent, x.WorkHours)).ToList();
+        var resourceCapacities = resourceRows.ToDictionary(x => x.Id, x => x.MaxUnitsPercent);
+        var resourceDemands = assignmentRows.Select(x => new ProjectTaskResourceDemand(x.TaskId, x.ResourceId, x.UnitsPercent)).ToArray();
 
         var activities = rows.Select(x => new ProjectScheduleActivity(
             x.Id, x.Title, DateOnly.FromDateTime((x.PlannedStartAt ?? project.DateStart).Date),
@@ -131,16 +157,29 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
         try
         {
             var calendar = new ProjectWorkingCalendar(nonWorkingDays, holidayDates, workingOverrides);
-            var result = new ProjectSchedulingEngine().Calculate(
-                activities,
-                links.Select(x => new ProjectScheduleDependency(x.PredecessorTaskId, x.SuccessorTaskId,
-                    Enum.Parse<ProjectDependencyType>(x.Type), x.LagWorkingDays)).ToArray(),
-                calendar);
-            ProjectStartJalali = PersianDateFormatter.Format(result.ProjectStart.ToDateTime(TimeOnly.MinValue));
-            ProjectFinishJalali = PersianDateFormatter.Format(result.ProjectFinish.ToDateTime(TimeOnly.MinValue));
-            ProjectDurationWorkingDays = Math.Max(1, calendar.WorkingDayDistance(result.ProjectStart, result.ProjectFinish) + 1);
-            CriticalPathIds = result.CriticalPathActivityIds;
-            var schedule = result.Activities.ToDictionary(x => x.Id);
+            var dependencyInputs = links.Select(x => new ProjectScheduleDependency(x.PredecessorTaskId, x.SuccessorTaskId,
+                Enum.Parse<ProjectDependencyType>(x.Type), x.LagWorkingDays)).ToArray();
+            var result = new ProjectSchedulingEngine().Calculate(activities, dependencyInputs, calendar);
+            IReadOnlyList<ScheduledActivity> scheduledActivities = result.Activities;
+            var projectStart = result.ProjectStart;
+            var projectFinish = result.ProjectFinish;
+            var criticalPathIds = result.CriticalPathActivityIds;
+            var resourceDelayByTask = new Dictionary<int, int>();
+            if (resourceDemands.Length > 0)
+            {
+                var leveled = new ProjectResourceLevelingEngine().Level(activities, dependencyInputs,
+                    resourceCapacities, resourceDemands, calendar);
+                scheduledActivities = leveled.Activities.Select(x => x.Schedule).ToArray();
+                resourceDelayByTask = leveled.Activities.ToDictionary(x => x.Schedule.Id, x => x.ResourceDelayWorkingDays);
+                projectStart = leveled.ProjectStart;
+                projectFinish = leveled.ProjectFinish;
+                criticalPathIds = leveled.CriticalPathActivityIds;
+            }
+            ProjectStartJalali = PersianDateFormatter.Format(projectStart.ToDateTime(TimeOnly.MinValue));
+            ProjectFinishJalali = PersianDateFormatter.Format(projectFinish.ToDateTime(TimeOnly.MinValue));
+            ProjectDurationWorkingDays = Math.Max(1, calendar.WorkingDayDistance(projectStart, projectFinish) + 1);
+            CriticalPathIds = criticalPathIds;
+            var schedule = scheduledActivities.ToDictionary(x => x.Id);
             Tasks = rows.Select(x =>
             {
                 var s = schedule[x.Id];
@@ -149,7 +188,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
                     PersianDateFormatter.Format(s.EarlyStart.ToDateTime(TimeOnly.MinValue)),
                     x.DurationWorkingDays,
                     PersianDateFormatter.Format(s.EarlyFinish.ToDateTime(TimeOnly.MinValue)),
-                    x.ProgressPercent, s.TotalFloatWorkingDays, calendar.WorkingDayDistance(result.ProjectStart, s.EarlyStart), s.IsCritical);
+                    x.ProgressPercent, s.TotalFloatWorkingDays, calendar.WorkingDayDistance(projectStart, s.EarlyStart), resourceDelayByTask.GetValueOrDefault(x.Id), s.IsCritical);
             }).ToList();
         }
         catch (ArgumentException)
@@ -158,7 +197,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
             Tasks = rows.Select(x => new TaskScheduleRow(x.Id, x.Title,
                 users.GetValueOrDefault(x.AssigneeId, "تخصیص‌نیافته"),
                 PersianDateFormatter.Format((x.PlannedStartAt ?? project.DateStart).Date),
-                x.DurationWorkingDays, "â€”", x.ProgressPercent, 0, 0, false)).ToList();
+                x.DurationWorkingDays, "â€”", x.ProgressPercent, 0, 0, 0, false)).ToList();
         }
     }
 
@@ -263,6 +302,88 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
         db.ProjectCalendarExceptions.Remove(exception);
         await db.SaveChangesAsync();
         return RedirectToPage(new { id, notice = "calendar" });
+    }
+    public async Task<IActionResult> OnPostAddResourceAsync(int id)
+    {
+        var access = await AccessAsync(id);
+        if (access.Project is null) return NotFound();
+        if (!access.Manage) return RedirectToPage(new { id, error = "forbidden" });
+        var allowedTypes = new[] { "Work", "Material", "Cost" };
+        if (string.IsNullOrWhiteSpace(ResourceCode) || ResourceCode.Trim().Length > 40 ||
+            string.IsNullOrWhiteSpace(ResourceName) || ResourceName.Trim().Length > 160 ||
+            !allowedTypes.Contains(ResourceType, StringComparer.Ordinal) ||
+            ResourceMaxUnitsPercent is < 1 or > 10000 || ResourceStandardRate < 0 || ResourceOvertimeRate < 0)
+            return RedirectToPage(new { id, error = "invalid" });
+        if (await db.ProjectResources.AnyAsync(x => x.ProjectId == id && x.Code == ResourceCode.Trim()))
+            return RedirectToPage(new { id, error = "invalid" });
+        db.ProjectResources.Add(new ProjectResource
+        {
+            CompanyId = db.CurrentCompanyId!.Value,
+            ProjectId = id,
+            Code = ResourceCode.Trim(),
+            Name = ResourceName.Trim(),
+            ResourceType = ResourceType,
+            MaxUnitsPercent = ResourceMaxUnitsPercent,
+            StandardRate = ResourceStandardRate,
+            OvertimeRate = ResourceOvertimeRate
+        });
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id, notice = "resource" });
+    }
+
+    public async Task<IActionResult> OnPostAssignResourceAsync(int id)
+    {
+        var access = await AccessAsync(id);
+        if (access.Project is null) return NotFound();
+        if (!access.Manage) return RedirectToPage(new { id, error = "forbidden" });
+        if (AssignmentUnitsPercent is < 1 or > 10000 || AssignmentWorkHours < 0)
+            return RedirectToPage(new { id, error = "invalid" });
+        var task = await db.ProjectTasks.FirstOrDefaultAsync(x => x.Id == AssignmentTaskId && x.ProjectId == id);
+        var resource = await db.ProjectResources.FirstOrDefaultAsync(x => x.Id == AssignmentResourceId && x.ProjectId == id);
+        if (task is null || resource is null) return RedirectToPage(new { id, error = "notfound" });
+        if (AssignmentUnitsPercent > resource.MaxUnitsPercent)
+            return RedirectToPage(new { id, error = "invalid" });
+        var assignment = await db.ProjectTaskAssignments.FirstOrDefaultAsync(x =>
+            x.ProjectId == id && x.TaskId == AssignmentTaskId && x.ResourceId == AssignmentResourceId);
+        if (assignment is null)
+        {
+            assignment = new ProjectTaskAssignment
+            {
+                CompanyId = db.CurrentCompanyId!.Value,
+                ProjectId = id,
+                TaskId = AssignmentTaskId,
+                ResourceId = AssignmentResourceId
+            };
+            db.ProjectTaskAssignments.Add(assignment);
+        }
+        assignment.UnitsPercent = AssignmentUnitsPercent;
+        assignment.WorkHours = AssignmentWorkHours;
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id, notice = "resource" });
+    }
+
+    public async Task<IActionResult> OnPostDeleteAssignmentAsync(int id, int assignmentId)
+    {
+        var access = await AccessAsync(id);
+        if (access.Project is null) return NotFound();
+        if (!access.Manage) return RedirectToPage(new { id, error = "forbidden" });
+        var assignment = await db.ProjectTaskAssignments.FirstOrDefaultAsync(x => x.Id == assignmentId && x.ProjectId == id);
+        if (assignment is null) return RedirectToPage(new { id, error = "notfound" });
+        db.ProjectTaskAssignments.Remove(assignment);
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id, notice = "resource" });
+    }
+
+    public async Task<IActionResult> OnPostDeleteResourceAsync(int id, int resourceId)
+    {
+        var access = await AccessAsync(id);
+        if (access.Project is null) return NotFound();
+        if (!access.Manage) return RedirectToPage(new { id, error = "forbidden" });
+        var resource = await db.ProjectResources.FirstOrDefaultAsync(x => x.Id == resourceId && x.ProjectId == id);
+        if (resource is null) return RedirectToPage(new { id, error = "notfound" });
+        db.ProjectResources.Remove(resource);
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id, notice = "resource" });
     }
     public async Task<IActionResult> OnPostAddDependencyAsync(int id)
     {

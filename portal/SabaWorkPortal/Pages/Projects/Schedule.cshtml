@@ -58,7 +58,7 @@
                 @foreach (var task in Model.Tasks)
                 {
                     <tr>
-                        <td><strong>@task.Title</strong><small class="form-hint">شناسه: @task.Id</small></td>
+                        <td><strong>@task.Title</strong><small class="form-hint">شناسه: @task.Id Â· ØªØ£Ø®ÛŒØ± Ù…Ù†Ø§Ø¨Ø¹: @task.ResourceDelayWorkingDays Ø±ÙˆØ² Ú©Ø§Ø±ÛŒ</small></td>
                         <td>@task.Assignee</td>
                         <td>@task.StartJalali</td>
                         <td>@task.DurationWorkingDays</td>
@@ -172,7 +172,6 @@
                     }
                 </div>
             </div>
-            <label>Ø¯Ù‚ÛŒÙ‚Ù‡ Ú©Ø§Ø±ÛŒ Ø¯Ø± Ø±ÙˆØ²<input type="number" name="WorkMinutesPerDay" value="@Model.WorkMinutesPerDay" min="1" max="1440" required /></label>
             <button class="btn primary" type="submit">Ø°Ø®ÛŒØ±Ù‡ ØªÙ‚ÙˆÛŒÙ… Ú©Ø§Ø±ÛŒ</button>
         </form>
         <form method="post" asp-page-handler="AddCalendarException" asp-route-id="@Model.ProjectId" class="crm-register-grid">
@@ -208,6 +207,97 @@
         </div>
     }
 </section>
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">Resources</span><h2>Ù…Ù†Ø§Ø¨Ø¹ Ùˆ ØªØ³Ø·ÛŒØ­ Ù…Ù†Ø§Ø¨Ø¹</h2></div></div>
+    @if (Model.CanManage)
+    {
+        <form method="post" asp-page-handler="AddResource" asp-route-id="@Model.ProjectId" class="crm-register-grid">
+            <label>Ú©Ø¯ Ù…Ù†Ø¨Ø¹<input type="text" name="ResourceCode" maxlength="40" required /></label>
+            <label>Ù†Ø§Ù… Ù…Ù†Ø¨Ø¹<input type="text" name="ResourceName" maxlength="160" required /></label>
+            <label>Ù†ÙˆØ¹ Ù…Ù†Ø¨Ø¹
+                <select name="ResourceType">
+                    <option value="Work">Ù†ÛŒØ±ÙˆÛŒ Ø§Ù†Ø³Ø§Ù†ÛŒ</option>
+                    <option value="Material">Ù…Ù†Ø¨Ø¹ Ù…ÙˆØ§Ø¯</option>
+                    <option value="Cost">Ù…Ù†Ø¨Ø¹ Ù‡Ø²ÛŒÙ†Ù‡</option>
+                </select>
+            </label>
+            <label>Ø¸Ø±ÙÛŒØª Ù‚Ø§Ø¨Ù„ ØªØ®ØµÛŒØµ Ùª<input type="number" name="ResourceMaxUnitsPercent" value="100" min="1" max="10000" required /></label>
+            <label>Ù†Ø±Ø® Ø¹Ø§Ø¯ÛŒ Ø³Ø§Ø¹ØªÛŒ<input type="number" name="ResourceStandardRate" value="0" min="0" step="0.01" /></label>
+            <label>Ù†Ø±Ø® Ø§Ø¶Ø§ÙÙ‡â€ŒÚ©Ø§Ø±ÛŒ Ø³Ø§Ø¹ØªÛŒ<input type="number" name="ResourceOvertimeRate" value="0" min="0" step="0.01" /></label>
+            <button class="btn primary" type="submit">Ø§ÙØ²ÙˆØ¯Ù† Ù…Ù†Ø¨Ø¹</button>
+        </form>
+        @if (Model.TaskOptions.Count > 0 && Model.ResourceOptions.Count > 0)
+        {
+            <form method="post" asp-page-handler="AssignResource" asp-route-id="@Model.ProjectId" class="crm-register-grid">
+                <label>ÙØ¹Ø§Ù„ÛŒØª
+                    <select name="AssignmentTaskId" required>
+                        <option value="">Ø§Ù†ØªØ®Ø§Ø¨ ÙØ¹Ø§Ù„ÛŒØª</option>
+                        @foreach (var task in Model.TaskOptions) { <option value="@task.Id">@task.Title</option> }
+                    </select>
+                </label>
+                <label>Ù…Ù†Ø¨Ø¹
+                    <select name="AssignmentResourceId" required>
+                        <option value="">Ø§Ù†ØªØ®Ø§Ø¨ Ù…Ù†Ø¨Ø¹</option>
+                        @foreach (var resource in Model.ResourceOptions) { <option value="@resource.Id">@resource.Name</option> }
+                    </select>
+                </label>
+                <label>Ø¯Ø±ØµØ¯ Ø¸Ø±ÙÛŒØª ØªØ®ØµÛŒØµ<input type="number" name="AssignmentUnitsPercent" value="100" min="1" max="10000" required /></label>
+                <label>Ú©Ø§Ø± Ø¨Ø±Ø¢ÙˆØ±Ø¯ÛŒ (Ø³Ø§Ø¹Øª)<input type="number" name="AssignmentWorkHours" value="0" min="0" step="0.25" /></label>
+                <button class="btn secondary" type="submit">ØªØ®ØµÛŒØµ Ù…Ù†Ø¨Ø¹ Ø¨Ù‡ ÙØ¹Ø§Ù„ÛŒØª</button>
+            </form>
+        }
+    }
+    @if (Model.Resources.Count == 0)
+    {
+        <div class="empty-state"><strong>Ù…Ù†Ø¨Ø¹ÛŒ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ù¾Ø±ÙˆÚ˜Ù‡ ØªØ¹Ø±ÛŒÙ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</strong><p>Ø¨Ø±Ø§ÛŒ Ø§Ø¬Ø±Ø§ÛŒ ØªØ³Ø·ÛŒØ­ Ù…Ù†Ø§Ø¨Ø¹ØŒ Ø§Ø¨ØªØ¯Ø§ Ù†ÛŒØ±ÙˆÛŒ Ø§Ù†Ø³Ø§Ù†ÛŒØŒ Ù…ÙˆØ§Ø¯ ÛŒØ§ Ù…Ù†Ø§Ø¨Ø¹ Ù‡Ø²ÛŒÙ†Ù‡ Ø±Ø§ ØªØ¹Ø±ÛŒÙ Ú©Ù†ÛŒØ¯.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>Ú©Ø¯</th><th>Ù†Ø§Ù… Ù…Ù†Ø¨Ø¹</th><th>Ù†ÙˆØ¹</th><th>Ø¸Ø±ÙÛŒØª Ùª</th><th>Ù†Ø±Ø® Ø¹Ø§Ø¯ÛŒ</th>@if (Model.CanManage) { <th>Ø¹Ù…Ù„ÛŒØ§Øª</th> }</tr></thead>
+                <tbody>
+                @foreach (var resource in Model.Resources)
+                {
+                    <tr>
+                        <td>@resource.Code</td><td>@resource.Name</td>
+                        <td>@(resource.ResourceType == "Work" ? "Ù†ÛŒØ±ÙˆÛŒ Ø§Ù†Ø³Ø§Ù†ÛŒ" : resource.ResourceType == "Material" ? "Ù…ÙˆØ§Ø¯" : "Ù‡Ø²ÛŒÙ†Ù‡")</td>
+                        <td>@resource.MaxUnitsPercent</td><td>@resource.StandardRate</td>
+                        @if (Model.CanManage)
+                        {
+                            <td><form method="post" asp-page-handler="DeleteResource" asp-route-id="@Model.ProjectId" asp-route-resourceId="@resource.Id"><button class="btn secondary" type="submit">Ø­Ø°Ù Ù…Ù†Ø¨Ø¹</button></form></td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.Assignments.Count > 0)
+    {
+        <h3>ØªØ®ØµÛŒØµâ€ŒÙ‡Ø§ÛŒ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡</h3>
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>ÙØ¹Ø§Ù„ÛŒØª</th><th>Ù…Ù†Ø¨Ø¹</th><th>Ø¸Ø±ÙÛŒØª Ùª</th><th>Ú©Ø§Ø± Ø¨Ø±Ø¢ÙˆØ±Ø¯ÛŒ (Ø³Ø§Ø¹Øª)</th>@if (Model.CanManage) { <th>Ø¹Ù…Ù„ÛŒØ§Øª</th> }</tr></thead>
+                <tbody>
+                @foreach (var assignment in Model.Assignments)
+                {
+                    <tr>
+                        <td>@assignment.TaskTitle</td><td>@assignment.ResourceName</td><td>@assignment.UnitsPercent</td><td>@assignment.WorkHours</td>
+                        @if (Model.CanManage)
+                        {
+                            <td><form method="post" asp-page-handler="DeleteAssignment" asp-route-id="@Model.ProjectId" asp-route-assignmentId="@assignment.Id"><button class="btn secondary" type="submit">Ø­Ø°Ù ØªØ®ØµÛŒØµ</button></form></td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<style>
+.project-resource-form{display:grid;gap:12px}
+</style>
 <style>
 .project-calendar-days{display:flex;flex-wrap:wrap;gap:12px;padding:12px 0}
 .project-calendar-days label,.project-calendar-working{display:flex;align-items:center;gap:8px;white-space:nowrap}

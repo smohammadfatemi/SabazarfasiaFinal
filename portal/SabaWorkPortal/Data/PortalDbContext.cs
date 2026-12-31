@@ -1137,6 +1137,7 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
         builder.Entity<ProjectResource>().HasAlternateKey(x => new { x.CompanyId, x.ProjectId, x.Id });
         builder.Entity<ProjectResource>().Property(x => x.Code).HasMaxLength(40).IsRequired();
         builder.Entity<ProjectResource>().Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Entity<ProjectResource>().Property(x => x.UserId).HasMaxLength(450);
         builder.Entity<ProjectResource>().Property(x => x.ResourceType).HasMaxLength(16).IsRequired();
         builder.Entity<ProjectResource>().Property(x => x.StandardRate).HasPrecision(18, 2);
         builder.Entity<ProjectResource>().Property(x => x.OvertimeRate).HasPrecision(18, 2);
