@@ -50,6 +50,15 @@ public sealed class IndexModel(
         [StringLength(2000)] public string Notes { get; set; } = "";
     }
 
+    public sealed class ChangeCustomsStatusInput
+    {
+        [Range(1, int.MaxValue)] public int DeclarationId { get; set; }
+        [Required] public ForeignCustomsDeclarationStatus? NewStatus { get; set; }
+        [StringLength(1000)] public string Note { get; set; } = "";
+    }
+
+    [BindProperty] public ChangeCustomsStatusInput StatusInput { get; set; } = new();
+    public IReadOnlyList<CustomsStatusEventListItem> CustomsStatusHistory { get; private set; } = [];
     [BindProperty] public CreateInput Input { get; set; } = new();
     [BindProperty] public CreateCustomsInput CustomsInput { get; set; } = new();
     public IReadOnlyList<SelectListItem> AvailableSalesOrders { get; private set; } = [];
@@ -230,6 +239,71 @@ public sealed class IndexModel(
         return RedirectToPage(new { customsCreated = true });
     }
 
+    public async Task<IActionResult> OnPostChangeCustomsStatusAsync(CancellationToken cancellationToken)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken))
+            return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0)
+            return RedirectToPage("/Companies/Select");
+
+        StatusInput.Note = (StatusInput.Note ?? "").Trim();
+        RemoveModelStatePrefix("Input");
+        RemoveModelStatePrefix("CustomsInput");
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var declaration = await db.ForeignCustomsDeclarations
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == StatusInput.DeclarationId, cancellationToken);
+        if (declaration is null)
+            return NotFound();
+
+        var next = StatusInput.NewStatus!.Value;
+        var current = declaration.Status;
+        var allowed = current switch
+        {
+            ForeignCustomsDeclarationStatus.Draft => next is ForeignCustomsDeclarationStatus.Submitted or ForeignCustomsDeclarationStatus.Cancelled,
+            ForeignCustomsDeclarationStatus.Submitted => next is ForeignCustomsDeclarationStatus.UnderReview or ForeignCustomsDeclarationStatus.NeedsCorrection or ForeignCustomsDeclarationStatus.Cancelled,
+            ForeignCustomsDeclarationStatus.UnderReview => next is ForeignCustomsDeclarationStatus.NeedsCorrection or ForeignCustomsDeclarationStatus.Cleared or ForeignCustomsDeclarationStatus.Cancelled,
+            ForeignCustomsDeclarationStatus.NeedsCorrection => next is ForeignCustomsDeclarationStatus.Submitted or ForeignCustomsDeclarationStatus.Cancelled,
+            _ => false
+        };
+        if (!allowed)
+        {
+            ModelState.AddModelError("StatusInput.NewStatus", "انتقال انتخاب‌شده با گردش‌کار پرونده سازگار نیست.");
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Challenge();
+
+        var now = DateTime.UtcNow;
+        declaration.Status = next;
+        declaration.UpdatedAtUtc = now;
+        if (next == ForeignCustomsDeclarationStatus.Submitted && declaration.SubmittedAtUtc is null)
+            declaration.SubmittedAtUtc = now;
+        if (next == ForeignCustomsDeclarationStatus.Cleared)
+            declaration.ClearedAtUtc = now;
+
+        db.ForeignCustomsStatusEvents.Add(new ForeignCustomsStatusEvent
+        {
+            CompanyId = companyId,
+            ForeignCustomsDeclarationId = declaration.Id,
+            FromStatus = current,
+            ToStatus = next,
+            Note = StatusInput.Note,
+            ChangedByUserId = userId,
+            ChangedAtUtc = now
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        return RedirectToPage(new { statusChanged = true });
+    }
+
     private void RemoveModelStatePrefix(string prefix)
     {
         foreach (var key in ModelState.Keys
@@ -267,6 +341,7 @@ public sealed class IndexModel(
             .OrderByDescending(x => x.CreatedAtUtc)
             .Select(x => new
             {
+                x.Id,
                 x.DeclarationNumber,
                 x.CustomsSerialNumber,
                 x.HsCode,
@@ -276,6 +351,7 @@ public sealed class IndexModel(
             })
             .ToListAsync(cancellationToken);
         CustomsDeclarations = customsRows.Select(x => new CustomsDeclarationListItem(
+            x.Id,
             x.DeclarationNumber,
             x.CustomsSerialNumber ?? "",
             x.HsCode,
@@ -307,9 +383,20 @@ public sealed class IndexModel(
             x.ExportLicenseNumber,
             GetStatusTitle(x.Status))).ToArray();
 
-        Notice = Request.Query.ContainsKey("customsCreated")
-            ? "پرونده گمرکی با موفقیت ثبت شد."
-            : Request.Query.ContainsKey("created") ? "قرارداد صادراتی با موفقیت ثبت شد." : null;
+        var statusEvents = await db.ForeignCustomsStatusEvents
+            .AsNoTracking()
+            .OrderByDescending(x => x.ChangedAtUtc)
+            .Take(50)
+            .Select(x => new { x.Declaration!.DeclarationNumber, x.FromStatus, x.ToStatus, x.Note, x.ChangedAtUtc })
+            .ToListAsync(cancellationToken);
+        CustomsStatusHistory = statusEvents.Select(x => new CustomsStatusEventListItem(
+            x.DeclarationNumber, GetCustomsStatusTitle(x.FromStatus), GetCustomsStatusTitle(x.ToStatus), x.Note, x.ChangedAtUtc)).ToArray();
+
+        Notice = Request.Query.ContainsKey("statusChanged")
+            ? "وضعیت پرونده گمرکی تغییر کرد و در سوابق ثبت شد."
+            : Request.Query.ContainsKey("customsCreated")
+                ? "پرونده گمرکی با موفقیت ثبت شد."
+                : Request.Query.ContainsKey("created") ? "قرارداد صادراتی با موفقیت ثبت شد." : null;
     }
 
     private static string GetStatusTitle(ForeignExportOrderStatus status) => status switch
@@ -337,12 +424,20 @@ public sealed class IndexModel(
 }
 
 public sealed record CustomsDeclarationListItem(
+    int Id,
     string DeclarationNumber,
     string CustomsSerialNumber,
     string HsCode,
     string GoodsDescription,
     string ContractNumber,
     string StatusTitle);
+
+public sealed record CustomsStatusEventListItem(
+    string DeclarationNumber,
+    string FromStatusTitle,
+    string ToStatusTitle,
+    string Note,
+    DateTime ChangedAtUtc);
 
 public sealed record ForeignExportOrderListItem(
     int Id,
