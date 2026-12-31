@@ -86,6 +86,100 @@
     </form>
 </section>
 <section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">ثبت عملیات گمرکی</span><h2>ایجاد پرونده گمرکی</h2></div></div>
+    <form method="post" asp-page-handler="CreateCustoms">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>شماره اظهارنامه
+                <input asp-for="CustomsInput.DeclarationNumber" maxlength="50" required />
+                <span asp-validation-for="CustomsInput.DeclarationNumber"></span>
+            </label>
+            <label>قرارداد صادراتی مرتبط
+                <select asp-for="CustomsInput.ForeignExportOrderId" asp-items="Model.AvailableExportOrders" required>
+                    <option value="">انتخاب قرارداد صادراتی</option>
+                </select>
+                <span asp-validation-for="CustomsInput.ForeignExportOrderId"></span>
+            </label>
+            <label>شماره کوتاژ
+                <input asp-for="CustomsInput.CustomsSerialNumber" maxlength="50" />
+                <span asp-validation-for="CustomsInput.CustomsSerialNumber"></span>
+            </label>
+            <label>کد تعرفه (HS)
+                <input asp-for="CustomsInput.HsCode" maxlength="12" minlength="6" inputmode="numeric" dir="ltr" required />
+                <span asp-validation-for="CustomsInput.HsCode"></span>
+            </label>
+            <label>شرح کالا
+                <input asp-for="CustomsInput.GoodsDescription" maxlength="500" required />
+                <span asp-validation-for="CustomsInput.GoodsDescription"></span>
+            </label>
+            <label>گمرک اجرایی
+                <input asp-for="CustomsInput.CustomsOffice" maxlength="120" required />
+                <span asp-validation-for="CustomsInput.CustomsOffice"></span>
+            </label>
+            <label>کشور مبدأ
+                <input asp-for="CustomsInput.CountryOfOrigin" maxlength="100" required />
+                <span asp-validation-for="CustomsInput.CountryOfOrigin"></span>
+            </label>
+            <label>ارزش اظهارشده
+                <input asp-for="CustomsInput.DeclaredValue" type="number" min="0" step="0.01" required />
+                <span asp-validation-for="CustomsInput.DeclaredValue"></span>
+            </label>
+            <label>ارز ارزش اظهارشده
+                <input asp-for="CustomsInput.DeclaredValueCurrencyCode" maxlength="3" minlength="3" placeholder="USD" dir="ltr" required />
+                <span asp-validation-for="CustomsInput.DeclaredValueCurrencyCode"></span>
+            </label>
+            <label>وزن خالص (کیلوگرم)
+                <input asp-for="CustomsInput.NetWeightKg" type="number" min="0" step="0.001" required />
+                <span asp-validation-for="CustomsInput.NetWeightKg"></span>
+            </label>
+            <label>وزن ناخالص (کیلوگرم)
+                <input asp-for="CustomsInput.GrossWeightKg" type="number" min="0" step="0.001" required />
+                <span asp-validation-for="CustomsInput.GrossWeightKg"></span>
+            </label>
+            <label>تعداد بسته
+                <input asp-for="CustomsInput.PackageCount" type="number" min="1" step="1" required />
+                <span asp-validation-for="CustomsInput.PackageCount"></span>
+            </label>
+            <label class="crm-notes">مراجع مجوزها
+                <textarea asp-for="CustomsInput.PermitReferences" maxlength="2000" rows="2"></textarea>
+            </label>
+            <label class="crm-notes">توضیحات
+                <textarea asp-for="CustomsInput.Notes" maxlength="2000" rows="2"></textarea>
+            </label>
+        </div>
+        <div class="crm-dashboard-actions"><button type="submit" class="btn primary">ثبت پرونده گمرکی</button></div>
+    </form>
+</section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">پرونده‌های ثبت‌شده</span><h2>فهرست اظهارنامه‌های گمرکی</h2></div></div>
+    @if (Model.CustomsDeclarations.Count == 0)
+    {
+        <p class="crm-voip-note">هنوز پرونده گمرکی برای شرکت فعال ثبت نشده است.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>اظهارنامه</th><th>کوتاژ</th><th>قرارداد صادراتی</th><th>کد تعرفه</th><th>شرح کالا</th><th>وضعیت</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.CustomsDeclarations)
+                {
+                    <tr>
+                        <td>@item.DeclarationNumber</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.CustomsSerialNumber) ? "—" : item.CustomsSerialNumber)</td>
+                        <td>@item.ContractNumber</td>
+                        <td dir="ltr">@item.HsCode</td>
+                        <td>@item.GoodsDescription</td>
+                        <td>@item.StatusTitle</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="form-panel crm-list">
     <div class="crm-panel-heading">
         
 <div><span class="crm-step">عملیات ثبت‌شده</span><h2>قراردادهای صادراتی</h2></div>
