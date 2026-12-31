@@ -495,6 +495,7 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         builder.Entity<ForeignExportShipment>().HasCheckConstraint("CK_ForeignExportShipments_Status", "[Status] BETWEEN 0 AND 6");
         builder.Entity<ForeignExportShipment>().HasCheckConstraint("CK_ForeignExportShipments_TransportMode", "[TransportMode] BETWEEN 1 AND 5");
         builder.Entity<ForeignExportShipment>().HasCheckConstraint("CK_ForeignExportShipments_Costs", "[FreightAmount] >= 0 AND [InsuranceAmount] >= 0");
+        builder.Entity<ForeignExportShipment>().HasCheckConstraint("CK_ForeignExportShipments_CurrencyCodes", "LEN([FreightCurrencyCode]) = 3 AND LEN([InsuranceCurrencyCode]) = 3");
         builder.Entity<ForeignExportShipment>().HasOne<ForeignExportOrder>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.SalesOrderId, x.ForeignExportOrderId })
             .HasPrincipalKey(x => new { x.CompanyId, x.SalesOrderId, x.Id }).OnDelete(DeleteBehavior.Restrict);
@@ -514,6 +515,7 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         builder.Entity<ForeignExportShipmentLine>().HasIndex(x => new { x.CompanyId, x.SalesOrderId, x.SalesOrderLineId });
         builder.Entity<ForeignExportShipmentLine>().HasIndex(x => new { x.CompanyId, x.InventoryItemId, x.InventoryLotId });
         builder.Entity<ForeignExportShipmentLine>().HasCheckConstraint("CK_ForeignExportShipmentLines_Quantity", "[Quantity] > 0 AND [PackageCount] > 0");
+        builder.Entity<ForeignExportShipmentLine>().HasCheckConstraint("CK_ForeignExportShipmentLines_LotReference", "[InventoryLotId] IS NULL OR [InventoryItemId] IS NOT NULL");
         builder.Entity<ForeignExportShipmentLine>().HasCheckConstraint("CK_ForeignExportShipmentLines_Weights", "[NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
         builder.Entity<ForeignExportShipmentLine>().HasOne<ForeignExportShipment>().WithMany(x => x.Lines)
             .HasForeignKey(x => new { x.CompanyId, x.ShipmentId })
