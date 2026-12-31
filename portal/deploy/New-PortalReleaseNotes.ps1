@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$CommitSha,
     [string]$Repository = $env:GITHUB_REPOSITORY,
     [string]$GitHubToken = $env:GITHUB_TOKEN,
-    [string]$BaselineCommit = $env:PORTAL_RELEASE_BASELINE_COMMIT
+    [string]$BaselineCommit = $env:PORTAL_RELEASE_BASELINE_COMMIT,
+    [switch]$IncludePullRequestDetails
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -47,7 +48,7 @@ if ($env:GITHUB_RUN_NUMBER -match '^\d+$') { $sequenceBase = [int]$env:GITHUB_RU
 else { $sequenceBase = [int]$now.ToString('HHmmss') }
 $addedEntries = [Collections.Generic.List[object]]::new()
 $headers = $null
-if (-not [string]::IsNullOrWhiteSpace($Repository) -and -not [string]::IsNullOrWhiteSpace($GitHubToken)) {
+if ($IncludePullRequestDetails -and -not [string]::IsNullOrWhiteSpace($Repository) -and -not [string]::IsNullOrWhiteSpace($GitHubToken)) {
     $headers = @{ Authorization = "Bearer $GitHubToken"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
 }
 $index = 0
