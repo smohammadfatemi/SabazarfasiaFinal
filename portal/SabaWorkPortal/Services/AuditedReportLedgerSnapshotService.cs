@@ -19,14 +19,16 @@ public static class AuditedReportLedgerSnapshotService
         var fromDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear, 1, 1, 0, 0, 0, 0));
         var toDate = DateOnly.FromDateTime(calendar.ToDateTime(fiscalYear + 1, 1, 1, 0, 0, 0, 0).AddDays(-1));
 
-        var usedAccountIds = await (
+        // Materialize IDs only for the small account-catalog lookup. Keep a correlated
+        // SQL subquery for the large ledger movement query to avoid thousands of IN parameters.
+        var usedAccountIdsQuery =
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted && journal.JournalDate <= toDate
-            select line.AccountId)
-            .Distinct().ToArrayAsync(ct);
+            select line.AccountId;
+        var usedAccountIds = await usedAccountIdsQuery.Distinct().ToArrayAsync(ct);
 
         var accounts = await db.FinanceAccounts.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.IsPosting &&
@@ -42,14 +44,13 @@ public static class AuditedReportLedgerSnapshotService
             .GroupBy(x => new { x.AccountId, x.Role })
             .ToDictionary(x => x.Key, x => x.OrderByDescending(m => m.EffectiveFrom).First());
 
-        var accountIds = accounts.Select(x => x.Id).ToArray();
         var posted =
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
-                && accountIds.Contains(line.AccountId) && journal.JournalDate <= toDate
+                && journal.JournalDate <= toDate
             select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
 
         // Tadbir uses 711 for annual opening vouchers and 712/713 for technical
@@ -191,14 +192,16 @@ public static class AuditedReportLedgerSnapshotService
     {
         if (companyId <= 0 || fromDate > toDate) return null;
 
-        var usedAccountIds = await (
+        // Materialize IDs only for the small account-catalog lookup. Keep a correlated
+        // SQL subquery for the large ledger movement query to avoid thousands of IN parameters.
+        var usedAccountIdsQuery =
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted && journal.JournalDate <= toDate
-            select line.AccountId)
-            .Distinct().ToArrayAsync(ct);
+            select line.AccountId;
+        var usedAccountIds = await usedAccountIdsQuery.Distinct().ToArrayAsync(ct);
 
         var accounts = await db.FinanceAccounts.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.IsPosting &&
@@ -212,7 +215,7 @@ public static class AuditedReportLedgerSnapshotService
                 on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
-                && usedAccountIds.Contains(line.AccountId) && journal.JournalDate <= toDate
+                && journal.JournalDate <= toDate
             select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
 
         // Exclude repeated annual opening vouchers (711) and technical closing
