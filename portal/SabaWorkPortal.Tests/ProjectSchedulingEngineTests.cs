@@ -69,6 +69,18 @@ public sealed class ProjectSchedulingEngineTests
     }
 
     [Fact]
+    public void WorkingDayExceptionOverridesWeekendRule()
+    {
+        var friday = new DateOnly(2027, 1, 1);
+        var calendar = new ProjectWorkingCalendar([DayOfWeek.Friday], [], [friday]);
+        Assert.True(calendar.IsWorkingDay(friday));
+    }
+    [Fact]
+    public void RejectsCalendarWithNoWorkingWeekday()
+    {
+        Assert.Throws<ArgumentException>(() => new ProjectWorkingCalendar(Enum.GetValues<DayOfWeek>()));
+    }
+    [Fact]
     public void RejectsDependencyCycles()
     {
         var start = new DateOnly(2027, 1, 2);

@@ -213,17 +213,21 @@ public sealed class ProjectWorkingCalendar
 {
     private readonly HashSet<DayOfWeek> _nonWorkingDays;
     private readonly HashSet<DateOnly> _holidays;
+    private readonly HashSet<DateOnly> _workingDayOverrides;
 
     public ProjectWorkingCalendar(
         IEnumerable<DayOfWeek>? nonWorkingDays = null,
-        IEnumerable<DateOnly>? holidays = null)
+        IEnumerable<DateOnly>? holidays = null,
+        IEnumerable<DateOnly>? workingDayOverrides = null)
     {
         _nonWorkingDays = (nonWorkingDays ?? [DayOfWeek.Friday]).ToHashSet();
         _holidays = (holidays ?? []).ToHashSet();
+        _workingDayOverrides = (workingDayOverrides ?? []).ToHashSet();
+        if (_nonWorkingDays.Count == 7) throw new ArgumentException("A work calendar must contain at least one working weekday.", nameof(nonWorkingDays));
     }
 
     public bool IsWorkingDay(DateOnly date) =>
-        !_nonWorkingDays.Contains(date.DayOfWeek) && !_holidays.Contains(date);
+        _workingDayOverrides.Contains(date) || (!_nonWorkingDays.Contains(date.DayOfWeek) && !_holidays.Contains(date));
 
     public DateOnly NormalizeForward(DateOnly date)
     {
@@ -236,8 +240,11 @@ public sealed class ProjectWorkingCalendar
         date = NormalizeForward(date);
         var remaining = Math.Abs(workingDays);
         var direction = workingDays < 0 ? -1 : 1;
+        var attempts = 0;
+        var maxAttempts = checked(remaining * 7 + _holidays.Count + _nonWorkingDays.Count + 14);
         while (remaining > 0)
         {
+            if (++attempts > maxAttempts) throw new InvalidOperationException("The work calendar has no reachable working date.");
             date = date.AddDays(direction);
             if (IsWorkingDay(date)) remaining--;
         }

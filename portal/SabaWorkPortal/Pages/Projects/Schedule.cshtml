@@ -147,6 +147,72 @@
     }
 </section>
 
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">Working calendar</span><h2>ØªÙ‚ÙˆÛŒÙ… Ú©Ø§Ø±ÛŒ Ùˆ ØªØ¹Ø·ÛŒÙ„Ø§Øª Ù¾Ø±ÙˆÚ˜Ù‡</h2></div></div>
+    @if (Model.CanManage)
+    {
+        <form method="post" asp-page-handler="SaveCalendar" asp-route-id="@Model.ProjectId" class="crm-register-grid">
+            <div class="wide">
+                <strong>Ø±ÙˆØ²Ù‡Ø§ÛŒ ØºÛŒØ±Ú©Ø§Ø±ÛŒ Ù‡ÙØªÙ‡</strong>
+                <div class="project-calendar-days">
+                    @foreach (var day in Enum.GetValues<DayOfWeek>())
+                    {
+                        var label = day switch
+                        {
+                            DayOfWeek.Saturday => "Ø´Ù†Ø¨Ù‡",
+                            DayOfWeek.Sunday => "ÛŒÚ©Ø´Ù†Ø¨Ù‡",
+                            DayOfWeek.Monday => "Ø¯ÙˆØ´Ù†Ø¨Ù‡",
+                            DayOfWeek.Tuesday => "Ø³Ù‡â€ŒØ´Ù†Ø¨Ù‡",
+                            DayOfWeek.Wednesday => "Ú†Ù‡Ø§Ø±Ø´Ù†Ø¨Ù‡",
+                            DayOfWeek.Thursday => "Ù¾Ù†Ø¬Ø´Ù†Ø¨Ù‡",
+                            DayOfWeek.Friday => "Ø¬Ù…Ø¹Ù‡",
+                            _ => day.ToString()
+                        };
+                        <label><input type="checkbox" name="NonWorkingDayCodes" value="@day" checked="@(Model.NonWorkingDayCodes.Contains(day.ToString()) ? "checked" : null)" /> @label</label>
+                    }
+                </div>
+            </div>
+            <label>Ø¯Ù‚ÛŒÙ‚Ù‡ Ú©Ø§Ø±ÛŒ Ø¯Ø± Ø±ÙˆØ²<input type="number" name="WorkMinutesPerDay" value="@Model.WorkMinutesPerDay" min="1" max="1440" required /></label>
+            <button class="btn primary" type="submit">Ø°Ø®ÛŒØ±Ù‡ ØªÙ‚ÙˆÛŒÙ… Ú©Ø§Ø±ÛŒ</button>
+        </form>
+        <form method="post" asp-page-handler="AddCalendarException" asp-route-id="@Model.ProjectId" class="crm-register-grid">
+            <label>ØªØ§Ø±ÛŒØ® (Ø´Ù…Ø³ÛŒ)<input type="text" name="HolidayDateJalali" inputmode="numeric" placeholder="Û±Û´Û°Ûµ/Û±Û°/Û±Û°" required /></label>
+            <label>Ø¹Ù†ÙˆØ§Ù† Ù…Ù†Ø§Ø³Ø¨Øª / ØªØ¹Ø·ÛŒÙ„ÛŒ<input type="text" name="HolidayName" maxlength="120" required /></label>
+            <label class="project-calendar-working"><input type="checkbox" name="HolidayIsWorkingDay" value="true" /> Ø§ÛŒÙ† Ø±ÙˆØ²ØŒ Ø±ÙˆØ² Ú©Ø§Ø±ÛŒ Ø§Ø³Øª</label>
+            <button class="btn secondary" type="submit">Ø«Ø¨Øª Ø§Ø³ØªØ«Ù†Ø§ÛŒ ØªÙ‚ÙˆÛŒÙ…</button>
+        </form>
+    }
+    @if (Model.CalendarExceptions.Count == 0)
+    {
+        <div class="empty-state"><strong>Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ù¾Ø±ÙˆÚ˜Ù‡ ØªØ¹Ø·ÛŒÙ„ÛŒ ÛŒØ§ Ø§Ø³ØªØ«Ù†Ø§ÛŒ ØªÙ‚ÙˆÛŒÙ…ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</strong><p>ØªØ¹Ø·ÛŒÙ„Ø§Øª Ø±Ø³Ù…ÛŒ Ùˆ Ø±ÙˆØ²Ù‡Ø§ÛŒ Ú©Ø§Ø±ÛŒ Ø§Ø³ØªØ«Ù†Ø§ÛŒÛŒ Ø±Ø§ Ø§ÛŒÙ†Ø¬Ø§ Ø«Ø¨Øª Ú©Ù†ÛŒØ¯.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>ØªØ§Ø±ÛŒØ® Ø´Ù…Ø³ÛŒ</th><th>Ø¹Ù†ÙˆØ§Ù†</th><th>Ù†ÙˆØ¹ Ø±ÙˆØ²</th>@if (Model.CanManage) { <th>Ø¹Ù…Ù„ÛŒØ§Øª</th> }</tr></thead>
+                <tbody>
+                @foreach (var exception in Model.CalendarExceptions)
+                {
+                    <tr>
+                        <td>@exception.DateJalali</td><td>@exception.Name</td>
+                        <td>@(exception.IsWorkingDay ? "Ø±ÙˆØ² Ú©Ø§Ø±ÛŒ Ø§Ø³ØªØ«Ù†Ø§ÛŒÛŒ" : "ØªØ¹Ø·ÛŒÙ„")</td>
+                        @if (Model.CanManage)
+                        {
+                            <td><form method="post" asp-page-handler="DeleteCalendarException" asp-route-id="@Model.ProjectId" asp-route-exceptionId="@exception.Id"><button class="btn secondary" type="submit">Ø­Ø°Ù</button></form></td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<style>
+.project-calendar-days{display:flex;flex-wrap:wrap;gap:12px;padding:12px 0}
+.project-calendar-days label,.project-calendar-working{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.project-calendar-days input,.project-calendar-working input{accent-color:#862633}
+</style>
 <style>
 .project-schedule-critical{color:#862633;font-weight:700}
 .crm-customer-table details summary{cursor:pointer;color:#862633;font-weight:600}

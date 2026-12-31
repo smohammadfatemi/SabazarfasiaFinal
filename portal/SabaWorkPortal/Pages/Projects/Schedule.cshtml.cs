@@ -14,6 +14,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
 {
     public sealed record TaskScheduleRow(int Id, string Title, string Assignee, string StartJalali,
         int DurationWorkingDays, string FinishJalali, int ProgressPercent, int FloatDays, int OffsetWorkingDays, bool IsCritical);
+    public sealed record CalendarExceptionRow(int Id, string DateJalali, string Name, bool IsWorkingDay);
     public sealed record DependencyRow(int Id, int PredecessorId, string PredecessorTitle,
         int SuccessorId, string SuccessorTitle, string Type, int LagWorkingDays);
 
@@ -29,6 +30,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
     public IReadOnlyList<DependencyRow> Dependencies { get; private set; } = [];
     public IReadOnlyList<int> CriticalPathIds { get; private set; } = [];
     public IReadOnlyList<(int Id, string Title)> TaskOptions { get; private set; } = [];
+    public IReadOnlyList<CalendarExceptionRow> CalendarExceptions { get; private set; } = [];
 
     [BindProperty] public int TaskId { get; set; }
     [BindProperty] public string PlannedStartJalali { get; set; } = "";
@@ -38,6 +40,11 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
     [BindProperty] public int SuccessorTaskId { get; set; }
     [BindProperty] public string DependencyType { get; set; } = nameof(ProjectDependencyType.FinishToStart);
     [BindProperty] public int LagWorkingDays { get; set; }
+    [BindProperty] public List<string> NonWorkingDayCodes { get; set; } = ["Friday"];
+    [BindProperty] public int WorkMinutesPerDay { get; set; } = 480;
+    [BindProperty] public string HolidayDateJalali { get; set; } = "";
+    [BindProperty] public string HolidayName { get; set; } = "";
+    [BindProperty] public bool HolidayIsWorkingDay { get; set; }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private static readonly string[] DependencyTypes =
@@ -72,6 +79,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
             "task" => "برنامه فعالیت ذخیره شد.",
             "dependency" => "رابطه پیش‌نیازی ثبت شد.",
             "deleted" => "رابطه پیش‌نیازی حذف شد.",
+            "calendar" => "تقویم کاری پروژه ذخیره شد.",
             _ => null
         };
         if (error is not null) Error = error switch
@@ -90,6 +98,20 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
         ProjectId = project.Id;
         ProjectName = project.Name;
         CanManage = canManage;
+        var savedCalendar = await db.ProjectWorkCalendars.AsNoTracking().FirstOrDefaultAsync(x => x.ProjectId == project.Id);
+        var dayNames = (savedCalendar?.NonWorkingDaysCsv ?? "Friday").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var nonWorkingDays = dayNames.Select(x => Enum.TryParse<DayOfWeek>(x, true, out var day) ? (DayOfWeek?)day : null)
+            .Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToArray();
+        if (nonWorkingDays.Length == 0) nonWorkingDays = [DayOfWeek.Friday];
+        NonWorkingDayCodes = nonWorkingDays.Select(x => x.ToString()).ToList();
+        WorkMinutesPerDay = savedCalendar?.WorkMinutesPerDay ?? 480;
+        var calendarExceptions = savedCalendar is null
+            ? new List<ProjectCalendarException>()
+            : await db.ProjectCalendarExceptions.AsNoTracking().Where(x => x.CalendarId == savedCalendar.Id).OrderBy(x => x.Date).ToListAsync();
+        CalendarExceptions = calendarExceptions.Select(x => new CalendarExceptionRow(x.Id,
+            PersianDateFormatter.Format(x.Date), x.Name, x.IsWorkingDay)).ToList();
+        var holidayDates = calendarExceptions.Where(x => !x.IsWorkingDay).Select(x => DateOnly.FromDateTime(x.Date)).ToArray();
+        var workingOverrides = calendarExceptions.Where(x => x.IsWorkingDay).Select(x => DateOnly.FromDateTime(x.Date)).ToArray();
         var rows = await db.ProjectTasks.AsNoTracking().Where(x => x.ProjectId == project.Id)
             .OrderBy(x => x.Id).ToListAsync();
         var userIds = rows.Select(x => x.AssigneeId).Where(x => x != "").Distinct().ToList();
@@ -108,7 +130,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
             Math.Max(1, x.DurationWorkingDays))).ToArray();
         try
         {
-            var calendar = new ProjectWorkingCalendar([DayOfWeek.Friday]);
+            var calendar = new ProjectWorkingCalendar(nonWorkingDays, holidayDates, workingOverrides);
             var result = new ProjectSchedulingEngine().Calculate(
                 activities,
                 links.Select(x => new ProjectScheduleDependency(x.PredecessorTaskId, x.SuccessorTaskId,
@@ -157,6 +179,91 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
         return RedirectToPage(new { id, notice = "task" });
     }
 
+    public async Task<IActionResult> OnPostSaveCalendarAsync(int id)
+    {
+        var access = await AccessAsync(id);
+        if (access.Project is null) return NotFound();
+        if (!access.Manage) return RedirectToPage(new { id, error = "forbidden" });
+        var parsedDays = NonWorkingDayCodes
+            .Select(x => Enum.TryParse<DayOfWeek>(x, true, out var day) ? (DayOfWeek?)day : null)
+            .Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToArray();
+        if (parsedDays.Length == 0 || parsedDays.Length == 7 || parsedDays.Length != NonWorkingDayCodes.Distinct(StringComparer.OrdinalIgnoreCase).Count()
+            || WorkMinutesPerDay is < 1 or > 1440)
+            return RedirectToPage(new { id, error = "invalid" });
+        var calendar = await db.ProjectWorkCalendars.FirstOrDefaultAsync(x => x.ProjectId == id);
+        if (calendar is null)
+        {
+            calendar = new ProjectWorkCalendar
+            {
+                CompanyId = db.CurrentCompanyId!.Value,
+                ProjectId = id,
+                Name = access.Project.Name + " calendar"
+            };
+            db.ProjectWorkCalendars.Add(calendar);
+        }
+        calendar.NonWorkingDaysCsv = string.Join(",", parsedDays);
+        calendar.WorkMinutesPerDay = WorkMinutesPerDay;
+        calendar.UpdatedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id, notice = "calendar" });
+    }
+
+    public async Task<IActionResult> OnPostAddCalendarExceptionAsync(int id)
+    {
+        var access = await AccessAsync(id);
+        if (access.Project is null) return NotFound();
+        if (!access.Manage) return RedirectToPage(new { id, error = "forbidden" });
+        if (!PersianDateParser.TryParseDate(HolidayDateJalali, out var holidayDate)
+            || string.IsNullOrWhiteSpace(HolidayName) || HolidayName.Trim().Length > 120)
+            return RedirectToPage(new { id, error = "invalid" });
+        var calendar = await db.ProjectWorkCalendars.FirstOrDefaultAsync(x => x.ProjectId == id);
+        if (calendar is null)
+        {
+            calendar = new ProjectWorkCalendar
+            {
+                CompanyId = db.CurrentCompanyId!.Value,
+                ProjectId = id,
+                Name = access.Project.Name + " calendar",
+                NonWorkingDaysCsv = "Friday"
+            };
+            db.ProjectWorkCalendars.Add(calendar);
+            await db.SaveChangesAsync();
+        }
+        var date = holidayDate.ToDateTime(TimeOnly.MinValue);
+        var existing = await db.ProjectCalendarExceptions.FirstOrDefaultAsync(x => x.CalendarId == calendar.Id && x.Date == date);
+        if (existing is null)
+        {
+            db.ProjectCalendarExceptions.Add(new ProjectCalendarException
+            {
+                CompanyId = db.CurrentCompanyId!.Value,
+                CalendarId = calendar.Id,
+                Date = date,
+                Name = HolidayName.Trim(),
+                IsWorkingDay = HolidayIsWorkingDay
+            });
+        }
+        else
+        {
+            existing.Name = HolidayName.Trim();
+            existing.IsWorkingDay = HolidayIsWorkingDay;
+        }
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id, notice = "calendar" });
+    }
+
+    public async Task<IActionResult> OnPostDeleteCalendarExceptionAsync(int id, int exceptionId)
+    {
+        var access = await AccessAsync(id);
+        if (access.Project is null) return NotFound();
+        if (!access.Manage) return RedirectToPage(new { id, error = "forbidden" });
+        var calendar = await db.ProjectWorkCalendars.FirstOrDefaultAsync(x => x.ProjectId == id);
+        if (calendar is null) return RedirectToPage(new { id, error = "notfound" });
+        var exception = await db.ProjectCalendarExceptions.FirstOrDefaultAsync(x => x.Id == exceptionId && x.CalendarId == calendar.Id);
+        if (exception is null) return RedirectToPage(new { id, error = "notfound" });
+        db.ProjectCalendarExceptions.Remove(exception);
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { id, notice = "calendar" });
+    }
     public async Task<IActionResult> OnPostAddDependencyAsync(int id)
     {
         var access = await AccessAsync(id);
