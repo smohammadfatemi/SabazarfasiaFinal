@@ -73,8 +73,9 @@
             <label>شماره مجوز صادرات
                 <input asp-for="Input.ExportLicenseNumber" maxlength="80" />
             </label>
-            <label>تاریخ برنامه‌ریزی ارسال
-                <input asp-for="Input.PlannedShipmentDateUtc" type="date" />
+            <label>تاریخ برنامه‌ریزی ارسال (شمسی)
+                <input asp-for="Input.PlannedShipmentDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۳۰" dir="ltr" maxlength="10" />
+                <span asp-validation-for="Input.PlannedShipmentDate"></span>
             </label>
             <label class="crm-notes">توضیحات
                 <textarea asp-for="Input.Notes" maxlength="2000" rows="2"></textarea>
