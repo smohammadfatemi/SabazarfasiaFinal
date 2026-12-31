@@ -660,9 +660,14 @@ public sealed class IndexModel(
                         && x.WarehouseLocationId == locationId
                         && (x.Type == InventoryMovementType.Issue || x.Type == InventoryMovementType.AdjustmentDecrease))
                     .SumAsync(x => (decimal?)x.Quantity, cancellationToken) ?? 0m;
-                if (inbound - outbound < line.Quantity)
+                var reserved = await db.InventoryReservations.Where(x => x.CompanyId == companyId
+                        && x.InventoryItemId == line.InventoryItemId
+                        && x.WarehouseLocationId == locationId
+                        && x.Status == InventoryReservationStatus.Active)
+                    .SumAsync(x => (decimal?)x.Quantity, cancellationToken) ?? 0m;
+                if (inbound - outbound - reserved < line.Quantity)
                 {
-                    ModelState.AddModelError(string.Empty, $"موجودی آزاد لات {lot.LotCode} در محل انتخاب‌شده برای خروج این محموله کافی نیست.");
+                    ModelState.AddModelError(string.Empty, $"موجودی آزاد لات {lot.LotCode} پس از کسر رزروهای فعال در محل انتخاب‌شده برای خروج این محموله کافی نیست.");
                     await tx.RollbackAsync(cancellationToken);
                     await LoadAsync(companyId, cancellationToken);
                     return Page();
