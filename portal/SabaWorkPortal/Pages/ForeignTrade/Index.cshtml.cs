@@ -50,6 +50,34 @@ public sealed class IndexModel(
         [StringLength(2000)] public string Notes { get; set; } = "";
     }
 
+    public sealed class CreateShipmentInput
+    {
+        [Required, StringLength(50)] public string ShipmentNumber { get; set; } = "";
+        [Range(1, int.MaxValue)] public int? ForeignExportOrderId { get; set; }
+        [Range(1, int.MaxValue)] public int? ForeignCustomsDeclarationId { get; set; }
+        [Required] public ForeignExportTransportMode? TransportMode { get; set; }
+        [Required, StringLength(160)] public string CarrierName { get; set; } = "";
+        [StringLength(80)] public string CarrierBookingReference { get; set; } = "";
+        [StringLength(100)] public string BillOfLadingNumber { get; set; } = "";
+        [StringLength(30)] public string ContainerNumber { get; set; } = "";
+        [StringLength(50)] public string SealNumber { get; set; } = "";
+        [StringLength(100)] public string VesselOrFlightNumber { get; set; } = "";
+        [StringLength(60)] public string VoyageNumber { get; set; } = "";
+        [Required, StringLength(120)] public string DeparturePort { get; set; } = "";
+        [Required, StringLength(120)] public string DestinationPort { get; set; } = "";
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal FreightAmount { get; set; }
+        [Required, RegularExpression(@"^[A-Za-z]{3}$")] public string FreightCurrencyCode { get; set; } = "";
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal InsuranceAmount { get; set; }
+        [Required, RegularExpression(@"^[A-Za-z]{3}$")] public string InsuranceCurrencyCode { get; set; } = "";
+        [Range(1, int.MaxValue)] public int? SalesOrderLineId { get; set; }
+        public long? InventoryLotId { get; set; }
+        [Range(typeof(decimal), "0.0001", "9999999999999999")] public decimal Quantity { get; set; }
+        [Range(1, int.MaxValue)] public int PackageCount { get; set; } = 1;
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal NetWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal GrossWeightKg { get; set; }
+        [StringLength(2000)] public string Notes { get; set; } = "";
+    }
+
     public sealed class ChangeCustomsStatusInput
     {
         [Range(1, int.MaxValue)] public int DeclarationId { get; set; }
@@ -57,6 +85,12 @@ public sealed class IndexModel(
         [StringLength(1000)] public string Note { get; set; } = "";
     }
 
+    [BindProperty] public CreateShipmentInput ShipmentInput { get; set; } = new();
+    public IReadOnlyList<SelectListItem> AvailableShipmentOrders { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> AvailableShipmentCustoms { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> AvailableShipmentLines { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> AvailableReleasedLots { get; private set; } = [];
+    public IReadOnlyList<ForeignExportShipmentListItem> Shipments { get; private set; } = [];
     [BindProperty] public ChangeCustomsStatusInput StatusInput { get; set; } = new();
     public IReadOnlyList<CustomsStatusEventListItem> CustomsStatusHistory { get; private set; } = [];
     [BindProperty] public CreateInput Input { get; set; } = new();
@@ -308,6 +342,170 @@ public sealed class IndexModel(
         return RedirectToPage(new { statusChanged = true });
     }
 
+    public async Task<IActionResult> OnPostCreateShipmentAsync(CancellationToken cancellationToken)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken))
+            return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0)
+            return RedirectToPage("/Companies/Select");
+
+        ShipmentInput.ShipmentNumber = (ShipmentInput.ShipmentNumber ?? "").Trim();
+        ShipmentInput.CarrierName = (ShipmentInput.CarrierName ?? "").Trim();
+        ShipmentInput.CarrierBookingReference = (ShipmentInput.CarrierBookingReference ?? "").Trim();
+        ShipmentInput.BillOfLadingNumber = (ShipmentInput.BillOfLadingNumber ?? "").Trim();
+        ShipmentInput.ContainerNumber = (ShipmentInput.ContainerNumber ?? "").Trim();
+        ShipmentInput.SealNumber = (ShipmentInput.SealNumber ?? "").Trim();
+        ShipmentInput.VesselOrFlightNumber = (ShipmentInput.VesselOrFlightNumber ?? "").Trim();
+        ShipmentInput.VoyageNumber = (ShipmentInput.VoyageNumber ?? "").Trim();
+        ShipmentInput.DeparturePort = (ShipmentInput.DeparturePort ?? "").Trim();
+        ShipmentInput.DestinationPort = (ShipmentInput.DestinationPort ?? "").Trim();
+        ShipmentInput.FreightCurrencyCode = (ShipmentInput.FreightCurrencyCode ?? "").Trim().ToUpperInvariant();
+        ShipmentInput.InsuranceCurrencyCode = (ShipmentInput.InsuranceCurrencyCode ?? "").Trim().ToUpperInvariant();
+        ShipmentInput.Notes = (ShipmentInput.Notes ?? "").Trim();
+
+        if (ShipmentInput.GrossWeightKg < ShipmentInput.NetWeightKg)
+            ModelState.AddModelError("ShipmentInput.GrossWeightKg", "وزن ناخالص نمی‌تواند کمتر از وزن خالص باشد.");
+        RemoveModelStatePrefix("Input");
+        RemoveModelStatePrefix("CustomsInput");
+        RemoveModelStatePrefix("StatusInput");
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        var exportOrder = await db.ForeignExportOrders
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == ShipmentInput.ForeignExportOrderId, cancellationToken);
+        if (exportOrder is null)
+        {
+            ModelState.AddModelError("ShipmentInput.ForeignExportOrderId", "قرارداد صادراتی معتبر نیست.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var customs = await db.ForeignCustomsDeclarations.FirstOrDefaultAsync(
+            x => x.CompanyId == companyId && x.Id == ShipmentInput.ForeignCustomsDeclarationId
+                && x.ForeignExportOrderId == exportOrder.Id, cancellationToken);
+        if (customs is null || customs.Status == ForeignCustomsDeclarationStatus.Cancelled)
+        {
+            ModelState.AddModelError("ShipmentInput.ForeignCustomsDeclarationId", "اظهارنامه انتخاب‌شده به این قرارداد تعلق ندارد یا لغو شده است.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var line = await db.SalesOrderLines.FirstOrDefaultAsync(
+            x => x.CompanyId == companyId && x.SalesOrderId == exportOrder.SalesOrderId
+                && x.Id == ShipmentInput.SalesOrderLineId, cancellationToken);
+        if (line is null)
+        {
+            ModelState.AddModelError("ShipmentInput.SalesOrderLineId", "ردیف کالا متعلق به سفارش فروش این قرارداد نیست.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var alreadyPlanned = await db.ForeignExportShipmentLines
+            .Where(x => x.CompanyId == companyId && x.SalesOrderLineId == line.Id
+                && db.ForeignExportShipments.Any(s => s.CompanyId == companyId && s.Id == x.ShipmentId
+                    && s.Status != ForeignExportShipmentStatus.Cancelled))
+            .SumAsync(x => (decimal?)x.Quantity, cancellationToken) ?? 0m;
+        if (ShipmentInput.Quantity + alreadyPlanned > line.Quantity)
+        {
+            ModelState.AddModelError("ShipmentInput.Quantity", "مقدار این محموله از مانده قابل تخصیص ردیف سفارش بیشتر است.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        if (ShipmentInput.InventoryLotId.HasValue)
+        {
+            if (line.InventoryItemId is not int inventoryItemId)
+            {
+                ModelState.AddModelError("ShipmentInput.InventoryLotId", "این ردیف سفارش به کالای انباری متصل نیست.");
+                await tx.RollbackAsync(cancellationToken);
+                await LoadAsync(companyId, cancellationToken);
+                return Page();
+            }
+            var lot = await db.InventoryLots.FirstOrDefaultAsync(x => x.CompanyId == companyId
+                && x.Id == ShipmentInput.InventoryLotId && x.InventoryItemId == inventoryItemId
+                && x.QualityStatus == InventoryLotQualityStatus.Released, cancellationToken);
+            if (lot is null)
+            {
+                ModelState.AddModelError("ShipmentInput.InventoryLotId", "لات انتخاب‌شده متعلق به همین کالا نیست یا مجوز مصرف ندارد.");
+                await tx.RollbackAsync(cancellationToken);
+                await LoadAsync(companyId, cancellationToken);
+                return Page();
+            }
+        }
+
+        if (await db.ForeignExportShipments.AnyAsync(x => x.CompanyId == companyId
+            && x.ShipmentNumber == ShipmentInput.ShipmentNumber, cancellationToken))
+        {
+            ModelState.AddModelError("ShipmentInput.ShipmentNumber", "شماره محموله در این شرکت قبلاً ثبت شده است.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Challenge();
+
+        var now = DateTime.UtcNow;
+        var shipment = new ForeignExportShipment
+        {
+            CompanyId = companyId,
+            SalesOrderId = exportOrder.SalesOrderId,
+            ForeignExportOrderId = exportOrder.Id,
+            ForeignCustomsDeclarationId = customs.Id,
+            ShipmentNumber = ShipmentInput.ShipmentNumber,
+            TransportMode = ShipmentInput.TransportMode!.Value,
+            Status = ForeignExportShipmentStatus.Draft,
+            CarrierName = ShipmentInput.CarrierName,
+            CarrierBookingReference = ShipmentInput.CarrierBookingReference,
+            BillOfLadingNumber = ShipmentInput.BillOfLadingNumber,
+            ContainerNumber = ShipmentInput.ContainerNumber,
+            SealNumber = ShipmentInput.SealNumber,
+            VesselOrFlightNumber = ShipmentInput.VesselOrFlightNumber,
+            VoyageNumber = ShipmentInput.VoyageNumber,
+            DeparturePort = ShipmentInput.DeparturePort,
+            DestinationPort = ShipmentInput.DestinationPort,
+            FreightAmount = ShipmentInput.FreightAmount,
+            FreightCurrencyCode = ShipmentInput.FreightCurrencyCode,
+            InsuranceAmount = ShipmentInput.InsuranceAmount,
+            InsuranceCurrencyCode = ShipmentInput.InsuranceCurrencyCode,
+            Notes = ShipmentInput.Notes,
+            CreatedByUserId = userId,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+            Lines =
+            [
+                new ForeignExportShipmentLine
+                {
+                    CompanyId = companyId,
+                    SalesOrderId = exportOrder.SalesOrderId,
+                    SalesOrderLineId = line.Id,
+                    InventoryItemId = line.InventoryItemId,
+                    InventoryLotId = ShipmentInput.InventoryLotId,
+                    ProductCodeSnapshot = line.ProductCode,
+                    ProductNameSnapshot = line.ProductNameSnapshot,
+                    Unit = line.Unit,
+                    Quantity = ShipmentInput.Quantity,
+                    PackageCount = ShipmentInput.PackageCount,
+                    NetWeightKg = ShipmentInput.NetWeightKg,
+                    GrossWeightKg = ShipmentInput.GrossWeightKg
+                }
+            ]
+        };
+        db.ForeignExportShipments.Add(shipment);
+        await db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return RedirectToPage(new { shipmentCreated = true });
+    }
+
     private void RemoveModelStatePrefix(string prefix)
     {
         foreach (var key in ModelState.Keys
@@ -387,6 +585,56 @@ public sealed class IndexModel(
             x.ExportLicenseNumber,
             GetStatusTitle(x.Status))).ToArray();
 
+        AvailableShipmentOrders = exportOrders
+            .Select(x => new SelectListItem(x.ExportContractNumber, x.Id.ToString())).ToArray();
+
+        var customsOptions = await db.ForeignCustomsDeclarations.AsNoTracking()
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Select(x => new { x.Id, x.DeclarationNumber, x.ForeignExportOrderId, x.Status })
+            .ToListAsync(cancellationToken);
+        AvailableShipmentCustoms = customsOptions
+            .Where(x => x.Status != ForeignCustomsDeclarationStatus.Cancelled)
+            .Select(x => new SelectListItem($"{x.DeclarationNumber} - {exportOrders.FirstOrDefault(o => o.Id == x.ForeignExportOrderId)?.ExportContractNumber}", x.Id.ToString()))
+            .ToArray();
+
+        var lineOptions = await (from line in db.SalesOrderLines.AsNoTracking()
+            join order in db.ForeignExportOrders.AsNoTracking()
+                on new { line.CompanyId, line.SalesOrderId } equals new { order.CompanyId, order.SalesOrderId }
+            join sales in db.SalesOrders.AsNoTracking()
+                on new { line.CompanyId, line.SalesOrderId } equals new { sales.CompanyId, SalesOrderId = sales.Id }
+            orderby order.ExportContractNumber, line.LineNumber
+            select new { line.Id, line.ProductCode, line.ProductNameSnapshot, Order = order.ExportContractNumber, SalesOrder = sales.OrderNumber })
+            .ToListAsync(cancellationToken);
+        AvailableShipmentLines = lineOptions.Select(x => new SelectListItem(
+            $"{x.Order} / {x.SalesOrder} / {x.ProductCode} - {x.ProductNameSnapshot}", x.Id.ToString())).ToArray();
+
+        var lotOptions = await (from lot in db.InventoryLots.AsNoTracking()
+            join item in db.InventoryItems.AsNoTracking()
+                on new { lot.CompanyId, lot.InventoryItemId } equals new { item.CompanyId, InventoryItemId = item.Id }
+            where lot.CompanyId == companyId && lot.QualityStatus == InventoryLotQualityStatus.Released
+            orderby lot.ReceivedAtUtc descending
+            select new { lot.Id, lot.LotCode, item.Sku, item.Name })
+            .Take(500).ToListAsync(cancellationToken);
+        AvailableReleasedLots = lotOptions.Select(x => new SelectListItem(
+            $"{x.Sku} - {x.Name} / {x.LotCode}", x.Id.ToString())).ToArray();
+
+        var shipmentRows = await (from shipment in db.ForeignExportShipments.AsNoTracking()
+            join export in db.ForeignExportOrders.AsNoTracking()
+                on new { shipment.CompanyId, shipment.ForeignExportOrderId } equals new { export.CompanyId, ForeignExportOrderId = export.Id }
+            join customs in db.ForeignCustomsDeclarations.AsNoTracking()
+                on new { shipment.CompanyId, shipment.ForeignCustomsDeclarationId } equals new { customs.CompanyId, ForeignCustomsDeclarationId = customs.Id }
+            join shipmentLine in db.ForeignExportShipmentLines.AsNoTracking()
+                on new { shipment.CompanyId, ShipmentId = shipment.Id } equals new { shipmentLine.CompanyId, shipmentLine.ShipmentId }
+            orderby shipment.CreatedAtUtc descending
+            select new { shipment.ShipmentNumber, Contract = export.ExportContractNumber, Declaration = customs.DeclarationNumber,
+                shipment.TransportMode, shipment.CarrierName, shipment.BillOfLadingNumber, shipment.ContainerNumber,
+                shipment.Status, shipmentLine.ProductNameSnapshot, shipmentLine.Quantity, shipmentLine.Unit, shipmentLine.PackageCount })
+            .Take(200).ToListAsync(cancellationToken);
+        Shipments = shipmentRows.Select(x => new ForeignExportShipmentListItem(
+            x.ShipmentNumber, x.Contract, x.Declaration, GetTransportModeTitle(x.TransportMode), x.CarrierName,
+            x.BillOfLadingNumber, x.ContainerNumber, x.ProductNameSnapshot, x.Quantity, x.Unit, x.PackageCount,
+            GetShipmentStatusTitle(x.Status))).ToArray();
+
         var statusEvents = await db.ForeignCustomsStatusEvents
             .AsNoTracking()
             .OrderByDescending(x => x.ChangedAtUtc)
@@ -396,12 +644,36 @@ public sealed class IndexModel(
         CustomsStatusHistory = statusEvents.Select(x => new CustomsStatusEventListItem(
             x.DeclarationNumber, GetCustomsStatusTitle(x.FromStatus), GetCustomsStatusTitle(x.ToStatus), x.Note, x.ChangedAtUtc)).ToArray();
 
-        Notice = Request.Query.ContainsKey("statusChanged")
+        Notice = Request.Query.ContainsKey("shipmentCreated")
+            ? "محموله صادراتی با موفقیت ثبت شد."
+            : Request.Query.ContainsKey("statusChanged")
             ? "وضعیت پرونده گمرکی تغییر کرد و در سوابق ثبت شد."
             : Request.Query.ContainsKey("customsCreated")
                 ? "پرونده گمرکی با موفقیت ثبت شد."
                 : Request.Query.ContainsKey("created") ? "قرارداد صادراتی با موفقیت ثبت شد." : null;
     }
+
+    private static string GetTransportModeTitle(ForeignExportTransportMode mode) => mode switch
+    {
+        ForeignExportTransportMode.Sea => "دریایی",
+        ForeignExportTransportMode.Air => "هوایی",
+        ForeignExportTransportMode.Road => "زمینی",
+        ForeignExportTransportMode.Rail => "ریلی",
+        ForeignExportTransportMode.Multimodal => "ترکیبی",
+        _ => "نامشخص"
+    };
+
+    private static string GetShipmentStatusTitle(ForeignExportShipmentStatus status) => status switch
+    {
+        ForeignExportShipmentStatus.Draft => "پیش‌نویس",
+        ForeignExportShipmentStatus.Booked => "رزروشده",
+        ForeignExportShipmentStatus.CustomsCleared => "ترخیص‌شده",
+        ForeignExportShipmentStatus.Dispatched => "ارسال‌شده",
+        ForeignExportShipmentStatus.InTransit => "در مسیر",
+        ForeignExportShipmentStatus.Delivered => "تحویل‌شده",
+        ForeignExportShipmentStatus.Cancelled => "لغوشده",
+        _ => "نامشخص"
+    };
 
     private static string GetStatusTitle(ForeignExportOrderStatus status) => status switch
     {
@@ -426,6 +698,11 @@ public sealed class IndexModel(
         _ => "نامشخص"
     };
 }
+
+public sealed record ForeignExportShipmentListItem(
+    string ShipmentNumber, string ContractNumber, string DeclarationNumber, string TransportModeTitle,
+    string CarrierName, string BillOfLadingNumber, string ContainerNumber, string ProductName,
+    decimal Quantity, string Unit, int PackageCount, string StatusTitle);
 
 public sealed record CustomsDeclarationListItem(
     int Id,
