@@ -444,3 +444,132 @@
         </div>
     }
 </section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">مدیریت تعهدات ارزی</span><h2>ثبت تعهد بازگشت ارز صادراتی</h2></div></div>
+    <p class="crm-voip-note">مبلغ تعهد باید از قرارداد، اظهارنامه یا مستند معتبر شرکت وارد شود؛ درصد و سررسید به‌صورت خودکار حدس زده نمی‌شود. ثبت تعهد، آن را در وضعیت فعال قرار می‌دهد.</p>
+    <form method="post" asp-page-handler="CreateExchangeCommitment">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>شماره تعهد ارزی
+                <input asp-for="ExchangeCommitmentInput.CommitmentNumber" maxlength="60" required />
+                <span asp-validation-for="ExchangeCommitmentInput.CommitmentNumber"></span>
+            </label>
+            <label>قرارداد صادراتی
+                <select asp-for="ExchangeCommitmentInput.ForeignExportOrderId" asp-items="Model.AvailableExchangeCommitmentOrders" required>
+                    <option value="">انتخاب قرارداد صادراتی</option>
+                </select>
+                <span asp-validation-for="ExchangeCommitmentInput.ForeignExportOrderId"></span>
+            </label>
+            <label>کد ارز
+                <input asp-for="ExchangeCommitmentInput.CurrencyCode" maxlength="3" minlength="3" placeholder="USD" dir="ltr" required />
+                <span asp-validation-for="ExchangeCommitmentInput.CurrencyCode"></span>
+            </label>
+            <label>مبلغ تعهد ارزی
+                <input asp-for="ExchangeCommitmentInput.RequiredAmount" type="number" min="0.0001" step="0.0001" required />
+                <span asp-validation-for="ExchangeCommitmentInput.RequiredAmount"></span>
+            </label>
+            <label>مبنای تعهد
+                <input asp-for="ExchangeCommitmentInput.ObligationBasis" maxlength="80" placeholder="طبق قرارداد / اظهارنامه / ابلاغیه" required />
+                <span asp-validation-for="ExchangeCommitmentInput.ObligationBasis"></span>
+            </label>
+            <label>درصد تعهد (در صورت وجود مستند)
+                <input asp-for="ExchangeCommitmentInput.ObligationPercent" type="number" min="0.0001" max="100" step="0.0001" />
+                <span asp-validation-for="ExchangeCommitmentInput.ObligationPercent"></span>
+            </label>
+            <label>سررسید تعهد (شمسی)
+                <input asp-for="ExchangeCommitmentInput.DueDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۲/۲۹" maxlength="10" dir="ltr" />
+                <span asp-validation-for="ExchangeCommitmentInput.DueDateJalali"></span>
+            </label>
+            <label class="crm-notes">توضیحات و مرجع مستند
+                <textarea asp-for="ExchangeCommitmentInput.Notes" maxlength="2000" rows="2"></textarea>
+            </label>
+        </div>
+        <div class="crm-dashboard-actions"><button type="submit" class="btn primary">ثبت تعهد ارزی</button></div>
+    </form>
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">دریافت و رفع تعهد</span><h2>تخصیص دریافت ارزی تسویه‌شده</h2></div></div>
+    <p class="crm-voip-note">فقط اسناد دریافت قطعی و تسویه‌شده با همان ارز قابل تخصیص‌اند. نرخ تبدیل از آخرین نرخ مصوب و معتبر در تاریخ سند دریافت انتخاب می‌شود؛ در نبود نرخ مصوب، ثبت متوقف می‌شود. این عملیات سند حسابداری جدید صادر نمی‌کند و فقط دریافت موجود را به تعهد صادراتی پیوند می‌دهد.</p>
+    <form method="post" asp-page-handler="AllocateExchangeReceipt">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>تعهد ارزی فعال
+                <select asp-for="ExchangeReceiptInput.CommitmentId" asp-items="Model.AvailableActiveExchangeCommitments" required>
+                    <option value="">انتخاب تعهد با مانده</option>
+                </select>
+                <span asp-validation-for="ExchangeReceiptInput.CommitmentId"></span>
+            </label>
+            <label>سند دریافت تسویه‌شده
+                <select asp-for="ExchangeReceiptInput.ReceiptDocumentId" asp-items="Model.AvailableSettledExportReceipts" required>
+                    <option value="">انتخاب سند دریافت</option>
+                </select>
+                <span asp-validation-for="ExchangeReceiptInput.ReceiptDocumentId"></span>
+            </label>
+            <label>مبلغ تخصیص
+                <input asp-for="ExchangeReceiptInput.AllocatedAmount" type="number" min="0.0001" step="0.0001" required />
+                <span asp-validation-for="ExchangeReceiptInput.AllocatedAmount"></span>
+            </label>
+            <label>کارمزد بانکی به همان ارز
+                <input asp-for="ExchangeReceiptInput.BankFeeAmount" type="number" min="0" step="0.0001" />
+                <span asp-validation-for="ExchangeReceiptInput.BankFeeAmount"></span>
+            </label>
+            <label class="crm-notes">شرح تخصیص / مرجع حواله
+                <textarea asp-for="ExchangeReceiptInput.Notes" maxlength="500" rows="2"></textarea>
+            </label>
+        </div>
+        <div class="crm-dashboard-actions"><button type="submit" class="btn primary">ثبت تخصیص دریافت</button></div>
+    </form>
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">وضعیت تعهدات</span><h2>مانده تعهد ارزی هر قرارداد</h2></div></div>
+    @if (Model.ExchangeCommitments.Count == 0)
+    {
+        <p class="crm-voip-note">برای شرکت فعال هنوز تعهد ارزی ثبت نشده است.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>شماره تعهد</th><th>قرارداد</th><th>ارز</th><th>مبلغ تعهد</th><th>دریافت تخصیص‌یافته</th><th>مانده تعهد</th><th>وضعیت</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.ExchangeCommitments)
+                {
+                    <tr>
+                        <td>@item.CommitmentNumber</td><td>@item.ContractNumber</td><td dir="ltr">@item.CurrencyCode</td>
+                        <td>@item.RequiredAmount.ToString("N4")</td><td>@item.CollectedAmount.ToString("N4")</td><td>@item.RemainingAmount.ToString("N4")</td>
+                        <td>@(item.Status == ForeignExportExchangeCommitmentStatus.Fulfilled ? "تسویه‌شده" : item.Status == ForeignExportExchangeCommitmentStatus.Active ? "فعال" : item.Status == ForeignExportExchangeCommitmentStatus.Cancelled ? "لغوشده" : "پیش‌نویس")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">ردیابی مالی</span><h2>سوابق تخصیص دریافت‌های ارزی</h2></div></div>
+    @if (Model.ExchangeAllocations.Count == 0)
+    {
+        <p class="crm-voip-note">هنوز دریافت ارزی به تعهدی تخصیص نیافته است.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>تعهد</th><th>سند دریافت</th><th>مبلغ تخصیص</th><th>کارمزد</th><th>نرخ مصوب به ارز مبنا</th><th>معادل ارز مبنا</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.ExchangeAllocations)
+                {
+                    <tr>
+                        <td>@item.CommitmentNumber</td><td>@item.ReceiptNumber</td><td>@item.AllocatedAmount.ToString("N4") @item.CurrencyCode</td>
+                        <td>@item.BankFeeAmount.ToString("N4")</td><td>@item.RateToBase.ToString("N8")</td><td>@item.BaseAmount.ToString("N4")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
