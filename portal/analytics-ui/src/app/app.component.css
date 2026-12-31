@@ -615,7 +615,7 @@
 @media(max-width:700px){.analytics-shell.dashboard-mode .instrument-panel-heading{align-items:flex-start;flex-direction:column}.analytics-shell.dashboard-mode .instrument-gauge-grid{grid-template-columns:1fr}.analytics-shell.dashboard-mode .instrument-gauge-card{grid-template-columns:minmax(0,1fr) 120px}}
 @media(prefers-reduced-motion:reduce){.analytics-shell.dashboard-mode .instrument-live i{animation:none}.analytics-shell.dashboard-mode .instrument-gauge-card{transition:none}}
 /* Final executive dashboard readability and burgundy brand layer */
-.analytics-shell.dashboard-mode .analytics-heading{background:linear-gradient(110deg,#fff,#fbf7f8 70%,#f7eff2)!important;border-color:#ead8de!important}
+.analytics-shell.dashboard-mode .analytics-heading{background:linear-gradient(110deg,#fff,#f5f5f6 70%,#f3f3f4)!important;border-color:#ead8de!important}
 .analytics-shell.dashboard-mode .analytics-heading h2{color:#3f0b1c!important;font-size:22px!important}
 .analytics-shell.dashboard-mode .analytics-heading p{color:#625b64!important;font-size:13px!important;line-height:1.9}
 .analytics-shell.dashboard-mode .eyebrow,.analytics-shell.dashboard-mode .instrument-eyebrow{color:#7a1835!important;font-size:12px!important}
@@ -625,11 +625,11 @@
 .analytics-shell.dashboard-mode .metric-card:nth-child(n):before{background:linear-gradient(90deg,#5b1027,#9a4b65)!important}
 .analytics-shell.dashboard-mode .metric-card span,.analytics-shell.dashboard-mode .metric-card small{font-size:13px!important;color:#625b64!important;line-height:1.7}
 .analytics-shell.dashboard-mode .metric-card strong{font-size:23px!important;color:#3f0b1c!important}
-.analytics-shell.dashboard-mode .dashboard-instrument-panel{background:linear-gradient(118deg,#fff,#fbf6f8)!important;border-color:#ead8de!important}
+.analytics-shell.dashboard-mode .dashboard-instrument-panel{background:linear-gradient(118deg,#fff,#f6f6f7)!important;border-color:#ead8de!important}
 .analytics-shell.dashboard-mode .dashboard-instrument-panel:before{background:linear-gradient(180deg,#5b1027,#9a4b65)!important}
 .analytics-shell.dashboard-mode .instrument-panel-heading h2{font-size:17px!important;color:#3f0b1c!important}
 .analytics-shell.dashboard-mode .instrument-panel-heading p{font-size:12px!important;color:#625b64!important}
-.analytics-shell.dashboard-mode .instrument-gauge-card{background:linear-gradient(145deg,#fff,#fbf7f8)!important;border-color:#ead8de!important}
+.analytics-shell.dashboard-mode .instrument-gauge-card{background:linear-gradient(145deg,#fff,#f5f5f6)!important;border-color:#ead8de!important}
 .analytics-shell.dashboard-mode .instrument-gauge-copy>span{font-size:13px!important;color:#4c4249!important}
 .analytics-shell.dashboard-mode .instrument-gauge-copy>strong,.analytics-shell.dashboard-mode .instrument-gauge-card[data-gauge] .instrument-gauge-copy>strong{font-size:27px!important;color:#5b1027!important}
 .analytics-shell.dashboard-mode .instrument-gauge-copy>small,.analytics-shell.dashboard-mode .instrument-gauge-link{font-size:12px!important;color:#625b64!important}
@@ -639,16 +639,16 @@
 .analytics-shell.dashboard-mode .domain-metric{background:#fff!important;border-color:#eadfe3!important}
 .analytics-shell.dashboard-mode .domain-metric span,.analytics-shell.dashboard-mode .domain-metric small{font-size:12.5px!important;color:#625b64!important}
 .analytics-shell.dashboard-mode .domain-metric strong{font-size:16px!important;color:#3f0b1c!important}
-.analytics-shell.dashboard-mode .domain-overview-link,.analytics-shell.dashboard-mode .chart-card header a{color:#5b1027!important;background:#fbf5f7!important;border-color:#ead8de!important;font-size:12px!important}
+.analytics-shell.dashboard-mode .domain-overview-link,.analytics-shell.dashboard-mode .chart-card header a{color:#5b1027!important;background:#f7f7f8!important;border-color:#ead8de!important;font-size:12px!important}
 .analytics-shell.dashboard-mode .chart-card h3{font-size:15px!important;color:#3f0b1c!important}
 .analytics-shell.dashboard-mode .chart-card header p,.analytics-shell.dashboard-mode .chart-card header span{font-size:12px!important;color:#625b64!important}
 .analytics-shell.dashboard-mode .dashboard-warning,.analytics-shell.dashboard-mode .executive-action-copy small{font-size:12.5px!important}
 .analytics-shell.dashboard-mode :is(p,span,small,label,td,th,li,a,button){line-height:1.75}
 .analytics-shell.dashboard-mode :is(.executive-action-copy b,.executive-action-copy small,.executive-action-link){font-size:12px!important}
-.analytics-shell.dashboard-mode .ratio-category-nav a.active{color:#5b1027!important;background:#f8edf1!important;border-color:#d9b5c1!important;box-shadow:inset 0 0 0 1px #ead8de!important}
-.analytics-shell.dashboard-mode .ratio-category-nav a:hover{background:#fbf5f7!important;border-color:#d9b5c1!important}
+.analytics-shell.dashboard-mode .ratio-category-nav a.active{color:#5b1027!important;background:#f4f4f5!important;border-color:#d9b5c1!important;box-shadow:inset 0 0 0 1px #ead8de!important}
+.analytics-shell.dashboard-mode .ratio-category-nav a:hover{background:#f7f7f8!important;border-color:#d9b5c1!important}
 .analytics-shell.dashboard-mode .ratio-angular-card:before{background:linear-gradient(90deg,#5b1027,#9a4b65)!important}
-.analytics-shell.dashboard-mode .ratio-angular-card header>span{color:#5b1027!important;background:#f8edf1!important}
+.analytics-shell.dashboard-mode .ratio-angular-card header>span{color:#5b1027!important;background:#f4f4f5!important}
 .analytics-shell.dashboard-mode .ratio-angular-card details summary{color:#5b1027!important}
 @media(prefers-reduced-motion:no-preference){
   .analytics-shell.dashboard-mode .metric-card,.analytics-shell.dashboard-mode .instrument-gauge-card,.analytics-shell.dashboard-mode .domain-overview-card{animation:executiveCardEnter .45s ease both}
