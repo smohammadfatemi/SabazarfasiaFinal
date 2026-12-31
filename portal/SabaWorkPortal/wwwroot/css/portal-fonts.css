@@ -1,18 +1,7 @@
-@font-face {
-  font-family: "Vazirmatn";
-  src: url("/fonts/Vazirmatn-Regular.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Vazirmatn";
-  src: url("/fonts/Vazirmatn-Bold.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700 900;
-  font-display: swap;
-}
-html, body, button, input, select, textarea {
-  font-family: "Vazirmatn", Tahoma, Arial, sans-serif;
-  font-synthesis: none;
-}
+@font-face{font-family:'YekanBakhOrash';src:url('/fonts/orash/Yekan-Bakh-FaNum-04-Regular.woff') format('woff');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'YekanBakhOrash';src:url('/fonts/orash/Yekan-Bakh-FaNum-05-Medium.woff') format('woff');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'YekanBakhOrash';src:url('/fonts/orash/Yekan-Bakh-FaNum-06-Bold.woff') format('woff');font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:'YekanBakhOrash';src:url('/fonts/orash/Yekan-Bakh-FaNum-07-Heavy.woff') format('woff');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'YekanBakhOrash';src:url('/fonts/orash/Yekan-Bakh-FaNum-08-Fat.woff') format('woff');font-style:normal;font-weight:800;font-display:swap}
+:root{--portal-font:'YekanBakhOrash',Arial,sans-serif;--portal-brand:#862633;--portal-brand-deep:#6F1D29;--portal-brand-bright:#B4232C;--portal-gold:#E0B252;--portal-text:#242424;--portal-muted:#666;--portal-surface:#fff;--portal-surface-soft:#f7f7f7;--portal-border:#e7e7e7}
+html[lang='fa'],html[lang='fa'] body,html[lang='fa'] body button,html[lang='fa'] body input,html[lang='fa'] body select,html[lang='fa'] body textarea,html[lang='fa'] body table,html[lang='fa'] .app-sidebar,html[lang='fa'] .app-sidebar *,html[lang='fa'] .portal-home,html[lang='fa'] .portal-home *,html[lang='fa'] .eqms-page,html[lang='fa'] .eqms-page *{font-family:var(--portal-font)!important}

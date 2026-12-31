@@ -83,4 +83,47 @@
 #portalDeskCalendar .deskcal-monthbar strong:after{content:none!important}
 #portalDeskCalendar .deskcal-day.is-holiday{background:#f2f1f2!important;border:1px solid #7c2638!important;color:#7c2638!important;font-weight:900}
 #portalDeskCalendar .deskcal-event{font-size:13px;line-height:1.85;padding:7px 9px;margin:6px 0;border-inline-start:3px solid var(--cal-accent);background:var(--cal-accent-soft);color:#354047}
-#portalDeskCalendar .deskcal-event.is-holiday{background:#f2f1f2;border-inline-start-color:#7c2638;color:#7c2638;font-weight:700}
+#portalDeskCalendar .deskcal-event.is-holiday{background:#f2f1f2;border-inline-start-color:#7c2638;color:#7c2638;font-weight:700}/* Calendar uses the Orash burgundy/gold palette; no bright red, cyan or turquoise. */
+#portalDeskCalendar{--cal-accent:#862633;--cal-accent-soft:#f7f1f2;--cal-border:#e7dfe1}
+#portalDeskCalendar[data-season="spring"],#portalDeskCalendar[data-season="summer"],#portalDeskCalendar[data-season="autumn"],#portalDeskCalendar[data-season="winter"],#portalDeskCalendar[data-season="late-winter"]{--cal-accent:#862633;--cal-accent-soft:#f7f1f2;--cal-border:#e7dfe1}
+#portalDeskCalendar .deskcal-symbol{background:#f2e8ea!important;color:#862633!important}
+#portalDeskCalendar .deskcal-kicker{color:#862633!important}
+#portalDeskCalendar .deskcal-actions #dcNotify{background:#f7f1f2!important;border-color:#e7dfe1!important;color:#6F1D29!important}
+#portalDeskCalendar .deskcal-monthbar strong{color:#862633!important}
+#portalDeskCalendar .deskcal-monthbar button{background:#fff!important;border-color:#e7dfe1!important;color:#862633!important}
+#portalDeskCalendar .deskcal-day:hover{background:#f7f1f2!important;border-color:#c9aeb3!important}
+#portalDeskCalendar .deskcal-day.is-friday{color:#6F1D29!important;background:#fbf8f8!important}
+#portalDeskCalendar .deskcal-day.is-holiday{background:#fff6df!important;border:1px solid #E0B252!important;color:#6F1D29!important;font-weight:800}
+#portalDeskCalendar .deskcal-day.is-today{box-shadow:inset 0 0 0 2px #E0B252!important}
+#portalDeskCalendar .deskcal-day.is-selected{background:#862633!important;border-color:#862633!important;color:#fff!important;box-shadow:0 3px 9px #86263322!important}
+#portalDeskCalendar .deskcal-day.has-note:after{background:#E0B252!important}
+#portalDeskCalendar .deskcal-day.is-selected.has-note:after{background:#fff!important}
+#portalDeskCalendar .deskcal-selected{background:linear-gradient(120deg,#f7f1f2,#fff)!important}
+#portalDeskCalendar .deskcal-selected strong{color:#862633!important}
+#portalDeskCalendar .deskcal-side section{border-color:#e7dfe1!important}
+#portalDeskCalendar .deskcal-event-row{display:grid;grid-template-columns:74px minmax(0,1fr);align-items:start;gap:8px;margin:5px 0;padding:6px 8px;border:1px solid #eee8e9;border-radius:8px;background:#fff}
+#portalDeskCalendar .deskcal-event-date{padding-top:2px;color:#862633;font-size:10px;font-weight:800;white-space:nowrap}
+#portalDeskCalendar .deskcal-event{margin:0;padding:0;border:0;background:transparent;color:#333;font-size:12px;line-height:1.75}
+#portalDeskCalendar .deskcal-event-row.is-holiday{background:#fff8e8;border-color:#E0B252}
+#portalDeskCalendar .deskcal-event-row.is-holiday .deskcal-event-date{color:#6F1D29}
+#portalDeskCalendar .deskcal-event-row.is-holiday .deskcal-event{color:#6F1D29;font-weight:700}
+#portalDeskCalendar #dcEvents{max-height:300px;overflow:auto;padding-inline-end:3px}
+#portalDeskCalendar .deskcal-reminders{border-color:#e7dfe1!important;background:#fff!important}
+#portalDeskCalendar #dcForm{border-color:#e7dfe1!important;background:#faf7f7!important}
+#portalDeskCalendar #dcForm label{color:#6F1D29!important}
+#portalDeskCalendar #dcText,#portalDeskCalendar #dcTime{border-color:#e7dfe1!important}
+#portalDeskCalendar .deskcal-save{background:#862633!important;color:#fff!important}
+#portalDeskCalendar .deskcal-save:hover{background:#6F1D29!important}
+#portalDeskCalendar .deskcal-note{border-color:#e7dfe1!important;background:#faf7f7!important}
+#portalDeskCalendar .deskcal-note b{background:#f2e8ea!important;color:#862633!important}
+#portalDeskCalendar .deskcal-note-delete{border-color:#e7dfe1!important;background:#f7f7f7!important;color:#6F1D29!important}
+#portalDeskCalendar .deskcal-alert-head{background:#6F1D29}
+#portalDeskCalendar #dcToast{background:linear-gradient(135deg,#6F1D29,#862633)!important}
+#portalDeskCalendar .deskcal-alert-meta small{color:#f2e8ea!important}
+#portalDeskCalendar .deskcal-alert-next{background:#f2e8ea!important;color:#6F1D29!important}
+#portalDeskCalendar .deskcal-date-cell.solar,#portalDeskCalendar .deskcal-date-cell.hijri,#portalDeskCalendar .deskcal-date-cell.zodiac{background:#faf7f7!important;border-color:#e7dfe1!important}
+#portalDeskCalendar .deskcal-date-cell.solar strong,#portalDeskCalendar .deskcal-date-cell.zodiac strong{color:#862633!important}
+#portalDeskCalendar .deskcal-date-cell.zodiac .zodiac-symbol{color:#E0B252!important;filter:none!important}
+#portalDeskCalendar[data-season="late-winter"] .deskcal-monthbar strong:after{content:"  \2603";color:#E0B252;font-size:1.05em}
+#portalDeskCalendar[data-season="autumn"] .deskcal-monthbar strong:after{content:"  \1F342";color:#E0B252;font-size:1.05em}
+#portalDeskCalendar .deskcal-day.is-past{opacity:.42;cursor:not-allowed!important;pointer-events:none}

@@ -34,7 +34,7 @@
 @media(max-width:760px){.footer-credit{gap:5px}.footer-developer{border-inline:0;padding-inline:4px}}
 
 /* Consistent, resilient typography: local/system fallbacks prevent layout jumps when CDN fonts are unavailable. */
-html[lang="fa"] body{font-family:"Vazirmatn",Tahoma,Arial,sans-serif}
+html[lang="fa"] body{font-family:"YekanBakhOrash",Arial,Arial,sans-serif}
 html[lang="en"] body{font-family:Inter,"Segoe UI",Arial,sans-serif;direction:ltr}
 html[lang="en"] .app-sidebar{direction:ltr}
 html[lang="en"] .sidebar-nav,html[lang="en"] .app-topbar{direction:ltr}
@@ -88,7 +88,7 @@ html[lang="en"] .side-link:hover{transform:translateX(3px)}
 @media(prefers-reduced-motion:reduce){.manufacturing-kpi{animation:none}.manufacturing-tabs a{transition:none}}
 
 /* Stable typography across releases: local/system fonts first, bundled-cache friendly fallbacks. */
-:root,html,body,button,input,select,textarea{font-family:"B Nazanin","Vazirmatn",Tahoma,Arial,sans-serif}
+:root,html,body,button,input,select,textarea{font-family:"B Nazanin","YekanBakhOrash",Arial,Arial,sans-serif}
 body{font-synthesis:none;text-rendering:optimizeLegibility}
 .app-sidebar .nav-group summary{transition:background-color .22s ease,color .22s ease,transform .22s ease}
 .app-sidebar .nav-group summary:hover{transform:translateX(-3px);background:rgba(69,211,197,.08)}
@@ -158,8 +158,8 @@ body{font-synthesis:none;text-rendering:optimizeLegibility}
 @keyframes weather-spin{to{transform:rotate(360deg)}}
 @media(max-width:900px){.home-utility-grid{grid-template-columns:1fr}.home-weather-widget,.portal-promo-slot{min-height:unset}}
 @media(max-width:520px){.home-weather-widget,.portal-promo-slot{padding:15px;border-radius:16px}.home-weather-forecast{gap:4px}.home-weather-day{padding:7px 3px}.home-weather-day-range{font-size:9px}.home-weather-metrics{gap:7px;margin-inline-start:0}.promo-feature-art{width:58px;height:58px;border-radius:18px}.promo-feature-art span{font-size:22px}.portal-promo-slot h2{max-width:75%;font-size:16px}}
-/* Persian typography: respect the configured B Nazanin preference, with bundled Vazirmatn fallback. */
-html[lang="fa"],html[lang="fa"] body,html[lang="fa"] body *{font-family:"B Nazanin","Vazirmatn",Tahoma,Arial,sans-serif}
+/* Persian typography: respect the configured B Nazanin preference, with bundled YekanBakhOrash fallback. */
+html[lang="fa"],html[lang="fa"] body,html[lang="fa"] body *{font-family:"B Nazanin","YekanBakhOrash",Arial,Arial,sans-serif}
 html[lang="en"],html[lang="en"] body,html[lang="en"] body *{font-family:Inter,"Segoe UI",Arial,sans-serif}
 body{font-synthesis:none;text-rendering:optimizeLegibility}
 .branding-preview-badge{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #bbf7d0;border-radius:999px;background:#f0fdf4;color:#166534;font-size:10px;font-weight:800;white-space:nowrap}
@@ -902,7 +902,7 @@ html[lang="fa"] body table,
 html[lang="fa"] .app-sidebar,
 html[lang="fa"] .app-content,
 html[lang="fa"] .app-content * {
-  font-family:"Vazirmatn",Tahoma,Arial,sans-serif;
+  font-family:"YekanBakhOrash",Arial,Arial,sans-serif;
 }
 :root { --sidebar-width:320px; }
 .app-sidebar .nav-group>summary,
@@ -939,7 +939,7 @@ html[lang="fa"] .app-content * {
   min-height:42px;
   font-size:14px!important;
   line-height:1.7;
-  font-family:"Vazirmatn",Tahoma,Arial,sans-serif!important;
+  font-family:"YekanBakhOrash",Arial,Arial,sans-serif!important;
 }
 .app-content textarea { min-height:110px; }
 .app-content :is(input,textarea,select)::placeholder { font-size:13px; opacity:.82; }
@@ -966,7 +966,7 @@ html[lang="fa"] .app-content * {
 html[lang="fa"] .app-content table.data-table,
 html[lang="fa"] .app-content table.table,
 html[lang="fa"] .app-content .table-wrap table {
-  font-family:"Vazirmatn",Tahoma,Arial,sans-serif!important;
+  font-family:"YekanBakhOrash",Arial,Arial,sans-serif!important;
   font-size:14px!important;
   line-height:1.9!important;
 }
@@ -1056,7 +1056,7 @@ html[lang="fa"] .app-content table.table :is(input,select,button,a) {
 .app-sidebar .sidebar-nav .nav-subgroup.treasury-subgroup > summary,
 .app-sidebar .sidebar-nav .nav-subgroup.treasury-subgroup .nav-subgroup-links > .side-link,
 .app-sidebar .sidebar-nav .nav-subgroup.treasury-subgroup .nav-subgroup-links > .side-link > span:not(.side-icon) {
-  font-family: "Vazirmatn", "IRANSans", sans-serif !important;
+  font-family: "YekanBakhOrash", "YekanBakhOrash", sans-serif !important;
   font-size: 10px !important;
   font-weight: 600 !important;
   line-height: 1.65 !important;
@@ -1077,11 +1077,11 @@ html[lang="fa"] .app-content table.table :is(input,select,button,a) {
   font-size: 13px !important;
 }/* Portal Adrisoft theme override — Orash-inspired burgundy and white */
 :root{--brand:#941f32!important;--brand-dark:#741728!important;--brand-soft:#f1eff0!important;--accent:#941f32!important;--accent-color:#941f32!important;--primary:#941f32!important;--primary-color:#941f32!important;--focus-ring:#7c2638!important;--shell-bg:#f7f7f8!important;--sidebar-bg:#fff!important;--surface:#fff!important;--text:#29272a!important;--ink:#29272a!important;--muted:#77747a!important;--border:#e2dfe1!important}
-html[lang=fa],html[lang=fa] body,html[lang=fa] body *,html[lang=fa] button,html[lang=fa] input,html[lang=fa] select,html[lang=fa] textarea,html[lang=fa] table{font-family:"Vazirmatn","IRANSans",sans-serif!important;font-synthesis:none!important}
+html[lang=fa],html[lang=fa] body,html[lang=fa] body *,html[lang=fa] button,html[lang=fa] input,html[lang=fa] select,html[lang=fa] textarea,html[lang=fa] table{font-family:"YekanBakhOrash","YekanBakhOrash",sans-serif!important;font-synthesis:none!important}
 body{background:var(--shell-bg)!important;color:var(--text)!important}
 .app-sidebar{background:#fff!important;border-left-color:#e2dfe1!important}
 .sidebar-brand{background:linear-gradient(115deg,#641323,#8a1b31)!important;color:#fff!important;border:0!important;border-radius:13px!important;padding:12px!important;margin:0 0 12px!important;box-shadow:0 7px 20px #75172820!important}
-.sidebar-brand .brand-copy strong{color:#fff!important;font-family:"Vazirmatn",sans-serif!important;font-weight:800!important}
+.sidebar-brand .brand-copy strong{color:#fff!important;font-family:"YekanBakhOrash",sans-serif!important;font-weight:800!important}
 .sidebar-brand .brand-copy small{color:#f2f1f2!important}
 .brand-mark{background:linear-gradient(145deg,#fff,#f1eff0)!important;color:#941f32!important;box-shadow:none!important}
 .sidebar-company{background:#f4f3f4!important;border-color:#e1dfe0!important}
@@ -1136,3 +1136,15 @@ a:hover{color:#741728!important}
 }
 .sidebar-brand.portal-adrisoft-brand:hover{background:transparent!important;box-shadow:none!important;transform:translateY(-1px)}
 .portal-adrisoft-logo{display:block!important;width:100%!important;height:110px!important;max-height:110px!important;object-fit:contain!important;border-radius:12px!important}
+/* Unified Orash identity: deep burgundy, warm gold, white and neutral gray. */
+:root{--brand-primary:#862633;--brand-primary-dark:#6F1D29;--brand-accent:#B4232C;--brand-highlight:#E0B252;--brand-surface:#fff;--brand-soft:#f7f7f7;--brand-border:#e7e7e7}
+html[lang='fa'] body{font-family:'YekanBakhOrash',Arial,sans-serif!important;color:#242424}
+html[lang='fa'] .app-sidebar .nav-group>summary,html[lang='fa'] .app-sidebar .side-link{font-family:'YekanBakhOrash',Arial,sans-serif!important;color:#333}
+html[lang='fa'] .app-sidebar .side-link:hover,html[lang='fa'] .app-sidebar .nav-group>summary:hover{color:#862633!important;background:#f7f2f3!important}
+html[lang='fa'] .app-sidebar .side-link.active{color:#862633!important;background:#f2e8ea!important;border-inline-start:3px solid #862633!important}
+html[lang='fa'] .app-sidebar .side-link.active *{color:#862633!important}
+html[lang='fa'] .btn-primary,html[lang='fa'] .button-primary,html[lang='fa'] button.primary,html[lang='fa'] .portal-primary-action{background:#862633!important;border-color:#862633!important;color:#fff!important}
+html[lang='fa'] .btn-primary:hover,html[lang='fa'] .button-primary:hover,html[lang='fa'] button.primary:hover{background:#6F1D29!important;border-color:#6F1D29!important}
+html[lang='fa'] a:not(.sidebar-brand):focus-visible,html[lang='fa'] button:focus-visible,html[lang='fa'] input:focus-visible,html[lang='fa'] select:focus-visible,html[lang='fa'] textarea:focus-visible{outline-color:#E0B252!important}
+html[lang='fa'] .organization-forms-eyebrow,html[lang='fa'] .organization-forms-icon{color:#862633!important}
+html[lang='fa'] .organization-forms-icon{background:#f2e8ea!important}

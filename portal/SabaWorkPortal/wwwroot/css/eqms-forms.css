@@ -65,7 +65,7 @@
 @media(max-width:850px){.eqms-quarantine-grid{grid-template-columns:1fr}}
 .eqms-validation-summary:empty{display:none}.eqms-validation-summary{padding:10px 13px;margin:0 0 12px;border:1px solid #e4c4cb;border-radius:9px;background:#fff7f8;color:#8b1e2f;font-size:12px;line-height:1.9}.eqms-validation-summary ul{margin:0;padding-right:20px}
 /* Unified Portal Adrisoft / Orash-inspired forms palette */
-.eqms-page,.eqms-page *{font-family:"Vazirmatn","IRANSans",sans-serif}
+.eqms-page,.eqms-page *{font-family:"YekanBakhOrash","YekanBakhOrash",sans-serif}
 .eqms-page{color:#302b2e;font-size:13px}
 .eqms-page .eqms-eyebrow,.eqms-page .eqms-section-head>div>span{color:#8c2638!important}
 .eqms-page .eqms-hero-mark{color:#941f32!important;background:#f7f3f4!important;border:1px solid #eadde0!important}
@@ -79,7 +79,7 @@
 .eqms-page .eqms-table tbody tr:hover{background:#fbf8f9!important}
 .eqms-page .eqms-library-tools{background:#f8f7f7!important;border-color:#e9e3e5!important}
 .eqms-page .eqms-library-tools input,.eqms-page .eqms-library-tools select{background:#fff!important;border-color:#ded5d8!important;color:#302b2e!important}
-.eqms-page .eqms-file-actions a,.eqms-page .eqms-file-actions button{font-family:"Vazirmatn","IRANSans",sans-serif!important}
+.eqms-page .eqms-file-actions a,.eqms-page .eqms-file-actions button{font-family:"YekanBakhOrash","YekanBakhOrash",sans-serif!important}
 .eqms-page .eqms-quarantine-format{background:#f2ecee!important;color:#841a2c!important}
 .eqms-page .eqms-quarantine-card{background:#fbf9f9!important}
 .eqms-page .eqms-section{border-color:#e9e3e5!important}

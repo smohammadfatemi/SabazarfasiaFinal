@@ -101,6 +101,9 @@ public sealed class CalendarModel(PortalDbContext db) : PageModel
         DateTime local;
         try { local = new PersianCalendar().ToDateTime(jy, jm, jd, time.Hour, time.Minute, 0, 0); }
         catch (ArgumentOutOfRangeException) { return BadRequest(new { success = false, message = "تاریخ شمسی معتبر نیست." }); }
+        var localToday = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(-ReminderOffsetMinutes));
+        if (DateOnly.FromDateTime(local) < localToday)
+            return BadRequest(new { success = false, message = "\u0627\u0645\u06a9\u0627\u0646 \u062b\u0628\u062a \u06cc\u0627\u062f\u0622\u0648\u0631\u06cc \u0628\u0631\u0627\u06cc \u0631\u0648\u0632\u0647\u0627\u06cc \u06af\u0630\u0634\u062a\u0647 \u0648\u062c\u0648\u062f \u0646\u062f\u0627\u0631\u062f." });
         var reminderUtc = DateTime.SpecifyKind(local, DateTimeKind.Unspecified).AddMinutes(ReminderOffsetMinutes);
         if (reminderUtc <= DateTime.UtcNow) return BadRequest(new { success = false, message = "زمان یادآوری باید در آینده باشد." });
         db.Notes.Add(new PortalNote

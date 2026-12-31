@@ -287,7 +287,7 @@
         if (!modal || !frame) return;
         title.textContent = button.dataset.previewTitle || 'پیش‌نمایش فرم';
         frame.src = 'about:blank';
-        frame.srcdoc = '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><body style="font-family:Vazirmatn,sans-serif;padding:24px;color:#861b2e">در حال آماده‌سازی پیش‌نمایش...</body></html>';
+        frame.srcdoc = '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><body style="font-family:YekanBakhOrash,sans-serif;padding:24px;color:#861b2e">در حال آماده‌سازی پیش‌نمایش...</body></html>';
         modal.classList.add('is-open');
         document.body.style.overflow = 'hidden';
         try {
@@ -299,7 +299,7 @@
             frame.removeAttribute('srcdoc');
             frame.src = window.eqmsPreviewObjectUrl;
         } catch (error) {
-            frame.srcdoc = '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><body style="font-family:Vazirmatn,sans-serif;padding:24px;color:#861b2e"><h3>پیش‌نمایش بارگذاری نشد</h3><p>اتصال یا سطح دسترسی فایل را بررسی کنید.</p></body></html>';
+            frame.srcdoc = '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><body style="font-family:YekanBakhOrash,sans-serif;padding:24px;color:#861b2e"><h3>پیش‌نمایش بارگذاری نشد</h3><p>اتصال یا سطح دسترسی فایل را بررسی کنید.</p></body></html>';
         }
     };
     window.eqmsClosePreview = function () {

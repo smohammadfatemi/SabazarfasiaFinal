@@ -145,12 +145,12 @@ public sealed partial class IndexModel
 <head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
 <title>{title}</title>
 <style>
-*{{box-sizing:border-box}}body{{margin:0;padding:24px;background:#f7f5f6;color:#302b2e;font-family:Vazirmatn,IRANSans,Tahoma,sans-serif;line-height:2}}
+@font-face{{font-family:'YekanBakhOrash';src:url('/fonts/orash/Yekan-Bakh-FaNum-04-Regular.woff') format('woff');font-weight:400}}@font-face{{font-family:'YekanBakhOrash';src:url('/fonts/orash/Yekan-Bakh-FaNum-06-Bold.woff') format('woff');font-weight:600}}@font-face{{font-family:'YekanBakhOrash';src:url('/fonts/orash/Yekan-Bakh-FaNum-07-Heavy.woff') format('woff');font-weight:700}}*{{box-sizing:border-box}}body{{margin:0;padding:24px;background:#f7f7f7;color:#242424;font-family:'YekanBakhOrash',Arial,sans-serif;line-height:2}}
 main{{max-width:1000px;margin:0 auto;background:#fff;border:1px solid #eee5e8;border-radius:14px;padding:26px;box-shadow:0 8px 26px #24161c0a}}
-h1{{font-size:20px;margin:0 0 18px;color:#861b2e}}p{{white-space:pre-wrap;margin:8px 0}}.sheet-name{{font-weight:800;color:#861b2e;margin-bottom:12px}}
+h1{{font-size:20px;margin:0 0 18px;color:#862633}}p{{white-space:pre-wrap;margin:8px 0}}.sheet-name{{font-weight:800;color:#862633;margin-bottom:12px}}
 .table-wrap{{overflow:auto;margin:14px 0}}table{{border-collapse:collapse;width:100%;font-size:12px}}td{{border:1px solid #e8dfe2;padding:8px;min-width:80px;white-space:pre-wrap;vertical-align:top}}
-tr:first-child{{background:#f4f3f3;color:#741728;font-weight:800}}.notice{{padding:22px;border:1px solid #eadde0;border-radius:12px;background:#f8f7f7}}
-a{{display:inline-block;background:#941f32;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px}}.note{{color:#777;font-size:12px}}
+tr:first-child{{background:#f2e8ea;color:#6F1D29;font-weight:800}}.notice{{padding:22px;border:1px solid #eadde0;border-radius:12px;background:#f8f7f7}}
+a{{display:inline-block;background:#862633;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px}}.note{{color:#777;font-size:12px}}
 </style></head><body><main><h1>{title}</h1>{body}</main></body></html>";
         return Content(html, "text/html; charset=utf-8");
     }
