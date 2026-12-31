@@ -9998,6 +9998,44 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("PurchaseRequestLines");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignCustomsDeclaration", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<string>("DeclarationNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("CustomsSerialNumber").HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("HsCode").IsRequired().HasMaxLength(12).HasColumnType("nvarchar(12)");
+                    b.Property<string>("GoodsDescription").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<string>("CustomsOffice").IsRequired().HasMaxLength(120).HasColumnType("nvarchar(120)");
+                    b.Property<string>("CountryOfOrigin").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<decimal>("DeclaredValue").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
+                    b.Property<string>("DeclaredValueCurrencyCode").IsRequired().HasMaxLength(3).HasColumnType("nvarchar(3)");
+                    b.Property<decimal>("NetWeightKg").HasPrecision(18, 3).HasColumnType("decimal(18,3)");
+                    b.Property<decimal>("GrossWeightKg").HasPrecision(18, 3).HasColumnType("decimal(18,3)");
+                    b.Property<int>("PackageCount").HasColumnType("int");
+                    b.Property<int>("Status").HasColumnType("int");
+                    b.Property<DateTime?>("SubmittedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ClearedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("PermitReferences").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<string>("Notes").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<string>("CreatedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
+                    b.Property<byte[]>("RowVersion").IsConcurrencyToken().IsRequired().ValueGeneratedOnAddOrUpdate().HasColumnType("rowversion");
+                    b.Property<int>("ForeignExportOrderId").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.HasAlternateKey("CompanyId", "Id");
+                    b.HasCheckConstraint("CK_ForeignCustomsDeclarations_DeclaredValue", "[DeclaredValue] >= 0");
+                    b.HasCheckConstraint("CK_ForeignCustomsDeclarations_Weights", "[NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
+                    b.HasCheckConstraint("CK_ForeignCustomsDeclarations_PackageCount", "[PackageCount] > 0");
+                    b.HasCheckConstraint("CK_ForeignCustomsDeclarations_Status", "[Status] BETWEEN 0 AND 5");
+                    b.HasIndex("CompanyId", "DeclarationNumber").IsUnique();
+                    b.HasIndex("CompanyId", "CustomsSerialNumber").IsUnique().HasFilter("[CustomsSerialNumber] IS NOT NULL");
+                    b.HasIndex("CompanyId", "ForeignExportOrderId", "Status");
+                    b.ToTable("ForeignCustomsDeclarations");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -14425,6 +14463,17 @@ namespace SabaWorkPortal.Data.Migrations
             modelBuilder.Entity("SabaWorkPortal.Models.PurchaseRequest", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignCustomsDeclaration", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ForeignExportOrder", "ExportOrder")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ForeignExportOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                    b.Navigation("ExportOrder");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.SalesOrder", b =>
