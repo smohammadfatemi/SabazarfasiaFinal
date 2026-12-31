@@ -10014,7 +10014,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<decimal>("NetWeightKg").HasPrecision(18, 3).HasColumnType("decimal(18,3)");
                     b.Property<decimal>("GrossWeightKg").HasPrecision(18, 3).HasColumnType("decimal(18,3)");
                     b.Property<int>("PackageCount").HasColumnType("int");
-                    b.Property<int>("Status").HasColumnType("int");
+                    b.Property<int>("Status").HasDefaultValue(0).HasColumnType("int");
                     b.Property<DateTime?>("SubmittedAtUtc").HasColumnType("datetime2");
                     b.Property<DateTime?>("ClearedAtUtc").HasColumnType("datetime2");
                     b.Property<string>("PermitReferences").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
