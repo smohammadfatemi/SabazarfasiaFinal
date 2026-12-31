@@ -6,14 +6,15 @@ namespace SabaWorkPortal.Pages.Forms;
 
 public sealed partial class IndexModel
 {
-    private readonly HashSet<string> _publicReferenceFileNames = new(StringComparer.OrdinalIgnoreCase);
+    // Match the exact imported file content, not only its filename, to prevent cross-tenant name collisions.
+    private readonly HashSet<string> _publicReferenceHashes = new(StringComparer.OrdinalIgnoreCase);
 
     public bool IsPublicReference(ControlledDocument document) =>
-        _publicReferenceFileNames.Contains(document.OriginalFileName);
+        _publicReferenceHashes.Contains(document.Sha256);
 
     private async Task LoadPublicReferenceFileNamesAsync(CancellationToken ct)
     {
-        _publicReferenceFileNames.Clear();
+        _publicReferenceHashes.Clear();
         var manifestPath = Path.Combine(PortalPersistentStorage.Root, "ReferenceForms", "IMS", "manifest.json");
         if (!System.IO.File.Exists(manifestPath)) return;
 
@@ -31,19 +32,19 @@ public sealed partial class IndexModel
                     && companyValue.ValueKind == JsonValueKind.True;
                 if (!imported || companySpecific) continue;
 
-                if (item.TryGetProperty("OriginalFileName", out var fileValue)
-                    && fileValue.ValueKind == JsonValueKind.String
-                    && !string.IsNullOrWhiteSpace(fileValue.GetString()))
-                    _publicReferenceFileNames.Add(fileValue.GetString()!);
+                if (item.TryGetProperty("Sha256", out var hashValue)
+                    && hashValue.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrWhiteSpace(hashValue.GetString()))
+                    _publicReferenceHashes.Add(hashValue.GetString()!);
             }
         }
         catch (JsonException)
         {
-            _publicReferenceFileNames.Clear();
+            _publicReferenceHashes.Clear();
         }
         catch (IOException)
         {
-            _publicReferenceFileNames.Clear();
+            _publicReferenceHashes.Clear();
         }
     }
 }
