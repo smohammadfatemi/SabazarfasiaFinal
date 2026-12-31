@@ -28,7 +28,7 @@ public sealed class IndexModel(
         [StringLength(40)] public string PaymentInstrument { get; set; } = "";
         [StringLength(160)] public string CustomsBroker { get; set; } = "";
         [StringLength(80)] public string ExportLicenseNumber { get; set; } = "";
-        public DateTime? PlannedShipmentDateUtc { get; set; }
+        [StringLength(10)] public string PlannedShipmentDate { get; set; } = "";
         [StringLength(2000)] public string Notes { get; set; } = "";
     }
 
@@ -140,7 +140,17 @@ public sealed class IndexModel(
         Input.PaymentInstrument = (Input.PaymentInstrument ?? "").Trim();
         Input.CustomsBroker = (Input.CustomsBroker ?? "").Trim();
         Input.ExportLicenseNumber = (Input.ExportLicenseNumber ?? "").Trim();
+        Input.PlannedShipmentDate = (Input.PlannedShipmentDate ?? "").Trim();
         Input.Notes = (Input.Notes ?? "").Trim();
+
+        DateTime? plannedShipmentUtc = null;
+        if (!string.IsNullOrWhiteSpace(Input.PlannedShipmentDate))
+        {
+            if (!PersianDateParser.TryParseDate(Input.PlannedShipmentDate, out var plannedDate))
+                ModelState.AddModelError("Input.PlannedShipmentDate", "تاریخ ارسال را به‌صورت شمسی و با قالب سال/ماه/روز وارد کنید.");
+            else
+                plannedShipmentUtc = DateTime.SpecifyKind(plannedDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+        }
 
         RemoveModelStatePrefix("CustomsInput");
         RemoveModelStatePrefix("StatusInput");
@@ -192,9 +202,7 @@ public sealed class IndexModel(
             CustomsBroker = Input.CustomsBroker,
             ExportLicenseNumber = Input.ExportLicenseNumber,
             Notes = Input.Notes,
-            PlannedShipmentDateUtc = Input.PlannedShipmentDateUtc is DateTime plannedDate
-                ? DateTime.SpecifyKind(plannedDate.Date, DateTimeKind.Utc)
-                : null,
+            PlannedShipmentDateUtc = plannedShipmentUtc,
             Status = ForeignExportOrderStatus.Draft,
             CreatedByUserId = userId,
             CreatedAtUtc = now,
@@ -791,15 +799,14 @@ public sealed class IndexModel(
             .ToArray();
 
         var lineOptions = await (from line in db.SalesOrderLines.AsNoTracking()
-            join order in db.ForeignExportOrders.AsNoTracking()
-                on new { line.CompanyId, line.SalesOrderId } equals new { order.CompanyId, order.SalesOrderId }
             join sales in db.SalesOrders.AsNoTracking()
                 on new { line.CompanyId, line.SalesOrderId } equals new { sales.CompanyId, SalesOrderId = sales.Id }
-            orderby order.ExportContractNumber, line.LineNumber
-            select new { line.Id, line.ProductCode, line.ProductNameSnapshot, Order = order.ExportContractNumber, SalesOrder = sales.OrderNumber })
+            where line.CompanyId == companyId
+            orderby sales.OrderNumber, line.LineNumber
+            select new { line.Id, line.ProductCode, line.ProductNameSnapshot, SalesOrder = sales.OrderNumber })
             .ToListAsync(cancellationToken);
         AvailableShipmentLines = lineOptions.Select(x => new SelectListItem(
-            $"{x.Order} / {x.SalesOrder} / {x.ProductCode} - {x.ProductNameSnapshot}", x.Id.ToString())).ToArray();
+            $"{x.SalesOrder} / {x.ProductCode} - {x.ProductNameSnapshot}", x.Id.ToString())).ToArray();
 
         var lotOptions = await (from lot in db.InventoryLots.AsNoTracking()
             join item in db.InventoryItems.AsNoTracking()
