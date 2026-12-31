@@ -133,6 +133,16 @@
     // details element closed on each load, so the sidebar always snapped shut.
     // On the workspace home page no route is active and all groups remain collapsed.
     const topGroups = [...document.querySelectorAll(".sidebar-nav > details.nav-group")];
+    // Move the module containing the current route to the top of the sidebar.
+    // The server-rendered order remains unchanged; leaving restores original order.
+    const activeModule = topGroups.find(group => {
+      const activeLink = group.querySelector("a.side-link.active");
+      return Boolean(activeLink && activeLink.getAttribute("href") !== "/") ||
+        group.classList.contains("has-active");
+    });
+    if (activeModule && topGroups[0] !== activeModule) {
+      activeModule.parentElement.insertBefore(activeModule, topGroups[0]);
+    }
     const closeNestedGroups = parent => parent.querySelectorAll("details.nav-subgroup[open]").forEach(child => { child.open = false; });
     topGroups.forEach(group => {
       const nested = [...group.querySelectorAll(".nav-group-links details.nav-subgroup")];
