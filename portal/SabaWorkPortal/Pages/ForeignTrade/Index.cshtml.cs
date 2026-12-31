@@ -53,7 +53,7 @@ public sealed class IndexModel(
     [BindProperty] public CreateInput Input { get; set; } = new();
     [BindProperty] public CreateCustomsInput CustomsInput { get; set; } = new();
     public IReadOnlyList<SelectListItem> AvailableSalesOrders { get; private set; } = [];
-    public IReadOnlyList<ForeignExportOrderSelectItem> AvailableExportOrders { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> AvailableExportOrders { get; private set; } = [];
     public IReadOnlyList<ForeignExportOrderListItem> Orders { get; private set; } = [];
     public IReadOnlyList<CustomsDeclarationListItem> CustomsDeclarations { get; private set; } = [];
     public string? Notice { get; private set; }
@@ -248,8 +248,7 @@ public sealed class IndexModel(
             .Select(x => new { x.Id, x.ExportContractNumber })
             .ToListAsync(cancellationToken);
         AvailableExportOrders = exportOrders
-            .Select(x => new ForeignExportOrderSelectItem(x.Id, x.ExportContractNumber))
-            .Select(x => new SelectListItem(x.ContractNumber, x.Id.ToString()))
+            .Select(x => new SelectListItem(x.ExportContractNumber, x.Id.ToString()))
             .ToArray();
 
         var customsRows = await db.ForeignCustomsDeclarations
@@ -325,8 +324,6 @@ public sealed class IndexModel(
         _ => "نامشخص"
     };
 }
-
-public sealed record ForeignExportOrderSelectItem(int Id, string ContractNumber);
 
 public sealed record CustomsDeclarationListItem(
     string DeclarationNumber,
