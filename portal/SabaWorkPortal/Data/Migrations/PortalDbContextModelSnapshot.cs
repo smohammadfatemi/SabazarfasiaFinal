@@ -10082,7 +10082,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<DateTime>("AllocatedAtUtc").HasColumnType("datetime2");
                     b.HasKey("Id"); b.HasAlternateKey("CompanyId", "Id");
                     b.HasCheckConstraint("CK_ForeignExportExchangeAllocations_Amounts", "[AllocatedAmount] > 0 AND [BankFeeAmount] >= 0 AND [BankFeeAmount] <= [AllocatedAmount] AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] > 0");
-                    b.HasIndex("CompanyId", "CommitmentId", "ReceiptDocumentId").IsUnique();
+                    b.HasIndex("CompanyId", "CommitmentId", "ReceiptDocumentId");
                     b.HasIndex("CompanyId", "ReceiptDocumentId"); b.HasIndex("CompanyId", "ExchangeRateId");
                     b.ToTable("ForeignExportExchangeAllocations");
                 });
@@ -10147,6 +10147,14 @@ modelBuilder.Entity("SabaWorkPortal.Models.ForeignCustomsStatusEvent", b =>
                     b.HasCheckConstraint("CK_ForeignExportShipmentStatusEvents_ToStatus", "[ToStatus] BETWEEN 0 AND 6"); b.HasIndex("CompanyId", "ShipmentId", "ChangedAtUtc"); b.ToTable("ForeignExportShipmentStatusEvents");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportExchangeAllocationReversal", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ForeignExportExchangeAllocation", "Allocation").WithMany()
+                        .HasForeignKey("CompanyId", "AllocationId").HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.Navigation("Allocation");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -10182,6 +10190,23 @@ modelBuilder.Entity("SabaWorkPortal.Models.ForeignCustomsStatusEvent", b =>
                     b.HasIndex("CompanyId", "SalesOrderId");
                     b.HasIndex("CompanyId", "Status", "PlannedShipmentDateUtc");
                     b.ToTable("ForeignExportOrders");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportExchangeAllocationReversal", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<int>("AllocationId").HasColumnType("int");
+                    b.Property<decimal>("ReversedAmount").HasPrecision(19, 4).HasColumnType("decimal(19,4)");
+                    b.Property<string>("Reason").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("CreatedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<DateTime>("ReversedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasAlternateKey("CompanyId", "Id");
+                    b.HasCheckConstraint("CK_ForeignExportExchangeAllocationReversals_Amount", "[ReversedAmount] > 0");
+                    b.HasIndex("CompanyId", "AllocationId", "ReversedAtUtc");
+                    b.ToTable("ForeignExportExchangeAllocationReversals");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignCustomsStatusEvent", b =>
