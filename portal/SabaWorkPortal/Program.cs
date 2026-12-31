@@ -258,8 +258,7 @@ app.Use(async (context, next) =>
     await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
 });
 app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }))
-    .AllowAnonymous()
-    
+    .AllowAnonymous();
 
 app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancellationToken) =>
 {
