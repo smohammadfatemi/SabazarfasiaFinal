@@ -85,7 +85,18 @@ public sealed class IndexModel(
         [StringLength(1000)] public string Note { get; set; } = "";
     }
 
+    public sealed class ChangeShipmentStatusInput
+    {
+        [Range(1, int.MaxValue)] public int ShipmentId { get; set; }
+        [Required] public ForeignExportShipmentStatus? NewStatus { get; set; }
+        [Range(1, int.MaxValue)] public int? WarehouseLocationId { get; set; }
+        [StringLength(1000)] public string Note { get; set; } = "";
+    }
+
     [BindProperty] public CreateShipmentInput ShipmentInput { get; set; } = new();
+    [BindProperty] public ChangeShipmentStatusInput ShipmentStatusInput { get; set; } = new();
+    public IReadOnlyList<SelectListItem> AvailableShipmentLocations { get; private set; } = [];
+    public IReadOnlyList<ShipmentStatusEventListItem> ShipmentStatusHistory { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AvailableShipmentOrders { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AvailableShipmentCustoms { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AvailableShipmentLines { get; private set; } = [];
@@ -509,6 +520,181 @@ public sealed class IndexModel(
         return RedirectToPage(new { shipmentCreated = true });
     }
 
+    public async Task<IActionResult> OnPostChangeShipmentStatusAsync(CancellationToken cancellationToken)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken))
+            return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0)
+            return RedirectToPage("/Companies/Select");
+
+        ShipmentStatusInput.Note = (ShipmentStatusInput.Note ?? "").Trim();
+        RemoveModelStatePrefix("Input");
+        RemoveModelStatePrefix("CustomsInput");
+        RemoveModelStatePrefix("StatusInput");
+        RemoveModelStatePrefix("ShipmentInput");
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var next = ShipmentStatusInput.NewStatus!.Value;
+        if (next == ForeignExportShipmentStatus.Dispatched
+            && !await menuPermissions.CanAccessAsync(User, "Warehouse", cancellationToken))
+            return Forbid();
+
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        var shipment = await db.ForeignExportShipments
+            .Include(x => x.Lines)
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == ShipmentStatusInput.ShipmentId, cancellationToken);
+        if (shipment is null)
+            return NotFound();
+
+        var current = shipment.Status;
+        var allowed = current switch
+        {
+            ForeignExportShipmentStatus.Draft => next is ForeignExportShipmentStatus.Booked or ForeignExportShipmentStatus.Cancelled,
+            ForeignExportShipmentStatus.Booked => next is ForeignExportShipmentStatus.CustomsCleared or ForeignExportShipmentStatus.Cancelled,
+            ForeignExportShipmentStatus.CustomsCleared => next is ForeignExportShipmentStatus.Dispatched or ForeignExportShipmentStatus.Cancelled,
+            ForeignExportShipmentStatus.Dispatched => next == ForeignExportShipmentStatus.InTransit,
+            ForeignExportShipmentStatus.InTransit => next == ForeignExportShipmentStatus.Delivered,
+            _ => false
+        };
+        if (!allowed)
+        {
+            ModelState.AddModelError("ShipmentStatusInput.NewStatus", "انتقال انتخاب‌شده با گردش‌کار محموله سازگار نیست.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var customs = await db.ForeignCustomsDeclarations
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == shipment.ForeignCustomsDeclarationId
+                && x.ForeignExportOrderId == shipment.ForeignExportOrderId, cancellationToken);
+        if (customs is null)
+            return NotFound();
+        if (next == ForeignExportShipmentStatus.CustomsCleared
+            && customs.Status != ForeignCustomsDeclarationStatus.Cleared)
+        {
+            ModelState.AddModelError("ShipmentStatusInput.NewStatus", "تا زمانی که اظهارنامه گمرکی همین محموله ترخیص نشده باشد، تأیید ترخیص محموله مجاز نیست.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Challenge();
+
+        var now = DateTime.UtcNow;
+        if (next == ForeignExportShipmentStatus.Dispatched)
+        {
+            if (ShipmentStatusInput.WarehouseLocationId is not int locationId)
+            {
+                ModelState.AddModelError("ShipmentStatusInput.WarehouseLocationId", "برای خروج قطعی کالا، محل انبار را انتخاب کنید.");
+                await tx.RollbackAsync(cancellationToken);
+                await LoadAsync(companyId, cancellationToken);
+                return Page();
+            }
+
+            var location = await db.WarehouseLocations
+                .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == locationId && x.IsActive, cancellationToken);
+            if (location is null)
+            {
+                ModelState.AddModelError("ShipmentStatusInput.WarehouseLocationId", "محل انبار معتبر یا فعال نیست.");
+                await tx.RollbackAsync(cancellationToken);
+                await LoadAsync(companyId, cancellationToken);
+                return Page();
+            }
+
+            if (shipment.Lines.Count == 0 || shipment.Lines.Any(x => x.InventoryItemId is null || x.InventoryLotId is null))
+            {
+                ModelState.AddModelError(string.Empty, "خروج قطعی محموله نیازمند اتصال همه ردیف‌های کالایی به کالا و لات انبار است.");
+                await tx.RollbackAsync(cancellationToken);
+                await LoadAsync(companyId, cancellationToken);
+                return Page();
+            }
+
+            var dispatchReference = $"EXP-SHP-{shipment.Id}";
+            if (await db.InventoryMovements.AnyAsync(x => x.CompanyId == companyId
+                && x.ReferenceNumber == dispatchReference, cancellationToken))
+            {
+                ModelState.AddModelError(string.Empty, "برای این محموله سند خروج انبار قبلاً ثبت شده است؛ ثبت مجدد مجاز نیست.");
+                await tx.RollbackAsync(cancellationToken);
+                await LoadAsync(companyId, cancellationToken);
+                return Page();
+            }
+
+            foreach (var line in shipment.Lines)
+            {
+                var lot = await db.InventoryLots.FirstOrDefaultAsync(x => x.CompanyId == companyId
+                    && x.Id == line.InventoryLotId && x.InventoryItemId == line.InventoryItemId
+                    && x.QualityStatus == InventoryLotQualityStatus.Released, cancellationToken);
+                if (lot is null)
+                {
+                    ModelState.AddModelError(string.Empty, "لات یکی از ردیف‌ها آزاد نیست یا به کالای همان ردیف تعلق ندارد.");
+                    await tx.RollbackAsync(cancellationToken);
+                    await LoadAsync(companyId, cancellationToken);
+                    return Page();
+                }
+
+                var inbound = await db.InventoryMovements.Where(x => x.CompanyId == companyId
+                        && x.InventoryItemId == line.InventoryItemId && x.InventoryLotId == line.InventoryLotId
+                        && x.WarehouseLocationId == locationId
+                        && (x.Type == InventoryMovementType.Receipt || x.Type == InventoryMovementType.AdjustmentIncrease))
+                    .SumAsync(x => (decimal?)x.Quantity, cancellationToken) ?? 0m;
+                var outbound = await db.InventoryMovements.Where(x => x.CompanyId == companyId
+                        && x.InventoryItemId == line.InventoryItemId && x.InventoryLotId == line.InventoryLotId
+                        && x.WarehouseLocationId == locationId
+                        && (x.Type == InventoryMovementType.Issue || x.Type == InventoryMovementType.AdjustmentDecrease))
+                    .SumAsync(x => (decimal?)x.Quantity, cancellationToken) ?? 0m;
+                if (inbound - outbound < line.Quantity)
+                {
+                    ModelState.AddModelError(string.Empty, $"موجودی آزاد لات {lot.LotCode} در محل انتخاب‌شده برای خروج این محموله کافی نیست.");
+                    await tx.RollbackAsync(cancellationToken);
+                    await LoadAsync(companyId, cancellationToken);
+                    return Page();
+                }
+
+                db.InventoryMovements.Add(new InventoryMovement
+                {
+                    CompanyId = companyId,
+                    InventoryItemId = line.InventoryItemId!.Value,
+                    WarehouseLocationId = locationId,
+                    InventoryLotId = line.InventoryLotId,
+                    Type = InventoryMovementType.Issue,
+                    Quantity = line.Quantity,
+                    ReferenceNumber = dispatchReference,
+                    Notes = $"خروج قطعی برای محموله صادراتی {shipment.ShipmentNumber}",
+                    CreatedByUserId = userId,
+                    OccurredAtUtc = now
+                });
+            }
+        }
+
+        shipment.Status = next;
+        shipment.UpdatedAtUtc = now;
+        if (next == ForeignExportShipmentStatus.InTransit && shipment.ActualDepartureAtUtc is null)
+            shipment.ActualDepartureAtUtc = now;
+        if (next == ForeignExportShipmentStatus.Delivered)
+            shipment.ActualArrivalAtUtc = now;
+
+        db.ForeignExportShipmentStatusEvents.Add(new ForeignExportShipmentStatusEvent
+        {
+            CompanyId = companyId,
+            ShipmentId = shipment.Id,
+            FromStatus = current,
+            ToStatus = next,
+            Note = ShipmentStatusInput.Note,
+            ChangedByUserId = userId,
+            ChangedAtUtc = now
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return RedirectToPage(new { shipmentStatusChanged = true });
+    }
+
     private void RemoveModelStatePrefix(string prefix)
     {
         foreach (var key in ModelState.Keys
@@ -621,6 +807,14 @@ public sealed class IndexModel(
         AvailableReleasedLots = lotOptions.Select(x => new SelectListItem(
             $"{x.Sku} - {x.Name} / {x.LotCode}", x.Id.ToString())).ToArray();
 
+        var warehouseLocations = await db.WarehouseLocations.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive)
+            .OrderBy(x => x.Name)
+            .Select(x => new { x.Id, x.Name, x.Code })
+            .ToListAsync(cancellationToken);
+        AvailableShipmentLocations = warehouseLocations
+            .Select(x => new SelectListItem($"{x.Code} - {x.Name}", x.Id.ToString())).ToArray();
+
         var shipmentRows = await (from shipment in db.ForeignExportShipments.AsNoTracking()
             join export in db.ForeignExportOrders.AsNoTracking()
                 on new { shipment.CompanyId, shipment.ForeignExportOrderId } equals new { export.CompanyId, ForeignExportOrderId = export.Id }
@@ -629,14 +823,26 @@ public sealed class IndexModel(
             join shipmentLine in db.ForeignExportShipmentLines.AsNoTracking()
                 on new { shipment.CompanyId, ShipmentId = shipment.Id } equals new { shipmentLine.CompanyId, shipmentLine.ShipmentId }
             orderby shipment.CreatedAtUtc descending
-            select new { shipment.ShipmentNumber, Contract = export.ExportContractNumber, Declaration = customs.DeclarationNumber,
+            select new { shipment.Id, shipment.ShipmentNumber, Contract = export.ExportContractNumber, Declaration = customs.DeclarationNumber,
                 shipment.TransportMode, shipment.CarrierName, shipment.BillOfLadingNumber, shipment.ContainerNumber,
                 shipment.Status, shipmentLine.ProductNameSnapshot, shipmentLine.Quantity, shipmentLine.Unit, shipmentLine.PackageCount })
             .Take(200).ToListAsync(cancellationToken);
         Shipments = shipmentRows.Select(x => new ForeignExportShipmentListItem(
-            x.ShipmentNumber, x.Contract, x.Declaration, GetTransportModeTitle(x.TransportMode), x.CarrierName,
+            x.Id, x.ShipmentNumber, x.Contract, x.Declaration, GetTransportModeTitle(x.TransportMode), x.CarrierName,
             x.BillOfLadingNumber, x.ContainerNumber, x.ProductNameSnapshot, x.Quantity, x.Unit, x.PackageCount,
-            GetShipmentStatusTitle(x.Status))).ToArray();
+            x.Status, GetShipmentStatusTitle(x.Status))).ToArray();
+
+        var shipmentEvents = await db.ForeignExportShipmentStatusEvents.AsNoTracking()
+            .Where(x => x.CompanyId == companyId)
+            .Join(db.ForeignExportShipments.AsNoTracking(),
+                e => new { e.CompanyId, ShipmentId = e.ShipmentId },
+                s => new { s.CompanyId, ShipmentId = s.Id },
+                (e, s) => new { s.ShipmentNumber, e.FromStatus, e.ToStatus, e.Note, e.ChangedAtUtc })
+            .OrderByDescending(x => x.ChangedAtUtc)
+            .Take(50)
+            .ToListAsync(cancellationToken);
+        ShipmentStatusHistory = shipmentEvents.Select(x => new ShipmentStatusEventListItem(
+            x.ShipmentNumber, GetShipmentStatusTitle(x.FromStatus), GetShipmentStatusTitle(x.ToStatus), x.Note, x.ChangedAtUtc)).ToArray();
 
         var statusEvents = await db.ForeignCustomsStatusEvents
             .AsNoTracking()
@@ -649,6 +855,8 @@ public sealed class IndexModel(
 
         Notice = Request.Query.ContainsKey("shipmentCreated")
             ? "محموله صادراتی با موفقیت ثبت شد."
+            : Request.Query.ContainsKey("shipmentStatusChanged")
+            ? "وضعیت محموله ثبت شد؛ در مرحله ارسال، سند خروج انبار نیز به‌صورت اتمیک ثبت شده است."
             : Request.Query.ContainsKey("statusChanged")
             ? "وضعیت پرونده گمرکی تغییر کرد و در سوابق ثبت شد."
             : Request.Query.ContainsKey("customsCreated")
@@ -703,9 +911,12 @@ public sealed class IndexModel(
 }
 
 public sealed record ForeignExportShipmentListItem(
-    string ShipmentNumber, string ContractNumber, string DeclarationNumber, string TransportModeTitle,
+    int Id, string ShipmentNumber, string ContractNumber, string DeclarationNumber, string TransportModeTitle,
     string CarrierName, string BillOfLadingNumber, string ContainerNumber, string ProductName,
-    decimal Quantity, string Unit, int PackageCount, string StatusTitle);
+    decimal Quantity, string Unit, int PackageCount, ForeignExportShipmentStatus Status, string StatusTitle);
+
+public sealed record ShipmentStatusEventListItem(
+    string ShipmentNumber, string FromStatusTitle, string ToStatusTitle, string Note, DateTime ChangedAtUtc);
 
 public sealed record CustomsDeclarationListItem(
     int Id,
