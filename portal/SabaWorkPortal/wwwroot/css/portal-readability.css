@@ -32,3 +32,10 @@ html[lang="fa"] body{color:var(--portal-ink)}
 .form-panel,.dashboard-card,.home-weather-widget,.home-fx-widget{color:var(--portal-ink)}
 @media(max-width:900px){.app-content p,.app-content label,.app-content small,.app-content td,.app-content li{font-size:13.5px}.app-sidebar .side-link,.app-sidebar .nav-group summary{font-size:14px!important}}
 @media(prefers-reduced-motion:no-preference){.app-topbar{animation:portalHeaderEnter .55s ease-out both}.app-footer{animation:portalFooterEnter .55s ease-out both}@keyframes portalHeaderEnter{from{opacity:.7;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}@keyframes portalFooterEnter{from{opacity:.7}to{opacity:1}}}
+/* Enforce a readable floor on dense dashboards and chart annotations. */
+html[lang="fa"] .app-content :is(span,small,label,td,th,li,a,button,input,select,textarea){font-size:max(13px,.82rem)}
+html[lang="fa"] .app-content :is(.kpi-label,.metric-label,.chart-legend,.chart-caption,.dashboard-muted,.table-meta){font-size:12.5px!important}
+html[lang="fa"] .app-content svg text{font-size:12px}
+html[lang="fa"] .app-content :is(.home-widget-foot,.home-widget-foot a,.home-fx-disclaimer){font-size:12px!important;line-height:1.7}
+html[lang="fa"] .app-content :is(.card-title,.section-heading h2,.management-section-heading h2){font-weight:700}
+html[lang="fa"] .app-content :is(.management-kpi,.metric-value,.kpi-value){font-variant-numeric:tabular-nums}
