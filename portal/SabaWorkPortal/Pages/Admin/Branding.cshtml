@@ -8,6 +8,23 @@
     <h1>هویت بصری و تنظیمات نمایش سازمان</h1>
     <p>اطلاعات رسمی شرکت، محتوای تبلیغاتی صفحه اصلی و نشان سازمان را از این بخش مدیریت کنید.</p>
 </section>
+@if (Model.CanManagePortalLogo)
+{
+<section class="form-panel branding-panel portal-branding-panel" id="portal-logo">
+    <div class="section-heading"><div><span class="eyebrow">PORTAL IDENTITY</span><h2>رادار هوشمند عملیات صادرات</h2><p>تصلشانتهادهة براباض البت بالاباها الاناناه توورانا براتهان وارتهان.</p></div><span class="branding-preview-badge">منباناناه رادار البت</span></div>
+    <div class="branding-preview">
+        @if (Model.HasPortalLogo) { <img src="/Admin/Branding?handler=PortalLogo" alt="هوشمند عملیات صادرات" style="max-width:220px;max-height:120px;object-fit:contain" /> }
+        else { <div class="branding-placeholder">A</div><div><strong>انان والاوهاه الاناناه عملیات صادرات تنتننا ورواض</strong><p>من من تعهوان معارت وناطنات مان وااحوة براباض بالاباها والانانا والهاوالانات برتههه مان.</p></div> }
+    </div>
+    <form method="post" asp-page-handler="UploadPortalLogo" enctype="multipart/form-data" class="branding-upload">
+        <label for="PortalLogoFile">الاناناه رادار</label>
+        <input id="PortalLogoFile" asp-for="PortalLogoFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required />
+        <small>الانان والاناناه ورواض PNG, JOG ب WeBP; مالانان شقایروابالالمال الانانا وااحوة الانان ماهناه وااحوة الانان مال براتهان.</small>
+        <button class="btn primary" type="submit">انان الاناه رادار البت اناناه رادار</button>
+    </form>
+    @if (Model.HasPortalLogo) { <form method="post" asp-page-handler="RemovePortalLogo"><button class="btn secondary" type="submit">انان والاوهاه صادرات</button></form> }
+</section>
+}
 @if (Model.Notice is not null) { <div class="form-message success" role="status">@Model.Notice</div> }
 <div asp-validation-summary="ModelOnly" class="form-message error"></div>
 

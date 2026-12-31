@@ -9,7 +9,10 @@
     var isEnglish = CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
     Func<string, string, string> L = (fa, en) => isEnglish ? en : fa;
     var companyName = Configuration["Portal:CompanyName"] ?? "سازمان شما";
-    var logoPath = Configuration["Portal:LogoPath"];
+    var portalLogoPath = Configuration["Portal:LogoPath"];
+    var portalLogoDirectory = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal", "Branding", "Portal");
+    var portalLogoFile = new[] { ".png", ".jpg", ".webp" }.Select(extension => System.IO.Path.Combine(portalLogoDirectory, "portal-logo" + extension)).FirstOrDefault(System.IO.File.Exists);
+    if (portalLogoFile is not null) portalLogoPath = "/Admin/Branding?handler=PortalLogo";
     var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
     var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
     var developerWebsite = Configuration["Portal:DeveloperWebsite"];
@@ -57,9 +60,9 @@
     var brandingDirectory = CompanyScope.CompanyId is int brandingCompanyId && brandingCompanyId > 0
         ? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal", "Branding", brandingCompanyId.ToString())
         : null;
-    var uploadedLogo = brandingDirectory is not null && new[] { ".png", ".jpg", ".webp" }
-        .Any(extension => System.IO.File.Exists(System.IO.Path.Combine(brandingDirectory, "logo" + extension)));
-    if (uploadedLogo) logoPath = "/Admin/Branding?handler=Logo";
+    var companyLogoPath = brandingDirectory is not null && new[] { ".png", ".jpg", ".webp" }
+        .Any(extension => System.IO.File.Exists(System.IO.Path.Combine(brandingDirectory, "logo" + extension)))
+        ? "/Admin/Branding?handler=Logo" : null;
     var isSuperAdmin = User.IsInRole("SuperAdmin");
     var isCompanyAdmin = false;
     var isHrManager = false;
@@ -78,7 +81,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#fff7ed" />
+    <meta name="theme-color" content="#5b1027" />
     <title>@portalDisplayName | @companyName</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preload" href="~/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin asp-append-version="true" />
@@ -92,16 +95,16 @@
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
     <link rel="stylesheet" href="~/css/home-calendar.css" asp-append-version="true" />
 </head>
-<body class="@(isUmiMomExperience ? "umi-mom-active" : isUmiMomLogin ? "umi-mom-login" : "")" data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
+<body class="@(isUmiMomExperience ? "umi-mom-active" : isUmiMomLogin ? "umi-mom-login" : "")" data-theme="burgundy" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
 <a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
         <a class="sidebar-brand" href="/" aria-label="@(isEnglish ? "Home" : "صفحه اصلی")">
-            <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی @companyName" /> } else { <span class="brand-mark">@(companyName.Length > 0 ? companyName[..1] : "س")</span> }</span>
-            <span class="brand-copy"><strong>@companyName</strong><small>WORKSPACE · PORTAL</small></span>
+            <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(portalLogoPath)) { <img src="@portalLogoPath" alt="Portal Adrisoft" /> } else { <span class="brand-mark">A</span> }</span>
+            <span class="brand-copy"><strong>@portalDisplayName</strong><small>PORTAL ADRISOFT</small></span>
         </a>
         <div class="sidebar-company">
-            <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : "ص")</span>
+            <span class="company-avatar">@if (!string.IsNullOrWhiteSpace(companyLogoPath)) { <img src="@companyLogoPath" alt="" /> } else { @(companyName.Length > 0 ? companyName[..1] : "?") }</span>
             <span><small>@L("شرکت فعال", "Active Company")</small><strong>@companyName</strong></span>
             @if (authenticated) { <a href="/Companies/Select" title="@(isEnglish ? "Switch company" : "تغییر شرکت")" aria-label="@(isEnglish ? "Switch company" : "تغییر شرکت")">⌄</a> }
         </div>

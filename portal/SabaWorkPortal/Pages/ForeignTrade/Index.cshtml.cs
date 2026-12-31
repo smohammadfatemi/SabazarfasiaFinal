@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -147,6 +147,7 @@ public sealed class IndexModel(
     public IReadOnlyList<ForeignExportOrderListItem> Orders { get; private set; } = [];
     public IReadOnlyList<CustomsDeclarationListItem> CustomsDeclarations { get; private set; } = [];
     public string? Notice { get; private set; }
+    public IReadOnlyList<ForeignTradeInsight> Intelligence { get; private set; } = [];
     [BindProperty] public int? EditingOrderId { get; set; }
 
     public async Task<IActionResult> OnGetAsync(int? editOrderId, CancellationToken cancellationToken)
@@ -1172,6 +1173,7 @@ public sealed class IndexModel(
                 x.HsCode,
                 x.GoodsDescription,
                 ContractNumber = x.ExportOrder!.ExportContractNumber,
+                x.ForeignExportOrderId,
                 x.Status
             })
             .ToListAsync(cancellationToken);
@@ -1181,7 +1183,9 @@ public sealed class IndexModel(
             x.CustomsSerialNumber ?? "",
             x.HsCode,
             x.GoodsDescription,
+            x.ForeignExportOrderId,
             x.ContractNumber,
+            x.Status,
             GetCustomsStatusTitle(x.Status))).ToArray();
 
         var rows = await db.ForeignExportOrders
@@ -1206,6 +1210,7 @@ public sealed class IndexModel(
             x.DestinationCountry,
             x.DestinationPort,
             x.ExportLicenseNumber,
+            x.Status,
             GetStatusTitle(x.Status))).ToArray();
 
         AvailableShipmentOrders = exportOrders
@@ -1377,6 +1382,8 @@ public sealed class IndexModel(
             : Request.Query.ContainsKey("customsCreated")
                 ? "پرونده گمرکی با موفقیت ثبت شد."
                 : Request.Query.ContainsKey("created") ? "قرارداد صادراتی با موفقیت ثبت شد." : null;
+        var todayTehran = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3.5));
+        Intelligence = ForeignTradeIntelligenceService.Analyze(Orders, CustomsDeclarations, Shipments, ExchangeCommitments, todayTehran);
     }
 
     private static string GetTransportModeTitle(ForeignExportTransportMode mode) => mode switch
@@ -1448,7 +1455,9 @@ public sealed record CustomsDeclarationListItem(
     string CustomsSerialNumber,
     string HsCode,
     string GoodsDescription,
+    int ForeignExportOrderId,
     string ContractNumber,
+    ForeignCustomsDeclarationStatus Status,
     string StatusTitle);
 
 public sealed record CustomsStatusEventListItem(
@@ -1465,4 +1474,5 @@ public sealed record ForeignExportOrderListItem(
     string DestinationCountry,
     string DestinationPort,
     string ExportLicenseNumber,
+    ForeignExportOrderStatus Status,
     string StatusTitle);

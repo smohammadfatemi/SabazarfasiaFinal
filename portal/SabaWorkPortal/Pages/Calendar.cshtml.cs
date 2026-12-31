@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -63,7 +64,10 @@ public sealed class CalendarModel(PortalDbContext db) : PageModel
                     $"https://holidayapi.ir/jalali/{year}/{month}/{day}", ct);
                 results[$"{year}-{month:00}-{day:00}"] = (response?.Events ?? [])
                     .Where(x => !string.IsNullOrWhiteSpace(x.Description))
-                    .Select(x => new CalendarEvent(x.Description!, x.IsHoliday)).ToList();
+                    .Where(x => !Regex.IsMatch(x.Description!.Trim(), "^\\[\\s*[A-Za-z]+\\s+\\d{1,2}(?:\\s+\\d{4})?\\s*\\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                    .GroupBy(x => x.Description!.Trim(), StringComparer.OrdinalIgnoreCase)
+                    .Select(group => new CalendarEvent(group.First().Description!.Trim(), group.Any(x => x.IsHoliday)))
+                    .ToList();
             }
             catch { results[$"{year}-{month:00}-{day:00}"] = []; }
             finally { gate.Release(); }
@@ -115,7 +119,8 @@ public sealed class CalendarModel(PortalDbContext db) : PageModel
         });
         await db.SaveChangesAsync(ct);
         return new JsonResult(new { success = true });
-    }    public async Task<IActionResult> OnPostDeleteReminderAsync(CancellationToken ct)
+    }
+    public async Task<IActionResult> OnPostDeleteReminderAsync(CancellationToken ct)
     {
         var userId = await ActiveUserAsync(ct);
         if (userId is null) return Unauthorized();

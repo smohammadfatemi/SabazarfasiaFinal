@@ -1,0 +1,155 @@
+/* Portal readability and approved burgundy identity */
+:root{--portal-burgundy:#5b1027;--portal-burgundy-deep:#3f0b1c;--portal-burgundy-soft:#f4f1f2;--portal-ink:#25212a;--portal-muted:#625b64}
+body[data-theme="burgundy"]{--brand:#7a1835;--brand-dark:#5b1027;--brand-soft:#f4f1f2;--promo-surface:#fbf5f7;--surface:#fff;--text:#25212a;--muted:#625b64}
+.app-topbar,.app-footer{background:linear-gradient(110deg,var(--portal-burgundy-deep),var(--portal-burgundy))!important;color:#fff!important;border-color:var(--portal-burgundy)!important}
+.app-topbar a,.app-topbar button,.app-topbar strong,.app-topbar small,.app-topbar time,.app-footer a,.app-footer span,.app-footer small{color:#fff!important}
+.app-topbar{box-shadow:0 4px 18px rgba(63,11,28,.18)}
+.app-footer{border-top:1px solid rgba(255,255,255,.16)}
+.app-topbar .page-breadcrumb span,.app-topbar .topbar-kicker,.app-topbar .clock-date{opacity:.88}
+.app-topbar .language-switch a{border-color:rgba(255,255,255,.3)!important;background:rgba(255,255,255,.1)!important}
+.app-topbar .theme-picker{display:none!important}
+html[lang="fa"] body,html[lang="fa"] body button,html[lang="fa"] body input,html[lang="fa"] body select,html[lang="fa"] body textarea{font-family:Vazirmatn,IRANSans,Tahoma,sans-serif}
+html[lang="fa"] body{color:var(--portal-ink)}
+.app-sidebar .brand-copy strong,.app-sidebar .sidebar-company strong{font-weight:600}
+.app-sidebar .side-link,.app-sidebar .nav-group summary{font-size:14px!important;font-weight:400!important;line-height:1.8!important}
+.app-sidebar .side-link .side-icon{font-size:15px}
+.app-content p,.app-content label,.app-content small,.app-content td,.app-content li,.app-content .form-hint,.app-content .muted{font-size:14px}
+.app-content p,.app-content td,.app-content li{line-height:1.9}
+.app-content h1{font-size:clamp(22px,2vw,28px);font-weight:700}
+.app-content h2{font-size:clamp(18px,1.5vw,22px);font-weight:700}
+.app-content h3{font-size:16px;font-weight:700}
+.app-content strong,.app-content b{font-weight:500}
+.app-content .page-head p,.app-content .eyebrow,.app-content .home-widget-kicker{font-size:13px!important}
+.home-widget-heading h2{font-size:19px!important;line-height:1.6}
+.home-widget-heading p{font-size:14px!important;line-height:1.8;color:#4f4650!important}
+.home-widget-heading .home-widget-kicker{font-size:13px!important;color:#5b1027!important}
+.home-weather-current,.home-fx-rates,.home-calendar-day,.home-calendar-event{font-size:14px!important}
+.home-fx-rates strong,.home-weather-current strong{font-size:18px!important}
+.portal-home-hero h1,.portal-home-hero h2{font-size:clamp(23px,2vw,30px)!important;line-height:1.7}
+.portal-home-hero p{font-size:14px!important;line-height:2}
+.portal-home-brand img,.brand-logo-frame img{max-width:100%;max-height:100%;object-fit:contain}
+.app-sidebar .brand-logo-frame{background:rgba(255,255,255,.94);border-radius:12px}
+.form-panel,.dashboard-card,.home-weather-widget,.home-fx-widget{color:var(--portal-ink)}
+@media(max-width:900px){.app-content p,.app-content label,.app-content small,.app-content td,.app-content li{font-size:13.5px}.app-sidebar .side-link,.app-sidebar .nav-group summary{font-size:14px!important}}
+@media(prefers-reduced-motion:no-preference){.app-topbar{animation:portalHeaderEnter .55s ease-out both}.app-footer{animation:portalFooterEnter .55s ease-out both}@keyframes portalHeaderEnter{from{opacity:.7;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}@keyframes portalFooterEnter{from{opacity:.7}to{opacity:1}}}
+/* Enforce a readable floor on dense dashboards and chart annotations. */
+html[lang="fa"] .app-content :is(span,small,label,td,th,li,a,button,input,select,textarea){font-size:max(13px,.82rem)}
+html[lang="fa"] .app-content :is(.kpi-label,.metric-label,.chart-legend,.chart-caption,.dashboard-muted,.table-meta){font-size:12.5px!important}
+html[lang="fa"] .app-content svg text{font-size:12px}
+html[lang="fa"] .app-content :is(.home-widget-foot,.home-widget-foot a,.home-fx-disclaimer){font-size:12px!important;line-height:1.7}
+html[lang="fa"] .app-content :is(.card-title,.section-heading h2,.management-section-heading h2){font-weight:700}
+html[lang="fa"] .app-content :is(.management-kpi,.metric-value,.kpi-value){font-variant-numeric:tabular-nums}
+/* 2026-12-31: readable dashboard and calendar typography; headings alone carry emphasis. */
+html[lang="fa"] .app-content,
+html[lang="fa"] .app-content :is(p,span,small,label,td,th,li,a,button,input,select,textarea,summary,time){
+  font-family:Vazirmatn,IRANSans,Tahoma,sans-serif;
+  font-weight:400;
+}
+html[lang="fa"] .app-content :is(p,span,small,label,td,th,li,a,button,input,select,textarea,summary,time){
+  font-size:max(14px, .9rem);
+  line-height:1.85;
+}
+html[lang="fa"] .app-content :is(h1,h2,h3,h4,.card-title,.section-heading h2,.management-section-heading h2,.page-head h1,.page-head h2){
+  font-weight:700;
+}
+html[lang="fa"] .app-content :is(.home-widget-kicker,.home-widget-foot,.home-widget-foot a,.home-fx-disclaimer,.deskcal-date-cell small,.deskcal-date-cell span,.deskcal-legend,.deskcal-muted){
+  font-size:13px!important;
+  line-height:1.75!important;
+}
+html[lang="fa"] .home-widget-heading h2{font-size:21px!important;line-height:1.65!important}
+html[lang="fa"] .home-widget-heading p{font-size:15px!important;line-height:1.9!important}
+html[lang="fa"] .home-weather-current,
+html[lang="fa"] .home-fx-rates,
+html[lang="fa"] .home-fx-row,
+html[lang="fa"] .home-fx-price{font-size:15px!important;line-height:1.8!important}
+html[lang="fa"] .home-fx-price{font-size:16px!important}
+html[lang="fa"] .deskcal-title h2{font-size:21px!important;line-height:1.7!important}
+html[lang="fa"] .deskcal-title p{font-size:14px!important}
+html[lang="fa"] .deskcal-kicker{font-size:14px!important}
+html[lang="fa"] .deskcal-weekday{font-size:13px!important;min-height:30px}
+html[lang="fa"] .deskcal-day{font-size:15px!important;min-height:42px;font-weight:500!important}
+html[lang="fa"] .deskcal-monthbar strong{font-size:18px!important}
+html[lang="fa"] .deskcal-side h3,
+html[lang="fa"] .deskcal-reminders h3{font-size:16px!important}
+html[lang="fa"] .deskcal-event,
+html[lang="fa"] .deskcal-note,
+html[lang="fa"] .deskcal-note span{font-size:14px!important;line-height:1.9!important}
+html[lang="fa"] .deskcal-selected span,
+html[lang="fa"] .deskcal-selected small{font-size:13px!important}
+html[lang="fa"] .deskcal-selected strong{font-size:19px!important}
+html[lang="fa"] .deskcal-date-cell{height:auto!important;min-height:68px!important;grid-template-rows:auto!important;padding:8px!important;gap:3px!important}
+html[lang="fa"] .deskcal-date-cell small,
+html[lang="fa"] .deskcal-date-cell span{font-size:12px!important;white-space:normal!important;overflow:visible!important}
+html[lang="fa"] .deskcal-date-cell strong{font-size:16px!important;line-height:1.6!important;white-space:normal!important;overflow:visible!important}
+html[lang="fa"] .deskcal-date-cell.zodiac strong{font-size:19px!important}
+html[lang="fa"] .deskcal-date-cell.zodiac .zodiac-symbol{font-size:23px!important}
+html[lang="fa"] #dcForm label,
+html[lang="fa"] #dcText,
+html[lang="fa"] #dcTime,
+html[lang="fa"] .deskcal-save,
+html[lang="fa"] #dcMessage{font-size:14px!important}
+html[lang="fa"] .app-content svg text{font-size:14px}
+.app-topbar,.app-footer{
+  background:linear-gradient(110deg,#3f0b1c 0%,#5b1027 58%,#741b38 100%)!important;
+  color:#fff!important;
+  border-color:#5b1027!important;
+}
+.app-topbar a,.app-topbar button,.app-topbar strong,.app-topbar small,.app-topbar time,
+.app-footer a,.app-footer span,.app-footer small{color:#fff!important}
+.app-topbar{min-height:62px;box-shadow:0 5px 20px rgba(63,11,28,.22)}
+.app-footer{border-top:1px solid rgba(255,255,255,.2);padding-block:13px}
+@media(max-width:900px){
+ html[lang="fa"] .app-content :is(p,span,small,label,td,th,li,a,button,input,select,textarea,summary,time){font-size:14px}
+ html[lang="fa"] .deskcal-date-cell strong{font-size:15px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .home-weather-widget,.home-fx-widget,.portal-desk-calendar{animation:portalDashboardEnter .55s cubic-bezier(.2,.7,.2,1) both}
+ .home-fx-widget{animation-delay:.08s}
+ .portal-desk-calendar{animation-delay:.14s}
+ @keyframes portalDashboardEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+}
+/* Apply burgundy interaction colors across all portal modules. */
+.app-content .btn.primary,.app-content .btn-primary,.app-content button.primary,.app-content input[type=submit]{background:#5b1027!important;border-color:#5b1027!important;color:#fff!important}
+.app-content .btn.primary:hover,.app-content .btn-primary:hover,.app-content button.primary:hover{background:#3f0b1c!important;border-color:#3f0b1c!important}
+.app-content a:not(.btn):not(.btn-primary){color:#6b1731}
+.app-sidebar .side-link.active,.app-sidebar .side-link[aria-current=page],.app-sidebar .nav-link.active{background:#f4f1f2!important;border-color:#d9b5c1!important;color:#5b1027!important}
+.app-sidebar .side-link.active .side-icon,.app-sidebar .nav-link.active .side-icon{color:#5b1027!important}
+.app-sidebar .nav-group summary[aria-expanded=true]{border-color:#d9b5c1!important;color:#5b1027!important}
+.app-content input:focus,.app-content select:focus,.app-content textarea:focus{border-color:#9a4b65!important;box-shadow:0 0 0 3px rgba(91,16,39,.12)!important}
+.portal-logo-settings .btn.primary{background:#5b1027!important;border-color:#5b1027!important}
+.portal-logo-settings p,.portal-logo-settings small,.portal-logo-settings label{font-size:14px!important;line-height:1.9;color:#40363c}
+/* Brand alignment: burgundy and white only; keep the company mark separate from Portal Adrisoft. */
+:root{--portal-burgundy:#5b1027;--portal-burgundy-deep:#3f0b1c;--portal-burgundy-soft:#f4f1f2}
+body[data-theme="burgundy"]{--brand:#7a1835;--brand-dark:#5b1027;--brand-soft:#f4f1f2;--promo-surface:#fbf5f7;--surface:#fff}
+.app-sidebar .brand-logo-frame{background:#fff;border:1px solid rgba(255,255,255,.22);border-radius:12px}
+.app-sidebar .brand-copy strong{color:inherit}
+.app-sidebar .company-avatar img{width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.home-weather-widget,.home-fx-widget{border-color:#e8d6dd!important;background:linear-gradient(145deg,#fff,#f7f5f6)!important}
+.home-weather-widget .home-widget-icon,.home-fx-widget .home-widget-icon{background:#f4f1f2!important;color:#6d1a36!important}
+.home-fx-widget .home-fx-price,.home-fx-widget .home-fx-row strong{color:#5b1027!important}
+.deskcal-symbol{background:#f4f1f2!important;color:#5b1027!important}
+.deskcal-kicker,.deskcal-title h2,.deskcal-monthbar strong{color:#5b1027!important}
+.deskcal-day.is-friday{color:#6d1a36!important;background:#fffafd!important}
+.deskcal-day.is-holiday{background:#f4f1f2!important;border-color:#e6cbd5!important;color:#6d1a36!important}
+.deskcal-day.is-today{box-shadow:inset 0 0 0 2px #7a1835!important}
+.deskcal-day.is-selected{background:#5b1027!important;border-color:#5b1027!important;color:#fff!important;box-shadow:0 3px 10px rgba(91,16,39,.2)!important}
+.deskcal-day.has-note:after{background:#8c3452!important}
+.deskcal-selected{background:linear-gradient(120deg,#f4f1f2,#fff)!important}
+.deskcal-selected strong{color:#5b1027!important}
+.deskcal-side section{border-color:#eadde2!important}
+.deskcal-side h3,.deskcal-reminders h3{color:#5b1027!important}
+.deskcal-event.is-holiday{background:#f4f1f2!important;color:#6d1a36!important}
+.deskcal-note{background:#f7f5f6!important;border-color:#ead5dd!important}
+.deskcal-note b{background:#ece8ea!important;color:#6d1a36!important}
+#dcForm{border-color:#ead5dd!important;background:#fcf8fa!important}
+.deskcal-save,#dcNotify{background:linear-gradient(110deg,#5b1027,#7a1835)!important;border-color:#5b1027!important;color:#fff!important}
+.deskcal-date-cell.solar,.deskcal-date-cell.zodiac{border-color:#e5ccd5!important;background:#f6f4f5!important}
+.deskcal-date-cell.solar strong,.deskcal-date-cell.zodiac strong{color:#5b1027!important}
+.deskcal-date-cell.zodiac .zodiac-symbol{color:#7a1835!important}
+.deskcal-toast,#dcToast{background:linear-gradient(135deg,#3f0b1c,#5b1027)!important}
+.deskcal-alert-next{background:#f4f1f2!important;color:#5b1027!important}
+body[data-theme="orange"]{--brand:#7a1835;--brand-dark:#5b1027;--brand-soft:#f4f1f2;--promo-surface:#f7f5f6;--surface:#fff;--text:#25212a;--muted:#625b64}
+.deskcal-date-cell.gregorian,.deskcal-date-cell.hijri{background:#f7f6f6!important;border-color:#e7e3e4!important}
+.deskcal-date-cell.solar,.deskcal-date-cell.zodiac{background:#f4f1f2!important;border-color:#e7e3e4!important}
+.home-weather-forecast>*{background:#fff!important;border-color:#e7e3e4!important}
+.home-motivation{display:none!important}
