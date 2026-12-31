@@ -10036,6 +10036,24 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("ForeignCustomsDeclarations");
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignCustomsStatusEvent", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("CompanyId").HasColumnType("int");
+                    b.Property<int>("ForeignCustomsDeclarationId").HasColumnType("int");
+                    b.Property<int>("FromStatus").HasColumnType("int");
+                    b.Property<int>("ToStatus").HasColumnType("int");
+                    b.Property<string>("Note").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("ChangedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<DateTime>("ChangedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasCheckConstraint("CK_ForeignCustomsStatusEvents_FromStatus", "[FromStatus] BETWEEN 0 AND 5");
+                    b.HasCheckConstraint("CK_ForeignCustomsStatusEvents_ToStatus", "[ToStatus] BETWEEN 0 AND 5");
+                    b.HasIndex("CompanyId", "ForeignCustomsDeclarationId", "ChangedAtUtc");
+                    b.ToTable("ForeignCustomsStatusEvents");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -10070,6 +10088,17 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasIndex("CompanyId", "SalesOrderId");
                     b.HasIndex("CompanyId", "Status", "PlannedShipmentDateUtc");
                     b.ToTable("ForeignExportOrders");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignCustomsStatusEvent", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ForeignCustomsDeclaration", "Declaration")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ForeignCustomsDeclarationId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                    b.Navigation("Declaration");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.SalesOrder", b =>
