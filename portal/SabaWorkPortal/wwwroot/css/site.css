@@ -666,3 +666,9 @@ body{overscroll-behavior-y:auto}
 .eqms-page .eqms-upload-form{background:#f7fafb!important;border-color:#cbdde1!important}
 .eqms-page .eqms-section-head>strong{color:#477f83!important}
 .eqms-page .eqms-action:hover,.eqms-page .eqms-primary:hover{background:#356b70!important}
+/* Portal Adrisoft master palette override - source */
+:root{--bg:#f6f3f4!important;--shell-bg:#f6f3f4!important;--brand:#701632!important;--brand-dark:#4f1025!important;--brand-soft:#f3ecef!important;--orange:#701632!important;--blue:#6b5260!important;--mint:#8a6d79!important;--line:#e5dfe2!important;--border:#e5dfe2!important}
+body{background:#f6f3f4!important;background-image:none!important}
+.app-shell,.app-main,.app-content,#main-content,.portal-home{background:#f6f3f4!important;background-image:none!important}
+.app-sidebar .side-link.active,.app-sidebar .nav-group[open]>summary{background:linear-gradient(90deg,rgba(112,22,50,.11),rgba(112,22,50,.025))!important;color:#4f1025!important}
+.app-sidebar .side-link.active .side-icon{background:#701632!important;color:#fff!important}
