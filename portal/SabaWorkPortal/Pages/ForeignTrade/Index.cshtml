@@ -491,7 +491,7 @@
 
 <section class="form-panel crm-list">
     <div class="crm-panel-heading"><div><span class="crm-step">دریافت و رفع تعهد</span><h2>تخصیص دریافت ارزی تسویه‌شده</h2></div></div>
-    <p class="crm-voip-note">فقط اسناد دریافت قطعی و تسویه‌شده با همان ارز قابل تخصیص‌اند. نرخ تبدیل از آخرین نرخ مصوب و معتبر در تاریخ سند دریافت انتخاب می‌شود؛ در نبود نرخ مصوب، ثبت متوقف می‌شود. این عملیات سند حسابداری جدید صادر نمی‌کند و فقط دریافت موجود را به تعهد صادراتی پیوند می‌دهد.</p>
+    <p class="crm-voip-note">فقط اسناد دریافت قطعی و تسویه‌شده با همان ارز قابل تخصیص‌اند. نرخ تبدیل از آخرین نرخ مصوب و معتبر در تاریخ سند دریافت انتخاب می‌شود؛ در نبود نرخ مصوب، ثبت متوقف می‌شود. این عملیات سند حسابداری جدید صادر نمی‌کند و فقط دریافت موجود را به تعهد صادراتی پیوند می‌دهد. تکمیل مبلغ تخصیص‌یافته، به‌تنهایی به‌معنی تأیید رسمی رفع تعهد توسط مرجع ذی‌صلاح نیست.</p>
     <form method="post" asp-page-handler="AllocateExchangeReceipt">
         <div asp-validation-summary="All" class="validation-summary"></div>
         <div class="form-grid">
@@ -540,7 +540,7 @@
                     <tr>
                         <td>@item.CommitmentNumber</td><td>@item.ContractNumber</td><td dir="ltr">@item.CurrencyCode</td>
                         <td>@item.RequiredAmount.ToString("N4")</td><td>@item.CollectedAmount.ToString("N4")</td><td>@item.RemainingAmount.ToString("N4")</td>
-                        <td>@(item.Status == ForeignExportExchangeCommitmentStatus.Fulfilled ? "تسویه‌شده" : item.Status == ForeignExportExchangeCommitmentStatus.Active ? "فعال" : item.Status == ForeignExportExchangeCommitmentStatus.Cancelled ? "لغوشده" : "پیش‌نویس")</td>
+                        <td>@(item.Status == ForeignExportExchangeCommitmentStatus.Fulfilled ? "تکمیل تخصیص مبلغ" : item.Status == ForeignExportExchangeCommitmentStatus.Active ? "فعال" : item.Status == ForeignExportExchangeCommitmentStatus.Cancelled ? "لغوشده" : "پیش‌نویس")</td>
                     </tr>
                 }
                 </tbody>
