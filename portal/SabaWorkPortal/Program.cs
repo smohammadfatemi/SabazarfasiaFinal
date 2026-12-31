@@ -277,8 +277,7 @@ app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancell
     }
 
     return Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
-})
-.AllowAnonymous()
+}).AllowAnonymous();
 
 
 app.MapGet("/culture/{culture}", (string culture, HttpContext context) =>
