@@ -752,7 +752,8 @@ public sealed class IndexModel(
 
     public async Task<IActionResult> OnPostCreateExchangeCommitmentAsync(CancellationToken cancellationToken)
     {
-        if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken))
+        if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken)
+            || !await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
             return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
