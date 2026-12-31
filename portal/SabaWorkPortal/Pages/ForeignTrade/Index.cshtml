@@ -36,7 +36,58 @@
 </section>
 <section class="form-panel crm-list">
     <div class="crm-panel-heading">
-        <div><span class="crm-step">عملیات ثبت‌شده</span><h2>قراردادهای صادراتی</h2></div>
+        @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success" role="status">@Model.Notice</div> }
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">ثبت عملیات</span><h2>ثبت قرارداد صادراتی</h2></div></div>
+    <form method="post" asp-page-handler="Create">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>شماره قرارداد صادراتی
+                <input asp-for="Input.ExportContractNumber" maxlength="60" required />
+                <span asp-validation-for="Input.ExportContractNumber"></span>
+            </label>
+            <label>سفارش فروش قطعی‌شده
+                <select asp-for="Input.SalesOrderId" asp-items="Model.AvailableSalesOrders" required>
+                    <option value="">انتخاب سفارش فروش</option>
+                </select>
+                <span asp-validation-for="Input.SalesOrderId"></span>
+            </label>
+            <label>شناسه خریدار خارجی
+                <input asp-for="Input.BuyerReference" maxlength="80" />
+            </label>
+            <label>کشور مقصد
+                <input asp-for="Input.DestinationCountry" maxlength="100" required />
+                <span asp-validation-for="Input.DestinationCountry"></span>
+            </label>
+            <label>بندر مقصد
+                <input asp-for="Input.DestinationPort" maxlength="120" />
+            </label>
+            <label>اینکوترمز
+                <input asp-for="Input.IncotermsCode" maxlength="3" minlength="3" placeholder="FOB" dir="ltr" required />
+                <span asp-validation-for="Input.IncotermsCode"></span>
+            </label>
+            <label>ابزار پرداخت
+                <input asp-for="Input.PaymentInstrument" maxlength="40" />
+            </label>
+            <label>کارگزار گمرکی
+                <input asp-for="Input.CustomsBroker" maxlength="160" />
+            </label>
+            <label>شماره مجوز صادرات
+                <input asp-for="Input.ExportLicenseNumber" maxlength="80" />
+            </label>
+            <label>تاریخ برنامه‌ریزی ارسال
+                <input asp-for="Input.PlannedShipmentDateUtc" type="date" />
+            </label>
+            <label class="crm-notes">توضیحات
+                <textarea asp-for="Input.Notes" maxlength="2000" rows="2"></textarea>
+            </label>
+        </div>
+        <div class="crm-dashboard-actions">
+            <button type="submit" class="btn primary">ثبت قرارداد صادراتی</button>
+        </div>
+    </form>
+</section>
+<div><span class="crm-step">عملیات ثبت‌شده</span><h2>قراردادهای صادراتی</h2></div>
     </div>
     @if (Model.Orders.Count == 0)
     {
