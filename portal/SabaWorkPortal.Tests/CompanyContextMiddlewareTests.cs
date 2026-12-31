@@ -92,6 +92,25 @@ public sealed class CompanyContextMiddlewareTests
     }
 
     [Fact]
+    public async Task ValidMembership_RemovesStaleTenantClaimsFromEveryIdentity()
+    {
+        await using var services = CreateServices(Guid.NewGuid().ToString("N"));
+        await SeedCompanyAsync(services, 17, companyActive: true, membershipActive: true);
+        var context = CreateAuthenticatedContext(services, "17");
+        context.User.AddIdentity(new ClaimsIdentity(
+        [
+            new Claim("company_id", "888"),
+            new Claim("company_name", "Stale secondary company")
+        ], authenticationType: "Secondary"));
+
+        var middleware = new CompanyContextMiddleware(_ => Task.CompletedTask);
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal("17", Assert.Single(context.User.FindAll("company_id")).Value);
+        Assert.Equal("Company 17", Assert.Single(context.User.FindAll("company_name")).Value);
+    }
+
+    [Fact]
     public async Task MissingMembership_RejectsForgedCompanyCookieAndRedirectsToPicker()
     {
         await using var services = CreateServices(Guid.NewGuid().ToString("N"));

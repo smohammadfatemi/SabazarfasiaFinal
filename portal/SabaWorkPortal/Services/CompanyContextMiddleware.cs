@@ -16,7 +16,9 @@ public sealed class CompanyContextMiddleware(RequestDelegate next)
         }
 
         // Never trust a company claim restored from an old authentication ticket.
-        if (context.User.Identity is ClaimsIdentity identity)
+        // A principal may contain more than one identity (for example, cookie and
+        // external authentication); remove stale tenant claims from every identity.
+        foreach (var identity in context.User.Identities)
         {
             foreach (var claim in identity.FindAll("company_id").Concat(identity.FindAll("company_name")).ToList())
                 identity.RemoveClaim(claim);
