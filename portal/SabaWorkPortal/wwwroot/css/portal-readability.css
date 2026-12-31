@@ -153,3 +153,17 @@ body[data-theme="orange"]{--brand:#7a1835;--brand-dark:#5b1027;--brand-soft:#f4f
 .deskcal-date-cell.solar,.deskcal-date-cell.zodiac{background:#f4f1f2!important;border-color:#e7e3e4!important}
 .home-weather-forecast>*{background:#fff!important;border-color:#e7e3e4!important}
 .home-motivation{display:none!important}
+
+/* Home dashboard: remove the legacy orange/cyan accent system. */
+.portal-home-hero{border-color:#e3dfe1!important;background:linear-gradient(112deg,#fff 0%,#f7f5f6 70%,#fff 100%)!important;box-shadow:0 8px 26px rgba(35,20,27,.045)!important}
+.portal-home-eyebrow{color:#5b1027!important}
+.portal-home-eyebrow i{background:#7a1835!important;box-shadow:0 0 0 4px rgba(122,24,53,.1)!important}
+.portal-home-primary{background:linear-gradient(110deg,#5b1027,#7a1835)!important;color:#fff!important}
+.portal-home-brand small{color:#625b64!important}
+.home-widget-kicker{color:#6d1a36!important}
+.home-widget-manager-home .home-widget-manager>button,.home-widget-manager-toolbar .home-widget-manager>button{border-color:#e4dfe2!important;background:#fff!important;color:#5b1027!important;font-weight:500!important}
+.home-widget-manager-home .home-widget-manager>button:hover,.home-widget-manager-toolbar .home-widget-manager>button:hover{background:#f4f1f2!important;border-color:#cbbfc5!important}
+.home-widget-manager-panel{border-color:#e4dfe2!important;box-shadow:0 18px 48px rgba(35,20,27,.12)!important}
+.home-weather-controls select,.home-fx-controls select{border-color:#ded8dc!important;color:#332b30!important;background:#fff!important}
+.home-weather-refresh{background:#f4f1f2!important;color:#5b1027!important;border-color:#e4dfe2!important}
+.home-widget-foot a{color:#6d1a36!important}

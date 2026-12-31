@@ -8331,6 +8331,9 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId", "UserId", "ReminderAtUtc")
+                        .HasFilter("[ReminderAtUtc] IS NOT NULL");
+
                     b.HasIndex("CompanyId", "UserId", "IsCompleted", "ReminderAtUtc");
 
                     b.ToTable("Notes");

@@ -1415,6 +1415,7 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
         builder.Entity<PortalNote>().Property(x => x.Title).HasMaxLength(160).IsRequired();
         builder.Entity<PortalNote>().Property(x => x.Body).HasMaxLength(4000).IsRequired();
         builder.Entity<PortalNote>().HasIndex(x => new { x.CompanyId, x.UserId, x.IsCompleted, x.ReminderAtUtc });
+        builder.Entity<PortalNote>().HasIndex(x => new { x.CompanyId, x.UserId, x.ReminderAtUtc }).HasFilter("[ReminderAtUtc] IS NOT NULL");
         builder.Entity<PortalNote>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalMessageAttachment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
