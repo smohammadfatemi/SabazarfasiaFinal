@@ -233,10 +233,21 @@ if ($privateStorageRoot.Equals($oldPath, [StringComparison]::OrdinalIgnoreCase) 
 if (-not (Test-Path -LiteralPath $privateStorageRoot -PathType Container)) {
     New-Item -ItemType Directory -Path $privateStorageRoot -Force | Out-Null
 }
+$backupSiteWasStarted = (Get-WebsiteState -Name $SiteName).Value -eq 'Started'
 $backupPoolWasStarted = (Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started'
 try {
-    # IIS keeps published assemblies open while the worker process is running.
-    # Stop only the site's dedicated pool for a consistent, complete file backup.
+    # Stop the site as well as its dedicated pool so incoming requests cannot
+    # reactivate w3wp while the old publish directory is being archived.
+    if ($backupSiteWasStarted) {
+        Stop-Website -Name $SiteName
+        $siteStopDeadline = (Get-Date).AddSeconds(90)
+        while ((Get-WebsiteState -Name $SiteName).Value -ne 'Stopped' -and (Get-Date) -lt $siteStopDeadline) {
+            Start-Sleep -Seconds 1
+        }
+        if ((Get-WebsiteState -Name $SiteName).Value -ne 'Stopped') {
+            throw "IIS website '$SiteName' did not stop in time for a consistent backup."
+        }
+    }
     if ($backupPoolWasStarted) {
         Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Stopped' -TimeoutSeconds 90
     }
@@ -311,6 +322,9 @@ finally {
     # Never leave the live site stopped if a backup step fails.
     if ($backupPoolWasStarted) {
         Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Started' -TimeoutSeconds 90
+    }
+    if ($backupSiteWasStarted -and (Get-WebsiteState -Name $SiteName).Value -ne 'Started') {
+        Start-Website -Name $SiteName
     }
 }
 $backupFile = Join-Path ([IO.Path]::GetFullPath($BackupDirectory)) "$Database-$stamp-pre-$($commit.Substring(0,8)).bak"
@@ -547,7 +561,18 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
     if (-not $PSCmdlet.ShouldProcess($SiteName, "Switch IIS physical path to release $commit")) {
         throw 'IIS release switch was not approved; deployment cancelled.'
     }
+    if ($siteWasStarted -and (Get-WebsiteState -Name $SiteName).Value -ne 'Stopped') {
+        Stop-Website -Name $SiteName
+        $siteStopDeadline = (Get-Date).AddSeconds(90)
+        while ((Get-WebsiteState -Name $SiteName).Value -ne 'Stopped' -and (Get-Date) -lt $siteStopDeadline) {
+            Start-Sleep -Seconds 1
+        }
+        if ((Get-WebsiteState -Name $SiteName).Value -ne 'Stopped') {
+            throw "IIS website '$SiteName' did not stop before the release switch."
+        }
+    }
     if ($appPoolWasStarted) { Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Stopped' -TimeoutSeconds 90 }
+    Wait-ForIisWorkerExit -AppPoolName $appPoolName -TimeoutSeconds 90
     $appCmdPath = Join-Path $env:windir 'System32\inetsrv\appcmd.exe'
     if (-not (Test-Path -LiteralPath $appCmdPath)) { throw "IIS appcmd.exe was not found at '$appCmdPath'." }
     & $appCmdPath set vdir "$SiteName/" "/physicalPath:$releasePath" | Out-Null
@@ -559,7 +584,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not grant the application pool access to
         throw "IIS physical-path verification failed. Expected '$expectedPhysicalPath'; found '$actualPhysicalPath'."
     }
     Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Started' -TimeoutSeconds 90
-    if ((Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
+    if ($siteWasStarted -and (Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
 
     if ($siteSwitched) {
         $deadline = (Get-Date).AddSeconds(60)
@@ -669,13 +694,24 @@ catch {
     if (-not $siteSwitched -and $appPoolWasStarted) {
         Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Started' -TimeoutSeconds 90
     }
+    if (-not $siteSwitched -and $siteWasStarted -and (Get-WebsiteState -Name $SiteName).Value -ne 'Started') {
+        Start-Website -Name $SiteName
+    }
     if (-not $siteSwitched -and (Test-Path -LiteralPath $releasePath)) {
         Remove-Item -LiteralPath $releasePath -Recurse -Force -ErrorAction SilentlyContinue
     }
     if ($siteSwitched) {
         Write-Warning 'Release health failed. Restoring the previous IIS physical path; database migrations remain applied and are not automatically rolled back.'
         try {
-            if ((Get-WebAppPoolState -Name $appPoolName).Value -eq 'Started') { Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Stopped' -TimeoutSeconds 90 }
+            if ((Get-WebsiteState -Name $SiteName).Value -ne 'Stopped') {
+                Stop-Website -Name $SiteName
+                $rollbackSiteStopDeadline = (Get-Date).AddSeconds(90)
+                while ((Get-WebsiteState -Name $SiteName).Value -ne 'Stopped' -and (Get-Date) -lt $rollbackSiteStopDeadline) {
+                    Start-Sleep -Seconds 1
+                }
+            }
+            if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') { Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Stopped' -TimeoutSeconds 90 }
+            Wait-ForIisWorkerExit -AppPoolName $appPoolName -TimeoutSeconds 90
             # Keep the previous application compatible with files created during the new release.
             try {
                 $legacyMessageTarget = Join-Path $oldPath 'App_Data\MessageFiles'
@@ -704,7 +740,7 @@ catch {
                 throw "IIS rollback verification failed. Expected '$expectedOldPath'; found '$restoredPhysicalPath'."
             }
             Set-IisAppPoolState -AppPoolName $appPoolName -DesiredState 'Started' -TimeoutSeconds 90
-            if ((Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
+            if ($siteWasStarted -and (Get-WebsiteState -Name $SiteName).Value -ne 'Started') { Start-Website -Name $SiteName }
             try { Test-HttpEndpoint -Url $HealthUrl -ExpectedCode '200' | Out-Null; Test-HttpEndpoint -Url $LoginUrl -ExpectedCode '200' | Out-Null } catch { Write-Warning "Previous release was restored but its health check needs attention: $_" }
         }
         catch { Write-Warning "Automatic IIS path rollback failed. Previous path: $oldPath. Error: $_" }
