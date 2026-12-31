@@ -10087,55 +10087,6 @@ namespace SabaWorkPortal.Data.Migrations
                     b.ToTable("ForeignExportExchangeAllocations");
                 });
 
-            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportExchangeCommitment", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<int>("CompanyId").HasColumnType("int");
-                    b.Property<int>("ForeignExportOrderId").HasColumnType("int");
-                    b.Property<string>("CommitmentNumber").IsRequired().HasMaxLength(60).HasColumnType("nvarchar(60)");
-                    b.Property<string>("CurrencyCode").IsRequired().HasMaxLength(3).HasColumnType("nvarchar(3)");
-                    b.Property<decimal>("RequiredAmount").HasPrecision(19, 4).HasColumnType("decimal(19,4)");
-                    b.Property<DateOnly?>("DueDate").HasColumnType("date");
-                    b.Property<string>("ObligationBasis").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
-                    b.Property<decimal?>("ObligationPercent").HasPrecision(9, 4).HasColumnType("decimal(9,4)");
-                    b.Property<int>("Status").HasColumnType("int");
-                    b.Property<string>("Notes").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<string>("CreatedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
-                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
-                    b.Property<byte[]>("RowVersion").IsConcurrencyToken().IsRequired().ValueGeneratedOnAddOrUpdate().HasColumnType("rowversion");
-                    b.HasKey("Id"); b.HasAlternateKey("CompanyId", "Id");
-                    b.HasCheckConstraint("CK_ForeignExportExchangeCommitments_Amount", "[RequiredAmount] > 0");
-                    b.HasCheckConstraint("CK_ForeignExportExchangeCommitments_Percent", "[ObligationPercent] IS NULL OR ([ObligationPercent] > 0 AND [ObligationPercent] <= 100)");
-                    b.HasCheckConstraint("CK_ForeignExportExchangeCommitments_Status", "[Status] BETWEEN 0 AND 3");
-                    b.HasIndex("CompanyId", "CommitmentNumber").IsUnique();
-                    b.HasIndex("CompanyId", "ForeignExportOrderId", "Status");
-                    b.ToTable("ForeignExportExchangeCommitments");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportExchangeAllocation", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<int>("CompanyId").HasColumnType("int");
-                    b.Property<int>("CommitmentId").HasColumnType("int");
-                    b.Property<int>("ReceiptDocumentId").HasColumnType("int");
-                    b.Property<int>("ExchangeRateId").HasColumnType("int");
-                    b.Property<decimal>("AllocatedAmount").HasPrecision(19, 4).HasColumnType("decimal(19,4)");
-                    b.Property<decimal>("BankFeeAmount").HasPrecision(19, 4).HasColumnType("decimal(19,4)");
-                    b.Property<decimal>("RateToBaseSnapshot").HasPrecision(19, 8).HasColumnType("decimal(19,8)");
-                    b.Property<decimal>("BaseAmountSnapshot").HasPrecision(19, 4).HasColumnType("decimal(19,4)");
-                    b.Property<string>("Notes").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<string>("CreatedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
-                    b.Property<DateTime>("AllocatedAtUtc").HasColumnType("datetime2");
-                    b.HasKey("Id"); b.HasAlternateKey("CompanyId", "Id");
-                    b.HasCheckConstraint("CK_ForeignExportExchangeAllocations_Amounts", "[AllocatedAmount] > 0 AND [BankFeeAmount] >= 0 AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] >= 0");
-                    b.HasIndex("CompanyId", "CommitmentId", "ReceiptDocumentId").IsUnique();
-                    b.HasIndex("CompanyId", "ReceiptDocumentId"); b.HasIndex("CompanyId", "ExchangeRateId");
-                    b.ToTable("ForeignExportExchangeAllocations");
-                });
-
 modelBuilder.Entity("SabaWorkPortal.Models.ForeignCustomsStatusEvent", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
@@ -14253,28 +14204,6 @@ modelBuilder.Entity("SabaWorkPortal.Models.ForeignCustomsStatusEvent", b =>
                 });
 
                         modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportExchangeCommitment", b =>
-                {
-                    b.HasOne("SabaWorkPortal.Models.ForeignExportOrder", "ExportOrder").WithMany()
-                        .HasForeignKey("CompanyId", "ForeignExportOrderId").HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.Navigation("ExportOrder");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportExchangeAllocation", b =>
-                {
-                    b.HasOne("SabaWorkPortal.Models.ForeignExportExchangeCommitment", "Commitment").WithMany()
-                        .HasForeignKey("CompanyId", "CommitmentId").HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("SabaWorkPortal.Models.FinancePaymentDocument", "ReceiptDocument").WithMany()
-                        .HasForeignKey("CompanyId", "ReceiptDocumentId").HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("SabaWorkPortal.Models.FinanceExchangeRate", "ExchangeRate").WithMany()
-                        .HasForeignKey("CompanyId", "ExchangeRateId").HasPrincipalKey("CompanyId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.Navigation("Commitment"); b.Navigation("ReceiptDocument"); b.Navigation("ExchangeRate");
-                });
-
-            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportExchangeCommitment", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.ForeignExportOrder", "ExportOrder").WithMany()
                         .HasForeignKey("CompanyId", "ForeignExportOrderId").HasPrincipalKey("CompanyId", "Id")
