@@ -942,8 +942,8 @@ public sealed class IndexModel(
             await db.ForeignExportExchangeAllocationReversals.Where(x => x.CompanyId == companyId
                     && receiptAllocationIds.Contains(x.AllocationId))
                 .SumAsync(x => (decimal?)x.ReversedAmount, cancellationToken) ?? 0m;
-        var receiptAllocated = receiptAllocatedGross - receiptReversed;
-        if (receipt.Amount - receiptAllocated < ExchangeReceiptInput.AllocatedAmount)
+        var receiptAllocated = ForeignExportExchangeCalculator.NetAllocated(receiptAllocatedGross, receiptReversed);
+        if (ForeignExportExchangeCalculator.Remaining(receipt.Amount, receiptAllocatedGross, receiptReversed) < ExchangeReceiptInput.AllocatedAmount)
         {
             ModelState.AddModelError(string.Empty, "مبلغ تخصیص از مانده سند دریافت بیشتر است.");
             await tx.RollbackAsync(cancellationToken);
@@ -961,8 +961,8 @@ public sealed class IndexModel(
             await db.ForeignExportExchangeAllocationReversals.Where(x => x.CompanyId == companyId
                     && commitmentAllocationIds.Contains(x.AllocationId))
                 .SumAsync(x => (decimal?)x.ReversedAmount, cancellationToken) ?? 0m;
-        var commitmentCollected = commitmentCollectedGross - commitmentReversed;
-        if (commitment.RequiredAmount - commitmentCollected < ExchangeReceiptInput.AllocatedAmount)
+        var commitmentCollected = ForeignExportExchangeCalculator.NetAllocated(commitmentCollectedGross, commitmentReversed);
+        if (ForeignExportExchangeCalculator.Remaining(commitment.RequiredAmount, commitmentCollectedGross, commitmentReversed) < ExchangeReceiptInput.AllocatedAmount)
         {
             ModelState.AddModelError(string.Empty, "مبلغ تخصیص از مانده تعهد ارزی بیشتر است.");
             await tx.RollbackAsync(cancellationToken);
@@ -996,7 +996,7 @@ public sealed class IndexModel(
             AllocatedAmount = ExchangeReceiptInput.AllocatedAmount,
             BankFeeAmount = ExchangeReceiptInput.BankFeeAmount,
             RateToBaseSnapshot = exchangeRate.RateToBase,
-            BaseAmountSnapshot = decimal.Round(ExchangeReceiptInput.AllocatedAmount * exchangeRate.RateToBase, 4, MidpointRounding.AwayFromZero),
+            BaseAmountSnapshot = ForeignExportExchangeCalculator.BaseAmount(ExchangeReceiptInput.AllocatedAmount, exchangeRate.RateToBase),
             Notes = ExchangeReceiptInput.Notes,
             CreatedByUserId = userId,
             AllocatedAtUtc = now
@@ -1069,7 +1069,7 @@ public sealed class IndexModel(
         var previouslyReversed = await db.ForeignExportExchangeAllocationReversals
             .Where(x => x.CompanyId == companyId && x.AllocationId == allocation.Id)
             .SumAsync(x => (decimal?)x.ReversedAmount, cancellationToken) ?? 0m;
-        var reversibleAmount = allocation.AllocatedAmount - previouslyReversed;
+        var reversibleAmount = ForeignExportExchangeCalculator.Reversible(allocation.AllocatedAmount, previouslyReversed);
         if (ExchangeReversalInput.ReversedAmount > reversibleAmount)
         {
             ModelState.AddModelError("ExchangeReversalInput.ReversedAmount",
@@ -1089,7 +1089,7 @@ public sealed class IndexModel(
             await db.ForeignExportExchangeAllocationReversals
                 .Where(x => x.CompanyId == companyId && commitmentAllocationIds.Contains(x.AllocationId))
                 .SumAsync(x => (decimal?)x.ReversedAmount, cancellationToken) ?? 0m;
-        var netCollectedAfterReversal = allocatedGross - reversedGross - ExchangeReversalInput.ReversedAmount;
+        var netCollectedAfterReversal = ForeignExportExchangeCalculator.NetAllocated(allocatedGross, reversedGross + ExchangeReversalInput.ReversedAmount);
         var now = DateTime.UtcNow;
         if (netCollectedAfterReversal < commitment.RequiredAmount
             && commitment.Status == ForeignExportExchangeCommitmentStatus.Fulfilled)
