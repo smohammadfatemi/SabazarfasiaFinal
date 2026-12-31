@@ -34,3 +34,42 @@
     <div class="crm-panel-heading"><div><span class="crm-step">یکپارچگی</span><h2>اتصال به عملیات موجود پورتال</h2></div></div>
     <p>سفارش صادراتی به مشتریان و سفارش‌های فروش متصل می‌شود؛ تأمین کالا از انبار و تولید پیگیری می‌گردد؛ هزینه‌ها و دریافت‌های ارزی با امور مالی ارتباط خواهند داشت؛ و اسناد در محدوده شرکت فعال نگهداری می‌شوند.</p>
 </section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
+        <div><span class="crm-step">عملیات ثبت‌شده</span><h2>قراردادهای صادراتی</h2></div>
+    </div>
+    @if (Model.Orders.Count == 0)
+    {
+        <p class="crm-voip-note">هنوز قرارداد صادراتی برای شرکت فعال ثبت نشده است.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>شماره قرارداد</th>
+                        <th>شماره سفارش فروش</th>
+                        <th>کشور مقصد</th>
+                        <th>بندر مقصد</th>
+                        <th>مجوز صادرات</th>
+                        <th>وضعیت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var order in Model.Orders)
+                {
+                    <tr>
+                        <td>@order.ContractNumber</td>
+                        <td>@order.SalesOrderNumber</td>
+                        <td>@order.DestinationCountry</td>
+                        <td>@order.DestinationPort</td>
+                        <td>@(string.IsNullOrWhiteSpace(order.ExportLicenseNumber) ? "—" : order.ExportLicenseNumber)</td>
+                        <td>@order.StatusTitle</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
