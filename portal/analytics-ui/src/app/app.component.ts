@@ -70,6 +70,7 @@ export class AppComponent implements OnInit {
   payload: AnalyticsPayload = { page: 'dashboard' };
   readonly numberFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
   readonly compactNumberFormat = new Intl.NumberFormat('fa-IR', { notation: 'compact', maximumFractionDigits: 1 });
+  // Keep Persian chart labels and legends at a readable 12px minimum.
   readonly chartOptions: ChartOptions<'line'> = {
     responsive: true, maintainAspectRatio: false, animation: { duration: 650 },
     interaction: { intersect: false, mode: 'index' },
