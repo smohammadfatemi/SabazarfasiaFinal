@@ -6,11 +6,13 @@ on:
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/SabaWorkPortal.IntegrationTests/**'
       - '.github/workflows/portal-build.yml'
   pull_request:
     paths:
       - 'portal/SabaWorkPortal/**'
       - 'portal/SabaWorkPortal.Tests/**'
+      - 'portal/SabaWorkPortal.IntegrationTests/**'
       - '.github/workflows/portal-build.yml'
 concurrency:
   group: portal-ci-${{ github.event.pull_request.head.ref || github.ref_name }}
