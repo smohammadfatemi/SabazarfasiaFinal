@@ -43,6 +43,7 @@ public sealed class AddForeignExportExchangeCommitments : Migration
                     principalColumns: new[] { "CompanyId", "Id" },
                     onDelete: ReferentialAction.Restrict);
                 table.CheckConstraint("CK_ForeignExportExchangeCommitments_Amount", "[RequiredAmount] > 0");
+                table.CheckConstraint("CK_ForeignExportExchangeCommitments_Currency", "LEN([CurrencyCode]) = 3");
                 table.CheckConstraint("CK_ForeignExportExchangeCommitments_Percent", "[ObligationPercent] IS NULL OR ([ObligationPercent] > 0 AND [ObligationPercent] <= 100)");
                 table.CheckConstraint("CK_ForeignExportExchangeCommitments_Status", "[Status] BETWEEN 0 AND 3");
             });
@@ -96,7 +97,7 @@ public sealed class AddForeignExportExchangeCommitments : Migration
                     principalTable: "FinanceExchangeRates",
                     principalColumns: new[] { "CompanyId", "Id" },
                     onDelete: ReferentialAction.Restrict);
-                table.CheckConstraint("CK_ForeignExportExchangeAllocations_Amounts", "[AllocatedAmount] > 0 AND [BankFeeAmount] >= 0 AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] >= 0");
+                table.CheckConstraint("CK_ForeignExportExchangeAllocations_Amounts", "[AllocatedAmount] > 0 AND [BankFeeAmount] >= 0 AND [BankFeeAmount] <= [AllocatedAmount] AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] > 0");
             });
 
         migrationBuilder.CreateIndex(
