@@ -88,6 +88,7 @@ public sealed class IndexModel(
         Input.ExportLicenseNumber = (Input.ExportLicenseNumber ?? "").Trim();
         Input.Notes = (Input.Notes ?? "").Trim();
 
+        ModelState.Remove("CustomsInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -166,6 +167,7 @@ public sealed class IndexModel(
         if (CustomsInput.GrossWeightKg < CustomsInput.NetWeightKg)
             ModelState.AddModelError("CustomsInput.GrossWeightKg", "وزن ناخالص نمی‌تواند کمتر از وزن خالص باشد.");
 
+        ModelState.Remove("Input");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -311,6 +313,17 @@ public sealed class IndexModel(
         ForeignExportOrderStatus.Cancelled => "لغوشده",
         _ => "نامشخص"
     };
+
+    private static string GetCustomsStatusTitle(ForeignCustomsDeclarationStatus status) => status switch
+    {
+        ForeignCustomsDeclarationStatus.Draft => "پیش‌نویس",
+        ForeignCustomsDeclarationStatus.Submitted => "ثبت‌شده",
+        ForeignCustomsDeclarationStatus.UnderReview => "در حال بررسی",
+        ForeignCustomsDeclarationStatus.NeedsCorrection => "نیازمند اصلاح",
+        ForeignCustomsDeclarationStatus.Cleared => "ترخیص‌شده",
+        ForeignCustomsDeclarationStatus.Cancelled => "لغوشده",
+        _ => "نامشخص"
+    };
 }
 
 public sealed record ForeignExportOrderSelectItem(int Id, string ContractNumber);
@@ -322,17 +335,6 @@ public sealed record CustomsDeclarationListItem(
     string GoodsDescription,
     string ContractNumber,
     string StatusTitle);
-
-private static string GetCustomsStatusTitle(ForeignCustomsDeclarationStatus status) => status switch
-{
-    ForeignCustomsDeclarationStatus.Draft => "پیش‌نویس",
-    ForeignCustomsDeclarationStatus.Submitted => "ثبت‌شده",
-    ForeignCustomsDeclarationStatus.UnderReview => "در حال بررسی",
-    ForeignCustomsDeclarationStatus.NeedsCorrection => "نیازمند اصلاح",
-    ForeignCustomsDeclarationStatus.Cleared => "ترخیص‌شده",
-    ForeignCustomsDeclarationStatus.Cancelled => "لغوشده",
-    _ => "نامشخص"
-};
 
 public sealed record ForeignExportOrderListItem(
     int Id,
