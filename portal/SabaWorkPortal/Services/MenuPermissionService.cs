@@ -52,6 +52,7 @@ public static class PortalMenuCatalog
         new("Projects", "پروژه‌ها و وظایف", "عملیات و پشتیبانی", "/Projects"),
         new("CRM", "مدیریت ارتباط با مشتری", "فروش و ارتباط با مشتری", "/CRM"),
         new("Sales", "عملیات فروش و اسناد تجاری", "فروش و ارتباط با مشتری", "/Sales"),
+        new("ForeignTrade", "\u0628\u0627\u0632\u0631\u06af\u0627\u0646\u06cc \u062e\u0627\u0631\u062c\u06cc \u0648 \u0635\u0627\u062f\u0631\u0627\u062a", "\u0628\u0627\u0632\u0631\u06af\u0627\u0646\u06cc \u062e\u0627\u0631\u062c\u06cc", "/ForeignTrade"),
         new("CrmAdmin", "مرکز تماس، ورود تماس‌ها و گزارش فروش", "فروش و ارتباط با مشتری", "/CRM/Calls"),
         new("Correspondence", "مکاتبات اداری", "عملیات اداری", "/Correspondence"),
         new("Equipment", "دفتر تجهیزات و اموال", "عملیات اداری", "/Equipment"),

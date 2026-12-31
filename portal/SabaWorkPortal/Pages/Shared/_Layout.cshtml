@@ -299,6 +299,43 @@
                     </div>
                 </details>
                 }
+                @if (visibleMenuKeys.Contains("ForeignTrade"))
+                {
+                    <details class="nav-group @(path.StartsWith("/ForeignTrade", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")" data-menu-key="ForeignTrade">
+                        <summary><span class="group-icon">&#8644;</span><span>@L("\u0628\u0627\u0632\u0631\u06af\u0627\u0646\u06cc \u062e\u0627\u0631\u062c\u06cc \u0648 \u0635\u0627\u062f\u0631\u0627\u062a", "Foreign Trade & Export")</span><span class="group-chevron">&#8964;</span></summary>
+                        <div class="nav-group-links">
+                            <details class="nav-subgroup" open="@(path.StartsWith("/ForeignTrade", StringComparison.OrdinalIgnoreCase))">
+                                <summary><span>@L("\u0642\u0631\u0627\u0631\u062f\u0627\u062f \u0648 \u0633\u0641\u0627\u0631\u0634\u200c\u0647\u0627\u06cc \u0635\u0627\u062f\u0631\u0627\u062a\u06cc", "Export Contracts & Orders")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/ForeignTrade#export-orders"><span class="side-icon">&#9635;</span><span>@L("\u0641\u0647\u0631\u0633\u062a \u0633\u0641\u0627\u0631\u0634\u200c\u0647\u0627\u06cc \u0635\u0627\u062f\u0631\u0627\u062a\u06cc", "Export Orders")</span></a>
+                                    <a class="side-link" href="/ForeignTrade#export-order-create"><span class="side-icon">&#43;</span><span>@L("\u062b\u0628\u062a \u0642\u0631\u0627\u0631\u062f\u0627\u062f \u0648 \u0633\u0641\u0627\u0631\u0634 \u062c\u062f\u06cc\u062f", "New Export Contract / Order")</span></a>
+                                </div>
+                            </details>
+                            <details class="nav-subgroup">
+                                <summary><span>@L("\u06af\u0645\u0631\u06a9 \u0648 \u0627\u0638\u0647\u0627\u0631\u0646\u0627\u0645\u0647", "Customs & Declarations")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/ForeignTrade#export-customs"><span class="side-icon">&#9638;</span><span>@L("\u062b\u0628\u062a \u0627\u0638\u0647\u0627\u0631\u0646\u0627\u0645\u0647 \u06af\u0645\u0631\u06a9\u06cc", "Customs Declaration")</span></a>
+                                    <a class="side-link" href="/ForeignTrade#export-customs-history"><span class="side-icon">&#9719;</span><span>@L("\u062a\u0627\u0631\u06cc\u062e\u0686\u0647 \u062a\u0634\u0631\u06cc\u0641\u0627\u062a \u06af\u0645\u0631\u06a9\u06cc", "Customs Status History")</span></a>
+                                </div>
+                            </details>
+                            <details class="nav-subgroup">
+                                <summary><span>@L("\u062d\u0645\u0644\u060c \u0645\u062d\u0645\u0648\u0644\u0647 \u0648 \u062a\u0631\u062e\u06cc\u0635", "Shipping & Clearance")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/ForeignTrade#export-shipments"><span class="side-icon">&#8642;</span><span>@L("\u0641\u0647\u0631\u0633\u062a \u0645\u062d\u0645\u0648\u0644\u0647\u200c\u0647\u0627", "Export Shipments")</span></a>
+                                    <a class="side-link" href="/ForeignTrade#export-shipment-create"><span class="side-icon">&#43;</span><span>@L("\u062b\u0628\u062a \u0645\u062d\u0645\u0648\u0644\u0647 \u0648 \u0627\u0633\u0646\u0627\u062f \u062d\u0645\u0644", "New Shipment")</span></a>
+                                </div>
+                            </details>
+                            <details class="nav-subgroup">
+                                <summary><span>@L("\u062a\u0639\u0647\u062f\u0627\u062a \u0648 \u0645\u062d\u0627\u0633\u0628\u0627\u062a \u0627\u0631\u0632\u06cc", "FX Commitments & Settlement")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/ForeignTrade#foreign-exchange"><span class="side-icon">&#164;</span><span>@L("\u0645\u0627\u0646\u062f\u0647 \u0648 \u062a\u062e\u0635\u06cc\u0635 \u0627\u0631\u0632", "FX Balances & Allocations")</span></a>
+                                    <a class="side-link" href="/ForeignTrade#foreign-exchange-commitments"><span class="side-icon">&#43;</span><span>@L("\u062b\u0628\u062a \u062a\u0639\u0647\u062f \u0627\u0631\u0632\u06cc", "New FX Commitment")</span></a>
+                                </div>
+                            </details>
+                            <a class="side-link" href="/ForeignTrade#foreign-intelligence"><span class="side-icon">&#10022;</span><span>@L("\u0631\u0627\u062f\u0627\u0631 \u0647\u0648\u0634\u0645\u0646\u062f \u0635\u0627\u062f\u0631\u0627\u062a", "Export Intelligence Radar")</span></a>
+                        </div>
+                    </details>
+                }
                 @if (visibleMenuKeys.Contains("Requests") || visibleMenuKeys.Contains("Technician"))
                 {
                 <details class="nav-group">

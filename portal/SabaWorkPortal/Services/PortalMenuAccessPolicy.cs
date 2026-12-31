@@ -32,6 +32,7 @@ public static class PortalMenuAccessPolicy
             "Personnel" => role is "CompanyAdmin" or "HRManager",
             "Payroll" => role is "CompanyAdmin" or "HRManager",
             "Finance" => role is "CompanyAdmin" or "FinanceManager" or "CostAccountant",
+            "ForeignTrade" => role is "CompanyAdmin" or "FinanceManager" or "ProcurementManager" or "WarehouseManager",
             "Procurement" => role is "CompanyAdmin" or "WarehouseManager" or "ProductionManager"
                 or "FinanceManager" or "ProcurementManager" or "WarehouseStaff",
             "Manufacturing" => role is "CompanyAdmin" or "ProductionManager" or "ProductionPlanner"
