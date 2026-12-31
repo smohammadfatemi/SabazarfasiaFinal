@@ -35,15 +35,6 @@
         ForeignExportShipmentStatus.Cancelled => "لغوشده",
         _ => status.ToString()
     };
-    string TransportTitle(ForeignExportTransportMode mode) => mode switch
-    {
-        ForeignExportTransportMode.Sea => "دریایی",
-        ForeignExportTransportMode.Air => "هوایی",
-        ForeignExportTransportMode.Road => "زمینی",
-        ForeignExportTransportMode.Rail => "ریلی",
-        ForeignExportTransportMode.Multimodal => "ترکیبی",
-        _ => mode.ToString()
-    };
     string CommitmentStatus(ForeignExportExchangeCommitmentStatus status) => status switch
     {
         ForeignExportExchangeCommitmentStatus.Draft => "پیش‌نویس",
@@ -206,6 +197,20 @@
 
     <section id="export-customs-history" class="export-panel">
         <div class="export-panel-head"><div><span>پرونده‌های ثبت‌شده</span><h2>فهرست اظهارنامه‌ها و وضعیت ترخیص</h2></div></div>
+        @{
+            var customsHistoryInsights = Model.Intelligence.Where(x => x.Target == "#export-customs-history").ToArray();
+        }
+        <div class="export-section-intelligence" data-section-insight="export-customs-history">
+            <div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>@("\u0647\u0648\u0634\u0645\u0646\u062f\u06cc \u067e\u06cc\u06af\u06cc\u0631\u06cc \u06af\u0645\u0631\u06a9")</strong><small>@("\u062a\u062d\u0644\u06cc\u0644 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u067e\u0631\u0648\u0646\u062f\u0647\u200c\u0647\u0627\u06cc \u062b\u0628\u062a\u200c\u0634\u062f\u0647")</small></div>
+            @if (customsHistoryInsights.Length == 0)
+            {
+                <p>@("\u062f\u0631 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0641\u0639\u0644\u06cc \u0647\u0634\u062f\u0627\u0631 \u0627\u0635\u0644\u0627\u062d \u06af\u0645\u0631\u06a9\u06cc \u0645\u0634\u0627\u0647\u062f\u0647 \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.")</p>
+            }
+            @foreach (var insight in customsHistoryInsights)
+            {
+                <article class="export-section-insight-card @insight.Severity"><span>@insight.Icon</span><div><b>@insight.Title</b><p>@insight.Description</p></div><strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a></article>
+            }
+        </div>
         <div class="export-table-wrap"><table class="export-table">
             <thead><tr><th>اظهارنامه</th><th>سریال</th><th>قرارداد</th><th>کد تعرفه</th><th>شرح کالا</th><th>وضعیت</th><th>تغییر وضعیت</th></tr></thead>
             <tbody>
@@ -288,7 +293,7 @@
             @if (Model.Shipments.Count == 0){<tr><td colspan="8" class="export-empty">محموله‌ای ثبت نشده است.</td></tr>}
             @foreach(var item in Model.Shipments)
             {
-                <tr><td><bdi>@item.ShipmentNumber</bdi><small>@TransportTitle(Enum.TryParse<ForeignExportTransportMode>(item.TransportModeTitle, out var mode) ? mode : ForeignExportTransportMode.Sea)</small></td><td><bdi>@item.ContractNumber</bdi><small><bdi>@item.DeclarationNumber</bdi></small></td><td>@item.CarrierName</td><td><bdi>@item.BillOfLadingNumber</bdi><small><bdi>@item.ContainerNumber</bdi></small></td><td>@item.ProductName<small>@item.Quantity.ToString("N3") @item.Unit</small></td><td>@item.PackageCount</td><td><span class="export-status">@ShipmentStatus(item.Status)</span></td>
+                <tr><td><bdi>@item.ShipmentNumber</bdi><small>@item.TransportModeTitle</small></td><td><bdi>@item.ContractNumber</bdi><small><bdi>@item.DeclarationNumber</bdi></small></td><td>@item.CarrierName</td><td><bdi>@item.BillOfLadingNumber</bdi><small><bdi>@item.ContainerNumber</bdi></small></td><td>@item.ProductName<small>@item.Quantity.ToString("N3") @item.Unit</small></td><td>@item.PackageCount</td><td><span class="export-status">@ShipmentStatus(item.Status)</span></td>
                     <td><form method="post" asp-page-handler="ChangeShipmentStatus" class="export-inline-form"><input type="hidden" name="ShipmentStatusInput.ShipmentId" value="@item.Id" /><select name="ShipmentStatusInput.NewStatus" required><option value="">وضعیت جدید</option>@foreach(var status in Enum.GetValues<ForeignExportShipmentStatus>()){<option value="@status">@ShipmentStatus(status)</option>}</select><select name="ShipmentStatusInput.WarehouseLocationId"><option value="">محل انبار (در صورت نیاز)</option>@foreach(var location in Model.AvailableShipmentLocations){<option value="@location.Value">@location.Text</option>}</select><input name="ShipmentStatusInput.Note" maxlength="1000" placeholder="یادداشت وضعیت" /><button type="submit" class="export-small-button">ثبت</button></form></td>
                 </tr>
             }
