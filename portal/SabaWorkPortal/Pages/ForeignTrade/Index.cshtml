@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model SabaWorkPortal.Pages.ForeignTrade.IndexModel
 @{
     ViewData["Title"] = "بازرگانی خارجی، صادرات و گمرک";
@@ -37,7 +37,8 @@
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success" role="status">@Model.Notice</div> }
 <section class="form-panel crm-list">
     <div class="crm-panel-heading"><div><span class="crm-step">ثبت عملیات</span><h2>ثبت قرارداد صادراتی</h2></div></div>
-    <form method="post" asp-page-handler="Create">
+    <form method="post" asp-page-handler="Save">
+        <input type="hidden" asp-for="EditingOrderId" />
         <div asp-validation-summary="All" class="validation-summary"></div>
         <div class="form-grid">
             <label>شماره قرارداد صادراتی
@@ -90,6 +91,7 @@
     <div class="crm-panel-heading"><div><span class="crm-step">حمل و تحویل صادرات</span><h2>ثبت محموله صادراتی</h2></div></div>
     <p class="crm-voip-note">این فرم فعلاً پیش‌نویس محموله و ردیف کالای آن را ثبت می‌کند. انتخاب لات فقط برای ردیابی است و به‌تنهایی رزرو یا خروج موجودی انبار انجام نمی‌دهد.</p>
     <form method="post" asp-page-handler="CreateShipment">
+        <input type="hidden" asp-for="EditingOrderId" />
         <div asp-validation-summary="All" class="validation-summary"></div>
         <div class="form-grid">
             <label>شماره محموله
@@ -274,6 +276,7 @@
 <section class="form-panel crm-list">
     <div class="crm-panel-heading"><div><span class="crm-step">ثبت عملیات گمرکی</span><h2>ایجاد پرونده گمرکی</h2></div></div>
     <form method="post" asp-page-handler="CreateCustoms">
+        <input type="hidden" asp-for="EditingOrderId" />
         <div asp-validation-summary="All" class="validation-summary"></div>
         <div class="form-grid">
             <label>شماره اظهارنامه
@@ -436,7 +439,7 @@
                         <td>@order.DestinationCountry</td>
                         <td>@order.DestinationPort</td>
                         <td>@(string.IsNullOrWhiteSpace(order.ExportLicenseNumber) ? "—" : order.ExportLicenseNumber)</td>
-                        <td>@order.StatusTitle</td>
+                        <td>@order.StatusTitle</td><td><a class="btn secondary" href="/ForeignTrade?editOrderId=@order.Id">Edit</a></td>
                     </tr>
                 }
                 </tbody>
@@ -449,6 +452,7 @@
     <div class="crm-panel-heading"><div><span class="crm-step">مدیریت تعهدات ارزی</span><h2>ثبت تعهد بازگشت ارز صادراتی</h2></div></div>
     <p class="crm-voip-note">مبلغ تعهد باید از قرارداد، اظهارنامه یا مستند معتبر شرکت وارد شود؛ درصد و سررسید به‌صورت خودکار حدس زده نمی‌شود. ثبت تعهد، آن را در وضعیت فعال قرار می‌دهد.</p>
     <form method="post" asp-page-handler="CreateExchangeCommitment">
+        <input type="hidden" asp-for="EditingOrderId" />
         <div asp-validation-summary="All" class="validation-summary"></div>
         <div class="form-grid">
             <label>شماره تعهد ارزی
@@ -493,6 +497,7 @@
     <div class="crm-panel-heading"><div><span class="crm-step">دریافت و رفع تعهد</span><h2>تخصیص دریافت ارزی تسویه‌شده</h2></div></div>
     <p class="crm-voip-note">فقط اسناد دریافت قطعی و تسویه‌شده با همان ارز قابل تخصیص‌اند. نرخ تبدیل از آخرین نرخ مصوب و معتبر در تاریخ سند دریافت انتخاب می‌شود؛ در نبود نرخ مصوب، ثبت متوقف می‌شود. این عملیات سند حسابداری جدید صادر نمی‌کند و فقط دریافت موجود را به تعهد صادراتی پیوند می‌دهد. تکمیل مبلغ تخصیص‌یافته، به‌تنهایی به‌معنی تأیید رسمی رفع تعهد توسط مرجع ذی‌صلاح نیست.</p>
     <form method="post" asp-page-handler="AllocateExchangeReceipt">
+        <input type="hidden" asp-for="EditingOrderId" />
         <div asp-validation-summary="All" class="validation-summary"></div>
         <div class="form-grid">
             <label>تعهد ارزی فعال

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -147,8 +147,9 @@ public sealed class IndexModel(
     public IReadOnlyList<ForeignExportOrderListItem> Orders { get; private set; } = [];
     public IReadOnlyList<CustomsDeclarationListItem> CustomsDeclarations { get; private set; } = [];
     public string? Notice { get; private set; }
+    [BindProperty] public int? EditingOrderId { get; set; }
 
-    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetAsync(int? editOrderId, CancellationToken cancellationToken)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken))
             return Forbid();
@@ -157,11 +158,20 @@ public sealed class IndexModel(
             return RedirectToPage("/Companies/Select");
 
         await LoadAsync(companyId, cancellationToken);
+        if (editOrderId is int id && id > 0)
+        {
+            var order = await db.ForeignExportOrders.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == id, cancellationToken);
+            if (order is null) return NotFound();
+            if (order.Status != ForeignExportOrderStatus.Draft) return BadRequest();
+            EditingOrderId = order.Id;
+            Input = new CreateInput { ExportContractNumber = order.ExportContractNumber, SalesOrderId = order.SalesOrderId, BuyerReference = order.BuyerReference, DestinationCountry = order.DestinationCountry, DestinationPort = order.DestinationPort, IncotermsCode = order.IncotermsCode, PaymentInstrument = order.PaymentInstrument, CustomsBroker = order.CustomsBroker, ExportLicenseNumber = order.ExportLicenseNumber, Notes = order.Notes };
+        }
         return Page();
     }
 
-    public async Task<IActionResult> OnPostCreateAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostSaveAsync(CancellationToken cancellationToken)
     {
+        if (EditingOrderId.HasValue) return await OnPostUpdateAsync(cancellationToken);
         if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken))
             return Forbid();
 
@@ -252,6 +262,35 @@ public sealed class IndexModel(
         return RedirectToPage(new { created = true });
     }
 
+    public async Task<IActionResult> OnPostUpdateAsync(CancellationToken cancellationToken)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken)) return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0) return RedirectToPage("/Companies/Select");
+        if (EditingOrderId is not int id || id <= 0) return BadRequest();
+        Input.ExportContractNumber = (Input.ExportContractNumber ?? "").Trim();
+        Input.BuyerReference = (Input.BuyerReference ?? "").Trim();
+        Input.DestinationCountry = (Input.DestinationCountry ?? "").Trim();
+        Input.DestinationPort = (Input.DestinationPort ?? "").Trim();
+        Input.IncotermsCode = (Input.IncotermsCode ?? "").Trim().ToUpperInvariant();
+        Input.PaymentInstrument = (Input.PaymentInstrument ?? "").Trim();
+        Input.CustomsBroker = (Input.CustomsBroker ?? "").Trim();
+        Input.ExportLicenseNumber = (Input.ExportLicenseNumber ?? "").Trim();
+        Input.Notes = (Input.Notes ?? "").Trim();
+        foreach (var prefix in new[] { "CustomsInput", "StatusInput", "ShipmentInput", "ShipmentStatusInput", "ExchangeCommitmentInput", "ExchangeReceiptInput", "ExchangeReversalInput" }) RemoveModelStatePrefix(prefix);
+        if (!ModelState.IsValid) { EditingOrderId = id; await LoadAsync(companyId, cancellationToken); return Page(); }
+        var order = await db.ForeignExportOrders.FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == id, cancellationToken);
+        if (order is null) return NotFound();
+        if (order.Status != ForeignExportOrderStatus.Draft) return BadRequest();
+        var salesOrder = await db.SalesOrders.FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == Input.SalesOrderId && x.Status == SalesOrderStatus.Confirmed, cancellationToken);
+        if (salesOrder is null) ModelState.AddModelError("Input.SalesOrderId", "Sales order must be confirmed.");
+        if (await db.ForeignExportOrders.AnyAsync(x => x.CompanyId == companyId && x.Id != id && x.ExportContractNumber == Input.ExportContractNumber, cancellationToken)) ModelState.AddModelError("Input.ExportContractNumber", "Duplicate export contract number.");
+        DateTime? plannedDate = order.PlannedShipmentDateUtc;
+        if (!string.IsNullOrWhiteSpace(Input.PlannedShipmentDate)) { if (!PersianDateParser.TryParseDate(Input.PlannedShipmentDate, out var parsed)) ModelState.AddModelError("Input.PlannedShipmentDate", "Invalid date."); else plannedDate = DateTime.SpecifyKind(parsed.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc); }
+        if (!ModelState.IsValid) { EditingOrderId = id; await LoadAsync(companyId, cancellationToken); return Page(); }
+        order.SalesOrderId = salesOrder!.Id; order.ExportContractNumber = Input.ExportContractNumber; order.BuyerReference = Input.BuyerReference; order.DestinationCountry = Input.DestinationCountry; order.DestinationPort = Input.DestinationPort; order.IncotermsCode = Input.IncotermsCode; order.PaymentInstrument = Input.PaymentInstrument; order.CustomsBroker = Input.CustomsBroker; order.ExportLicenseNumber = Input.ExportLicenseNumber; order.Notes = Input.Notes; order.PlannedShipmentDateUtc = plannedDate; order.UpdatedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+        return RedirectToPage(new { updated = true });
+    }
     public async Task<IActionResult> OnPostCreateCustomsAsync(CancellationToken cancellationToken)
     {
         if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken))
