@@ -665,3 +665,7 @@
 .analytics-shell.dashboard-mode .executive-kpi-card:before,.analytics-shell.dashboard-mode .executive-kpi-card[data-tone]:before{background:linear-gradient(90deg,#5b1027,#9a4b65)!important}
 .analytics-shell.dashboard-mode .ratio-summary a{color:#5b1027!important}
 .analytics-shell.dashboard-mode .metric-card:hover{border-color:#d9b5c1!important}
+/* Minimum legible type size for dense management dashboard labels. */
+.analytics-shell.dashboard-mode .ratio-summary span,.analytics-shell.dashboard-mode .chart-empty,.analytics-shell.dashboard-mode .mini-chart h3,.analytics-shell.dashboard-mode .ratio-category-nav a,.analytics-shell.dashboard-mode .dashboard-chart-option,.analytics-shell.dashboard-mode .executive-action-copy small{font-size:13px!important;line-height:1.75}
+.analytics-shell.dashboard-mode .chart-card h3{font-size:16px!important}
+.analytics-shell.dashboard-mode .ratio-category-nav a.active small{font-size:12px!important;color:#5b1027!important}
