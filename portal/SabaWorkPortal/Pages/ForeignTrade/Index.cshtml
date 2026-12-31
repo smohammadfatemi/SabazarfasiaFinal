@@ -1,0 +1,36 @@
+@page
+@model SabaWorkPortal.Pages.ForeignTrade.IndexModel
+@{
+    ViewData["Title"] = "بازرگانی خارجی، صادرات و گمرک";
+}
+<section class="page-head crm-head">
+    <p class="eyebrow">بازرگانی · صادرات · عملیات گمرکی</p>
+    <h1>مرکز بازرگانی خارجی</h1>
+    <p>مرکز یکپارچه مدیریت سفارش‌های صادراتی، پرونده‌های گمرکی، حمل بین‌المللی و بازگشت ارز؛ متصل به عملیات فروش، انبار و مالی شرکت فعال.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn primary" href="/Sales/Orders">سفارش‌های فروش</a>
+        <a class="btn secondary" href="/Warehouse/Availability">موجودی انبار</a>
+        <a class="btn secondary" href="/Finance">امور مالی</a>
+        <a class="btn secondary" href="/Admin/Integrations">مرکز یکپارچه‌سازی</a>
+    </div>
+</section>
+<section class="crm-metrics">
+    <article><span>سفارش‌های صادراتی</span><strong>—</strong><small>پس از فعال‌سازی ثبت سفارش خارجی</small></article>
+    <article><span>پرونده‌های گمرکی</span><strong>—</strong><small>پس از ایجاد پرونده و اظهارنامه</small></article>
+    <article><span>محموله‌های در حال ترخیص</span><strong>—</strong><small>پس از ثبت عملیات ترخیص</small></article>
+    <article><span>تعهدات ارزی باز</span><strong>—</strong><small>پس از اتصال اسناد صادرات و دریافت ارز</small></article>
+</section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">دامنه ماژول</span><h2>چرخه بازرگانی خارجی</h2></div></div>
+    <div class="crm-metrics">
+        <article><span>۱ · سفارش و قرارداد صادراتی</span><strong>ثبت و پیگیری</strong><small>مشتری خارجی، کالا، مقدار، ارز و شرایط تحویل</small></article>
+        <article><span>۲ · اسناد و پرونده گمرکی</span><strong>اظهار و ارزیابی</strong><small>اظهارنامه، کوتاژ، تعرفه، مجوزها و پروانه</small></article>
+        <article><span>۳ · حمل و ترخیص</span><strong>محموله و بارنامه</strong><small>حمل‌کننده، کانتینر، هزینه‌ها و تحویل</small></article>
+        <article><span>۴ · ارز و رفع تعهد</span><strong>دریافت و تطبیق</strong><small>دریافت ارزی، نرخ تبدیل و مستندات رفع تعهد</small></article>
+    </div>
+    <p class="crm-voip-note">این نسخه، نقطه ورود ماژول است. شاخص‌ها عمداً خالی هستند تا پیش از ایجاد داده عملیاتی، آمار ساختگی نمایش داده نشود.</p>
+</section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">یکپارچگی</span><h2>اتصال به عملیات موجود پورتال</h2></div></div>
+    <p>سفارش صادراتی به مشتریان و سفارش‌های فروش متصل می‌شود؛ تأمین کالا از انبار و تولید پیگیری می‌گردد؛ هزینه‌ها و دریافت‌های ارزی با امور مالی ارتباط خواهند داشت؛ و اسناد در محدوده شرکت فعال نگهداری می‌شوند.</p>
+</section>
