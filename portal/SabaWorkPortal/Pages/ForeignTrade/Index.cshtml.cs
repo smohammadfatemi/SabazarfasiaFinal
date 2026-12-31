@@ -126,12 +126,15 @@ public sealed class IndexModel(
 
     private async Task LoadAsync(int companyId, CancellationToken cancellationToken)
     {
-        AvailableSalesOrders = await db.SalesOrders
+        var salesOrders = await db.SalesOrders
             .AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.Status == SalesOrderStatus.Confirmed)
             .OrderByDescending(x => x.OrderDateUtc)
-            .Select(x => new SelectListItem(x.OrderNumber, x.Id.ToString()))
+            .Select(x => new { x.Id, x.OrderNumber })
             .ToListAsync(cancellationToken);
+        AvailableSalesOrders = salesOrders
+            .Select(x => new SelectListItem(x.OrderNumber, x.Id.ToString()))
+            .ToArray();
 
         var rows = await db.ForeignExportOrders
             .AsNoTracking()
