@@ -90,6 +90,7 @@
     <link rel="stylesheet" href="~/css/home-fx.css" asp-append-version="true" />
     <script src="~/js/portal-shell.js" asp-append-version="true" defer></script>
     <link rel="stylesheet" href="~/css/home-calendar.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/portal-intelligence.css" asp-append-version="true" />
 </head>
 <body class="@(isUmiMomExperience ? "umi-mom-active" : isUmiMomLogin ? "umi-mom-login" : "")" data-theme="orange" data-dashboard-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-ui-language="@(isEnglish ? "en" : "fa")">
 <a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
@@ -494,12 +495,22 @@
                 }
             </div>
         </header>
-        <main class="app-content" id="main-content" tabindex="-1">@RenderBody()</main>
+        <main class="app-content" id="main-content" tabindex="-1">
+            @if (authenticated)
+            {
+                <section class="portal-intelligence-panel" id="portalIntelligencePanel" data-path="@path" aria-live="polite">
+                    <header class="portal-intelligence-head"><div class="portal-intelligence-brand"><span class="portal-intelligence-mark" aria-hidden="true">✦</span><div><strong class="portal-intelligence-title">هوشمندی این بخش</strong><small class="portal-intelligence-subtitle">هشدار، انحراف و اقدام پیشنهادی بر پایهٔ داده‌های همین ماژول</small></div></div><span class="portal-intelligence-state" data-intelligence-state>در حال تحلیل</span></header>
+                    <div class="portal-intelligence-items" data-intelligence-items><div class="portal-intelligence-loading">در حال تحلیل داده‌ها...</div></div>
+                </section>
+            }
+            @RenderBody()
+        </main>
         <footer class="app-footer"><span class="footer-copyright"><span aria-label="Copyright">&#169;</span> @companyName <small class="portal-version">@L("نسخه", "Version") @portalVersion</small></span><span class="footer-credit"><span>@L("توسعه و طراحی سامانه مدیریت فناوری اطلاعات", "Design and development of the IT management system")</span><a class="footer-developer" href="mailto:smohammadfatemi@gmail.com" aria-label="@(isEnglish ? "Email Sayed Mohammad Fatemi" : "ارسال ایمیل به سید محمد فاطمی")">@L("برنامه‌نویس: سید محمد فاطمی", "Developer: Sayed Mohammad Fatemi")</a><a href="@(string.IsNullOrWhiteSpace(developerWebsite) ? "https://www.vip-chef.com" : developerWebsite)" target="_blank" rel="noopener">www.vip-chef.com</a><a class="footer-contact" href="tel:09125904393" dir="ltr">09125904393 · @(isEnglish ? "Contact developer" : "تماس با برنامه‌نویس")</a></span></footer>
     </div>
 </div>
 <div class="sidebar-scrim" data-sidebar-toggle></div>
 <script src="~/js/persian-dates.js" asp-append-version="true"></script>
+<script src="~/js/portal-intelligence.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

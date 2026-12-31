@@ -76,6 +76,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SabaWorkPortal.Services.ICompanyScope, SabaWorkPortal.Services.CompanyScope>();
 builder.Services.AddScoped<MenuPermissionService>();
+builder.Services.AddScoped<SabaWorkPortal.Services.PortalIntelligenceService>();
 builder.Services.AddScoped<CompanyIntegrationSecretProtector>();
 builder.Services.AddScoped<CompanyIntegrationConnectionTester>();
 builder.Services.AddHttpClient<TadbirSalesBridgeClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
@@ -351,6 +352,13 @@ app.MapGet("/api/widgets/exchange-rates", async (IHttpClientFactory factory, Mic
     }
     return Results.Content(json!, "application/json");
 }).AllowAnonymous().RequireRateLimiting("PortalRequests");
+app.MapGet("/api/intelligence/insights/{moduleKey}", async (string moduleKey, SabaWorkPortal.Services.PortalIntelligenceService intelligence, MenuPermissionService permissions, HttpContext httpContext, CancellationToken ct) =>
+{
+    var allowedMenuKeys = await permissions.GetAllowedMenuKeysAsync(httpContext.User);
+    return Results.Ok(await intelligence.GetAsync(moduleKey, httpContext.User, allowedMenuKeys, ct));
+})
+    .RequireAuthorization()
+    .RequireRateLimiting("PortalRequests");
 app.MapRazorPages().RequireRateLimiting("PortalRequests");
 
 app.MapGet("/api/umi-mom-organization-data/snapshot", async (

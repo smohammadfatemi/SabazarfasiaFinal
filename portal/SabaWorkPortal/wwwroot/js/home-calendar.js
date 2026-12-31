@@ -18,14 +18,15 @@ const $=id=>document.getElementById(id);
 ['solar','gregorian','hijri','zodiac'].forEach((kind,i)=>{const el=document.querySelector('.deskcal-date-cell.'+kind+' small');if(el)el.textContent=['\u062a\u0627\u0631\u06cc\u062e \u062e\u0648\u0631\u0634\u06cc\u062f\u06cc','\u062a\u0627\u0631\u06cc\u062e \u0645\u06cc\u0644\u0627\u062f\u06cc','\u062a\u0627\u0631\u06cc\u062e \u0642\u0645\u0631\u06cc','\u0628\u0631\u062c \u0641\u0644\u06a9\u06cc'][i];});
 const zodiacHint=document.querySelector('.deskcal-date-cell.zodiac span:last-child');if(zodiacHint)zodiacHint.textContent='\u0628\u0631\u062c \u0645\u062a\u0646\u0627\u0638\u0631 \u0628\u0627 \u0645\u0627\u0647 \u062e\u0648\u0631\u0634\u06cc\u062f\u06cc';
 $('dcToken')&&($('dcToken').value=document.querySelector('#calendarAntiforgery input[name="__RequestVerificationToken"]')?.value||'');
-const notesOn=d=>notes.filter(n=>{if(n.isCompleted||!n.reminderAtUtc)return false;const r=new Date(n.reminderAtUtc);return r.getUTCFullYear()===d.getUTCFullYear()&&r.getUTCMonth()===d.getUTCMonth()&&r.getUTCDate()===d.getUTCDate();});
+const notesOn=d=>notes.filter(n=>{if(n.isCompleted||!n.reminderAtUtc)return false;const r=new Date(n.reminderAtUtc);return r.getFullYear()===d.getUTCFullYear()&&r.getMonth()===d.getUTCMonth()&&r.getDate()===d.getUTCDate();});
 function render(){
  const first=fromJ(shown.y,shown.m,1),next=shown.m===12?fromJ(shown.y+1,1,1):fromJ(shown.y,shown.m+1,1),count=(next-first)/86400000|0;
+ root.dataset.season=shown.m<=3?'spring':shown.m<=6?'summer':shown.m<=9?'autumn':shown.m<=11?'winter':'late-winter';
  $('dcMonth').textContent=months[shown.m-1]+' '+fa.format(shown.y);
  const spDate=parts(selected), pad2=n=>String(n).padStart(2,'0');
  const solarWeek=new Intl.DateTimeFormat('fa-IR',{weekday:'long',timeZone:'UTC'}).format(selected);
  const fa2=n=>fa.format(n).padStart(2,'۰');
- const greg=new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(selected);
+ const greg=new Intl.DateTimeFormat('en-CA-u-ca-gregory-nu-latn',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(selected);
  const gregWeek=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'2-digit',year:'numeric',timeZone:'UTC'}).format(selected);
  const iranHijri=new Date(selected.getTime()); iranHijri.setUTCDate(iranHijri.getUTCDate()-1);
  const hijriParts=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(iranHijri);
@@ -47,8 +48,8 @@ function render(){
  for(let i=0;i<(first.getUTCDay()+1)%7;i++){let x=document.createElement('span');x.className='deskcal-blank';g.append(x);}
  for(let d=1;d<=count;d++){let date=fromJ(shown.y,shown.m,d),key=jkey(shown.y,shown.m,d),b=document.createElement('button');b.type='button';b.className='deskcal-day';b.textContent=fa.format(d);const isPast=cmp(parts(date),today)<0;if(isPast){b.disabled=true;b.classList.add('is-past');b.setAttribute('aria-disabled','true');}if(iso(date)===iso(selected))b.classList.add('is-selected');if(cmp(parts(date),today)===0)b.classList.add('is-today');if(date.getUTCDay()===5)b.classList.add('is-friday');if((events[key]||[]).some(e=>e.is_holiday))b.classList.add('is-holiday');if(notesOn(date).length)b.classList.add('has-note');b.addEventListener('click',()=>{selected=date;render();});g.append(b);}
  const sp=parts(selected),dayKey=jkey(sp.year,sp.month,sp.day);
- $('dcDate').textContent=jtext(selected);$('dcWeekday').textContent=new Intl.DateTimeFormat('fa-IR',{weekday:'long',timeZone:'UTC'}).format(selected);$('dcJDate').value=dayKey;const pastSelected=cmp(sp,today)<0;const reminderForm=$('dcForm');if(reminderForm){reminderForm.querySelectorAll('textarea,input,button').forEach(el=>el.disabled=pastSelected);$('dcMessage').textContent=pastSelected?'برای روزهای گذشته امکان ثبت یادآور وجود ندارد.':'';}
- const ev=$('dcEvents');ev.replaceChildren();(events[dayKey]||[]).forEach(e=>{let p=document.createElement('p');p.className='deskcal-event'+(e.is_holiday?' is-holiday':'');p.textContent=e.description;ev.append(p);});if(!ev.childNodes.length)ev.textContent='برای این روز مناسبتی ثبت نشده است.';
+ $('dcDate').textContent=jtext(selected);$('dcWeekday').textContent=new Intl.DateTimeFormat('fa-IR',{weekday:'long',timeZone:'UTC'}).format(selected);$('dcJDate').value=dayKey;const pastSelected=cmp(sp,today)<0;const reminderForm=$('dcForm');if(reminderForm){reminderForm.querySelectorAll('textarea,input,button').forEach(el=>{el.disabled=el.type==='submit'&&pastSelected;});$('dcMessage').textContent=pastSelected?'برای روزهای گذشته امکان ثبت یادآور وجود ندارد.':'';}
+ const ev=$('dcEvents');ev.replaceChildren();(events[dayKey]||[]).filter(e=>e&&typeof e.description==='string'&&!/^\\s*(January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{1,2}(,?\\s+\\d{4})?\\s*$/i.test(e.description.trim())).forEach(e=>{let p=document.createElement('p');p.className='deskcal-event'+(e.is_holiday?' is-holiday':'');p.textContent=e.description;ev.append(p);});if(!ev.childNodes.length)ev.textContent='برای این روز مناسبتی ثبت نشده است.';
  const nh=$('dcNotes');nh.replaceChildren();let ns=notesOn(selected).sort((a,b)=>Date.parse(a.reminderAtUtc)-Date.parse(b.reminderAtUtc));if(!ns.length)nh.textContent='یادآوری‌ای ثبت نشده است.';ns.forEach(n=>{
   const card=document.createElement('div');card.className='deskcal-note';
   const t=document.createElement('b');t.textContent=new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit'}).format(new Date(n.reminderAtUtc));

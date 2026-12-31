@@ -1075,4 +1075,46 @@ html[lang="fa"] .app-content table.table :is(input,select,button,a) {
 .app-sidebar .sidebar-nav .nav-subgroup.treasury-subgroup .nav-subgroup-links > .side-link > .side-icon {
   font-family: "Segoe UI Symbol", sans-serif !important;
   font-size: 13px !important;
-}
+}/* Portal Adrisoft theme override — Orash-inspired burgundy and white */
+:root{--brand:#941f32!important;--brand-dark:#741728!important;--brand-soft:#f1eff0!important;--accent:#941f32!important;--accent-color:#941f32!important;--primary:#941f32!important;--primary-color:#941f32!important;--focus-ring:#7c2638!important;--shell-bg:#f7f7f8!important;--sidebar-bg:#fff!important;--surface:#fff!important;--text:#29272a!important;--ink:#29272a!important;--muted:#77747a!important;--border:#e2dfe1!important}
+html[lang=fa],html[lang=fa] body,html[lang=fa] body *,html[lang=fa] button,html[lang=fa] input,html[lang=fa] select,html[lang=fa] textarea,html[lang=fa] table{font-family:"Vazirmatn","IRANSans",sans-serif!important;font-synthesis:none!important}
+body{background:var(--shell-bg)!important;color:var(--text)!important}
+.app-sidebar{background:#fff!important;border-left-color:#e2dfe1!important}
+.sidebar-brand{background:linear-gradient(115deg,#641323,#8a1b31)!important;color:#fff!important;border:0!important;border-radius:13px!important;padding:12px!important;margin:0 0 12px!important;box-shadow:0 7px 20px #75172820!important}
+.sidebar-brand .brand-copy strong{color:#fff!important;font-family:"Vazirmatn",sans-serif!important;font-weight:800!important}
+.sidebar-brand .brand-copy small{color:#f2f1f2!important}
+.brand-mark{background:linear-gradient(145deg,#fff,#f1eff0)!important;color:#941f32!important;box-shadow:none!important}
+.sidebar-company{background:#f4f3f4!important;border-color:#e1dfe0!important}
+.company-avatar{color:#941f32!important;background:#fff!important}
+.nav-caption{color:#6f6b70!important}
+.nav-group>summary,.side-link{color:#454047!important}
+.nav-group>summary:hover,.nav-group[open]>summary,.side-link:hover,.side-link.active{background:#f1eff0!important;color:#741728!important}
+.nav-group[open]>summary::before,.side-link.active{box-shadow:inset -3px 0 #941f32!important}
+.group-icon,.side-icon{background:#f1eff0!important;color:#7c2638!important}
+.nav-group[open]>summary .group-icon,.side-link.active .side-icon{background:#941f32!important;color:#fff!important}
+.app-topbar{background:#fff!important;border-bottom-color:#e2dfe1!important}
+.app-topbar .topbar-leading strong,.page-head h1,.page-head h2,.home-section-head h2{color:#29272a!important}
+.btn.primary,.form-panel .btn.primary,button.btn-primary,.btn-success{background:#941f32!important;border-color:#941f32!important;color:#fff!important;box-shadow:0 5px 14px #941f3225!important}
+.btn.primary:hover,.form-panel .btn.primary:hover{background:#741728!important}
+a:hover{color:#741728!important}
+.theme-picker{border-color:#e2dfe1!important}
+.theme-swatch.theme-orange{background:#941f32!important}
+.theme-swatch.theme-blue{background:#7c2638!important}
+.theme-swatch.theme-green{background:#741728!important}
+.portal-module-card:hover{box-shadow:0 14px 34px #941f3218!important}
+::selection{background:#e5e3e4;color:#641323}
+
+/* Final neutral burgundy/white palette; explicitly remove pink/orange tints */
+:root{--brand-soft:#f1eff0!important;--focus-ring:#7c2638!important;--border:#e2dfe1!important}
+.app-sidebar{border-left-color:#e2dfe1!important}
+.sidebar-brand{background:linear-gradient(115deg,#641323,#8a1b31)!important}
+.sidebar-brand .brand-copy small{color:#f2f1f2!important}
+.brand-mark{background:linear-gradient(145deg,#fff,#f1eff0)!important;color:#7c2638!important}
+.sidebar-company{background:#f4f3f4!important;border-color:#e1dfe0!important}
+.nav-caption{color:#6f6b70!important}
+.nav-group>summary:hover,.nav-group[open]>summary,.side-link:hover,.side-link.active{background:#f1eff0!important;color:#741728!important}
+.group-icon,.side-icon{background:#f1eff0!important;color:#7c2638!important}
+.app-topbar{border-bottom-color:#e2dfe1!important}
+.btn.primary,.form-panel .btn.primary,button.btn-primary,.btn-success{box-shadow:0 5px 14px #64132318!important}
+.theme-swatch.theme-blue{background:#7c2638!important}
+::selection{background:#e5e3e4!important;color:#641323!important}
