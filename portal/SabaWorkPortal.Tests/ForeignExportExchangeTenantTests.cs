@@ -20,22 +20,26 @@ public sealed class ForeignExportExchangeTenantTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
             .Options;
 
-        await using (var seed = new PortalDbContext(options, new CompanyScope(null)))
+        await using (var companyASeed = new PortalDbContext(options, new CompanyScope(101)))
         {
-            seed.ForeignExportExchangeCommitments.AddRange(
-                new ForeignExportExchangeCommitment
-                {
-                    CompanyId = 101, ForeignExportOrderId = 1, CommitmentNumber = "FX-A",
-                    CurrencyCode = "USD", RequiredAmount = 1000m, Status = ForeignExportExchangeCommitmentStatus.Active,
-                    CreatedByUserId = "admin-a"
-                },
-                new ForeignExportExchangeCommitment
-                {
-                    CompanyId = 202, ForeignExportOrderId = 2, CommitmentNumber = "FX-B",
-                    CurrencyCode = "EUR", RequiredAmount = 2000m, Status = ForeignExportExchangeCommitmentStatus.Active,
-                    CreatedByUserId = "admin-b"
-                });
-            await seed.SaveChangesAsync();
+            companyASeed.ForeignExportExchangeCommitments.Add(new ForeignExportExchangeCommitment
+            {
+                CompanyId = 101, ForeignExportOrderId = 1, CommitmentNumber = "FX-A",
+                CurrencyCode = "USD", RequiredAmount = 1000m, Status = ForeignExportExchangeCommitmentStatus.Active,
+                CreatedByUserId = "admin-a"
+            });
+            await companyASeed.SaveChangesAsync();
+        }
+
+        await using (var companyBSeed = new PortalDbContext(options, new CompanyScope(202)))
+        {
+            companyBSeed.ForeignExportExchangeCommitments.Add(new ForeignExportExchangeCommitment
+            {
+                CompanyId = 202, ForeignExportOrderId = 2, CommitmentNumber = "FX-B",
+                CurrencyCode = "EUR", RequiredAmount = 2000m, Status = ForeignExportExchangeCommitmentStatus.Active,
+                CreatedByUserId = "admin-b"
+            });
+            await companyBSeed.SaveChangesAsync();
         }
 
         await using (var companyA = new PortalDbContext(options, new CompanyScope(101)))
@@ -65,22 +69,26 @@ public sealed class ForeignExportExchangeTenantTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
             .Options;
 
-        await using (var seed = new PortalDbContext(options, new CompanyScope(null)))
+        await using (var companyASeed = new PortalDbContext(options, new CompanyScope(101)))
         {
-            seed.ForeignExportExchangeAllocations.AddRange(
-                new ForeignExportExchangeAllocation
-                {
-                    CompanyId = 101, CommitmentId = 1, ReceiptDocumentId = 11, ExchangeRateId = 21,
-                    AllocatedAmount = 100m, BankFeeAmount = 2m, RateToBaseSnapshot = 42000m,
-                    BaseAmountSnapshot = 4200000m, CreatedByUserId = "admin-a"
-                },
-                new ForeignExportExchangeAllocation
-                {
-                    CompanyId = 202, CommitmentId = 2, ReceiptDocumentId = 22, ExchangeRateId = 22,
-                    AllocatedAmount = 200m, BankFeeAmount = 3m, RateToBaseSnapshot = 45000m,
-                    BaseAmountSnapshot = 9000000m, CreatedByUserId = "admin-b"
-                });
-            await seed.SaveChangesAsync();
+            companyASeed.ForeignExportExchangeAllocations.Add(new ForeignExportExchangeAllocation
+            {
+                CompanyId = 101, CommitmentId = 1, ReceiptDocumentId = 11, ExchangeRateId = 21,
+                AllocatedAmount = 100m, BankFeeAmount = 2m, RateToBaseSnapshot = 42000m,
+                BaseAmountSnapshot = 4200000m, CreatedByUserId = "admin-a"
+            });
+            await companyASeed.SaveChangesAsync();
+        }
+
+        await using (var companyBSeed = new PortalDbContext(options, new CompanyScope(202)))
+        {
+            companyBSeed.ForeignExportExchangeAllocations.Add(new ForeignExportExchangeAllocation
+            {
+                CompanyId = 202, CommitmentId = 2, ReceiptDocumentId = 22, ExchangeRateId = 22,
+                AllocatedAmount = 200m, BankFeeAmount = 3m, RateToBaseSnapshot = 45000m,
+                BaseAmountSnapshot = 9000000m, CreatedByUserId = "admin-b"
+            });
+            await companyBSeed.SaveChangesAsync();
         }
 
         await using (var companyA = new PortalDbContext(options, new CompanyScope(101)))
@@ -100,19 +108,32 @@ public sealed class ForeignExportExchangeTenantTests
     }
 
     [Fact]
-    public async Task TenantCannotCreateCommitmentForAnotherCompany()
+    public async Task TenantWriteBoundary_OverridesForgedCompanyIdOnNewCommitment()
     {
         var options = new DbContextOptionsBuilder<PortalDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
             .Options;
 
-        await using var companyA = new PortalDbContext(options, new CompanyScope(101));
-        companyA.ForeignExportExchangeCommitments.Add(new ForeignExportExchangeCommitment
+        await using (var companyA = new PortalDbContext(options, new CompanyScope(101)))
         {
-            CompanyId = 202, ForeignExportOrderId = 2, CommitmentNumber = "CROSS-TENANT",
-            CurrencyCode = "USD", RequiredAmount = 50m, CreatedByUserId = "user-a"
-        });
+            companyA.ForeignExportExchangeCommitments.Add(new ForeignExportExchangeCommitment
+            {
+                CompanyId = 202, ForeignExportOrderId = 1, CommitmentNumber = "FORGED",
+                CurrencyCode = "USD", RequiredAmount = 50m, CreatedByUserId = "user-a"
+            });
+            await companyA.SaveChangesAsync();
+        }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => companyA.SaveChangesAsync());
+        await using (var companyARead = new PortalDbContext(options, new CompanyScope(101)))
+        {
+            var row = await companyARead.ForeignExportExchangeCommitments.SingleAsync();
+            Assert.Equal(101, row.CompanyId);
+            Assert.Equal("FORGED", row.CommitmentNumber);
+        }
+
+        await using (var companyBRead = new PortalDbContext(options, new CompanyScope(202)))
+        {
+            Assert.Empty(await companyBRead.ForeignExportExchangeCommitments.ToListAsync());
+        }
     }
 }
