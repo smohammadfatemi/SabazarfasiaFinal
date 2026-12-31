@@ -145,6 +145,7 @@ public sealed class IndexModel(
         RemoveModelStatePrefix("CustomsInput");
         RemoveModelStatePrefix("StatusInput");
         RemoveModelStatePrefix("ShipmentInput");
+        RemoveModelStatePrefix("ShipmentStatusInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -228,6 +229,7 @@ public sealed class IndexModel(
         RemoveModelStatePrefix("Input");
         RemoveModelStatePrefix("StatusInput");
         RemoveModelStatePrefix("ShipmentInput");
+        RemoveModelStatePrefix("ShipmentStatusInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -301,6 +303,7 @@ public sealed class IndexModel(
         RemoveModelStatePrefix("Input");
         RemoveModelStatePrefix("CustomsInput");
         RemoveModelStatePrefix("ShipmentInput");
+        RemoveModelStatePrefix("ShipmentStatusInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -382,6 +385,7 @@ public sealed class IndexModel(
         RemoveModelStatePrefix("Input");
         RemoveModelStatePrefix("CustomsInput");
         RemoveModelStatePrefix("StatusInput");
+        RemoveModelStatePrefix("ShipmentStatusInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
