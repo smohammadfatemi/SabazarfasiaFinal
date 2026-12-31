@@ -51,3 +51,16 @@ public sealed class ForeignExportExchangeAllocation
     public FinancePaymentDocument? ReceiptDocument { get; set; }
     public FinanceExchangeRate? ExchangeRate { get; set; }
 }
+
+/// <summary>Append-only correction record that reverses part or all of an exchange allocation.</summary>
+public sealed class ForeignExportExchangeAllocationReversal
+{
+    public int CompanyId { get; set; }
+    public int Id { get; set; }
+    public int AllocationId { get; set; }
+    [Precision(19, 4)] public decimal ReversedAmount { get; set; }
+    [Required, MaxLength(1000)] public string Reason { get; set; } = "";
+    [Required, MaxLength(450)] public string CreatedByUserId { get; set; } = "";
+    public DateTime ReversedAtUtc { get; set; } = DateTime.UtcNow;
+    public ForeignExportExchangeAllocation? Allocation { get; set; }
+}
