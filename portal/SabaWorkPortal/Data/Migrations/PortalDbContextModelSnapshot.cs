@@ -10058,6 +10058,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<byte[]>("RowVersion").IsConcurrencyToken().IsRequired().ValueGeneratedOnAddOrUpdate().HasColumnType("rowversion");
                     b.HasKey("Id"); b.HasAlternateKey("CompanyId", "Id");
                     b.HasCheckConstraint("CK_ForeignExportExchangeCommitments_Amount", "[RequiredAmount] > 0");
+                    b.HasCheckConstraint("CK_ForeignExportExchangeCommitments_Currency", "LEN([CurrencyCode]) = 3");
                     b.HasCheckConstraint("CK_ForeignExportExchangeCommitments_Percent", "[ObligationPercent] IS NULL OR ([ObligationPercent] > 0 AND [ObligationPercent] <= 100)");
                     b.HasCheckConstraint("CK_ForeignExportExchangeCommitments_Status", "[Status] BETWEEN 0 AND 3");
                     b.HasIndex("CompanyId", "CommitmentNumber").IsUnique();
@@ -10081,7 +10082,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<string>("CreatedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
                     b.Property<DateTime>("AllocatedAtUtc").HasColumnType("datetime2");
                     b.HasKey("Id"); b.HasAlternateKey("CompanyId", "Id");
-                    b.HasCheckConstraint("CK_ForeignExportExchangeAllocations_Amounts", "[AllocatedAmount] > 0 AND [BankFeeAmount] >= 0 AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] >= 0");
+                    b.HasCheckConstraint("CK_ForeignExportExchangeAllocations_Amounts", "[AllocatedAmount] > 0 AND [BankFeeAmount] >= 0 AND [BankFeeAmount] <= [AllocatedAmount] AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] > 0");
                     b.HasIndex("CompanyId", "CommitmentId", "ReceiptDocumentId").IsUnique();
                     b.HasIndex("CompanyId", "ReceiptDocumentId"); b.HasIndex("CompanyId", "ExchangeRateId");
                     b.ToTable("ForeignExportExchangeAllocations");
