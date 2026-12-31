@@ -21,6 +21,8 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
     [BindProperty] public IFormFile? PromotionProductFile { get; set; }
     public string? Notice { get; private set; }
     [BindProperty] public IFormFile? LogoFile { get; set; }
+    [BindProperty] public IFormFile? PortalLogoFile { get; set; }
+    public bool HasPortalLogo { get; private set; }
     [BindProperty] public CompanyDocumentProfile Profile { get; set; } = new();
 
     private string DirectoryPath(int companyId) => Path.Combine(
@@ -41,6 +43,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
     {
         if (!await CanManageAsync()) return Forbid();
         HasLogo = FindLogo(CompanyId!.Value) is not null;
+        HasPortalLogo = FindPortalLogo() is not null;
         HasPromotionImage = FindPromotionImage(CompanyId.Value) is not null;
         HasPromotionLogo = FindNamedPromotionAsset(CompanyId.Value, "promotion-logo") is not null;
         HasPromotionProduct = FindNamedPromotionAsset(CompanyId.Value, "promotion-product") is not null;
@@ -322,6 +325,59 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         return RedirectToPage();
     }
 
+    private static string PortalLogoDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        "SabaWorkPortal", "Branding", "Portal");
+
+    private static string? FindPortalLogo()
+    {
+        var directory = PortalLogoDirectory;
+        if (!Directory.Exists(directory)) return null;
+        return new[] { ".png", ".jpg", ".webp" }
+            .Select(extension => Path.Combine(directory, "portal-logo" + extension))
+            .FirstOrDefault(System.IO.File.Exists);
+    }
+
+    public IActionResult OnGetPortalLogo()
+    {
+        var path = FindPortalLogo();
+        if (path is null) return NotFound();
+        Response.Headers.CacheControl = "no-cache, no-store";
+        return PhysicalFile(path, ContentType(path));
+    }
+
+    public async Task<IActionResult> OnPostUploadPortalLogoAsync(CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("SuperAdmin")) return Forbid();
+        if (PortalLogoFile is null || PortalLogoFile.Length is <= 0 or > 5 * 1024 * 1024)
+        {
+            TempData["BrandingNotice"] = "ÙØ§ÛŒÙ„ Ù„ÙˆÚ¯ÙˆÛŒ Ù¾ÙˆØ±ØªØ§Ù„ Ø¨Ø§ÛŒØ¯ Ø­Ø¯Ø§Ú©Ø«Ø± Ûµ Ù…Ú¯Ø§Ø¨Ø§ÛŒØª Ø¨Ø§Ø´Ø¯.";
+            return RedirectToPage();
+        }
+        await using var input = new MemoryStream();
+        await PortalLogoFile.CopyToAsync(input, cancellationToken);
+        var bytes = input.ToArray();
+        var extension = DetectExtension(bytes);
+        if (extension is null)
+        {
+            TempData["BrandingNotice"] = "ÙØ±Ù…Øª Ù„ÙˆÚ¯Ùˆ Ù…Ø¹ØªØ¨Ø± Ù†ÛŒØ³ØªØ› PNGØŒ JPG ÛŒØ§ WebP Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯.";
+            return RedirectToPage();
+        }
+        var directory = PortalLogoDirectory;
+        Directory.CreateDirectory(directory);
+        var temporary = Path.Combine(directory, "portal-logo-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var destination = Path.Combine(directory, "portal-logo" + extension);
+        try
+        {
+            await System.IO.File.WriteAllBytesAsync(temporary, bytes, cancellationToken);
+            System.IO.File.Move(temporary, destination, true);
+            foreach (var old in Directory.GetFiles(directory, "portal-logo.*"))
+                if (!old.Equals(destination, StringComparison.OrdinalIgnoreCase)) System.IO.File.Delete(old);
+        }
+        finally { if (System.IO.File.Exists(temporary)) System.IO.File.Delete(temporary); }
+        TempData["BrandingNotice"] = "Ù„ÙˆÚ¯ÙˆÛŒ Ø§ØµÙ„ÛŒ Ù¾ÙˆØ±ØªØ§Ù„ Ø¨Ø§ Ù…ÙˆÙÙ‚ÛŒØª Ø¨Ù‡â€ŒØ±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ Ø´Ø¯.";
+        return RedirectToPage();
+    }
     private string? FindLogo(int companyId)
     {
         var directory = DirectoryPath(companyId);

@@ -1,0 +1,41 @@
+/* Portal readability and approved burgundy identity */
+:root{--portal-burgundy:#5b1027;--portal-burgundy-deep:#3f0b1c;--portal-burgundy-soft:#f8edf1;--portal-ink:#25212a;--portal-muted:#625b64}
+body[data-theme="burgundy"]{--brand:#7a1835;--brand-dark:#5b1027;--brand-soft:#f8edf1;--promo-surface:#fbf5f7;--surface:#fff;--text:#25212a;--muted:#625b64}
+.app-topbar,.app-footer{background:linear-gradient(110deg,var(--portal-burgundy-deep),var(--portal-burgundy))!important;color:#fff!important;border-color:var(--portal-burgundy)!important}
+.app-topbar a,.app-topbar button,.app-topbar strong,.app-topbar small,.app-topbar time,.app-footer a,.app-footer span,.app-footer small{color:#fff!important}
+.app-topbar{box-shadow:0 4px 18px rgba(63,11,28,.18)}
+.app-footer{border-top:1px solid rgba(255,255,255,.16)}
+.app-topbar .page-breadcrumb span,.app-topbar .topbar-kicker,.app-topbar .clock-date{opacity:.88}
+.app-topbar .language-switch a{border-color:rgba(255,255,255,.3)!important;background:rgba(255,255,255,.1)!important}
+.app-topbar .theme-picker{display:none!important}
+html[lang="fa"] body,html[lang="fa"] body button,html[lang="fa"] body input,html[lang="fa"] body select,html[lang="fa"] body textarea{font-family:Vazirmatn,IRANSans,Tahoma,sans-serif}
+html[lang="fa"] body{color:var(--portal-ink)}
+.app-sidebar .brand-copy strong,.app-sidebar .sidebar-company strong{font-weight:600}
+.app-sidebar .side-link,.app-sidebar .nav-group summary{font-size:14px!important;font-weight:400!important;line-height:1.8!important}
+.app-sidebar .side-link .side-icon{font-size:15px}
+.app-content p,.app-content label,.app-content small,.app-content td,.app-content li,.app-content .form-hint,.app-content .muted{font-size:14px}
+.app-content p,.app-content td,.app-content li{line-height:1.9}
+.app-content h1{font-size:clamp(22px,2vw,28px);font-weight:700}
+.app-content h2{font-size:clamp(18px,1.5vw,22px);font-weight:700}
+.app-content h3{font-size:16px;font-weight:700}
+.app-content strong,.app-content b{font-weight:500}
+.app-content .page-head p,.app-content .eyebrow,.app-content .home-widget-kicker{font-size:13px!important}
+.home-widget-heading h2{font-size:19px!important;line-height:1.6}
+.home-widget-heading p{font-size:14px!important;line-height:1.8;color:#4f4650!important}
+.home-widget-heading .home-widget-kicker{font-size:13px!important;color:#5b1027!important}
+.home-weather-current,.home-fx-rates,.home-calendar-day,.home-calendar-event{font-size:14px!important}
+.home-fx-rates strong,.home-weather-current strong{font-size:18px!important}
+.portal-home-hero h1,.portal-home-hero h2{font-size:clamp(23px,2vw,30px)!important;line-height:1.7}
+.portal-home-hero p{font-size:14px!important;line-height:2}
+.portal-home-brand img,.brand-logo-frame img{max-width:100%;max-height:100%;object-fit:contain}
+.app-sidebar .brand-logo-frame{background:rgba(255,255,255,.94);border-radius:12px}
+.form-panel,.dashboard-card,.home-weather-widget,.home-fx-widget{color:var(--portal-ink)}
+@media(max-width:900px){.app-content p,.app-content label,.app-content small,.app-content td,.app-content li{font-size:13.5px}.app-sidebar .side-link,.app-sidebar .nav-group summary{font-size:14px!important}}
+@media(prefers-reduced-motion:no-preference){.app-topbar{animation:portalHeaderEnter .55s ease-out both}.app-footer{animation:portalFooterEnter .55s ease-out both}@keyframes portalHeaderEnter{from{opacity:.7;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}@keyframes portalFooterEnter{from{opacity:.7}to{opacity:1}}}
+/* Enforce a readable floor on dense dashboards and chart annotations. */
+html[lang="fa"] .app-content :is(span,small,label,td,th,li,a,button,input,select,textarea){font-size:max(13px,.82rem)}
+html[lang="fa"] .app-content :is(.kpi-label,.metric-label,.chart-legend,.chart-caption,.dashboard-muted,.table-meta){font-size:12.5px!important}
+html[lang="fa"] .app-content svg text{font-size:12px}
+html[lang="fa"] .app-content :is(.home-widget-foot,.home-widget-foot a,.home-fx-disclaimer){font-size:12px!important;line-height:1.7}
+html[lang="fa"] .app-content :is(.card-title,.section-heading h2,.management-section-heading h2){font-weight:700}
+html[lang="fa"] .app-content :is(.management-kpi,.metric-value,.kpi-value){font-variant-numeric:tabular-nums}

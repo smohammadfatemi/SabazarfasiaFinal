@@ -62,7 +62,7 @@ public sealed class TrialBalanceModel(
             return Page();
         }
 
-        var usedAccountIds = await (
+        var usedAccountIdsQuery =
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId }
@@ -71,12 +71,11 @@ public sealed class TrialBalanceModel(
                 && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate <= ToDate
-            select line.AccountId)
-            .Distinct().ToArrayAsync(cancellationToken);
+            select line.AccountId;
 
         var accounts = await db.FinanceAccounts.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.IsPosting
-                && (x.IsActive || usedAccountIds.Contains(x.Id)))
+                && (x.IsActive || usedAccountIdsQuery.Any(accountId => accountId == x.Id)))
             .OrderBy(x => x.Code)
             .ToListAsync(cancellationToken);
 
@@ -133,7 +132,6 @@ public sealed class TrialBalanceModel(
                        && journal.CompanyId == companyId
                        && journal.Status == FinanceJournalStatus.Posted
                        && journal.JournalDate <= ToDate
-                       && usedAccountIds.Contains(line.AccountId)
                        && !closingJournalIds.Contains(journal.Id)
                        && !subsequentOpeningJournalIds.Contains(journal.Id)
                        && (!openingJournalIds.Contains(journal.Id) || journal.JournalDate < FromDate)
@@ -171,7 +169,6 @@ public sealed class TrialBalanceModel(
                 && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate <= ToDate
-                && usedAccountIds.Contains(line.AccountId)
                 && !closingJournalIds.Contains(journal.Id)
                 && !subsequentOpeningJournalIds.Contains(journal.Id)
                 && (!openingJournalIds.Contains(journal.Id) || journal.JournalDate < FromDate)

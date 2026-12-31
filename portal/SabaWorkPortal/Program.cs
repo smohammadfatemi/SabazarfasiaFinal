@@ -258,8 +258,7 @@ app.Use(async (context, next) =>
     await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
 });
 app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }))
-    .AllowAnonymous()
-    .RequireRateLimiting("PortalRequests");
+    .AllowAnonymous();
 
 app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancellationToken) =>
 {
@@ -279,8 +278,7 @@ app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancell
 
     return Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
 })
-.AllowAnonymous()
-.RequireRateLimiting("PortalRequests");
+.AllowAnonymous();
 
 app.MapGet("/culture/{culture}", (string culture, HttpContext context) =>
 {
@@ -351,7 +349,8 @@ app.MapGet("/api/widgets/exchange-rates", async (IHttpClientFactory factory, Mic
     }
     return Results.Content(json!, "application/json");
 }).AllowAnonymous().RequireRateLimiting("PortalRequests");
-app.MapRazorPages().RequireRateLimiting("PortalRequests");
+// Authentication and authorization protect page navigation; rate limits remain on sensitive operations.
+app.MapRazorPages();
 
 app.MapGet("/api/umi-mom-organization-data/snapshot", async (
     PortalDbContext db,

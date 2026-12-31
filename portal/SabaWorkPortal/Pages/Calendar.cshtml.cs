@@ -13,7 +13,7 @@ namespace SabaWorkPortal.Pages;
 
 public sealed class CalendarModel(PortalDbContext db) : PageModel
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(4) };
     private static readonly ConcurrentDictionary<string, (DateTime Expires, Dictionary<string, List<CalendarEvent>> Data)> Cache = new();
 
     public sealed record CalendarEvent(string Description, [property: JsonPropertyName("is_holiday")] bool IsHoliday);
@@ -53,7 +53,7 @@ public sealed class CalendarModel(PortalDbContext db) : PageModel
         var calendar = new PersianCalendar();
         var days = calendar.GetDaysInMonth(year, month);
         var results = new ConcurrentDictionary<string, List<CalendarEvent>>();
-        using var gate = new SemaphoreSlim(5, 5);
+        using var gate = new SemaphoreSlim(10, 10);
         var jobs = Enumerable.Range(1, days).Select(async day =>
         {
             await gate.WaitAsync(ct);
@@ -63,7 +63,10 @@ public sealed class CalendarModel(PortalDbContext db) : PageModel
                     $"https://holidayapi.ir/jalali/{year}/{month}/{day}", ct);
                 results[$"{year}-{month:00}-{day:00}"] = (response?.Events ?? [])
                     .Where(x => !string.IsNullOrWhiteSpace(x.Description))
-                    .Select(x => new CalendarEvent(x.Description!, x.IsHoliday)).ToList();
+                    .GroupBy(x => string.Join(" ", x.Description!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)),
+                        StringComparer.CurrentCultureIgnoreCase)
+                    .Select(group => new CalendarEvent(group.Key, group.Any(x => x.IsHoliday)))
+                    .ToList();
             }
             catch { results[$"{year}-{month:00}-{day:00}"] = []; }
             finally { gate.Release(); }
