@@ -78,6 +78,27 @@ public sealed class IndexModel(
         [StringLength(2000)] public string Notes { get; set; } = "";
     }
 
+    public sealed class CreateExchangeCommitmentInput
+    {
+        [Required, StringLength(60)] public string CommitmentNumber { get; set; } = "";
+        [Range(1, int.MaxValue)] public int? ForeignExportOrderId { get; set; }
+        [Required, RegularExpression(@"^[A-Za-z]{3}$")] public string CurrencyCode { get; set; } = "";
+        [Range(typeof(decimal), "0.0001", "9999999999999999")] public decimal RequiredAmount { get; set; }
+        [StringLength(10)] public string DueDateJalali { get; set; } = "";
+        [Required, StringLength(80)] public string ObligationBasis { get; set; } = "Contract";
+        [Range(typeof(decimal), "0.0001", "100")] public decimal? ObligationPercent { get; set; }
+        [StringLength(2000)] public string Notes { get; set; } = "";
+    }
+
+    public sealed class AllocateExchangeReceiptInput
+    {
+        [Range(1, int.MaxValue)] public int CommitmentId { get; set; }
+        [Range(1, int.MaxValue)] public int ReceiptDocumentId { get; set; }
+        [Range(typeof(decimal), "0.0001", "9999999999999999")] public decimal AllocatedAmount { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal BankFeeAmount { get; set; }
+        [StringLength(500)] public string Notes { get; set; } = "";
+    }
+
     public sealed class ChangeCustomsStatusInput
     {
         [Range(1, int.MaxValue)] public int DeclarationId { get; set; }
@@ -93,6 +114,13 @@ public sealed class IndexModel(
         [StringLength(1000)] public string Note { get; set; } = "";
     }
 
+    [BindProperty] public CreateExchangeCommitmentInput ExchangeCommitmentInput { get; set; } = new();
+    [BindProperty] public AllocateExchangeReceiptInput ExchangeReceiptInput { get; set; } = new();
+    public IReadOnlyList<SelectListItem> AvailableExchangeCommitmentOrders { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> AvailableSettledExportReceipts { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> AvailableActiveExchangeCommitments { get; private set; } = [];
+    public IReadOnlyList<ForeignExportExchangeCommitmentListItem> ExchangeCommitments { get; private set; } = [];
+    public IReadOnlyList<ForeignExportExchangeAllocationListItem> ExchangeAllocations { get; private set; } = [];
     [BindProperty] public CreateShipmentInput ShipmentInput { get; set; } = new();
     [BindProperty] public ChangeShipmentStatusInput ShipmentStatusInput { get; set; } = new();
     public IReadOnlyList<SelectListItem> AvailableShipmentLocations { get; private set; } = [];
@@ -156,6 +184,8 @@ public sealed class IndexModel(
         RemoveModelStatePrefix("StatusInput");
         RemoveModelStatePrefix("ShipmentInput");
         RemoveModelStatePrefix("ShipmentStatusInput");
+        RemoveModelStatePrefix("ExchangeCommitmentInput");
+        RemoveModelStatePrefix("ExchangeReceiptInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -544,6 +574,8 @@ public sealed class IndexModel(
         RemoveModelStatePrefix("CustomsInput");
         RemoveModelStatePrefix("StatusInput");
         RemoveModelStatePrefix("ShipmentInput");
+        RemoveModelStatePrefix("ExchangeCommitmentInput");
+        RemoveModelStatePrefix("ExchangeReceiptInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -712,6 +744,191 @@ public sealed class IndexModel(
         return RedirectToPage(new { shipmentStatusChanged = true });
     }
 
+    public async Task<IActionResult> OnPostCreateExchangeCommitmentAsync(CancellationToken cancellationToken)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken))
+            return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0)
+            return RedirectToPage("/Companies/Select");
+
+        ExchangeCommitmentInput.CommitmentNumber = (ExchangeCommitmentInput.CommitmentNumber ?? "").Trim();
+        ExchangeCommitmentInput.CurrencyCode = (ExchangeCommitmentInput.CurrencyCode ?? "").Trim().ToUpperInvariant();
+        ExchangeCommitmentInput.ObligationBasis = (ExchangeCommitmentInput.ObligationBasis ?? "").Trim();
+        ExchangeCommitmentInput.Notes = (ExchangeCommitmentInput.Notes ?? "").Trim();
+        DateOnly? dueDate = null;
+        if (!string.IsNullOrWhiteSpace(ExchangeCommitmentInput.DueDateJalali))
+        {
+            if (!PersianDateParser.TryParseDate(ExchangeCommitmentInput.DueDateJalali, out var parsedDueDate))
+                ModelState.AddModelError("ExchangeCommitmentInput.DueDateJalali", "سررسید را با تاریخ شمسی سال/ماه/روز وارد کنید.");
+            else
+                dueDate = parsedDueDate;
+        }
+
+        RemoveModelStatePrefix("Input");
+        RemoveModelStatePrefix("CustomsInput");
+        RemoveModelStatePrefix("StatusInput");
+        RemoveModelStatePrefix("ShipmentInput");
+        RemoveModelStatePrefix("ShipmentStatusInput");
+        RemoveModelStatePrefix("ExchangeReceiptInput");
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var exportOrder = await db.ForeignExportOrders.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == ExchangeCommitmentInput.ForeignExportOrderId, cancellationToken);
+        if (exportOrder is null)
+            return NotFound();
+        if (await db.ForeignExportExchangeCommitments.AnyAsync(x => x.CompanyId == companyId
+            && x.CommitmentNumber == ExchangeCommitmentInput.CommitmentNumber, cancellationToken))
+        {
+            ModelState.AddModelError("ExchangeCommitmentInput.CommitmentNumber", "شماره تعهد ارزی در شرکت فعال تکراری است.");
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Challenge();
+        var now = DateTime.UtcNow;
+        db.ForeignExportExchangeCommitments.Add(new ForeignExportExchangeCommitment
+        {
+            CompanyId = companyId,
+            ForeignExportOrderId = exportOrder.Id,
+            CommitmentNumber = ExchangeCommitmentInput.CommitmentNumber,
+            CurrencyCode = ExchangeCommitmentInput.CurrencyCode,
+            RequiredAmount = ExchangeCommitmentInput.RequiredAmount,
+            DueDate = dueDate,
+            ObligationBasis = ExchangeCommitmentInput.ObligationBasis,
+            ObligationPercent = ExchangeCommitmentInput.ObligationPercent,
+            Status = ForeignExportExchangeCommitmentStatus.Active,
+            Notes = ExchangeCommitmentInput.Notes,
+            CreatedByUserId = userId,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return RedirectToPage(new { exchangeCommitmentCreated = true });
+    }
+
+    public async Task<IActionResult> OnPostAllocateExchangeReceiptAsync(CancellationToken cancellationToken)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
+            return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0)
+            return RedirectToPage("/Companies/Select");
+
+        ExchangeReceiptInput.Notes = (ExchangeReceiptInput.Notes ?? "").Trim();
+        RemoveModelStatePrefix("Input");
+        RemoveModelStatePrefix("CustomsInput");
+        RemoveModelStatePrefix("StatusInput");
+        RemoveModelStatePrefix("ShipmentInput");
+        RemoveModelStatePrefix("ShipmentStatusInput");
+        RemoveModelStatePrefix("ExchangeCommitmentInput");
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        var commitment = await db.ForeignExportExchangeCommitments
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == ExchangeReceiptInput.CommitmentId, cancellationToken);
+        var receipt = await db.FinancePaymentDocuments
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == ExchangeReceiptInput.ReceiptDocumentId, cancellationToken);
+        if (commitment is null || receipt is null)
+            return NotFound();
+        if (commitment.Status != ForeignExportExchangeCommitmentStatus.Active
+            || !receipt.IsReceipt || receipt.Status != FinancePaymentStatus.Settled
+            || !string.Equals(receipt.CurrencyCode, commitment.CurrencyCode, StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(string.Empty, "فقط سند دریافت تسویه‌شده با ارز یکسان و تعهد فعال قابل تخصیص است.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+        if (ExchangeReceiptInput.BankFeeAmount > ExchangeReceiptInput.AllocatedAmount)
+        {
+            ModelState.AddModelError("ExchangeReceiptInput.BankFeeAmount", "کارمزد بانکی نمی‌تواند از مبلغ تخصیص‌یافته بیشتر باشد.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var duplicate = await db.ForeignExportExchangeAllocations.AnyAsync(x => x.CompanyId == companyId
+            && x.CommitmentId == commitment.Id && x.ReceiptDocumentId == receipt.Id, cancellationToken);
+        if (duplicate)
+        {
+            ModelState.AddModelError(string.Empty, "این سند دریافت قبلاً به همین تعهد تخصیص یافته است.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var receiptAllocated = await db.ForeignExportExchangeAllocations.Where(x => x.CompanyId == companyId
+                && x.ReceiptDocumentId == receipt.Id)
+            .SumAsync(x => (decimal?)x.AllocatedAmount, cancellationToken) ?? 0m;
+        if (receipt.Amount - receiptAllocated < ExchangeReceiptInput.AllocatedAmount)
+        {
+            ModelState.AddModelError(string.Empty, "مبلغ تخصیص از مانده سند دریافت بیشتر است.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var commitmentCollected = await db.ForeignExportExchangeAllocations.Where(x => x.CompanyId == companyId
+                && x.CommitmentId == commitment.Id)
+            .SumAsync(x => (decimal?)x.AllocatedAmount, cancellationToken) ?? 0m;
+        if (commitment.RequiredAmount - commitmentCollected < ExchangeReceiptInput.AllocatedAmount)
+        {
+            ModelState.AddModelError(string.Empty, "مبلغ تخصیص از مانده تعهد ارزی بیشتر است.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var exchangeRate = await db.FinanceExchangeRates
+            .Where(x => x.CompanyId == companyId && x.CurrencyCode == commitment.CurrencyCode
+                && x.IsApproved && x.EffectiveDate <= receipt.DocumentDate)
+            .OrderByDescending(x => x.EffectiveDate)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (exchangeRate is null)
+        {
+            ModelState.AddModelError(string.Empty, "برای تاریخ سند دریافت، نرخ مصوب و معتبر این ارز ثبت نشده است؛ نرخ فرضی پذیرفته نمی‌شود.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Challenge();
+        var now = DateTime.UtcNow;
+        db.ForeignExportExchangeAllocations.Add(new ForeignExportExchangeAllocation
+        {
+            CompanyId = companyId,
+            CommitmentId = commitment.Id,
+            ReceiptDocumentId = receipt.Id,
+            ExchangeRateId = exchangeRate.Id,
+            AllocatedAmount = ExchangeReceiptInput.AllocatedAmount,
+            BankFeeAmount = ExchangeReceiptInput.BankFeeAmount,
+            RateToBaseSnapshot = exchangeRate.RateToBase,
+            BaseAmountSnapshot = decimal.Round(ExchangeReceiptInput.AllocatedAmount * exchangeRate.RateToBase, 4, MidpointRounding.AwayFromZero),
+            Notes = ExchangeReceiptInput.Notes,
+            CreatedByUserId = userId,
+            AllocatedAtUtc = now
+        });
+        if (commitmentCollected + ExchangeReceiptInput.AllocatedAmount >= commitment.RequiredAmount)
+        {
+            commitment.Status = ForeignExportExchangeCommitmentStatus.Fulfilled;
+            commitment.UpdatedAtUtc = now;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return RedirectToPage(new { exchangeReceiptAllocated = true });
+    }
+
     private void RemoveModelStatePrefix(string prefix)
     {
         foreach (var key in ModelState.Keys
@@ -869,7 +1086,58 @@ public sealed class IndexModel(
         CustomsStatusHistory = statusEvents.Select(x => new CustomsStatusEventListItem(
             x.DeclarationNumber, GetCustomsStatusTitle(x.FromStatus), GetCustomsStatusTitle(x.ToStatus), x.Note, x.ChangedAtUtc)).ToArray();
 
-        Notice = Request.Query.ContainsKey("shipmentCreated")
+        var commitmentRows = await (from commitment in db.ForeignExportExchangeCommitments.AsNoTracking()
+            join export in db.ForeignExportOrders.AsNoTracking()
+                on new { commitment.CompanyId, ForeignExportOrderId = commitment.ForeignExportOrderId } equals new { export.CompanyId, ForeignExportOrderId = export.Id }
+            join allocation in db.ForeignExportExchangeAllocations.AsNoTracking()
+                on new { commitment.CompanyId, CommitmentId = commitment.Id } equals new { allocation.CompanyId, allocation.CommitmentId } into allocations
+            orderby commitment.CreatedAtUtc descending
+            select new { commitment.Id, commitment.CommitmentNumber, Contract = export.ExportContractNumber,
+                commitment.CurrencyCode, commitment.RequiredAmount, commitment.DueDate, commitment.Status,
+                Collected = allocations.Sum(a => (decimal?)a.AllocatedAmount) ?? 0m })
+            .Take(200).ToListAsync(cancellationToken);
+        ExchangeCommitments = commitmentRows.Select(x => new ForeignExportExchangeCommitmentListItem(
+            x.Id, x.CommitmentNumber, x.Contract, x.CurrencyCode, x.RequiredAmount, x.Collected,
+            x.RequiredAmount - x.Collected, x.DueDate, x.Status)).ToArray();
+
+        var settledReceipts = await db.FinancePaymentDocuments.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsReceipt && x.Status == FinancePaymentStatus.Settled)
+            .OrderByDescending(x => x.DocumentDate)
+            .Select(x => new { x.Id, x.DocumentNumber, x.CurrencyCode, x.Amount, x.DocumentDate })
+            .Take(300).ToListAsync(cancellationToken);
+        var receiptUsed = await db.ForeignExportExchangeAllocations.AsNoTracking()
+            .Where(x => x.CompanyId == companyId)
+            .GroupBy(x => x.ReceiptDocumentId)
+            .Select(g => new { ReceiptDocumentId = g.Key, Allocated = g.Sum(x => x.AllocatedAmount) })
+            .ToDictionaryAsync(x => x.ReceiptDocumentId, x => x.Allocated, cancellationToken);
+        AvailableSettledExportReceipts = settledReceipts
+            .Where(x => receiptUsed.GetValueOrDefault(x.Id) < x.Amount)
+            .Select(x => new SelectListItem($"{x.DocumentNumber} | {x.CurrencyCode} | مانده {(x.Amount - receiptUsed.GetValueOrDefault(x.Id)):N2}", x.Id.ToString()))
+            .ToArray();
+        AvailableExchangeCommitmentOrders = AvailableExportOrders;
+        AvailableActiveExchangeCommitments = commitmentRows
+            .Where(x => x.Status == ForeignExportExchangeCommitmentStatus.Active && x.RequiredAmount > x.Collected)
+            .Select(x => new SelectListItem($"{x.CommitmentNumber} | {x.CurrencyCode} | مانده {(x.RequiredAmount - x.Collected):N2}", x.Id.ToString()))
+            .ToArray();
+
+        var allocationRows = await (from allocation in db.ForeignExportExchangeAllocations.AsNoTracking()
+            join commitment in db.ForeignExportExchangeCommitments.AsNoTracking()
+                on new { allocation.CompanyId, CommitmentId = allocation.CommitmentId } equals new { commitment.CompanyId, CommitmentId = commitment.Id }
+            join receipt in db.FinancePaymentDocuments.AsNoTracking()
+                on new { allocation.CompanyId, ReceiptDocumentId = allocation.ReceiptDocumentId } equals new { receipt.CompanyId, ReceiptDocumentId = receipt.Id }
+            orderby allocation.AllocatedAtUtc descending
+            select new { commitment.CommitmentNumber, Receipt = receipt.DocumentNumber, allocation.AllocatedAmount,
+                commitment.CurrencyCode, allocation.BankFeeAmount, allocation.RateToBaseSnapshot, allocation.BaseAmountSnapshot, allocation.AllocatedAtUtc })
+            .Take(200).ToListAsync(cancellationToken);
+        ExchangeAllocations = allocationRows.Select(x => new ForeignExportExchangeAllocationListItem(
+            x.CommitmentNumber, x.Receipt, x.AllocatedAmount, x.CurrencyCode, x.BankFeeAmount,
+            x.RateToBaseSnapshot, x.BaseAmountSnapshot, x.AllocatedAtUtc)).ToArray();
+
+        Notice = Request.Query.ContainsKey("exchangeCommitmentCreated")
+            ? "تعهد ارزی صادرات ثبت شد."
+            : Request.Query.ContainsKey("exchangeReceiptAllocated")
+            ? "دریافت تسویه‌شده به تعهد ارزی تخصیص یافت و نرخ مصوب آن ذخیره شد."
+            : Request.Query.ContainsKey("shipmentCreated")
             ? "محموله صادراتی با موفقیت ثبت شد."
             : Request.Query.ContainsKey("shipmentStatusChanged")
             ? "وضعیت محموله ثبت شد؛ در مرحله ارسال، سند خروج انبار نیز به‌صورت اتمیک ثبت شده است."
@@ -930,6 +1198,15 @@ public sealed record ForeignExportShipmentListItem(
     int Id, string ShipmentNumber, string ContractNumber, string DeclarationNumber, string TransportModeTitle,
     string CarrierName, string BillOfLadingNumber, string ContainerNumber, string ProductName,
     decimal Quantity, string Unit, int PackageCount, ForeignExportShipmentStatus Status, string StatusTitle);
+
+public sealed record ForeignExportExchangeCommitmentListItem(
+    int Id, string CommitmentNumber, string ContractNumber, string CurrencyCode,
+    decimal RequiredAmount, decimal CollectedAmount, decimal RemainingAmount, DateOnly? DueDate,
+    ForeignExportExchangeCommitmentStatus Status);
+
+public sealed record ForeignExportExchangeAllocationListItem(
+    string CommitmentNumber, string ReceiptNumber, decimal AllocatedAmount, string CurrencyCode,
+    decimal BankFeeAmount, decimal RateToBase, decimal BaseAmount, DateTime AllocatedAtUtc);
 
 public sealed record ShipmentStatusEventListItem(
     string ShipmentNumber, string FromStatusTitle, string ToStatusTitle, string Note, DateTime ChangedAtUtc);
