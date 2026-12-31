@@ -136,4 +136,79 @@ public sealed class ForeignExportExchangeTenantTests
             Assert.Empty(await companyBRead.ForeignExportExchangeCommitments.ToListAsync());
         }
     }
+    [Fact]
+    public async Task ExchangeAllocationReversals_AreTenantScopedAndAppendOnly()
+    {
+        var options = new DbContextOptionsBuilder<PortalDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options;
+
+        await using (var companyASeed = new PortalDbContext(options, new CompanyScope(101)))
+        {
+            companyASeed.ForeignExportExchangeAllocationReversals.Add(new ForeignExportExchangeAllocationReversal
+            {
+                CompanyId = 101, AllocationId = 11, ReversedAmount = 25m,
+                Reason = "اصلاح مغایرت حواله", CreatedByUserId = "admin-a"
+            });
+            await companyASeed.SaveChangesAsync();
+        }
+
+        await using (var companyBSeed = new PortalDbContext(options, new CompanyScope(202)))
+        {
+            companyBSeed.ForeignExportExchangeAllocationReversals.Add(new ForeignExportExchangeAllocationReversal
+            {
+                CompanyId = 202, AllocationId = 22, ReversedAmount = 10m,
+                Reason = "اصلاح سند دریافت", CreatedByUserId = "admin-b"
+            });
+            await companyBSeed.SaveChangesAsync();
+        }
+
+        await using (var companyA = new PortalDbContext(options, new CompanyScope(101)))
+        {
+            var reversal = await companyA.ForeignExportExchangeAllocationReversals.SingleAsync();
+            Assert.Equal(101, reversal.CompanyId);
+            Assert.Equal(25m, reversal.ReversedAmount);
+            reversal.Reason = "تغییر غیرمجاز سابقه";
+            await Assert.ThrowsAsync<InvalidOperationException>(() => companyA.SaveChangesAsync());
+        }
+
+        await using (var companyB = new PortalDbContext(options, new CompanyScope(202)))
+        {
+            var rows = await companyB.ForeignExportExchangeAllocationReversals.ToListAsync();
+            Assert.Single(rows);
+            Assert.Equal(10m, rows[0].ReversedAmount);
+            Assert.Equal("اصلاح سند دریافت", rows[0].Reason);
+        }
+    }
+
+    [Fact]
+    public async Task TenantWriteBoundary_OverridesForgedCompanyIdOnNewExchangeReversal()
+    {
+        var options = new DbContextOptionsBuilder<PortalDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options;
+
+        await using (var companyA = new PortalDbContext(options, new CompanyScope(101)))
+        {
+            companyA.ForeignExportExchangeAllocationReversals.Add(new ForeignExportExchangeAllocationReversal
+            {
+                CompanyId = 202, AllocationId = 77, ReversedAmount = 5m,
+                Reason = "ثبت آزمایشی کنترل شرکت", CreatedByUserId = "user-a"
+            });
+            await companyA.SaveChangesAsync();
+        }
+
+        await using (var companyARead = new PortalDbContext(options, new CompanyScope(101)))
+        {
+            var reversal = await companyARead.ForeignExportExchangeAllocationReversals.SingleAsync();
+            Assert.Equal(101, reversal.CompanyId);
+            Assert.Equal(5m, reversal.ReversedAmount);
+        }
+
+        await using (var companyBRead = new PortalDbContext(options, new CompanyScope(202)))
+        {
+            Assert.Empty(await companyBRead.ForeignExportExchangeAllocationReversals.ToListAsync());
+        }
+    }
+
 }
