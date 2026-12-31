@@ -553,19 +553,41 @@
     <div class="crm-panel-heading"><div><span class="crm-step">ردیابی مالی</span><h2>سوابق تخصیص دریافت‌های ارزی</h2></div></div>
     @if (Model.ExchangeAllocations.Count == 0)
     {
+        <p class="crm-voip-note">برگشت فقط با مجوز مالی، ثبت دلیل و ایجاد سابقه مستقل انجام می‌شود؛ سابقه تخصیص اولیه حذف یا ویرایش نمی‌شود. مانده تعهد و ظرفیت سند دریافت پس از برگشت بر مبنای مبلغ خالص محاسبه می‌شود.</p>
         <p class="crm-voip-note">هنوز دریافت ارزی به تعهدی تخصیص نیافته است.</p>
     }
     else
     {
         <div class="table-responsive">
             <table class="table">
-                <thead><tr><th>تعهد</th><th>سند دریافت</th><th>مبلغ تخصیص</th><th>کارمزد</th><th>نرخ مصوب به ارز مبنا</th><th>معادل ارز مبنا</th></tr></thead>
+                <thead><tr><th>تعهد</th><th>سند دریافت</th><th>تخصیص اولیه</th><th>برگشت</th><th>خالص تخصیص</th><th>کارمزد</th><th>نرخ مصوب</th><th>معادل ارز مبنا</th><th>اصلاح تخصیص</th></tr></thead>
                 <tbody>
                 @foreach (var item in Model.ExchangeAllocations)
                 {
                     <tr>
-                        <td>@item.CommitmentNumber</td><td>@item.ReceiptNumber</td><td>@item.AllocatedAmount.ToString("N4") @item.CurrencyCode</td>
+                        <td>@item.CommitmentNumber</td><td>@item.ReceiptNumber</td>
+                        <td>@item.AllocatedAmount.ToString("N4") @item.CurrencyCode</td>
+                        <td>@item.ReversedAmount.ToString("N4")</td><td>@item.NetAllocatedAmount.ToString("N4") @item.CurrencyCode</td>
                         <td>@item.BankFeeAmount.ToString("N4")</td><td>@item.RateToBase.ToString("N8")</td><td>@item.BaseAmount.ToString("N4")</td>
+                        <td>
+                            @if (item.NetAllocatedAmount > 0)
+                            {
+                                <form method="post" asp-page-handler="ReverseExchangeAllocation" class="form-grid">
+                                    <input type="hidden" name="ExchangeReversalInput.AllocationId" value="@item.Id" />
+                                    <label>مبلغ برگشت
+                                        <input name="ExchangeReversalInput.ReversedAmount" type="number" min="0.0001" max="@item.NetAllocatedAmount" step="0.0001" required />
+                                    </label>
+                                    <label>دلیل اصلاح
+                                        <input name="ExchangeReversalInput.Reason" maxlength="1000" required />
+                                    </label>
+                                    <button type="submit" class="btn secondary">ثبت برگشت</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span>کاملاً برگشت‌شده</span>
+                            }
+                        </td>
                     </tr>
                 }
                 </tbody>
