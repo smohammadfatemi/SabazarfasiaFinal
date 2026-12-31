@@ -1052,3 +1052,27 @@ html[lang="fa"] .app-content table.table :is(input,select,button,a) {
 .app-sidebar .nav-group-links .side-link { font-size: 10px !important; }
 .app-sidebar .nav-subgroup > summary { font-size: 10px !important; }
 .app-sidebar .nav-subgroup-links .side-link { font-size: 10px !important; }
+/* Treasury submenu follows the compact right-navigation scale. */
+.app-sidebar .sidebar-nav .nav-subgroup.treasury-subgroup > summary,
+.app-sidebar .sidebar-nav .nav-subgroup.treasury-subgroup .nav-subgroup-links > .side-link,
+.app-sidebar .sidebar-nav .nav-subgroup.treasury-subgroup .nav-subgroup-links > .side-link > span:not(.side-icon) {
+  font-family: "Vazirmatn", "IRANSans", sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  line-height: 1.65 !important;
+  letter-spacing: 0 !important;
+  word-spacing: normal !important;
+  direction: rtl !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+  font-feature-settings: "kern" 1;
+  text-rendering: optimizeLegibility;
+}
+.app-sidebar .sidebar-nav .nav-subgroup.treasury-subgroup .nav-subgroup-links > .side-link {
+  min-height: 38px !important;
+  padding-block: 6px !important;
+}
+.app-sidebar .sidebar-nav .nav-subgroup.treasury-subgroup .nav-subgroup-links > .side-link > .side-icon {
+  font-family: "Segoe UI Symbol", sans-serif !important;
+  font-size: 13px !important;
+}
