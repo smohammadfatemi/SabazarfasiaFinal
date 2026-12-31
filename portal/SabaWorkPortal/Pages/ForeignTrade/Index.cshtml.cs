@@ -32,9 +32,30 @@ public sealed class IndexModel(
         [StringLength(2000)] public string Notes { get; set; } = "";
     }
 
+    public sealed class CreateCustomsInput
+    {
+        [Required, StringLength(50)] public string DeclarationNumber { get; set; } = "";
+        [Required] public int? ForeignExportOrderId { get; set; }
+        [StringLength(50)] public string? CustomsSerialNumber { get; set; }
+        [Required, RegularExpression(@"^[0-9]{6,12}$")] public string HsCode { get; set; } = "";
+        [Required, StringLength(500)] public string GoodsDescription { get; set; } = "";
+        [Required, StringLength(120)] public string CustomsOffice { get; set; } = "";
+        [Required, StringLength(100)] public string CountryOfOrigin { get; set; } = "";
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal DeclaredValue { get; set; }
+        [Required, RegularExpression(@"^[A-Za-z]{3}$")] public string DeclaredValueCurrencyCode { get; set; } = "";
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal NetWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999")] public decimal GrossWeightKg { get; set; }
+        [Range(1, int.MaxValue)] public int PackageCount { get; set; } = 1;
+        [StringLength(2000)] public string PermitReferences { get; set; } = "";
+        [StringLength(2000)] public string Notes { get; set; } = "";
+    }
+
     [BindProperty] public CreateInput Input { get; set; } = new();
+    [BindProperty] public CreateCustomsInput CustomsInput { get; set; } = new();
     public IReadOnlyList<SelectListItem> AvailableSalesOrders { get; private set; } = [];
+    public IReadOnlyList<ForeignExportOrderSelectItem> AvailableExportOrders { get; private set; } = [];
     public IReadOnlyList<ForeignExportOrderListItem> Orders { get; private set; } = [];
+    public IReadOnlyList<CustomsDeclarationListItem> CustomsDeclarations { get; private set; } = [];
     public string? Notice { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
@@ -124,6 +145,89 @@ public sealed class IndexModel(
         return RedirectToPage(new { created = true });
     }
 
+    public async Task<IActionResult> OnPostCreateCustomsAsync(CancellationToken cancellationToken)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Sales", cancellationToken))
+            return Forbid();
+
+        if (companyScope.CompanyId is not int companyId || companyId <= 0)
+            return RedirectToPage("/Companies/Select");
+
+        CustomsInput.DeclarationNumber = (CustomsInput.DeclarationNumber ?? "").Trim();
+        CustomsInput.CustomsSerialNumber = string.IsNullOrWhiteSpace(CustomsInput.CustomsSerialNumber) ? null : CustomsInput.CustomsSerialNumber.Trim();
+        CustomsInput.HsCode = (CustomsInput.HsCode ?? "").Trim();
+        CustomsInput.GoodsDescription = (CustomsInput.GoodsDescription ?? "").Trim();
+        CustomsInput.CustomsOffice = (CustomsInput.CustomsOffice ?? "").Trim();
+        CustomsInput.CountryOfOrigin = (CustomsInput.CountryOfOrigin ?? "").Trim();
+        CustomsInput.DeclaredValueCurrencyCode = (CustomsInput.DeclaredValueCurrencyCode ?? "").Trim().ToUpperInvariant();
+        CustomsInput.PermitReferences = (CustomsInput.PermitReferences ?? "").Trim();
+        CustomsInput.Notes = (CustomsInput.Notes ?? "").Trim();
+
+        if (CustomsInput.GrossWeightKg < CustomsInput.NetWeightKg)
+            ModelState.AddModelError("CustomsInput.GrossWeightKg", "وزن ناخالص نمی‌تواند کمتر از وزن خالص باشد.");
+
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var exportOrder = await db.ForeignExportOrders
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == CustomsInput.ForeignExportOrderId, cancellationToken);
+        if (exportOrder is null)
+        {
+            ModelState.AddModelError("CustomsInput.ForeignExportOrderId", "قرارداد صادراتی انتخاب‌شده معتبر نیست.");
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        if (await db.ForeignCustomsDeclarations.AnyAsync(x => x.CompanyId == companyId && x.DeclarationNumber == CustomsInput.DeclarationNumber, cancellationToken))
+        {
+            ModelState.AddModelError("CustomsInput.DeclarationNumber", "شماره اظهارنامه در این شرکت قبلاً ثبت شده است.");
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        if (!string.IsNullOrWhiteSpace(CustomsInput.CustomsSerialNumber)
+            && await db.ForeignCustomsDeclarations.AnyAsync(x => x.CompanyId == companyId && x.CustomsSerialNumber == CustomsInput.CustomsSerialNumber, cancellationToken))
+        {
+            ModelState.AddModelError("CustomsInput.CustomsSerialNumber", "شماره کوتاژ در این شرکت قبلاً ثبت شده است.");
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Challenge();
+
+        var now = DateTime.UtcNow;
+        db.ForeignCustomsDeclarations.Add(new ForeignCustomsDeclaration
+        {
+            CompanyId = companyId,
+            ForeignExportOrderId = exportOrder.Id,
+            DeclarationNumber = CustomsInput.DeclarationNumber,
+            CustomsSerialNumber = CustomsInput.CustomsSerialNumber,
+            HsCode = CustomsInput.HsCode,
+            GoodsDescription = CustomsInput.GoodsDescription,
+            CustomsOffice = CustomsInput.CustomsOffice,
+            CountryOfOrigin = CustomsInput.CountryOfOrigin,
+            DeclaredValue = CustomsInput.DeclaredValue,
+            DeclaredValueCurrencyCode = CustomsInput.DeclaredValueCurrencyCode,
+            NetWeightKg = CustomsInput.NetWeightKg,
+            GrossWeightKg = CustomsInput.GrossWeightKg,
+            PackageCount = CustomsInput.PackageCount,
+            Status = ForeignCustomsDeclarationStatus.Draft,
+            PermitReferences = CustomsInput.PermitReferences,
+            Notes = CustomsInput.Notes,
+            CreatedByUserId = userId,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        return RedirectToPage(new { customsCreated = true });
+    }
+
     private async Task LoadAsync(int companyId, CancellationToken cancellationToken)
     {
         var salesOrders = await db.SalesOrders
@@ -135,6 +239,37 @@ public sealed class IndexModel(
         AvailableSalesOrders = salesOrders
             .Select(x => new SelectListItem(x.OrderNumber, x.Id.ToString()))
             .ToArray();
+
+        var exportOrders = await db.ForeignExportOrders
+            .AsNoTracking()
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Select(x => new { x.Id, x.ExportContractNumber })
+            .ToListAsync(cancellationToken);
+        AvailableExportOrders = exportOrders
+            .Select(x => new ForeignExportOrderSelectItem(x.Id, x.ExportContractNumber))
+            .Select(x => new SelectListItem(x.ContractNumber, x.Id.ToString()))
+            .ToArray();
+
+        var customsRows = await db.ForeignCustomsDeclarations
+            .AsNoTracking()
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Select(x => new
+            {
+                x.DeclarationNumber,
+                x.CustomsSerialNumber,
+                x.HsCode,
+                x.GoodsDescription,
+                ContractNumber = x.ExportOrder!.ExportContractNumber,
+                x.Status
+            })
+            .ToListAsync(cancellationToken);
+        CustomsDeclarations = customsRows.Select(x => new CustomsDeclarationListItem(
+            x.DeclarationNumber,
+            x.CustomsSerialNumber ?? "",
+            x.HsCode,
+            x.GoodsDescription,
+            x.ContractNumber,
+            GetCustomsStatusTitle(x.Status))).ToArray();
 
         var rows = await db.ForeignExportOrders
             .AsNoTracking()
@@ -160,7 +295,9 @@ public sealed class IndexModel(
             x.ExportLicenseNumber,
             GetStatusTitle(x.Status))).ToArray();
 
-        Notice = Request.Query.ContainsKey("created") ? "قرارداد صادراتی با موفقیت ثبت شد." : null;
+        Notice = Request.Query.ContainsKey("customsCreated")
+            ? "پرونده گمرکی با موفقیت ثبت شد."
+            : Request.Query.ContainsKey("created") ? "قرارداد صادراتی با موفقیت ثبت شد." : null;
     }
 
     private static string GetStatusTitle(ForeignExportOrderStatus status) => status switch
@@ -175,6 +312,27 @@ public sealed class IndexModel(
         _ => "نامشخص"
     };
 }
+
+public sealed record ForeignExportOrderSelectItem(int Id, string ContractNumber);
+
+public sealed record CustomsDeclarationListItem(
+    string DeclarationNumber,
+    string CustomsSerialNumber,
+    string HsCode,
+    string GoodsDescription,
+    string ContractNumber,
+    string StatusTitle);
+
+private static string GetCustomsStatusTitle(ForeignCustomsDeclarationStatus status) => status switch
+{
+    ForeignCustomsDeclarationStatus.Draft => "پیش‌نویس",
+    ForeignCustomsDeclarationStatus.Submitted => "ثبت‌شده",
+    ForeignCustomsDeclarationStatus.UnderReview => "در حال بررسی",
+    ForeignCustomsDeclarationStatus.NeedsCorrection => "نیازمند اصلاح",
+    ForeignCustomsDeclarationStatus.Cleared => "ترخیص‌شده",
+    ForeignCustomsDeclarationStatus.Cancelled => "لغوشده",
+    _ => "نامشخص"
+};
 
 public sealed record ForeignExportOrderListItem(
     int Id,
