@@ -351,7 +351,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         if (!User.IsInRole("SuperAdmin")) return Forbid();
         if (PortalLogoFile is null || PortalLogoFile.Length is <= 0 or > 5 * 1024 * 1024)
         {
-            TempData["BrandingNotice"] = "ÙØ§ÛŒÙ„ Ù„ÙˆÚ¯ÙˆÛŒ Ù¾ÙˆØ±ØªØ§Ù„ Ø¨Ø§ÛŒØ¯ Ø­Ø¯Ø§Ú©Ø«Ø± Ûµ Ù…Ú¯Ø§Ø¨Ø§ÛŒØª Ø¨Ø§Ø´Ø¯.";
+            TempData["BrandingNotice"] = "\u0641\u0627\u06CC\u0644 \u0644\u0648\u06AF\u0648\u06CC \u067E\u0648\u0631\u062A\u0627\u0644 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u06A9\u062B\u0631 \u06F5 \u0645\u06AF\u0627\u0628\u0627\u06CC\u062A \u0628\u0627\u0634\u062F.";
             return RedirectToPage();
         }
         await using var input = new MemoryStream();
@@ -360,7 +360,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         var extension = DetectExtension(bytes);
         if (extension is null)
         {
-            TempData["BrandingNotice"] = "ÙØ±Ù…Øª Ù„ÙˆÚ¯Ùˆ Ù…Ø¹ØªØ¨Ø± Ù†ÛŒØ³ØªØ› PNGØŒ JPG ÛŒØ§ WebP Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯.";
+            TempData["BrandingNotice"] = "\u0641\u0631\u0645\u062A \u0644\u0648\u06AF\u0648 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A\u061B PNG\u060C JPG \u06CC\u0627 WebP \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F.";
             return RedirectToPage();
         }
         var directory = PortalLogoDirectory;
@@ -375,7 +375,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
                 if (!old.Equals(destination, StringComparison.OrdinalIgnoreCase)) System.IO.File.Delete(old);
         }
         finally { if (System.IO.File.Exists(temporary)) System.IO.File.Delete(temporary); }
-        TempData["BrandingNotice"] = "Ù„ÙˆÚ¯ÙˆÛŒ Ø§ØµÙ„ÛŒ Ù¾ÙˆØ±ØªØ§Ù„ Ø¨Ø§ Ù…ÙˆÙÙ‚ÛŒØª Ø¨Ù‡â€ŒØ±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ Ø´Ø¯.";
+        TempData["BrandingNotice"] = "\u0644\u0648\u06AF\u0648\u06CC \u0627\u0635\u0644\u06CC \u067E\u0648\u0631\u062A\u0627\u0644 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0634\u062F.";
         return RedirectToPage();
     }
     private string? FindLogo(int companyId)
