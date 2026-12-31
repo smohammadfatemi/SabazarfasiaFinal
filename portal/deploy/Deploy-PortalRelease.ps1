@@ -86,10 +86,10 @@ function Set-IisAppPoolState {
         try {
             $state = (Get-WebAppPoolState -Name $AppPoolName -ErrorAction Stop).Value
             if ($state -eq $DesiredState) { return }
-            if ($DesiredState -eq 'Stopped' -and $state -notin @('Stopped','Stopping')) {
+            if ($DesiredState -eq 'Stopped' -and $state -notin @('Stopped','Stopping','Starting')) {
                 Stop-WebAppPool -Name $AppPoolName -ErrorAction Stop
             }
-            elseif ($DesiredState -eq 'Started' -and $state -notin @('Started','Starting')) {
+            elseif ($DesiredState -eq 'Started' -and $state -notin @('Started','Starting','Stopping')) {
                 Start-WebAppPool -Name $AppPoolName -ErrorAction Stop
             }
         }
