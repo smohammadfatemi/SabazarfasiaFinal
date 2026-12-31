@@ -219,6 +219,7 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         });
         builder.Entity<ControlledDocument>(entity =>
         {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
             entity.HasIndex(x => new { x.CompanyId, x.DocumentCode, x.Version }).IsUnique();
             entity.HasIndex(x => new { x.CompanyId, x.IsCurrent, x.Status });
             entity.Property(x => x.Title).HasMaxLength(200);
@@ -227,6 +228,11 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         {
             entity.HasIndex(x => new { x.CompanyId, x.Status, x.RequestedAtUtc });
             entity.HasIndex(x => new { x.CompanyId, x.AssignedControllerUserId, x.Status });
+            entity.HasOne<ControlledDocument>()
+                .WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.ControlledDocumentId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<PersonalDirectoryContact>(entity =>

@@ -25,4 +25,23 @@ public sealed class ForeignTradeMenuTests
         var permissions = new Dictionary<string, bool>(StringComparer.Ordinal);
         Assert.Equal(expected, PortalMenuAccessPolicy.CanAccess(role, "ForeignTrade", permissions));
     }
+
+    [Fact]
+    public void QualityRouteResolvesToDocumentControlMenu()
+    {
+        Assert.True(PortalMenuCatalog.TryResolve(new PathString("/Forms"), out var key));
+        Assert.Equal("Quality", key);
+        Assert.True(PortalMenuCatalog.IsKnownMenuKey(key));
+    }
+
+    [Theory]
+    [InlineData("CompanyAdmin", true)]
+    [InlineData("QualityManager", true)]
+    [InlineData("DocumentController", true)]
+    [InlineData("Technician", false)]
+    public void QualityMenuUsesRoleAccessPolicy(string role, bool expected)
+    {
+        var permissions = new Dictionary<string, bool>(StringComparer.Ordinal);
+        Assert.Equal(expected, PortalMenuAccessPolicy.CanAccess(role, "Quality", permissions));
+    }
 }

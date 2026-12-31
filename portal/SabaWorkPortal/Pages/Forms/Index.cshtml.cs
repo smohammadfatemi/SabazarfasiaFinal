@@ -1,4 +1,8 @@
 using System.Security.Claims;
+using System.IO.Compression;
+using System.Text.Encodings.Web;
+using System.Xml;
+using System.Xml.Linq;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,6 +33,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
     public IReadOnlyList<ControlledDocument> Documents { get; private set; } = [];
     public IReadOnlyList<DocumentChangeRequest> ChangeRequests { get; private set; } = [];
+    public IReadOnlyList<QualityInsight> Intelligence { get; private set; } = [];
     public IReadOnlyList<PortalUser> Controllers { get; private set; } = [];
     public bool CanControl { get; private set; }
     public bool CanApprove { get; private set; }
@@ -59,7 +64,10 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
                      where m.CompanyId == companyId && m.IsActive && (m.Role == "DocumentController" || m.Role == "CompanyAdmin")
                      select u).Distinct().OrderBy(x => x.UserName).ToListAsync(ct)
             : [];
+        BuildIntelligence();
     }
+
+    private void BuildIntelligence() => Intelligence = ControlledDocumentIntelligenceService.Analyze(Documents, ChangeRequests);
 
     public async Task OnGetAsync(CancellationToken ct) => await LoadAsync(ct);
 
@@ -216,10 +224,23 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         {
             var previous = await db.ControlledDocuments.SingleOrDefaultAsync(x => x.CompanyId == companyId
                 && x.DocumentCode == doc.DocumentCode && x.IsCurrent && x.Status == "Approved", ct);
-            if (previous is not null)
+            if (previous is null) return BadRequest("\u0646\u0633\u062e\u0647 \u0642\u0628\u0644\u06cc \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u0628\u0627\u0632\u0646\u06af\u0631\u06cc \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f.");
+            previous.IsCurrent = false;
+            previous.SupersededAtUtc = DateTime.UtcNow;
+            var completedRequest = await db.DocumentChangeRequests
+                .Where(x => x.CompanyId == companyId
+                    && x.ControlledDocumentId == previous.Id
+                    && x.Status == "RevisionSubmitted")
+                .OrderByDescending(x => x.RequestedAtUtc)
+                .FirstOrDefaultAsync(ct);
+            if (completedRequest is not null)
             {
-                previous.IsCurrent = false;
-                previous.SupersededAtUtc = DateTime.UtcNow;
+                completedRequest.Status = "Completed";
+                completedRequest.ApprovedByUserId = UserId;
+                completedRequest.DecidedAtUtc = DateTime.UtcNow;
+                completedRequest.DecisionNote = string.IsNullOrWhiteSpace(completedRequest.DecisionNote)
+                    ? "\u0646\u0633\u062e\u0647 \u062c\u062f\u06cc\u062f \u062a\u0623\u06cc\u06cc\u062f \u0648 \u062c\u0627\u06cc\u06af\u0632\u06cc\u0646 \u0646\u0633\u062e\u0647 \u0642\u0628\u0644 \u0634\u062f."
+                    : completedRequest.DecisionNote;
             }
             doc.IsCurrent = true;
         }
@@ -229,6 +250,118 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnGetPreviewAsync(int id, CancellationToken ct)
+    {
+        await LoadAsync(ct);
+        if (CompanyId is not int companyId) return Forbid();
+        var doc = await db.ControlledDocuments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id
+            && x.CompanyId == companyId && (CanControl || (x.Status == "Approved" && x.IsCurrent)), ct);
+        if (doc is null) return NotFound();
+
+        var storageRoot = Path.GetFullPath(Path.Combine(PortalPersistentStorage.Root, "ControlledDocuments", companyId.ToString()));
+        var fullPath = Path.GetFullPath(Path.Combine(storageRoot, Path.GetFileName(doc.StoredFileName)));
+        if (!fullPath.StartsWith(storageRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+            || !System.IO.File.Exists(fullPath)) return NotFound();
+
+        var extension = Path.GetExtension(doc.OriginalFileName).ToLowerInvariant();
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        if (extension == ".pdf")
+        {
+            Response.Headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'self'; object-src 'none'";
+            Response.Headers["Content-Disposition"] = "inline";
+            return new PhysicalFileResult(fullPath, "application/pdf") { EnableRangeProcessing = true };
+        }
+
+        if (extension is not (".docx" or ".xlsx" or ".odt" or ".ods"))
+            return BadRequest("\u067e\u06cc\u0634\u200c\u0646\u0645\u0627\u06cc\u0634 \u0641\u0631\u0645\u062a \u0642\u062f\u06cc\u0645\u06cc \u0641\u0639\u0627\u0644 \u0646\u06cc\u0633\u062a. \u0641\u0627\u06cc\u0644 \u0631\u0627 \u0628\u0647 PDF \u062a\u0628\u062f\u06cc\u0644 \u06a9\u0646\u06cc\u062f.");
+
+        try
+        {
+            var html = BuildOfficePreview(doc.Title, fullPath, extension);
+            Response.Headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+            return Content(html, "text/html; charset=utf-8");
+        }
+        catch (InvalidDataException)
+        {
+            return BadRequest("\u0645\u062d\u062a\u0648\u0627\u06cc \u0641\u0627\u06cc\u0644 \u0628\u0631\u0627\u06cc \u067e\u06cc\u0634\u200c\u0646\u0645\u0627\u06cc\u0634 \u0645\u0639\u062a\u0628\u0631 \u0646\u06cc\u0633\u062a.");
+        }
+        catch (XmlException)
+        {
+            return BadRequest("\u0633\u0627\u062e\u062a\u0627\u0631 \u062f\u0627\u062e\u0644\u06cc \u0641\u0627\u06cc\u0644 \u0642\u0627\u0628\u0644 \u062e\u0648\u0627\u0646\u062f\u0646 \u0646\u06cc\u0633\u062a.");
+        }
+    }
+
+    private static string BuildOfficePreview(string title, string path, string extension)
+    {
+        var safeTitle = HtmlEncoder.Default.Encode(title);
+        using var archive = ZipFile.OpenRead(path);
+        if (archive.Entries.Sum(x => x.Length) > 40L * 1024 * 1024)
+            throw new InvalidDataException("Preview size limit exceeded.");
+
+        var body = new System.Text.StringBuilder();
+        if (extension == ".docx")
+        {
+            var entry = archive.GetEntry("word/document.xml") ?? throw new InvalidDataException("Missing document body.");
+            using var stream = entry.Open();
+            var xml = XDocument.Load(stream);
+            XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+            foreach (var paragraph in xml.Descendants(w + "p").Take(350))
+            {
+                var value = string.Concat(paragraph.Descendants(w + "t").Select(x => x.Value));
+                if (!string.IsNullOrWhiteSpace(value))
+                    body.Append("<p>").Append(HtmlEncoder.Default.Encode(value)).Append("</p>");
+            }
+        }
+        else if (extension == ".xlsx")
+        {
+            var ns = XNamespace.Get("http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+            var shared = new List<string>();
+            var sharedEntry = archive.GetEntry("xl/sharedStrings.xml");
+            if (sharedEntry is not null)
+            {
+                using var sharedStream = sharedEntry.Open();
+                var sharedXml = XDocument.Load(sharedStream);
+                shared = sharedXml.Descendants(ns + "si")
+                    .Select(si => string.Concat(si.Descendants(ns + "t").Select(t => t.Value)))
+                    .Take(10000).ToList();
+            }
+            var sheet = archive.GetEntry("xl/worksheets/sheet1.xml") ?? throw new InvalidDataException("Missing first worksheet.");
+            using var sheetStream = sheet.Open();
+            var sheetXml = XDocument.Load(sheetStream);
+            body.Append("<div class='table-wrap'><table><tbody>");
+            foreach (var row in sheetXml.Descendants(ns + "row").Take(150))
+            {
+                body.Append("<tr>");
+                foreach (var cell in row.Elements(ns + "c").Take(24))
+                {
+                    var value = cell.Element(ns + "v")?.Value ?? string.Concat(cell.Descendants(ns + "t").Select(t => t.Value));
+                    if (string.Equals((string?)cell.Attribute("t"), "s", StringComparison.Ordinal)
+                        && int.TryParse(value, out var index) && index >= 0 && index < shared.Count)
+                        value = shared[index];
+                    body.Append("<td>").Append(HtmlEncoder.Default.Encode(value)).Append("</td>");
+                }
+                body.Append("</tr>");
+            }
+            body.Append("</tbody></table></div>");
+        }
+        else
+        {
+            var entry = archive.GetEntry("content.xml") ?? throw new InvalidDataException("Missing office document content.");
+            using var stream = entry.Open();
+            var xml = XDocument.Load(stream);
+            foreach (var paragraph in xml.Descendants().Where(x => x.Name.LocalName is "p" or "h").Take(350))
+            {
+                var value = string.Concat(paragraph.DescendantNodes().OfType<XText>().Select(x => x.Value));
+                if (!string.IsNullOrWhiteSpace(value))
+                    body.Append("<p>").Append(HtmlEncoder.Default.Encode(value)).Append("</p>");
+            }
+        }
+
+        if (body.Length == 0) body.Append("<p>Ù…Ø­ØªÙˆØ§ÛŒ Ù…ØªÙ†ÛŒ Ù‚Ø§Ø¨Ù„ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø± Ø§ÛŒÙ† Ø³Ù†Ø¯ Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯.</p>");
+        return "<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"
+            + safeTitle + "</title><style>body{margin:0;padding:28px;background:#f7f4f5;color:#30252a;font:15px/2.1 Tahoma,Arial,sans-serif}.paper{max-width:1000px;margin:auto;padding:32px;background:#fff;border:1px solid #eadde2;border-radius:16px;box-shadow:0 10px 30px #3f0b1c12}h1{font-size:22px;color:#5b1027;border-bottom:2px solid #eadde2;padding-bottom:14px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td{border:1px solid #e8e0e3;padding:8px;min-width:80px;white-space:pre-wrap}p{margin:0 0 12px}@media(max-width:700px){body{padding:8px}.paper{padding:16px}}</style></head><body><main class='paper'><h1>"
+            + safeTitle + "</h1>" + body + "</main></body></html>";
+    }
     public async Task<IActionResult> OnGetDownloadAsync(int id, CancellationToken ct)
     {
         await LoadAsync(ct);

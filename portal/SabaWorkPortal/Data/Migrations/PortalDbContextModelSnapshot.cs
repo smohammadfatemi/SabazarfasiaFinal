@@ -2272,6 +2272,8 @@ namespace SabaWorkPortal.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId", "ControlledDocumentId");
+
                     b.HasIndex("CompanyId", "AssignedControllerUserId", "Status");
 
                     b.HasIndex("CompanyId", "Status", "RequestedAtUtc");
@@ -13045,6 +13047,16 @@ namespace SabaWorkPortal.Data.Migrations
                     b.HasOne("SabaWorkPortal.Models.CrmSyncRun", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "SyncRunId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.DocumentChangeRequest", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ControlledDocument", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ControlledDocumentId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
