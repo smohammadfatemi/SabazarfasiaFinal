@@ -10072,7 +10072,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<string>("Notes").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)"); b.Property<string>("CreatedByUserId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
                     b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2"); b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2"); b.Property<byte[]>("RowVersion").IsConcurrencyToken().IsRequired().ValueGeneratedOnAddOrUpdate().HasColumnType("rowversion");
                     b.HasKey("Id"); b.HasAlternateKey("CompanyId", "Id"); b.HasCheckConstraint("CK_ForeignExportShipments_Status", "[Status] BETWEEN 0 AND 6");
-                    b.HasCheckConstraint("CK_ForeignExportShipments_TransportMode", "[TransportMode] BETWEEN 1 AND 5"); b.HasCheckConstraint("CK_ForeignExportShipments_Costs", "[FreightAmount] >= 0 AND [InsuranceAmount] >= 0");
+                    b.HasCheckConstraint("CK_ForeignExportShipments_TransportMode", "[TransportMode] BETWEEN 1 AND 5"); b.HasCheckConstraint("CK_ForeignExportShipments_Costs", "[FreightAmount] >= 0 AND [InsuranceAmount] >= 0"); b.HasCheckConstraint("CK_ForeignExportShipments_CurrencyCodes", "LEN([FreightCurrencyCode]) = 3 AND LEN([InsuranceCurrencyCode]) = 3");
                     b.HasIndex("CompanyId", "ShipmentNumber").IsUnique(); b.HasIndex("CompanyId", "Status", "PlannedDepartureAtUtc"); b.HasIndex("CompanyId", "ForeignCustomsDeclarationId"); b.ToTable("ForeignExportShipments");
                 });
 
@@ -10084,7 +10084,7 @@ namespace SabaWorkPortal.Data.Migrations
                     b.Property<string>("ProductCodeSnapshot").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)"); b.Property<string>("ProductNameSnapshot").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
                     b.Property<string>("Unit").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)"); b.Property<decimal>("Quantity").HasPrecision(18, 4).HasColumnType("decimal(18,4)");
                     b.Property<int>("PackageCount").HasColumnType("int"); b.Property<decimal>("NetWeightKg").HasPrecision(18, 3).HasColumnType("decimal(18,3)"); b.Property<decimal>("GrossWeightKg").HasPrecision(18, 3).HasColumnType("decimal(18,3)");
-                    b.HasKey("Id"); b.HasAlternateKey("CompanyId", "Id"); b.HasCheckConstraint("CK_ForeignExportShipmentLines_Quantity", "[Quantity] > 0 AND [PackageCount] > 0");
+                    b.HasKey("Id"); b.HasAlternateKey("CompanyId", "Id"); b.HasCheckConstraint("CK_ForeignExportShipmentLines_Quantity", "[Quantity] > 0 AND [PackageCount] > 0"); b.HasCheckConstraint("CK_ForeignExportShipmentLines_LotReference", "[InventoryLotId] IS NULL OR [InventoryItemId] IS NOT NULL");
                     b.HasCheckConstraint("CK_ForeignExportShipmentLines_Weights", "[NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
                     b.HasIndex("CompanyId", "ShipmentId", "SalesOrderLineId").IsUnique(); b.HasIndex("CompanyId", "SalesOrderId", "SalesOrderLineId"); b.HasIndex("CompanyId", "InventoryItemId", "InventoryLotId"); b.ToTable("ForeignExportShipmentLines");
                 });
