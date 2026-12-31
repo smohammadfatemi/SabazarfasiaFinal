@@ -441,6 +441,7 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         builder.Entity<ForeignCustomsDeclaration>().Property(x => x.PermitReferences).HasMaxLength(2000).IsRequired();
         builder.Entity<ForeignCustomsDeclaration>().Property(x => x.Notes).HasMaxLength(2000).IsRequired();
         builder.Entity<ForeignCustomsDeclaration>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.Status).HasDefaultValue(ForeignCustomsDeclarationStatus.Draft);
         builder.Entity<ForeignCustomsDeclaration>().Property(x => x.RowVersion).IsRowVersion();
         builder.Entity<ForeignCustomsDeclaration>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ForeignCustomsDeclaration>().HasIndex(x => new { x.CompanyId, x.DeclarationNumber }).IsUnique();
