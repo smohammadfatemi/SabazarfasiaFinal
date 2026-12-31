@@ -24,10 +24,10 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("PortalRequests", context =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: context.User.Identity?.IsAuthenticated == true ? "user:" + (context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? context.User.Identity.Name ?? "authenticated") : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 60,
+                PermitLimit = 240,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true
@@ -197,8 +197,8 @@ app.UseStaticFiles(new StaticFileOptions
 });
 app.UseRouting();
 app.UseMiddleware<SabaWorkPortal.Services.CloudflareClientIpMiddleware>();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseMiddleware<SabaWorkPortal.Services.CompanyContextMiddleware>();
 app.UseMiddleware<MenuAuthorizationMiddleware>();
 app.UseAuthorization();
@@ -259,7 +259,7 @@ app.Use(async (context, next) =>
 });
 app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }))
     .AllowAnonymous()
-    .RequireRateLimiting("PortalRequests");
+    
 
 app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancellationToken) =>
 {
@@ -280,7 +280,7 @@ app.MapGet("/health/ready", async (PortalDbContext db, CancellationToken cancell
     return Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
 })
 .AllowAnonymous()
-.RequireRateLimiting("PortalRequests");
+
 
 app.MapGet("/culture/{culture}", (string culture, HttpContext context) =>
 {
