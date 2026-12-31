@@ -1140,11 +1140,11 @@ a:hover{color:#741728!important}
 :root{--brand-primary:#862633;--brand-primary-dark:#6F1D29;--brand-accent:#B4232C;--brand-highlight:#E0B252;--brand-surface:#fff;--brand-soft:#f7f7f7;--brand-border:#e7e7e7}
 html[lang='fa'] body{font-family:'YekanBakhOrash',Arial,sans-serif!important;color:#242424}
 html[lang='fa'] .app-sidebar .nav-group>summary,html[lang='fa'] .app-sidebar .side-link{font-family:'YekanBakhOrash',Arial,sans-serif!important;color:#333}
-html[lang='fa'] .app-sidebar .side-link:hover,html[lang='fa'] .app-sidebar .nav-group>summary:hover{color:#862633!important;background:#f7f2f3!important}
-html[lang='fa'] .app-sidebar .side-link.active{color:#862633!important;background:#f2e8ea!important;border-inline-start:3px solid #862633!important}
+html[lang='fa'] .app-sidebar .side-link:hover,html[lang='fa'] .app-sidebar .nav-group>summary:hover{color:#862633!important;background:#f7f7f7!important}
+html[lang='fa'] .app-sidebar .side-link.active{color:#862633!important;background:#f7f5f1!important;border-inline-start:3px solid #862633!important}
 html[lang='fa'] .app-sidebar .side-link.active *{color:#862633!important}
 html[lang='fa'] .btn-primary,html[lang='fa'] .button-primary,html[lang='fa'] button.primary,html[lang='fa'] .portal-primary-action{background:#862633!important;border-color:#862633!important;color:#fff!important}
 html[lang='fa'] .btn-primary:hover,html[lang='fa'] .button-primary:hover,html[lang='fa'] button.primary:hover{background:#6F1D29!important;border-color:#6F1D29!important}
 html[lang='fa'] a:not(.sidebar-brand):focus-visible,html[lang='fa'] button:focus-visible,html[lang='fa'] input:focus-visible,html[lang='fa'] select:focus-visible,html[lang='fa'] textarea:focus-visible{outline-color:#E0B252!important}
 html[lang='fa'] .organization-forms-eyebrow,html[lang='fa'] .organization-forms-icon{color:#862633!important}
-html[lang='fa'] .organization-forms-icon{background:#f2e8ea!important}
+html[lang='fa'] .organization-forms-icon{background:#f7f5f1!important}
