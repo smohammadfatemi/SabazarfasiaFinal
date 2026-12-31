@@ -50,12 +50,29 @@ public sealed class ForeignTradeIntelligenceServiceTests
         };
 
         var result = ForeignTradeIntelligenceService.Analyze(
-            [], [], shipments, [], new DateOnly(2026, 12, 31));
+            [], [], shipments, [], new DateOnly(2026, 12, 31), new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc));
 
         Assert.Contains(result, x => x.Severity == "warning" && x.Title.Contains("مدارک حمل"));
         Assert.Contains(result, x => x.Severity == "info" && x.Title.Contains("محموله"));
     }
 
+    [Fact]
+    public void Analyze_FlagsShipmentPastEstimatedArrivalThatIsStillInTransit()
+    {
+        var shipments = new[]
+        {
+            new ForeignExportShipmentListItem(2, "SHP-002", "EX-002", "CUS-002", "Ø¯Ø±ÛŒØ§ÛŒÛŒ",
+                "Carrier", "BL-002", "CONT-002", "Product", 10m, "Carton", 10,
+                ForeignExportShipmentStatus.InTransit, "Ø¯Ø± Ù…Ø³ÛŒØ±", null,
+                new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc))
+        };
+
+        var result = ForeignTradeIntelligenceService.Analyze(
+            [], [], shipments, [], new DateOnly(2026, 12, 31), new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc));
+
+        Assert.Contains(result, x => x.Severity == "critical"
+            && x.Title.Contains("\u062a\u0623\u062e\u06cc\u0631"));
+    }
     [Fact]
     public void Analyze_ReturnsStableStateWhenNoRulesAreTriggered()
     {

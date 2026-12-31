@@ -23,7 +23,7 @@ public static class ForeignTradeIntelligenceService
         IReadOnlyCollection<CustomsDeclarationListItem> customs,
         IReadOnlyCollection<ForeignExportShipmentListItem> shipments,
         IReadOnlyCollection<ForeignExportExchangeCommitmentListItem> commitments,
-        DateOnly today)
+        DateOnly today, DateTime? nowUtc = null)
     {
         var insights = new List<ForeignTradeInsight>();
 
@@ -67,6 +67,18 @@ public static class ForeignTradeIntelligenceService
                 $"{incompleteShipments.Length} \u0645\u062d\u0645\u0648\u0644\u0647", "\u062a\u06a9\u0645\u06cc\u0644 \u0645\u062f\u0627\u0631\u06a9 \u062d\u0645\u0644", "#export-shipments"));
         }
 
+        var utcToday = (nowUtc ?? DateTime.UtcNow).Date;
+        var delayedShipments = shipments
+            .Where(x => x.EstimatedArrivalAtUtc.HasValue
+                && x.EstimatedArrivalAtUtc.Value.Date < utcToday
+                && x.Status is ForeignExportShipmentStatus.Dispatched or ForeignExportShipmentStatus.InTransit)
+            .ToArray();
+        if (delayedShipments.Length > 0)
+        {
+            insights.Add(new("critical", "!", "\u062a\u0623\u062e\u06cc\u0631 \u062f\u0631 \u0631\u0633\u06cc\u062f\u0646 \u0645\u062d\u0645\u0648\u0644\u0647",
+                "\u062a\u0627\u0631\u06cc\u062e \u062a\u062e\u0645\u06cc\u0646\u06cc \u0631\u0633\u06cc\u062f\u0646 \u0628\u0631\u062e\u06cc \u0645\u062d\u0645\u0648\u0644\u0647\u200c\u0647\u0627 \u0633\u067e\u0631\u06cc \u0634\u062f\u0647\u060c \u0627\u0645\u0627 \u0647\u0646\u0648\u0632 \u062a\u062d\u0648\u06cc\u0644 \u0646\u0647\u0627\u06cc\u06cc \u062b\u0628\u062a \u0646\u0634\u062f\u0647 \u0627\u0633\u062a. \u0648\u0636\u0639\u06cc\u062a \u062d\u0627\u0645\u0644\u060c \u0645\u0633\u06cc\u0631 \u0648 \u0627\u0633\u0646\u0627\u062f \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.",
+                $"{delayedShipments.Length} \u0645\u062d\u0645\u0648\u0644\u0647", "\u067e\u06cc\u06af\u06cc\u0631\u06cc \u0648\u0636\u0639\u06cc\u062a \u062d\u0645\u0644", "#export-shipments"));
+        }
         var openFx = commitments
             .Where(x => x.Status == ForeignExportExchangeCommitmentStatus.Active && x.RemainingAmount > 0m)
             .ToArray();

@@ -65,6 +65,8 @@ public sealed class IndexModel(
         [StringLength(60)] public string VoyageNumber { get; set; } = "";
         [Required, StringLength(120)] public string DeparturePort { get; set; } = "";
         [Required, StringLength(120)] public string DestinationPort { get; set; } = "";
+        [StringLength(10)] public string PlannedDepartureDateJalali { get; set; } = "";
+        [StringLength(10)] public string EstimatedArrivalDateJalali { get; set; } = "";
         [Range(typeof(decimal), "0", "9999999999999999")] public decimal FreightAmount { get; set; }
         [Required, RegularExpression(@"^[A-Za-z]{3}$")] public string FreightCurrencyCode { get; set; } = "";
         [Range(typeof(decimal), "0", "9999999999999999")] public decimal InsuranceAmount { get; set; }
@@ -467,10 +469,31 @@ public sealed class IndexModel(
         ShipmentInput.VoyageNumber = (ShipmentInput.VoyageNumber ?? "").Trim();
         ShipmentInput.DeparturePort = (ShipmentInput.DeparturePort ?? "").Trim();
         ShipmentInput.DestinationPort = (ShipmentInput.DestinationPort ?? "").Trim();
+        ShipmentInput.PlannedDepartureDateJalali = (ShipmentInput.PlannedDepartureDateJalali ?? "").Trim();
+        ShipmentInput.EstimatedArrivalDateJalali = (ShipmentInput.EstimatedArrivalDateJalali ?? "").Trim();
         ShipmentInput.FreightCurrencyCode = (ShipmentInput.FreightCurrencyCode ?? "").Trim().ToUpperInvariant();
         ShipmentInput.InsuranceCurrencyCode = (ShipmentInput.InsuranceCurrencyCode ?? "").Trim().ToUpperInvariant();
         ShipmentInput.Notes = (ShipmentInput.Notes ?? "").Trim();
 
+        DateTime? plannedDepartureAtUtc = null;
+        DateTime? estimatedArrivalAtUtc = null;
+        if (!string.IsNullOrWhiteSpace(ShipmentInput.PlannedDepartureDateJalali))
+        {
+            if (PersianDateParser.TryParseDate(ShipmentInput.PlannedDepartureDateJalali, out var plannedDeparture))
+                plannedDepartureAtUtc = DateTime.SpecifyKind(plannedDeparture.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+            else
+                ModelState.AddModelError("ShipmentInput.PlannedDepartureDateJalali", "\u062a\u0627\u0631\u06cc\u062e \u062d\u0631\u06a9\u062a \u0631\u0627 \u0628\u0647 \u0635\u0648\u0631\u062a \u0634\u0645\u0633\u06cc \u0648 \u0628\u0627 \u0642\u0627\u0644\u0628 \u0633\u0627\u0644/\u0645\u0627\u0647/\u0631\u0648\u0632 \u0648\u0627\u0631\u062f \u06a9\u0646\u06cc\u062f.");
+        }
+        if (!string.IsNullOrWhiteSpace(ShipmentInput.EstimatedArrivalDateJalali))
+        {
+            if (PersianDateParser.TryParseDate(ShipmentInput.EstimatedArrivalDateJalali, out var estimatedArrival))
+                estimatedArrivalAtUtc = DateTime.SpecifyKind(estimatedArrival.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+            else
+                ModelState.AddModelError("ShipmentInput.EstimatedArrivalDateJalali", "\u062a\u0627\u0631\u06cc\u062e \u0631\u0633\u06cc\u062f\u0646 \u0631\u0627 \u0628\u0647 \u0635\u0648\u0631\u062a \u0634\u0645\u0633\u06cc \u0648 \u0628\u0627 \u0642\u0627\u0644\u0628 \u0633\u0627\u0644/\u0645\u0627\u0647/\u0631\u0648\u0632 \u0648\u0627\u0631\u062f \u06a9\u0646\u06cc\u062f.");
+        }
+        if (plannedDepartureAtUtc.HasValue && estimatedArrivalAtUtc.HasValue
+            && estimatedArrivalAtUtc.Value < plannedDepartureAtUtc.Value)
+            ModelState.AddModelError("ShipmentInput.EstimatedArrivalDateJalali", "\u062a\u0627\u0631\u06cc\u062e \u0631\u0633\u06cc\u062f\u0646 \u0646\u0645\u06cc\u200c\u062a\u0648\u0627\u0646\u062f \u0642\u0628\u0644 \u0627\u0632 \u062a\u0627\u0631\u06cc\u062e \u062d\u0631\u06a9\u062a \u0628\u0627\u0634\u062f.");
         if (ShipmentInput.GrossWeightKg < ShipmentInput.NetWeightKg)
             ModelState.AddModelError("ShipmentInput.GrossWeightKg", "وزن ناخالص نمی‌تواند کمتر از وزن خالص باشد.");
         RemoveModelStatePrefix("Input");
@@ -584,6 +607,8 @@ public sealed class IndexModel(
             VoyageNumber = ShipmentInput.VoyageNumber,
             DeparturePort = ShipmentInput.DeparturePort,
             DestinationPort = ShipmentInput.DestinationPort,
+            PlannedDepartureAtUtc = plannedDepartureAtUtc,
+            EstimatedArrivalAtUtc = estimatedArrivalAtUtc,
             FreightAmount = ShipmentInput.FreightAmount,
             FreightCurrencyCode = ShipmentInput.FreightCurrencyCode,
             InsuranceAmount = ShipmentInput.InsuranceAmount,
@@ -1263,12 +1288,12 @@ public sealed class IndexModel(
             orderby shipment.CreatedAtUtc descending
             select new { shipment.Id, shipment.ShipmentNumber, Contract = export.ExportContractNumber, Declaration = customs.DeclarationNumber,
                 shipment.TransportMode, shipment.CarrierName, shipment.BillOfLadingNumber, shipment.ContainerNumber,
-                shipment.Status, shipmentLine.ProductNameSnapshot, shipmentLine.Quantity, shipmentLine.Unit, shipmentLine.PackageCount })
+                shipment.Status, shipment.PlannedDepartureAtUtc, shipment.EstimatedArrivalAtUtc, shipmentLine.ProductNameSnapshot, shipmentLine.Quantity, shipmentLine.Unit, shipmentLine.PackageCount })
             .Take(200).ToListAsync(cancellationToken);
         Shipments = shipmentRows.Select(x => new ForeignExportShipmentListItem(
             x.Id, x.ShipmentNumber, x.Contract, x.Declaration, GetTransportModeTitle(x.TransportMode), x.CarrierName,
             x.BillOfLadingNumber, x.ContainerNumber, x.ProductNameSnapshot, x.Quantity, x.Unit, x.PackageCount,
-            x.Status, GetShipmentStatusTitle(x.Status))).ToArray();
+            x.Status, GetShipmentStatusTitle(x.Status), x.PlannedDepartureAtUtc, x.EstimatedArrivalAtUtc)).ToArray();
 
         var shipmentEvents = await db.ForeignExportShipmentStatusEvents.AsNoTracking()
             .Where(x => x.CompanyId == companyId)
@@ -1435,7 +1460,8 @@ public sealed class IndexModel(
 public sealed record ForeignExportShipmentListItem(
     int Id, string ShipmentNumber, string ContractNumber, string DeclarationNumber, string TransportModeTitle,
     string CarrierName, string BillOfLadingNumber, string ContainerNumber, string ProductName,
-    decimal Quantity, string Unit, int PackageCount, ForeignExportShipmentStatus Status, string StatusTitle);
+    decimal Quantity, string Unit, int PackageCount, ForeignExportShipmentStatus Status, string StatusTitle,
+    DateTime? PlannedDepartureAtUtc = null, DateTime? EstimatedArrivalAtUtc = null);
 
 public sealed record ForeignExportExchangeCommitmentListItem(
     int Id, string CommitmentNumber, string ContractNumber, string CurrencyCode,

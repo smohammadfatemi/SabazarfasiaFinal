@@ -201,6 +201,14 @@
             <label>مقصد حمل
                 <input asp-for="ShipmentInput.DestinationPort" maxlength="120" required />
             </label>
+            <label>تاریخ حرکت برنامه‌ریزی‌شده (شمسی)
+                <input asp-for="ShipmentInput.PlannedDepartureDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۱۵" dir="ltr" maxlength="10" />
+                <span asp-validation-for="ShipmentInput.PlannedDepartureDateJalali"></span>
+            </label>
+            <label>تاریخ تخمینی رسیدن (شمسی)
+                <input asp-for="ShipmentInput.EstimatedArrivalDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۲۵" dir="ltr" maxlength="10" />
+                <span asp-validation-for="ShipmentInput.EstimatedArrivalDateJalali"></span>
+            </label>
             <label>هزینه حمل
                 <input asp-for="ShipmentInput.FreightAmount" type="number" min="0" step="0.01" required />
             </label>
