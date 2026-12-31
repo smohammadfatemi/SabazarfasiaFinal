@@ -15,10 +15,10 @@
     </div>
 </section>
 <section class="crm-metrics">
-    <article><span>سفارش‌های صادراتی</span><strong>—</strong><small>پس از فعال‌سازی ثبت سفارش خارجی</small></article>
-    <article><span>پرونده‌های گمرکی</span><strong>—</strong><small>پس از ایجاد پرونده و اظهارنامه</small></article>
-    <article><span>محموله‌های در حال ترخیص</span><strong>—</strong><small>پس از ثبت عملیات ترخیص</small></article>
-    <article><span>تعهدات ارزی باز</span><strong>—</strong><small>پس از اتصال اسناد صادرات و دریافت ارز</small></article>
+    <article><span>قراردادهای صادراتی</span><strong>@Model.Orders.Count</strong><small>ثبت‌شده برای شرکت فعال</small></article>
+    <article><span>پرونده‌های گمرکی</span><strong>@Model.CustomsDeclarations.Count</strong><small>اظهارنامه‌های ثبت‌شده</small></article>
+    <article><span>محموله‌های صادراتی</span><strong>@Model.Shipments.Count</strong><small>پیش‌نویس تا تحویل نهایی</small></article>
+    <article><span>تعهدات ارزی فعال</span><strong>@Model.ExchangeCommitments.Count(x => x.Status == ForeignExportExchangeCommitmentStatus.Active)</strong><small>با مانده قابل پیگیری</small></article>
 </section>
 <section class="form-panel crm-list">
     <div class="crm-panel-heading"><div><span class="crm-step">دامنه ماژول</span><h2>چرخه بازرگانی خارجی</h2></div></div>
