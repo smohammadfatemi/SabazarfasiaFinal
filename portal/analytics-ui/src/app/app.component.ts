@@ -172,9 +172,13 @@ export class AppComponent implements OnInit {
     if (this.page === 'dashboard') this.restoreDashboardChartSelection();
     if (this.page === 'ratios') this.prepareRatios(); else if (this.page === 'requests') this.prepareRequests(); else if (this.page === 'finance-journals') this.prepareFinanceJournals(); else if (this.page === 'personnel') this.preparePersonnel(); else if (this.page === 'trial-balance') this.prepareTrialBalance(); else if (this.page === 'project-gantt') this.prepareProjectGantt(); else this.prepareDashboard();
     host?.classList.add('analytics-ready');
-    // The embedded payload and live endpoint are built by the same server-side method.
-    void this.refreshLiveData();
-    window.setInterval(() => void this.refreshLiveData(), 60_000);
+    // Razor already rendered the complete tenant-scoped payload. Avoid a duplicate heavy
+    // LiveData request during startup; refresh only while visible and less frequently on
+    // the management dashboard.
+    const refreshInterval = this.page === 'dashboard' ? 300_000 : 60_000;
+    window.setInterval(() => {
+      if (document.visibilityState === 'visible') void this.refreshLiveData();
+    }, refreshInterval);
   }
 
   get hasFinancialTrend(): boolean {
