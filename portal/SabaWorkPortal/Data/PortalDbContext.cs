@@ -2066,7 +2066,7 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
                 throw new InvalidOperationException("Export shipment status history is append-only.");
 
             if (entry.Entity is ForeignExportExchangeAllocation && entry.State is EntityState.Modified or EntityState.Deleted)
-                throw new InvalidOperationException("Export foreign-currency allocations are immutable; use a reversal entry.");
+                throw new InvalidOperationException("Export foreign-currency allocations are immutable; a controlled reversal workflow is required for corrections.");
 
             if (entry.Entity is ForeignCustomsStatusEvent && entry.State is EntityState.Modified or EntityState.Deleted)
                 throw new InvalidOperationException("Customs status history is append-only.");
