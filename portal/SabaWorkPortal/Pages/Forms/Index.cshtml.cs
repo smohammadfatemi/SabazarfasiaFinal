@@ -11,7 +11,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Forms;
 
 [Authorize]
-public sealed class IndexModel(PortalDbContext db) : PageModel
+public sealed partial class IndexModel(PortalDbContext db) : PageModel
 {
     private const long MaxFileBytes = 10 * 1024 * 1024;
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -45,9 +45,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             .Select(x => x.Role).FirstOrDefaultAsync(ct);
         CanApprove = User.IsInRole("SuperAdmin") || membership == "CompanyAdmin";
         CanControl = CanApprove || membership == "DocumentController";
+        await LoadPublicReferenceFileNamesAsync(ct);
         var docs = db.ControlledDocuments.AsNoTracking().Where(x => x.CompanyId == companyId);
-        if (!CanControl) docs = docs.Where(x => x.Status == "Approved" && x.IsCurrent);
-        Documents = await docs.OrderByDescending(x => x.UploadedAtUtc).Take(250).ToListAsync(ct);
+        var allDocuments = await docs.OrderByDescending(x => x.UploadedAtUtc).Take(250).ToListAsync(ct);
+        Documents = CanControl
+            ? allDocuments
+            : allDocuments.Where(x => (x.Status == "Approved" && x.IsCurrent) || IsPublicReference(x)).ToList();
         ChangeRequests = CanControl
             ? await db.DocumentChangeRequests.AsNoTracking().Where(x => x.CompanyId == companyId)
                 .OrderByDescending(x => x.RequestedAtUtc).Take(150).ToListAsync(ct)
@@ -233,9 +236,10 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         await LoadAsync(ct);
         if (CompanyId is not int companyId) return Forbid();
-        var doc = await db.ControlledDocuments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id
-            && x.CompanyId == companyId && (CanControl || (x.Status == "Approved" && x.IsCurrent)), ct);
-        if (doc is null) return NotFound();
+        var doc = await db.ControlledDocuments.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == id && x.CompanyId == companyId, ct);
+        if (doc is null || (!CanControl && !(doc.Status == "Approved" && doc.IsCurrent) && !IsPublicReference(doc)))
+            return NotFound();
         var path = Path.Combine(PortalPersistentStorage.Root, "ControlledDocuments", companyId.ToString(), doc.StoredFileName);
         if (!System.IO.File.Exists(path)) return NotFound();
         return PhysicalFile(path, doc.ContentType, doc.OriginalFileName);

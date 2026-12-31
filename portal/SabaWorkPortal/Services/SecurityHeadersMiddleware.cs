@@ -8,7 +8,10 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
         {
             var headers = context.Response.Headers;
             headers["X-Content-Type-Options"] = "nosniff";
-            headers["X-Frame-Options"] = context.Request.Path.StartsWithSegments("/UMIMOM", StringComparison.OrdinalIgnoreCase) ? "SAMEORIGIN" : "DENY";
+            var isFormPreview = context.Request.Path.StartsWithSegments("/Forms", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(context.Request.Query["handler"], "Preview", StringComparison.OrdinalIgnoreCase);
+            var isUmiMom = context.Request.Path.StartsWithSegments("/UMIMOM", StringComparison.OrdinalIgnoreCase);
+            headers["X-Frame-Options"] = (isFormPreview || isUmiMom) ? "SAMEORIGIN" : "DENY";
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
             headers.Remove("Server");
