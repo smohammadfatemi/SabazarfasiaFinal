@@ -55,12 +55,12 @@ public class ProjectTask
     public string Title { get; set; } = "";
     public string Description { get; set; } = "";
     public string AssigneeId { get; set; } = "";
-    public DateTime? DueAt { get; set; }
+    public DateTime? DueAt { get; set; } public DateTime? PlannedStartAt { get; set; } public int DurationWorkingDays { get; set; } = 1; public DateTime? ActualStartAt { get; set; } public DateTime? ActualFinishAt { get; set; } public int ProgressPercent { get; set; }
     public string Status { get; set; } = "برای انجام";
     public TicketPriority Priority { get; set; } = TicketPriority.معمولی;
     public WorkProject? Project { get; set; }
 }
-public class PortalModule
+public class ProjectTaskDependency { public int CompanyId { get; set; } public int Id { get; set; } public int ProjectId { get; set; } public int PredecessorTaskId { get; set; } public int SuccessorTaskId { get; set; } public string Type { get; set; } = "FinishToStart"; public int LagWorkingDays { get; set; } public string CreatedByUserId { get; set; } = ""; public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow; } public class PortalModule
 {
     public int Id { get; set; }
     public string ModuleKey { get; set; } = "";

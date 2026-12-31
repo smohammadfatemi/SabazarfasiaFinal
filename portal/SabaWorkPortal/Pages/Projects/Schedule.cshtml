@@ -1,0 +1,137 @@
+@page "{id:int}"
+@model SabaWorkPortal.Pages.Projects.ScheduleModel
+@{
+    ViewData["Title"] = "زمان‌بندی پروژه";
+}
+<section class="page-head crm-head">
+    <p class="eyebrow">مدیریت پروژه · زمان‌بندی پیشرفته</p>
+    <h1>زمان‌بندی و مسیر بحرانی</h1>
+    <p>برنامه فعالیت‌ها بر پایه روابط واقعی پیش‌نیازی، مدت کار و تقویم کاری محاسبه می‌شود.</p>
+    <div class="crm-dashboard-actions">
+        <a class="btn secondary" href="/Projects/Details/@Model.ProjectId">بازگشت به پروژه</a>
+        <a class="btn secondary" href="/Projects/TaskDesk">فهرست فعالیت‌ها</a>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="form-message error">@Model.Error</div> }
+
+<section class="crm-metrics">
+    <article><span>پروژه</span><strong>@Model.ProjectName</strong><small>برنامه زمان‌بندی فعالیت‌ها</small></article>
+    <article><span>شروع محاسبه‌شده</span><strong>@(Model.ProjectStartJalali == "" ? "—" : Model.ProjectStartJalali)</strong><small>تاریخ شمسی</small></article>
+    <article><span>پایان محاسبه‌شده</span><strong>@(Model.ProjectFinishJalali == "" ? "—" : Model.ProjectFinishJalali)</strong><small>با لحاظ روابط پیش‌نیازی</small></article>
+    <article><span>فعالیت‌های بحرانی</span><strong>@Model.CriticalPathIds.Count</strong><small>شناوری کل صفر</small></article>
+</section>
+
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading">
+        <div><span class="crm-step">Task schedule</span><h2>برنامه فعالیت‌ها</h2></div>
+        <span class="ticket-status">@Model.Tasks.Count فعالیت</span>
+    </div>
+    @if (Model.Tasks.Count == 0)
+    {
+        <div class="empty-state"><strong>هنوز فعالیتی برای این پروژه ثبت نشده است.</strong><p>ابتدا از بخش فهرست فعالیت‌ها، فعالیت‌های پروژه را تعریف کنید.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>فعالیت</th><th>مسئول</th><th>شروع زودترین</th><th>مدت (روز کاری)</th><th>پایان زودترین</th><th>شناوری</th><th>وضعیت مسیر</th><th>درصد پیشرفت</th><th>ذخیره</th></tr></thead>
+                <tbody>
+                @foreach (var task in Model.Tasks)
+                {
+                    <tr>
+                        <td><strong>@task.Title</strong><small class="form-hint">شناسه: @task.Id</small></td>
+                        <td>@task.Assignee</td>
+                        <td>@task.StartJalali</td>
+                        <td>@task.DurationWorkingDays</td>
+                        <td>@task.FinishJalali</td>
+                        <td>@task.FloatDays</td>
+                        <td>@(task.IsCritical ? "بحرانی" : "غیربحرانی")</td>
+                        <td>@task.ProgressPercent٪</td>
+                        <td>
+                            @if (Model.CanManage)
+                            {
+                                <details>
+                                    <summary>ویرایش برنامه</summary>
+                                    <form method="post" asp-page-handler="SaveTask" asp-route-id="@Model.ProjectId" class="crm-register-grid">
+                                        <input type="hidden" name="TaskId" value="@task.Id" />
+                                        <label>شروع (شمسی)<input type="text" name="PlannedStartJalali" value="@task.StartJalali" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۱۰" required /></label>
+                                        <label>مدت کاری<input type="number" name="DurationWorkingDays" value="@task.DurationWorkingDays" min="1" max="100000" required /></label>
+                                        <label>پیشرفت ٪<input type="number" name="ProgressPercent" value="@task.ProgressPercent" min="0" max="100" required /></label>
+                                        <button class="btn primary" type="submit">ذخیره</button>
+                                    </form>
+                                </details>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="form-panel crm-list">
+    <div class="section-heading crm-list-heading"><div><span class="crm-step">Dependencies</span><h2>روابط پیش‌نیازی</h2></div></div>
+    @if (Model.CanManage && Model.TaskOptions.Count > 1)
+    {
+        <form method="post" asp-page-handler="AddDependency" asp-route-id="@Model.ProjectId" class="crm-register-grid">
+            <label>فعالیت پیش‌نیاز
+                <select name="PredecessorTaskId" required>
+                    <option value="">انتخاب فعالیت</option>
+                    @foreach (var task in Model.TaskOptions) { <option value="@task.Id">@task.Title</option> }
+                </select>
+            </label>
+            <label>نوع رابطه
+                <select name="DependencyType" required>
+                    <option value="FinishToStart">پایان به شروع (FS)</option>
+                    <option value="StartToStart">شروع به شروع (SS)</option>
+                    <option value="FinishToFinish">پایان به پایان (FF)</option>
+                    <option value="StartToFinish">شروع به پایان (SF)</option>
+                </select>
+            </label>
+            <label>فعالیت وابسته
+                <select name="SuccessorTaskId" required>
+                    <option value="">انتخاب فعالیت</option>
+                    @foreach (var task in Model.TaskOptions) { <option value="@task.Id">@task.Title</option> }
+                </select>
+            </label>
+            <label>تأخیر / تقدم (روز کاری)<input type="number" name="LagWorkingDays" value="0" min="-3650" max="3650" /></label>
+            <button class="btn primary" type="submit">ثبت رابطه</button>
+        </form>
+    }
+    @if (Model.Dependencies.Count == 0)
+    {
+        <div class="empty-state"><strong>رابطه پیش‌نیازی ثبت نشده است.</strong><p>برای محاسبه مسیر بحرانی، روابط واقعی بین فعالیت‌ها را تعریف کنید.</p></div>
+    }
+    else
+    {
+        <div class="crm-customer-table-wrap">
+            <table class="crm-customer-table">
+                <thead><tr><th>پیش‌نیاز</th><th>نوع رابطه</th><th>فعالیت وابسته</th><th>تأخیر / تقدم</th>@if (Model.CanManage) { <th>عملیات</th> }</tr></thead>
+                <tbody>
+                @foreach (var link in Model.Dependencies)
+                {
+                    <tr>
+                        <td>@link.PredecessorTitle</td>
+                        <td>@(link.Type switch { "FinishToStart" => "پایان به شروع (FS)", "StartToStart" => "شروع به شروع (SS)", "FinishToFinish" => "پایان به پایان (FF)", "StartToFinish" => "شروع به پایان (SF)", _ => link.Type })</td>
+                        <td>@link.SuccessorTitle</td>
+                        <td>@link.LagWorkingDays</td>
+                        @if (Model.CanManage)
+                        {
+                            <td><form method="post" asp-page-handler="DeleteDependency" asp-route-id="@Model.ProjectId" asp-route-dependencyId="@link.Id"><button class="btn secondary" type="submit">حذف رابطه</button></form></td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<style>
+.project-schedule-critical{color:#862633;font-weight:700}
+.crm-customer-table details summary{cursor:pointer;color:#862633;font-weight:600}
+.crm-customer-table details form{min-width:220px;padding:10px}
+</style>

@@ -314,6 +314,7 @@ public class IndexModel(PortalDbContext db) : PageModel
             Description = (TaskDescription ?? "").Trim(),
             AssigneeId = assignee,
             DueAt = TaskDueAt,
+            PlannedStartAt = project.DateStart.Date,
             Status = "برای انجام",
             Priority = TaskPriority
         };
