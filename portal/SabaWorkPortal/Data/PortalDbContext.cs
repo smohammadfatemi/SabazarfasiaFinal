@@ -447,6 +447,7 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         builder.Entity<ForeignExportExchangeCommitment>().HasIndex(x => new { x.CompanyId, x.CommitmentNumber }).IsUnique();
         builder.Entity<ForeignExportExchangeCommitment>().HasIndex(x => new { x.CompanyId, x.ForeignExportOrderId, x.Status });
         builder.Entity<ForeignExportExchangeCommitment>().HasCheckConstraint("CK_ForeignExportExchangeCommitments_Amount", "[RequiredAmount] > 0");
+        builder.Entity<ForeignExportExchangeCommitment>().HasCheckConstraint("CK_ForeignExportExchangeCommitments_Currency", "LEN([CurrencyCode]) = 3");
         builder.Entity<ForeignExportExchangeCommitment>().HasCheckConstraint("CK_ForeignExportExchangeCommitments_Percent", "[ObligationPercent] IS NULL OR ([ObligationPercent] > 0 AND [ObligationPercent] <= 100)");
         builder.Entity<ForeignExportExchangeCommitment>().HasCheckConstraint("CK_ForeignExportExchangeCommitments_Status", "[Status] BETWEEN 0 AND 3");
         builder.Entity<ForeignExportExchangeCommitment>().HasOne(x => x.ExportOrder).WithMany()
@@ -463,7 +464,7 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         builder.Entity<ForeignExportExchangeAllocation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ForeignExportExchangeAllocation>().HasIndex(x => new { x.CompanyId, x.CommitmentId, x.ReceiptDocumentId }).IsUnique();
         builder.Entity<ForeignExportExchangeAllocation>().HasIndex(x => new { x.CompanyId, x.ReceiptDocumentId });
-        builder.Entity<ForeignExportExchangeAllocation>().HasCheckConstraint("CK_ForeignExportExchangeAllocations_Amounts", "[AllocatedAmount] > 0 AND [BankFeeAmount] >= 0 AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] >= 0");
+        builder.Entity<ForeignExportExchangeAllocation>().HasCheckConstraint("CK_ForeignExportExchangeAllocations_Amounts", "[AllocatedAmount] > 0 AND [BankFeeAmount] >= 0 AND [BankFeeAmount] <= [AllocatedAmount] AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] > 0");
         builder.Entity<ForeignExportExchangeAllocation>().HasOne(x => x.Commitment).WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.CommitmentId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
