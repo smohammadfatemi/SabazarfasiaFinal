@@ -11,7 +11,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.Forms;
 
 [Authorize]
-public sealed class IndexModel(PortalDbContext db) : PageModel
+public sealed partial class IndexModel(PortalDbContext db) : PageModel
 {
     private const long MaxFileBytes = 10 * 1024 * 1024;
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -21,7 +21,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     [BindProperty] public string Title { get; set; } = "";
     [BindProperty] public string DocumentType { get; set; } = "Form";
     [BindProperty] public int ChangeDocumentId { get; set; }
-    [BindProperty] public string ChangeReason { get; set; } = "";
+    [BindProperty] public string? ChangeReason { get; set; }
     [BindProperty] public int ChangeRequestId { get; set; }
     [BindProperty] public string? AssignedControllerUserId { get; set; }
     [BindProperty] public IFormFile? RevisedFile { get; set; }
@@ -45,9 +45,12 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             .Select(x => x.Role).FirstOrDefaultAsync(ct);
         CanApprove = User.IsInRole("SuperAdmin") || membership == "CompanyAdmin";
         CanControl = CanApprove || membership == "DocumentController";
+        await LoadPublicReferenceFileNamesAsync(ct);
         var docs = db.ControlledDocuments.AsNoTracking().Where(x => x.CompanyId == companyId);
-        if (!CanControl) docs = docs.Where(x => x.Status == "Approved" && x.IsCurrent);
-        Documents = await docs.OrderByDescending(x => x.UploadedAtUtc).Take(250).ToListAsync(ct);
+        var allDocuments = await docs.OrderByDescending(x => x.UploadedAtUtc).Take(250).ToListAsync(ct);
+        Documents = CanControl
+            ? allDocuments.Where(x => !IsQuarantinedReference(x)).OrderBy(x => CategoryName(x)).ThenBy(x => DisplayTitle(x)).ToList()
+            : allDocuments.Where(x => (x.Status == "Approved" && x.IsCurrent) || IsPublicReference(x)).OrderBy(x => CategoryName(x)).ThenBy(x => DisplayTitle(x)).ToList();
         ChangeRequests = CanControl
             ? await db.DocumentChangeRequests.AsNoTracking().Where(x => x.CompanyId == companyId)
                 .OrderByDescending(x => x.RequestedAtUtc).Take(150).ToListAsync(ct)
@@ -108,7 +111,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         await LoadAsync(ct);
         if (CompanyId is not int companyId || string.IsNullOrWhiteSpace(UserId)) return Forbid();
-        if (ChangeReason.Trim().Length < 10 || ChangeReason.Trim().Length > 2000)
+        var changeReason = ChangeReason?.Trim() ?? string.Empty;
+        if (changeReason.Length < 10 || changeReason.Length > 2000)
         {
             ModelState.AddModelError(nameof(ChangeReason), "علت تغییر باید حداقل ۱۰ و حداکثر ۲۰۰۰ نویسه باشد.");
             return Page();
@@ -125,7 +129,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         db.DocumentChangeRequests.Add(new DocumentChangeRequest
         {
             CompanyId = companyId, ControlledDocumentId = document.Id,
-            ChangeReason = ChangeReason.Trim(), RequestedByUserId = UserId!,
+            ChangeReason = changeReason, RequestedByUserId = UserId!,
             Status = "PendingApproval"
         });
         await db.SaveChangesAsync(ct);
@@ -233,9 +237,10 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
     {
         await LoadAsync(ct);
         if (CompanyId is not int companyId) return Forbid();
-        var doc = await db.ControlledDocuments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id
-            && x.CompanyId == companyId && (CanControl || (x.Status == "Approved" && x.IsCurrent)), ct);
-        if (doc is null) return NotFound();
+        var doc = await db.ControlledDocuments.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == id && x.CompanyId == companyId, ct);
+        if (doc is null || (!CanControl && !(doc.Status == "Approved" && doc.IsCurrent) && !IsPublicReference(doc)))
+            return NotFound();
         var path = Path.Combine(PortalPersistentStorage.Root, "ControlledDocuments", companyId.ToString(), doc.StoredFileName);
         if (!System.IO.File.Exists(path)) return NotFound();
         return PhysicalFile(path, doc.ContentType, doc.OriginalFileName);
