@@ -787,6 +787,12 @@ public sealed class IndexModel(
             .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == ExchangeCommitmentInput.ForeignExportOrderId, cancellationToken);
         if (exportOrder is null)
             return NotFound();
+        if (exportOrder.Status is ForeignExportOrderStatus.Cancelled or ForeignExportOrderStatus.Closed)
+        {
+            ModelState.AddModelError("ExchangeCommitmentInput.ForeignExportOrderId", "برای قرارداد مختومه یا لغوشده، تعهد ارزی جدید ثبت نمی‌شود.");
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
         if (await db.ForeignExportExchangeCommitments.AnyAsync(x => x.CompanyId == companyId
             && x.CommitmentNumber == ExchangeCommitmentInput.CommitmentNumber, cancellationToken))
         {
@@ -799,7 +805,7 @@ public sealed class IndexModel(
         if (string.IsNullOrWhiteSpace(userId))
             return Challenge();
         var now = DateTime.UtcNow;
-        db.ForeignExportExchangeCommitments.Add(new ForeignExportExchangeCommitment
+        var commitment = new ForeignExportExchangeCommitment
         {
             CompanyId = companyId,
             ForeignExportOrderId = exportOrder.Id,
@@ -814,6 +820,18 @@ public sealed class IndexModel(
             CreatedByUserId = userId,
             CreatedAtUtc = now,
             UpdatedAtUtc = now
+        };
+        db.ForeignExportExchangeCommitments.Add(commitment);
+        await db.SaveChangesAsync(cancellationToken);
+        db.FinanceAuditEvents.Add(new FinanceAuditEvent
+        {
+            CompanyId = companyId,
+            EntityType = "ForeignExportExchangeCommitment",
+            EntityId = commitment.Id.ToString(),
+            ActionKey = "Created",
+            NewValue = $"Commitment={commitment.CommitmentNumber};Currency={commitment.CurrencyCode};Amount={commitment.RequiredAmount}",
+            UserId = userId,
+            OccurredAtUtc = now
         });
         await db.SaveChangesAsync(cancellationToken);
         return RedirectToPage(new { exchangeCommitmentCreated = true });
@@ -931,6 +949,17 @@ public sealed class IndexModel(
             commitment.Status = ForeignExportExchangeCommitmentStatus.Fulfilled;
             commitment.UpdatedAtUtc = now;
         }
+        await db.SaveChangesAsync(cancellationToken);
+        db.FinanceAuditEvents.Add(new FinanceAuditEvent
+        {
+            CompanyId = companyId,
+            EntityType = "ForeignExportExchangeAllocation",
+            EntityId = db.ForeignExportExchangeAllocations.Local.Last().Id.ToString(),
+            ActionKey = "Allocated",
+            NewValue = $"Commitment={commitment.CommitmentNumber};Receipt={receipt.DocumentNumber};Amount={ExchangeReceiptInput.AllocatedAmount};Rate={exchangeRate.RateToBase}",
+            UserId = userId,
+            OccurredAtUtc = now
+        });
         await db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
         return RedirectToPage(new { exchangeReceiptAllocated = true });
