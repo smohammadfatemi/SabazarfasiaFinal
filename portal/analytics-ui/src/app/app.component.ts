@@ -73,7 +73,7 @@ export class AppComponent implements OnInit {
   readonly chartOptions: ChartOptions<'line'> = {
     responsive: true, maintainAspectRatio: false, animation: { duration: 650 },
     interaction: { intersect: false, mode: 'index' },
-    plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 12, font: { family: 'Vazirmatn, Tahoma, sans-serif', size: 10 } } },
+    plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 12, font: { family: 'Vazirmatn, Tahoma, sans-serif', size: 12 } } },
       tooltip: { rtl: true, titleFont: { family: 'Vazirmatn, Tahoma' }, bodyFont: { family: 'Vazirmatn, Tahoma' } } },
     scales: { x: { grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 12 }, maxRotation: 0 } },
       y: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 12 }, maxTicksLimit: 4 } } }
@@ -146,7 +146,7 @@ export class AppComponent implements OnInit {
   trialBalanceData: ChartData<'bar'> = { labels: [], datasets: [] };
   ganttData: ChartData<'bar'> = { labels: [], datasets: [] };
   readonly miniChartOptions: ChartOptions<'line'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 6, padding: 6, font: { family: 'Vazirmatn, Tahoma', size: 8 } } }, tooltip: { rtl: true } }, scales: { x: { display: false, grid: { display: false } }, y: { display: false, grid: { display: false } } }, elements: { point: { radius: 0 } } };
-  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } } };
+  readonly requestDoughnutOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 12 } } }, tooltip: { rtl: true } } };
   readonly pieChartOptions: ChartOptions<'pie'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 700 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 12 } } }, tooltip: { rtl: true } } };
   readonly polarChartOptions: ChartOptions<'polarArea'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 750 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 12 } } }, tooltip: { rtl: true } }, scales: { r: { ticks: { display: false }, grid: { color: '#e8edf2' } } } };
   readonly radarChartOptions: ChartOptions<'radar'> = { responsive: true, maintainAspectRatio: false, animation: { duration: 750 }, plugins: { legend: { display: false }, tooltip: { rtl: true } }, scales: { r: { beginAtZero: true, ticks: { display: false }, grid: { color: '#e8edf2' }, angleLines: { color: '#e8edf2' }, pointLabels: { font: { family: 'Vazirmatn, Tahoma', size: 12 } } } } };
@@ -155,12 +155,12 @@ export class AppComponent implements OnInit {
   readonly stackedChartOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', animation: { duration: 700 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 12 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, grid: { color: '#edf1f5' } }, y: { stacked: true, grid: { display: false } } } };
   readonly stacked100ChartOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', animation: { duration: 700 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 12 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, min: 0, max: 100, grid: { color: '#edf1f5' }, ticks: { callback: value => value + '%' } }, y: { stacked: true, grid: { display: false } } } };
   readonly gaugeChartOptions: ChartOptions<'doughnut'> = { responsive: true, maintainAspectRatio: false, rotation: -90, circumference: 180, cutout: '78%', plugins: { legend: { display: false }, tooltip: { rtl: true } } };
-  readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 10 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 12 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 10 } } } } };
+  readonly ganttOptions: ChartOptions<'bar'> = { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn, Tahoma', size: 12 } } }, tooltip: { rtl: true } }, scales: { x: { stacked: true, beginAtZero: true, title: { display: true, text: 'روز از شروع پروژه' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 12 } } }, y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 12 } } } } };
   readonly ratioChartOptions: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',
     plugins: { legend: { display: false }, tooltip: { rtl: true } },
     scales: { x: { grid: { color: '#edf1f5' }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 12 } } },
-      y: { grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 10 } } } }
+      y: { grid: { display: false }, ticks: { font: { family: 'Vazirmatn, Tahoma', size: 12 } } } }
   };
 
   ngOnInit(): void {
