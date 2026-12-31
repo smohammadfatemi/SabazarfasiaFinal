@@ -88,7 +88,7 @@ public sealed class IndexModel(
         Input.ExportLicenseNumber = (Input.ExportLicenseNumber ?? "").Trim();
         Input.Notes = (Input.Notes ?? "").Trim();
 
-        ModelState.Remove("CustomsInput");
+        RemoveModelStatePrefix("CustomsInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -167,7 +167,7 @@ public sealed class IndexModel(
         if (CustomsInput.GrossWeightKg < CustomsInput.NetWeightKg)
             ModelState.AddModelError("CustomsInput.GrossWeightKg", "وزن ناخالص نمی‌تواند کمتر از وزن خالص باشد.");
 
-        ModelState.Remove("Input");
+        RemoveModelStatePrefix("Input");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -228,6 +228,17 @@ public sealed class IndexModel(
 
         await db.SaveChangesAsync(cancellationToken);
         return RedirectToPage(new { customsCreated = true });
+    }
+
+    private void RemoveModelStatePrefix(string prefix)
+    {
+        foreach (var key in ModelState.Keys
+            .Where(key => key.Equals(prefix, StringComparison.OrdinalIgnoreCase)
+                || key.StartsWith(prefix + ".", StringComparison.OrdinalIgnoreCase))
+            .ToArray())
+        {
+            ModelState.Remove(key);
+        }
     }
 
     private async Task LoadAsync(int companyId, CancellationToken cancellationToken)
