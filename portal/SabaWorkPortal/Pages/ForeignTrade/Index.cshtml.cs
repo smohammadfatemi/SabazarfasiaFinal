@@ -145,7 +145,9 @@ public sealed class IndexModel(
             CustomsBroker = Input.CustomsBroker,
             ExportLicenseNumber = Input.ExportLicenseNumber,
             Notes = Input.Notes,
-            PlannedShipmentDateUtc = Input.PlannedShipmentDateUtc is DateTime plannedDate\n                ? DateTime.SpecifyKind(plannedDate.Date, DateTimeKind.Utc)\n                : null,
+            PlannedShipmentDateUtc = Input.PlannedShipmentDateUtc is DateTime plannedDate
+                ? DateTime.SpecifyKind(plannedDate.Date, DateTimeKind.Utc)
+                : null,
             Status = ForeignExportOrderStatus.Draft,
             CreatedByUserId = userId,
             CreatedAtUtc = now,
