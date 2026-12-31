@@ -805,6 +805,7 @@ public sealed class IndexModel(
         if (string.IsNullOrWhiteSpace(userId))
             return Challenge();
         var now = DateTime.UtcNow;
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var commitment = new ForeignExportExchangeCommitment
         {
             CompanyId = companyId,
@@ -834,6 +835,7 @@ public sealed class IndexModel(
             OccurredAtUtc = now
         });
         await db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
         return RedirectToPage(new { exchangeCommitmentCreated = true });
     }
 
