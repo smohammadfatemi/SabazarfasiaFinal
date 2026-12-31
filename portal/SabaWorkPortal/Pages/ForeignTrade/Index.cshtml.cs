@@ -99,6 +99,13 @@ public sealed class IndexModel(
         [StringLength(500)] public string Notes { get; set; } = "";
     }
 
+    public sealed class ReverseExchangeAllocationInput
+    {
+        [Range(1, int.MaxValue)] public int AllocationId { get; set; }
+        [Range(typeof(decimal), "0.0001", "9999999999999999")] public decimal ReversedAmount { get; set; }
+        [Required, StringLength(1000)] public string Reason { get; set; } = "";
+    }
+
     public sealed class ChangeCustomsStatusInput
     {
         [Range(1, int.MaxValue)] public int DeclarationId { get; set; }
@@ -116,6 +123,7 @@ public sealed class IndexModel(
 
     [BindProperty] public CreateExchangeCommitmentInput ExchangeCommitmentInput { get; set; } = new();
     [BindProperty] public AllocateExchangeReceiptInput ExchangeReceiptInput { get; set; } = new();
+    [BindProperty] public ReverseExchangeAllocationInput ExchangeReversalInput { get; set; } = new();
     public IReadOnlyList<SelectListItem> AvailableExchangeCommitmentOrders { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AvailableSettledExportReceipts { get; private set; } = [];
     public IReadOnlyList<SelectListItem> AvailableActiveExchangeCommitments { get; private set; } = [];
@@ -186,6 +194,7 @@ public sealed class IndexModel(
         RemoveModelStatePrefix("ShipmentStatusInput");
         RemoveModelStatePrefix("ExchangeCommitmentInput");
         RemoveModelStatePrefix("ExchangeReceiptInput");
+        RemoveModelStatePrefix("ExchangeReversalInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -883,19 +892,17 @@ public sealed class IndexModel(
             return Page();
         }
 
-        var duplicate = await db.ForeignExportExchangeAllocations.AnyAsync(x => x.CompanyId == companyId
-            && x.CommitmentId == commitment.Id && x.ReceiptDocumentId == receipt.Id, cancellationToken);
-        if (duplicate)
-        {
-            ModelState.AddModelError(string.Empty, "این سند دریافت قبلاً به همین تعهد تخصیص یافته است.");
-            await tx.RollbackAsync(cancellationToken);
-            await LoadAsync(companyId, cancellationToken);
-            return Page();
-        }
-
-        var receiptAllocated = await db.ForeignExportExchangeAllocations.Where(x => x.CompanyId == companyId
+        var receiptAllocationIds = await db.ForeignExportExchangeAllocations
+            .Where(x => x.CompanyId == companyId && x.ReceiptDocumentId == receipt.Id)
+            .Select(x => x.Id).ToListAsync(cancellationToken);
+        var receiptAllocatedGross = await db.ForeignExportExchangeAllocations.Where(x => x.CompanyId == companyId
                 && x.ReceiptDocumentId == receipt.Id)
             .SumAsync(x => (decimal?)x.AllocatedAmount, cancellationToken) ?? 0m;
+        var receiptReversed = receiptAllocationIds.Count == 0 ? 0m :
+            await db.ForeignExportExchangeAllocationReversals.Where(x => x.CompanyId == companyId
+                    && receiptAllocationIds.Contains(x.AllocationId))
+                .SumAsync(x => (decimal?)x.ReversedAmount, cancellationToken) ?? 0m;
+        var receiptAllocated = receiptAllocatedGross - receiptReversed;
         if (receipt.Amount - receiptAllocated < ExchangeReceiptInput.AllocatedAmount)
         {
             ModelState.AddModelError(string.Empty, "مبلغ تخصیص از مانده سند دریافت بیشتر است.");
@@ -904,9 +911,17 @@ public sealed class IndexModel(
             return Page();
         }
 
-        var commitmentCollected = await db.ForeignExportExchangeAllocations.Where(x => x.CompanyId == companyId
+        var commitmentAllocationIds = await db.ForeignExportExchangeAllocations
+            .Where(x => x.CompanyId == companyId && x.CommitmentId == commitment.Id)
+            .Select(x => x.Id).ToListAsync(cancellationToken);
+        var commitmentCollectedGross = await db.ForeignExportExchangeAllocations.Where(x => x.CompanyId == companyId
                 && x.CommitmentId == commitment.Id)
             .SumAsync(x => (decimal?)x.AllocatedAmount, cancellationToken) ?? 0m;
+        var commitmentReversed = commitmentAllocationIds.Count == 0 ? 0m :
+            await db.ForeignExportExchangeAllocationReversals.Where(x => x.CompanyId == companyId
+                    && commitmentAllocationIds.Contains(x.AllocationId))
+                .SumAsync(x => (decimal?)x.ReversedAmount, cancellationToken) ?? 0m;
+        var commitmentCollected = commitmentCollectedGross - commitmentReversed;
         if (commitment.RequiredAmount - commitmentCollected < ExchangeReceiptInput.AllocatedAmount)
         {
             ModelState.AddModelError(string.Empty, "مبلغ تخصیص از مانده تعهد ارزی بیشتر است.");
@@ -966,6 +981,113 @@ public sealed class IndexModel(
         await db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
         return RedirectToPage(new { exchangeReceiptAllocated = true });
+    }
+
+    public async Task<IActionResult> OnPostReverseExchangeAllocationAsync(CancellationToken cancellationToken)
+    {
+        if (!await menuPermissions.CanAccessAsync(User, "Finance", cancellationToken))
+            return Forbid();
+        if (companyScope.CompanyId is not int companyId || companyId <= 0)
+            return RedirectToPage("/Companies/Select");
+
+        ExchangeReversalInput.Reason = (ExchangeReversalInput.Reason ?? "").Trim();
+        RemoveModelStatePrefix("Input");
+        RemoveModelStatePrefix("CustomsInput");
+        RemoveModelStatePrefix("StatusInput");
+        RemoveModelStatePrefix("ShipmentInput");
+        RemoveModelStatePrefix("ShipmentStatusInput");
+        RemoveModelStatePrefix("ExchangeCommitmentInput");
+        RemoveModelStatePrefix("ExchangeReceiptInput");
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Challenge();
+
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        var allocation = await db.ForeignExportExchangeAllocations
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == ExchangeReversalInput.AllocationId, cancellationToken);
+        if (allocation is null)
+            return NotFound();
+
+        var commitment = await db.ForeignExportExchangeCommitments
+            .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == allocation.CommitmentId, cancellationToken);
+        if (commitment is null)
+            return NotFound();
+        if (commitment.Status is ForeignExportExchangeCommitmentStatus.Draft or ForeignExportExchangeCommitmentStatus.Cancelled)
+        {
+            ModelState.AddModelError(string.Empty, "برای تعهد پیش‌نویس یا لغوشده امکان اصلاح تخصیص وجود ندارد.");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var previouslyReversed = await db.ForeignExportExchangeAllocationReversals
+            .Where(x => x.CompanyId == companyId && x.AllocationId == allocation.Id)
+            .SumAsync(x => (decimal?)x.ReversedAmount, cancellationToken) ?? 0m;
+        var reversibleAmount = allocation.AllocatedAmount - previouslyReversed;
+        if (ExchangeReversalInput.ReversedAmount > reversibleAmount)
+        {
+            ModelState.AddModelError("ExchangeReversalInput.ReversedAmount",
+                $"مبلغ برگشت از مانده قابل برگشت بیشتر است ({reversibleAmount:N4}).");
+            await tx.RollbackAsync(cancellationToken);
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
+
+        var commitmentAllocationIds = await db.ForeignExportExchangeAllocations
+            .Where(x => x.CompanyId == companyId && x.CommitmentId == commitment.Id)
+            .Select(x => x.Id).ToListAsync(cancellationToken);
+        var allocatedGross = await db.ForeignExportExchangeAllocations
+            .Where(x => x.CompanyId == companyId && x.CommitmentId == commitment.Id)
+            .SumAsync(x => (decimal?)x.AllocatedAmount, cancellationToken) ?? 0m;
+        var reversedGross = commitmentAllocationIds.Count == 0 ? 0m :
+            await db.ForeignExportExchangeAllocationReversals
+                .Where(x => x.CompanyId == companyId && commitmentAllocationIds.Contains(x.AllocationId))
+                .SumAsync(x => (decimal?)x.ReversedAmount, cancellationToken) ?? 0m;
+        var netCollectedAfterReversal = allocatedGross - reversedGross - ExchangeReversalInput.ReversedAmount;
+        var now = DateTime.UtcNow;
+        if (netCollectedAfterReversal < commitment.RequiredAmount
+            && commitment.Status == ForeignExportExchangeCommitmentStatus.Fulfilled)
+        {
+            commitment.Status = ForeignExportExchangeCommitmentStatus.Active;
+            commitment.UpdatedAtUtc = now;
+        }
+        else if (netCollectedAfterReversal >= commitment.RequiredAmount
+            && commitment.Status == ForeignExportExchangeCommitmentStatus.Active)
+        {
+            commitment.Status = ForeignExportExchangeCommitmentStatus.Fulfilled;
+            commitment.UpdatedAtUtc = now;
+        }
+
+        var reversal = new ForeignExportExchangeAllocationReversal
+        {
+            CompanyId = companyId,
+            AllocationId = allocation.Id,
+            ReversedAmount = ExchangeReversalInput.ReversedAmount,
+            Reason = ExchangeReversalInput.Reason,
+            CreatedByUserId = userId,
+            ReversedAtUtc = now
+        };
+        db.ForeignExportExchangeAllocationReversals.Add(reversal);
+        await db.SaveChangesAsync(cancellationToken);
+        db.FinanceAuditEvents.Add(new FinanceAuditEvent
+        {
+            CompanyId = companyId,
+            EntityType = nameof(ForeignExportExchangeAllocationReversal),
+            EntityId = reversal.Id.ToString(),
+            ActionKey = "Reversed",
+            NewValue = $"Allocation={allocation.Id};Commitment={commitment.CommitmentNumber};Amount={reversal.ReversedAmount};Reason={reversal.Reason}",
+            UserId = userId,
+            OccurredAtUtc = now
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return RedirectToPage(new { exchangeReceiptReversed = true });
     }
 
     private void RemoveModelStatePrefix(string prefix)
@@ -1133,9 +1255,22 @@ public sealed class IndexModel(
             orderby commitment.CreatedAtUtc descending
             select new { commitment.Id, commitment.CommitmentNumber, Contract = export.ExportContractNumber,
                 commitment.CurrencyCode, commitment.RequiredAmount, commitment.DueDate, commitment.Status,
-                Collected = allocations.Sum(a => (decimal?)a.AllocatedAmount) ?? 0m })
+                CollectedGross = allocations.Sum(a => (decimal?)a.AllocatedAmount) ?? 0m })
             .Take(200).ToListAsync(cancellationToken);
-        ExchangeCommitments = commitmentRows.Select(x => new ForeignExportExchangeCommitmentListItem(
+        var commitmentIds = commitmentRows.Select(x => x.Id).ToArray();
+        var reversalsByCommitment = await (from reversal in db.ForeignExportExchangeAllocationReversals.AsNoTracking()
+            join allocation in db.ForeignExportExchangeAllocations.AsNoTracking()
+                on new { reversal.CompanyId, reversal.AllocationId } equals new { allocation.CompanyId, AllocationId = allocation.Id }
+            where reversal.CompanyId == companyId && commitmentIds.Contains(allocation.CommitmentId)
+            group reversal by allocation.CommitmentId into grouped
+            select new { CommitmentId = grouped.Key, Reversed = grouped.Sum(x => x.ReversedAmount) })
+            .ToDictionaryAsync(x => x.CommitmentId, x => x.Reversed, cancellationToken);
+        var commitmentNetRows = commitmentRows.Select(x => new
+        {
+            x.Id, x.CommitmentNumber, x.Contract, x.CurrencyCode, x.RequiredAmount, x.DueDate, x.Status,
+            Collected = x.CollectedGross - reversalsByCommitment.GetValueOrDefault(x.Id)
+        }).ToArray();
+        ExchangeCommitments = commitmentNetRows.Select(x => new ForeignExportExchangeCommitmentListItem(
             x.Id, x.CommitmentNumber, x.Contract, x.CurrencyCode, x.RequiredAmount, x.Collected,
             x.RequiredAmount - x.Collected, x.DueDate, x.Status)).ToArray();
 
@@ -1144,17 +1279,26 @@ public sealed class IndexModel(
             .OrderByDescending(x => x.DocumentDate)
             .Select(x => new { x.Id, x.DocumentNumber, x.CurrencyCode, x.Amount, x.DocumentDate })
             .Take(300).ToListAsync(cancellationToken);
-        var receiptUsed = await db.ForeignExportExchangeAllocations.AsNoTracking()
+        var receiptGross = await db.ForeignExportExchangeAllocations.AsNoTracking()
             .Where(x => x.CompanyId == companyId)
             .GroupBy(x => x.ReceiptDocumentId)
             .Select(g => new { ReceiptDocumentId = g.Key, Allocated = g.Sum(x => x.AllocatedAmount) })
             .ToDictionaryAsync(x => x.ReceiptDocumentId, x => x.Allocated, cancellationToken);
+        var reversalsByReceipt = await (from reversal in db.ForeignExportExchangeAllocationReversals.AsNoTracking()
+            join allocation in db.ForeignExportExchangeAllocations.AsNoTracking()
+                on new { reversal.CompanyId, reversal.AllocationId } equals new { allocation.CompanyId, AllocationId = allocation.Id }
+            where reversal.CompanyId == companyId
+            group reversal by allocation.ReceiptDocumentId into grouped
+            select new { ReceiptDocumentId = grouped.Key, Reversed = grouped.Sum(x => x.ReversedAmount) })
+            .ToDictionaryAsync(x => x.ReceiptDocumentId, x => x.Reversed, cancellationToken);
+        var receiptUsed = receiptGross.ToDictionary(x => x.Key,
+            x => x.Value - reversalsByReceipt.GetValueOrDefault(x.Key));
         AvailableSettledExportReceipts = settledReceipts
             .Where(x => receiptUsed.GetValueOrDefault(x.Id) < x.Amount)
             .Select(x => new SelectListItem($"{x.DocumentNumber} | {x.CurrencyCode} | مانده {(x.Amount - receiptUsed.GetValueOrDefault(x.Id)):N2}", x.Id.ToString()))
             .ToArray();
         AvailableExchangeCommitmentOrders = AvailableExportOrders;
-        AvailableActiveExchangeCommitments = commitmentRows
+        AvailableActiveExchangeCommitments = commitmentNetRows
             .Where(x => x.Status == ForeignExportExchangeCommitmentStatus.Active && x.RequiredAmount > x.Collected)
             .Select(x => new SelectListItem($"{x.CommitmentNumber} | {x.CurrencyCode} | مانده {(x.RequiredAmount - x.Collected):N2}", x.Id.ToString()))
             .ToArray();
@@ -1165,14 +1309,23 @@ public sealed class IndexModel(
             join receipt in db.FinancePaymentDocuments.AsNoTracking()
                 on new { allocation.CompanyId, ReceiptDocumentId = allocation.ReceiptDocumentId } equals new { receipt.CompanyId, ReceiptDocumentId = receipt.Id }
             orderby allocation.AllocatedAtUtc descending
-            select new { commitment.CommitmentNumber, Receipt = receipt.DocumentNumber, allocation.AllocatedAmount,
+            select new { allocation.Id, commitment.CommitmentNumber, Receipt = receipt.DocumentNumber, allocation.AllocatedAmount,
                 commitment.CurrencyCode, allocation.BankFeeAmount, allocation.RateToBaseSnapshot, allocation.BaseAmountSnapshot, allocation.AllocatedAtUtc })
             .Take(200).ToListAsync(cancellationToken);
+        var allocationIds = allocationRows.Select(x => x.Id).ToArray();
+        var reversalsByAllocation = await db.ForeignExportExchangeAllocationReversals.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && allocationIds.Contains(x.AllocationId))
+            .GroupBy(x => x.AllocationId)
+            .Select(g => new { AllocationId = g.Key, Reversed = g.Sum(x => x.ReversedAmount) })
+            .ToDictionaryAsync(x => x.AllocationId, x => x.Reversed, cancellationToken);
         ExchangeAllocations = allocationRows.Select(x => new ForeignExportExchangeAllocationListItem(
-            x.CommitmentNumber, x.Receipt, x.AllocatedAmount, x.CurrencyCode, x.BankFeeAmount,
+            x.Id, x.CommitmentNumber, x.Receipt, x.AllocatedAmount, reversalsByAllocation.GetValueOrDefault(x.Id),
+            x.AllocatedAmount - reversalsByAllocation.GetValueOrDefault(x.Id), x.CurrencyCode, x.BankFeeAmount,
             x.RateToBaseSnapshot, x.BaseAmountSnapshot, x.AllocatedAtUtc)).ToArray();
 
-        Notice = Request.Query.ContainsKey("exchangeCommitmentCreated")
+        Notice = Request.Query.ContainsKey("exchangeReceiptReversed")
+            ? "برگشت تخصیص ثبت شد؛ مانده تعهد و سند دریافت دوباره محاسبه شد."
+            : Request.Query.ContainsKey("exchangeCommitmentCreated")
             ? "تعهد ارزی صادرات ثبت شد."
             : Request.Query.ContainsKey("exchangeReceiptAllocated")
             ? "دریافت تسویه‌شده به تعهد ارزی تخصیص یافت و نرخ مصوب آن ذخیره شد."
@@ -1244,8 +1397,8 @@ public sealed record ForeignExportExchangeCommitmentListItem(
     ForeignExportExchangeCommitmentStatus Status);
 
 public sealed record ForeignExportExchangeAllocationListItem(
-    string CommitmentNumber, string ReceiptNumber, decimal AllocatedAmount, string CurrencyCode,
-    decimal BankFeeAmount, decimal RateToBase, decimal BaseAmount, DateTime AllocatedAtUtc);
+    int Id, string CommitmentNumber, string ReceiptNumber, decimal AllocatedAmount, decimal ReversedAmount,
+    decimal NetAllocatedAmount, string CurrencyCode, decimal BankFeeAmount, decimal RateToBase, decimal BaseAmount, DateTime AllocatedAtUtc);
 
 public sealed record ShipmentStatusEventListItem(
     string ShipmentNumber, string FromStatusTitle, string ToStatusTitle, string Note, DateTime ChangedAtUtc);
