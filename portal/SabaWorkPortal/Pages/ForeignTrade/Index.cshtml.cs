@@ -67,7 +67,7 @@ public sealed class IndexModel(
         Input.ExportLicenseNumber = (Input.ExportLicenseNumber ?? "").Trim();
         Input.Notes = (Input.Notes ?? "").Trim();
 
-        if (!ModelState.IsValid || Input.PlannedShipmentDateUtc is DateTime planned && planned.Kind == DateTimeKind.Unspecified && planned < DateTime.MinValue)
+        if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
             return Page();
@@ -113,7 +113,7 @@ public sealed class IndexModel(
             CustomsBroker = Input.CustomsBroker,
             ExportLicenseNumber = Input.ExportLicenseNumber,
             Notes = Input.Notes,
-            PlannedShipmentDateUtc = Input.PlannedShipmentDateUtc?.ToUniversalTime(),
+            PlannedShipmentDateUtc = Input.PlannedShipmentDateUtc is DateTime plannedDate\n                ? DateTime.SpecifyKind(plannedDate.Date, DateTimeKind.Utc)\n                : null,
             Status = ForeignExportOrderStatus.Draft,
             CreatedByUserId = userId,
             CreatedAtUtc = now,
