@@ -98,6 +98,7 @@ public sealed class IndexModel(
         Input.Notes = (Input.Notes ?? "").Trim();
 
         RemoveModelStatePrefix("CustomsInput");
+        RemoveModelStatePrefix("StatusInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
@@ -177,6 +178,7 @@ public sealed class IndexModel(
             ModelState.AddModelError("CustomsInput.GrossWeightKg", "وزن ناخالص نمی‌تواند کمتر از وزن خالص باشد.");
 
         RemoveModelStatePrefix("Input");
+        RemoveModelStatePrefix("StatusInput");
         if (!ModelState.IsValid)
         {
             await LoadAsync(companyId, cancellationToken);
