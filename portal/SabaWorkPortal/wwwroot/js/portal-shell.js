@@ -1,5 +1,5 @@
 (() => {
-  const themes = ["orange", "blue", "green"];
+  const themes = ["orash"];
   const localizedValidationMessage = (validity) => {
     if (validity.valueMissing) return "تکمیل این فیلد الزامی است.";
     if (validity.typeMismatch) return "لطفاً مقدار را با قالب صحیح وارد کنید.";
@@ -25,14 +25,14 @@
   document.addEventListener("input", clearLocalizedValidation, true);
   document.addEventListener("change", clearLocalizedValidation, true);
   const applyTheme = (theme) => {
-    const selected = themes.includes(theme) ? theme : "orange";
+    const selected = themes.includes(theme) ? theme : "orash";
     document.body.dataset.theme = selected;
     document.querySelectorAll("[data-theme-choice]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.themeChoice === selected));
     });
   };
-  let savedTheme = "orange";
-  try { savedTheme = localStorage.getItem("saba-portal-theme") || "orange"; } catch {}
+  let savedTheme = "orash";
+  try { savedTheme = localStorage.getItem("saba-portal-theme") || "orash"; } catch {}
   document.addEventListener("DOMContentLoaded", () => {
     applyTheme(savedTheme);
     document.querySelectorAll("[data-theme-choice]").forEach((button) => {

@@ -479,11 +479,7 @@
             <div class="topbar-tools">
                 <div class="live-clock"><span class="clock-dot"></span><time data-live-clock>--:--</time><small class="clock-date" data-live-date>----</small></div>
                 <div class="language-switch" aria-label="@(isEnglish ? "Language" : "زبان سامانه")"><a href="/culture/fa-IR?returnUrl=@Uri.EscapeDataString(currentReturnUrl)" lang="fa" hreflang="fa">@(isEnglish ? "FA" : "فا")</a><a href="/culture/en-US?returnUrl=@Uri.EscapeDataString(currentReturnUrl)" lang="en" hreflang="en">EN</a></div>
-                <div class="theme-picker" role="group" aria-label="@(isEnglish ? "Choose theme" : "انتخاب پوسته")">
-                    <button type="button" data-theme-choice="orange" class="theme-swatch theme-orange" aria-label="@(isEnglish ? "White and orange theme" : "تم سفید و نارنجی")" aria-pressed="true"></button>
-                    <button type="button" data-theme-choice="blue" class="theme-swatch theme-blue" aria-label="@(isEnglish ? "Blue theme" : "تم آبی")" aria-pressed="false"></button>
-                    <button type="button" data-theme-choice="green" class="theme-swatch theme-green" aria-label="@(isEnglish ? "Green theme" : "تم سبز")" aria-pressed="false"></button>
-                </div>
+                <div class="theme-picker" role="group" aria-label="ØªÙ… Ø§ÙˆØ±Ø§Ø´"><button type="button" data-theme-choice="orash" class="theme-swatch theme-orash" aria-label="ØªÙ… Ø§ÙˆØ±Ø§Ø´" aria-pressed="true"></button></div>
                 @if (authenticated)
                 {
                     <a class="topbar-profile" href="/Profile"><span class="profile-avatar">@if (!string.IsNullOrWhiteSpace(profilePhotoPath) && profilePhotoPath.StartsWith("/uploads/profiles/", StringComparison.Ordinal)) { <img src="@profilePhotoPath" alt="@(isEnglish ? "Profile photo" : "تصویر پروفایل")" /> } else { <span>@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[..1].ToUpperInvariant() : "ک")</span> }</span><span><small>@L("حساب کاربری", "Account")</small><strong>@(User.Identity?.Name ?? "کاربر")</strong></span></a>

@@ -178,3 +178,10 @@ html[lang=fa] .app-sidebar .side-link.active{background:#f7f5f1!important;border
 .portal-home-eyebrow{color:#862633!important}
 .portal-home-eyebrow i{background:#862633!important;box-shadow:0 0 0 5px #f7f5f1!important}
 .portal-home-eyebrow i:before,.portal-home-eyebrow i:after{background:#862633!important}
+/* One approved theme only: Orash. All old theme tokens are normalized. */
+:root{--brand:#862633!important;--brand-dark:#6F1D29!important;--brand-soft:#f7f5f1!important;--accent:#862633!important;--accent-color:#862633!important;--primary:#862633!important;--primary-color:#862633!important;--orange:#E0B252!important;--promo-surface:#faf8f4!important;--shell-bg:#fafafa!important;--sidebar-bg:#fff!important;--surface:#fff!important;--text:#242424!important;--muted:#666!important;--border:#e7e7e7!important}
+body,body[data-theme],body[data-theme="orange"],body[data-theme="blue"],body[data-theme="green"],body[data-theme="orash"]{--brand:#862633!important;--brand-dark:#6F1D29!important;--brand-soft:#f7f5f1!important;--accent:#862633!important;--accent-color:#862633!important;--primary:#862633!important;--primary-color:#862633!important;--orange:#E0B252!important;--promo-surface:#faf8f4!important;--shell-bg:#fafafa!important;--sidebar-bg:#fff!important;--surface:#fff!important;--text:#242424!important;--muted:#666!important;--border:#e7e7e7!important}
+.theme-swatch.theme-orash{background:linear-gradient(135deg,#862633 0 72%,#E0B252 72% 100%)!important;border-color:#862633!important}
+.theme-picker{gap:0!important}
+.ratio-button--primary{background:linear-gradient(135deg,#862633,#6F1D29)!important;color:#fff!important}
+.ratio-button--secondary{background:#f7f5f1!important;border-color:#e7e7e7!important;color:#6F1D29!important}
