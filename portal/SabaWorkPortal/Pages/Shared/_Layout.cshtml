@@ -96,9 +96,8 @@
 <a class="skip-to-content" href="#main-content">رفتن به محتوای اصلی</a>
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
-        <a class="sidebar-brand" href="/" aria-label="@(isEnglish ? "Home" : "صفحه اصلی")">
-            <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی @companyName" /> } else { <span class="brand-mark">@(companyName.Length > 0 ? companyName[..1] : "س")</span> }</span>
-            <span class="brand-copy"><strong>@companyName</strong><small>WORKSPACE · PORTAL</small></span>
+        <a class="sidebar-brand portal-adrisoft-brand" href="/" aria-label="Portal Adrisoft">
+            <img class="portal-adrisoft-logo" src="/images/portal-adrisoft-logo.webp" alt="Portal Adrisoft" />
         </a>
         <div class="sidebar-company">
             <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : "ص")</span>
