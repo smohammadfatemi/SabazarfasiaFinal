@@ -174,10 +174,18 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var requests = db.ServiceRequests.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAt >= periodStartUtc && x.CreatedAt < periodEndUtc);
-        TotalRequests = await requests.CountAsync(cancellationToken);
-        OpenRequests = await requests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
-        CriticalRequests = await requests.CountAsync(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته, cancellationToken);
-        UnassignedRequests = await requests.CountAsync(x => x.AssignedTechnicianId == null || x.AssignedTechnicianId == "", cancellationToken);
+                var requestSummary = await requests.GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Total = group.Count(),
+                Open = group.Count(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته),
+                Critical = group.Count(x => x.Priority == TicketPriority.فوری && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته),
+                Unassigned = group.Count(x => x.AssignedTechnicianId == null || x.AssignedTechnicianId == "")
+            }).SingleOrDefaultAsync(cancellationToken);
+        TotalRequests = requestSummary?.Total ?? 0;
+        OpenRequests = requestSummary?.Open ?? 0;
+        CriticalRequests = requestSummary?.Critical ?? 0;
+        UnassignedRequests = requestSummary?.Unassigned ?? 0;
         var requestStatusCounts = await requests.GroupBy(x => x.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count).ToListAsync(cancellationToken);
@@ -204,9 +212,15 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var projectIdsInPeriod = projectsInPeriod.Select(x => x.Id);
         var tasks = db.ProjectTasks.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value && projectIdsInPeriod.Contains(x.ProjectId));
-        OpenTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
-        OverdueTasks = await tasks.CountAsync(x => x.Status != "تکمیل‌شده"
-            && x.DueAt != null && x.DueAt >= periodStartUtc && x.DueAt < periodEndUtc && x.DueAt < now, cancellationToken);
+                var taskSummary = await tasks.GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Open = group.Count(x => x.Status != "تکمیل‌شده"),
+                Overdue = group.Count(x => x.Status != "تکمیل‌شده"
+            && x.DueAt != null && x.DueAt >= periodStartUtc && x.DueAt < periodEndUtc && x.DueAt < now)
+            }).SingleOrDefaultAsync(cancellationToken);
+        OpenTasks = taskSummary?.Open ?? 0;
+        OverdueTasks = taskSummary?.Overdue ?? 0;
         ActiveProjects = await projectsInPeriod.CountAsync(x => x.Status != "تکمیل‌شده", cancellationToken);
         PurchaseOrderCount = await db.PurchaseOrders.AsNoTracking().CountAsync(
             x => x.CompanyId == companyId.Value && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc,
@@ -227,17 +241,20 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         var productionOrders = db.ProductionOrders.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc);
-        ProductionOpenOrders = await productionOrders.CountAsync(x =>
-            x.Status == ProductionOrderStatus.Planned
-            || x.Status == ProductionOrderStatus.Released
-            || x.Status == ProductionOrderStatus.InProgress, cancellationToken);
-        ProductionInProgressOrders = await productionOrders.CountAsync(
-            x => x.Status == ProductionOrderStatus.InProgress, cancellationToken);
         var productionStatusCounts = await productionOrders
             .GroupBy(x => x.Status)
             .Select(group => new { Status = group.Key, Count = group.Count() })
             .OrderByDescending(x => x.Count)
             .ToListAsync(cancellationToken);
+        ProductionOpenOrders = productionStatusCounts
+            .Where(x => x.Status == ProductionOrderStatus.Planned
+                || x.Status == ProductionOrderStatus.Released
+                || x.Status == ProductionOrderStatus.InProgress)
+            .Sum(x => x.Count);
+        ProductionInProgressOrders = productionStatusCounts
+            .Where(x => x.Status == ProductionOrderStatus.InProgress).Sum(x => x.Count);
+        ProductionQualityHoldOrders = productionStatusCounts
+            .Where(x => x.Status == ProductionOrderStatus.QualityHold).Sum(x => x.Count);
         var totalProductionOrders = productionStatusCounts.Sum(x => x.Count);
         ProductionStatusBreakdown = productionStatusCounts
             .Select(x => new ProductionStatusSlice(
@@ -245,8 +262,6 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 x.Count,
                 totalProductionOrders == 0 ? 0 : (int)Math.Round(x.Count * 100d / totalProductionOrders)))
             .ToList();
-        ProductionQualityHoldOrders = await productionOrders.CountAsync(
-            x => x.Status == ProductionOrderStatus.QualityHold, cancellationToken);
         var productionUnitSummary = await productionOrders
             .Where(x => x.Status != ProductionOrderStatus.Cancelled)
             .Join(db.InventoryItems.AsNoTracking(),
@@ -280,10 +295,21 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         // Tadbir remains an external finance source and is not a dependency for HR reporting.
         var personnel = db.Personnel.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value);
-        TotalPersonnel = await personnel.CountAsync(cancellationToken);
-        ActivePersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active, cancellationToken);
-        FormerPersonnel = await personnel.CountAsync(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated, cancellationToken);
-        PersonnelStatusReview = await personnel.CountAsync(x => !x.EmploymentStatusConfirmed, cancellationToken);
+                var hireDateFloor = DateOnly.FromDateTime(now.AddDays(-30));
+        var personnelSummary = await personnel.GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Total = group.Count(),
+                Active = group.Count(x => x.EmploymentStatus == PersonnelEmploymentStatus.Active),
+                Former = group.Count(x => x.EmploymentStatus == PersonnelEmploymentStatus.Terminated),
+                Review = group.Count(x => !x.EmploymentStatusConfirmed),
+                NewHires = group.Count(x => x.HireDate != null && x.HireDate >= hireDateFloor)
+            }).SingleOrDefaultAsync(cancellationToken);
+        TotalPersonnel = personnelSummary?.Total ?? 0;
+        ActivePersonnel = personnelSummary?.Active ?? 0;
+        FormerPersonnel = personnelSummary?.Former ?? 0;
+        PersonnelStatusReview = personnelSummary?.Review ?? 0;
+        NewHiresLast30Days = personnelSummary?.NewHires ?? 0;
         var personnelStatusRows = await personnel
             .GroupBy(x => x.EmploymentStatus)
             .Select(g => new { Status = g.Key, Count = g.Count() })
@@ -300,9 +326,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
                 PersonnelEmploymentStatus.PendingReview => "نیازمند تعیین وضعیت",
                 _ => "سایر وضعیت‌ها"
             }, x.Count)).ToList();
-        var hireDateFloor = DateOnly.FromDateTime(now.AddDays(-30));
-        NewHiresLast30Days = await personnel.CountAsync(x => x.HireDate != null && x.HireDate >= hireDateFloor, cancellationToken);
-        var departmentRows = await personnel
+var departmentRows = await personnel
             .GroupBy(x => x.Department == "" ? "\u0628\u062f\u0648\u0646 \u0648\u0627\u062d\u062f \u0633\u0627\u0632\u0645\u0627\u0646\u06cc" : x.Department)
             .Select(g => new { Department = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count).ThenBy(x => x.Department)
@@ -315,24 +339,42 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
 
         var customers = db.CrmCustomers.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value);
-        OverdueFollowUps = await customers.CountAsync(x => x.NextFollowUpAt != null
+                var customerSummary = await customers.GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Overdue = group.Count(x => x.NextFollowUpAt != null
             && x.NextFollowUpAt >= periodStartUtc && x.NextFollowUpAt < periodEndUtc
-            && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
-        FollowUpsToday = await customers.CountAsync(x => x.NextFollowUpAt >= localDayStartUtc
-            && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive, cancellationToken);
+            && x.NextFollowUpAt <= now && x.Status != CrmCustomerStatus.Inactive),
+                Today = group.Count(x => x.NextFollowUpAt >= localDayStartUtc
+            && x.NextFollowUpAt < nextLocalDayStartUtc && x.Status != CrmCustomerStatus.Inactive)
+            }).SingleOrDefaultAsync(cancellationToken);
+        OverdueFollowUps = customerSummary?.Overdue ?? 0;
+        FollowUpsToday = customerSummary?.Today ?? 0;
 
         var pendingQuotations = db.CrmQuotations.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value);
-        PendingCommercialApprovals = await pendingQuotations.CountAsync(
-            x => x.Status == CrmQuotationStatus.PendingCommercialApproval, cancellationToken);
-        PendingFinanceApprovals = await pendingQuotations.CountAsync(
-            x => x.Status == CrmQuotationStatus.PendingFinanceApproval, cancellationToken);
+                var quotationSummary = await pendingQuotations.GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Commercial = group.Count(x => x.Status == CrmQuotationStatus.PendingCommercialApproval),
+                Finance = group.Count(x => x.Status == CrmQuotationStatus.PendingFinanceApproval)
+            }).SingleOrDefaultAsync(cancellationToken);
+        PendingCommercialApprovals = quotationSummary?.Commercial ?? 0;
+        PendingFinanceApprovals = quotationSummary?.Finance ?? 0;
 
         var opportunities = db.CrmOpportunities.AsNoTracking()
             .Where(x => x.CompanyId == companyId.Value
                 && x.CreatedAtUtc >= periodStartUtc && x.CreatedAtUtc < periodEndUtc
                 && x.Stage != CrmOpportunityStage.Won && x.Stage != CrmOpportunityStage.Lost);
-        OpenOpportunities = await opportunities.CountAsync(cancellationToken);
+                var opportunitySummary = await opportunities.GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Open = group.Count(),
+                Weighted = group.Sum(x => x.Amount == null ? 0m
+                    : x.Amount.Value * x.ProbabilityPercent / 100m)
+            }).SingleOrDefaultAsync(cancellationToken);
+        OpenOpportunities = opportunitySummary?.Open ?? 0;
+        var weightedPipelineAmount = opportunitySummary?.Weighted ?? 0m;
         // Do not add values from different currencies. The pipeline total is shown only
         // when every open opportunity has the same currency code.
         var currencies = await opportunities.Where(x => x.Amount != null)
@@ -340,8 +382,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
         if (currencies.Count == 1 && !string.IsNullOrWhiteSpace(currencies[0]))
         {
             CurrencyCode = currencies[0]!;
-            WeightedPipeline = await opportunities.Where(x => x.Amount != null)
-                .SumAsync(x => x.Amount!.Value * x.ProbabilityPercent / 100m, cancellationToken);
+            WeightedPipeline = weightedPipelineAmount;
         }
         else if (currencies.Count == 0)
         {
@@ -363,14 +404,20 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
     private async Task LoadAccountingJournalReadinessAsync(int companyId, CancellationToken ct)
     {
         var journals = db.FinanceJournals.AsNoTracking().Where(x => x.CompanyId == companyId);
-        FinanceJournalTotalCount = await journals.CountAsync(ct);
-        FinancePostedJournalCount = await journals.CountAsync(x => x.Status == FinanceJournalStatus.Posted, ct);
-        FinanceUnbalancedPostedJournalCount = await journals.CountAsync(
-            x => x.Status == FinanceJournalStatus.Posted && x.TotalDebit != x.TotalCredit, ct);
+        var summary = await journals.GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Total = group.Count(),
+                Posted = group.Count(x => x.Status == FinanceJournalStatus.Posted),
+                Unbalanced = group.Count(x => x.Status == FinanceJournalStatus.Posted
+                    && x.TotalDebit != x.TotalCredit)
+            }).SingleOrDefaultAsync(ct);
+        FinanceJournalTotalCount = summary?.Total ?? 0;
+        FinancePostedJournalCount = summary?.Posted ?? 0;
+        FinanceUnbalancedPostedJournalCount = summary?.Unbalanced ?? 0;
         FinanceJournalInfrastructureReady = FinanceJournalTotalCount > 0
             && FinancePostedJournalCount > 0 && FinanceUnbalancedPostedJournalCount == 0;
     }
-
     public object BuildDashboardAnalyticsPayload()
     {
         var finance = FinancialSnapshot;
