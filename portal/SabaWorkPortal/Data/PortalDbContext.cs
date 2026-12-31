@@ -1119,8 +1119,11 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
         builder.Entity<ProjectTaskDependency>().Property(x => x.Type).HasMaxLength(24).IsRequired();
         builder.Entity<ProjectTaskDependency>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<ProjectTaskDependency>().HasIndex(x => new { x.CompanyId, x.ProjectId, x.PredecessorTaskId, x.SuccessorTaskId }).IsUnique();
-        builder.Entity<ProjectTaskDependency>().HasCheckConstraint("CK_ProjectTaskDependencies_Type", "[Type] IN ('FinishToStart','StartToStart','FinishToFinish','StartToFinish')");
-        builder.Entity<ProjectTaskDependency>().HasCheckConstraint("CK_ProjectTaskDependencies_NotSelf", "[PredecessorTaskId] <> [SuccessorTaskId]");
+        builder.Entity<ProjectTaskDependency>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_ProjectTaskDependencies_Type", "[Type] IN ('FinishToStart','StartToStart','FinishToFinish','StartToFinish')");
+            t.HasCheckConstraint("CK_ProjectTaskDependencies_NotSelf", "[PredecessorTaskId] <> [SuccessorTaskId]");
+        });
         builder.Entity<ProjectTaskDependency>().HasOne<WorkProject>().WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.ProjectId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);

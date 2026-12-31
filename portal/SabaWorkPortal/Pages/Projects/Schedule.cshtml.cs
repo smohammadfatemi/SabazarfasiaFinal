@@ -13,7 +13,7 @@ namespace SabaWorkPortal.Pages.Projects;
 public sealed class ScheduleModel(PortalDbContext db) : PageModel
 {
     public sealed record TaskScheduleRow(int Id, string Title, string Assignee, string StartJalali,
-        int DurationWorkingDays, string FinishJalali, int ProgressPercent, int FloatDays, bool IsCritical);
+        int DurationWorkingDays, string FinishJalali, int ProgressPercent, int FloatDays, int OffsetWorkingDays, bool IsCritical);
     public sealed record DependencyRow(int Id, int PredecessorId, string PredecessorTitle,
         int SuccessorId, string SuccessorTitle, string Type, int LagWorkingDays);
 
@@ -21,6 +21,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
     public string ProjectName { get; private set; } = "";
     public string ProjectStartJalali { get; private set; } = "";
     public string ProjectFinishJalali { get; private set; } = "";
+    public int ProjectDurationWorkingDays { get; private set; }
     public bool CanManage { get; private set; }
     public string? Notice { get; private set; }
     public string? Error { get; private set; }
@@ -107,13 +108,15 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
             Math.Max(1, x.DurationWorkingDays))).ToArray();
         try
         {
+            var calendar = new ProjectWorkingCalendar([DayOfWeek.Friday]);
             var result = new ProjectSchedulingEngine().Calculate(
                 activities,
                 links.Select(x => new ProjectScheduleDependency(x.PredecessorTaskId, x.SuccessorTaskId,
                     Enum.Parse<ProjectDependencyType>(x.Type), x.LagWorkingDays)).ToArray(),
-                new ProjectWorkingCalendar([DayOfWeek.Friday]));
+                calendar);
             ProjectStartJalali = PersianDateFormatter.Format(result.ProjectStart.ToDateTime(TimeOnly.MinValue));
             ProjectFinishJalali = PersianDateFormatter.Format(result.ProjectFinish.ToDateTime(TimeOnly.MinValue));
+            ProjectDurationWorkingDays = Math.Max(1, calendar.WorkingDayDistance(result.ProjectStart, result.ProjectFinish) + 1);
             CriticalPathIds = result.CriticalPathActivityIds;
             var schedule = result.Activities.ToDictionary(x => x.Id);
             Tasks = rows.Select(x =>
@@ -124,7 +127,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
                     PersianDateFormatter.Format(s.EarlyStart.ToDateTime(TimeOnly.MinValue)),
                     x.DurationWorkingDays,
                     PersianDateFormatter.Format(s.EarlyFinish.ToDateTime(TimeOnly.MinValue)),
-                    x.ProgressPercent, s.TotalFloatWorkingDays, s.IsCritical);
+                    x.ProgressPercent, s.TotalFloatWorkingDays, calendar.WorkingDayDistance(result.ProjectStart, s.EarlyStart), s.IsCritical);
             }).ToList();
         }
         catch (ArgumentException)
@@ -133,7 +136,7 @@ public sealed class ScheduleModel(PortalDbContext db) : PageModel
             Tasks = rows.Select(x => new TaskScheduleRow(x.Id, x.Title,
                 users.GetValueOrDefault(x.AssigneeId, "تخصیص‌نیافته"),
                 PersianDateFormatter.Format((x.PlannedStartAt ?? project.DateStart).Date),
-                x.DurationWorkingDays, "—", x.ProgressPercent, 0, false)).ToList();
+                x.DurationWorkingDays, "â€”", x.ProgressPercent, 0, 0, false)).ToList();
         }
     }
 

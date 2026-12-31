@@ -28,7 +28,24 @@
         <div><span class="crm-step">Task schedule</span><h2>برنامه فعالیت‌ها</h2></div>
         <span class="ticket-status">@Model.Tasks.Count فعالیت</span>
     </div>
-    @if (Model.Tasks.Count == 0)
+    @if (Model.Tasks.Count > 0 && Model.ProjectDurationWorkingDays > 0)
+    {
+        <div class="project-schedule-gantt" aria-label="Ù†Ù…ÙˆØ¯Ø§Ø± Ú¯Ø§Ù†Øª ÙØ¹Ø§Ù„ÛŒØªâ€ŒÙ‡Ø§ÛŒ Ù¾Ø±ÙˆÚ˜Ù‡">
+            @foreach (var task in Model.Tasks)
+            {
+                var offset = Math.Clamp(task.OffsetWorkingDays * 100.0 / Model.ProjectDurationWorkingDays, 0, 99);
+                var width = Math.Clamp(task.DurationWorkingDays * 100.0 / Model.ProjectDurationWorkingDays, 1, 100 - offset);
+                <div class="project-schedule-gantt-row">
+                    <div class="project-schedule-gantt-label"><strong>@task.Title</strong><small>@task.StartJalali ØªØ§ @task.FinishJalali</small></div>
+                    <div class="project-schedule-gantt-track">
+                        <div class="project-schedule-gantt-bar @(task.IsCritical ? "critical" : "normal")" style="right:@(offset.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%;width:@(width.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%">
+                            <span>@(task.IsCritical ? "Ù…Ø³ÛŒØ± Ø¨Ø­Ø±Ø§Ù†ÛŒ" : task.DurationWorkingDays + " Ø±ÙˆØ² Ú©Ø§Ø±ÛŒ")</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }    @if (Model.Tasks.Count == 0)
     {
         <div class="empty-state"><strong>هنوز فعالیتی برای این پروژه ثبت نشده است.</strong><p>ابتدا از بخش فهرست فعالیت‌ها، فعالیت‌های پروژه را تعریف کنید.</p></div>
     }
@@ -134,4 +151,16 @@
 .project-schedule-critical{color:#862633;font-weight:700}
 .crm-customer-table details summary{cursor:pointer;color:#862633;font-weight:600}
 .crm-customer-table details form{min-width:220px;padding:10px}
+</style>
+<style>
+.project-schedule-gantt{display:grid;gap:12px;padding:18px 4px;margin:12px 0 22px;border-bottom:1px solid #e8e4e0}
+.project-schedule-gantt-row{display:grid;grid-template-columns:minmax(180px,26%) minmax(240px,1fr);align-items:center;gap:14px}
+.project-schedule-gantt-label{display:grid;gap:4px;min-width:0}
+.project-schedule-gantt-label strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.project-schedule-gantt-label small{color:#777;font-size:.88em}
+.project-schedule-gantt-track{height:28px;position:relative;border-radius:8px;background:repeating-linear-gradient(to left,#f5f3f0 0,#f5f3f0 calc(10% - 1px),#e6e2dc calc(10% - 1px),#e6e2dc 10%)}
+.project-schedule-gantt-bar{position:absolute;top:3px;height:22px;border-radius:6px;display:flex;align-items:center;padding:0 8px;overflow:hidden;white-space:nowrap;font-size:11px;color:#fff}
+.project-schedule-gantt-bar.critical{background:linear-gradient(90deg,#6F1D29,#862633)}
+.project-schedule-gantt-bar.normal{background:linear-gradient(90deg,#C49A42,#E0B252);color:#302817}
+@@media(max-width:760px){.project-schedule-gantt-row{grid-template-columns:1fr;gap:6px}.project-schedule-gantt-track{height:24px}.project-schedule-gantt-bar{height:18px}}
 </style>
