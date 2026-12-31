@@ -1,662 +1,478 @@
 @page
 @model SabaWorkPortal.Pages.ForeignTrade.IndexModel
+@using SabaWorkPortal.Models
 @{
-    ViewData["Title"] = "بازرگانی خارجی، صادرات و گمرک";
+    ViewData["Title"] = "بازرگانی خارجی و صادرات";
+    string OrderStatus(ForeignExportOrderStatus status) => status switch
+    {
+        ForeignExportOrderStatus.Draft => "پیش‌نویس",
+        ForeignExportOrderStatus.Contracted => "قراردادشده",
+        ForeignExportOrderStatus.InProduction => "در حال تولید",
+        ForeignExportOrderStatus.ReadyForShipment => "آماده ارسال",
+        ForeignExportOrderStatus.Shipped => "ارسال‌شده",
+        ForeignExportOrderStatus.Closed => "مختومه",
+        ForeignExportOrderStatus.Cancelled => "لغوشده",
+        _ => status.ToString()
+    };
+    string CustomsStatus(ForeignCustomsDeclarationStatus status) => status switch
+    {
+        ForeignCustomsDeclarationStatus.Draft => "پیش‌نویس",
+        ForeignCustomsDeclarationStatus.Submitted => "ارسال‌شده",
+        ForeignCustomsDeclarationStatus.UnderReview => "در حال بررسی",
+        ForeignCustomsDeclarationStatus.NeedsCorrection => "نیازمند اصلاح",
+        ForeignCustomsDeclarationStatus.Cleared => "ترخیص‌شده",
+        ForeignCustomsDeclarationStatus.Cancelled => "لغوشده",
+        _ => status.ToString()
+    };
+    string ShipmentStatus(ForeignExportShipmentStatus status) => status switch
+    {
+        ForeignExportShipmentStatus.Draft => "پیش‌نویس",
+        ForeignExportShipmentStatus.Booked => "رزروشده",
+        ForeignExportShipmentStatus.CustomsCleared => "ترخیص گمرکی",
+        ForeignExportShipmentStatus.Dispatched => "اعزام‌شده",
+        ForeignExportShipmentStatus.InTransit => "در مسیر",
+        ForeignExportShipmentStatus.Delivered => "تحویل‌شده",
+        ForeignExportShipmentStatus.Cancelled => "لغوشده",
+        _ => status.ToString()
+    };
+    string TransportTitle(ForeignExportTransportMode mode) => mode switch
+    {
+        ForeignExportTransportMode.Sea => "دریایی",
+        ForeignExportTransportMode.Air => "هوایی",
+        ForeignExportTransportMode.Road => "زمینی",
+        ForeignExportTransportMode.Rail => "ریلی",
+        ForeignExportTransportMode.Multimodal => "ترکیبی",
+        _ => mode.ToString()
+    };
+    string CommitmentStatus(ForeignExportExchangeCommitmentStatus status) => status switch
+    {
+        ForeignExportExchangeCommitmentStatus.Draft => "پیش‌نویس",
+        ForeignExportExchangeCommitmentStatus.Active => "فعال",
+        ForeignExportExchangeCommitmentStatus.Fulfilled => "تسویه‌شده",
+        ForeignExportExchangeCommitmentStatus.Cancelled => "لغوشده",
+        _ => status.ToString()
+    };
 }
-<style>
-.foreign-intelligence{direction:rtl;margin:16px 0 20px;padding:20px;border:1px solid #e4e0e2;border-radius:20px;background:radial-gradient(circle at 92% 0,rgba(122,24,53,.09),transparent 34%),linear-gradient(145deg,#fff,#f7f5f6);box-shadow:0 12px 32px rgba(63,11,28,.07);overflow:hidden}
-.foreign-intelligence-head{display:flex;align-items:center;gap:13px;margin-bottom:15px}
-.foreign-intelligence-head h2{margin:2px 0;color:#3f0b1c;font-size:22px;font-weight:700;line-height:1.7}
-.foreign-intelligence-head p{margin:0;color:#5e5057;font-size:14px;line-height:1.9}
-.foreign-intelligence-kicker{font-size:13px;color:#8a2948;font-weight:600}
-.foreign-intelligence-pulse{width:13px;height:13px;flex:0 0 13px;border-radius:50%;background:#8d2948;box-shadow:0 0 0 0 rgba(141,41,72,.38);animation:foreignPulse 2s infinite}
-.foreign-intelligence-live{margin-inline-start:auto;padding:7px 11px;border:1px solid #e7e2e4;border-radius:999px;background:#fff;color:#6d2840;font-size:12px;white-space:nowrap}
-.foreign-intelligence-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px}
-.foreign-insight-card{position:relative;display:flex;flex-direction:column;min-height:220px;padding:16px;border:1px solid #eadfe3;border-radius:15px;background:rgba(255,255,255,.96);box-shadow:0 4px 16px rgba(49,24,34,.045);animation:foreignInsightIn .55s both;transition:transform .2s,box-shadow .2s}
-.foreign-insight-card:hover{transform:translateY(-3px);box-shadow:0 12px 25px rgba(63,11,28,.11)}
-.foreign-insight-card.critical{border-inline-start:4px solid #a52c42}
-.foreign-insight-card.warning{border-inline-start:4px solid #b47b32}
-.foreign-insight-card.info{border-inline-start:4px solid #6d4560}
-.foreign-insight-card.success{border-inline-start:4px solid #4d846c}
-.foreign-insight-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.foreign-insight-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#f4f1f2;color:#682039;font-size:20px}
-.foreign-insight-state{font-size:12px;color:#6a5961}
-.foreign-insight-card h3{margin:12px 0 6px;color:#30252a;font-size:16px;font-weight:700;line-height:1.7}
-.foreign-insight-card p{margin:0 0 10px;color:#5e5358;font-size:14px;line-height:1.9;flex:1}
-.foreign-insight-metric{display:block;color:#5b1027;font-size:15px;line-height:1.8;font-weight:600;overflow-wrap:anywhere}
-.foreign-insight-card a{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid #f0e7eb;color:#782443;font-size:13px;font-weight:600;text-decoration:none}
-.foreign-insight-card a:hover{color:#3f0b1c}
-.foreign-intelligence-footnote{margin:12px 0 0;color:#756a70;font-size:12px;line-height:1.8}
-@@keyframes foreignPulse{70%{box-shadow:0 0 0 9px rgba(141,41,72,0)}100%{box-shadow:0 0 0 0 rgba(141,41,72,0)}}
-@@keyframes foreignInsightIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@@media(prefers-reduced-motion:reduce){.foreign-intelligence-pulse,.foreign-insight-card{animation:none}.foreign-insight-card{transition:none}}
-@@media(max-width:700px){.foreign-intelligence{padding:14px}.foreign-intelligence-head{align-items:flex-start;flex-wrap:wrap}.foreign-intelligence-live{margin-inline-start:26px}.foreign-intelligence-head h2{font-size:19px}.foreign-intelligence-grid{grid-template-columns:1fr}}
-</style>
-<section class="page-head crm-head">
-    <p class="eyebrow">بازرگانی · صادرات · عملیات گمرکی</p>
-    <h1>مرکز بازرگانی خارجی</h1>
-    <p>مرکز یکپارچه مدیریت سفارش‌های صادراتی، پرونده‌های گمرکی، حمل بین‌المللی و بازگشت ارز؛ متصل به عملیات فروش، انبار و مالی شرکت فعال.</p>
-    <div class="crm-dashboard-actions">
-        <a class="btn primary" href="/Sales/Orders">سفارش‌های فروش</a>
-        <a class="btn secondary" href="/Warehouse/Availability">موجودی انبار</a>
-        <a class="btn secondary" href="/Finance">امور مالی</a>
-        <a class="btn secondary" href="/Admin/Integrations">مرکز یکپارچه‌سازی</a>
+<section class="export-page" dir="rtl">
+    <header class="export-hero">
+        <div class="export-hero-copy">
+            <span class="export-kicker">مدیریت یکپارچه تجارت خارجی</span>
+            <h1>بازرگانی خارجی و صادرات</h1>
+            <p>از قرارداد و سفارش صادراتی تا اظهارنامه گمرکی، حمل، ترخیص، وصول ارز و کنترل تعهدات؛ همه مراحل با ارتباط به سفارش فروش و سوابق مالی ثبت می‌شوند.</p>
+            <div class="export-hero-actions">
+                <a class="export-primary-link" href="#export-order-create">ثبت قرارداد صادراتی</a>
+                <a class="export-secondary-link" href="#foreign-exchange">کنترل تعهدات ارزی</a>
+                <a class="export-secondary-link" href="/Sales/Orders">مشاهده سفارش‌های فروش</a>
+            </div>
+        </div>
+        <div class="export-hero-mark" aria-hidden="true"><span></span><strong>صادرات</strong><small>پایش زنجیره تجارت خارجی</small></div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="export-notice" role="status">@Model.Notice</div>
+    }
+
+    <div class="export-metrics">
+        <article><span>قراردادهای صادراتی</span><strong>@Model.Orders.Count</strong><small>مرتبط با سفارش فروش</small></article>
+        <article><span>پرونده‌های گمرکی</span><strong>@Model.CustomsDeclarations.Count</strong><small>اظهارنامه‌های ثبت‌شده</small></article>
+        <article><span>محموله‌های صادراتی</span><strong>@Model.Shipments.Count</strong><small>از رزرو تا تحویل</small></article>
+        <article><span>تعهدات ارزی فعال</span><strong>@Model.ExchangeCommitments.Count(x => x.Status == ForeignExportExchangeCommitmentStatus.Active)</strong><small>نیازمند ردیابی وصول</small></article>
     </div>
-</section>
-<section class="crm-metrics">
-    <article><span>قراردادهای صادراتی</span><strong>@Model.Orders.Count</strong><small>ثبت‌شده برای شرکت فعال</small></article>
-    <article><span>پرونده‌های گمرکی</span><strong>@Model.CustomsDeclarations.Count</strong><small>اظهارنامه‌های ثبت‌شده</small></article>
-    <article><span>محموله‌های صادراتی</span><strong>@Model.Shipments.Count</strong><small>پیش‌نویس تا تحویل نهایی</small></article>
-    <article><span>تعهدات ارزی فعال</span><strong>@Model.ExchangeCommitments.Count(x => x.Status == ForeignExportExchangeCommitmentStatus.Active)</strong><small>با مانده قابل پیگیری</small></article>
-</section>
-<section id="foreign-intelligence" class="foreign-intelligence" aria-labelledby="foreignIntelligenceTitle">
-    <div class="foreign-intelligence-head">
-        <span class="foreign-intelligence-pulse" aria-hidden="true"></span>
-        <div><span class="foreign-intelligence-kicker">موتور پایش و تصمیم‌یار صادرات</span><h2 id="foreignIntelligenceTitle">رادار هوشمند عملیات صادرات</h2><p>تحلیل زندهٔ سفارش، گمرک، حمل و تعهد ارزی بر پایهٔ داده‌های همین شرکت</p></div>
-        <span class="foreign-intelligence-live">تحلیل داده‌های ثبت‌شده</span>
-    </div>
-    <div class="foreign-intelligence-grid">
-        @foreach (var insight in Model.Intelligence)
-        {
-            <article class="foreign-insight-card @insight.Severity">
-                <div class="foreign-insight-top"><span class="foreign-insight-icon" aria-hidden="true">@insight.Icon</span><span class="foreign-insight-state">@(
-                    insight.Severity == "critical" ? "نیازمند اقدام فوری" :
-                    insight.Severity == "warning" ? "نیازمند پیگیری" :
-                    insight.Severity == "success" ? "پایش عادی" : "بینش عملیاتی")</span></div>
-                <h3>@insight.Title</h3>
-                <p>@insight.Description</p>
-                <strong class="foreign-insight-metric">@insight.Metric</strong>
-                <a href="@insight.Target">@insight.Action <span aria-hidden="true">←</span></a>
-            </article>
+
+    <nav class="export-tabs" aria-label="زیرمنوهای بازرگانی خارجی">
+        <a href="#export-orders">سفارش‌های صادراتی</a>
+        <a href="#export-customs">گمرک و اظهارنامه</a>
+        <a href="#export-shipments">حمل و ترخیص</a>
+        <a href="#foreign-exchange">تعهدات و محاسبات ارزی</a>
+        <a href="#foreign-intelligence">رادار هوشمند صادرات</a>
+    </nav>
+
+    <section id="foreign-intelligence" class="export-intelligence" aria-labelledby="exportIntelligenceTitle">
+        <div class="export-intelligence-head">
+            <span class="export-pulse" aria-hidden="true"></span>
+            <div><span>تحلیل داده‌محور عملیات صادرات</span><h2 id="exportIntelligenceTitle">رادار هوشمند صادرات</h2><p>هشدار، انحراف، پیش‌بینی ریسک و اقدام پیشنهادی بر پایه اطلاعات ثبت‌شده همین ماژول</p></div>
+            <span class="export-live">تحلیل هنگام بارگذاری صفحه</span>
+        </div>
+        <div class="export-insight-grid">
+            @foreach (var insight in Model.Intelligence)
+            {
+                <article class="export-insight @insight.Severity">
+                    <div class="export-insight-top"><span class="export-insight-icon">@insight.Icon</span><span>@(insight.Severity == "critical" ? "اقدام فوری" : insight.Severity == "warning" ? "نیازمند پیگیری" : insight.Severity == "success" ? "وضعیت عادی" : "پایش عملیاتی")</span></div>
+                    <h3>@insight.Title</h3>
+                    <p>@insight.Description</p>
+                    <strong>@insight.Metric</strong>
+                    <a href="@insight.Target">@insight.Action <span aria-hidden="true">&#8592;</span></a>
+                </article>
+            }
+        </div>
+        <p class="export-footnote">این تحلیل‌ها از داده‌های واقعی سفارش، گمرک، حمل و تعهد ارزی همین شرکت محاسبه می‌شوند؛ داده نمونه یا ساختگی در آن استفاده نمی‌شود.</p>
+    </section>
+
+    <section id="export-order-create" class="export-panel">
+        <div class="export-panel-head"><div><span>قرارداد و سفارش خارجی</span><h2>@(Model.EditingOrderId.HasValue ? "ویرایش قرارداد صادراتی" : "ثبت قرارداد صادراتی جدید")</h2><p>قرارداد صادراتی به سفارش فروش متصل می‌شود تا کالا، مشتری و مقدار سفارش از اطلاعات ثبت‌شده انتخاب شود.</p></div></div>
+        <form method="post" asp-page-handler="@(Model.EditingOrderId.HasValue ? "Update" : "Save")" class="export-form">
+            <input type="hidden" asp-for="EditingOrderId" />
+            <div asp-validation-summary="ModelOnly" class="export-validation"></div>
+            <div class="export-form-grid">
+                <label>شماره قرارداد صادراتی<input asp-for="Input.ExportContractNumber" maxlength="60" required /></label>
+                <label>سفارش فروش مرتبط<select asp-for="Input.SalesOrderId" asp-items="Model.AvailableSalesOrders" required><option value="">انتخاب سفارش فروش</option></select></label>
+                <label>مرجع خریدار خارجی<input asp-for="Input.BuyerReference" maxlength="80" /></label>
+                <label>کشور مقصد<input asp-for="Input.DestinationCountry" maxlength="100" required /></label>
+                <label>بندر مقصد<input asp-for="Input.DestinationPort" maxlength="120" /></label>
+                <label>اینکوترمز<input asp-for="Input.IncotermsCode" maxlength="3" minlength="3" placeholder="FOB" dir="ltr" required /></label>
+                <label>ابزار پرداخت<input asp-for="Input.PaymentInstrument" maxlength="40" placeholder="LC / TT / CAD" dir="ltr" /></label>
+                <label>کارگزار گمرکی<input asp-for="Input.CustomsBroker" maxlength="160" /></label>
+                <label>شماره مجوز صادرات<input asp-for="Input.ExportLicenseNumber" maxlength="80" /></label>
+                <label>تاریخ برنامه‌ریزی ارسال (شمسی)<input asp-for="Input.PlannedShipmentDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۱۵" maxlength="10" /></label>
+            </div>
+            <label class="export-full">توضیحات و شروط قرارداد<textarea asp-for="Input.Notes" maxlength="2000" rows="2"></textarea></label>
+            <div class="export-form-actions"><button type="submit" class="export-primary">@(Model.EditingOrderId.HasValue ? "ذخیره تغییرات قرارداد" : "ثبت قرارداد صادراتی")</button>@if (Model.EditingOrderId.HasValue){<a class="export-secondary-link" asp-page="/ForeignTrade/Index">انصراف از ویرایش</a>}</div>
+        </form>
+    </section>
+
+    <section id="export-orders" class="export-panel">
+        <div class="export-panel-head"><div><span>دفتر سفارش‌های خارجی</span><h2>فهرست قراردادهای صادراتی</h2><p>وضعیت قرارداد و ارتباط آن با سفارش فروش در یک نمای عملیاتی.</p></div></div>
+        @{
+            var orderInsights = Model.Intelligence.Where(x => x.Target == "export-orders").ToArray();
         }
-    </div>
-    <p class="foreign-intelligence-footnote">این پیشنهادها بر اساس قواعد کنترل عٽلیاتی و داده‌های ثبت‌شده تولید می‌شوند؛ دادهٔ ناقص می‌تواند باعث کاهش دقت هشدار شود.</p>
-</section>
-<section id="export-order-create" class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">دامنه ماژول</span><h2>چرخه بازرگانی خارجی</h2></div></div>
-    <div class="crm-metrics">
-        <article><span>۱ · سفارش و قرارداد صادراتی</span><strong>ثبت و پیگیری</strong><small>مشتری خارجی، کالا، مقدار، ارز و شرایط تحویل</small></article>
-        <article><span>۲ · اسناد و پرونده گمرکی</span><strong>اظهار و ارزیابی</strong><small>اظهارنامه، کوتاژ، تعرفه، مجوزها و پروانه</small></article>
-        <article><span>۳ · حمل و ترخیص</span><strong>محموله و بارنامه</strong><small>حمل‌کننده، کانتینر، هزینه‌ها و تحویل</small></article>
-        <article><span>۴ · ارز و رفع تعهد</span><strong>دریافت و تطبیق</strong><small>دریافت ارزی، نرخ تبدیل و مستندات رفع تعهد</small></article>
-    </div>
-    <p class="crm-voip-note">این نسخه، نقطه ورود ماژول است. شاخص‌ها عمداً خالی هستند تا پیش از ایجاد داده عملیاتی، آمار ساختگی نمایش داده نشود.</p>
-</section>
-<section class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">یکپارچگی</span><h2>اتصال به عملیات موجود پورتال</h2></div></div>
-    <p>سفارش صادراتی به مشتریان و سفارش‌های فروش متصل می‌شود؛ تأمین کالا از انبار و تولید پیگیری می‌گردد؛ هزینه‌ها و دریافت‌های ارزی با امور مالی ارتباط خواهند داشت؛ و اسناد در محدوده شرکت فعال نگهداری می‌شوند.</p>
-</section>
-@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success" role="status">@Model.Notice</div> }
-<section id="export-orders" class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">ثبت عملیات</span><h2>ثبت قرارداد صادراتی</h2></div></div>
-    <form method="post" asp-page-handler="Save">
-        <input type="hidden" asp-for="EditingOrderId" />
-        <div asp-validation-summary="All" class="validation-summary"></div>
-        <div class="form-grid">
-            <label>شماره قرارداد صادراتی
-                <input asp-for="Input.ExportContractNumber" maxlength="60" required />
-                <span asp-validation-for="Input.ExportContractNumber"></span>
-            </label>
-            <label>سفارش فروش قطعی‌شده
-                <select asp-for="Input.SalesOrderId" asp-items="Model.AvailableSalesOrders" required>
-                    <option value="">انتخاب سفارش فروش</option>
-                </select>
-                <span asp-validation-for="Input.SalesOrderId"></span>
-            </label>
-            <label>شناسه خریدار خارجی
-                <input asp-for="Input.BuyerReference" maxlength="80" />
-            </label>
-            <label>کشور مقصد
-                <input asp-for="Input.DestinationCountry" maxlength="100" required />
-                <span asp-validation-for="Input.DestinationCountry"></span>
-            </label>
-            <label>بندر مقصد
-                <input asp-for="Input.DestinationPort" maxlength="120" />
-            </label>
-            <label>اینکوترمز
-                <input asp-for="Input.IncotermsCode" maxlength="3" minlength="3" placeholder="FOB" dir="ltr" required />
-                <span asp-validation-for="Input.IncotermsCode"></span>
-            </label>
-            <label>ابزار پرداخت
-                <input asp-for="Input.PaymentInstrument" maxlength="40" />
-            </label>
-            <label>کارگزار گمرکی
-                <input asp-for="Input.CustomsBroker" maxlength="160" />
-            </label>
-            <label>شماره مجوز صادرات
-                <input asp-for="Input.ExportLicenseNumber" maxlength="80" />
-            </label>
-            <label>تاریخ برنامه‌ریزی ارسال (شمسی)
-                <input asp-for="Input.PlannedShipmentDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۳۰" dir="ltr" maxlength="10" />
-                <span asp-validation-for="Input.PlannedShipmentDate"></span>
-            </label>
-            <label class="crm-notes">توضیحات
-                <textarea asp-for="Input.Notes" maxlength="2000" rows="2"></textarea>
-            </label>
+        <div class="export-section-intelligence" data-section-insight="export-orders">
+            <div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>@("\u0647\u0648\u0634\u0645\u0646\u062f\u06cc \u0633\u0641\u0627\u0631\u0634\u200c\u0647\u0627\u06cc \u0635\u0627\u062f\u0631\u0627\u062a\u06cc")</strong><small>@("\u062a\u062d\u0644\u06cc\u0644 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0628\u062e\u0634")</small></div>
+            @if (orderInsights.Length == 0)
+            {
+                <p>@("\u062f\u0631 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0641\u0639\u0644\u06cc \u0627\u06cc\u0646 \u0628\u062e\u0634\u060c \u0647\u0634\u062f\u0627\u0631 \u062b\u0628\u062a\u200c\u0634\u062f\u0647\u200c\u0627\u06cc \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f. \u0628\u0627 \u062b\u0628\u062a \u0647\u0631 \u0631\u0648\u06cc\u062f\u0627\u062f\u060c \u062a\u062d\u0644\u06cc\u0644 \u062f\u0648\u0628\u0627\u0631\u0647 \u0645\u062d\u0627\u0633\u0628\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f.")</p>
+            }
+            @foreach (var insight in orderInsights)
+            {
+                <article class="export-section-insight-card @insight.Severity">
+                    <span>@insight.Icon</span><div><b>@insight.Title</b><p>@insight.Description</p></div>
+                    <strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a>
+                </article>
+            }
         </div>
-        <div class="crm-dashboard-actions">
-            <button type="submit" class="btn primary">ثبت قرارداد صادراتی</button>
+        <div class="export-table-wrap"><table class="export-table">
+            <thead><tr><th>قرارداد</th><th>سفارش فروش</th><th>کشور مقصد</th><th>بندر</th><th>مجوز</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <tbody>
+            @if (Model.Orders.Count == 0){<tr><td colspan="7" class="export-empty">هنوز قرارداد صادراتی ثبت نشده است.</td></tr>}
+            @foreach (var item in Model.Orders)
+            {
+                <tr><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.SalesOrderNumber</bdi></td><td>@item.DestinationCountry</td><td>@item.DestinationPort</td><td><bdi>@item.ExportLicenseNumber</bdi></td><td><span class="export-status">@OrderStatus(item.Status)</span></td><td><a class="export-action-link" asp-page="/ForeignTrade/Index" asp-route-editOrderId="@item.Id">ویرایش قرارداد</a></td></tr>
+            }
+            </tbody>
+        </table></div>
+    </section>
+
+    <section id="export-customs" class="export-panel">
+        <div class="export-panel-head"><div><span>اظهار و تشریفات گمرکی</span><h2>ثبت پرونده گمرکی</h2><p>شماره اظهارنامه، تعرفه، ارزش، وزن و مجوزها را به قرارداد صادراتی متصل کنید.</p></div></div>
+        @{
+            var customsInsights = Model.Intelligence.Where(x => x.Target == "export-customs").ToArray();
+        }
+        <div class="export-section-intelligence" data-section-insight="export-customs">
+            <div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>@("\u0647\u0648\u0634\u0645\u0646\u062f\u06cc \u062a\u0634\u0631\u06cc\u0641\u0627\u062a \u06af\u0645\u0631\u06a9\u06cc")</strong><small>@("\u062a\u062d\u0644\u06cc\u0644 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0628\u062e\u0634")</small></div>
+            @if (customsInsights.Length == 0)
+            {
+                <p>@("\u062f\u0631 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0641\u0639\u0644\u06cc \u0627\u06cc\u0646 \u0628\u062e\u0634\u060c \u0647\u0634\u062f\u0627\u0631 \u062b\u0628\u062a\u200c\u0634\u062f\u0647\u200c\u0627\u06cc \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f. \u0628\u0627 \u062b\u0628\u062a \u0647\u0631 \u0631\u0648\u06cc\u062f\u0627\u062f\u060c \u062a\u062d\u0644\u06cc\u0644 \u062f\u0648\u0628\u0627\u0631\u0647 \u0645\u062d\u0627\u0633\u0628\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f.")</p>
+            }
+            @foreach (var insight in customsInsights)
+            {
+                <article class="export-section-insight-card @insight.Severity">
+                    <span>@insight.Icon</span><div><b>@insight.Title</b><p>@insight.Description</p></div>
+                    <strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a>
+                </article>
+            }
         </div>
-    </form>
-</section>
-<section id="export-shipment-create" class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">حمل و تحویل صادرات</span><h2>ثبت محموله صادراتی</h2></div></div>
-    <p class="crm-voip-note">این فرم فعلاً پیش‌نویس محموله و ردیف کالای آن را ثبت می‌کند. انتخاب لات فقط برای ردیابی است و به‌تنهایی رزرو یا خروج موجودی انبار انجام نمی‌دهد.</p>
-    <form method="post" asp-page-handler="CreateShipment">
-        <input type="hidden" asp-for="EditingOrderId" />
-        <div asp-validation-summary="All" class="validation-summary"></div>
-        <div class="form-grid">
-            <label>شماره محموله
-                <input asp-for="ShipmentInput.ShipmentNumber" maxlength="50" required />
-                <span asp-validation-for="ShipmentInput.ShipmentNumber"></span>
-            </label>
-            <label>قرارداد صادراتی
-                <select asp-for="ShipmentInput.ForeignExportOrderId" asp-items="Model.AvailableShipmentOrders" required>
-                    <option value="">انتخاب قرارداد</option>
-                </select>
-                <span asp-validation-for="ShipmentInput.ForeignExportOrderId"></span>
-            </label>
-            <label>اظهارنامه گمرکی
-                <select asp-for="ShipmentInput.ForeignCustomsDeclarationId" asp-items="Model.AvailableShipmentCustoms" required>
-                    <option value="">انتخاب اظهارنامه</option>
-                </select>
-                <span asp-validation-for="ShipmentInput.ForeignCustomsDeclarationId"></span>
-            </label>
-            <label>شیوه حمل
-                <select asp-for="ShipmentInput.TransportMode" required>
-                    <option value="">انتخاب شیوه حمل</option>
-                    <option value="1">دریایی</option>
-                    <option value="2">هوایی</option>
-                    <option value="3">زمینی</option>
-                    <option value="4">ریلی</option>
-                    <option value="5">ترکیبی</option>
-                </select>
-                <span asp-validation-for="ShipmentInput.TransportMode"></span>
-            </label>
-            <label>شرکت حمل
-                <input asp-for="ShipmentInput.CarrierName" maxlength="160" required />
-                <span asp-validation-for="ShipmentInput.CarrierName"></span>
-            </label>
-            <label>شماره رزرو حمل
-                <input asp-for="ShipmentInput.CarrierBookingReference" maxlength="80" />
-            </label>
-            <label>شماره بارنامه
-                <input asp-for="ShipmentInput.BillOfLadingNumber" maxlength="100" />
-            </label>
-            <label>شماره کانتینر
-                <input asp-for="ShipmentInput.ContainerNumber" maxlength="30" />
-            </label>
-            <label>شماره پلمب
-                <input asp-for="ShipmentInput.SealNumber" maxlength="50" />
-            </label>
-            <label>کشتی / پرواز / وسیله حمل
-                <input asp-for="ShipmentInput.VesselOrFlightNumber" maxlength="100" />
-            </label>
-            <label>شماره سفر
-                <input asp-for="ShipmentInput.VoyageNumber" maxlength="60" />
-            </label>
-            <label>مبدأ حمل
-                <input asp-for="ShipmentInput.DeparturePort" maxlength="120" required />
-            </label>
-            <label>مقصد حمل
-                <input asp-for="ShipmentInput.DestinationPort" maxlength="120" required />
-            </label>
-            <label>تاریخ حرکت برنامه‌ریزی‌شده (شمسی)
-                <input asp-for="ShipmentInput.PlannedDepartureDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۱۵" dir="ltr" maxlength="10" />
-                <span asp-validation-for="ShipmentInput.PlannedDepartureDateJalali"></span>
-            </label>
-            <label>تاریخ تخمینی رسیدن (شمسی)
-                <input asp-for="ShipmentInput.EstimatedArrivalDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۲۵" dir="ltr" maxlength="10" />
-                <span asp-validation-for="ShipmentInput.EstimatedArrivalDateJalali"></span>
-            </label>
-            <label>هزینه حمل
-                <input asp-for="ShipmentInput.FreightAmount" type="number" min="0" step="0.01" required />
-            </label>
-            <label>ارز هزینه حمل
-                <input asp-for="ShipmentInput.FreightCurrencyCode" maxlength="3" minlength="3" dir="ltr" required />
-                <span asp-validation-for="ShipmentInput.FreightCurrencyCode"></span>
-            </label>
-            <label>هزینه بیمه
-                <input asp-for="ShipmentInput.InsuranceAmount" type="number" min="0" step="0.01" required />
-            </label>
-            <label>ارز هزینه بیمه
-                <input asp-for="ShipmentInput.InsuranceCurrencyCode" maxlength="3" minlength="3" dir="ltr" required />
-                <span asp-validation-for="ShipmentInput.InsuranceCurrencyCode"></span>
-            </label>
-            <label>ردیف کالای سفارش
-                <select asp-for="ShipmentInput.SalesOrderLineId" asp-items="Model.AvailableShipmentLines" required>
-                    <option value="">انتخاب ردیف کالا</option>
-                </select>
-                <span asp-validation-for="ShipmentInput.SalesOrderLineId"></span>
-            </label>
-            <label>لات آزادشده (اختیاری)
-                <select asp-for="ShipmentInput.InventoryLotId" asp-items="Model.AvailableReleasedLots">
-                    <option value="">بدون انتخاب لات</option>
-                </select>
-                <span asp-validation-for="ShipmentInput.InventoryLotId"></span>
-            </label>
-            <label>مقدار محموله
-                <input asp-for="ShipmentInput.Quantity" type="number" min="0.0001" step="0.0001" required />
-                <span asp-validation-for="ShipmentInput.Quantity"></span>
-            </label>
-            <label>تعداد بسته
-                <input asp-for="ShipmentInput.PackageCount" type="number" min="1" step="1" required />
-                <span asp-validation-for="ShipmentInput.PackageCount"></span>
-            </label>
-            <label>وزن خالص (کیلوگرم)
-                <input asp-for="ShipmentInput.NetWeightKg" type="number" min="0" step="0.001" required />
-            </label>
-            <label>وزن ناخالص (کیلوگرم)
-                <input asp-for="ShipmentInput.GrossWeightKg" type="number" min="0" step="0.001" required />
-                <span asp-validation-for="ShipmentInput.GrossWeightKg"></span>
-            </label>
-            <label class="crm-notes">توضیحات
-                <textarea asp-for="ShipmentInput.Notes" maxlength="2000" rows="2"></textarea>
-            </label>
+        <form method="post" asp-page-handler="CreateCustoms" class="export-form">
+            <input type="hidden" asp-for="EditingOrderId" />
+            <div asp-validation-summary="ModelOnly" class="export-validation"></div>
+            <div class="export-form-grid">
+                <label>شماره اظهارنامه<input asp-for="CustomsInput.DeclarationNumber" maxlength="50" required /></label>
+                <label>قرارداد صادراتی<select asp-for="CustomsInput.ForeignExportOrderId" asp-items="Model.AvailableExportOrders" required><option value="">انتخاب قرارداد</option></select></label>
+                <label>شماره سریال گمرکی<input asp-for="CustomsInput.CustomsSerialNumber" maxlength="50" /></label>
+                <label>کد تعرفه HS<input asp-for="CustomsInput.HsCode" maxlength="12" minlength="6" inputmode="numeric" dir="ltr" required /></label>
+                <label>شرح کالا<input asp-for="CustomsInput.GoodsDescription" maxlength="500" required /></label>
+                <label>گمرک محل اظهار<input asp-for="CustomsInput.CustomsOffice" maxlength="120" required /></label>
+                <label>کشور مبدأ<input asp-for="CustomsInput.CountryOfOrigin" maxlength="100" required /></label>
+                <label>ارزش اظهارشده<input asp-for="CustomsInput.DeclaredValue" type="number" min="0" step="0.01" required /></label>
+                <label>ارز اظهارنامه<input asp-for="CustomsInput.DeclaredValueCurrencyCode" maxlength="3" minlength="3" placeholder="USD" dir="ltr" required /></label>
+                <label>وزن خالص (کیلوگرم)<input asp-for="CustomsInput.NetWeightKg" type="number" min="0" step="0.001" required /></label>
+                <label>وزن ناخالص (کیلوگرم)<input asp-for="CustomsInput.GrossWeightKg" type="number" min="0" step="0.001" required /></label>
+                <label>تعداد بسته<input asp-for="CustomsInput.PackageCount" type="number" min="1" step="1" required /></label>
+            </div>
+            <label class="export-full">مجوزها و مراجع<input asp-for="CustomsInput.PermitReferences" maxlength="2000" /></label>
+            <label class="export-full">یادداشت پرونده<textarea asp-for="CustomsInput.Notes" maxlength="2000" rows="2"></textarea></label>
+            <button type="submit" class="export-primary">ثبت پرونده گمرکی</button>
+        </form>
+    </section>
+
+    <section id="export-customs-history" class="export-panel">
+        <div class="export-panel-head"><div><span>پرونده‌های ثبت‌شده</span><h2>فهرست اظهارنامه‌ها و وضعیت ترخیص</h2></div></div>
+        <div class="export-table-wrap"><table class="export-table">
+            <thead><tr><th>اظهارنامه</th><th>سریال</th><th>قرارداد</th><th>کد تعرفه</th><th>شرح کالا</th><th>وضعیت</th><th>تغییر وضعیت</th></tr></thead>
+            <tbody>
+            @if (Model.CustomsDeclarations.Count == 0){<tr><td colspan="7" class="export-empty">پرونده گمرکی ثبت نشده است.</td></tr>}
+            @foreach (var item in Model.CustomsDeclarations)
+            {
+                <tr>
+                    <td><bdi>@item.DeclarationNumber</bdi></td><td><bdi>@item.CustomsSerialNumber</bdi></td><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.HsCode</bdi></td><td>@item.GoodsDescription</td><td><span class="export-status">@CustomsStatus(item.Status)</span></td>
+                    <td><form method="post" asp-page-handler="ChangeCustomsStatus" class="export-inline-form"><input type="hidden" name="StatusInput.DeclarationId" value="@item.Id" /><select name="StatusInput.NewStatus" required><option value="">وضعیت جدید</option>@foreach(var status in Enum.GetValues<ForeignCustomsDeclarationStatus>()){<option value="@status">@CustomsStatus(status)</option>}</select><input name="StatusInput.Note" maxlength="1000" placeholder="یادداشت تغییر وضعیت" /><button type="submit" class="export-small-button">ثبت</button></form></td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+        <div class="export-history">
+            <h3>تاریخچه تشریفات گمرکی</h3>
+            @if (Model.CustomsStatusHistory.Count == 0){<p class="export-muted">هنوز رویدادی ثبت نشده است.</p>}
+            @foreach(var item in Model.CustomsStatusHistory){<div class="export-history-row"><bdi>@item.DeclarationNumber</bdi><span>@item.FromStatusTitle ← @item.ToStatusTitle</span><small>@item.Note</small><time>@item.ChangedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</time></div>}
         </div>
-        <div class="crm-dashboard-actions"><button type="submit" class="btn primary">ثبت پیش‌نویس محموله</button></div>
-    </form>
-</section>
-<section id="export-shipments" class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">محموله‌های ثبت‌شده</span><h2>فهرست محموله‌های صادراتی</h2></div></div>
-    @if (Model.Shipments.Count == 0)
-    {
-        <p class="crm-voip-note">هنوز محموله‌ای برای شرکت فعال ثبت نشده است.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table">
-                <thead><tr><th>شماره محموله</th><th>قرارداد</th><th>اظهارنامه</th><th>روش حمل</th><th>شرکت حمل</th><th>بارنامه</th><th>کانتینر</th><th>کالا</th><th>مقدار</th><th>بسته</th><th>وضعیت</th></tr></thead>
+    </section>
+
+    <section id="export-shipment-create" class="export-panel">
+        <div class="export-panel-head"><div><span>حمل و لجستیک بین‌المللی</span><h2>ثبت محموله صادراتی</h2><p>حامل، بارنامه، کانتینر، مسیر، هزینه حمل و بیمه و اقلام سفارش را ثبت کنید.</p></div></div>
+        <form method="post" asp-page-handler="CreateShipment" class="export-form">
+            <input type="hidden" asp-for="EditingOrderId" />
+            <div asp-validation-summary="ModelOnly" class="export-validation"></div>
+            <div class="export-form-grid">
+                <label>شماره محموله<input asp-for="ShipmentInput.ShipmentNumber" maxlength="50" required /></label>
+                <label>قرارداد صادراتی<select asp-for="ShipmentInput.ForeignExportOrderId" asp-items="Model.AvailableShipmentOrders" required><option value="">انتخاب قرارداد</option></select></label>
+                <label>اظهارنامه گمرکی<select asp-for="ShipmentInput.ForeignCustomsDeclarationId" asp-items="Model.AvailableShipmentCustoms" required><option value="">انتخاب اظهارنامه</option></select></label>
+                <label>روش حمل<select asp-for="ShipmentInput.TransportMode" required><option value="">انتخاب روش حمل</option><option value="Sea">دریایی</option><option value="Air">هوایی</option><option value="Road">زمینی</option><option value="Rail">ریلی</option><option value="Multimodal">ترکیبی</option></select></label>
+                <label>شرکت حمل<input asp-for="ShipmentInput.CarrierName" maxlength="160" required /></label>
+                <label>شماره رزرو حمل<input asp-for="ShipmentInput.CarrierBookingReference" maxlength="80" /></label>
+                <label>شماره بارنامه<input asp-for="ShipmentInput.BillOfLadingNumber" maxlength="100" /></label>
+                <label>شماره کانتینر<input asp-for="ShipmentInput.ContainerNumber" maxlength="30" dir="ltr" /></label>
+                <label>شماره پلمب<input asp-for="ShipmentInput.SealNumber" maxlength="50" dir="ltr" /></label>
+                <label>نام کشتی یا شماره پرواز<input asp-for="ShipmentInput.VesselOrFlightNumber" maxlength="100" /></label>
+                <label>شماره سفر / نوبت<input asp-for="ShipmentInput.VoyageNumber" maxlength="60" /></label>
+                <label>مبدأ حمل<input asp-for="ShipmentInput.DeparturePort" maxlength="120" required /></label>
+                <label>مقصد حمل<input asp-for="ShipmentInput.DestinationPort" maxlength="120" required /></label>
+                <label>تاریخ حرکت (شمسی)<input asp-for="ShipmentInput.PlannedDepartureDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۱۵" maxlength="10" /></label>
+                <label>تخمین رسیدن (شمسی)<input asp-for="ShipmentInput.EstimatedArrivalDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۲۵" maxlength="10" /></label>
+                <label>هزینه حمل<input asp-for="ShipmentInput.FreightAmount" type="number" min="0" step="0.01" required /></label>
+                <label>ارز حمل<input asp-for="ShipmentInput.FreightCurrencyCode" maxlength="3" minlength="3" dir="ltr" required /></label>
+                <label>هزینه بیمه<input asp-for="ShipmentInput.InsuranceAmount" type="number" min="0" step="0.01" required /></label>
+                <label>ارز بیمه<input asp-for="ShipmentInput.InsuranceCurrencyCode" maxlength="3" minlength="3" dir="ltr" required /></label>
+                <label>قلم سفارش فروش<select asp-for="ShipmentInput.SalesOrderLineId" asp-items="Model.AvailableShipmentLines" required><option value="">انتخاب قلم سفارش</option></select></label>
+                <label>سری ساخت / لات انبار<select asp-for="ShipmentInput.InventoryLotId" asp-items="Model.AvailableReleasedLots"><option value="">بدون انتخاب لات</option></select></label>
+                <label>مقدار ارسالی<input asp-for="ShipmentInput.Quantity" type="number" min="0.0001" step="0.0001" required /></label>
+                <label>تعداد بسته<input asp-for="ShipmentInput.PackageCount" type="number" min="1" step="1" required /></label>
+                <label>وزن خالص<input asp-for="ShipmentInput.NetWeightKg" type="number" min="0" step="0.001" required /></label>
+                <label>وزن ناخالص<input asp-for="ShipmentInput.GrossWeightKg" type="number" min="0" step="0.001" required /></label>
+            </div>
+            <label class="export-full">یادداشت حمل<textarea asp-for="ShipmentInput.Notes" maxlength="2000" rows="2"></textarea></label>
+            <button type="submit" class="export-primary">ثبت محموله و اقلام</button>
+        </form>
+    </section>
+
+    <section id="export-shipments" class="export-panel">
+        <div class="export-panel-head"><div><span>کنترل محموله‌ها</span><h2>فهرست حمل و تحویل</h2></div></div>
+        @{
+            var shipmentInsights = Model.Intelligence.Where(x => x.Target == "export-shipments").ToArray();
+        }
+        <div class="export-section-intelligence" data-section-insight="export-shipments">
+            <div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>@("\u0647\u0648\u0634\u0645\u0646\u062f\u06cc \u062d\u0645\u0644 \u0648 \u0645\u062d\u0645\u0648\u0644\u0647")</strong><small>@("\u062a\u062d\u0644\u06cc\u0644 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0628\u062e\u0634")</small></div>
+            @if (shipmentInsights.Length == 0)
+            {
+                <p>@("\u062f\u0631 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0641\u0639\u0644\u06cc \u0627\u06cc\u0646 \u0628\u062e\u0634\u060c \u0647\u0634\u062f\u0627\u0631 \u062b\u0628\u062a\u200c\u0634\u062f\u0647\u200c\u0627\u06cc \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f. \u0628\u0627 \u062b\u0628\u062a \u0647\u0631 \u0631\u0648\u06cc\u062f\u0627\u062f\u060c \u062a\u062d\u0644\u06cc\u0644 \u062f\u0648\u0628\u0627\u0631\u0647 \u0645\u062d\u0627\u0633\u0628\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f.")</p>
+            }
+            @foreach (var insight in shipmentInsights)
+            {
+                <article class="export-section-insight-card @insight.Severity">
+                    <span>@insight.Icon</span><div><b>@insight.Title</b><p>@insight.Description</p></div>
+                    <strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a>
+                </article>
+            }
+        </div>
+        <div class="export-table-wrap"><table class="export-table">
+            <thead><tr><th>محموله</th><th>قرارداد / اظهارنامه</th><th>حامل</th><th>بارنامه / کانتینر</th><th>کالا و مقدار</th><th>بسته</th><th>وضعیت</th><th>تغییر وضعیت</th></tr></thead>
+            <tbody>
+            @if (Model.Shipments.Count == 0){<tr><td colspan="8" class="export-empty">محموله‌ای ثبت نشده است.</td></tr>}
+            @foreach(var item in Model.Shipments)
+            {
+                <tr><td><bdi>@item.ShipmentNumber</bdi><small>@TransportTitle(Enum.TryParse<ForeignExportTransportMode>(item.TransportModeTitle, out var mode) ? mode : ForeignExportTransportMode.Sea)</small></td><td><bdi>@item.ContractNumber</bdi><small><bdi>@item.DeclarationNumber</bdi></small></td><td>@item.CarrierName</td><td><bdi>@item.BillOfLadingNumber</bdi><small><bdi>@item.ContainerNumber</bdi></small></td><td>@item.ProductName<small>@item.Quantity.ToString("N3") @item.Unit</small></td><td>@item.PackageCount</td><td><span class="export-status">@ShipmentStatus(item.Status)</span></td>
+                    <td><form method="post" asp-page-handler="ChangeShipmentStatus" class="export-inline-form"><input type="hidden" name="ShipmentStatusInput.ShipmentId" value="@item.Id" /><select name="ShipmentStatusInput.NewStatus" required><option value="">وضعیت جدید</option>@foreach(var status in Enum.GetValues<ForeignExportShipmentStatus>()){<option value="@status">@ShipmentStatus(status)</option>}</select><select name="ShipmentStatusInput.WarehouseLocationId"><option value="">محل انبار (در صورت نیاز)</option>@foreach(var location in Model.AvailableShipmentLocations){<option value="@location.Value">@location.Text</option>}</select><input name="ShipmentStatusInput.Note" maxlength="1000" placeholder="یادداشت وضعیت" /><button type="submit" class="export-small-button">ثبت</button></form></td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+        <div class="export-history">
+            <h3>تاریخچه وضعیت محموله‌ها</h3>
+            @if(Model.ShipmentStatusHistory.Count == 0){<p class="export-muted">رویدادی ثبت نشده است.</p>}
+            @foreach(var item in Model.ShipmentStatusHistory){<div class="export-history-row"><bdi>@item.ShipmentNumber</bdi><span>@item.FromStatusTitle ← @item.ToStatusTitle</span><small>@item.Note</small><time>@item.ChangedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</time></div>}
+        </div>
+    </section>
+
+    <section id="foreign-exchange-commitments" class="export-panel">
+        <div class="export-panel-head"><div><span>تعهد ارزی صادرات</span><h2>ثبت تعهد ارزی</h2><p>مبلغ تعهد، ارز، مبنای ایجاد، درصد تعهد و سررسید را به قرارداد صادراتی متصل کنید.</p></div></div>
+        <form method="post" asp-page-handler="CreateExchangeCommitment" class="export-form">
+            <input type="hidden" asp-for="EditingOrderId" />
+            <div asp-validation-summary="ModelOnly" class="export-validation"></div>
+            <div class="export-form-grid">
+                <label>شماره تعهد<input asp-for="ExchangeCommitmentInput.CommitmentNumber" maxlength="60" required /></label>
+                <label>قرارداد صادراتی<select asp-for="ExchangeCommitmentInput.ForeignExportOrderId" asp-items="Model.AvailableExchangeCommitmentOrders" required><option value="">انتخاب قرارداد</option></select></label>
+                <label>کد ارز<input asp-for="ExchangeCommitmentInput.CurrencyCode" maxlength="3" minlength="3" placeholder="USD" dir="ltr" required /></label>
+                <label>مبلغ تعهد<input asp-for="ExchangeCommitmentInput.RequiredAmount" type="number" min="0.0001" step="0.0001" required /></label>
+                <label>مبنای تعهد<select asp-for="ExchangeCommitmentInput.ObligationBasis" required><option value="Contract">قرارداد</option><option value="Regulation">مقررات</option><option value="BankGuarantee">ضمانت‌نامه بانکی</option><option value="Other">سایر</option></select></label>
+                <label>درصد تعهد<input asp-for="ExchangeCommitmentInput.ObligationPercent" type="number" min="0.0001" max="100" step="0.0001" /></label>
+                <label>سررسید (شمسی)<input asp-for="ExchangeCommitmentInput.DueDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۳۰" maxlength="10" /></label>
+            </div>
+            <label class="export-full">یادداشت تعهد<textarea asp-for="ExchangeCommitmentInput.Notes" maxlength="2000" rows="2"></textarea></label>
+            <button type="submit" class="export-primary">ثبت تعهد ارزی</button>
+        </form>
+    </section>
+
+    <section id="foreign-exchange" class="export-panel">
+        <div class="export-panel-head"><div><span>تطبیق وصول و رفع تعهد</span><h2>مانده تعهدات و تخصیص دریافت ارزی</h2><p>دریافت تسویه‌شده را به تعهد مربوط تخصیص دهید؛ اصلاح تخصیص با سند برگشت مستقل و قابل ردیابی انجام می‌شود.</p></div></div>
+        @{
+            var fxInsights = Model.Intelligence.Where(x => x.Target == "foreign-exchange").ToArray();
+        }
+        <div class="export-section-intelligence" data-section-insight="foreign-exchange">
+            <div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>@("\u0647\u0648\u0634\u0645\u0646\u062f\u06cc \u0645\u062d\u0627\u0633\u0628\u0627\u062a \u0648 \u062a\u0639\u0647\u062f\u0627\u062a \u0627\u0631\u0632\u06cc")</strong><small>@("\u062a\u062d\u0644\u06cc\u0644 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0628\u062e\u0634")</small></div>
+            @if (fxInsights.Length == 0)
+            {
+                <p>@("\u062f\u0631 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0641\u0639\u0644\u06cc \u0627\u06cc\u0646 \u0628\u062e\u0634\u060c \u0647\u0634\u062f\u0627\u0631 \u062b\u0628\u062a\u200c\u0634\u062f\u0647\u200c\u0627\u06cc \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f. \u0628\u0627 \u062b\u0628\u062a \u0647\u0631 \u0631\u0648\u06cc\u062f\u0627\u062f\u060c \u062a\u062d\u0644\u06cc\u0644 \u062f\u0648\u0628\u0627\u0631\u0647 \u0645\u062d\u0627\u0633\u0628\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f.")</p>
+            }
+            @foreach (var insight in fxInsights)
+            {
+                <article class="export-section-insight-card @insight.Severity">
+                    <span>@insight.Icon</span><div><b>@insight.Title</b><p>@insight.Description</p></div>
+                    <strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a>
+                </article>
+            }
+        </div>
+        <div class="export-table-wrap"><table class="export-table">
+            <thead><tr><th>شماره تعهد</th><th>قرارداد</th><th>ارز</th><th>مبلغ تعهد</th><th>وصول‌شده</th><th>مانده</th><th>سررسید</th><th>وضعیت</th></tr></thead>
+            <tbody>
+            @if(Model.ExchangeCommitments.Count == 0){<tr><td colspan="8" class="export-empty">تعهد ارزی ثبت نشده است.</td></tr>}
+            @foreach(var item in Model.ExchangeCommitments){<tr><td><bdi>@item.CommitmentNumber</bdi></td><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.CurrencyCode</bdi></td><td>@item.RequiredAmount.ToString("N2")</td><td>@item.CollectedAmount.ToString("N2")</td><td class="@(item.RemainingAmount > 0 ? "export-risk" : "export-ok")">@item.RemainingAmount.ToString("N2")</td><td>@(item.DueDate?.ToString("yyyy/MM/dd") ?? "—")</td><td><span class="export-status">@CommitmentStatus(item.Status)</span></td></tr>}
+            </tbody>
+        </table></div>
+
+        <div class="export-subpanel">
+            <h3>تخصیص دریافت تسویه‌شده به تعهد</h3>
+            <form method="post" asp-page-handler="AllocateExchangeReceipt" class="export-form">
+                <input type="hidden" asp-for="EditingOrderId" />
+                <div asp-validation-summary="ModelOnly" class="export-validation"></div>
+                <div class="export-form-grid">
+                    <label>تعهد فعال<select asp-for="ExchangeReceiptInput.CommitmentId" asp-items="Model.AvailableActiveExchangeCommitments" required><option value="">انتخاب تعهد</option></select></label>
+                    <label>سند دریافت تسویه‌شده<select asp-for="ExchangeReceiptInput.ReceiptDocumentId" asp-items="Model.AvailableSettledExportReceipts" required><option value="">انتخاب دریافت</option></select></label>
+                    <label>مبلغ تخصیص<input asp-for="ExchangeReceiptInput.AllocatedAmount" type="number" min="0.0001" step="0.0001" required /></label>
+                    <label>کارمزد بانکی<input asp-for="ExchangeReceiptInput.BankFeeAmount" type="number" min="0" step="0.0001" /></label>
+                </div>
+                <label class="export-full">یادداشت تخصیص<textarea asp-for="ExchangeReceiptInput.Notes" maxlength="500" rows="2"></textarea></label>
+                <button type="submit" class="export-primary">ثبت تخصیص دریافت</button>
+            </form>
+        </div>
+
+        <div class="export-subpanel">
+            <h3>سوابق تخصیص و برگشت</h3>
+            <div class="export-table-wrap"><table class="export-table">
+                <thead><tr><th>تعهد</th><th>سند دریافت</th><th>مبلغ تخصیص</th><th>برگشت</th><th>خالص تخصیص</th><th>کارمزد</th><th>نرخ مبنا</th><th>مبلغ مبنا</th><th>عملیات</th></tr></thead>
                 <tbody>
-                @foreach (var item in Model.Shipments)
+                @if(Model.ExchangeAllocations.Count == 0){<tr><td colspan="9" class="export-empty">تخصیصی ثبت نشده است.</td></tr>}
+                @foreach(var item in Model.ExchangeAllocations)
                 {
-                    <tr>
-                        <td>@item.ShipmentNumber</td><td>@item.ContractNumber</td><td>@item.DeclarationNumber</td>
-                        <td>@item.TransportModeTitle</td><td>@item.CarrierName</td>
-                        <td>@(string.IsNullOrWhiteSpace(item.BillOfLadingNumber) ? "—" : item.BillOfLadingNumber)</td>
-                        <td>@(string.IsNullOrWhiteSpace(item.ContainerNumber) ? "—" : item.ContainerNumber)</td>
-                        <td>@item.ProductName</td><td>@item.Quantity @item.Unit</td><td>@item.PackageCount</td>
-                        <td>
-                            <strong>@item.StatusTitle</strong>
-                            @if (item.Status is not ForeignExportShipmentStatus.Delivered and not ForeignExportShipmentStatus.Cancelled)
-                            {
-                                <form method="post" asp-page-handler="ChangeShipmentStatus" class="crm-status-form">
-                                    <input type="hidden" name="ShipmentStatusInput.ShipmentId" value="@item.Id" />
-                                    <select name="ShipmentStatusInput.NewStatus" required>
-                                        <option value="">مرحله بعدی عملیات</option>
-                                        @if (item.Status == ForeignExportShipmentStatus.Draft) { <option value="1">رزرو حمل</option><option value="6">لغو محموله</option> }
-                                        @if (item.Status == ForeignExportShipmentStatus.Booked) { <option value="2">تأیید ترخیص گمرکی</option><option value="6">لغو محموله</option> }
-                                        @if (item.Status == ForeignExportShipmentStatus.CustomsCleared) { <option value="3">خروج قطعی از انبار</option><option value="6">لغو محموله</option> }
-                                        @if (item.Status == ForeignExportShipmentStatus.Dispatched) { <option value="4">حرکت وسیله حمل</option> }
-                                        @if (item.Status == ForeignExportShipmentStatus.InTransit) { <option value="5">تحویل در مقصد</option> }
-                                    </select>
-                                    <select name="ShipmentStatusInput.WarehouseLocationId">
-                                        <option value="">محل انبار برای خروج</option>
-                                        @foreach (var location in Model.AvailableShipmentLocations)
-                                        {
-                                            <option value="@location.Value">@location.Text</option>
-                                        }
-                                    </select>
-                                    <input name="ShipmentStatusInput.Note" maxlength="1000" placeholder="شرح عملیات (اختیاری)" />
-                                    <button type="submit" class="btn secondary">ثبت مرحله</button>
-                                </form>
-                            }
-                        </td>
+                    <tr><td><bdi>@item.CommitmentNumber</bdi></td><td><bdi>@item.ReceiptNumber</bdi></td><td>@item.AllocatedAmount.ToString("N2") @item.CurrencyCode</td><td>@item.ReversedAmount.ToString("N2")</td><td>@item.NetAllocatedAmount.ToString("N2")</td><td>@item.BankFeeAmount.ToString("N2")</td><td>@item.RateToBase.ToString("N6")</td><td>@item.BaseAmount.ToString("N2")</td>
+                        <td><form method="post" asp-page-handler="ReverseExchangeAllocation" class="export-inline-form"><input type="hidden" name="ExchangeReversalInput.AllocationId" value="@item.Id" /><input name="ExchangeReversalInput.ReversedAmount" type="number" min="0.0001" max="@item.NetAllocatedAmount" step="0.0001" required placeholder="مبلغ برگشت" /><input name="ExchangeReversalInput.Reason" maxlength="1000" required placeholder="دلیل برگشت" /><button type="submit" class="export-small-button">ثبت برگشت</button></form></td>
                     </tr>
                 }
                 </tbody>
-            </table>
+            </table></div>
         </div>
-    }
+    </section>
 </section>
 
-<section id="export-customs-history" class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">ردیابی حمل</span><h2>سوابق گردش‌کار محموله‌ها</h2></div></div>
-    @if (Model.ShipmentStatusHistory.Count == 0)
-    {
-        <p class="crm-voip-note">هنوز مرحله‌ای برای محموله‌ها ثبت نشده است.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table">
-                <thead><tr><th>شماره محموله</th><th>وضعیت قبلی</th><th>وضعیت جدید</th><th>شرح عملیات</th><th>ساعت ثبت</th></tr></thead>
-                <tbody>
-                @foreach (var item in Model.ShipmentStatusHistory)
-                {
-                    <tr><td>@item.ShipmentNumber</td><td>@item.FromStatusTitle</td><td>@item.ToStatusTitle</td><td>@item.Note</td><td>@item.ChangedAtUtc.ToString("HH:mm")</td></tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
-</section>
-
-<section id="export-customs" class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">ثبت عملیات گمرکی</span><h2>ایجاد پرونده گمرکی</h2></div></div>
-    <form method="post" asp-page-handler="CreateCustoms">
-        <input type="hidden" asp-for="EditingOrderId" />
-        <div asp-validation-summary="All" class="validation-summary"></div>
-        <div class="form-grid">
-            <label>شماره اظهارنامه
-                <input asp-for="CustomsInput.DeclarationNumber" maxlength="50" required />
-                <span asp-validation-for="CustomsInput.DeclarationNumber"></span>
-            </label>
-            <label>قرارداد صادراتی مرتبط
-                <select asp-for="CustomsInput.ForeignExportOrderId" asp-items="Model.AvailableExportOrders" required>
-                    <option value="">انتخاب قرارداد صادراتی</option>
-                </select>
-                <span asp-validation-for="CustomsInput.ForeignExportOrderId"></span>
-            </label>
-            <label>شماره کوتاژ
-                <input asp-for="CustomsInput.CustomsSerialNumber" maxlength="50" />
-                <span asp-validation-for="CustomsInput.CustomsSerialNumber"></span>
-            </label>
-            <label>کد تعرفه (HS)
-                <input asp-for="CustomsInput.HsCode" maxlength="12" minlength="6" inputmode="numeric" dir="ltr" required />
-                <span asp-validation-for="CustomsInput.HsCode"></span>
-            </label>
-            <label>شرح کالا
-                <input asp-for="CustomsInput.GoodsDescription" maxlength="500" required />
-                <span asp-validation-for="CustomsInput.GoodsDescription"></span>
-            </label>
-            <label>گمرک اجرایی
-                <input asp-for="CustomsInput.CustomsOffice" maxlength="120" required />
-                <span asp-validation-for="CustomsInput.CustomsOffice"></span>
-            </label>
-            <label>کشور مبدأ
-                <input asp-for="CustomsInput.CountryOfOrigin" maxlength="100" required />
-                <span asp-validation-for="CustomsInput.CountryOfOrigin"></span>
-            </label>
-            <label>ارزش اظهارشده
-                <input asp-for="CustomsInput.DeclaredValue" type="number" min="0" step="0.01" required />
-                <span asp-validation-for="CustomsInput.DeclaredValue"></span>
-            </label>
-            <label>ارز ارزش اظهارشده
-                <input asp-for="CustomsInput.DeclaredValueCurrencyCode" maxlength="3" minlength="3" placeholder="USD" dir="ltr" required />
-                <span asp-validation-for="CustomsInput.DeclaredValueCurrencyCode"></span>
-            </label>
-            <label>وزن خالص (کیلوگرم)
-                <input asp-for="CustomsInput.NetWeightKg" type="number" min="0" step="0.001" required />
-                <span asp-validation-for="CustomsInput.NetWeightKg"></span>
-            </label>
-            <label>وزن ناخالص (کیلوگرم)
-                <input asp-for="CustomsInput.GrossWeightKg" type="number" min="0" step="0.001" required />
-                <span asp-validation-for="CustomsInput.GrossWeightKg"></span>
-            </label>
-            <label>تعداد بسته
-                <input asp-for="CustomsInput.PackageCount" type="number" min="1" step="1" required />
-                <span asp-validation-for="CustomsInput.PackageCount"></span>
-            </label>
-            <label class="crm-notes">مراجع مجوزها
-                <textarea asp-for="CustomsInput.PermitReferences" maxlength="2000" rows="2"></textarea>
-            </label>
-            <label class="crm-notes">توضیحات
-                <textarea asp-for="CustomsInput.Notes" maxlength="2000" rows="2"></textarea>
-            </label>
-        </div>
-        <div class="crm-dashboard-actions"><button type="submit" class="btn primary">ثبت پرونده گمرکی</button></div>
-    </form>
-</section>
-<section class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">پرونده‌های ثبت‌شده</span><h2>فهرست اظهارنامه‌های گمرکی</h2></div></div>
-    @if (Model.CustomsDeclarations.Count == 0)
-    {
-        <p class="crm-voip-note">هنوز پرونده گمرکی برای شرکت فعال ثبت نشده است.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table">
-                <thead><tr><th>اظهارنامه</th><th>کوتاژ</th><th>قرارداد صادراتی</th><th>کد تعرفه</th><th>شرح کالا</th><th>وضعیت</th></tr></thead>
-                <tbody>
-                @foreach (var item in Model.CustomsDeclarations)
-                {
-                    <tr>
-                        <td>@item.DeclarationNumber</td>
-                        <td>@(string.IsNullOrWhiteSpace(item.CustomsSerialNumber) ? "—" : item.CustomsSerialNumber)</td>
-                        <td>@item.ContractNumber</td>
-                        <td dir="ltr">@item.HsCode</td>
-                        <td>@item.GoodsDescription</td>
-                        <td>
-                            <strong>@item.StatusTitle</strong>
-                            @if (item.StatusTitle is not "ترخیص‌شده" and not "لغوشده")
-                            {
-                                <form method="post" asp-page-handler="ChangeCustomsStatus" class="crm-status-form">
-                                    <input type="hidden" name="StatusInput.DeclarationId" value="@item.Id" />
-                                    <select name="StatusInput.NewStatus" required>
-                                        <option value="">تغییر وضعیت</option>
-                                        @if (item.StatusTitle == "پیش‌نویس") { <option value="1">ارسال اظهارنامه</option><option value="5">لغو پرونده</option> }
-                                        @if (item.StatusTitle == "ثبت‌شده") { <option value="2">شروع بررسی</option><option value="3">درخواست اصلاح</option><option value="5">لغو پرونده</option> }
-                                        @if (item.StatusTitle == "در حال بررسی") { <option value="3">درخواست اصلاح</option><option value="4">تأیید ترخیص</option><option value="5">لغو پرونده</option> }
-                                        @if (item.StatusTitle == "نیازمند اصلاح") { <option value="1">ارسال مجدد</option><option value="5">لغو پرونده</option> }
-                                    </select>
-                                    <input name="StatusInput.Note" maxlength="1000" placeholder="شرح تغییر (اختیاری)" />
-                                    <button type="submit" class="btn secondary">ثبت تغییر</button>
-                                </form>
-                            }
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
-</section>
-
-<section class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">ردیابی گردش‌کار</span><h2>سوابق تغییر وضعیت گمرکی</h2></div></div>
-    @if (Model.CustomsStatusHistory.Count == 0)
-    {
-        <p class="crm-voip-note">هنوز تغییری در وضعیت پرونده‌ها ثبت نشده است.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table">
-                <thead><tr><th>اظهارنامه</th><th>وضعیت قبلی</th><th>وضعیت جدید</th><th>شرح</th><th>زمان ثبت (UTC)</th></tr></thead>
-                <tbody>
-                @foreach (var entry in Model.CustomsStatusHistory)
-                {
-                    <tr><td>@entry.DeclarationNumber</td><td>@entry.FromStatusTitle</td><td>@entry.ToStatusTitle</td><td>@entry.Note</td><td>@entry.ChangedAtUtc.ToString("yyyy-MM-dd HH:mm")</td></tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
-</section>
-
-<section id="foreign-exchange-commitments" class="form-panel crm-list">
-    <div class="crm-panel-heading">
-        
-<div><span class="crm-step">عملیات ثبت‌شده</span><h2>قراردادهای صادراتی</h2></div>
-    </div>
-    @if (Model.Orders.Count == 0)
-    {
-        <p class="crm-voip-note">هنوز قرارداد صادراتی برای شرکت فعال ثبت نشده است.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>شماره قرارداد</th>
-                        <th>شماره سفارش فروش</th>
-                        <th>کشور مقصد</th>
-                        <th>بندر مقصد</th>
-                        <th>مجوز صادرات</th>
-                        <th>وضعیت</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @foreach (var order in Model.Orders)
-                {
-                    <tr>
-                        <td>@order.ContractNumber</td>
-                        <td>@order.SalesOrderNumber</td>
-                        <td>@order.DestinationCountry</td>
-                        <td>@order.DestinationPort</td>
-                        <td>@(string.IsNullOrWhiteSpace(order.ExportLicenseNumber) ? "—" : order.ExportLicenseNumber)</td>
-                        <td>@order.StatusTitle</td><td><a class="btn secondary" href="/ForeignTrade?editOrderId=@order.Id">Edit</a></td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
-</section>
-
-<section id="foreign-exchange" class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">مدیریت تعهدات ارزی</span><h2>ثبت تعهد بازگشت ارز صادراتی</h2></div></div>
-    <p class="crm-voip-note">مبلغ تعهد باید از قرارداد، اظهارنامه یا مستند معتبر شرکت وارد شود؛ درصد و سررسید به‌صورت خودکار حدس زده نمی‌شود. ثبت تعهد، آن را در وضعیت فعال قرار می‌دهد.</p>
-    <form method="post" asp-page-handler="CreateExchangeCommitment">
-        <input type="hidden" asp-for="EditingOrderId" />
-        <div asp-validation-summary="All" class="validation-summary"></div>
-        <div class="form-grid">
-            <label>شماره تعهد ارزی
-                <input asp-for="ExchangeCommitmentInput.CommitmentNumber" maxlength="60" required />
-                <span asp-validation-for="ExchangeCommitmentInput.CommitmentNumber"></span>
-            </label>
-            <label>قرارداد صادراتی
-                <select asp-for="ExchangeCommitmentInput.ForeignExportOrderId" asp-items="Model.AvailableExchangeCommitmentOrders" required>
-                    <option value="">انتخاب قرارداد صادراتی</option>
-                </select>
-                <span asp-validation-for="ExchangeCommitmentInput.ForeignExportOrderId"></span>
-            </label>
-            <label>کد ارز
-                <input asp-for="ExchangeCommitmentInput.CurrencyCode" maxlength="3" minlength="3" placeholder="USD" dir="ltr" required />
-                <span asp-validation-for="ExchangeCommitmentInput.CurrencyCode"></span>
-            </label>
-            <label>مبلغ تعهد ارزی
-                <input asp-for="ExchangeCommitmentInput.RequiredAmount" type="number" min="0.0001" step="0.0001" required />
-                <span asp-validation-for="ExchangeCommitmentInput.RequiredAmount"></span>
-            </label>
-            <label>مبنای تعهد
-                <input asp-for="ExchangeCommitmentInput.ObligationBasis" maxlength="80" placeholder="طبق قرارداد / اظهارنامه / ابلاغیه" required />
-                <span asp-validation-for="ExchangeCommitmentInput.ObligationBasis"></span>
-            </label>
-            <label>درصد تعهد (در صورت وجود مستند)
-                <input asp-for="ExchangeCommitmentInput.ObligationPercent" type="number" min="0.0001" max="100" step="0.0001" />
-                <span asp-validation-for="ExchangeCommitmentInput.ObligationPercent"></span>
-            </label>
-            <label>سررسید تعهد (شمسی)
-                <input asp-for="ExchangeCommitmentInput.DueDateJalali" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۲/۲۹" maxlength="10" dir="ltr" />
-                <span asp-validation-for="ExchangeCommitmentInput.DueDateJalali"></span>
-            </label>
-            <label class="crm-notes">توضیحات و مرجع مستند
-                <textarea asp-for="ExchangeCommitmentInput.Notes" maxlength="2000" rows="2"></textarea>
-            </label>
-        </div>
-        <div class="crm-dashboard-actions"><button type="submit" class="btn primary">ثبت تعهد ارزی</button></div>
-    </form>
-</section>
-
-<section class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">دریافت و رفع تعهد</span><h2>تخصیص دریافت ارزی تسویه‌شده</h2></div></div>
-    <p class="crm-voip-note">فقط اسناد دریافت قطعی و تسویه‌شده با همان ارز قابل تخصیص‌اند. نرخ تبدیل از آخرین نرخ مصوب و معتبر در تاریخ سند دریافت انتخاب می‌شود؛ در نبود نرخ مصوب، ثبت متوقف می‌شود. این عملیات سند حسابداری جدید صادر نمی‌کند و فقط دریافت موجود را به تعهد صادراتی پیوند می‌دهد. تکمیل مبلغ تخصیص‌یافته، به‌تنهایی به‌معنی تأیید رسمی رفع تعهد توسط مرجع ذی‌صلاح نیست.</p>
-    <form method="post" asp-page-handler="AllocateExchangeReceipt">
-        <input type="hidden" asp-for="EditingOrderId" />
-        <div asp-validation-summary="All" class="validation-summary"></div>
-        <div class="form-grid">
-            <label>تعهد ارزی فعال
-                <select asp-for="ExchangeReceiptInput.CommitmentId" asp-items="Model.AvailableActiveExchangeCommitments" required>
-                    <option value="">انتخاب تعهد با مانده</option>
-                </select>
-                <span asp-validation-for="ExchangeReceiptInput.CommitmentId"></span>
-            </label>
-            <label>سند دریافت تسویه‌شده
-                <select asp-for="ExchangeReceiptInput.ReceiptDocumentId" asp-items="Model.AvailableSettledExportReceipts" required>
-                    <option value="">انتخاب سند دریافت</option>
-                </select>
-                <span asp-validation-for="ExchangeReceiptInput.ReceiptDocumentId"></span>
-            </label>
-            <label>مبلغ تخصیص
-                <input asp-for="ExchangeReceiptInput.AllocatedAmount" type="number" min="0.0001" step="0.0001" required />
-                <span asp-validation-for="ExchangeReceiptInput.AllocatedAmount"></span>
-            </label>
-            <label>کارمزد بانکی به همان ارز
-                <input asp-for="ExchangeReceiptInput.BankFeeAmount" type="number" min="0" step="0.0001" />
-                <span asp-validation-for="ExchangeReceiptInput.BankFeeAmount"></span>
-            </label>
-            <label class="crm-notes">شرح تخصیص / مرجع حواله
-                <textarea asp-for="ExchangeReceiptInput.Notes" maxlength="500" rows="2"></textarea>
-            </label>
-        </div>
-        <div class="crm-dashboard-actions"><button type="submit" class="btn primary">ثبت تخصیص دریافت</button></div>
-    </form>
-</section>
-
-<section class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">وضعیت تعهدات</span><h2>مانده تعهد ارزی هر قرارداد</h2></div></div>
-    @if (Model.ExchangeCommitments.Count == 0)
-    {
-        <p class="crm-voip-note">برای شرکت فعال هنوز تعهد ارزی ثبت نشده است.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table">
-                <thead><tr><th>شماره تعهد</th><th>قرارداد</th><th>ارز</th><th>مبلغ تعهد</th><th>دریافت تخصیص‌یافته</th><th>مانده تعهد</th><th>وضعیت</th></tr></thead>
-                <tbody>
-                @foreach (var item in Model.ExchangeCommitments)
-                {
-                    <tr>
-                        <td>@item.CommitmentNumber</td><td>@item.ContractNumber</td><td dir="ltr">@item.CurrencyCode</td>
-                        <td>@item.RequiredAmount.ToString("N4")</td><td>@item.CollectedAmount.ToString("N4")</td><td>@item.RemainingAmount.ToString("N4")</td>
-                        <td>@(item.Status == ForeignExportExchangeCommitmentStatus.Fulfilled ? "تکمیل تخصیص مبلغ" : item.Status == ForeignExportExchangeCommitmentStatus.Active ? "فعال" : item.Status == ForeignExportExchangeCommitmentStatus.Cancelled ? "لغوشده" : "پیش‌نویس")</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
-</section>
-
-<section class="form-panel crm-list">
-    <div class="crm-panel-heading"><div><span class="crm-step">ردیابی مالی</span><h2>سوابق تخصیص دریافت‌های ارزی</h2></div></div>
-    @if (Model.ExchangeAllocations.Count == 0)
-    {
-        <p class="crm-voip-note">برگشت فقط با مجوز مالی، ثبت دلیل و ایجاد سابقه مستقل انجام می‌شود؛ سابقه تخصیص اولیه حذف یا ویرایش نمی‌شود. مانده تعهد و ظرفیت سند دریافت پس از برگشت بر مبنای مبلغ خالص محاسبه می‌شود.</p>
-        <p class="crm-voip-note">هنوز دریافت ارزی به تعهدی تخصیص نیافته است.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table">
-                <thead><tr><th>تعهد</th><th>سند دریافت</th><th>تخصیص اولیه</th><th>برگشت</th><th>خالص تخصیص</th><th>کارمزد</th><th>نرخ مصوب</th><th>معادل ارز مبنا</th><th>اصلاح تخصیص</th></tr></thead>
-                <tbody>
-                @foreach (var item in Model.ExchangeAllocations)
-                {
-                    <tr>
-                        <td>@item.CommitmentNumber</td><td>@item.ReceiptNumber</td>
-                        <td>@item.AllocatedAmount.ToString("N4") @item.CurrencyCode</td>
-                        <td>@item.ReversedAmount.ToString("N4")</td><td>@item.NetAllocatedAmount.ToString("N4") @item.CurrencyCode</td>
-                        <td>@item.BankFeeAmount.ToString("N4")</td><td>@item.RateToBase.ToString("N8")</td><td>@item.BaseAmount.ToString("N4")</td>
-                        <td>
-                            @if (item.NetAllocatedAmount > 0)
-                            {
-                                <form method="post" asp-page-handler="ReverseExchangeAllocation" class="form-grid">
-                                    <input type="hidden" name="ExchangeReversalInput.AllocationId" value="@item.Id" />
-                                    <label>مبلغ برگشت
-                                        <input name="ExchangeReversalInput.ReversedAmount" type="number" min="0.0001" max="@item.NetAllocatedAmount" step="0.0001" required />
-                                    </label>
-                                    <label>دلیل اصلاح
-                                        <input name="ExchangeReversalInput.Reason" maxlength="1000" required />
-                                    </label>
-                                    <button type="submit" class="btn secondary">ثبت برگشت</button>
-                                </form>
-                            }
-                            else
-                            {
-                                <span>کاملاً برگشت‌شده</span>
-                            }
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
-</section>
+<style>
+.export-page{max-width:1550px;margin:auto;color:#34262c;font-size:15px;direction:rtl}
+.export-hero{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:28px 30px;border:1px solid #eadde2;border-radius:20px;background:linear-gradient(125deg,#fff 12%,#faf6f8 100%);box-shadow:0 12px 30px rgba(63,11,28,.07);animation:exportEnter .45s ease both}
+.export-kicker{font-size:13px;color:#7a1835;font-weight:600}
+.export-hero h1{font-size:clamp(25px,3vw,34px);line-height:1.6;margin:8px 0;color:#5b1027;font-weight:700}
+.export-hero p{font-size:14px;line-height:2;color:#65565d;margin:0;max-width:900px}
+.export-hero-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+.export-primary-link,.export-secondary-link{display:inline-flex;padding:10px 14px;border-radius:9px;text-decoration:none;font-size:14px}
+.export-primary-link{background:#5b1027;color:#fff}
+.export-secondary-link{background:#fff;color:#5b1027;border:1px solid #ddcbd2}
+.export-hero-mark{position:relative;display:grid;place-items:center;min-width:150px;min-height:125px;color:#5b1027}
+.export-hero-mark strong{font-size:24px;z-index:1}
+.export-hero-mark small{font-size:12px;color:#755c66;z-index:1}
+.export-hero-mark span{position:absolute;width:100px;height:100px;border:1px solid #c9aeb8;border-radius:50%;animation:exportOrbit 16s linear infinite}
+.export-hero-mark span:after{content:"";position:absolute;top:13px;right:13px;width:9px;height:9px;border-radius:50%;background:#7a1835;box-shadow:0 0 0 6px rgba(122,24,53,.08)}
+.export-notice{margin:12px 0;padding:12px 16px;border:1px solid #dfccd4;border-radius:10px;background:#faf5f7;color:#5b1027}
+.export-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:15px 0}
+.export-metrics article{display:grid;gap:4px;padding:15px 17px;border:1px solid #eadde2;border-radius:13px;background:#fff;animation:exportEnter .55s both}
+.export-metrics span,.export-metrics small{font-size:13px;color:#6b5c63}
+.export-metrics strong{font-size:24px;color:#5b1027;font-weight:600}
+.export-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.export-tabs a{padding:9px 13px;border:1px solid #e6d8de;border-radius:10px;background:#fff;color:#5b1027;text-decoration:none;font-size:14px}
+.export-intelligence{margin:16px 0;padding:18px;border:1px solid #e7d9df;border-radius:16px;background:radial-gradient(circle at 92% 0,rgba(91,16,39,.08),transparent 32%),linear-gradient(145deg,#fff,#faf6f8);box-shadow:0 8px 24px rgba(63,11,28,.055);overflow:hidden}
+.export-intelligence-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.export-intelligence-head h2{font-size:20px;color:#5b1027;margin:3px 0;font-weight:700}
+.export-intelligence-head p{font-size:13px;color:#6b5c63;margin:0;line-height:1.8}
+.export-intelligence-head>div>span{font-size:12px;color:#7a1835}
+.export-pulse{width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:#7a1835;box-shadow:0 0 0 0 rgba(122,24,53,.3);animation:exportPulse 2.2s infinite}
+.export-live{margin-inline-start:auto;padding:6px 10px;border:1px solid #eadde2;border-radius:20px;background:#fff;color:#6a3348;font-size:12px;white-space:nowrap}
+.export-insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.export-insight{display:flex;flex-direction:column;min-height:185px;padding:14px;border:1px solid #eadde2;border-radius:12px;background:#fff;animation:exportEnter .45s both;transition:transform .2s,box-shadow .2s}
+.export-insight:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(63,11,28,.08)}
+.export-insight.critical{border-inline-start:4px solid #8b2638}.export-insight.warning{border-inline-start:4px solid #6a3348}.export-insight.success{border-inline-start:4px solid #52745d}.export-insight.info{border-inline-start:4px solid #6b3349}
+.export-insight-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#75666d;font-size:12px}
+.export-insight-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#f6eef1;color:#5b1027;font-size:17px}
+.export-insight h3{font-size:15px;line-height:1.7;color:#4d1529;margin:10px 0 5px;font-weight:600}
+.export-insight p{font-size:13px;line-height:1.85;color:#65565d;margin:0 0 9px;flex:1}
+.export-insight strong{font-size:14px;color:#5b1027;font-weight:600}
+.export-insight a{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #f0e8eb;color:#6a233e;text-decoration:none;font-size:13px}
+.export-footnote{margin:10px 0 0;color:#756970;font-size:12px;line-height:1.8}
+.export-section-intelligence{margin:0 0 15px;padding:12px 14px;border:1px solid #eadde2;border-radius:12px;background:linear-gradient(120deg,#fff,#faf6f8);animation:exportEnter .4s both}
+.export-section-intelligence-head{display:flex;align-items:center;gap:9px;color:#5b1027;margin-bottom:8px}
+.export-section-intelligence-head strong{font-size:14px;font-weight:600}
+.export-section-intelligence-head small{margin-inline-start:auto;color:#766970;font-size:12px}
+.export-section-pulse{width:8px;height:8px;border-radius:50%;background:#7a1835;box-shadow:0 0 0 5px rgba(122,24,53,.08);animation:exportPulse 2s infinite}
+.export-section-intelligence>p{margin:0;color:#6b5c63;font-size:13px;line-height:1.8}
+.export-section-insight-card{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #f0e8eb}
+.export-section-insight-card>span{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#f6eef1;color:#5b1027}
+.export-section-insight-card b{font-size:13px;color:#4d1529;font-weight:600}
+.export-section-insight-card p{margin:3px 0 0;color:#65565d;font-size:12px;line-height:1.7}
+.export-section-insight-card strong{font-size:12px;color:#5b1027;font-weight:600;white-space:nowrap}
+.export-section-insight-card a{font-size:12px;color:#6a233e;text-decoration:none;white-space:nowrap}
+.export-section-insight-card.critical{border-inline-start:3px solid #8b2638;padding-inline-start:9px}
+.export-section-insight-card.warning{border-inline-start:3px solid #6a3348;padding-inline-start:9px}
+@@media(max-width:700px){.export-section-insight-card{grid-template-columns:28px 1fr}.export-section-insight-card strong,.export-section-insight-card a{grid-column:2}}
+@@media(prefers-reduced-motion:reduce){.export-section-intelligence,.export-section-pulse{animation:none}}
+.export-panel{margin:16px 0;padding:20px;border:1px solid #eadde2;border-radius:16px;background:#fff;box-shadow:0 7px 22px rgba(63,11,28,.045);animation:exportEnter .5s both;scroll-margin-top:18px}
+.export-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.export-panel-head span{font-size:13px;color:#7a1835}
+.export-panel-head h2{font-size:19px;line-height:1.7;margin:4px 0;color:#4d1529;font-weight:700}
+.export-panel-head p{font-size:13px;color:#6b5c63;line-height:1.8;margin:0}
+.export-form{padding:16px;border:1px solid #eee4e8;border-radius:13px;background:#fcf9fa}
+.export-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.export-form label{display:flex;flex-direction:column;gap:7px;font-size:14px;color:#4b3a42}
+.export-form input,.export-form select,.export-form textarea,.export-inline-form input,.export-inline-form select{width:100%;min-width:0;padding:10px;border:1px solid #ddcfd5;border-radius:9px;background:#fff;color:#34262c;font:inherit}
+.export-form textarea{resize:vertical}
+.export-full{display:flex;flex-direction:column;gap:7px;margin-top:12px;font-size:14px}
+.export-form-actions{display:flex;align-items:center;gap:10px;margin-top:14px}
+.export-primary,.export-small-button{border:0;border-radius:9px;padding:10px 16px;background:#5b1027;color:#fff;font-size:14px;font-weight:500;cursor:pointer}
+.export-small-button{padding:7px 10px;font-size:12px;white-space:nowrap}
+.export-validation{color:#842638;font-size:13px;margin:0 0 10px}
+.export-table-wrap{overflow:auto}
+.export-table{width:100%;min-width:950px;border-collapse:collapse}
+.export-table th,.export-table td{padding:11px 10px;border-bottom:1px solid #f0e8eb;text-align:right;vertical-align:middle;font-size:14px;line-height:1.8}
+.export-table th{background:#faf6f8;color:#5b1027;font-weight:600}
+.export-table td small{display:block;color:#756970;font-size:12px;margin-top:3px}
+.export-status{display:inline-flex;padding:5px 9px;border-radius:20px;background:#f6eef1;color:#6a3348;font-size:12px}
+.export-action-link{color:#6a233e;text-decoration:none;font-size:13px}
+.export-empty{text-align:center!important;padding:25px!important;color:#756970}
+.export-inline-form{display:grid;grid-template-columns:minmax(100px,1fr) minmax(120px,1fr) minmax(120px,1fr) auto;gap:6px;align-items:center;min-width:390px}
+.export-inline-form input,.export-inline-form select{font-size:12px;padding:7px}
+.export-history{margin-top:18px;padding:14px;border:1px solid #eee4e8;border-radius:12px;background:#fcf9fa}
+.export-history h3,.export-subpanel h3{font-size:16px;color:#5b1027;margin:0 0 12px;font-weight:600}
+.export-history-row{display:grid;grid-template-columns:150px 1fr minmax(120px,2fr) 150px;gap:10px;padding:9px 0;border-bottom:1px solid #eee4e8;font-size:13px;align-items:center}
+.export-history-row small,.export-history-row time{color:#756970;font-size:12px}
+.export-muted{color:#756970;font-size:13px}
+.export-subpanel{margin-top:16px;padding:15px;border:1px solid #eee4e8;border-radius:12px;background:#fcf9fa}
+.export-risk{color:#8b2638;font-weight:600}.export-ok{color:#356448}
+@@keyframes exportEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@@keyframes exportOrbit{to{transform:rotate(360deg)}}
+@@keyframes exportPulse{70%{box-shadow:0 0 0 8px rgba(122,24,53,0)}100%{box-shadow:0 0 0 0 rgba(122,24,53,0)}}
+@@media(max-width:900px){.export-hero{padding:20px}.export-hero-mark{display:none}.export-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.export-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.export-history-row{grid-template-columns:1fr 1fr}}
+@@media(max-width:600px){.export-metrics,.export-form-grid{grid-template-columns:1fr}.export-panel{padding:13px}.export-intelligence{padding:13px}.export-intelligence-head{align-items:flex-start;flex-wrap:wrap}.export-live{margin-inline-start:24px}.export-history-row{grid-template-columns:1fr}.export-form-actions{align-items:stretch;flex-direction:column}}
+@@media(prefers-reduced-motion:reduce){.export-hero,.export-metrics article,.export-intelligence,.export-insight,.export-panel,.export-pulse,.export-hero-mark span{animation:none}.export-insight{transition:none}}
+</style>
