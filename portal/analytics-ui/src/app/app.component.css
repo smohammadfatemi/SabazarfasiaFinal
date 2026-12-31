@@ -658,3 +658,10 @@
   @keyframes executiveCardEnter{from{opacity:.75;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 }
 @media(prefers-reduced-motion:reduce){.analytics-shell.dashboard-mode .metric-card,.analytics-shell.dashboard-mode .instrument-gauge-card,.analytics-shell.dashboard-mode .domain-overview-card{animation:none!important}}
+/* Last-mile chart controls and healthy states use the same burgundy identity. */
+.analytics-shell.dashboard-mode .mini-chart{border-top:3px solid #5b1027!important}
+.analytics-shell.dashboard-mode .dashboard-chart-option input{accent-color:#5b1027!important}
+.analytics-shell.dashboard-mode .dashboard-healthy-state>i,.analytics-shell.dashboard-mode .executive-healthy-state i{background:#f4f4f5!important;color:#5b1027!important}
+.analytics-shell.dashboard-mode .executive-kpi-card:before,.analytics-shell.dashboard-mode .executive-kpi-card[data-tone]:before{background:linear-gradient(90deg,#5b1027,#9a4b65)!important}
+.analytics-shell.dashboard-mode .ratio-summary a{color:#5b1027!important}
+.analytics-shell.dashboard-mode .metric-card:hover{border-color:#d9b5c1!important}
