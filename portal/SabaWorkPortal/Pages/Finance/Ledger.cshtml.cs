@@ -57,18 +57,18 @@ public sealed class LedgerModel(
         if (companyScope.CompanyId is not int companyId || companyId <= 0)
             return RedirectToPage("/Companies/Select");
 
-        var historicalAccountIds = await (
+        var historicalAccountIdsQuery =
             from line in db.FinanceJournalLines.AsNoTracking()
             join journal in db.FinanceJournals.AsNoTracking()
                 on new { line.CompanyId, line.JournalId }
                 equals new { journal.CompanyId, JournalId = journal.Id }
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
-            select line.AccountId).Distinct().ToArrayAsync(cancellationToken);
+            select line.AccountId;
 
         AccountOptions = await db.FinanceAccounts.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.IsPosting
-                && (x.IsActive || historicalAccountIds.Contains(x.Id)))
+                && (x.IsActive || historicalAccountIdsQuery.Any(accountId => accountId == x.Id)))
             .OrderBy(x => x.Code)
             .Select(x => new SelectListItem(x.Code + " - " + x.Name, x.Id.ToString()))
             .ToListAsync(cancellationToken);

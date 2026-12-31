@@ -141,7 +141,7 @@ public sealed class RatiosModel(
                        on new { line.CompanyId, line.JournalId } equals new { journal.CompanyId, JournalId = journal.Id }
                      where line.CompanyId == companyId && journal.CompanyId == companyId
                        && journal.Status == FinanceJournalStatus.Posted
-                       && accountIds.Contains(line.AccountId) && journal.JournalDate <= ToDate
+                       && accountIds.Any(accountId => accountId == line.AccountId) && journal.JournalDate <= ToDate
                      select new { JournalId = journal.Id, line.AccountId, journal.JournalDate, line.Debit, line.Credit };
 
         // Tadbir year-end closing vouchers carry the dedicated memorandum account 713.

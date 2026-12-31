@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -860,10 +860,12 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             .Select(g => g.OrderByDescending(x => x.EffectiveFrom).First()).ToList();
         var rolesByAccount = activeMappings.GroupBy(x => x.AccountId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.Role).Distinct().ToArray());
-        if (rolesByAccount.Count == 0) return [];
-        var ids = rolesByAccount.Keys.ToArray();
+        if (rolesByAccount.Count == 0) return [];        var mappedAccountQuery = db.FinanceAccountAnalysisMappings.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && roles.Contains(x.Role)
+                && x.EffectiveFrom <= toDate && (x.EffectiveTo == null || x.EffectiveTo >= fromDate))
+            .Select(x => x.AccountId);
         var accounts = await db.FinanceAccounts.AsNoTracking()
-            .Where(x => x.CompanyId == companyId && ids.Contains(x.Id))
+            .Where(x => x.CompanyId == companyId && mappedAccountQuery.Any(accountId => accountId == x.Id))
             .Select(x => new { x.Id, x.Nature }).ToDictionaryAsync(x => x.Id, x => x.Nature, ct);
         var closingIds = (from line in db.FinanceJournalLines.AsNoTracking()
             join account in db.FinanceAccounts.AsNoTracking()
@@ -883,7 +885,7 @@ public sealed class OverviewModel(PortalDbContext db, MenuPermissionService menu
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted
                 && journal.JournalDate >= fromDate && journal.JournalDate <= toDate
-                && ids.Contains(line.AccountId) && !closingIds.Contains(journal.Id) && !openingIds.Contains(journal.Id)
+                && mappedAccountQuery.Any(accountId => accountId == line.AccountId) && !closingIds.Contains(journal.Id) && !openingIds.Contains(journal.Id)
             group line by new { journal.JournalDate, line.AccountId } into grouped
             select new { grouped.Key.JournalDate, grouped.Key.AccountId, Debit = grouped.Sum(x => x.Debit), Credit = grouped.Sum(x => x.Credit) })
             .ToListAsync(ct);
