@@ -34,9 +34,7 @@
     <div class="crm-panel-heading"><div><span class="crm-step">یکپارچگی</span><h2>اتصال به عملیات موجود پورتال</h2></div></div>
     <p>سفارش صادراتی به مشتریان و سفارش‌های فروش متصل می‌شود؛ تأمین کالا از انبار و تولید پیگیری می‌گردد؛ هزینه‌ها و دریافت‌های ارزی با امور مالی ارتباط خواهند داشت؛ و اسناد در محدوده شرکت فعال نگهداری می‌شوند.</p>
 </section>
-<section class="form-panel crm-list">
-    <div class="crm-panel-heading">
-        @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success" role="status">@Model.Notice</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="form-message success" role="status">@Model.Notice</div> }
 <section class="form-panel crm-list">
     <div class="crm-panel-heading"><div><span class="crm-step">ثبت عملیات</span><h2>ثبت قرارداد صادراتی</h2></div></div>
     <form method="post" asp-page-handler="Create">
@@ -87,6 +85,9 @@
         </div>
     </form>
 </section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading">
+        
 <div><span class="crm-step">عملیات ثبت‌شده</span><h2>قراردادهای صادراتی</h2></div>
     </div>
     @if (Model.Orders.Count == 0)
