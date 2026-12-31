@@ -213,8 +213,56 @@
                         <td>@item.TransportModeTitle</td><td>@item.CarrierName</td>
                         <td>@(string.IsNullOrWhiteSpace(item.BillOfLadingNumber) ? "—" : item.BillOfLadingNumber)</td>
                         <td>@(string.IsNullOrWhiteSpace(item.ContainerNumber) ? "—" : item.ContainerNumber)</td>
-                        <td>@item.ProductName</td><td>@item.Quantity @item.Unit</td><td>@item.PackageCount</td><td>@item.StatusTitle</td>
+                        <td>@item.ProductName</td><td>@item.Quantity @item.Unit</td><td>@item.PackageCount</td>
+                        <td>
+                            <strong>@item.StatusTitle</strong>
+                            @if (item.Status is not ForeignExportShipmentStatus.Delivered and not ForeignExportShipmentStatus.Cancelled)
+                            {
+                                <form method="post" asp-page-handler="ChangeShipmentStatus" class="crm-status-form">
+                                    <input type="hidden" name="ShipmentStatusInput.ShipmentId" value="@item.Id" />
+                                    <select name="ShipmentStatusInput.NewStatus" required>
+                                        <option value="">مرحله بعدی عملیات</option>
+                                        @if (item.Status == ForeignExportShipmentStatus.Draft) { <option value="1">رزرو حمل</option><option value="6">لغو محموله</option> }
+                                        @if (item.Status == ForeignExportShipmentStatus.Booked) { <option value="2">تأیید ترخیص گمرکی</option><option value="6">لغو محموله</option> }
+                                        @if (item.Status == ForeignExportShipmentStatus.CustomsCleared) { <option value="3">خروج قطعی از انبار</option><option value="6">لغو محموله</option> }
+                                        @if (item.Status == ForeignExportShipmentStatus.Dispatched) { <option value="4">حرکت وسیله حمل</option> }
+                                        @if (item.Status == ForeignExportShipmentStatus.InTransit) { <option value="5">تحویل در مقصد</option> }
+                                    </select>
+                                    <select name="ShipmentStatusInput.WarehouseLocationId">
+                                        <option value="">محل انبار برای خروج</option>
+                                        @foreach (var location in Model.AvailableShipmentLocations)
+                                        {
+                                            <option value="@location.Value">@location.Text</option>
+                                        }
+                                    </select>
+                                    <input name="ShipmentStatusInput.Note" maxlength="1000" placeholder="شرح عملیات (اختیاری)" />
+                                    <button type="submit" class="btn secondary">ثبت مرحله</button>
+                                </form>
+                            }
+                        </td>
                     </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">ردیابی حمل</span><h2>سوابق گردش‌کار محموله‌ها</h2></div></div>
+    @if (Model.ShipmentStatusHistory.Count == 0)
+    {
+        <p class="crm-voip-note">هنوز مرحله‌ای برای محموله‌ها ثبت نشده است.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>شماره محموله</th><th>وضعیت قبلی</th><th>وضعیت جدید</th><th>شرح عملیات</th><th>ساعت ثبت</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.ShipmentStatusHistory)
+                {
+                    <tr><td>@item.ShipmentNumber</td><td>@item.FromStatusTitle</td><td>@item.ToStatusTitle</td><td>@item.Note</td><td>@item.ChangedAtUtc.ToString("HH:mm")</td></tr>
                 }
                 </tbody>
             </table>
