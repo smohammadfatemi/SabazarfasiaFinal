@@ -170,8 +170,47 @@
                         <td>@item.ContractNumber</td>
                         <td dir="ltr">@item.HsCode</td>
                         <td>@item.GoodsDescription</td>
-                        <td>@item.StatusTitle</td>
+                        <td>
+                            <strong>@item.StatusTitle</strong>
+                            @if (item.StatusTitle is not "ترخیص‌شده" and not "لغوشده")
+                            {
+                                <form method="post" asp-page-handler="ChangeCustomsStatus" class="crm-status-form">
+                                    <input type="hidden" name="StatusInput.DeclarationId" value="@item.Id" />
+                                    <select name="StatusInput.NewStatus" required>
+                                        <option value="">تغییر وضعیت</option>
+                                        @if (item.StatusTitle == "پیش‌نویس") { <option value="1">ارسال اظهارنامه</option><option value="5">لغو پرونده</option> }
+                                        @if (item.StatusTitle == "ثبت‌شده") { <option value="2">شروع بررسی</option><option value="3">درخواست اصلاح</option><option value="5">لغو پرونده</option> }
+                                        @if (item.StatusTitle == "در حال بررسی") { <option value="3">درخواست اصلاح</option><option value="4">تأیید ترخیص</option><option value="5">لغو پرونده</option> }
+                                        @if (item.StatusTitle == "نیازمند اصلاح") { <option value="1">ارسال مجدد</option><option value="5">لغو پرونده</option> }
+                                    </select>
+                                    <input name="StatusInput.Note" maxlength="1000" placeholder="شرح تغییر (اختیاری)" />
+                                    <button type="submit" class="btn secondary">ثبت تغییر</button>
+                                </form>
+                            }
+                        </td>
                     </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">ردیابی گردش‌کار</span><h2>سوابق تغییر وضعیت گمرکی</h2></div></div>
+    @if (Model.CustomsStatusHistory.Count == 0)
+    {
+        <p class="crm-voip-note">هنوز تغییری در وضعیت پرونده‌ها ثبت نشده است.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>اظهارنامه</th><th>وضعیت قبلی</th><th>وضعیت جدید</th><th>شرح</th><th>زمان ثبت (UTC)</th></tr></thead>
+                <tbody>
+                @foreach (var entry in Model.CustomsStatusHistory)
+                {
+                    <tr><td>@entry.DeclarationNumber</td><td>@entry.FromStatusTitle</td><td>@entry.ToStatusTitle</td><td>@entry.Note</td><td>@entry.ChangedAtUtc.ToString("yyyy-MM-dd HH:mm")</td></tr>
                 }
                 </tbody>
             </table>
