@@ -86,6 +86,143 @@
     </form>
 </section>
 <section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">حمل و تحویل صادرات</span><h2>ثبت محموله صادراتی</h2></div></div>
+    <p class="crm-voip-note">این فرم فعلاً پیش‌نویس محموله و ردیف کالای آن را ثبت می‌کند. انتخاب لات فقط برای ردیابی است و به‌تنهایی رزرو یا خروج موجودی انبار انجام نمی‌دهد.</p>
+    <form method="post" asp-page-handler="CreateShipment">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-grid">
+            <label>شماره محموله
+                <input asp-for="ShipmentInput.ShipmentNumber" maxlength="50" required />
+                <span asp-validation-for="ShipmentInput.ShipmentNumber"></span>
+            </label>
+            <label>قرارداد صادراتی
+                <select asp-for="ShipmentInput.ForeignExportOrderId" asp-items="Model.AvailableShipmentOrders" required>
+                    <option value="">انتخاب قرارداد</option>
+                </select>
+                <span asp-validation-for="ShipmentInput.ForeignExportOrderId"></span>
+            </label>
+            <label>اظهارنامه گمرکی
+                <select asp-for="ShipmentInput.ForeignCustomsDeclarationId" asp-items="Model.AvailableShipmentCustoms" required>
+                    <option value="">انتخاب اظهارنامه</option>
+                </select>
+                <span asp-validation-for="ShipmentInput.ForeignCustomsDeclarationId"></span>
+            </label>
+            <label>شیوه حمل
+                <select asp-for="ShipmentInput.TransportMode" required>
+                    <option value="">انتخاب شیوه حمل</option>
+                    <option value="1">دریایی</option>
+                    <option value="2">هوایی</option>
+                    <option value="3">زمینی</option>
+                    <option value="4">ریلی</option>
+                    <option value="5">ترکیبی</option>
+                </select>
+                <span asp-validation-for="ShipmentInput.TransportMode"></span>
+            </label>
+            <label>شرکت حمل
+                <input asp-for="ShipmentInput.CarrierName" maxlength="160" required />
+                <span asp-validation-for="ShipmentInput.CarrierName"></span>
+            </label>
+            <label>شماره رزرو حمل
+                <input asp-for="ShipmentInput.CarrierBookingReference" maxlength="80" />
+            </label>
+            <label>شماره بارنامه
+                <input asp-for="ShipmentInput.BillOfLadingNumber" maxlength="100" />
+            </label>
+            <label>شماره کانتینر
+                <input asp-for="ShipmentInput.ContainerNumber" maxlength="30" />
+            </label>
+            <label>شماره پلمب
+                <input asp-for="ShipmentInput.SealNumber" maxlength="50" />
+            </label>
+            <label>کشتی / پرواز / وسیله حمل
+                <input asp-for="ShipmentInput.VesselOrFlightNumber" maxlength="100" />
+            </label>
+            <label>شماره سفر
+                <input asp-for="ShipmentInput.VoyageNumber" maxlength="60" />
+            </label>
+            <label>مبدأ حمل
+                <input asp-for="ShipmentInput.DeparturePort" maxlength="120" required />
+            </label>
+            <label>مقصد حمل
+                <input asp-for="ShipmentInput.DestinationPort" maxlength="120" required />
+            </label>
+            <label>هزینه حمل
+                <input asp-for="ShipmentInput.FreightAmount" type="number" min="0" step="0.01" required />
+            </label>
+            <label>ارز هزینه حمل
+                <input asp-for="ShipmentInput.FreightCurrencyCode" maxlength="3" minlength="3" dir="ltr" required />
+                <span asp-validation-for="ShipmentInput.FreightCurrencyCode"></span>
+            </label>
+            <label>هزینه بیمه
+                <input asp-for="ShipmentInput.InsuranceAmount" type="number" min="0" step="0.01" required />
+            </label>
+            <label>ارز هزینه بیمه
+                <input asp-for="ShipmentInput.InsuranceCurrencyCode" maxlength="3" minlength="3" dir="ltr" required />
+                <span asp-validation-for="ShipmentInput.InsuranceCurrencyCode"></span>
+            </label>
+            <label>ردیف کالای سفارش
+                <select asp-for="ShipmentInput.SalesOrderLineId" asp-items="Model.AvailableShipmentLines" required>
+                    <option value="">انتخاب ردیف کالا</option>
+                </select>
+                <span asp-validation-for="ShipmentInput.SalesOrderLineId"></span>
+            </label>
+            <label>لات آزادشده (اختیاری)
+                <select asp-for="ShipmentInput.InventoryLotId" asp-items="Model.AvailableReleasedLots">
+                    <option value="">بدون انتخاب لات</option>
+                </select>
+                <span asp-validation-for="ShipmentInput.InventoryLotId"></span>
+            </label>
+            <label>مقدار محموله
+                <input asp-for="ShipmentInput.Quantity" type="number" min="0.0001" step="0.0001" required />
+                <span asp-validation-for="ShipmentInput.Quantity"></span>
+            </label>
+            <label>تعداد بسته
+                <input asp-for="ShipmentInput.PackageCount" type="number" min="1" step="1" required />
+                <span asp-validation-for="ShipmentInput.PackageCount"></span>
+            </label>
+            <label>وزن خالص (کیلوگرم)
+                <input asp-for="ShipmentInput.NetWeightKg" type="number" min="0" step="0.001" required />
+            </label>
+            <label>وزن ناخالص (کیلوگرم)
+                <input asp-for="ShipmentInput.GrossWeightKg" type="number" min="0" step="0.001" required />
+                <span asp-validation-for="ShipmentInput.GrossWeightKg"></span>
+            </label>
+            <label class="crm-notes">توضیحات
+                <textarea asp-for="ShipmentInput.Notes" maxlength="2000" rows="2"></textarea>
+            </label>
+        </div>
+        <div class="crm-dashboard-actions"><button type="submit" class="btn primary">ثبت پیش‌نویس محموله</button></div>
+    </form>
+</section>
+<section class="form-panel crm-list">
+    <div class="crm-panel-heading"><div><span class="crm-step">محموله‌های ثبت‌شده</span><h2>فهرست محموله‌های صادراتی</h2></div></div>
+    @if (Model.Shipments.Count == 0)
+    {
+        <p class="crm-voip-note">هنوز محموله‌ای برای شرکت فعال ثبت نشده است.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>شماره محموله</th><th>قرارداد</th><th>اظهارنامه</th><th>روش حمل</th><th>شرکت حمل</th><th>بارنامه</th><th>کانتینر</th><th>کالا</th><th>مقدار</th><th>بسته</th><th>وضعیت</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Shipments)
+                {
+                    <tr>
+                        <td>@item.ShipmentNumber</td><td>@item.ContractNumber</td><td>@item.DeclarationNumber</td>
+                        <td>@item.TransportModeTitle</td><td>@item.CarrierName</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.BillOfLadingNumber) ? "—" : item.BillOfLadingNumber)</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.ContainerNumber) ? "—" : item.ContainerNumber)</td>
+                        <td>@item.ProductName</td><td>@item.Quantity @item.Unit</td><td>@item.PackageCount</td><td>@item.StatusTitle</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="form-panel crm-list">
     <div class="crm-panel-heading"><div><span class="crm-step">ثبت عملیات گمرکی</span><h2>ایجاد پرونده گمرکی</h2></div></div>
     <form method="post" asp-page-handler="CreateCustoms">
         <div asp-validation-summary="All" class="validation-summary"></div>
