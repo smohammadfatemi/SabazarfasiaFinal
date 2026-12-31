@@ -793,19 +793,19 @@ public sealed class IndexModel(
             await LoadAsync(companyId, cancellationToken);
             return Page();
         }
-        if (await db.ForeignExportExchangeCommitments.AnyAsync(x => x.CompanyId == companyId
-            && x.CommitmentNumber == ExchangeCommitmentInput.CommitmentNumber, cancellationToken))
-        {
-            ModelState.AddModelError("ExchangeCommitmentInput.CommitmentNumber", "شماره تعهد ارزی در شرکت فعال تکراری است.");
-            await LoadAsync(companyId, cancellationToken);
-            return Page();
-        }
-
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
             return Challenge();
         var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        if (await db.ForeignExportExchangeCommitments.AnyAsync(x => x.CompanyId == companyId
+            && x.CommitmentNumber == ExchangeCommitmentInput.CommitmentNumber, cancellationToken))
+        {
+            await tx.RollbackAsync(cancellationToken);
+            ModelState.AddModelError("ExchangeCommitmentInput.CommitmentNumber", "شماره تعهد ارزی در شرکت فعال تکراری است.");
+            await LoadAsync(companyId, cancellationToken);
+            return Page();
+        }
         var commitment = new ForeignExportExchangeCommitment
         {
             CompanyId = companyId,
@@ -959,7 +959,7 @@ public sealed class IndexModel(
             EntityType = "ForeignExportExchangeAllocation",
             EntityId = allocation.Id.ToString(),
             ActionKey = "Allocated",
-            NewValue = $"Commitment={commitment.CommitmentNumber};Receipt={receipt.DocumentNumber};Amount={ExchangeReceiptInput.AllocatedAmount};Rate={exchangeRate.RateToBase}",
+            NewValue = $"Commitment={commitment.CommitmentNumber};Receipt={receipt.DocumentNumber};Amount={ExchangeReceiptInput.AllocatedAmount};BankFee={ExchangeReceiptInput.BankFeeAmount};Rate={exchangeRate.RateToBase}",
             UserId = userId,
             OccurredAtUtc = now
         });
