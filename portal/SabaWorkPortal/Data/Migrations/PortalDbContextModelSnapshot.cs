@@ -14685,7 +14685,6 @@ modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportOrder", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.ForeignExportOrder", null).WithMany().HasForeignKey("CompanyId", "SalesOrderId", "ForeignExportOrderId").HasPrincipalKey("CompanyId", "SalesOrderId", "Id").OnDelete(DeleteBehavior.Restrict).IsRequired();
                     b.HasOne("SabaWorkPortal.Models.ForeignCustomsDeclaration", null).WithMany().HasForeignKey("CompanyId", "ForeignExportOrderId", "ForeignCustomsDeclarationId").HasPrincipalKey("CompanyId", "ForeignExportOrderId", "Id").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.Navigation("Lines");
                 });
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportShipmentLine", b =>
                 {
