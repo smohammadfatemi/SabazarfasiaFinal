@@ -33,7 +33,21 @@ public sealed class ForeignTradeTenantIsolationTests
                 HsCode = "123456", DeclaredValue = 1000m, DeclaredValueCurrencyCode = "USD",
                 NetWeightKg = 10m, GrossWeightKg = 12m, PackageCount = 2, CreatedByUserId = "a"
             });
-            companyA.ForeignExportShipments.Add(new ForeignExportShipment
+            companyA.ForeignCustomsDeclarationLines.Add(new ForeignCustomsDeclarationLine
+            {
+                CompanyId = 202, Id = 1112, ForeignCustomsDeclarationId = 11, LineNumber = 1,
+                HsCode = "123456", GoodsDescription = "Test export goods", CountryOfOrigin = "IR",
+                Quantity = 10m, PackageCount = 2, Unit = "PCS", NetWeightKg = 10m,
+                GrossWeightKg = 12m, DeclaredValue = 1000m, CurrencyCode = "USD"
+            });
+            companyA.ForeignTradeDocuments.Add(new ForeignTradeDocument
+            {
+                CompanyId = 202, Id = 1113, RelatedEntityType = "Customs", RelatedEntityId = 11,
+                DocumentCategory = "CustomsDeclaration", Title = "Customs A",
+                OriginalFileName = "customs-a.pdf", FileExtension = ".pdf",
+                ContentType = "application/pdf", StoredFileName = "a1113.pdf",
+                Sha256 = new string('A', 64), FileSize = 128, UploadedByUserId = "a"
+            });            companyA.ForeignExportShipments.Add(new ForeignExportShipment
             {
                 CompanyId = 202, Id = 111, SalesOrderId = 101, ForeignExportOrderId = 1,
                 ForeignCustomsDeclarationId = 11, ShipmentNumber = "SHP-A",
@@ -62,7 +76,21 @@ public sealed class ForeignTradeTenantIsolationTests
                 HsCode = "654321", DeclaredValue = 2000m, DeclaredValueCurrencyCode = "EUR",
                 NetWeightKg = 20m, GrossWeightKg = 24m, PackageCount = 4, CreatedByUserId = "b"
             });
-            companyB.ForeignExportShipments.Add(new ForeignExportShipment
+            companyB.ForeignCustomsDeclarationLines.Add(new ForeignCustomsDeclarationLine
+            {
+                CompanyId = 101, Id = 2222, ForeignCustomsDeclarationId = 22, LineNumber = 1,
+                HsCode = "654321", GoodsDescription = "Tenant B goods", CountryOfOrigin = "TR",
+                Quantity = 20m, PackageCount = 4, Unit = "PCS", NetWeightKg = 20m,
+                GrossWeightKg = 24m, DeclaredValue = 2000m, CurrencyCode = "EUR"
+            });
+            companyB.ForeignTradeDocuments.Add(new ForeignTradeDocument
+            {
+                CompanyId = 101, Id = 2223, RelatedEntityType = "Customs", RelatedEntityId = 22,
+                DocumentCategory = "CustomsDeclaration", Title = "Customs B",
+                OriginalFileName = "customs-b.pdf", FileExtension = ".pdf",
+                ContentType = "application/pdf", StoredFileName = "b2223.pdf",
+                Sha256 = new string('B', 64), FileSize = 256, UploadedByUserId = "b"
+            });            companyB.ForeignExportShipments.Add(new ForeignExportShipment
             {
                 CompanyId = 202, Id = 222, SalesOrderId = 202, ForeignExportOrderId = 2,
                 ForeignCustomsDeclarationId = 22, ShipmentNumber = "SHP-B",
@@ -77,6 +105,8 @@ public sealed class ForeignTradeTenantIsolationTests
             var customs = await companyARead.ForeignCustomsDeclarations.SingleAsync();
             var shipment = await companyARead.ForeignExportShipments.SingleAsync();
             var statusEvent = await companyARead.ForeignExportShipmentStatusEvents.SingleAsync();
+            var customsLine = await companyARead.ForeignCustomsDeclarationLines.SingleAsync();
+            var document = await companyARead.ForeignTradeDocuments.SingleAsync();
 
             Assert.Equal(101, order.CompanyId);
             Assert.Equal("EXP-A", order.ExportContractNumber);
@@ -85,6 +115,10 @@ public sealed class ForeignTradeTenantIsolationTests
             Assert.Equal(101, shipment.CompanyId);
             Assert.Equal("SHP-A", shipment.ShipmentNumber);
             Assert.Equal(101, statusEvent.CompanyId);
+            Assert.Equal(101, customsLine.CompanyId);
+            Assert.Equal(2, customsLine.PackageCount);
+            Assert.Equal(101, document.CompanyId);
+            Assert.Equal("Customs A", document.Title);
 
             statusEvent.Note = "tampered";
             await Assert.ThrowsAsync<InvalidOperationException>(() => companyARead.SaveChangesAsync());
@@ -96,14 +130,54 @@ public sealed class ForeignTradeTenantIsolationTests
             Assert.Equal("CUS-B", (await companyBRead.ForeignCustomsDeclarations.SingleAsync()).DeclarationNumber);
             Assert.Equal("SHP-B", (await companyBRead.ForeignExportShipments.SingleAsync()).ShipmentNumber);
             Assert.Empty(await companyBRead.ForeignExportShipmentStatusEvents.ToListAsync());
+            Assert.Equal("Tenant B goods", (await companyBRead.ForeignCustomsDeclarationLines.SingleAsync()).GoodsDescription);
+            Assert.Equal("Customs B", (await companyBRead.ForeignTradeDocuments.SingleAsync()).Title);
         }
 
+        await using (var crossTenantDocumentWrite = new PortalDbContext(options, new CompanyScope(202)))
+        {
+            var foreignDocument = new ForeignTradeDocument
+            {
+                CompanyId = 101, Id = 1113, RelatedEntityType = "Customs", RelatedEntityId = 11,
+                DocumentCategory = "CustomsDeclaration", Title = "Cross-tenant edit",
+                OriginalFileName = "customs-a.pdf", FileExtension = ".pdf",
+                ContentType = "application/pdf", StoredFileName = "a1113.pdf",
+                Sha256 = new string('A', 64), FileSize = 128, UploadedByUserId = "a"
+            };
+            crossTenantDocumentWrite.Attach(foreignDocument);
+            crossTenantDocumentWrite.Entry(foreignDocument).Property(x => x.Title).IsModified = true;
+            await Assert.ThrowsAsync<InvalidOperationException>(() => crossTenantDocumentWrite.SaveChangesAsync());
+        }
+
+        await using (var crossTenantLineWrite = new PortalDbContext(options, new CompanyScope(202)))
+        {
+            var foreignLine = new ForeignCustomsDeclarationLine
+            {
+                CompanyId = 101, Id = 1112, ForeignCustomsDeclarationId = 11, LineNumber = 1,
+                HsCode = "123456", GoodsDescription = "Foreign line", CountryOfOrigin = "IR",
+                Quantity = 10m, PackageCount = 2, Unit = "PCS", NetWeightKg = 10m,
+                GrossWeightKg = 12m, DeclaredValue = 1000m, CurrencyCode = "USD"
+            };
+            crossTenantLineWrite.Attach(foreignLine);
+            crossTenantLineWrite.Entry(foreignLine).Property(x => x.Notes).IsModified = true;
+            await Assert.ThrowsAsync<InvalidOperationException>(() => crossTenantLineWrite.SaveChangesAsync());
+        }
         await using (var noCompany = new PortalDbContext(options, new CompanyScope(null)))
         {
             Assert.Empty(await noCompany.ForeignExportOrders.ToListAsync());
             Assert.Empty(await noCompany.ForeignCustomsDeclarations.ToListAsync());
             Assert.Empty(await noCompany.ForeignExportShipments.ToListAsync());
             Assert.Empty(await noCompany.ForeignExportShipmentStatusEvents.ToListAsync());
+            Assert.Empty(await noCompany.ForeignCustomsDeclarationLines.ToListAsync());
+            Assert.Empty(await noCompany.ForeignTradeDocuments.ToListAsync());
+            noCompany.ForeignTradeDocuments.Add(new ForeignTradeDocument
+            {
+                RelatedEntityType = "Customs", RelatedEntityId = 1, DocumentCategory = "Other",
+                Title = "No tenant", OriginalFileName = "x.pdf", FileExtension = ".pdf",
+                ContentType = "application/pdf", StoredFileName = "x.pdf", Sha256 = new string('A', 64),
+                FileSize = 1, UploadedByUserId = "none"
+            });
+            await Assert.ThrowsAsync<InvalidOperationException>(() => noCompany.SaveChangesAsync());
         }
     }
 }

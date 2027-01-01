@@ -307,4 +307,82 @@ public sealed class SqlServerTenantBoundaryTests
             await CleanupAsync(companyOne, companyTwo);
         }
     }
-}
+    [Fact]
+    public async Task SqlServer_ForeignTradeDocumentsAreCompanyScopedAndRejectCrossTenantWrites()
+    {
+        var companyOne = NewCompanyId();
+        var companyTwo = NewCompanyId();
+        while (companyTwo == companyOne) companyTwo = NewCompanyId();
+
+        static ForeignTradeDocument NewDocument(string title, string userId) => new()
+        {
+            CompanyId = -1,
+            RelatedEntityType = "Order",
+            RelatedEntityId = 1,
+            DocumentCategory = "Other",
+            Title = title,
+            OriginalFileName = "export-document.pdf",
+            FileExtension = ".pdf",
+            ContentType = "application/pdf",
+            StoredFileName = Guid.NewGuid().ToString("N") + ".pdf",
+            Sha256 = new string('A', 64),
+            FileSize = 128,
+            UploadedByUserId = userId
+        };
+
+        try
+        {
+            int documentOneId;
+            await using (var tenantOne = CreateContext(companyOne))
+            {
+                var document = NewDocument("Tenant one export document", "integration-one");
+                tenantOne.ForeignTradeDocuments.Add(document);
+                await tenantOne.SaveChangesAsync();
+                documentOneId = document.Id;
+                Assert.Equal(companyOne, document.CompanyId);
+            }
+
+            await using (var tenantTwo = CreateContext(companyTwo))
+            {
+                var document = NewDocument("Tenant two export document", "integration-two");
+                tenantTwo.ForeignTradeDocuments.Add(document);
+                await tenantTwo.SaveChangesAsync();
+                Assert.Equal(companyTwo, document.CompanyId);
+            }
+
+            await using (var tenantOneRead = CreateContext(companyOne))
+            {
+                var document = await tenantOneRead.ForeignTradeDocuments.SingleAsync();
+                Assert.Equal(documentOneId, document.Id);
+                Assert.Equal("Tenant one export document", document.Title);
+            }
+
+            await using (var tenantTwoRead = CreateContext(companyTwo))
+            {
+                var document = await tenantTwoRead.ForeignTradeDocuments.SingleAsync();
+                Assert.Equal("Tenant two export document", document.Title);
+            }
+
+            await using (var crossTenantWrite = CreateContext(companyTwo))
+            {
+                var foreignDocument = NewDocument("Attempted cross-tenant edit", "attacker");
+                foreignDocument.Id = documentOneId;
+                foreignDocument.CompanyId = companyOne;
+                crossTenantWrite.Attach(foreignDocument);
+                crossTenantWrite.Entry(foreignDocument).Property(x => x.Title).IsModified = true;
+                await Assert.ThrowsAsync<InvalidOperationException>(() => crossTenantWrite.SaveChangesAsync());
+            }
+
+            await using (var missingScope = CreateContext(null))
+            {
+                missingScope.ForeignTradeDocuments.Add(NewDocument("No company scope", "no-company"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => missingScope.SaveChangesAsync());
+            }
+        }
+        finally
+        {
+            await using var cleanup = CreateContext(null);
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignTradeDocuments] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+        }
+    }}
