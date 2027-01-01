@@ -18,6 +18,8 @@ public sealed record MoadianQueueItem(
     string OrderStatus,
     bool CanSend,
     IReadOnlyList<string> Blockers,
+    bool CanSimulate,
+    IReadOnlyList<string> SimulationBlockers,
     string? SubmissionStatus,
     string? TaxId,
     string? ExternalUid,
@@ -59,6 +61,7 @@ public interface IMoadianInvoiceWorkflowService
     Task UpsertProductMappingAsync(int companyId, string userId, string productCode, string standardProductServiceId,
         string measurementUnitCode, decimal vatRatePercent, CancellationToken ct = default);
     Task<MoadianInvoiceSubmission> SendSalesOrderAsync(int companyId, int salesOrderId, string userId, CancellationToken ct = default);
+    Task<MoadianInvoiceSubmission> SimulateSalesOrderAsync(int companyId, int salesOrderId, string userId, CancellationToken ct = default);
     Task<MoadianInvoiceSubmission> InquireAsync(int companyId, int submissionId, string userId, CancellationToken ct = default);
 }
 
@@ -78,8 +81,22 @@ public sealed class MoadianInvoiceWorkflowService(
     private const string StatusUnknown = "Unknown";
     private const string StatusFailed = "Failed";
     private const string StatusProcessing = "Processing";
+    private const string StatusSimulation = "Simulation";
 
     private readonly MoadianOptions _options = options.Value;
+
+    internal static bool CanSimulateStatus(string? status) =>
+        string.IsNullOrWhiteSpace(status) || status == StatusSimulation;
+
+    internal static bool CanSubmitLiveStatus(string? status) =>
+        string.IsNullOrWhiteSpace(status) || status is StatusFailed or StatusSimulation;
+
+    internal static void EnsureExternalInquiryAllowed(MoadianInvoiceSubmission submission)
+    {
+        if (submission.Status == StatusSimulation ||
+            submission.TaxId.StartsWith("SIM-", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("این سابقه فقط آزمون داخلی است و شناسه آن در سامانه مؤدیان وجود ندارد؛ استعلام خارجی انجام نمی‌شود.");
+    }
 
     public async Task<IReadOnlyList<MoadianQueueItem>> GetQueueAsync(int companyId, CancellationToken ct = default)
     {
@@ -115,9 +132,12 @@ public sealed class MoadianInvoiceWorkflowService(
         {
             profiles.TryGetValue(order.CustomerId, out var profile);
             var blockers = ValidateOrder(order, profile, mappings);
+            var simulationBlockers = ValidateOrder(order, profile, mappings, requireLiveConfiguration: false);
             submissions.TryGetValue(order.Id, out var submission);
-            if (submission is not null && submission.Status is not StatusFailed)
-                blockers.Add("برای این سفارش قبلاً ارسال ثبت شده است؛ ابتدا وضعیت آن را استعلام کنید.");
+            if (submission is not null && !CanSubmitLiveStatus(submission.Status))
+                blockers.Add("برای این سفارش سابقه ارسال ثبت شده است؛ ابتدا وضعیت واقعی آن را استعلام کنید.");
+            if (submission is not null && !CanSimulateStatus(submission.Status))
+                simulationBlockers.Add("برای این سفارش سابقه ارسال واقعی وجود دارد؛ آزمون داخلی روی آن اجرا نمی‌شود.");
             return new MoadianQueueItem(
                 order.Id,
                 order.OrderNumber,
@@ -127,6 +147,8 @@ public sealed class MoadianInvoiceWorkflowService(
                 order.Status.ToString(),
                 blockers.Count == 0,
                 blockers,
+                CanSimulateStatus(submission?.Status) && simulationBlockers.Count == 0,
+                simulationBlockers,
                 submission?.Status,
                 submission?.TaxId,
                 submission?.ExternalUid,
@@ -274,8 +296,8 @@ public sealed class MoadianInvoiceWorkflowService(
 
         var existing = await db.MoadianInvoiceSubmissions
             .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.SalesOrderId == salesOrderId, ct);
-        if (existing is not null && existing.Status != StatusFailed)
-            throw new InvalidOperationException("برای این سفارش قبلاً درخواست ارسال ثبت شده است؛ ابتدا استعلام وضعیت را انجام دهید.");
+        if (existing is not null && !CanSubmitLiveStatus(existing.Status))
+            throw new InvalidOperationException("برای این سفارش قبلاً درخواست ارسال واقعی ثبت شده است؛ ابتدا استعلام وضعیت را انجام دهید.");
 
         var profile = await db.CrmCustomerProfiles.AsNoTracking()
             .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.CustomerId == order.CustomerId, ct);
@@ -318,6 +340,10 @@ public sealed class MoadianInvoiceWorkflowService(
             submission.LastErrorMessage = null;
             submission.ExternalUid = null;
             submission.ReferenceNumber = null;
+            submission.ExternalStatus = null;
+            submission.Article6Status = null;
+            submission.SubmittedAtUtc = null;
+            submission.LastInquiryAtUtc = null;
         }
 
         var previousStatus = existing?.Status;
@@ -386,6 +412,86 @@ public sealed class MoadianInvoiceWorkflowService(
         return submission;
     }
 
+    public async Task<MoadianInvoiceSubmission> SimulateSalesOrderAsync(
+        int companyId,
+        int salesOrderId,
+        string userId,
+        CancellationToken ct = default)
+    {
+        EnsureCompany(companyId);
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new InvalidOperationException("شناسه کاربر معتبر نیست.");
+
+        var order = await db.SalesOrders
+            .Include(x => x.Customer)
+            .Include(x => x.Lines)
+            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == salesOrderId, ct)
+            ?? throw new KeyNotFoundException("سفارش فروش پیدا نشد.");
+
+        if (order.Status is not (SalesOrderStatus.Confirmed or SalesOrderStatus.Delivered))
+            throw new InvalidOperationException("فقط سفارش تأییدشده یا تحویل‌شده قابل آزمون است.");
+
+        var existing = await db.MoadianInvoiceSubmissions
+            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.SalesOrderId == salesOrderId, ct);
+        if (existing is not null && !CanSimulateStatus(existing.Status))
+            throw new InvalidOperationException("برای این سفارش سابقه ارسال واقعی ثبت شده است؛ آزمون داخلی مجاز نیست.");
+
+        var profile = await db.CrmCustomerProfiles.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.CustomerId == order.CustomerId, ct);
+        var codes = order.Lines.Select(x => x.ProductCode).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToArray();
+        var mappings = await db.MoadianProductMappings.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.IsActive && codes.Contains(x.ProductCode))
+            .ToDictionaryAsync(x => x.ProductCode, StringComparer.Ordinal, ct);
+
+        var blockers = ValidateOrder(order, profile, mappings, requireLiveConfiguration: false);
+        if (blockers.Count > 0)
+            throw new InvalidOperationException(string.Join(" | ", blockers));
+
+        var simulatedTaxId = "SIM-" + order.Id.ToString(CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N");
+        var payload = BuildInvoice(order, profile!, mappings, simulatedTaxId);
+        if (payload.Header is null || payload.Body.Count != order.Lines.Count)
+            throw new InvalidOperationException("ساختار آزمایشی صورتحساب کامل نیست.");
+
+        const string message = "آزمون داخلی با موفقیت انجام شد؛ اعتبارسنجی مشتری، نگاشت کالا، محاسبات و ساختار صورتحساب بررسی شد. هیچ درخواستی به سرویس سازمان امور مالیاتی ارسال نشد.";
+        var now = DateTime.UtcNow;
+        MoadianInvoiceSubmission submission;
+        if (existing is null)
+        {
+            submission = new MoadianInvoiceSubmission
+            {
+                CompanyId = companyId,
+                SalesOrderId = order.Id,
+                TaxId = simulatedTaxId,
+                CreatedByUserId = userId,
+                CreatedAtUtc = now
+            };
+            db.MoadianInvoiceSubmissions.Add(submission);
+        }
+        else
+        {
+            submission = existing;
+            submission.TaxId = simulatedTaxId;
+        }
+
+        var previousStatus = existing?.Status;
+        submission.Status = StatusSimulation;
+        submission.ExternalUid = null;
+        submission.ReferenceNumber = null;
+        submission.ExternalStatus = "LOCAL_SIMULATION";
+        submission.Article6Status = null;
+        submission.LastErrorCode = "SIMULATION_ONLY";
+        submission.LastErrorMessage = message;
+        submission.SubmittedAtUtc = null;
+        submission.LastInquiryAtUtc = null;
+        submission.UpdatedAtUtc = now;
+        await db.SaveChangesAsync(ct);
+
+        db.MoadianInvoiceEvents.Add(NewEvent(
+            companyId, submission, userId, "LocalSimulation", previousStatus, StatusSimulation, message));
+        await db.SaveChangesAsync(ct);
+        return submission;
+    }
+
     public async Task<MoadianInvoiceSubmission> InquireAsync(
         int companyId,
         int submissionId,
@@ -397,6 +503,7 @@ public sealed class MoadianInvoiceWorkflowService(
             .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.Id == submissionId, ct)
             ?? throw new KeyNotFoundException("سابقه ارسال پیدا نشد.");
 
+        EnsureExternalInquiryAllowed(submission);
         if (submission.Status == StatusPrepared)
             throw new InvalidOperationException("درخواست هنوز در مرحله آماده‌سازی است؛ کمی بعد دوباره استعلام کنید.");
 
@@ -438,16 +545,20 @@ public sealed class MoadianInvoiceWorkflowService(
     private List<string> ValidateOrder(
         SalesOrder order,
         CrmCustomerProfile? profile,
-        IReadOnlyDictionary<string, MoadianProductMapping> mappings)
+        IReadOnlyDictionary<string, MoadianProductMapping> mappings,
+        bool requireLiveConfiguration = true)
     {
         var blockers = new List<string>();
 
-        if (!MoadianInvoiceSubmissionService.IsIranianEconomicCode(_options.SellerEconomicCode))
-            blockers.Add("شماره اقتصادی فروشنده در تنظیمات مؤدیان ثبت یا تأیید نشده است.");
-        if (string.IsNullOrWhiteSpace(_options.MemoryId))
-            blockers.Add("شناسه حافظه مالیاتی ثبت نشده است.");
-        if (string.IsNullOrWhiteSpace(_options.CertificateThumbprint))
-            blockers.Add("گواهی امضای دیجیتال پیکربندی نشده است.");
+        if (requireLiveConfiguration)
+        {
+            if (!MoadianInvoiceSubmissionService.IsIranianEconomicCode(_options.SellerEconomicCode))
+                blockers.Add("شماره اقتصادی فروشنده در تنظیمات مؤدیان ثبت یا تأیید نشده است.");
+            if (string.IsNullOrWhiteSpace(_options.MemoryId))
+                blockers.Add("شناسه حافظه مالیاتی ثبت نشده است.");
+            if (string.IsNullOrWhiteSpace(_options.CertificateThumbprint))
+                blockers.Add("گواهی امضای دیجیتال پیکربندی نشده است.");
+        }
         if (!string.Equals(order.CurrencyCode, "IRR", StringComparison.OrdinalIgnoreCase))
             blockers.Add("این گردش‌کار فعلاً فقط صورتحساب ریالی را پشتیبانی می‌کند؛ صورتحساب ارزی باید با الگوی صادرات/فروش ارز ساخته شود.");
         if (order.Lines.Count == 0)
