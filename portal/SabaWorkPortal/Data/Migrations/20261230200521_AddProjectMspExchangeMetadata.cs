@@ -11,9 +11,19 @@ namespace SabaWorkPortal.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_ProjectScheduleCalendars_CompanyId_ProjectId",
-                table: "ProjectScheduleCalendars");
+            migrationBuilder.Sql(
+                """
+                IF EXISTS (
+                    SELECT 1
+                    FROM sys.indexes
+                    WHERE [name] = N'IX_ProjectScheduleCalendars_CompanyId_ProjectId'
+                      AND [object_id] = OBJECT_ID(N'dbo.ProjectScheduleCalendars')
+                )
+                BEGIN
+                    DROP INDEX [IX_ProjectScheduleCalendars_CompanyId_ProjectId]
+                    ON [dbo].[ProjectScheduleCalendars];
+                END
+                """);
 
             migrationBuilder.AddColumn<int>(
                 name: "MspUid",
