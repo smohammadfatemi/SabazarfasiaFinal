@@ -88,11 +88,20 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
         {
             var requests = db.ServiceRequests.AsNoTracking();
             var visibleRequests = CanSeeTeamQueue ? requests : requests.Where(x => x.RequesterId == userId);
-            OpenRequests = await visibleRequests.CountAsync(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
-            UrgentRequests = await visibleRequests.CountAsync(x => x.Priority == TicketPriority.فوری
-                && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
-            MyOpenRequests = await requests.CountAsync(x => x.RequesterId == userId
-                && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته);
+            var requestSummary = await visibleRequests
+                .GroupBy(_ => 1)
+                .Select(group => new
+                {
+                    Open = group.Count(x => x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته),
+                    Urgent = group.Count(x => x.Priority == TicketPriority.فوری
+                && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته),
+                    MyOpen = group.Count(x => x.RequesterId == userId
+                && x.Status != TicketStatus.حل_شده && x.Status != TicketStatus.بسته)
+                })
+                .SingleOrDefaultAsync();
+            OpenRequests = requestSummary?.Open ?? 0;
+            UrgentRequests = requestSummary?.Urgent ?? 0;
+            MyOpenRequests = requestSummary?.MyOpen ?? 0;
             RecentRequests = await visibleRequests.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
                 .Take(6).Select(x => new RequestItem(x.TicketCode, x.Subject, x.Priority, x.Status, x.CreatedAt)).ToListAsync();
         }
@@ -120,14 +129,21 @@ public sealed class IndexModel(PortalDbContext db, MenuPermissionService menuPer
         {
             var productionOrders = db.ProductionOrders.AsNoTracking()
                 .Where(x => x.CompanyId == companyId.Value);
-            ProductionOpenOrders = await productionOrders.CountAsync(x =>
+            var productionSummary = await productionOrders
+                .GroupBy(_ => 1)
+                .Select(group => new
+                {
+                    Open = group.Count(x =>
                 x.Status == ProductionOrderStatus.Planned
                 || x.Status == ProductionOrderStatus.Released
-                || x.Status == ProductionOrderStatus.InProgress);
-            ProductionInProgressOrders = await productionOrders.CountAsync(
-                x => x.Status == ProductionOrderStatus.InProgress);
-            ProductionQualityHoldOrders = await productionOrders.CountAsync(
-                x => x.Status == ProductionOrderStatus.QualityHold);
+                || x.Status == ProductionOrderStatus.InProgress),
+                    InProgress = group.Count(x => x.Status == ProductionOrderStatus.InProgress),
+                    QualityHold = group.Count(x => x.Status == ProductionOrderStatus.QualityHold)
+                })
+                .SingleOrDefaultAsync();
+            ProductionOpenOrders = productionSummary?.Open ?? 0;
+            ProductionInProgressOrders = productionSummary?.InProgress ?? 0;
+            ProductionQualityHoldOrders = productionSummary?.QualityHold ?? 0;
             var productionUnitSummary = await productionOrders
                 .Where(x => x.Status != ProductionOrderStatus.Cancelled)
                 .Join(db.InventoryItems.AsNoTracking(),

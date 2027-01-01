@@ -1,0 +1,84 @@
+@page
+@model SabaWorkPortal.Pages.ForeignTrade.CostsModel
+@{
+    ViewData["Title"] = "هزینه‌های مستقیم صادرات";
+}
+<section class="container-fluid py-3" dir="rtl">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div><h1 class="h3 mb-1">ثبت و کنترل هزینه‌های صادرات</h1><p class="text-muted mb-0">ثبت هزینه با نرخ ارز تأییدشده، گردش تأیید و ابطال مستند، و اتصال به قرارداد یا محموله</p></div>
+        <a class="export-small-button" asp-page="/ForeignTrade/Index">بازگشت به مدیریت صادرات</a>
+    </div>
+    <div class="foreign-trade-note">
+        فقط هزینه‌های تأییدشده در سودآوری منظور می‌شوند. نرخ تبدیل در زمان ثبت به‌صورت &#1606;&#1587;&#1582;&#1607;&#32;&#1579;&#1575;&#1576;&#1578;&#32;&#1606;&#1585;&#1582; ذخیره می‌شود؛ ابطال هزینه با حذف رکورد انجام نمی‌شود و دلیل آن در سوابق حسابرسی می‌ماند.
+    <br />&#1705;&#1575;&#1585;&#1605;&#1586;&#1583;&#1607;&#1575;&#1740;&#1740;&#32;&#1705;&#1607;&#32;&#1583;&#1585;&#32;&#1578;&#1582;&#1589;&#1740;&#1589;&#32;&#1583;&#1585;&#1740;&#1575;&#1601;&#1578;&#32;&#1575;&#1585;&#1586;&#32;&#1579;&#1576;&#1578;&#32;&#1588;&#1583;&#1607;&#8204;&#1575;&#1606;&#1583;&#1548;&#32;&#1583;&#1608;&#1576;&#1575;&#1585;&#1607;&#32;&#1583;&#1585;&#32;&#1575;&#1740;&#1606;&#32;&#1589;&#1601;&#1581;&#1607;&#32;&#1579;&#1576;&#1578;&#32;&#1606;&#1588;&#1608;&#1606;&#1583;&#32;&#1578;&#1575;&#32;&#1583;&#1608;&#1576;&#1575;&#1585;&#1607;&#8204;&#1588;&#1605;&#1575;&#1585;&#1740;&#32;&#1585;&#1582;&#32;&#1606;&#1583;&#1607;&#1583;&#46;<br />&#1578;&#1571;&#1740;&#1740;&#1583;&#32;&#1605;&#1575;&#1604;&#1740;&#32;&#1607;&#1586;&#1740;&#1606;&#1607;&#32;&#1605;&#1606;&#1608;&#1591;&#32;&#1576;&#1607;&#32;&#1579;&#1576;&#1578;&#32;&#1581;&#1583;&#1575;&#1602;&#1604;&#32;&#1740;&#1705;&#32;&#1605;&#1583;&#1585;&#1705;&#32;&#1662;&#1588;&#1578;&#1740;&#1576;&#1575;&#1606;&#32;&#1575;&#1587;&#1578;&#46;</div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">هزینه‌های تأییدشده به ارز پایه (@Model.BaseCurrencyCode)</div><div class="display-6">@Model.ApprovedTotalBase.ToString("N0")</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">هزینه‌های در انتظار تأیید</div><div class="display-6">@Model.DraftCount</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">کل ردیف‌های هزینه</div><div class="display-6">@Model.TotalCount</div></div></div></div>
+    </div>
+    @if (Model.CanCreate) {
+    <div class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">ثبت هزینهٔ جدید</h2></div>
+        <div class="card-body">
+            <div asp-validation-summary="All" class="text-danger mb-2"></div>
+            <form method="post" asp-page-handler="Create" class="row g-3">
+                <div class="col-md-4"><label asp-for="Input.ForeignExportOrderId" class="form-label">قرارداد صادراتی</label><select asp-for="Input.ForeignExportOrderId" asp-items="Model.Orders" class="form-select" required><option value="">انتخاب قرارداد</option></select></div>
+                <div class="col-md-3"><label asp-for="Input.ShipmentId" class="form-label">محموله مرتبط (اختیاری)</label><select asp-for="Input.ShipmentId" class="form-select"><option value="">بدون اتصال به محموله</option>@foreach(var x in Model.Shipments){<option value="@x.Id" data-order="@x.ExportOrderId">@x.Number</option>}</select></div>
+                <div class="col-md-2"><label asp-for="Input.Category" class="form-label">نوع هزینه</label><select asp-for="Input.Category" class="form-select"><option value="0">حقوق گمرکی</option><option value="1">ترخیص</option><option value="2">کمیسیون</option><option value="3">بازرسی</option><option value="4">هزینه بندری</option><option value="5">انبارداری و توقف</option><option value="6">سایر کارمزدهای بانکی</option><option value="7">سایر هزینه‌های مستقیم</option></select></div>
+                <div class="col-md-3"><label asp-for="Input.ExpenseDate" class="form-label">تاریخ هزینه</label><input asp-for="Input.ExpenseDateJalali" type="text" placeholder="Û±Û´Û°Ûµ/Û±Û°/Û±Û±" dir="ltr" class="form-control" /></div>
+                <div class="col-md-4"><label asp-for="Input.Description" class="form-label">شرح هزینه</label><input asp-for="Input.Description" class="form-control" maxlength="240" required /></div>
+                <div class="col-md-3"><label asp-for="Input.VendorName" class="form-label">تأمین‌کننده / کارگزار</label><input asp-for="Input.VendorName" class="form-control" maxlength="160" /></div>
+                <div class="col-md-2"><label asp-for="Input.InvoiceReference" class="form-label">شماره فاکتور</label><input asp-for="Input.InvoiceReference" class="form-control" maxlength="80" /></div>
+                <div class="col-md-2"><label asp-for="Input.Amount" class="form-label">مبلغ</label><input asp-for="Input.Amount" type="number" min="0.0001" step="0.0001" class="form-control" required /></div>
+                <div class="col-md-1"><label asp-for="Input.CurrencyCode" class="form-label">ارز</label><input asp-for="Input.CurrencyCode" class="form-control" maxlength="3" minlength="3" dir="ltr" required /></div>
+                <div class="col-12"><button type="submit" class="export-small-button">ثبت پیش‌نویس هزینه و ذخیره نرخ</button></div>
+            </form>
+        </div>
+    </div>
+    }
+    <div class="card">
+        <div class="card-header"><h2 class="h5 mb-0">سوابق هزینه‌های صادرات</h2></div>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped table-hover align-middle mb-0">
+                <thead><tr><th>ردیف</th><th>قرارداد / محموله</th><th>نوع و شرح هزینه</th><th>فروشنده / فاکتور</th><th>تاریخ</th><th>مبلغ مبدأ</th><th>نرخ ثبت‌شده</th><th>مبلغ ارز پایه</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                <tbody>
+                @if(Model.Costs.Count==0){<tr><td colspan="10" class="text-center text-muted py-4">هزینه‌ای ثبت نشده است.</td></tr>}
+                else { @foreach(var x in Model.Costs){
+                    <tr>
+                        <td>@x.Number</td>
+                        <td><strong>@x.ContractNumber</strong><div class="small text-muted">@x.ShipmentNumber</div></td>
+                        <td>@x.CategoryLabel<div class="small text-muted">@x.Description</div></td>
+                        <td>@x.VendorName<div class="small text-muted">@x.InvoiceReference</div></td>
+                        <td>@SabaWorkPortal.Services.PersianDateFormatter.Format(x.ExpenseDate.ToDateTime(TimeOnly.MinValue))</td>
+                        <td>@x.Amount.ToString("N2") @x.CurrencyCode</td>
+                        <td>@x.RateToBase.ToString("N6")</td>
+                        <td>@x.BaseAmount.ToString("N2") @Model.BaseCurrencyCode</td>
+                        <td>@x.StatusLabel @if(!string.IsNullOrWhiteSpace(x.VoidReason)){<div class="small text-muted">@x.VoidReason</div>}</td>
+                        <td class="d-flex flex-wrap gap-1"><a class="export-small-button" asp-page="/ForeignTrade/Documents" asp-route-relatedEntityType="Cost" asp-route-relatedEntityId="@x.Id">&#1605;&#1583;&#1575;&#1585;&#1705;</a>
+                            @if(Model.CanApprove && SabaWorkPortal.Pages.ForeignTrade.CostsModel.CanApproveCost(x.Status, x.HasEvidence)){
+                                <form method="post" asp-page-handler="Approve"><input type="hidden" name="id" value="@x.Id" /><button type="submit" class="export-small-button">تأیید</button></form>
+                            }
+                            @if(Model.CanApprove && x.Status==SabaWorkPortal.Models.ForeignExportCostStatus.Draft && !x.HasEvidence){<span class="text-muted small">&#1605;&#1583;&#1585;&#1705; &#1662;&#1588;&#1578;&#1740;&#1576;&#1575;&#1606; &#1604;&#1575;&#1586;&#1605; &#1575;&#1587;&#1578;</span>}
+                            @if(Model.CanApprove && x.Status!=SabaWorkPortal.Models.ForeignExportCostStatus.Voided){
+                                <form method="post" asp-page-handler="Void" class="d-flex gap-1"><input type="hidden" name="id" value="@x.Id" /><input type="text" name="reason" class="form-control form-control-sm" placeholder="دلیل ابطال" required minlength="5" /><button type="submit" class="export-small-button">ابطال</button></form>
+                            }
+                        </td>
+                    </tr>
+                } }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+@section Scripts {
+<script>
+(() => {
+ const order=document.getElementById('Input_ForeignExportOrderId');
+ const shipment=document.getElementById('Input_ShipmentId');
+ if(!order||!shipment)return;
+ const options=[...shipment.querySelectorAll('option[data-order]')];
+ function filter(){options.forEach(x=>x.hidden=x.dataset.order!==order.value);if(shipment.selectedOptions[0]?.hidden)shipment.value='';}
+ order.addEventListener('change',filter);filter();
+})();
+</script>
+}

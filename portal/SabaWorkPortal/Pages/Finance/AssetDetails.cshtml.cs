@@ -36,8 +36,8 @@ public sealed class AssetDetailsModel(
     {
         [Required, StringLength(32)] public string Code { get; set; } = "";
         [Required, StringLength(200)] public string Name { get; set; } = "";
-        [Range(typeof(decimal), "0.0001", "999999999999999.9999")] public decimal AcquisitionCost { get; set; }
-        [Range(typeof(decimal), "0", "999999999999999.9999")] public decimal AccumulatedDepreciation { get; set; }
+        [Range(typeof(decimal), "0.0001", "999999999999999.9999", ParseLimitsInInvariantCulture = true)] public decimal AcquisitionCost { get; set; }
+        [Range(typeof(decimal), "0", "999999999999999.9999", ParseLimitsInInvariantCulture = true)] public decimal AccumulatedDepreciation { get; set; }
         [StringLength(500)] public string? Description { get; set; }
     }
 
@@ -48,7 +48,7 @@ public sealed class AssetDetailsModel(
         public int? ToLocationId { get; set; }
         public int? ToPersonnelId { get; set; }
         [Range(0, 10)] public int? NewConditionCode { get; set; }
-        [Range(typeof(decimal), "0", "999999999999999.9999")] public decimal? Amount { get; set; }
+        [Range(typeof(decimal), "0", "999999999999999.9999", ParseLimitsInInvariantCulture = true)] public decimal? Amount { get; set; }
         [StringLength(80)] public string? DocumentNumber { get; set; }
         [Required, StringLength(1000)] public string Description { get; set; } = "";
     }

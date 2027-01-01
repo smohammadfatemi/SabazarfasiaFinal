@@ -12,8 +12,23 @@ public sealed class PortalDbContextFactory : IDesignTimeDbContextFactory<PortalD
 {
     public PortalDbContext CreateDbContext(string[] args)
     {
+        var connectionString = Environment.GetEnvironmentVariable("SABA_EF_CONNECTION_STRING");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            connectionString = "Server=(localdb)\\mssqllocaldb;Database=SabaWorkPortal_DesignTime;Trusted_Connection=True;TrustServerCertificate=True";
+        }
+        else
+        {
+            var parsed = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString);
+            if (!parsed.DataSource.Contains("SQLEXPRESS", StringComparison.OrdinalIgnoreCase) ||
+                !parsed.InitialCatalog.EndsWith("_QA", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("SABA_EF_CONNECTION_STRING is restricted to a local SQLEXPRESS database ending in _QA.");
+            }
+        }
+
         var options = new DbContextOptionsBuilder<PortalDbContext>()
-            .UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=SabaWorkPortal_DesignTime;Trusted_Connection=True;TrustServerCertificate=True")
+            .UseSqlServer(connectionString)
             .Options;
         return new PortalDbContext(options, new DesignTimeCompanyScope());
     }

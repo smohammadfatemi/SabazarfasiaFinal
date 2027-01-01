@@ -74,9 +74,22 @@ function render(){
   nh.append(card);
 });
 }
-async function load(){
+function sanitizeEvents(source){
+ const clean={};
+ Object.entries(source||{}).forEach(([day,items])=>{
+  const seen=new Set();
+  clean[day]=(items||[]).filter(item=>{
+   const description=String(item.description||'').trim();
+   if(!description||/^\[\s*[A-Za-z]+\s+\d{1,2}(?:\s+\d{4})?\s*\]$/i.test(description))return false;
+   const key=description.replace(/\s+/g,' ').toLocaleLowerCase();
+   if(seen.has(key))return false;
+   seen.add(key);return true;
+  });
+ });
+ return clean;
+}async function load(){
  const key='saba-calendar-'+shown.y+'-'+shown.m;
- try{let c=JSON.parse(sessionStorage.getItem(key)||'null');if(c&&Date.now()-c.at<43200000)events=c.data;else{let r=await fetch('/Calendar?handler=Events&year='+shown.y+'&month='+shown.m);if(!r.ok)throw 0;let p=await r.json();events=p.events||{};sessionStorage.setItem(key,JSON.stringify({at:Date.now(),data:events}));}}catch{events={};}
+ try{let c=JSON.parse(sessionStorage.getItem(key)||'null');if(c&&Date.now()-c.at<43200000)events=sanitizeEvents(c.data);else{let r=await fetch('/Calendar?handler=Events&year='+shown.y+'&month='+shown.m);if(!r.ok)throw 0;let p=await r.json();events=sanitizeEvents(p.events||{});sessionStorage.setItem(key,JSON.stringify({at:Date.now(),data:events}));}}catch{events={};}
  if(root.dataset.authenticated==='true'){try{let r=await fetch('/Calendar?handler=Notes');if(!r.ok)throw 0;notes=(await r.json()).notes||[];}catch{notes=[];}}
  render();checkAlarms();
 }
@@ -88,5 +101,5 @@ let alarmQueue=[],alarmIndex=0;
 function presentNextAlarm(){const toast=$('dcToast');if(alarmIndex>=alarmQueue.length){toast.hidden=true;toast.replaceChildren();alarmQueue=[];alarmIndex=0;return;}const n=alarmQueue[alarmIndex],total=alarmQueue.length,msg=n.body||n.title||'\u0632\u0645\u0627\u0646 \u06cc\u0627\u062f\u0622\u0648\u0631\u06cc \u0631\u0633\u06cc\u062f\u0647 \u0627\u0633\u062a',time=new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit'}).format(new Date(n.reminderAtUtc));toast.hidden=false;toast.replaceChildren();const head=document.createElement('div');head.className='deskcal-alert-head';const icon=document.createElement('span');icon.className='deskcal-alert-icon';icon.textContent='\u23f0';const meta=document.createElement('div');meta.className='deskcal-alert-meta';const title=document.createElement('strong');title.textContent='\u06cc\u0627\u062f\u0622\u0648\u0631\u06cc \u0633\u0631\u0631\u0633\u06cc\u062f \u0634\u062f';const count=document.createElement('small');count.textContent='\u06cc\u0627\u062f\u0622\u0648\u0631\u06cc '+(alarmIndex+1)+' \u0627\u0632 '+total+' \u00b7 \u0633\u0627\u0639\u062a '+time;meta.append(title,count);head.append(icon,meta);const body=document.createElement('p');body.className='deskcal-alert-body';body.textContent=msg;const actions=document.createElement('div');actions.className='deskcal-alert-actions';const next=document.createElement('button');next.type='button';next.className='deskcal-alert-next';next.textContent=alarmIndex+1<total?'\u06cc\u0627\u062f\u0622\u0648\u0631\u06cc \u0628\u0639\u062f\u06cc':'\u0645\u062a\u0648\u062c\u0647 \u0634\u062f\u0645';next.onclick=()=>{alarmIndex++;presentNextAlarm();};actions.append(next);toast.append(head,body,actions);}
 function checkAlarms(){let seen=[];try{seen=JSON.parse(localStorage.getItem('saba-calendar-alerted')||'[]');}catch{}const due=notes.filter(n=>!n.isCompleted&&n.reminderAtUtc&&Date.parse(n.reminderAtUtc)<=Date.now()&&!seen.includes(n.id)).sort((a,b)=>Date.parse(a.reminderAtUtc)-Date.parse(b.reminderAtUtc));if(!due.length)return;due.forEach(n=>{seen.push(n.id);const msg=n.body||n.title||'\u0632\u0645\u0627\u0646 \u06cc\u0627\u062f\u0622\u0648\u0631\u06cc \u0631\u0633\u06cc\u062f\u0647 \u0627\u0633\u062a',time=new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit'}).format(new Date(n.reminderAtUtc));beep();if('Notification'in window&&Notification.permission==='granted')new Notification('\u06cc\u0627\u062f\u0622\u0648\u0631\u06cc \u067e\u0648\u0631\u062a\u0627\u0644 \u0635\u0628\u0627',{body:time+' \u00b7 '+msg,tag:'saba-note-'+n.id});});localStorage.setItem('saba-calendar-alerted',JSON.stringify(seen.slice(-500)));const wasEmpty=alarmIndex>=alarmQueue.length;alarmQueue.push(...due);if(wasEmpty){alarmIndex=0;presentNextAlarm();}}
 $('dcForm')?.addEventListener('submit',async e=>{e.preventDefault();let text=$('dcText').value.trim(),time=$('dcTime').value;if(!text||!time)return;let p=parts(selected),local=new Date(selected.getUTCFullYear(),selected.getUTCMonth(),selected.getUTCDate(),+time.slice(0,2),+time.slice(3,5));if(local<=new Date()){$('dcMessage').textContent='\u0628\u0631\u0627\u06cc \u062b\u0628\u062a \u06cc\u0627\u062f\u0622\u0648\u0631\u060c \u0632\u0645\u0627\u0646 \u0622\u0646 \u0628\u0627\u06cc\u062f \u062f\u0631 \u0622\u06cc\u0646\u062f\u0647 \u0628\u0627\u0634\u062f.';return;}$('dcOffset').value=new Date().getTimezoneOffset();let fd=new FormData(e.currentTarget);fd.set('ReminderDate',jkey(p.year,p.month,p.day));$('dcMessage').textContent='در حال ثبت…';try{let r=await fetch('/Calendar?handler=Reminder',{method:'POST',body:fd,headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}}),v=await r.json();if(!r.ok||!v.success)throw Error(v.message||'ثبت یادآوری ناموفق بود.');$('dcText').value='';$('dcMessage').textContent='یادآوری ثبت شد.';await load();}catch(err){$('dcMessage').textContent=err.message;}});
-render();load();setInterval(load,10000);window.addEventListener('focus',load);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});window.addEventListener('pageshow',load);
+render();load();setInterval(load,60000);window.addEventListener('focus',load);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});window.addEventListener('pageshow',load);
 })();
