@@ -88,8 +88,10 @@ public sealed class WorkflowEngine(PortalDbContext db)
         EnsureCompany(companyId);
         var now = nowUtc ?? DateTime.UtcNow;
         var definition = await db.WorkflowDefinitions
-            .SingleOrDefaultAsync(x => x.CompanyId == companyId && x.WorkflowKey == workflowKey &&
-                                       x.IsPublished && x.IsActive, cancellationToken)
+            .Where(x => x.CompanyId == companyId && x.WorkflowKey == workflowKey &&
+                        x.IsPublished && x.IsActive)
+            .OrderByDescending(x => x.Version)
+            .FirstOrDefaultAsync(cancellationToken)
             ?? throw new InvalidOperationException("Published workflow definition was not found.");
 
         var stages = await db.WorkflowStages
