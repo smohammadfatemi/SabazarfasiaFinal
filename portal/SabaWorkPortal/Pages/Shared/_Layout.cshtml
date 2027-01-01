@@ -146,6 +146,7 @@
                                 <a class="side-link @(path.StartsWith("/Finance/Ratios", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Ratios"><span class="side-icon">◫</span><span>@L("تحلیل نسبت‌های مالی", "Financial Ratios")</span></a>
                                 <a class="side-link @(path.StartsWith("/Finance/Statements", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Statements"><span class="side-icon">▤</span><span>@L("صورت‌های مالی", "Financial Statements")</span></a>
                                 <a class="side-link @(path.StartsWith("/Finance/TrialBalance", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/TrialBalance"><span class="side-icon">≡</span><span>@L("تراز آزمایشی", "Trial Balance")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Moadian", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Moadian"><span class="side-icon">TX</span><span>@L("سامانه مؤدیان", "Taxpayer System")</span></a>
                             </div>
                         </details>
                         <details class="nav-subgroup">
@@ -520,7 +521,10 @@
                 {
                 <details class="nav-group">
                     <summary><span class="group-icon">▧</span><span>@L("تولید و بهای تمام‌شده", "Manufacturing & Product Costing")</span><span class="group-chevron">⌄</span></summary>
-                    <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a></div>
+                    <div class="nav-group-links">
+                        <a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a>
+                        <a class="side-link @(path.StartsWith("/UMIMOM/Feasibility", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/UMIMOM/Feasibility"><span class="side-icon">◈</span><span>@L("امکان‌سنجی مالی تولید", "Production Financial Feasibility")</span></a>
+                    </div>
                 </details>
                 }
                 <details class="nav-group">
