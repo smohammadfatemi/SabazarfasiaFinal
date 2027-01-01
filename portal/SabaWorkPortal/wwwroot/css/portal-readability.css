@@ -220,4 +220,4 @@ body[data-theme="orange"]{--brand:#7a1835;--brand-dark:#5b1027;--brand-soft:#f4f
 .app-topbar .language-switch a,.app-topbar .language-switch a:visited,.app-topbar .language-switch a:hover,.app-topbar .language-switch a:focus{color:#fff!important;background:transparent!important;border-color:rgba(255,255,255,.28)!important}
 .app-topbar .language-switch a:hover,.app-topbar .language-switch a:focus{background:rgba(255,255,255,.18)!important}
 .app-footer .portal-version{color:#fff!important;background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.28)!important}
-.portal-home-copy h1{margin-bottom:2em!important}
+.portal-home-copy h1{margin-top:2em!important}
