@@ -52,6 +52,18 @@ jobs:
         run: dotnet test portal/SabaWorkPortal.Tests/SabaWorkPortal.Tests.csproj --no-restore --configuration Release --logger "console;verbosity=normal"
       - name: Install Entity Framework tooling
         run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.16
+      - name: Create disposable integration database
+        shell: bash
+        run: |
+          for attempt in $(seq 1 30); do
+            container_id="$(docker ps --filter ancestor=mcr.microsoft.com/mssql/server:2022-latest --format '{{.ID}}' | head -n1)"
+            if [ -n "$container_id" ] && docker exec "$container_id" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'SabaPortal_CI_Qa!2026_Strong' -C -d master -Q "IF DB_ID(N'PortalIntegrationTests') IS NULL CREATE DATABASE [PortalIntegrationTests];"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'SQL Server did not become ready for integration database creation.'
+          exit 1
       - name: Apply migrations to disposable SQL Server
         run: ./.tools/dotnet-ef database update --project portal/SabaWorkPortal/SabaWorkPortal.csproj --startup-project portal/SabaWorkPortal/SabaWorkPortal.csproj --connection "$ConnectionStrings__Portal"
       - name: Run SQL Server integration tests
