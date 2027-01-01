@@ -542,4 +542,271 @@ public sealed class SqlServerTenantBoundaryTests
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [CrmCustomers] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
         }
+    }    [Fact]
+    public async Task SqlServer_ExportChainPersistsCustomsLinesShipmentsContainersCostsAndEvidence()
+    {
+        var companyOne = NewCompanyId();
+        var companyTwo = NewCompanyId();
+        while (companyTwo == companyOne) companyTwo = NewCompanyId();
+
+        static async Task<(int ExportOrderId, int DeclarationId, int ShipmentId, int ContainerId, int CostId, int DocumentId)> SeedChainAsync(int companyId, string suffix)
+        {
+            await using var context = CreateContext(companyId);
+            var actor = "export-chain-integration-" + suffix;
+            var customer = new CrmCustomer
+            {
+                CompanyId = -1,
+                Name = "Export chain customer " + suffix,
+                OwnerUserId = actor
+            };
+            context.CrmCustomers.Add(customer);
+            await context.SaveChangesAsync();
+
+            var salesOrder = new SalesOrder
+            {
+                CompanyId = -1,
+                OrderNumber = "SO-CHAIN-" + suffix,
+                CustomerId = customer.Id,
+                CurrencyCode = "USD",
+                OwnerUserId = actor,
+                CreatedByUserId = actor,
+                Subtotal = 3000m,
+                GrandTotal = 3000m
+            };
+            context.SalesOrders.Add(salesOrder);
+            await context.SaveChangesAsync();
+
+            var exportOrder = new ForeignExportOrder
+            {
+                CompanyId = -1,
+                SalesOrderId = salesOrder.Id,
+                ExportContractNumber = "EX-CHAIN-" + suffix,
+                DestinationCountry = "Turkey",
+                DestinationPort = "Istanbul",
+                IncotermsCode = "FOB",
+                PaymentInstrument = "TT",
+                Status = ForeignExportOrderStatus.Shipped,
+                CreatedByUserId = actor
+            };
+            context.ForeignExportOrders.Add(exportOrder);
+            await context.SaveChangesAsync();
+
+            var declaration = new ForeignCustomsDeclaration
+            {
+                CompanyId = -1,
+                ForeignExportOrderId = exportOrder.Id,
+                DeclarationNumber = "CUS-CHAIN-" + suffix,
+                HsCode = "392390",
+                GoodsDescription = "Export goods integration chain",
+                CustomsOffice = "Istanbul Customs",
+                CountryOfOrigin = "Iran",
+                DeclaredValue = 3000m,
+                DeclaredValueCurrencyCode = "USD",
+                NetWeightKg = 3000m,
+                GrossWeightKg = 3200m,
+                PackageCount = 100,
+                Status = ForeignCustomsDeclarationStatus.Cleared,
+                ClearedAtUtc = DateTime.UtcNow,
+                CreatedByUserId = actor
+            };
+            context.ForeignCustomsDeclarations.Add(declaration);
+            await context.SaveChangesAsync();
+
+            context.ForeignCustomsDeclarationLines.AddRange(
+                new ForeignCustomsDeclarationLine
+                {
+                    CompanyId = -1, ForeignCustomsDeclarationId = declaration.Id, LineNumber = 1,
+                    HsCode = "392390", GoodsDescription = "Export item one", CountryOfOrigin = "Iran",
+                    Quantity = 100m, PackageCount = 50, Unit = "pcs", NetWeightKg = 1000m,
+                    GrossWeightKg = 1100m, DeclaredValue = 1000m, CurrencyCode = "USD"
+                },
+                new ForeignCustomsDeclarationLine
+                {
+                    CompanyId = -1, ForeignCustomsDeclarationId = declaration.Id, LineNumber = 2,
+                    HsCode = "392390", GoodsDescription = "Export item two", CountryOfOrigin = "Iran",
+                    Quantity = 200m, PackageCount = 50, Unit = "pcs", NetWeightKg = 2000m,
+                    GrossWeightKg = 2100m, DeclaredValue = 2000m, CurrencyCode = "USD"
+                });
+            await context.SaveChangesAsync();
+
+            var shipment = new ForeignExportShipment
+            {
+                CompanyId = -1,
+                SalesOrderId = salesOrder.Id,
+                ForeignExportOrderId = exportOrder.Id,
+                ForeignCustomsDeclarationId = declaration.Id,
+                ShipmentNumber = "SHP-CHAIN-" + suffix,
+                TransportMode = ForeignExportTransportMode.Sea,
+                Status = ForeignExportShipmentStatus.CustomsCleared,
+                CarrierName = "Integration Carrier",
+                BillOfLadingNumber = "BL-" + suffix,
+                ContainerNumber = "TSTU" + suffix.PadRight(7, '0'),
+                SealNumber = "SEAL-" + suffix,
+                VesselOrFlightNumber = "VESSEL-01",
+                DeparturePort = "Bandar Abbas",
+                DestinationPort = "Istanbul",
+                FreightAmount = 500m,
+                FreightCurrencyCode = "USD",
+                InsuranceAmount = 100m,
+                InsuranceCurrencyCode = "USD",
+                CreatedByUserId = actor
+            };
+            context.ForeignExportShipments.Add(shipment);
+            await context.SaveChangesAsync();
+
+            var container = new ForeignExportShipmentContainer
+            {
+                CompanyId = -1,
+                ShipmentId = shipment.Id,
+                ContainerNumber = "TSTU" + suffix.PadRight(7, '0'),
+                SealNumber = "SEAL-" + suffix,
+                ContainerType = "Dry",
+                SizeCode = "40HC",
+                TareWeightKg = 4000m,
+                VerifiedGrossMassKg = 6200m,
+                PackageCount = 100,
+                NetWeightKg = 3000m,
+                GrossWeightKg = 2200m,
+                Status = ForeignExportContainerStatus.Loaded,
+                SealedAtUtc = DateTime.UtcNow,
+                LoadedAtUtc = DateTime.UtcNow,
+                CreatedByUserId = actor
+            };
+            // The gross goods weight must cover net goods weight; VGM includes tare plus gross goods weight.
+            container.GrossWeightKg = 3200m;
+            container.VerifiedGrossMassKg = 7200m;
+            context.ForeignExportShipmentContainers.Add(container);
+            await context.SaveChangesAsync();
+
+            var cost = new ForeignExportCost
+            {
+                CompanyId = -1,
+                ForeignExportOrderId = exportOrder.Id,
+                ShipmentId = shipment.Id,
+                Category = ForeignExportCostCategory.CustomsDuty,
+                Description = "Customs duty for export chain",
+                ExpenseDate = new DateOnly(2026, 12, 31),
+                Amount = 100m,
+                CurrencyCode = "USD",
+                RateToBaseSnapshot = 40m,
+                BaseAmountSnapshot = 4000m,
+                CreatedByUserId = actor
+            };
+            context.ForeignExportCosts.Add(cost);
+            await context.SaveChangesAsync();
+
+            var document = new ForeignTradeDocument
+            {
+                CompanyId = -1,
+                RelatedEntityType = "Cost",
+                RelatedEntityId = cost.Id,
+                DocumentCategory = "CostReceipt",
+                Title = "Customs cost receipt",
+                OriginalFileName = "customs-receipt.pdf",
+                FileExtension = ".pdf",
+                ContentType = "application/pdf",
+                StoredFileName = Guid.NewGuid().ToString("N") + ".pdf",
+                Sha256 = new string('A', 64),
+                FileSize = 1024,
+                UploadedByUserId = actor
+            };
+            context.ForeignTradeDocuments.Add(document);
+            await context.SaveChangesAsync();
+
+            Assert.Equal(companyId, exportOrder.CompanyId);
+            Assert.Equal(companyId, declaration.CompanyId);
+            Assert.Equal(companyId, shipment.CompanyId);
+            Assert.Equal(companyId, container.CompanyId);
+            Assert.Equal(companyId, cost.CompanyId);
+            Assert.Equal(companyId, document.CompanyId);
+            return (exportOrder.Id, declaration.Id, shipment.Id, container.Id, cost.Id, document.Id);
+        }
+
+        try
+        {
+            var one = await SeedChainAsync(companyOne, Guid.NewGuid().ToString("N")[..8]);
+            var two = await SeedChainAsync(companyTwo, Guid.NewGuid().ToString("N")[..8]);
+
+            await using (var tenantOne = CreateContext(companyOne))
+            {
+                var declaration = await tenantOne.ForeignCustomsDeclarations.SingleAsync();
+                var lines = await tenantOne.ForeignCustomsDeclarationLines
+                    .Where(x => x.ForeignCustomsDeclarationId == one.DeclarationId).OrderBy(x => x.LineNumber).ToListAsync();
+                var shipment = await tenantOne.ForeignExportShipments.SingleAsync();
+                var container = await tenantOne.ForeignExportShipmentContainers.SingleAsync();
+                var cost = await tenantOne.ForeignExportCosts.SingleAsync();
+                var document = await tenantOne.ForeignTradeDocuments.SingleAsync();
+
+                Assert.Equal(3000m, declaration.DeclaredValue);
+                Assert.Equal(2, lines.Count);
+                Assert.Equal(3000m, lines.Sum(x => x.NetWeightKg));
+                Assert.Equal(3200m, lines.Sum(x => x.GrossWeightKg));
+                Assert.Equal(100, lines.Sum(x => x.PackageCount));
+                Assert.Equal(one.ShipmentId, shipment.Id);
+                Assert.Equal(one.ContainerId, container.Id);
+                Assert.Equal(ForeignExportContainerStatus.Loaded, container.Status);
+                Assert.Equal(one.CostId, cost.Id);
+                Assert.Equal(one.DocumentId, document.Id);
+                Assert.Equal(cost.Id, document.RelatedEntityId);
+                Assert.Equal("CostReceipt", document.DocumentCategory);
+            }
+
+            await using (var tenantTwo = CreateContext(companyTwo))
+            {
+                Assert.Single(await tenantTwo.ForeignExportOrders.ToListAsync());
+                Assert.Single(await tenantTwo.ForeignCustomsDeclarations.ToListAsync());
+                Assert.Equal(2, await tenantTwo.ForeignCustomsDeclarationLines.CountAsync());
+                Assert.Single(await tenantTwo.ForeignExportShipments.ToListAsync());
+                Assert.Single(await tenantTwo.ForeignExportShipmentContainers.ToListAsync());
+                Assert.Single(await tenantTwo.ForeignExportCosts.ToListAsync());
+                Assert.Single(await tenantTwo.ForeignTradeDocuments.ToListAsync());
+                Assert.NotEqual(one.ExportOrderId, two.ExportOrderId);
+            }
+
+            await using (var duplicateLine = CreateContext(companyOne))
+            {
+                duplicateLine.ForeignCustomsDeclarationLines.Add(new ForeignCustomsDeclarationLine
+                {
+                    CompanyId = -1, ForeignCustomsDeclarationId = one.DeclarationId, LineNumber = 1,
+                    HsCode = "392390", GoodsDescription = "Duplicate line", CountryOfOrigin = "Iran",
+                    Quantity = 1m, PackageCount = 1, Unit = "pcs", NetWeightKg = 1m,
+                    GrossWeightKg = 1m, DeclaredValue = 1m, CurrencyCode = "USD"
+                });
+                await Assert.ThrowsAsync<DbUpdateException>(() => duplicateLine.SaveChangesAsync());
+            }
+
+            await using (var invalidLineWeight = CreateContext(companyOne))
+            {
+                invalidLineWeight.ForeignCustomsDeclarationLines.Add(new ForeignCustomsDeclarationLine
+                {
+                    CompanyId = -1, ForeignCustomsDeclarationId = one.DeclarationId, LineNumber = 3,
+                    HsCode = "392390", GoodsDescription = "Invalid weight line", CountryOfOrigin = "Iran",
+                    Quantity = 1m, PackageCount = 1, Unit = "pcs", NetWeightKg = 100m,
+                    GrossWeightKg = 50m, DeclaredValue = 1m, CurrencyCode = "USD"
+                });
+                await Assert.ThrowsAsync<DbUpdateException>(() => invalidLineWeight.SaveChangesAsync());
+            }
+        }
+        finally
+        {
+            await using var cleanup = CreateContext(null);
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignTradeDocuments] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignExportCosts] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignExportShipmentContainers] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignExportShipments] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignCustomsDeclarationLines] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignCustomsDeclarations] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignExportOrders] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [SalesOrders] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [CrmCustomers] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+        }
     }}
