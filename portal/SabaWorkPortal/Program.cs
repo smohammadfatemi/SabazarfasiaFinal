@@ -81,6 +81,7 @@ builder.Services.AddScoped<CompanyIntegrationConnectionTester>();
 builder.Services.AddHttpClient<TadbirSalesBridgeClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<TadbirFinanceReadService>();
 builder.Services.AddScoped<FinanceJournalPostingService>();
+builder.Services.AddScoped<WorkflowEngine>();
 builder.Services.Configure<MoadianOptions>(builder.Configuration.GetSection("Moadian"));
 builder.Services.AddHttpClient<IMoadianConnectionService, MoadianConnectionService>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddScoped<IMoadianInvoiceWorkflowService, MoadianInvoiceWorkflowService>();

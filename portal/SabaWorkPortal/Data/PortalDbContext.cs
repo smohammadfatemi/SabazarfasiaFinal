@@ -31,6 +31,12 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
     public DbSet<ControlledDocument> ControlledDocuments => Set<ControlledDocument>();
     public DbSet<DocumentChangeRequest> DocumentChangeRequests => Set<DocumentChangeRequest>();
+    public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
+    public DbSet<WorkflowStage> WorkflowStages => Set<WorkflowStage>();
+    public DbSet<WorkflowTransition> WorkflowTransitions => Set<WorkflowTransition>();
+    public DbSet<WorkflowInstance> WorkflowInstances => Set<WorkflowInstance>();
+    public DbSet<WorkflowTask> WorkflowTasks => Set<WorkflowTask>();
+    public DbSet<WorkflowHistory> WorkflowHistories => Set<WorkflowHistory>();
     public DbSet<PortalDirectMessage> DirectMessages => Set<PortalDirectMessage>();
     public DbSet<PortalMessageAttachment> MessageAttachments => Set<PortalMessageAttachment>();
     public DbSet<PortalActivityLog> ActivityLogs => Set<PortalActivityLog>();
@@ -242,6 +248,75 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<WorkflowDefinition>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.WorkflowKey, x.Version }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.IsPublished, x.IsActive });
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowStage>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasAlternateKey(x => new { x.CompanyId, x.DefinitionId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.DefinitionId, x.StageKey }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.DefinitionId, x.Sequence });
+            entity.HasOne<WorkflowDefinition>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowTransition>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.DefinitionId, x.FromStageId, x.ActionKey }).IsUnique();
+            entity.HasOne<WorkflowDefinition>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<WorkflowStage>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId, x.FromStageId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.DefinitionId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<WorkflowStage>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId, x.ToStageId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.DefinitionId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowInstance>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.ReferenceType, x.ReferenceId })
+                .IsUnique().HasFilter("[Status] = N'InProgress'");
+            entity.HasIndex(x => new { x.CompanyId, x.Status, x.DueAtUtc });
+            entity.Property(x => x.ConcurrencyToken).HasMaxLength(32).IsRequired().IsConcurrencyToken();
+            entity.HasOne<WorkflowDefinition>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<WorkflowStage>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId, x.CurrentStageId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.DefinitionId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowTask>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.AssignedToUserId, x.Status, x.DueAtUtc });
+            entity.HasIndex(x => new { x.CompanyId, x.InstanceId, x.StageId, x.Status });
+            entity.HasOne<WorkflowInstance>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.InstanceId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<WorkflowStage>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.StageId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowHistory>(entity =>
+        {
+            entity.HasIndex(x => new { x.CompanyId, x.InstanceId, x.OccurredAtUtc });
+            entity.HasOne<WorkflowInstance>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.InstanceId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
         builder.Entity<PersonalDirectoryContact>(entity =>
         {
             entity.ToTable("PersonalDirectoryContacts");
