@@ -41,8 +41,9 @@
                     <td>@(x.MarginPercent?.ToString("N2") + "%" ?? "—")</td>
                     <td>
                         @if (x.HasMissingLotCost) { <span class="export-data-warning">بهای لات ناقص</span> }
+                        @if (x.HasPotentialBankFeeDoubleCount) { <span class="export-data-warning">&#1575;&#1581;&#1578;&#1605;&#1575;&#1604;&#32;&#1583;&#1608;&#1576;&#1575;&#1585;&#1607;&#8204;&#1588;&#1605;&#1575;&#1585;&#1740;&#32;&#1705;&#1575;&#1585;&#1605;&#1586;&#1583;&#32;&#1576;&#1575;&#1606;&#1705;&#1740;</span> }
                         @if (x.HasMissingRate) { <span class="export-data-warning">نرخ تأییدشده ناقص</span> }
-                        @if (!x.HasMissingLotCost && !x.HasMissingRate) { <span class="export-data-success">قابل محاسبه مقدماتی</span> }
+                        @if (!x.HasMissingLotCost && !x.HasMissingRate && !x.HasPotentialBankFeeDoubleCount) { <span class="export-data-success">قابل محاسبه مقدماتی</span> }
                     </td></tr>
             } }
             </tbody>
