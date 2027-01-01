@@ -385,4 +385,161 @@ public sealed class SqlServerTenantBoundaryTests
             await cleanup.Database.ExecuteSqlInterpolatedAsync(
                 $"DELETE FROM [ForeignTradeDocuments] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
         }
+    }    [Fact]
+    public async Task SqlServer_ForeignExportCostsAreCompanyScopedAndEnforceDatabaseChecks()
+    {
+        var companyOne = NewCompanyId();
+        var companyTwo = NewCompanyId();
+        while (companyTwo == companyOne) companyTwo = NewCompanyId();
+
+        static async Task<(int SalesOrderId, int ExportOrderId, int CostId)> SeedAsync(int companyId, string suffix)
+        {
+            await using var context = CreateContext(companyId);
+            var customer = new CrmCustomer
+            {
+                CompanyId = -1,
+                Name = "Export cost SQL customer " + suffix,
+                OwnerUserId = "export-cost-integration-" + suffix
+            };
+            context.CrmCustomers.Add(customer);
+            await context.SaveChangesAsync();
+
+            var salesOrder = new SalesOrder
+            {
+                CompanyId = -1,
+                OrderNumber = "SO-EXPORT-" + suffix,
+                CustomerId = customer.Id,
+                CurrencyCode = "USD",
+                OwnerUserId = "export-cost-integration-" + suffix,
+                CreatedByUserId = "export-cost-integration-" + suffix,
+                Subtotal = 1000m,
+                GrandTotal = 1000m
+            };
+            context.SalesOrders.Add(salesOrder);
+            await context.SaveChangesAsync();
+
+            var exportOrder = new ForeignExportOrder
+            {
+                CompanyId = -1,
+                SalesOrderId = salesOrder.Id,
+                ExportContractNumber = "EX-" + suffix,
+                DestinationCountry = "Turkey",
+                DestinationPort = "Istanbul",
+                IncotermsCode = "FOB",
+                PaymentInstrument = "TT",
+                CreatedByUserId = "export-cost-integration-" + suffix
+            };
+            context.ForeignExportOrders.Add(exportOrder);
+            await context.SaveChangesAsync();
+
+            var cost = new ForeignExportCost
+            {
+                CompanyId = -1,
+                ForeignExportOrderId = exportOrder.Id,
+                Category = ForeignExportCostCategory.CustomsDuty,
+                Description = "Customs duty SQL integration",
+                ExpenseDate = new DateOnly(2026, 12, 31),
+                Amount = 100m,
+                CurrencyCode = "USD",
+                RateToBaseSnapshot = 40m,
+                BaseAmountSnapshot = 4000m,
+                CreatedByUserId = "export-cost-integration-" + suffix
+            };
+            context.ForeignExportCosts.Add(cost);
+            await context.SaveChangesAsync();
+
+            Assert.Equal(companyId, customer.CompanyId);
+            Assert.Equal(companyId, salesOrder.CompanyId);
+            Assert.Equal(companyId, exportOrder.CompanyId);
+            Assert.Equal(companyId, cost.CompanyId);
+            return (salesOrder.Id, exportOrder.Id, cost.Id);
+        }
+
+        try
+        {
+            var one = await SeedAsync(companyOne, Guid.NewGuid().ToString("N")[..12]);
+            var two = await SeedAsync(companyTwo, Guid.NewGuid().ToString("N")[..12]);
+
+            await using (var tenantOneRead = CreateContext(companyOne))
+            {
+                var cost = await tenantOneRead.ForeignExportCosts.SingleAsync();
+                Assert.Equal(one.CostId, cost.Id);
+                Assert.Equal(one.ExportOrderId, cost.ForeignExportOrderId);
+            }
+
+            await using (var tenantTwoRead = CreateContext(companyTwo))
+            {
+                var cost = await tenantTwoRead.ForeignExportCosts.SingleAsync();
+                Assert.Equal(two.CostId, cost.Id);
+                Assert.NotEqual(one.CostId, cost.Id);
+            }
+
+            await using (var crossTenantWrite = CreateContext(companyTwo))
+            {
+                var foreignCost = new ForeignExportCost
+                {
+                    Id = one.CostId,
+                    CompanyId = companyOne,
+                    ForeignExportOrderId = one.ExportOrderId,
+                    Category = ForeignExportCostCategory.CustomsDuty,
+                    Description = "Attempted cross-tenant cost edit",
+                    ExpenseDate = new DateOnly(2026, 12, 31),
+                    Amount = 100m,
+                    CurrencyCode = "USD",
+                    RateToBaseSnapshot = 40m,
+                    BaseAmountSnapshot = 4000m,
+                    CreatedByUserId = "attacker"
+                };
+                crossTenantWrite.Attach(foreignCost);
+                crossTenantWrite.Entry(foreignCost).Property(x => x.Description).IsModified = true;
+                await Assert.ThrowsAsync<InvalidOperationException>(() => crossTenantWrite.SaveChangesAsync());
+            }
+
+            await using (var missingScope = CreateContext(null))
+            {
+                missingScope.ForeignExportCosts.Add(new ForeignExportCost
+                {
+                    ForeignExportOrderId = one.ExportOrderId,
+                    Category = ForeignExportCostCategory.OtherDirect,
+                    Description = "Missing company scope",
+                    ExpenseDate = new DateOnly(2026, 12, 31),
+                    Amount = 1m,
+                    CurrencyCode = "IRR",
+                    RateToBaseSnapshot = 1m,
+                    BaseAmountSnapshot = 1m,
+                    CreatedByUserId = "no-company"
+                });
+                await Assert.ThrowsAsync<InvalidOperationException>(() => missingScope.SaveChangesAsync());
+            }
+
+            await using (var invalidAmount = CreateContext(companyOne))
+            {
+                invalidAmount.ForeignExportCosts.Add(new ForeignExportCost
+                {
+                    CompanyId = -1,
+                    ForeignExportOrderId = one.ExportOrderId,
+                    Category = ForeignExportCostCategory.CustomsDuty,
+                    Description = "Invalid zero amount",
+                    ExpenseDate = new DateOnly(2026, 12, 31),
+                    Amount = 0m,
+                    CurrencyCode = "USD",
+                    RateToBaseSnapshot = 40m,
+                    BaseAmountSnapshot = 0m,
+                    CreatedByUserId = "integration"
+                });
+                await Assert.ThrowsAsync<DbUpdateException>(() => invalidAmount.SaveChangesAsync());
+            }
+        }
+        finally
+        {
+            await using var cleanup = CreateContext(null);
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignExportCosts] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [ForeignExportOrders] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [SalesOrders] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM [CrmCustomers] WHERE [CompanyId] IN ({companyOne}, {companyTwo});");
+        }
     }}
