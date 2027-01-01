@@ -175,7 +175,13 @@
                                 <a class="side-link @(path.StartsWith("/Finance/Budgets", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Budgets"><span class="side-icon">▤</span><span>@L("بودجه و کنترل هزینه", "Budgets & Cost Control")</span></a>
                             </div>
                         </details>
-                        <details class="nav-subgroup">
+                                                <details class="nav-subgroup">
+                            <summary><span>@L("مالیات و سامانه مؤدیان", "Tax & Moadian")</span><span class="group-chevron">⌄</span></summary>
+                            <div class="nav-subgroup-links">
+                                <a class="side-link @(path.StartsWith("/Finance/Moadian", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Moadian"><span class="side-icon">٪</span><span>@L("سامانه مؤدیان", "Moadian Tax System")</span></a>
+                            </div>
+                        </details>
+<details class="nav-subgroup">
                             <summary><span>@L("حسابرسی و تنظیمات مالی", "Audit & Finance Setup")</span><span class="group-chevron">⌄</span></summary>
                             <div class="nav-subgroup-links">
                                 <a class="side-link @(path.StartsWith("/Finance/AuditedReports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/AuditedReports"><span class="side-icon">▤</span><span>@L("گزارش‌های حسابرسی", "Audited Reports")</span></a>
