@@ -137,7 +137,10 @@ jobs:
             "20261230160647_AddProjectScheduleNetwork",
             "20261230160648_AddProjectScheduleResources",
             "20261230160649_AddProjectScheduleWeekdayShifts",
-            "20261230160650_AddInventoryAndFixedAssetPendingChanges"
+            "20261230160650_AddInventoryAndFixedAssetPendingChanges",
+            "20261230200521_AddProjectMspExchangeMetadata",
+            "20261230202441_ConfigureMspExchangeConstraintsAndIndexes",
+            "20261230210701_AddProjectComfarImports"
           )
           $legacyMigrationIds = @($legacyMigrationCandidates | Where-Object { $_ -notin $migrationIds })
           $migrationManifest = [ordered]@{
