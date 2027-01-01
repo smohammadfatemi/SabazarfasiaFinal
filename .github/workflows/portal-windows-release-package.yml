@@ -2,7 +2,7 @@ name: Build Windows IIS deployment package
 # Build the full migration-aware IIS bundle for the active Portal release branch.
 
 concurrency:
-  group: portal-release-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: portal-release-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 
 on:
