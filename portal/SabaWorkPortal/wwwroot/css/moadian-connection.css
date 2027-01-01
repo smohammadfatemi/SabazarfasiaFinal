@@ -1,0 +1,98 @@
+.moadian-page {
+    --mo-ink: #32131d;
+    --mo-muted: #6f6065;
+    --mo-line: #e5dce0;
+    --mo-teal: #7a1f33;
+    --mo-teal-soft: #f3eaed;
+    --mo-green: #27835c;
+    --mo-green-soft: #eaf5ee;
+    --mo-amber: #7a1f33;
+    --mo-amber-soft: #f4ecef;
+    --mo-red: #7a1f33;
+    --mo-red-soft: #f4ecef;
+    color: var(--mo-ink);
+    padding-bottom: 2rem;
+}
+.moadian-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    padding: clamp(1.2rem, 2.5vw, 2rem);
+    border: 1px solid var(--mo-line);
+    border-radius: 20px;
+    background: radial-gradient(circle at 10% 0%, rgba(122,31,51,.10), transparent 24rem), linear-gradient(135deg,#fff,#faf7f8);
+}
+.moadian-kicker {
+    display: block;
+    color: var(--mo-teal);
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+}
+.moadian-hero h1 { margin: .35rem 0; font-size: 1.55rem; color: var(--mo-ink); }
+.moadian-hero p { margin: 0; color: var(--mo-muted); line-height: 1.9; }
+.moadian-shield {
+    display: grid;
+    justify-items: center;
+    gap: .25rem;
+    min-width: 8rem;
+    padding: 1rem;
+    border: 1px solid #e6dce0;
+    border-radius: 16px;
+    background: var(--mo-green-soft);
+    color: var(--mo-green);
+}
+.moadian-shield span { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #e8dfe2; font-size: 1.3rem; font-weight: 900; }
+.moadian-shield small { color: var(--mo-muted); font-size: .68rem; }
+.moadian-flow {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    margin: 1rem 0;
+    padding: 1rem;
+    border: 1px solid var(--mo-line);
+    border-radius: 16px;
+    background: #fff;
+}
+.moadian-flow-step { display: grid; grid-template-columns: 2rem 1fr; grid-template-rows: auto auto; align-items: center; gap: 0 .55rem; flex: 1; min-width: 0; }
+.moadian-flow-step span { grid-row: 1 / 3; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 10px; background: #f3eaed; color: #7a1f33; font-weight: 800; }
+.moadian-flow-step.active span { background: var(--mo-teal-soft); color: var(--mo-teal); }
+.moadian-flow-step b { font-size: .8rem; }
+.moadian-flow-step small { color: var(--mo-muted); font-size: .68rem; }
+.moadian-flow > i { flex: 0 0 clamp(.8rem, 3vw, 2.5rem); height: 2px; background: linear-gradient(90deg,#e4d7dc,#e9e0e3); position: relative; overflow: hidden; }
+.moadian-flow > i::after { content:""; position:absolute; left:-.7rem; top:-2px; width:.5rem; height:6px; border-radius:9px; background:var(--mo-teal); animation: mo-flow 2.7s linear infinite; }
+.moadian-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.moadian-card { min-width:0; padding:1.1rem; border:1px solid var(--mo-line); border-radius:17px; background:#fff; box-shadow:0 8px 22px rgba(45,20,28,.05); }
+.moadian-card-head { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:.9rem; }
+.moadian-card-head > div { display:flex; align-items:center; gap:.65rem; }
+.moadian-card-head h2 { margin:0; font-size:1rem; color:var(--mo-ink); }
+.moadian-card-icon { display:grid; place-items:center; width:2rem; height:2rem; border-radius:9px; color:var(--mo-teal); background:var(--mo-teal-soft); font-size:.72rem; font-weight:900; }
+.moadian-tag { padding:.35rem .65rem; border-radius:999px; background:#f3eaed; color:#7a1f33; font-size:.7rem; font-weight:700; white-space:nowrap; }
+.moadian-config-row { display:flex; justify-content:space-between; gap:1rem; padding:.7rem 0; border-bottom:1px solid #edf1f2; font-size:.82rem; }
+.moadian-config-row:last-of-type { border-bottom:0; }
+.moadian-config-row b { font-size:.78rem; }
+.moadian-config-row .ready { color:var(--mo-green); }
+.moadian-config-row .missing { color:var(--mo-amber); }
+.moadian-note { color:var(--mo-muted); font-size:.78rem; line-height:1.85; }
+.moadian-actions { display:flex; flex-wrap:wrap; gap:.65rem; margin-top:1rem; }
+.moadian-actions form { margin:0; }
+.moadian-button { min-height:2.65rem; padding:.65rem 1rem; border:1px solid transparent; border-radius:10px; font:inherit; font-size:.8rem; font-weight:800; cursor:pointer; transition:transform .2s ease, box-shadow .2s ease; }
+.moadian-button:hover { transform:translateY(-2px); box-shadow:0 8px 16px rgba(45,20,28,.10); }
+.moadian-button.primary { color:#fff; background:linear-gradient(135deg,#571526,#8e263d); }
+.moadian-button.secondary { color:#7a1f33; background:var(--mo-teal-soft); border-color:#e3d4da; }
+.moadian-result { margin-top:1rem; padding:.85rem 1rem; border:1px solid var(--mo-line); border-radius:12px; }
+.moadian-result b { display:block; font-size:.86rem; }
+.moadian-result p { margin:.3rem 0 0; font-size:.78rem; line-height:1.8; }
+.moadian-result small { display:block; margin-top:.4rem; color:var(--mo-muted); }
+.moadian-result.success { background:var(--mo-green-soft); border-color:#e6dce0; color:#246c4f; }
+.moadian-result.pending { background:var(--mo-amber-soft); border-color:#e8dfe2; color:#7a1f33; }
+.moadian-result.failed { background:var(--mo-red-soft); border-color:#e8dfe2; color:var(--mo-red); }
+.moadian-next { display:grid; grid-template-columns:1.3fr 1fr; gap:1.5rem; margin-top:1rem; padding:1.15rem; border:1px solid var(--mo-line); border-radius:17px; background:linear-gradient(120deg,#fff,#faf7f8); }
+.moadian-next h2 { margin:.3rem 0; font-size:1rem; }
+.moadian-next p,.moadian-next li { color:var(--mo-muted); font-size:.78rem; line-height:1.85; }
+.moadian-next ul { margin:0; padding-right:1.1rem; }
+@keyframes mo-flow { 0%{transform:translateX(0);opacity:0} 15%{opacity:1} 85%{opacity:1} 100%{transform:translateX(3rem);opacity:0} }
+@media(max-width:850px){.moadian-grid{grid-template-columns:1fr}.moadian-next{grid-template-columns:1fr}}
+@media(max-width:650px){.moadian-hero{align-items:flex-start;flex-direction:column}.moadian-flow{align-items:stretch;flex-direction:column}.moadian-flow > i{width:2px;height:.7rem;margin-right:1rem;flex:0 0 .7rem}.moadian-flow-step{flex:none}.moadian-config-row{align-items:flex-start;flex-direction:column;gap:.25rem}}
+@media(prefers-reduced-motion:reduce){.moadian-flow > i::after{animation:none}}

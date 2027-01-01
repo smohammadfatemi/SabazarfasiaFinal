@@ -12,7 +12,7 @@
     var logoPath = Configuration["Portal:LogoPath"];
     var portalLogoDirectory = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SabaWorkPortal", "Branding", "Portal");
     var portalLogoFile = new[] { ".png", ".jpg", ".webp" }.Select(extension => System.IO.Path.Combine(portalLogoDirectory, "portal-logo" + extension)).FirstOrDefault(System.IO.File.Exists);
-    if (portalLogoFile is not null) logoPath = "/Admin/Branding?handler=PortalLogo";
+    if (portalLogoFile is not null) logoPath = "/brand/portal-logo";
     var portalDisplayName = Configuration["Portal:DisplayName"] ?? "سامانه مدیریت فناوری اطلاعات";
     var portalTagline = Configuration["Portal:Tagline"] ?? "فضای کاری یکپارچه سازمان";
     var developerWebsite = Configuration["Portal:DeveloperWebsite"];
@@ -61,7 +61,7 @@
         : null;
     var uploadedLogo = brandingDirectory is not null && new[] { ".png", ".jpg", ".webp" }
         .Any(extension => System.IO.File.Exists(System.IO.Path.Combine(brandingDirectory, "logo" + extension)));
-    if (uploadedLogo) logoPath = "/Admin/Branding?handler=Logo";
+    var companyLogoPath = uploadedLogo ? "/Admin/Branding?handler=Logo" : null;
     var isSuperAdmin = User.IsInRole("SuperAdmin");
     var isCompanyAdmin = false;
     var isHrManager = false;
@@ -100,11 +100,11 @@
 <div class="app-shell">
     <aside class="app-sidebar" id="portal-sidebar">
         <a class="sidebar-brand" href="/" aria-label="@(isEnglish ? "Home" : "صفحه اصلی")">
-            <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="نشان رسمی @companyName" /> } else { <span class="brand-mark">@(companyName.Length > 0 ? companyName[..1] : "س")</span> }</span>
-            <span class="brand-copy"><strong>@companyName</strong><small>WORKSPACE · PORTAL</small></span>
+            <span class="brand-logo-frame">@if (!string.IsNullOrWhiteSpace(logoPath)) { <img src="@logoPath" alt="Portal Adrisoft" /> } else { <span class="brand-mark">A</span> }</span>
+            <span class="brand-copy"><strong>@portalDisplayName</strong><small>PORTAL ADRISOFT</small></span>
         </a>
         <div class="sidebar-company">
-            <span class="company-avatar">@(companyName.Length > 0 ? companyName[..1] : "ص")</span>
+            <span class="company-avatar">@if (!string.IsNullOrWhiteSpace(companyLogoPath)) { <img src="@companyLogoPath" alt="" /> } else { @(companyName.Length > 0 ? companyName[..1] : "?") }</span>
             <span><small>@L("شرکت فعال", "Active Company")</small><strong>@companyName</strong></span>
             @if (authenticated) { <a href="/Companies/Select" title="@(isEnglish ? "Switch company" : "تغییر شرکت")" aria-label="@(isEnglish ? "Switch company" : "تغییر شرکت")">⌄</a> }
         </div>
@@ -146,6 +146,7 @@
                                 <a class="side-link @(path.StartsWith("/Finance/Ratios", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Ratios"><span class="side-icon">◫</span><span>@L("تحلیل نسبت‌های مالی", "Financial Ratios")</span></a>
                                 <a class="side-link @(path.StartsWith("/Finance/Statements", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Statements"><span class="side-icon">▤</span><span>@L("صورت‌های مالی", "Financial Statements")</span></a>
                                 <a class="side-link @(path.StartsWith("/Finance/TrialBalance", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/TrialBalance"><span class="side-icon">≡</span><span>@L("تراز آزمایشی", "Trial Balance")</span></a>
+                                <a class="side-link @(path.StartsWith("/Finance/Moadian", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Finance/Moadian"><span class="side-icon">TX</span><span>@L("سامانه مؤدیان", "Taxpayer System")</span></a>
                             </div>
                         </details>
                         <details class="nav-subgroup">
@@ -299,6 +300,43 @@
                     </div>
                 </details>
                 }
+                @if (visibleMenuKeys.Contains("ForeignTrade"))
+                {
+                    <details class="nav-group @(path.StartsWith("/ForeignTrade", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")" data-menu-key="ForeignTrade">
+                        <summary><span class="group-icon">&#8644;</span><span>@L("\u0628\u0627\u0632\u0631\u06af\u0627\u0646\u06cc \u062e\u0627\u0631\u062c\u06cc \u0648 \u0635\u0627\u062f\u0631\u0627\u062a", "Foreign Trade & Export")</span><span class="group-chevron">&#8964;</span></summary>
+                        <div class="nav-group-links">
+                            <details class="nav-subgroup" open="@(path.StartsWith("/ForeignTrade", StringComparison.OrdinalIgnoreCase))">
+                                <summary><span>@L("\u0642\u0631\u0627\u0631\u062f\u0627\u062f \u0648 \u0633\u0641\u0627\u0631\u0634\u200c\u0647\u0627\u06cc \u0635\u0627\u062f\u0631\u0627\u062a\u06cc", "Export Contracts & Orders")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/ForeignTrade#export-orders"><span class="side-icon">&#9635;</span><span>@L("\u0641\u0647\u0631\u0633\u062a \u0633\u0641\u0627\u0631\u0634\u200c\u0647\u0627\u06cc \u0635\u0627\u062f\u0631\u0627\u062a\u06cc", "Export Orders")</span></a>
+                                    <a class="side-link" href="/ForeignTrade#export-order-create"><span class="side-icon">&#43;</span><span>@L("\u062b\u0628\u062a \u0642\u0631\u0627\u0631\u062f\u0627\u062f \u0648 \u0633\u0641\u0627\u0631\u0634 \u062c\u062f\u06cc\u062f", "New Export Contract / Order")</span></a>
+                                </div>
+                            </details>
+                            <details class="nav-subgroup">
+                                <summary><span>@L("\u06af\u0645\u0631\u06a9 \u0648 \u0627\u0638\u0647\u0627\u0631\u0646\u0627\u0645\u0647", "Customs & Declarations")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/ForeignTrade#export-customs"><span class="side-icon">&#9638;</span><span>@L("\u062b\u0628\u062a \u0627\u0638\u0647\u0627\u0631\u0646\u0627\u0645\u0647 \u06af\u0645\u0631\u06a9\u06cc", "Customs Declaration")</span></a>
+                                    <a class="side-link" href="/ForeignTrade#export-customs-history"><span class="side-icon">&#9719;</span><span>@L("\u062a\u0627\u0631\u06cc\u062e\u0686\u0647 \u062a\u0634\u0631\u06cc\u0641\u0627\u062a \u06af\u0645\u0631\u06a9\u06cc", "Customs Status History")</span></a>
+                                </div>
+                            </details>
+                            <details class="nav-subgroup">
+                                <summary><span>@L("\u062d\u0645\u0644\u060c \u0645\u062d\u0645\u0648\u0644\u0647 \u0648 \u062a\u0631\u062e\u06cc\u0635", "Shipping & Clearance")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/ForeignTrade#export-shipments"><span class="side-icon">&#8642;</span><span>@L("\u0641\u0647\u0631\u0633\u062a \u0645\u062d\u0645\u0648\u0644\u0647\u200c\u0647\u0627", "Export Shipments")</span></a>
+                                    <a class="side-link" href="/ForeignTrade#export-shipment-create"><span class="side-icon">&#43;</span><span>@L("\u062b\u0628\u062a \u0645\u062d\u0645\u0648\u0644\u0647 \u0648 \u0627\u0633\u0646\u0627\u062f \u062d\u0645\u0644", "New Shipment")</span></a>
+                                </div>
+                            </details>
+                            <details class="nav-subgroup">
+                                <summary><span>@L("\u062a\u0639\u0647\u062f\u0627\u062a \u0648 \u0645\u062d\u0627\u0633\u0628\u0627\u062a \u0627\u0631\u0632\u06cc", "FX Commitments & Settlement")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/ForeignTrade#foreign-exchange"><span class="side-icon">&#164;</span><span>@L("\u0645\u0627\u0646\u062f\u0647 \u0648 \u062a\u062e\u0635\u06cc\u0635 \u0627\u0631\u0632", "FX Balances & Allocations")</span></a>
+                                    <a class="side-link" href="/ForeignTrade#foreign-exchange-commitments"><span class="side-icon">&#43;</span><span>@L("\u062b\u0628\u062a \u062a\u0639\u0647\u062f \u0627\u0631\u0632\u06cc", "New FX Commitment")</span></a>
+                                </div>
+                            </details>
+                            <a class="side-link" href="/ForeignTrade#foreign-intelligence"><span class="side-icon">&#10022;</span><span>@L("\u0631\u0627\u062f\u0627\u0631 \u0647\u0648\u0634\u0645\u0646\u062f \u0635\u0627\u062f\u0631\u0627\u062a", "Export Intelligence Radar")</span></a>
+                        </div>
+                    </details>
+                }
                 @if (visibleMenuKeys.Contains("Requests") || visibleMenuKeys.Contains("Technician"))
                 {
                 <details class="nav-group">
@@ -395,6 +433,7 @@
                             <a class="side-link @(path.StartsWith("/Admin/Memberships", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Memberships"><span class="side-icon">♙</span><span>@L("کاربران و عضویت‌ها", "Users & Memberships")</span></a>
 
                 @if (visibleMenuKeys.Contains("UserGroups")) { <a class="side-link @(path.StartsWith("/Admin/UserGroups", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/UserGroups"><span class="side-icon">♧</span><span>@L("گروه‌ها و تیم‌های سازمانی", "Groups & Teams")</span></a> }
+<a class="side-link @(path.StartsWith("/Admin/Workflows", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Workflows"><span class="side-icon">&#8644;</span><span>&#1605;&#1583;&#1740;&#1585;&#1740;&#1578; &#1711;&#1585;&#1583;&#1588;&#8204;&#1705;&#1575;&#1585;</span></a>
                             @if (visibleMenuKeys.Contains("RolePermissions")) { <a class="side-link @(path.StartsWith("/Admin/RolePermissions", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/RolePermissions"><span class="side-icon">♧</span><span>@L("نقش‌ها و دسترسی منوها", "Roles & Menu Permissions")</span></a> }
                             @if (visibleMenuKeys.Contains("Branding")) { <a class="side-link @(path.StartsWith("/Admin/Branding", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Branding"><span class="side-icon">▧</span><span>@L("تنظیمات ظاهر و لوگو", "Branding & Appearance")</span></a> }
                             @if (visibleMenuKeys.Contains("Integrations")) { <a class="side-link @(path.StartsWith("/Admin/Integrations", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Admin/Integrations"><span class="side-icon">⇄</span><span>@L("مرکز اتصال و یکپارچه‌سازی", "Integration Hub")</span></a> }
@@ -412,6 +451,30 @@
                             <a class="side-link @(path.StartsWith("/Procurement/Suppliers", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Procurement/Suppliers"><span class="side-icon">◉</span><span>@L("دفتر تأمین‌کنندگان", "Supplier Directory")</span></a>
                             <a class="side-link @(path.StartsWith("/Procurement/Receipts", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Procurement/Receipts"><span class="side-icon">⇥</span><span>@L("رسیدهای خرید", "Purchase Receipts")</span></a>
                             <a class="side-link @(path.StartsWith("/Procurement/Invoices", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Procurement/Invoices"><span class="side-icon">▧</span><span>@L("فاکتورهای خرید", "Purchase Invoices")</span></a>
+                        </div>
+                    </details>
+                }
+                @if (visibleMenuKeys.Contains("Quality"))
+                {
+                    <details class="nav-group @(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase) ? "has-active" : "")" data-menu-key="Quality">
+                        <summary><span class="group-icon">&#10003;</span><span>@L("\u06a9\u0646\u062a\u0631\u0644 \u0645\u0633\u062a\u0646\u062f\u0627\u062a \u0648 \u06a9\u06cc\u0641\u06cc\u062a", "Document Control & Quality")</span><span class="group-chevron">&#8964;</span></summary>
+                        <div class="nav-group-links">
+                            <details class="nav-subgroup" open="@(path.StartsWith("/Forms", StringComparison.OrdinalIgnoreCase))">
+                                <summary><span>@L("\u06a9\u062a\u0627\u0628\u062e\u0627\u0646\u0647 \u0648 \u06a9\u0646\u062a\u0631\u0644 \u0627\u0633\u0646\u0627\u062f", "Controlled Documents")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/Forms#catalog"><span class="side-icon">&#9635;</span><span>@L("\u0641\u0647\u0631\u0633\u062a \u0627\u0633\u0646\u0627\u062f \u0648 \u0646\u0633\u062e\u0647\u200c\u0647\u0627", "Document Library & Versions")</span></a>
+                                    <a class="side-link" href="/Forms#upload"><span class="side-icon">&#43;</span><span>@L("\u062b\u0628\u062a \u0633\u0646\u062f \u062c\u062f\u06cc\u062f", "Register a Document")</span></a>
+                                    <a class="side-link" href="/Forms#catalog"><span class="side-icon">&#128065;</span><span>@L("\u067e\u06cc\u0634\u200c\u0646\u0645\u0627\u06cc\u0634 \u0627\u0633\u0646\u0627\u062f", "Document Preview")</span></a>
+                                </div>
+                            </details>
+                            <details class="nav-subgroup">
+                                <summary><span>@L("\u0628\u0627\u0632\u0646\u06af\u0631\u06cc \u0648 \u062a\u063a\u06cc\u06cc\u0631\u0627\u062a", "Revision & Change Control")</span><span class="group-chevron">&#8964;</span></summary>
+                                <div class="nav-subgroup-links">
+                                    <a class="side-link" href="/Forms#change-requests"><span class="side-icon">&#8635;</span><span>@L("\u062f\u0631\u062e\u0648\u0627\u0633\u062a\u200c\u0647\u0627\u06cc \u062a\u063a\u06cc\u06cc\u0631", "Change Requests")</span></a>
+                                    <a class="side-link" href="/Forms#catalog"><span class="side-icon">&#9719;</span><span>@L("\u0633\u0648\u0627\u0628\u0642 \u0648 \u0646\u0633\u062e\u0647\u200c\u0647\u0627", "Document History")</span></a>
+                                </div>
+                            </details>
+                            <a class="side-link" href="/Forms#quality-controls"><span class="side-icon">&#10022;</span><span>@L("\u06a9\u0646\u062a\u0631\u0644\u200c\u0647\u0627\u06cc \u06a9\u06cc\u0641\u06cc\u062a", "Quality Controls")</span></a>
                         </div>
                     </details>
                 }
@@ -459,7 +522,10 @@
                 {
                 <details class="nav-group">
                     <summary><span class="group-icon">▧</span><span>@L("تولید و بهای تمام‌شده", "Manufacturing & Product Costing")</span><span class="group-chevron">⌄</span></summary>
-                    <div class="nav-group-links"><a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a></div>
+                    <div class="nav-group-links">
+                        <a class="side-link @(path.StartsWith("/Manufacturing", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Manufacturing"><span class="side-icon">▧</span><span>@L("چرخه تولید و ردیابی", "Production & Traceability")</span></a>
+                        <a class="side-link @(path.StartsWith("/UMIMOM/Feasibility", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/UMIMOM/Feasibility"><span class="side-icon">◈</span><span>@L("امکان‌سنجی مالی تولید", "Production Financial Feasibility")</span></a>
+                    </div>
                 </details>
                 }
                 <details class="nav-group">

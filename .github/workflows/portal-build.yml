@@ -15,7 +15,7 @@ on:
       - 'portal/SabaWorkPortal.IntegrationTests/**'
       - '.github/workflows/portal-build.yml'
 concurrency:
-  group: portal-ci-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: portal-ci-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   build-and-test:

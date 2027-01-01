@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$CommitSha,
     [string]$Repository = $env:GITHUB_REPOSITORY,
     [string]$GitHubToken = $env:GITHUB_TOKEN,
-    [string]$BaselineCommit = $env:PORTAL_RELEASE_BASELINE_COMMIT
+    [string]$BaselineCommit = $env:PORTAL_RELEASE_BASELINE_COMMIT,
+    [switch]$IncludePullRequestDetails
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -14,14 +15,12 @@ if ($CommitSha -notmatch '^[0-9a-f]{40}$') { throw "Invalid release commit SHA: 
 $RepositoryRoot = (Resolve-Path -LiteralPath $RepositoryRoot).Path
 $ReleaseNotesPath = [IO.Path]::GetFullPath($ReleaseNotesPath)
 if (-not (Test-Path -LiteralPath $ReleaseNotesPath)) { throw "Release notes file not found: $ReleaseNotesPath" }
-$entries = @(Get-Content -LiteralPath $ReleaseNotesPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+$entries = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($ReleaseNotesPath, [Text.Encoding]::UTF8))
 $latestRecordedCommit = $null
-$recordedEntries = @($entries | Where-Object {
-    $property = $_.PSObject.Properties['commitSha']
-    $null -ne $property -and -not [string]::IsNullOrWhiteSpace([string]$property.Value)
-} | Sort-Object { [DateTime]$_.releasedAtUtc } -Descending)
-foreach ($candidate in $recordedEntries) {
-    $candidateSha = [string]$candidate.commitSha
+foreach ($candidate in $entries) {
+    $property = $candidate.PSObject.Properties['commitSha']
+    if ($null -eq $property -or [string]::IsNullOrWhiteSpace([string]$property.Value)) { continue }
+    $candidateSha = [string]$property.Value
     & git -C $RepositoryRoot merge-base --is-ancestor $candidateSha $CommitSha 2>$null
     if ($LASTEXITCODE -eq 0) { $latestRecordedCommit = $candidateSha; break }
 }
@@ -43,11 +42,19 @@ if ($commitShas.Count -eq 0 -and -not $recordedShas.Contains($CommitSha)) {
 $now = [DateTime]::UtcNow
 $tehran = [TimeZoneInfo]::FindSystemTimeZoneById('Iran Standard Time')
 $localDate = [TimeZoneInfo]::ConvertTimeFromUtc($now, $tehran).ToString('yyyy.MM.dd')
-if ($env:GITHUB_RUN_NUMBER -match '^\d+$') { $sequenceBase = [int]$env:GITHUB_RUN_NUMBER }
-else { $sequenceBase = [int]$now.ToString('HHmmss') }
+if ($env:GITHUB_RUN_NUMBER -match '^\d+$') { $runSequence = [int]$env:GITHUB_RUN_NUMBER }
+else { $runSequence = [int]$now.ToString('HHmmss') }
+$maxSameDaySequence = 0
+foreach ($existingEntry in $entries) {
+    $versionMatch = [regex]::Match([string]$existingEntry.version, ('^' + [regex]::Escape($localDate) + '\.(\d+)$'))
+    if ($versionMatch.Success) {
+        $maxSameDaySequence = [Math]::Max($maxSameDaySequence, [int]$versionMatch.Groups[1].Value)
+    }
+}
+$sequenceBase = [Math]::Max($runSequence, $maxSameDaySequence + 1)
 $addedEntries = [Collections.Generic.List[object]]::new()
 $headers = $null
-if (-not [string]::IsNullOrWhiteSpace($Repository) -and -not [string]::IsNullOrWhiteSpace($GitHubToken)) {
+if ($IncludePullRequestDetails -and -not [string]::IsNullOrWhiteSpace($Repository) -and -not [string]::IsNullOrWhiteSpace($GitHubToken)) {
     $headers = @{ Authorization = "Bearer $GitHubToken"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
 }
 $index = 0

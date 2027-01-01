@@ -894,3 +894,10 @@ body{background:radial-gradient(ellipse at 90% 0%,#f0fdfa 0,transparent 32%),var
 .crm-customer-profile-panel .crm-dashboard-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:900px){.crm-customer-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.crm-customer-profile-grid{grid-template-columns:1fr}.crm-customer-profile-grid .wide{grid-column:auto}}
+
+/* Portal Adrisoft master palette override - source */
+:root{--bg:#f6f3f4!important;--shell-bg:#f6f3f4!important;--brand:#701632!important;--brand-dark:#4f1025!important;--brand-soft:#f3ecef!important;--orange:#701632!important;--blue:#6b5260!important;--mint:#8a6d79!important;--line:#e5dfe2!important;--border:#e5dfe2!important}
+body{background:#f6f3f4!important;background-image:none!important}
+.app-shell,.app-main,.app-content,#main-content,.portal-home{background:#f6f3f4!important;background-image:none!important}
+.app-sidebar .side-link.active,.app-sidebar .nav-group[open]>summary{background:linear-gradient(90deg,rgba(112,22,50,.11),rgba(112,22,50,.025))!important;color:#4f1025!important}
+.app-sidebar .side-link.active .side-icon{background:#701632!important;color:#fff!important}

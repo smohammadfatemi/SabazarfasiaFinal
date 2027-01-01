@@ -12,6 +12,50 @@
 </section>
 @if (!string.IsNullOrWhiteSpace(Model.Notice)) { <div class="alert success">@Model.Notice</div> }
 @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert warning">@Model.ErrorMessage</div> }
+@{
+    var integrationInsightNow = DateTime.UtcNow;
+    var connectionsNeedingTest = Model.Connections
+        .Where(connection => connection.IsEnabled &&
+            (connection.LastTestSucceeded != true || connection.LastTestedAtUtc is null ||
+             connection.LastTestedAtUtc.Value < integrationInsightNow.AddDays(-7)))
+        .OrderBy(connection => connection.LastTestSucceeded == true ? 1 : 0)
+        .ThenBy(connection => connection.LastTestedAtUtc)
+        .ToArray();
+    var activeIntegrationCount = Model.Connections.Count(connection => connection.IsEnabled);
+}
+@if (connectionsNeedingTest.Length > 0)
+{
+    <section class="integration-insight-card" role="status" aria-live="polite">
+        <div class="integration-insight-visual"><span>!</span><i></i></div>
+        <div class="integration-insight-body">
+            <div class="integration-insight-kicker">پایش هوشمند اتصال‌های سازمانی</div>
+            <h2>نیازمند آزمون و بازبینی</h2>
+            <p>@connectionsNeedingTest.Length اتصال فعال، آزمون موفق در هفت روز اخیر ندارد یا آخرین آزمون آن ناموفق بوده است. پیش از اتکا به داده‌های دریافتی، سلامت ارتباط را بررسی و نتیجه را ثبت کنید.</p>
+            <ul>
+                @foreach (var connection in connectionsNeedingTest.Take(3))
+                {
+                    <li><strong>@connection.Name</strong><span>@(connection.LastTestSucceeded == true ? "آخرین آزمون بیش از هفت روز قبل بوده است" : "آزمون ناموفق یا انجام‌نشده است")</span></li>
+                }
+            </ul>
+            <div class="integration-insight-footer">
+                <div class="integration-insight-count"><strong>@connectionsNeedingTest.Length</strong><span>اتصال در صف بررسی</span></div>
+                <a href="#integration-list">بررسی و اقدام <span aria-hidden="true">←</span></a>
+            </div>
+        </div>
+    </section>
+}
+else if (activeIntegrationCount > 0)
+{
+    <section class="integration-insight-card is-healthy" role="status" aria-live="polite">
+        <div class="integration-insight-visual"><span>✓</span><i></i></div>
+        <div class="integration-insight-body">
+            <div class="integration-insight-kicker">پایش هوشمند اتصال‌های سازمانی</div>
+            <h2>وضعیت اتصال‌ها پایدار است</h2>
+            <p>تمام اتصال‌های فعال، آزمون موفق و به‌روز دارند. در صورت تغییر تنظیمات یا بروز خطا، این بخش وضعیت را دوباره ارزیابی می‌کند.</p>
+        </div>
+    </section>
+}
+
 <section class="panel integration-panel">
     <h2>@(Model.Input.Id > 0 ? "ویرایش اتصال" : "تعریف اتصال جدید")</h2>
     <form method="post" asp-page-handler="Save" class="form-grid">
@@ -42,7 +86,7 @@
         </div>
     </form>
 </section>
-<section class="management-section">
+<section id="integration-list" class="management-section">
     <div class="management-section-heading"><div><span>TENANT CONNECTORS</span><h2>اتصال‌های تعریف‌شده برای شرکت فعال</h2></div></div>
     @if (Model.Connections.Count == 0)
     {
