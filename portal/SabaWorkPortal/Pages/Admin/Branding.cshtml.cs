@@ -23,7 +23,6 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
     [BindProperty] public IFormFile? LogoFile { get; set; }
     [BindProperty] public IFormFile? PortalLogoFile { get; set; }
     public bool HasPortalLogo { get; private set; }
-    public bool CanManagePortalLogo => User.IsInRole("SuperAdmin");
     [BindProperty] public CompanyDocumentProfile Profile { get; set; } = new();
 
     private string DirectoryPath(int companyId) => Path.Combine(
@@ -352,7 +351,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         if (!User.IsInRole("SuperAdmin")) return Forbid();
         if (PortalLogoFile is null || PortalLogoFile.Length is <= 0 or > 5 * 1024 * 1024)
         {
-            TempData["BrandingNotice"] = "\u0641\u0627\u06cc\u0644 \u0644\u0648\u06af\u0648 \u0628\u0627\u06cc\u062f \u062d\u062f\u0627\u06a9\u062b\u0631 \u06f5 \u0645\u06af\u0627\u0628\u0627\u06cc\u062a \u0628\u0627\u0634\u062f.";
+            TempData["BrandingNotice"] = "\u0641\u0627\u06CC\u0644 \u0644\u0648\u06AF\u0648\u06CC \u067E\u0648\u0631\u062A\u0627\u0644 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u06A9\u062B\u0631 \u06F5 \u0645\u06AF\u0627\u0628\u0627\u06CC\u062A \u0628\u0627\u0634\u062F.";
             return RedirectToPage();
         }
         await using var input = new MemoryStream();
@@ -361,7 +360,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
         var extension = DetectExtension(bytes);
         if (extension is null)
         {
-            TempData["BrandingNotice"] = "\u0641\u0642\u0637 \u0641\u0627\u06cc\u0644 PNG\u060c JPG \u06cc\u0627 WebP \u0645\u0639\u062a\u0628\u0631 \u067e\u0630\u06cc\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f.";
+            TempData["BrandingNotice"] = "\u0641\u0631\u0645\u062A \u0644\u0648\u06AF\u0648 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A\u061B PNG\u060C JPG \u06CC\u0627 WebP \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F.";
             return RedirectToPage();
         }
         var directory = PortalLogoDirectory;
@@ -376,7 +375,7 @@ public sealed class BrandingModel(PortalDbContext db, ICompanyScope companyScope
                 if (!old.Equals(destination, StringComparison.OrdinalIgnoreCase)) System.IO.File.Delete(old);
         }
         finally { if (System.IO.File.Exists(temporary)) System.IO.File.Delete(temporary); }
-        TempData["BrandingNotice"] = "\u0644\u0648\u06af\u0648\u06cc \u0627\u0635\u0644\u06cc \u067e\u0648\u0631\u062a\u0627\u0644 \u0628\u0627 \u0645\u0648\u0641\u0642\u06cc\u062a \u062c\u0627\u06cc\u06af\u0632\u06cc\u0646 \u0634\u062f.";
+        TempData["BrandingNotice"] = "\u0644\u0648\u06AF\u0648\u06CC \u0627\u0635\u0644\u06CC \u067E\u0648\u0631\u062A\u0627\u0644 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0634\u062F.";
         return RedirectToPage();
     }
     private string? FindLogo(int companyId)

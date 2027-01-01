@@ -28,11 +28,10 @@ public static class AuditedReportLedgerSnapshotService
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted && journal.JournalDate <= toDate
             select line.AccountId;
-        var usedAccountIds = await usedAccountIdsQuery.Distinct().ToArrayAsync(ct);
 
         var accounts = await db.FinanceAccounts.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.IsPosting &&
-                (x.IsActive || usedAccountIds.Contains(x.Id)))
+                (x.IsActive || usedAccountIdsQuery.Any(accountId => accountId == x.Id)))
             .OrderBy(x => x.Code).ToListAsync(ct);
         if (accounts.Count == 0) return null;
 
@@ -201,11 +200,10 @@ public static class AuditedReportLedgerSnapshotService
             where line.CompanyId == companyId && journal.CompanyId == companyId
                 && journal.Status == FinanceJournalStatus.Posted && journal.JournalDate <= toDate
             select line.AccountId;
-        var usedAccountIds = await usedAccountIdsQuery.Distinct().ToArrayAsync(ct);
 
         var accounts = await db.FinanceAccounts.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.IsPosting &&
-                (x.IsActive || usedAccountIds.Contains(x.Id)))
+                (x.IsActive || usedAccountIdsQuery.Any(accountId => accountId == x.Id)))
             .OrderBy(x => x.Code).ToListAsync(ct);
         if (accounts.Count == 0) return null;
 
