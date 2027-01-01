@@ -69,6 +69,21 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
 
     private void BuildIntelligence() => Intelligence = ControlledDocumentIntelligenceService.Analyze(Documents, ChangeRequests);
 
+    private static async Task<bool> HasAllowedSignatureAsync(IFormFile file, CancellationToken ct)
+    {
+        var header = new byte[8];
+        await using var stream = file.OpenReadStream();
+        var read = 0;
+        while (read < header.Length)
+        {
+            var count = await stream.ReadAsync(header.AsMemory(read), ct);
+            if (count == 0) break;
+            read += count;
+        }
+        return ControlledDocumentFileIntegrity.IsAllowedSignature(
+            Path.GetExtension(file.FileName), header.AsSpan(0, read));
+    }
+
     public async Task OnGetAsync(CancellationToken ct) => await LoadAsync(ct);
 
     public async Task<IActionResult> OnPostUploadAsync(CancellationToken ct)
@@ -84,6 +99,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             ModelState.AddModelError(nameof(ApprovedTemplate), "فایل الزامی است و حداکثر حجم مجاز ۱۰ مگابایت است.");
         else if (!AllowedExtensions.Contains(Path.GetExtension(ApprovedTemplate.FileName)))
             ModelState.AddModelError(nameof(ApprovedTemplate), "فقط PDF، Word و Excel مجاز است.");
+        else if (!await HasAllowedSignatureAsync(ApprovedTemplate, ct))
+            ModelState.AddModelError(nameof(ApprovedTemplate), "\u0645\u062d\u062a\u0648\u0627\u06cc \u0641\u0627\u06cc\u0644 \u0628\u0627 \u067e\u0633\u0648\u0646\u062f \u0622\u0646 \u0645\u0637\u0627\u0628\u0642\u062a \u0646\u062f\u0627\u0631\u062f.");
         if (!ModelState.IsValid) return Page();
 
         var file = ApprovedTemplate!;
@@ -100,7 +117,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         {
             CompanyId = companyId, DocumentCode = $"PENDING-{Guid.NewGuid():N}", Title = Title.Trim(),
             DocumentType = DocumentType, OriginalFileName = Path.GetFileName(file.FileName),
-            StoredFileName = storedName, ContentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType,
+            StoredFileName = storedName, ContentType = ControlledDocumentFileIntegrity.GetContentType(Path.GetExtension(file.FileName)),
             FileSize = file.Length, Sha256 = hash, UploadedByUserId = UserId!,
             Status = "PendingApproval", Version = "1.0", IsCurrent = true
         };
@@ -186,6 +203,8 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         if (RevisedFile is null || RevisedFile.Length == 0 || RevisedFile.Length > MaxFileBytes
             || !AllowedExtensions.Contains(Path.GetExtension(RevisedFile.FileName)))
             return BadRequest("فایل نسخه اصلاح‌شده الزامی است؛ حداکثر حجم ۱۰ مگابایت و فقط PDF، Word یا Excel مجاز است.");
+        if (!await HasAllowedSignatureAsync(RevisedFile, ct))
+            return BadRequest("\u0645\u062d\u062a\u0648\u0627\u06cc \u0641\u0627\u06cc\u0644 \u0628\u0627 \u067e\u0633\u0648\u0646\u062f \u0622\u0646 \u0645\u0637\u0627\u0628\u0642\u062a \u0646\u062f\u0627\u0631\u062f.");
         var previous = await db.ControlledDocuments.SingleAsync(x => x.Id == request.ControlledDocumentId
             && x.CompanyId == companyId && x.Status == "Approved", ct);
         var storedName = $"{Guid.NewGuid():N}{Path.GetExtension(RevisedFile.FileName).ToLowerInvariant()}";
@@ -204,7 +223,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             CompanyId = companyId, DocumentCode = previous.DocumentCode, Title = previous.Title,
             DocumentType = previous.DocumentType, Version = $"{major}.{minor}", Status = "PendingApproval",
             OriginalFileName = Path.GetFileName(RevisedFile.FileName), StoredFileName = storedName,
-            ContentType = string.IsNullOrWhiteSpace(RevisedFile.ContentType) ? "application/octet-stream" : RevisedFile.ContentType,
+            ContentType = ControlledDocumentFileIntegrity.GetContentType(Path.GetExtension(RevisedFile.FileName)),
             FileSize = RevisedFile.Length, Sha256 = hash, UploadedByUserId = UserId, IsCurrent = false
         };
         db.ControlledDocuments.Add(next);
@@ -220,11 +239,17 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var doc = await db.ControlledDocuments.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId
             && x.Status == "PendingApproval", ct);
         if (doc is null) return NotFound();
+        if (!ControlledDocumentFileIntegrity.TryResolveVerifiedFile(
+            PortalPersistentStorage.Root, companyId, doc, out _))
+            return StatusCode(409, "\u0635\u062d\u062a \u0641\u0627\u06cc\u0644 \u0633\u0646\u062f \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u061b \u0641\u0631\u0622\u06cc\u0646\u062f \u0627\u0646\u062a\u0634\u0627\u0631 \u0645\u062a\u0648\u0642\u0641 \u0634\u062f.");
         if (!doc.IsCurrent)
         {
             var previous = await db.ControlledDocuments.SingleOrDefaultAsync(x => x.CompanyId == companyId
                 && x.DocumentCode == doc.DocumentCode && x.IsCurrent && x.Status == "Approved", ct);
             if (previous is null) return BadRequest("\u0646\u0633\u062e\u0647 \u0642\u0628\u0644\u06cc \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u0628\u0627\u0632\u0646\u06af\u0631\u06cc \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f.");
+            if (!ControlledDocumentFileIntegrity.TryResolveVerifiedFile(
+                PortalPersistentStorage.Root, companyId, previous, out _))
+                return StatusCode(409, "\u0635\u062d\u062a \u0646\u0633\u062e\u0647 \u0642\u0628\u0644\u06cc \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u061b \u0627\u0646\u062a\u0634\u0627\u0631 \u0646\u0633\u062e\u0647 \u062c\u062f\u06cc\u062f \u0645\u062a\u0648\u0642\u0641 \u0634\u062f.");
             previous.IsCurrent = false;
             previous.SupersededAtUtc = DateTime.UtcNow;
             var completedRequest = await db.DocumentChangeRequests
@@ -258,10 +283,9 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             && x.CompanyId == companyId && (CanControl || (x.Status == "Approved" && x.IsCurrent)), ct);
         if (doc is null) return NotFound();
 
-        var storageRoot = Path.GetFullPath(Path.Combine(PortalPersistentStorage.Root, "ControlledDocuments", companyId.ToString()));
-        var fullPath = Path.GetFullPath(Path.Combine(storageRoot, Path.GetFileName(doc.StoredFileName)));
-        if (!fullPath.StartsWith(storageRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
-            || !System.IO.File.Exists(fullPath)) return NotFound();
+        if (!ControlledDocumentFileIntegrity.TryResolveVerifiedFile(
+            PortalPersistentStorage.Root, companyId, doc, out var fullPath))
+            return StatusCode(409, "\u0635\u062d\u062a \u0641\u0627\u06cc\u0644 \u0633\u0646\u062f \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u061b \u0645\u0634\u0627\u0647\u062f\u0647 \u0645\u062a\u0648\u0642\u0641 \u0634\u062f.");
 
         var extension = Path.GetExtension(doc.OriginalFileName).ToLowerInvariant();
         Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -369,8 +393,10 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
         var doc = await db.ControlledDocuments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id
             && x.CompanyId == companyId && (CanControl || (x.Status == "Approved" && x.IsCurrent)), ct);
         if (doc is null) return NotFound();
-        var path = Path.Combine(PortalPersistentStorage.Root, "ControlledDocuments", companyId.ToString(), doc.StoredFileName);
-        if (!System.IO.File.Exists(path)) return NotFound();
-        return PhysicalFile(path, doc.ContentType, doc.OriginalFileName);
+        if (!ControlledDocumentFileIntegrity.TryResolveVerifiedFile(
+            PortalPersistentStorage.Root, companyId, doc, out var path))
+            return StatusCode(409, "\u0635\u062d\u062a \u0641\u0627\u06cc\u0644 \u0633\u0646\u062f \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u061b \u062f\u0631\u06cc\u0627\u0641\u062a \u0645\u062a\u0648\u0642\u0641 \u0634\u062f.");
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return PhysicalFile(path, ControlledDocumentFileIntegrity.GetContentType(Path.GetExtension(doc.OriginalFileName)), doc.OriginalFileName);
     }
 }
