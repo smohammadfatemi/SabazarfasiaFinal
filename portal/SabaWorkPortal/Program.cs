@@ -89,7 +89,6 @@ builder.Services.AddScoped<SabaWorkPortal.Services.UmiMomPortalSnapshotService>(
 builder.Services.AddScoped<UmiMomDemandForecastService>();
 builder.Services.AddHostedService<SuggestionSlaReminderHostedService>();
 builder.Services.AddHostedService<ActivityLogArchiveService>();
-builder.Services.AddHostedService<SabaWorkPortal.Services.DailyQuoteSeedHostedService>();
 builder.Services.AddSingleton<PortalBackupScheduleHostedService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PortalBackupScheduleHostedService>());
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<IPPanelSmsOptions>, IPPanelSmsOptionsValidator>();
@@ -344,34 +343,6 @@ app.MapGet("/api/widgets/exchange-rates", async (IHttpClientFactory factory, Mic
         catch { return Results.Problem("Exchange-rate provider is temporarily unavailable.", statusCode: 503); }
     }
     return Results.Content(json!, "application/json");
-}).AllowAnonymous().RequireRateLimiting("PortalRequests");
-app.MapGet("/api/widgets/daily-quote", async (PortalDbContext db, CancellationToken ct) =>
-{
-    var tehranDate = SabaWorkPortal.Services.PersianFiscalCalendar.Today(DateTime.UtcNow);
-    var total = await db.DailyQuotes.AsNoTracking().CountAsync(x => x.IsActive, ct);
-    if (total <= 0)
-        return Results.Problem("Daily quote library is not ready.", statusCode: 503);
-
-    var offset = SabaWorkPortal.Services.DailyQuoteSelection.GetOffset(tehranDate, total);
-    var quote = await db.DailyQuotes.AsNoTracking()
-        .Where(x => x.IsActive)
-        .OrderBy(x => x.Id)
-        .Skip(offset)
-        .Select(x => new { x.Text, x.Author, Source = x.SourceName, x.SourceUrl })
-        .FirstOrDefaultAsync(ct);
-
-    if (quote is null)
-        return Results.Problem("Daily quote library is not ready.", statusCode: 503);
-
-    return Results.Ok(new
-    {
-        quote.Text,
-        quote.Author,
-        source = quote.Source,
-        sourceUrl = quote.SourceUrl,
-        date = tehranDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-        total
-    });
 }).AllowAnonymous().RequireRateLimiting("PortalRequests");
 // Authentication and authorization protect page navigation; rate limits remain on sensitive operations.
 app.MapRazorPages();
