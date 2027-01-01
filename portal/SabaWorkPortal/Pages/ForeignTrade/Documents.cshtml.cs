@@ -28,8 +28,10 @@ public sealed class DocumentsModel(PortalDbContext db, ICompanyScope companyScop
     public IReadOnlyList<ForeignCustomsDeclaration> Declarations { get; private set; } = [];
     public IReadOnlyList<ForeignExportShipment> Shipments { get; private set; } = [];
     public IReadOnlyList<ForeignExportShipmentContainer> Containers { get; private set; } = [];
+    public IReadOnlyList<ForeignExportCost> Costs { get; private set; } = [];
     public string? Error { get; private set; }
     public string? Notice { get; private set; }
+    public bool CanUpload { get; private set; }
 
     public sealed class UploadInput
     {
@@ -40,10 +42,16 @@ public sealed class DocumentsModel(PortalDbContext db, ICompanyScope companyScop
         [StringLength(1000)] public string Notes { get; set; } = "";
     }
 
-    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
+    public async Task<IActionResult> OnGetAsync(string? relatedEntityType, int? relatedEntityId, CancellationToken ct)
     {
-        if (!await menuPermissions.CanAccessAsync(User, "Sales", ct)) return Forbid();
+        var canSales = await menuPermissions.CanAccessAsync(User, "Sales", ct);
+        var canFinance = await menuPermissions.CanAccessAsync(User, "Finance", ct);
+        if (!canSales && !canFinance) return Forbid();
+        CanUpload = canSales;
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return RedirectToPage("/Companies/Select");
+        if (relatedEntityType is not null && new[] { "Order", "Customs", "Shipment", "Container", "Cost" }.Contains(relatedEntityType, StringComparer.Ordinal))
+            Input.RelatedEntityType = relatedEntityType;
+        Input.RelatedEntityId = relatedEntityId ?? 0;
         await LoadAsync(companyId, ct);
         return Page();
     }
@@ -120,7 +128,9 @@ public sealed class DocumentsModel(PortalDbContext db, ICompanyScope companyScop
 
     public async Task<IActionResult> OnGetDownloadAsync(int id, CancellationToken ct)
     {
-        if (!await menuPermissions.CanAccessAsync(User, "Sales", ct)) return Forbid();
+        var canSales = await menuPermissions.CanAccessAsync(User, "Sales", ct);
+        var canFinance = await menuPermissions.CanAccessAsync(User, "Finance", ct);
+        if (!canSales && !canFinance) return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return Forbid();
         var document = await db.ForeignTradeDocuments.AsNoTracking()
             .FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == id, ct);
@@ -146,19 +156,45 @@ public sealed class DocumentsModel(PortalDbContext db, ICompanyScope companyScop
         "Customs" => await db.ForeignCustomsDeclarations.AnyAsync(x => x.CompanyId == companyId && x.Id == id, ct),
         "Shipment" => await db.ForeignExportShipments.AnyAsync(x => x.CompanyId == companyId && x.Id == id, ct),
         "Container" => await db.ForeignExportShipmentContainers.AnyAsync(x => x.CompanyId == companyId && x.Id == id, ct),
+        "Cost" => await db.ForeignExportCosts.AnyAsync(x => x.CompanyId == companyId && x.Id == id, ct),
         _ => false
     };
 
     private async Task LoadAsync(int companyId, CancellationToken ct)
     {
+        CanUpload = await menuPermissions.CanAccessAsync(User, "Sales", ct);
         Documents = await db.ForeignTradeDocuments.AsNoTracking().Where(x => x.CompanyId == companyId)
             .OrderByDescending(x => x.UploadedAtUtc).Take(500).ToListAsync(ct);
         Orders = await db.ForeignExportOrders.AsNoTracking().Where(x => x.CompanyId == companyId).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
         Declarations = await db.ForeignCustomsDeclarations.AsNoTracking().Where(x => x.CompanyId == companyId).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
         Shipments = await db.ForeignExportShipments.AsNoTracking().Where(x => x.CompanyId == companyId).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
         Containers = await db.ForeignExportShipmentContainers.AsNoTracking().Where(x => x.CompanyId == companyId).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
+        Costs = await db.ForeignExportCosts.AsNoTracking().Where(x => x.CompanyId == companyId).OrderByDescending(x => x.CreatedAtUtc).Take(500).ToListAsync(ct);
     }
 
+    public string RelatedEntityLabel(string type) => type switch
+    {
+        "Order" => "\u0642\u0631\u0627\u0631\u062f\u0627\u062f \u0635\u0627\u062f\u0631\u0627\u062a\u06cc",
+        "Customs" => "\u0627\u0638\u0647\u0627\u0631\u0646\u0627\u0645\u0647 \u06af\u0645\u0631\u06a9\u06cc",
+        "Shipment" => "\u0645\u062d\u0645\u0648\u0644\u0647 \u062d\u0645\u0644",
+        "Container" => "\u06a9\u0627\u0646\u062a\u06cc\u0646\u0631",
+        "Cost" => "\u0647\u0632\u06cc\u0646\u0647 \u0645\u0633\u062a\u0642\u06cc\u0645",
+        _ => "\u0633\u0627\u06cc\u0631"
+    };
+
+    public string CategoryLabel(string category) => category switch
+    {
+        "Contract" => "\u0642\u0631\u0627\u0631\u062f\u0627\u062f",
+        "ProformaInvoice" => "\u067e\u06cc\u0634\u200c\u0641\u0627\u06a9\u062a\u0648\u0631",
+        "CommercialInvoice" => "\u0641\u0627\u06a9\u062a\u0648\u0631 \u062a\u062c\u0627\u0631\u06cc",
+        "PackingList" => "\u0644\u06cc\u0633\u062a \u0628\u0633\u062a\u0647\u200c\u0628\u0646\u062f\u06cc",
+        "CertificateOfOrigin" => "\u06af\u0648\u0627\u0647\u06cc \u0645\u0628\u062f\u0623",
+        "CustomsDeclaration" => "\u0627\u0638\u0647\u0627\u0631\u0646\u0627\u0645\u0647 \u06af\u0645\u0631\u06a9\u06cc",
+        "BillOfLading" => "\u0628\u0627\u0631\u0646\u0627\u0645\u0647",
+        "Insurance" => "\u0628\u06cc\u0645\u0647\u200c\u0646\u0627\u0645\u0647",
+        "PaymentEvidence" => "\u0645\u062f\u0631\u06a9 \u062f\u0631\u06cc\u0627\u0641\u062a \u0648\u062c\u0647",
+        _ => "\u0633\u0627\u06cc\u0631"
+    };
     private static bool IsExpectedSignature(string ext, byte[] bytes, int read) => ext switch
     {
         ".pdf" => read >= 5 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46 && bytes[4] == 0x2D,

@@ -16,6 +16,7 @@
         <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">هزینه‌های در انتظار تأیید</div><div class="display-6">@Model.DraftCount</div></div></div></div>
         <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">کل ردیف‌های هزینه</div><div class="display-6">@Model.TotalCount</div></div></div></div>
     </div>
+    @if (Model.CanCreate) {
     <div class="card mb-4">
         <div class="card-header"><h2 class="h5 mb-0">ثبت هزینهٔ جدید</h2></div>
         <div class="card-body">
@@ -34,6 +35,7 @@
             </form>
         </div>
     </div>
+    }
     <div class="card">
         <div class="card-header"><h2 class="h5 mb-0">سوابق هزینه‌های صادرات</h2></div>
         <div class="table-responsive">
@@ -52,7 +54,7 @@
                         <td>@x.RateToBase.ToString("N6")</td>
                         <td>@x.BaseAmount.ToString("N2") @Model.BaseCurrencyCode</td>
                         <td>@x.StatusLabel @if(!string.IsNullOrWhiteSpace(x.VoidReason)){<div class="small text-muted">@x.VoidReason</div>}</td>
-                        <td class="d-flex flex-wrap gap-1">
+                        <td class="d-flex flex-wrap gap-1"><a class="export-small-button" asp-page="/ForeignTrade/Documents" asp-route-relatedEntityType="Cost" asp-route-relatedEntityId="@x.Id">&#1605;&#1583;&#1575;&#1585;&#1705;</a>
                             @if(Model.CanApprove && x.Status==SabaWorkPortal.Models.ForeignExportCostStatus.Draft){
                                 <form method="post" asp-page-handler="Approve"><input type="hidden" name="id" value="@x.Id" /><button type="submit" class="export-small-button">تأیید</button></form>
                             }

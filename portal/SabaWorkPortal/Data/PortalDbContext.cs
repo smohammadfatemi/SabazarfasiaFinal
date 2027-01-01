@@ -463,9 +463,12 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         builder.Entity<ForeignExportCost>().HasAlternateKey(x => new { x.CompanyId, x.Id });
         builder.Entity<ForeignExportCost>().HasIndex(x => new { x.CompanyId, x.ForeignExportOrderId, x.Status, x.ExpenseDate });
         builder.Entity<ForeignExportCost>().HasIndex(x => new { x.CompanyId, x.ShipmentId, x.ExpenseDate });
-        builder.Entity<ForeignExportCost>().HasCheckConstraint("CK_ForeignExportCosts_Amounts", "[Amount] > 0 AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] > 0");
-        builder.Entity<ForeignExportCost>().HasCheckConstraint("CK_ForeignExportCosts_Category", "[Category] BETWEEN 0 AND 7");
-        builder.Entity<ForeignExportCost>().HasCheckConstraint("CK_ForeignExportCosts_Status", "[Status] BETWEEN 0 AND 2");
+        builder.Entity<ForeignExportCost>().ToTable(table =>
+        {
+            table.HasCheckConstraint("CK_ForeignExportCosts_Amounts", "[Amount] > 0 AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] > 0");
+            table.HasCheckConstraint("CK_ForeignExportCosts_Category", "[Category] BETWEEN 0 AND 7");
+            table.HasCheckConstraint("CK_ForeignExportCosts_Status", "[Status] BETWEEN 0 AND 2");
+        });
         builder.Entity<ForeignExportCost>().HasOne(x => x.ExportOrder).WithMany()
             .HasForeignKey(x => new { x.CompanyId, x.ForeignExportOrderId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);

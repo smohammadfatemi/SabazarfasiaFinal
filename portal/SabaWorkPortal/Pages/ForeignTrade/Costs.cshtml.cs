@@ -25,6 +25,7 @@ public sealed class CostsModel(PortalDbContext db, ICompanyScope companyScope,
     public int DraftCount { get; private set; }
     public int TotalCount { get; private set; }
     public bool CanApprove { get; private set; }
+    public bool CanCreate { get; private set; }
 
     public sealed class CostInput
     {
@@ -48,10 +49,11 @@ public sealed class CostsModel(PortalDbContext db, ICompanyScope companyScope,
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
-        if (!await menuPermissions.CanAccessAsync(User, "Sales", ct)) return Forbid();
+        CanCreate = await menuPermissions.CanAccessAsync(User, "Sales", ct);
+        CanApprove = await menuPermissions.CanAccessAsync(User, "Finance", ct);
+        if (!CanCreate && !CanApprove) return Forbid();
         if (companyScope.CompanyId is not int companyId || companyId <= 0) return RedirectToPage("/Companies/Select");
         BaseCurrencyCode = GetBaseCurrency();
-        CanApprove = await menuPermissions.CanAccessAsync(User, "Finance", ct);
         await LoadAsync(companyId, ct);
         return Page();
     }
@@ -203,6 +205,7 @@ public sealed class CostsModel(PortalDbContext db, ICompanyScope companyScope,
 
     private async Task LoadAsync(int companyId, CancellationToken ct)
     {
+        CanCreate = await menuPermissions.CanAccessAsync(User, "Sales", ct);
         CanApprove = await menuPermissions.CanAccessAsync(User, "Finance", ct);
         Orders = await db.ForeignExportOrders.AsNoTracking().Where(x => x.CompanyId == companyId)
             .OrderByDescending(x => x.CreatedAtUtc)
