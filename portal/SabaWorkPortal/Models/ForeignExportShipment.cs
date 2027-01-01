@@ -45,6 +45,7 @@ public sealed class ForeignExportShipment
     [Timestamp] public byte[] RowVersion { get; set; } = [];
 
     public ICollection<ForeignExportShipmentLine> Lines { get; set; } = new List<ForeignExportShipmentLine>();
+    public ICollection<ForeignExportShipmentContainer> Containers { get; set; } = new List<ForeignExportShipmentContainer>();
 }
 
 public sealed class ForeignExportShipmentLine

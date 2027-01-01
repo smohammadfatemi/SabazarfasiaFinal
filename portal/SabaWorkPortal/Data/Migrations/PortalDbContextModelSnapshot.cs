@@ -5682,6 +5682,117 @@ namespace SabaWorkPortal.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportShipmentContainer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContainerNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ContainerType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("GateInAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("GrossWeightKg")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<DateTime?>("LoadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("NetWeightKg")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("PackageCount")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("SealNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("SealedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ShipmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SizeCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime?>("StuffedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("TareWeightKg")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("VerifiedGrossMassKg")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "ContainerNumber")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "ShipmentId", "Status");
+
+                    b.ToTable("ForeignExportShipmentContainers", t =>
+                        {
+                            t.HasCheckConstraint("CK_ForeignExportShipmentContainers_Packages", "[PackageCount] >= 0");
+
+                            t.HasCheckConstraint("CK_ForeignExportShipmentContainers_Status", "[Status] BETWEEN 0 AND 9");
+
+                            t.HasCheckConstraint("CK_ForeignExportShipmentContainers_Weights", "[TareWeightKg] >= 0 AND [VerifiedGrossMassKg] >= 0 AND [NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportShipmentLine", b =>
                 {
                     b.Property<int>("Id")
@@ -13795,6 +13906,18 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportShipmentContainer", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ForeignExportShipment", "Shipment")
+                        .WithMany("Containers")
+                        .HasForeignKey("CompanyId", "ShipmentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Shipment");
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportShipmentLine", b =>
                 {
                     b.HasOne("SabaWorkPortal.Models.ForeignExportShipment", null)
@@ -15214,6 +15337,8 @@ namespace SabaWorkPortal.Data.Migrations
 
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportShipment", b =>
                 {
+                    b.Navigation("Containers");
+
                     b.Navigation("Lines");
                 });
 
