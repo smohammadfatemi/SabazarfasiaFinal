@@ -61,6 +61,14 @@ public sealed class WorkflowInboxModel(PortalDbContext db, WorkflowEngine engine
         var definition = await db.WorkflowDefinitions.AsNoTracking().SingleOrDefaultAsync(
             x => x.CompanyId == companyId && x.Id == DefinitionId && x.IsPublished && x.IsActive);
         if (definition is null) return NotFound();
+        var latestVersionId = await db.WorkflowDefinitions.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.WorkflowKey == definition.WorkflowKey && x.IsPublished && x.IsActive)
+            .OrderByDescending(x => x.Version).Select(x => x.Id).FirstAsync();
+        if (latestVersionId != definition.Id)
+        {
+            TempData["Error"] = "برای شروع باید آخرین نسخه منتشرشده الگو را انتخاب کنید.";
+            return RedirectToPage();
+        }
 
         try
         {
@@ -127,11 +135,13 @@ public sealed class WorkflowInboxModel(PortalDbContext db, WorkflowEngine engine
     {
         var companyId = db.CurrentCompanyId!.Value;
         var now = DateTime.UtcNow;
-        Definitions = await db.WorkflowDefinitions.AsNoTracking()
+        var published = await db.WorkflowDefinitions.AsNoTracking()
             .Where(x => x.CompanyId == companyId && x.IsPublished && x.IsActive)
-            .OrderBy(x => x.Name).ThenByDescending(x => x.Version)
-            .Select(x => new DefinitionOption(x.Id, x.WorkflowKey, x.Name, x.Version))
-            .ToListAsync();
+            .OrderBy(x => x.Name).ThenByDescending(x => x.Version).ToListAsync();
+        Definitions = published.GroupBy(x => x.WorkflowKey, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.OrderByDescending(x => x.Version).First())
+            .OrderBy(x => x.Name)
+            .Select(x => new DefinitionOption(x.Id, x.WorkflowKey, x.Name, x.Version)).ToList();
 
         ActiveCount = await db.WorkflowInstances.CountAsync(
             x => x.CompanyId == companyId && x.Status == "InProgress");
