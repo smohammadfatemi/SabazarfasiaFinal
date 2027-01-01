@@ -5327,6 +5327,117 @@ namespace SabaWorkPortal.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportCost", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("BaseAmountSnapshot")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("nvarchar(240)");
+
+                    b.Property<DateOnly>("ExpenseDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ForeignExportOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("InvoiceReference")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal>("RateToBaseSnapshot")
+                        .HasPrecision(19, 8)
+                        .HasColumnType("decimal(19,8)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("ShipmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("VendorName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("VoidReason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("VoidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VoidedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("CompanyId", "Id");
+
+                    b.HasIndex("CompanyId", "ShipmentId", "ExpenseDate");
+
+                    b.HasIndex("CompanyId", "ForeignExportOrderId", "Status", "ExpenseDate");
+
+                    b.ToTable("ForeignExportCosts", t =>
+                        {
+                            t.HasCheckConstraint("CK_ForeignExportCosts_Amounts", "[Amount] > 0 AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] > 0");
+
+                            t.HasCheckConstraint("CK_ForeignExportCosts_Category", "[Category] BETWEEN 0 AND 7");
+
+                            t.HasCheckConstraint("CK_ForeignExportCosts_Status", "[Status] BETWEEN 0 AND 2");
+                        });
+                });
+
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportExchangeAllocation", b =>
                 {
                     b.Property<int>("Id")
@@ -14002,6 +14113,26 @@ namespace SabaWorkPortal.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Declaration");
+                });
+
+            modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportCost", b =>
+                {
+                    b.HasOne("SabaWorkPortal.Models.ForeignExportOrder", "ExportOrder")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ForeignExportOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SabaWorkPortal.Models.ForeignExportShipment", "Shipment")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ShipmentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ExportOrder");
+
+                    b.Navigation("Shipment");
                 });
 
             modelBuilder.Entity("SabaWorkPortal.Models.ForeignExportExchangeAllocation", b =>

@@ -47,4 +47,16 @@ public sealed class ForeignExportExchangeCalculatorTests
         Assert.Throws<ArgumentOutOfRangeException>(() => ForeignExportExchangeCalculator.NetBankFeeBase(1m, 0m, 0m, 40m));
         Assert.Throws<ArgumentOutOfRangeException>(() => ForeignExportExchangeCalculator.NetBankFeeBase(1m, 100m, 101m, 40m));
         Assert.Throws<ArgumentOutOfRangeException>(() => ForeignExportExchangeCalculator.NetBankFeeBase(1m, 100m, 0m, 0m));
+    }    [Fact]
+    public void BaseAmount_UsesApprovedRateAndRoundsOnceToFourDecimals()
+    {
+        Assert.Equal(30.8642m, ForeignExportExchangeCalculator.BaseAmount(12.34567m, 2.5m));
+        Assert.Equal(12.3457m, ForeignExportExchangeCalculator.BaseAmount(12.34567m, 1m));
+    }
+
+    [Fact]
+    public void BaseAmount_RejectsNonPositiveAmountOrRate()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => ForeignExportExchangeCalculator.BaseAmount(0m, 1m));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ForeignExportExchangeCalculator.BaseAmount(1m, 0m));
     }}
