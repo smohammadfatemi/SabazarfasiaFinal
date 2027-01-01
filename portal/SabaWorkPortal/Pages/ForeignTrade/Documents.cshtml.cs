@@ -12,7 +12,7 @@ using SabaWorkPortal.Services;
 namespace SabaWorkPortal.Pages.ForeignTrade;
 
 [Authorize]
-[RequestSizeLimit(26_214_400)]
+[RequestSizeLimit(28_000_000)]
 public sealed class DocumentsModel(PortalDbContext db, ICompanyScope companyScope, MenuPermissionService menuPermissions) : PageModel
 {
     private const long MaxFileBytes = 25 * 1024 * 1024;
@@ -193,6 +193,7 @@ public sealed class DocumentsModel(PortalDbContext db, ICompanyScope companyScop
         "BillOfLading" => "\u0628\u0627\u0631\u0646\u0627\u0645\u0647",
         "Insurance" => "\u0628\u06cc\u0645\u0647\u200c\u0646\u0627\u0645\u0647",
         "PaymentEvidence" => "\u0645\u062f\u0631\u06a9 \u062f\u0631\u06cc\u0627\u0641\u062a \u0648\u062c\u0647",
+        "CostReceipt" => "\u0633\u0646\u062f \u067e\u0634\u062a\u06cc\u0628\u0627\u0646 \u0647\u0632\u06cc\u0646\u0647",
         _ => "\u0633\u0627\u06cc\u0631"
     };
     private static bool IsExpectedSignature(string ext, byte[] bytes, int read) => ext switch

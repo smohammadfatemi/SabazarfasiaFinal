@@ -45,7 +45,7 @@ public sealed class CostsModel(PortalDbContext db, ICompanyScope companyScope,
     public sealed record CostRow(int Number, int Id, string ContractNumber, string ShipmentNumber,
         string CategoryLabel, string Description, string VendorName, string InvoiceReference,
         DateOnly ExpenseDate, decimal Amount, string CurrencyCode, decimal RateToBase,
-        decimal BaseAmount, ForeignExportCostStatus Status, string StatusLabel, string VoidReason);
+        decimal BaseAmount, ForeignExportCostStatus Status, string StatusLabel, string VoidReason, bool HasEvidence);
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
@@ -157,7 +157,8 @@ public sealed class CostsModel(PortalDbContext db, ICompanyScope companyScope,
         if (string.IsNullOrWhiteSpace(userId)) return Challenge();
         var cost = await db.ForeignExportCosts.FirstOrDefaultAsync(x => x.CompanyId == companyId && x.Id == id, ct);
         if (cost is null) return NotFound();
-        if (cost.Status != ForeignExportCostStatus.Draft) return BadRequest();
+        var hasEvidence = await db.ForeignTradeDocuments.AnyAsync(document => document.CompanyId == companyId && document.RelatedEntityType == "Cost" && document.RelatedEntityId == cost.Id, ct);
+        if (!CanApproveCost(cost.Status, hasEvidence)) return BadRequest("\\u062a\\u0623\\u06cc\\u06cc\\u062f \\u0647\\u0632\\u06cc\\u0646\\u0647 \\u0641\\u0642\\u0637 \\u067e\\u0633 \\u0627\\u0632 \\u062b\\u0628\\u062a \\u0645\\u062f\\u0631\\u06a9 \\u067e\\u0634\\u062a\\u06cc\\u0628\\u0627\\u0646 \\u0645\\u062c\\u0627\\u0632 \\u0627\\u0633\\u062a.");
         cost.Status = ForeignExportCostStatus.Approved;
         cost.ApprovedByUserId = userId;
         cost.ApprovedAtUtc = DateTime.UtcNow;
@@ -228,7 +229,8 @@ public sealed class CostsModel(PortalDbContext db, ICompanyScope companyScope,
                 shipment == null ? "" : shipment.ShipmentNumber,
                 CategoryLabel(cost.Category), cost.Description, cost.VendorName, cost.InvoiceReference,
                 cost.ExpenseDate, cost.Amount, cost.CurrencyCode, cost.RateToBaseSnapshot,
-                cost.BaseAmountSnapshot, cost.Status, StatusLabel(cost.Status), cost.VoidReason))
+                cost.BaseAmountSnapshot, cost.Status, StatusLabel(cost.Status), cost.VoidReason,
+                db.ForeignTradeDocuments.Any(document => document.CompanyId == cost.CompanyId && document.RelatedEntityType == "Cost" && document.RelatedEntityId == cost.Id)))
             .Take(500).ToListAsync(ct);
         Costs = Costs.Select((x, i) => x with { Number = i + 1 }).ToList();
         ApprovedTotalBase = await db.ForeignExportCosts.AsNoTracking()
@@ -239,6 +241,9 @@ public sealed class CostsModel(PortalDbContext db, ICompanyScope companyScope,
         TotalCount = await db.ForeignExportCosts.AsNoTracking()
             .CountAsync(x => x.CompanyId == companyId, ct);
     }
+
+    public static bool CanApproveCost(ForeignExportCostStatus status, bool hasEvidence) =>
+        status == ForeignExportCostStatus.Draft && hasEvidence;
 
     public static string CategoryLabel(ForeignExportCostCategory category) => category switch
     {
