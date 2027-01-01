@@ -31,6 +31,12 @@ public partial class PortalDbContext(DbContextOptions<PortalDbContext> options, 
     public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
     public DbSet<ControlledDocument> ControlledDocuments => Set<ControlledDocument>();
     public DbSet<DocumentChangeRequest> DocumentChangeRequests => Set<DocumentChangeRequest>();
+    public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
+    public DbSet<WorkflowStage> WorkflowStages => Set<WorkflowStage>();
+    public DbSet<WorkflowTransition> WorkflowTransitions => Set<WorkflowTransition>();
+    public DbSet<WorkflowInstance> WorkflowInstances => Set<WorkflowInstance>();
+    public DbSet<WorkflowTask> WorkflowTasks => Set<WorkflowTask>();
+    public DbSet<WorkflowHistory> WorkflowHistories => Set<WorkflowHistory>();
     public DbSet<PortalDirectMessage> DirectMessages => Set<PortalDirectMessage>();
     public DbSet<PortalMessageAttachment> MessageAttachments => Set<PortalMessageAttachment>();
     public DbSet<PortalActivityLog> ActivityLogs => Set<PortalActivityLog>();
@@ -56,6 +62,22 @@ public DbSet<CrmContactCustomerLink> CrmContactCustomerLinks => Set<CrmContactCu
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
     public DbSet<SalesOrderEvent> SalesOrderEvents => Set<SalesOrderEvent>();
+    public DbSet<MoadianProductMapping> MoadianProductMappings => Set<MoadianProductMapping>();
+    public DbSet<MoadianInvoiceSubmission> MoadianInvoiceSubmissions => Set<MoadianInvoiceSubmission>();
+    public DbSet<MoadianInvoiceEvent> MoadianInvoiceEvents => Set<MoadianInvoiceEvent>();
+    public DbSet<ForeignExportOrder> ForeignExportOrders => Set<ForeignExportOrder>();
+    public DbSet<ForeignCustomsDeclaration> ForeignCustomsDeclarations => Set<ForeignCustomsDeclaration>();
+    public DbSet<ForeignCustomsDeclarationLine> ForeignCustomsDeclarationLines => Set<ForeignCustomsDeclarationLine>();
+    public DbSet<ForeignTradeDocument> ForeignTradeDocuments => Set<ForeignTradeDocument>();
+    public DbSet<ForeignExportCost> ForeignExportCosts => Set<ForeignExportCost>();
+    public DbSet<ForeignCustomsStatusEvent> ForeignCustomsStatusEvents => Set<ForeignCustomsStatusEvent>();
+    public DbSet<ForeignExportShipment> ForeignExportShipments => Set<ForeignExportShipment>();
+    public DbSet<ForeignExportShipmentLine> ForeignExportShipmentLines => Set<ForeignExportShipmentLine>();
+    public DbSet<ForeignExportShipmentContainer> ForeignExportShipmentContainers => Set<ForeignExportShipmentContainer>();
+    public DbSet<ForeignExportShipmentStatusEvent> ForeignExportShipmentStatusEvents => Set<ForeignExportShipmentStatusEvent>();
+    public DbSet<ForeignExportExchangeCommitment> ForeignExportExchangeCommitments => Set<ForeignExportExchangeCommitment>();
+    public DbSet<ForeignExportExchangeAllocation> ForeignExportExchangeAllocations => Set<ForeignExportExchangeAllocation>();
+    public DbSet<ForeignExportExchangeAllocationReversal> ForeignExportExchangeAllocationReversals => Set<ForeignExportExchangeAllocationReversal>();
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
     public DbSet<WarehouseLocation> WarehouseLocations => Set<WarehouseLocation>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
@@ -210,6 +232,7 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         });
         builder.Entity<ControlledDocument>(entity =>
         {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
             entity.HasIndex(x => new { x.CompanyId, x.DocumentCode, x.Version }).IsUnique();
             entity.HasIndex(x => new { x.CompanyId, x.IsCurrent, x.Status });
             entity.Property(x => x.Title).HasMaxLength(200);
@@ -218,8 +241,82 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         {
             entity.HasIndex(x => new { x.CompanyId, x.Status, x.RequestedAtUtc });
             entity.HasIndex(x => new { x.CompanyId, x.AssignedControllerUserId, x.Status });
+            entity.HasOne<ControlledDocument>()
+                .WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.ControlledDocumentId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<WorkflowDefinition>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.WorkflowKey, x.Version }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.IsPublished, x.IsActive });
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowStage>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasAlternateKey(x => new { x.CompanyId, x.DefinitionId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.DefinitionId, x.StageKey }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.DefinitionId, x.Sequence });
+            entity.HasOne<WorkflowDefinition>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowTransition>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.DefinitionId, x.FromStageId, x.ActionKey }).IsUnique();
+            entity.HasOne<WorkflowDefinition>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<WorkflowStage>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId, x.FromStageId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.DefinitionId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<WorkflowStage>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId, x.ToStageId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.DefinitionId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowInstance>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.ReferenceType, x.ReferenceId })
+                .IsUnique().HasFilter("[Status] = N'InProgress'");
+            entity.HasIndex(x => new { x.CompanyId, x.Status, x.DueAtUtc });
+            entity.Property(x => x.ConcurrencyToken).HasMaxLength(32).IsRequired().IsConcurrencyToken();
+            entity.HasOne<WorkflowDefinition>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<WorkflowStage>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.DefinitionId, x.CurrentStageId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.DefinitionId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowTask>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.AssignedToUserId, x.Status, x.DueAtUtc });
+            entity.HasIndex(x => new { x.CompanyId, x.InstanceId, x.StageId, x.Status });
+            entity.HasOne<WorkflowInstance>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.InstanceId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<WorkflowStage>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.StageId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<WorkflowHistory>(entity =>
+        {
+            entity.HasIndex(x => new { x.CompanyId, x.InstanceId, x.OccurredAtUtc });
+            entity.HasOne<WorkflowInstance>().WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.InstanceId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
         builder.Entity<PersonalDirectoryContact>(entity =>
         {
             entity.ToTable("PersonalDirectoryContacts");
@@ -405,7 +502,321 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         builder.Entity<CompanyUserGroup>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyUserGroupMember>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
+        builder.Entity<MoadianProductMapping>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.ProductCode).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.StandardProductServiceId).HasMaxLength(13).IsRequired();
+            entity.Property(x => x.MeasurementUnitCode).HasMaxLength(8).IsRequired();
+            entity.Property(x => x.VatRatePercent).HasPrecision(9, 4);
+            entity.Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(x => x.UpdatedByUserId).HasMaxLength(450).IsRequired();
+            entity.HasIndex(x => new { x.CompanyId, x.ProductCode }).IsUnique();
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<MoadianInvoiceSubmission>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.TaxId).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(24).IsRequired();
+            entity.Property(x => x.ExternalUid).HasMaxLength(100);
+            entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
+            entity.Property(x => x.ExternalStatus).HasMaxLength(64);
+            entity.Property(x => x.Article6Status).HasMaxLength(64);
+            entity.Property(x => x.LastErrorCode).HasMaxLength(100);
+            entity.Property(x => x.LastErrorMessage).HasMaxLength(2000);
+            entity.Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.SalesOrderId }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.TaxId }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.Status, x.UpdatedAtUtc });
+            entity.HasOne(x => x.SalesOrder).WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.SalesOrderId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<MoadianInvoiceEvent>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.EventType).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.PreviousStatus).HasMaxLength(24);
+            entity.Property(x => x.NewStatus).HasMaxLength(24).IsRequired();
+            entity.Property(x => x.ExternalUid).HasMaxLength(100);
+            entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
+            entity.Property(x => x.ErrorCode).HasMaxLength(100);
+            entity.Property(x => x.Message).HasMaxLength(2000);
+            entity.Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+            entity.HasOne(x => x.Submission).WithMany(x => x.Events)
+                .HasForeignKey(x => new { x.CompanyId, x.SubmissionId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(x => new { x.CompanyId, x.SubmissionId, x.OccurredAtUtc });
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
+        builder.Entity<ForeignExportOrder>().Property(x => x.ExportContractNumber).HasMaxLength(60).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.BuyerReference).HasMaxLength(80).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.DestinationCountry).HasMaxLength(100).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.DestinationPort).HasMaxLength(120).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.IncotermsCode).HasMaxLength(3).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.PaymentInstrument).HasMaxLength(40).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.CustomsBroker).HasMaxLength(160).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.ExportLicenseNumber).HasMaxLength(80).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.Notes).HasMaxLength(2000).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignExportOrder>().Property(x => x.RowVersion).IsRowVersion();
+        builder.Entity<ForeignExportOrder>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ForeignExportOrder>().HasAlternateKey(x => new { x.CompanyId, x.SalesOrderId, x.Id });
+        builder.Entity<ForeignExportOrder>().HasIndex(x => new { x.CompanyId, x.ExportContractNumber }).IsUnique();
+        builder.Entity<ForeignExportOrder>().HasIndex(x => new { x.CompanyId, x.SalesOrderId });
+        builder.Entity<ForeignExportOrder>().HasIndex(x => new { x.CompanyId, x.Status, x.PlannedShipmentDateUtc });
+        builder.Entity<ForeignExportOrder>().HasCheckConstraint("CK_ForeignExportOrders_Status", "[Status] BETWEEN 0 AND 6");
+        builder.Entity<ForeignExportOrder>().HasOne(x => x.SalesOrder).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.SalesOrderId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportOrder>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<ForeignExportCost>().Property(x => x.Description).HasMaxLength(240).IsRequired();
+        builder.Entity<ForeignExportCost>().Property(x => x.VendorName).HasMaxLength(160).IsRequired();
+        builder.Entity<ForeignExportCost>().Property(x => x.InvoiceReference).HasMaxLength(80).IsRequired();
+        builder.Entity<ForeignExportCost>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<ForeignExportCost>().Property(x => x.Amount).HasPrecision(19, 4);
+        builder.Entity<ForeignExportCost>().Property(x => x.RateToBaseSnapshot).HasPrecision(19, 8);
+        builder.Entity<ForeignExportCost>().Property(x => x.BaseAmountSnapshot).HasPrecision(19, 4);
+        builder.Entity<ForeignExportCost>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignExportCost>().Property(x => x.ApprovedByUserId).HasMaxLength(450);
+        builder.Entity<ForeignExportCost>().Property(x => x.VoidedByUserId).HasMaxLength(450);
+        builder.Entity<ForeignExportCost>().Property(x => x.VoidReason).HasMaxLength(1000).IsRequired();
+        builder.Entity<ForeignExportCost>().Property(x => x.Status).HasDefaultValue(ForeignExportCostStatus.Draft);
+        builder.Entity<ForeignExportCost>().Property(x => x.RowVersion).IsRowVersion();
+        builder.Entity<ForeignExportCost>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ForeignExportCost>().HasIndex(x => new { x.CompanyId, x.ForeignExportOrderId, x.Status, x.ExpenseDate });
+        builder.Entity<ForeignExportCost>().HasIndex(x => new { x.CompanyId, x.ShipmentId, x.ExpenseDate });
+        builder.Entity<ForeignExportCost>().ToTable(table =>
+        {
+            table.HasCheckConstraint("CK_ForeignExportCosts_Amounts", "[Amount] > 0 AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] > 0");
+            table.HasCheckConstraint("CK_ForeignExportCosts_Category", "[Category] BETWEEN 0 AND 7");
+            table.HasCheckConstraint("CK_ForeignExportCosts_Status", "[Status] BETWEEN 0 AND 2");
+        });
+        builder.Entity<ForeignExportCost>().HasOne(x => x.ExportOrder).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ForeignExportOrderId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportCost>().HasOne(x => x.Shipment).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ShipmentId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportCost>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ForeignExportExchangeCommitment>().Property(x => x.CommitmentNumber).HasMaxLength(60).IsRequired();
+        builder.Entity<ForeignExportExchangeCommitment>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<ForeignExportExchangeCommitment>().Property(x => x.RequiredAmount).HasPrecision(19, 4);
+        builder.Entity<ForeignExportExchangeCommitment>().Property(x => x.ObligationBasis).HasMaxLength(80).IsRequired();
+        builder.Entity<ForeignExportExchangeCommitment>().Property(x => x.Notes).HasMaxLength(2000).IsRequired();
+        builder.Entity<ForeignExportExchangeCommitment>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignExportExchangeCommitment>().Property(x => x.RowVersion).IsRowVersion();
+        builder.Entity<ForeignExportExchangeCommitment>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ForeignExportExchangeCommitment>().HasIndex(x => new { x.CompanyId, x.CommitmentNumber }).IsUnique();
+        builder.Entity<ForeignExportExchangeCommitment>().HasIndex(x => new { x.CompanyId, x.ForeignExportOrderId, x.Status });
+        builder.Entity<ForeignExportExchangeCommitment>().HasCheckConstraint("CK_ForeignExportExchangeCommitments_Amount", "[RequiredAmount] > 0");
+        builder.Entity<ForeignExportExchangeCommitment>().HasCheckConstraint("CK_ForeignExportExchangeCommitments_Currency", "LEN([CurrencyCode]) = 3");
+        builder.Entity<ForeignExportExchangeCommitment>().HasCheckConstraint("CK_ForeignExportExchangeCommitments_Percent", "[ObligationPercent] IS NULL OR ([ObligationPercent] > 0 AND [ObligationPercent] <= 100)");
+        builder.Entity<ForeignExportExchangeCommitment>().HasCheckConstraint("CK_ForeignExportExchangeCommitments_Status", "[Status] BETWEEN 0 AND 3");
+        builder.Entity<ForeignExportExchangeCommitment>().HasOne(x => x.ExportOrder).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ForeignExportOrderId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportExchangeCommitment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<ForeignExportExchangeAllocation>().Property(x => x.AllocatedAmount).HasPrecision(19, 4);
+        builder.Entity<ForeignExportExchangeAllocation>().Property(x => x.BankFeeAmount).HasPrecision(19, 4);
+        builder.Entity<ForeignExportExchangeAllocation>().Property(x => x.RateToBaseSnapshot).HasPrecision(19, 8);
+        builder.Entity<ForeignExportExchangeAllocation>().Property(x => x.BaseAmountSnapshot).HasPrecision(19, 4);
+        builder.Entity<ForeignExportExchangeAllocation>().Property(x => x.Notes).HasMaxLength(500).IsRequired();
+        builder.Entity<ForeignExportExchangeAllocation>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignExportExchangeAllocation>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ForeignExportExchangeAllocation>().HasIndex(x => new { x.CompanyId, x.CommitmentId, x.ReceiptDocumentId });
+        builder.Entity<ForeignExportExchangeAllocation>().HasIndex(x => new { x.CompanyId, x.ReceiptDocumentId });
+        builder.Entity<ForeignExportExchangeAllocation>().HasCheckConstraint("CK_ForeignExportExchangeAllocations_Amounts", "[AllocatedAmount] > 0 AND [BankFeeAmount] >= 0 AND [BankFeeAmount] <= [AllocatedAmount] AND [RateToBaseSnapshot] > 0 AND [BaseAmountSnapshot] > 0");
+        builder.Entity<ForeignExportExchangeAllocation>().HasOne(x => x.Commitment).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.CommitmentId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportExchangeAllocation>().HasOne(x => x.ReceiptDocument).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, ReceiptDocumentId = x.ReceiptDocumentId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportExchangeAllocation>().HasOne(x => x.ExchangeRate).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, ExchangeRateId = x.ExchangeRateId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportExchangeAllocation>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<ForeignExportExchangeAllocationReversal>().Property(x => x.ReversedAmount).HasPrecision(19, 4);
+        builder.Entity<ForeignExportExchangeAllocationReversal>().Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+        builder.Entity<ForeignExportExchangeAllocationReversal>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignExportExchangeAllocationReversal>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ForeignExportExchangeAllocationReversal>().HasIndex(x => new { x.CompanyId, x.AllocationId, x.ReversedAtUtc });
+        builder.Entity<ForeignExportExchangeAllocationReversal>().HasCheckConstraint("CK_ForeignExportExchangeAllocationReversals_Amount", "[ReversedAmount] > 0");
+        builder.Entity<ForeignExportExchangeAllocationReversal>().HasOne(x => x.Allocation).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.AllocationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportExchangeAllocationReversal>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.DeclarationNumber).HasMaxLength(50).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.CustomsSerialNumber).HasMaxLength(50);
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.HsCode).HasMaxLength(12).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.GoodsDescription).HasMaxLength(500).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.CustomsOffice).HasMaxLength(120).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.CountryOfOrigin).HasMaxLength(100).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.DeclaredValue).HasPrecision(18, 2);
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.DeclaredValueCurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.NetWeightKg).HasPrecision(18, 3);
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.GrossWeightKg).HasPrecision(18, 3);
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.PermitReferences).HasMaxLength(2000).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.Notes).HasMaxLength(2000).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.Status).HasDefaultValue(ForeignCustomsDeclarationStatus.Draft);
+        builder.Entity<ForeignCustomsDeclaration>().Property(x => x.RowVersion).IsRowVersion();
+        builder.Entity<ForeignCustomsDeclaration>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ForeignCustomsDeclaration>().HasAlternateKey(x => new { x.CompanyId, x.ForeignExportOrderId, x.Id });
+        builder.Entity<ForeignCustomsDeclaration>().HasIndex(x => new { x.CompanyId, x.DeclarationNumber }).IsUnique();
+        builder.Entity<ForeignCustomsDeclaration>().HasIndex(x => new { x.CompanyId, x.CustomsSerialNumber }).IsUnique().HasFilter("[CustomsSerialNumber] IS NOT NULL");
+        builder.Entity<ForeignCustomsDeclaration>().HasIndex(x => new { x.CompanyId, x.ForeignExportOrderId, x.Status });
+        builder.Entity<ForeignCustomsDeclaration>().HasCheckConstraint("CK_ForeignCustomsDeclarations_DeclaredValue", "[DeclaredValue] >= 0");
+        builder.Entity<ForeignCustomsDeclaration>().HasCheckConstraint("CK_ForeignCustomsDeclarations_Weights", "[NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
+        builder.Entity<ForeignCustomsDeclaration>().HasCheckConstraint("CK_ForeignCustomsDeclarations_PackageCount", "[PackageCount] > 0");
+        builder.Entity<ForeignCustomsDeclaration>().HasCheckConstraint("CK_ForeignCustomsDeclarations_Status", "[Status] BETWEEN 0 AND 5");
+        builder.Entity<ForeignCustomsDeclaration>().HasOne(x => x.ExportOrder).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ForeignExportOrderId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignCustomsDeclaration>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ForeignCustomsDeclarationLine>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.ForeignCustomsDeclarationId, x.LineNumber }).IsUnique();
+            entity.Property(x => x.HsCode).HasMaxLength(12).IsRequired();
+            entity.Property(x => x.GoodsDescription).HasMaxLength(500).IsRequired();
+            entity.Property(x => x.CountryOfOrigin).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Unit).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.PackageCount).HasDefaultValue(1).IsRequired();
+            entity.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+            entity.Property(x => x.Notes).HasMaxLength(1000).IsRequired();
+            entity.HasCheckConstraint("CK_ForeignCustomsDeclarationLines_Quantity", "[Quantity] > 0");
+            entity.HasCheckConstraint("CK_ForeignCustomsDeclarationLines_Packages", "[PackageCount] > 0");
+            entity.HasCheckConstraint("CK_ForeignCustomsDeclarationLines_Weights", "[NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
+            entity.HasCheckConstraint("CK_ForeignCustomsDeclarationLines_Value", "[DeclaredValue] >= 0");
+            entity.HasOne(x => x.Declaration).WithMany().HasForeignKey(x => new { x.CompanyId, x.ForeignCustomsDeclarationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<ForeignTradeDocument>(entity =>
+        {
+            entity.HasIndex(x => new { x.CompanyId, x.RelatedEntityType, x.RelatedEntityId, x.UploadedAtUtc });
+            entity.HasIndex(x => new { x.CompanyId, x.Sha256 });
+            entity.Property(x => x.RelatedEntityType).HasMaxLength(24).IsRequired();
+            entity.Property(x => x.DocumentCategory).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.OriginalFileName).HasMaxLength(260).IsRequired();
+            entity.Property(x => x.FileExtension).HasMaxLength(12).IsRequired();
+            entity.Property(x => x.ContentType).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.StoredFileName).HasMaxLength(180).IsRequired();
+            entity.Property(x => x.Sha256).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Notes).HasMaxLength(1000).IsRequired();
+            entity.Property(x => x.UploadedByUserId).HasMaxLength(450).IsRequired();
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<ForeignCustomsStatusEvent>().Property(x => x.Note).HasMaxLength(1000).IsRequired();
+        builder.Entity<ForeignCustomsStatusEvent>().Property(x => x.ChangedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignCustomsStatusEvent>().HasIndex(x => new { x.CompanyId, x.ForeignCustomsDeclarationId, x.ChangedAtUtc });
+        builder.Entity<ForeignCustomsStatusEvent>().HasCheckConstraint("CK_ForeignCustomsStatusEvents_FromStatus", "[FromStatus] BETWEEN 0 AND 5");
+        builder.Entity<ForeignCustomsStatusEvent>().HasCheckConstraint("CK_ForeignCustomsStatusEvents_ToStatus", "[ToStatus] BETWEEN 0 AND 5");
+        builder.Entity<ForeignCustomsStatusEvent>().HasOne(x => x.Declaration).WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ForeignCustomsDeclarationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignCustomsStatusEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ForeignExportShipment>().Property(x => x.ShipmentNumber).HasMaxLength(50).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.CarrierName).HasMaxLength(160).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.CarrierBookingReference).HasMaxLength(80).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.BillOfLadingNumber).HasMaxLength(100).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.ContainerNumber).HasMaxLength(30).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.SealNumber).HasMaxLength(50).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.VesselOrFlightNumber).HasMaxLength(100).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.VoyageNumber).HasMaxLength(60).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.DeparturePort).HasMaxLength(120).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.DestinationPort).HasMaxLength(120).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.FreightAmount).HasPrecision(18, 2);
+        builder.Entity<ForeignExportShipment>().Property(x => x.FreightCurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.InsuranceAmount).HasPrecision(18, 2);
+        builder.Entity<ForeignExportShipment>().Property(x => x.InsuranceCurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.Notes).HasMaxLength(2000).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignExportShipment>().Property(x => x.RowVersion).IsRowVersion();
+        builder.Entity<ForeignExportShipment>().Property(x => x.Status).HasDefaultValue(ForeignExportShipmentStatus.Draft);
+        builder.Entity<ForeignExportShipment>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ForeignExportShipment>().HasIndex(x => new { x.CompanyId, x.ShipmentNumber }).IsUnique();
+        builder.Entity<ForeignExportShipment>().HasIndex(x => new { x.CompanyId, x.Status, x.PlannedDepartureAtUtc });
+        builder.Entity<ForeignExportShipment>().HasIndex(x => new { x.CompanyId, x.ForeignCustomsDeclarationId });
+        builder.Entity<ForeignExportShipment>().HasCheckConstraint("CK_ForeignExportShipments_Status", "[Status] BETWEEN 0 AND 6");
+        builder.Entity<ForeignExportShipment>().HasCheckConstraint("CK_ForeignExportShipments_TransportMode", "[TransportMode] BETWEEN 1 AND 5");
+        builder.Entity<ForeignExportShipment>().HasCheckConstraint("CK_ForeignExportShipments_Costs", "[FreightAmount] >= 0 AND [InsuranceAmount] >= 0");
+        builder.Entity<ForeignExportShipment>().HasCheckConstraint("CK_ForeignExportShipments_CurrencyCodes", "LEN([FreightCurrencyCode]) = 3 AND LEN([InsuranceCurrencyCode]) = 3");
+        builder.Entity<ForeignExportShipment>().HasOne<ForeignExportOrder>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.SalesOrderId, x.ForeignExportOrderId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.SalesOrderId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportShipment>().HasOne<ForeignCustomsDeclaration>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ForeignExportOrderId, x.ForeignCustomsDeclarationId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.ForeignExportOrderId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportShipment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+                builder.Entity<ForeignExportShipmentContainer>().Property(x => x.ContainerNumber).HasMaxLength(30).IsRequired();
+        builder.Entity<ForeignExportShipmentContainer>().Property(x => x.SealNumber).HasMaxLength(50).IsRequired();
+        builder.Entity<ForeignExportShipmentContainer>().Property(x => x.ContainerType).HasMaxLength(20).IsRequired();
+        builder.Entity<ForeignExportShipmentContainer>().Property(x => x.SizeCode).HasMaxLength(20).IsRequired();
+        builder.Entity<ForeignExportShipmentContainer>().Property(x => x.Notes).HasMaxLength(1000).IsRequired();
+        builder.Entity<ForeignExportShipmentContainer>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignExportShipmentContainer>().Property(x => x.RowVersion).IsRowVersion();
+        builder.Entity<ForeignExportShipmentContainer>().Property(x => x.Status).HasDefaultValue(ForeignExportContainerStatus.Planned);
+        builder.Entity<ForeignExportShipmentContainer>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ForeignExportShipmentContainer>().HasIndex(x => new { x.CompanyId, x.ContainerNumber }).IsUnique();
+        builder.Entity<ForeignExportShipmentContainer>().HasIndex(x => new { x.CompanyId, x.ShipmentId, x.Status });
+        builder.Entity<ForeignExportShipmentContainer>().HasCheckConstraint("CK_ForeignExportShipmentContainers_Weights", "[TareWeightKg] >= 0 AND [VerifiedGrossMassKg] >= 0 AND [NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
+        builder.Entity<ForeignExportShipmentContainer>().HasCheckConstraint("CK_ForeignExportShipmentContainers_Packages", "[PackageCount] >= 0");
+        builder.Entity<ForeignExportShipmentContainer>().HasCheckConstraint("CK_ForeignExportShipmentContainers_Status", "[Status] BETWEEN 0 AND 9");
+        builder.Entity<ForeignExportShipmentContainer>().HasOne(x => x.Shipment).WithMany(x => x.Containers)
+            .HasForeignKey(x => new { x.CompanyId, x.ShipmentId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ForeignExportShipmentContainer>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+builder.Entity<ForeignExportShipmentLine>().Property(x => x.ProductCodeSnapshot).HasMaxLength(64).IsRequired();
+        builder.Entity<ForeignExportShipmentLine>().Property(x => x.ProductNameSnapshot).HasMaxLength(200).IsRequired();
+        builder.Entity<ForeignExportShipmentLine>().Property(x => x.Unit).HasMaxLength(40).IsRequired();
+        builder.Entity<ForeignExportShipmentLine>().Property(x => x.Quantity).HasPrecision(18, 4);
+        builder.Entity<ForeignExportShipmentLine>().Property(x => x.NetWeightKg).HasPrecision(18, 3);
+        builder.Entity<ForeignExportShipmentLine>().Property(x => x.GrossWeightKg).HasPrecision(18, 3);
+        builder.Entity<ForeignExportShipmentLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<ForeignExportShipmentLine>().HasIndex(x => new { x.CompanyId, x.ShipmentId, x.SalesOrderLineId }).IsUnique();
+        builder.Entity<ForeignExportShipmentLine>().HasIndex(x => new { x.CompanyId, x.SalesOrderId, x.SalesOrderLineId });
+        builder.Entity<ForeignExportShipmentLine>().HasIndex(x => new { x.CompanyId, x.InventoryItemId, x.InventoryLotId });
+        builder.Entity<ForeignExportShipmentLine>().HasCheckConstraint("CK_ForeignExportShipmentLines_Quantity", "[Quantity] > 0 AND [PackageCount] > 0");
+        builder.Entity<ForeignExportShipmentLine>().HasCheckConstraint("CK_ForeignExportShipmentLines_LotReference", "[InventoryLotId] IS NULL OR [InventoryItemId] IS NOT NULL");
+        builder.Entity<ForeignExportShipmentLine>().HasCheckConstraint("CK_ForeignExportShipmentLines_Weights", "[NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
+        builder.Entity<ForeignExportShipmentLine>().HasOne<ForeignExportShipment>().WithMany(x => x.Lines)
+            .HasForeignKey(x => new { x.CompanyId, x.ShipmentId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ForeignExportShipmentLine>().HasOne<SalesOrderLine>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.SalesOrderId, x.SalesOrderLineId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.SalesOrderId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportShipmentLine>().HasOne<InventoryLot>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.InventoryItemId, x.InventoryLotId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.InventoryItemId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportShipmentLine>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+        builder.Entity<ForeignExportShipmentStatusEvent>().Property(x => x.Note).HasMaxLength(1000).IsRequired();
+        builder.Entity<ForeignExportShipmentStatusEvent>().Property(x => x.ChangedByUserId).HasMaxLength(450).IsRequired();
+        builder.Entity<ForeignExportShipmentStatusEvent>().HasIndex(x => new { x.CompanyId, x.ShipmentId, x.ChangedAtUtc });
+        builder.Entity<ForeignExportShipmentStatusEvent>().HasCheckConstraint("CK_ForeignExportShipmentStatusEvents_FromStatus", "[FromStatus] BETWEEN 0 AND 6");
+        builder.Entity<ForeignExportShipmentStatusEvent>().HasCheckConstraint("CK_ForeignExportShipmentStatusEvents_ToStatus", "[ToStatus] BETWEEN 0 AND 6");
+        builder.Entity<ForeignExportShipmentStatusEvent>().HasOne<ForeignExportShipment>().WithMany()
+            .HasForeignKey(x => new { x.CompanyId, x.ShipmentId })
+            .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<ForeignExportShipmentStatusEvent>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+
+
+
         builder.Entity<SalesOrder>().Property(x => x.OrderNumber).HasMaxLength(40).IsRequired();
         builder.Entity<SalesOrder>().Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
         builder.Entity<SalesOrder>().Property(x => x.PaymentTerms).HasMaxLength(500);
@@ -432,6 +843,7 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         builder.Entity<SalesOrderLine>().Property(x => x.TaxAmount).HasPrecision(18, 2);
         builder.Entity<SalesOrderLine>().Property(x => x.LineTotal).HasPrecision(18, 2);
         builder.Entity<SalesOrderLine>().HasAlternateKey(x => new { x.CompanyId, x.Id });
+        builder.Entity<SalesOrderLine>().HasAlternateKey(x => new { x.CompanyId, x.SalesOrderId, x.Id });
         builder.Entity<SalesOrderLine>().HasIndex(x => new { x.CompanyId, x.SalesOrderId, x.LineNumber }).IsUnique();
         builder.Entity<SalesOrderLine>().HasOne(x => x.SalesOrder).WithMany(x => x.Lines).HasForeignKey(x => new { x.CompanyId, x.SalesOrderId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<SalesOrderLine>().HasOne(x => x.InventoryItem).WithMany().HasForeignKey(x => new { x.CompanyId, x.InventoryItemId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
@@ -1226,6 +1638,7 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
         builder.Entity<PortalNote>().Property(x => x.Title).HasMaxLength(160).IsRequired();
         builder.Entity<PortalNote>().Property(x => x.Body).HasMaxLength(4000).IsRequired();
         builder.Entity<PortalNote>().HasIndex(x => new { x.CompanyId, x.UserId, x.IsCompleted, x.ReminderAtUtc });
+        builder.Entity<PortalNote>().HasIndex(x => new { x.CompanyId, x.UserId, x.ReminderAtUtc }).HasFilter("[ReminderAtUtc] IS NOT NULL");
         builder.Entity<PortalNote>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalDirectMessage>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<PortalMessageAttachment>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
@@ -1265,6 +1678,7 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
             entity.Property(x => x.Zone).HasMaxLength(32);
             entity.Property(x => x.EconomicCode).HasMaxLength(64);
             entity.Property(x => x.RegistrationCode).HasMaxLength(64);
+            entity.Property(x => x.BuyerNationalId).HasMaxLength(12);
             entity.Property(x => x.ManufacturerNumber).HasMaxLength(64);
             entity.Property(x => x.CeoEmail).HasMaxLength(255);
             entity.Property(x => x.FinanceEmail).HasMaxLength(255);
@@ -1885,6 +2299,18 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
             if (entry.Entity is UmiMomDecisionApproval && entry.State is EntityState.Modified or EntityState.Deleted)
                 throw new InvalidOperationException("UMI-MOM decision approvals are immutable audit records.");
 
+            if (entry.Entity is ForeignExportShipmentStatusEvent && entry.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("Export shipment status history is append-only.");
+
+            if (entry.Entity is ForeignExportExchangeAllocation && entry.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("Export foreign-currency allocations are immutable; use the controlled reversal workflow for corrections.");
+
+            if (entry.Entity is ForeignExportExchangeAllocationReversal && entry.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("Export foreign-currency allocation reversals are append-only audit records.");
+
+            if (entry.Entity is ForeignCustomsStatusEvent && entry.State is EntityState.Modified or EntityState.Deleted)
+                throw new InvalidOperationException("Customs status history is append-only.");
+
             if (entry.Entity is FinanceAuditEvent && entry.State is EntityState.Modified or EntityState.Deleted)
                 throw new InvalidOperationException("Financial audit events are append-only and cannot be changed or deleted.");
 
@@ -1952,7 +2378,7 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmContact and not CrmContactGroup and not CrmContactGroupMember and not CrmCustomerProfile and not CrmContactCustomerLink and not CrmExternalMapping and not CrmSyncRun and not CrmSyncItem and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmOpportunityStageEvent and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not InventoryValuationLayer and not InventoryValuationAllocation and not InventoryValuationTransferLine and not InventoryValuationTransferReversal and not InventoryCategory and not InventoryUnit and not InventoryUnitConversion and not InventoryBin and not InventoryCount and not InventoryCountLine and not InventoryRequest and not InventoryRequestLine and not InventoryReservation and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceAssetGroup and not FinanceAssetSubGroup and not FinanceAssetDepreciationTable and not FinanceAssetLocation and not FinanceAssetLocationCodeLength and not FinanceAssetPersonnel and not FinanceFixedAssetPart and not FinanceFixedAssetOperation and not FinanceFixedAsset and not FinanceCashbox and not FinanceCashTransaction and not FinanceCheckBook and not FinanceCheck and not FinanceCheckStatusHistory and not FinanceBankStatement and not FinanceBankStatementLine and not FinanceBankReconciliation and not UmiMomMarketIntelligence and not UmiMomOpportunityAssessment and not UmiMomOrderEvaluation and not UmiMomCashFlowProjection and not UmiMomDecisionApproval and not UmiMomInvestmentCase and not UmiMomInvestmentScenario and not UmiMomInvestmentPeriod and not UmiMomSalesHistory and not UmiMomPriceObservation and not ControlledDocument and not DocumentChangeRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmContact and not CrmContactGroup and not CrmContactGroupMember and not CrmCustomerProfile and not CrmContactCustomerLink and not CrmExternalMapping and not CrmSyncRun and not CrmSyncItem and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmOpportunityStageEvent and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not MoadianProductMapping and not MoadianInvoiceSubmission and not MoadianInvoiceEvent and not ForeignExportOrder and not ForeignCustomsDeclaration and not ForeignCustomsDeclarationLine and not ForeignTradeDocument and not ForeignExportCost and not ForeignCustomsStatusEvent and not ForeignExportShipment and not ForeignExportShipmentLine and not ForeignExportShipmentContainer and not ForeignExportShipmentStatusEvent and not ForeignExportExchangeCommitment and not ForeignExportExchangeAllocation and not ForeignExportExchangeAllocationReversal and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not InventoryValuationLayer and not InventoryValuationAllocation and not InventoryValuationTransferLine and not InventoryValuationTransferReversal and not InventoryCategory and not InventoryUnit and not InventoryUnitConversion and not InventoryBin and not InventoryCount and not InventoryCountLine and not InventoryRequest and not InventoryRequestLine and not InventoryReservation and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceAssetGroup and not FinanceAssetSubGroup and not FinanceAssetDepreciationTable and not FinanceAssetLocation and not FinanceAssetLocationCodeLength and not FinanceAssetPersonnel and not FinanceFixedAssetPart and not FinanceFixedAssetOperation and not FinanceFixedAsset and not FinanceCashbox and not FinanceCashTransaction and not FinanceCheckBook and not FinanceCheck and not FinanceCheckStatusHistory and not FinanceBankStatement and not FinanceBankStatementLine and not FinanceBankReconciliation and not UmiMomMarketIntelligence and not UmiMomOpportunityAssessment and not UmiMomOrderEvaluation and not UmiMomCashFlowProjection and not UmiMomDecisionApproval and not UmiMomInvestmentCase and not UmiMomInvestmentScenario and not UmiMomInvestmentPeriod and not UmiMomSalesHistory and not UmiMomPriceObservation and not ControlledDocument and not DocumentChangeRequest)
                 continue;
 
             if (tenantId is null || tenantId <= 0)

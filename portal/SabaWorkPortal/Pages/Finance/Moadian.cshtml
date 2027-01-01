@@ -1,0 +1,226 @@
+@page
+@model SabaWorkPortal.Pages.Finance.MoadianModel
+@{
+    ViewData["Title"] = "سامانه مؤدیان";
+}
+<link rel="stylesheet" href="~/css/moadian-connection.css" asp-append-version="true" />
+
+<div class="moadian-page" dir="rtl">
+    <header class="moadian-hero">
+        <div>
+            <span class="moadian-kicker">مالی | انطباق مالیاتی</span>
+            <h1>سامانه مؤدیان</h1>
+            <p>اتصال کنترل‌شده سفارش‌های فروش به صورتحساب الکترونیکی، ارسال امن و پیگیری نتیجه.</p>
+        </div>
+        <div class="moadian-shield">
+            <span>✓</span>
+            <b>ارتباط امن</b>
+            <small>امضای دیجیتال و رمزنگاری</small>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(Model.WorkflowNotice))
+    {
+        <div class="moadian-result success"><b>@Model.WorkflowNotice</b></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.WorkflowError))
+    {
+        <div class="moadian-result failed"><b>@Model.WorkflowError</b></div>
+    }
+
+    <section class="moadian-flow" aria-label="مراحل صدور صورتحساب">
+        <div class="moadian-flow-step active"><span>۱</span><b>تنظیمات مالیاتی</b><small>شناسه حافظه و گواهی</small></div>
+        <i></i>
+        <div class="moadian-flow-step active"><span>۲</span><b>نگاشت کالا و مشتری</b><small>شناسه‌های استاندارد</small></div>
+        <i></i>
+        <div class="moadian-flow-step"><span>۳</span><b>ارسال صورتحساب</b><small>امضا و رمزنگاری</small></div>
+        <i></i>
+        <div class="moadian-flow-step"><span>۴</span><b>استعلام وضعیت</b><small>رسید، خطا و تاریخچه</small></div>
+    </section>
+
+    <div class="moadian-grid">
+        <section class="moadian-card">
+            <div class="moadian-card-head">
+                <div><span class="moadian-card-icon">۰۱</span><h2>آمادگی اتصال</h2></div>
+                <span class="moadian-tag">تنظیمات محرمانه</span>
+            </div>
+            <div class="moadian-config-row"><span>شناسه حافظه مالیاتی</span><b class="@(Model.HasMemoryId ? "ready" : "missing")">@(Model.HasMemoryId ? "ثبت شده" : "ثبت نشده")</b></div>
+            <div class="moadian-config-row"><span>شماره اقتصادی فروشنده</span><b class="@(Model.HasSellerEconomicCode ? "ready" : "missing")">@(Model.HasSellerEconomicCode ? "ثبت شده" : "ثبت نشده")</b></div>
+            <div class="moadian-config-row"><span>گواهی امضای دیجیتال</span><b class="@(Model.HasCertificateThumbprint ? "ready" : "missing")">@(Model.HasCertificateThumbprint ? "ثبت شده" : "ثبت نشده")</b></div>
+            <div class="moadian-config-row"><span>محل کلید خصوصی</span><b>Windows Certificate Store</b></div>
+            <p class="moadian-note">کلید خصوصی در دیتابیس یا فایل تنظیمات کپی نمی‌شود. ارسال تا زمان تکمیل شناسه حافظه، شماره اقتصادی فروشنده و گواهی معتبر مسدود می‌ماند.</p>
+        </section>
+
+        <section class="moadian-card">
+            <div class="moadian-card-head">
+                <div><span class="moadian-card-icon">۰۲</span><h2>آزمون سرویس سازمان امور مالیاتی</h2></div>
+                <span class="moadian-tag">وب‌سرویس نسخه ۲</span>
+            </div>
+            <p class="moadian-note">آزمون شبکه فقط دریافت چالش را بررسی می‌کند؛ آزمون احراز هویت، گواهی امضا و کلیدهای عمومی سرور را نیز کنترل می‌کند.</p>
+            <div class="moadian-actions">
+                <form method="post" asp-page-handler="TestConnection"><button type="submit" class="moadian-button secondary">آزمون دسترسی شبکه</button></form>
+                <form method="post" asp-page-handler="TestAuthenticatedConnection"><button type="submit" class="moadian-button primary">آزمون احراز هویت و گواهی</button></form>
+            </div>
+            @if (Model.ErrorMessage is not null)
+            {
+                <div class="moadian-result failed"><b>آزمون ناموفق</b><p>@Model.ErrorMessage</p></div>
+            }
+            @if (Model.Result is { } result)
+            {
+                <div class="moadian-result @(result.IsAuthenticated ? "success" : result.IsReachable ? "pending" : "failed")">
+                    <b>@(result.IsAuthenticated ? "احراز هویت موفق" : result.IsReachable ? "ارتباط برقرار است؛ احراز هویت کامل نیست" : "ارتباط برقرار نشد")</b>
+                    <p>@result.Message</p>
+                    @if (result.PublicKeyCount.HasValue) { <small>کلیدهای عمومی: @result.PublicKeyCount</small> }
+                    @if (result.ServerTimeUtc.HasValue) { <small>زمان سرور: @result.ServerTimeUtc.Value.ToString("u")</small> }
+                </div>
+            }
+        </section>
+    </div>
+
+    <section class="moadian-card">
+        <div class="moadian-card-head">
+            <div><span class="moadian-card-icon">۰۳</span><h2>سفارش‌های آماده صدور صورتحساب</h2></div>
+            <span class="moadian-tag">@Model.Queue.Count سفارش</span>
+        </div>
+        <p class="moadian-note">فقط سفارش‌های تأییدشده یا تحویل‌شده بررسی می‌شوند. سفارش ریالی، اطلاعات مالیاتی معتبر خریدار و نگاشت تأییدشده کالا/خدمت لازم است. سفارش مسدودشده قابل ارسال نیست.</p>
+        @if (Model.Queue.Count == 0)
+        {
+            <div class="moadian-result pending"><b>سفارشی برای صدور صورتحساب پیدا نشد.</b><p>در حال حاضر در وضعیت «تأییدشده» یا «تحویل‌شده» سفارش فروشی ثبت نشده است. با ثبت و تأیید سفارش، این فهرست به‌روزرسانی می‌شود.</p></div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead><tr><th>شماره سفارش</th><th>مشتری</th><th>ارز</th><th>مبلغ کل</th><th>وضعیت سفارش</th><th>وضعیت مؤدیان</th><th>اقدام / مانع</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in Model.Queue)
+                    {
+                        <tr>
+                            <td>@item.OrderNumber</td>
+                            <td>@item.CustomerName</td>
+                            <td>@item.CurrencyCode</td>
+                            <td>@item.Total.ToString("N0")</td>
+                            <td>@item.OrderStatus</td>
+                            <td>@(item.SubmissionStatus ?? "ارسال نشده")</td>
+                            <td>
+                                @if (item.CanSend)
+                                {
+                                    <form method="post" asp-page-handler="SendInvoice">
+                                        <input type="hidden" name="salesOrderId" value="@item.SalesOrderId" />
+                                        <button type="submit" class="moadian-button primary">ارسال صورتحساب</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <ul class="moadian-blockers">
+                                    @foreach (var blocker in item.Blockers) { <li>@blocker</li> }
+                                    </ul>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <div class="moadian-grid">
+        <section class="moadian-card">
+            <div class="moadian-card-head">
+                <div><span class="moadian-card-icon">۰۴</span><h2>نگاشت شناسه کالا و خدمت</h2></div>
+                <span class="moadian-tag">@Model.UnmappedProducts.Count مورد بدون نگاشت</span>
+            </div>
+            <p class="moadian-note">کد داخلی انبار یا کد تدارکات، شناسه مالیاتی محسوب نمی‌شود. شناسه ۱۳ رقمی را از فهرست رسمی شناسه کالا/خدمت و کد واحد را از جدول واحدهای رسمی وارد کنید.</p>
+            @if (Model.UnmappedProducts.Count == 0)
+            {
+                <p class="moadian-note">در سفارش‌های تأییدشده فعلی، کالای بدون نگاشت پیدا نشد.</p>
+            }
+            @foreach (var item in Model.UnmappedProducts)
+            {
+                <form method="post" asp-page-handler="SaveProductMapping" class="moadian-mapping-form">
+                    <input type="hidden" name="MappingProductCode" value="@item.ProductCode" />
+                    <b>@item.ProductName</b>
+                    <small>کد داخلی: @item.ProductCode | واحد سفارش: @item.Unit</small>
+                    <label>شناسه استاندارد ۱۳ رقمی<input name="StandardProductServiceId" maxlength="13" pattern="[0-9]{13}" required inputmode="numeric" /></label>
+                    <label>کد واحد رسمی<input name="MeasurementUnitCode" maxlength="8" pattern="[0-9]{3,8}" required inputmode="numeric" /></label>
+                    <label>نرخ مالیات بر ارزش افزوده (%)<input name="VatRatePercent" type="number" min="0" max="100" step="0.0001" required /></label>
+                    <button type="submit" class="moadian-button secondary">ذخیره نگاشت</button>
+                </form>
+            }
+            @if (Model.ProductMappings.Count > 0)
+            {
+                <h3>نگاشت‌های ثبت‌شده</h3>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>کد داخلی</th><th>شناسه مالیاتی</th><th>کد واحد</th><th>نرخ مالیات</th><th>وضعیت</th></tr></thead>
+                        <tbody>
+                        @foreach (var mapping in Model.ProductMappings)
+                        {
+                            <tr><td>@mapping.ProductCode</td><td>@mapping.StandardProductServiceId</td><td>@mapping.MeasurementUnitCode</td><td>@mapping.VatRatePercent</td><td>@(mapping.IsActive ? "فعال" : "غیرفعال")</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="moadian-card">
+            <div class="moadian-card-head">
+                <div><span class="moadian-card-icon">۰۵</span><h2>اطلاعات مالیاتی مشتری</h2></div>
+                <span class="moadian-tag">پرونده ارتباط با مشتری</span>
+            </div>
+            <p class="moadian-note">نوع شخص خریدار، شماره اقتصادی یا شناسه ملی/فراگیر و کد پستی باید از پرونده واقعی مشتری تکمیل شود. این اطلاعات از روی نام مشتری حدس زده نمی‌شود.</p>
+            <p class="moadian-note">برای تکمیل اطلاعات هر مشتری، از مسیر «ارتباط با مشتری ← پرونده مشتری ← اطلاعات مالیاتی» استفاده کنید.</p>
+            <ul>
+                <li>نوع شخص خریدار: کد معتبر ۱ تا ۵</li>
+                <li>شماره اقتصادی: ۱۱ یا ۱۴ رقم، در صورت الزام الگو</li>
+                <li>شناسه ملی/شماره ملی/کد فراگیر: فقط در صورت ثبت مستند</li>
+                <li>کد پستی: ۱۰ رقم برای مسیرهای نیازمند آن</li>
+            </ul>
+        </section>
+    </div>
+
+    <section class="moadian-card">
+        <div class="moadian-card-head">
+            <div><span class="moadian-card-icon">۰۶</span><h2>تاریخچه ارسال و استعلام</h2></div>
+            <span class="moadian-tag">@Model.History.Count سابقه</span>
+        </div>
+        @if (Model.History.Count == 0)
+        {
+            <p class="moadian-note">هنوز سابقه ارسال صورتحساب ثبت نشده است.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead><tr><th>سفارش</th><th>شناسه مالیاتی</th><th>وضعیت داخلی</th><th>وضعیت سامانه</th><th>شناسه یکتا / رسید</th><th>آخرین خطا</th><th>استعلام</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in Model.History)
+                    {
+                        <tr>
+                            <td>@item.OrderNumber</td>
+                            <td dir="ltr">@item.TaxId</td>
+                            <td>@item.Status</td>
+                            <td>@(item.ExternalStatus ?? "-")</td>
+                            <td dir="ltr">@((item.ExternalUid ?? item.ReferenceNumber) ?? "-")</td>
+                            <td>@(item.LastErrorMessage ?? "-")</td>
+                            <td>
+                                @if (item.Status is "Submitted" or "Unknown" or "Processing")
+                                {
+                                    <form method="post" asp-page-handler="Inquiry">
+                                        <input type="hidden" name="submissionId" value="@item.Id" />
+                                        <button type="submit" class="moadian-button secondary">استعلام</button>
+                                    </form>
+                                }
+                                else { <span>-</span> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <p class="moadian-note">در صورت قطع ارتباط پس از ارسال، وضعیت «نامشخص» ثبت می‌شود و ارسال مجدد خودکار انجام نمی‌گیرد تا از صورتحساب تکراری جلوگیری شود.</p>
+    </section>
+</div>

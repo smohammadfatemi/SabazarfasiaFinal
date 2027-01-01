@@ -1,0 +1,115 @@
+@page
+@model SabaWorkPortal.Pages.Admin.WorkflowsModel
+@{
+    ViewData["Title"] = "مدیریت گردش‌کار";
+}
+<section class="page-head">
+    <p class="eyebrow">WORKFLOW MANAGEMENT</p>
+    <h1>مدیریت گردش‌کار</h1>
+    <p>تعریف مراحل، تعیین مسئول و مهلت، اعتبارسنجی مسیرها، انتشار نسخه‌ها و پایش اجرای فرایندها.</p>
+</section>
+@if (TempData["Success"] is string success) { <div class="notice success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="notice warning">@error</div> }
+<section class="crm-metrics">
+    <article><span>فرایندهای در حال اجرا</span><strong>@Model.ActiveCount</strong><small>در شرکت فعال</small></article>
+    <article><span>وظایف دارای تأخیر</span><strong>@Model.OverdueCount</strong><small>نیازمند پیگیری</small></article>
+    <article><span>تعریف‌های گردش‌کار</span><strong>@Model.Definitions.Count</strong><small>همه نسخه‌ها</small></article>
+</section>
+<section class="form-panel">
+    <h2>ایجاد تعریف جدید</h2>
+    <form method="post" asp-page-handler="Create" class="crm-register-grid">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <label>کلید یکتا <input asp-for="WorkflowKey" maxlength="80" required dir="ltr" placeholder="PURCHASE_APPROVAL" /></label>
+        <label>عنوان <input asp-for="Name" maxlength="200" required /></label>
+        <label class="full-width">شرح <input asp-for="Description" maxlength="2000" /></label>
+        <button class="btn primary" type="submit">ایجاد تعریف</button>
+    </form>
+</section>
+<section class="form-panel">
+    <div class="section-heading"><h2>تعریف‌های ثبت‌شده</h2><span>@Model.Definitions.Count نسخه</span></div>
+    @if (Model.Definitions.Count == 0) { <div class="empty-state">هنوز تعریفی ثبت نشده است.</div> }
+    else {
+        <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>کلید</th><th>عنوان</th><th>نسخه</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Definitions) {
+                <tr>
+                    <td dir="ltr">@item.WorkflowKey</td><td>@item.Name</td><td>@item.Version</td>
+                    <td>@(item.IsPublished ? "منتشرشده" : "پیش‌نویس") @(item.IsActive ? "" : " ـ غیرفعال")</td>
+                    <td><a class="btn-link" asp-page="/Admin/Workflows" asp-route-id="@item.Id">مدیریت</a>
+                    @if (item.IsPublished) { <form method="post" asp-page-handler="Clone" class="inline-form"><input type="hidden" name="id" value="@item.Id" /><button class="btn secondary" type="submit">نسخه جدید</button></form> }</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>
+@if (Model.Selected is not null) {
+<section class="form-panel">
+    <div class="section-heading"><div><h2>@Model.Selected.Name</h2><span dir="ltr">@Model.Selected.WorkflowKey · v@Model.Selected.Version</span></div><span class="status-pill @(Model.Selected.IsPublished ? "is-active" : "is-inactive")">@(Model.Selected.IsPublished ? "منتشرشده" : "پیش‌نویس")</span></div>
+    @if (!Model.Selected.IsPublished) {
+        <h3>افزودن مرحله</h3>
+        <form method="post" asp-page-handler="AddStage" class="crm-register-grid">
+            <input type="hidden" asp-for="DefinitionId" value="@Model.Selected.Id" />
+            <label>کلید مرحله <input asp-for="StageKey" maxlength="80" required dir="ltr" placeholder="MANAGER_REVIEW" /></label>
+            <label>عنوان مرحله <input asp-for="StageName" maxlength="160" required /></label>
+            <label>ترتیب <input asp-for="Sequence" type="number" min="0" required /></label>
+            <label>نقش مسئول <input asp-for="RequiredRole" maxlength="80" placeholder="CompanyAdmin" dir="ltr" /></label>
+            <label>شناسه کاربر مسئول <input asp-for="AssignedUserId" maxlength="450" dir="ltr" /></label>
+            <label>مهلت (ساعت) <input asp-for="SlaHours" type="number" min="1" /></label>
+            <label><input asp-for="IsStart" type="checkbox" /> مرحله آغاز</label>
+            <label><input asp-for="IsTerminal" type="checkbox" /> مرحله پایانی</label>
+            <button class="btn primary" type="submit">ثبت مرحله</button>
+        </form>
+        <h3>افزودن گذار بین مراحل</h3>
+        @if (Model.Stages.Count >= 2) {
+            <form method="post" asp-page-handler="AddTransition" class="crm-register-grid">
+                <input type="hidden" asp-for="DefinitionId" value="@Model.Selected.Id" />
+                <label>از مرحله <select asp-for="FromStageId" required><option value="">انتخاب کنید</option>@foreach (var stage in Model.Stages) { <option value="@stage.Id">@stage.Name</option> }</select></label>
+                <label>به مرحله <select asp-for="ToStageId" required><option value="">انتخاب کنید</option>@foreach (var stage in Model.Stages) { <option value="@stage.Id">@stage.Name</option> }</select></label>
+                <label>کلید اقدام <input asp-for="ActionKey" maxlength="80" required dir="ltr" placeholder="APPROVE" /></label>
+                <label>عنوان اقدام <input asp-for="Label" maxlength="160" required /></label>
+                <label>نقش مجاز <input asp-for="TransitionRequiredRole" maxlength="80" dir="ltr" /></label>
+                <button class="btn secondary" type="submit">ثبت گذار</button>
+            </form>
+        } else { <p class="empty-state">برای تعریف گذار، ابتدا دست‌کم دو مرحله بسازید.</p> }
+    }
+    <h3>نقشه مراحل و گذارها</h3>
+    @if (Model.Stages.Count == 0) { <div class="empty-state">مرحله‌ای تعریف نشده است.</div> }
+    else {
+        <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>ترتیب</th><th>مرحله</th><th>کلید</th><th>مسئول/نقش</th><th>SLA</th><th>نوع</th></tr></thead>
+            <tbody>@foreach (var stage in Model.Stages) {
+                <tr><td>@stage.Sequence</td><td>@stage.Name</td><td dir="ltr">@stage.StageKey</td><td dir="ltr">@(stage.AssignedUserId ?? stage.RequiredRole ?? "—")</td><td>@(stage.SlaHours?.ToString() ?? "—")</td><td>@(stage.IsStart ? "آغاز" : stage.IsTerminal ? "پایان" : "میانی")</td></tr>
+            }</tbody>
+        </table></div>
+    }
+    @if (Model.Transitions.Count > 0) {
+        <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>مبدأ</th><th>اقدام</th><th>مقصد</th><th>نقش مجاز</th></tr></thead>
+            <tbody>@foreach (var transition in Model.Transitions) {
+                <tr><td>@Model.Stages.FirstOrDefault(x => x.Id == transition.FromStageId)?.Name</td><td>@transition.Label <small dir="ltr">@transition.ActionKey</small></td><td>@Model.Stages.FirstOrDefault(x => x.Id == transition.ToStageId)?.Name</td><td dir="ltr">@(transition.RequiredRole ?? "—")</td></tr>
+            }</tbody>
+        </table></div>
+    }
+    @if (!Model.Selected.IsPublished) {
+        <form method="post" asp-page-handler="Publish"><input type="hidden" name="id" value="@Model.Selected.Id" /><button class="btn primary" type="submit">اعتبارسنجی و انتشار نسخه</button></form>
+    } else {
+        <p class="notice success">این نسخه منتشر شده و قفل ویرایش است. برای تغییرات، «نسخه جدید» بسازید.</p>
+    }
+</section>
+<section class="form-panel">
+    <h2>صف وظایف باز این گردش‌کار</h2>
+    @if (Model.Queue.Count == 0) { <div class="empty-state">وظیفه بازی برای این تعریف وجود ندارد.</div> }
+    else { <div class="table-responsive"><table class="data-table"><thead><tr><th>عنوان مرجع</th><th>مرحله</th><th>مسئول</th><th>مهلت</th></tr></thead><tbody>
+        @foreach (var task in Model.Queue) { <tr><td>@task.Title</td><td>@task.StageName</td><td dir="ltr">@(task.AssignedToUserId ?? task.AssignedRole ?? "—")</td><td>@(task.DueAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "—")</td></tr> }
+    </tbody></table></div> }
+</section>
+<section class="form-panel">
+    <h2>آخرین رویدادهای گردش‌کار</h2>
+    @if (Model.History.Count == 0) { <div class="empty-state">هنوز رویدادی ثبت نشده است.</div> }
+    else { <div class="table-responsive"><table class="data-table"><thead><tr><th>زمان</th><th>اقدام</th><th>کاربر</th><th>یادداشت</th></tr></thead><tbody>
+        @foreach (var entry in Model.History) { <tr><td>@entry.OccurredAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td><td dir="ltr">@entry.ActionKey</td><td dir="ltr">@entry.ActorUserId</td><td>@entry.Note</td></tr> }
+    </tbody></table></div> }
+</section>
+}

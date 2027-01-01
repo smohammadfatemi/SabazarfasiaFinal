@@ -21,6 +21,8 @@ public sealed class CrmCustomerProfile
     public string Zone { get; set; } = "";
     public string EconomicCode { get; set; } = "";
     public string RegistrationCode { get; set; } = "";
+    /// <summary>Buyer national identifier, entered only from verified customer records.</summary>
+    public string BuyerNationalId { get; set; } = "";
     public string ManufacturerNumber { get; set; } = "";
     public string CeoEmail { get; set; } = "";
     public string FinanceEmail { get; set; } = "";

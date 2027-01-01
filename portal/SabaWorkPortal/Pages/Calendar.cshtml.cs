@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -63,6 +64,7 @@ public sealed class CalendarModel(PortalDbContext db) : PageModel
                     $"https://holidayapi.ir/jalali/{year}/{month}/{day}", ct);
                 results[$"{year}-{month:00}-{day:00}"] = (response?.Events ?? [])
                     .Where(x => !string.IsNullOrWhiteSpace(x.Description))
+                    .Where(x => !Regex.IsMatch(x.Description!.Trim(), "^\\[\\s*[A-Za-z]+\\s+\\d{1,2}(?:\\s+\\d{4})?\\s*\\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
                     .GroupBy(x => string.Join(" ", x.Description!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)),
                         StringComparer.CurrentCultureIgnoreCase)
                     .Select(group => new CalendarEvent(group.Key, group.Any(x => x.IsHoliday)))
