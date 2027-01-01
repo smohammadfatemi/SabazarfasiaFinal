@@ -357,7 +357,7 @@ public sealed class IndexModel(PortalDbContext db) : PageModel
             }
         }
 
-        if (body.Length == 0) body.Append("<p>Ù…Ø­ØªÙˆØ§ÛŒ Ù…ØªÙ†ÛŒ Ù‚Ø§Ø¨Ù„ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø± Ø§ÛŒÙ† Ø³Ù†Ø¯ Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯.</p>");
+        if (body.Length == 0) body.Append("<p>محتوای متنی قابل نمایش در این سند پیدا نشد.</p>");
         return "<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"
             + safeTitle + "</title><style>body{margin:0;padding:28px;background:#f7f4f5;color:#30252a;font:15px/2.1 Tahoma,Arial,sans-serif}.paper{max-width:1000px;margin:auto;padding:32px;background:#fff;border:1px solid #eadde2;border-radius:16px;box-shadow:0 10px 30px #3f0b1c12}h1{font-size:22px;color:#5b1027;border-bottom:2px solid #eadde2;padding-bottom:14px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td{border:1px solid #e8e0e3;padding:8px;min-width:80px;white-space:pre-wrap}p{margin:0 0 12px}@media(max-width:700px){body{padding:8px}.paper{padding:16px}}</style></head><body><main class='paper'><h1>"
             + safeTitle + "</h1>" + body + "</main></body></html>";
