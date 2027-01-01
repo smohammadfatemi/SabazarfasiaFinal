@@ -69,10 +69,10 @@ public sealed class FixedAssetsModel(
         [StringLength(120)] public string? ReferenceNumber { get; set; }
         [StringLength(500)] public string? Description { get; set; }
         public string? UseDateJalali { get; set; }
-        [Range(typeof(decimal), "0", "999999")] public decimal? EffectiveAgeYears { get; set; }
+        [Range(typeof(decimal), "0", "999999", ParseLimitsInInvariantCulture = true)] public decimal? EffectiveAgeYears { get; set; }
         [Range(0, 10)] public int? ConditionCode { get; set; }
         [Range(0, 10)] public int? SystemConditionCode { get; set; }
-        [Range(typeof(decimal), "0", "999999")] public decimal? CurrentAgeYears { get; set; }
+        [Range(typeof(decimal), "0", "999999", ParseLimitsInInvariantCulture = true)] public decimal? CurrentAgeYears { get; set; }
         [StringLength(40)] public string? PreviousAssetCode { get; set; }
         [StringLength(255)] public string? PictureReference { get; set; }
         [Required] public string AcquisitionDateJalali { get; set; } = PersianDateFormatter.Today;

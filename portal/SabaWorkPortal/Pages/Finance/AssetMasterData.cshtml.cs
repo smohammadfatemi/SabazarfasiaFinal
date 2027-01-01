@@ -59,7 +59,7 @@ public sealed class AssetMasterDataModel(
         [Required, StringLength(32)] public string Code { get; set; } = "";
         [Required, StringLength(200)] public string Name { get; set; } = "";
         public FinanceDepreciationMethod Method { get; set; } = FinanceDepreciationMethod.StraightLine;
-        [Range(typeof(decimal), "0", "100")] public decimal RatePercent { get; set; }
+        [Range(typeof(decimal), "0", "100", ParseLimitsInInvariantCulture = true)] public decimal RatePercent { get; set; }
         [StringLength(500)] public string? Description { get; set; }
     }
 

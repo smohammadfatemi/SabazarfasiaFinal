@@ -24,12 +24,12 @@ public sealed class CustomsLinesModel(PortalDbContext db, MenuPermissionService 
         [Required, StringLength(12, MinimumLength = 6)] public string HsCode { get; set; } = "";
         [Required, StringLength(500)] public string GoodsDescription { get; set; } = "";
         [Required, StringLength(100)] public string CountryOfOrigin { get; set; } = "";
-        [Range(typeof(decimal), "0.0001", "999999999")] public decimal Quantity { get; set; }
+        [Range(typeof(decimal), "0.0001", "999999999", ParseLimitsInInvariantCulture = true)] public decimal Quantity { get; set; }
         [Range(1, int.MaxValue)] public int PackageCount { get; set; } = 1;
         [Required, StringLength(30)] public string Unit { get; set; } = "";
-        [Range(typeof(decimal), "0", "999999999")] public decimal NetWeightKg { get; set; }
-        [Range(typeof(decimal), "0", "999999999")] public decimal GrossWeightKg { get; set; }
-        [Range(typeof(decimal), "0", "999999999999")] public decimal DeclaredValue { get; set; }
+        [Range(typeof(decimal), "0", "999999999", ParseLimitsInInvariantCulture = true)] public decimal NetWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "999999999", ParseLimitsInInvariantCulture = true)] public decimal GrossWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "999999999999", ParseLimitsInInvariantCulture = true)] public decimal DeclaredValue { get; set; }
         [Required, StringLength(3, MinimumLength = 3)] public string CurrencyCode { get; set; } = "USD";
         [StringLength(1000)] public string Notes { get; set; } = "";
     }

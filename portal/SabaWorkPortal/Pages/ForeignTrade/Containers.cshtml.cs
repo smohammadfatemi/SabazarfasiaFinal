@@ -23,11 +23,11 @@ public sealed class ContainersModel(
         [StringLength(50)] public string SealNumber { get; set; } = "";
         [StringLength(20)] public string ContainerType { get; set; } = "";
         [StringLength(20)] public string SizeCode { get; set; } = "";
-        [Range(typeof(decimal), "0", "999999999")] public decimal TareWeightKg { get; set; }
-        [Range(typeof(decimal), "0", "999999999")] public decimal VerifiedGrossMassKg { get; set; }
+        [Range(typeof(decimal), "0", "999999999", ParseLimitsInInvariantCulture = true)] public decimal TareWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "999999999", ParseLimitsInInvariantCulture = true)] public decimal VerifiedGrossMassKg { get; set; }
         [Range(1, int.MaxValue)] public int PackageCount { get; set; } = 1;
-        [Range(typeof(decimal), "0", "999999999")] public decimal NetWeightKg { get; set; }
-        [Range(typeof(decimal), "0", "999999999")] public decimal GrossWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "999999999", ParseLimitsInInvariantCulture = true)] public decimal NetWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "999999999", ParseLimitsInInvariantCulture = true)] public decimal GrossWeightKg { get; set; }
         [StringLength(1000)] public string Notes { get; set; } = "";
     }
 

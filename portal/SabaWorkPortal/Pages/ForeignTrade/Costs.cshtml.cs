@@ -37,7 +37,7 @@ public sealed class CostsModel(PortalDbContext db, ICompanyScope companyScope,
         [StringLength(80)] public string InvoiceReference { get; set; } = "";
         [Required, StringLength(10)] public string ExpenseDateJalali { get; set; } = PersianDateFormatter.Today;
         public DateOnly ExpenseDate { get; set; }
-        [Range(typeof(decimal), "0.0001", "999999999999")] public decimal Amount { get; set; }
+        [Range(typeof(decimal), "0.0001", "999999999999", ParseLimitsInInvariantCulture = true)] public decimal Amount { get; set; }
         [Required, StringLength(3, MinimumLength = 3)] public string CurrencyCode { get; set; } = "IRR";
     }
 

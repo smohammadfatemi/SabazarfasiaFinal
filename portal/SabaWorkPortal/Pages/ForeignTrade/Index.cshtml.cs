@@ -41,10 +41,10 @@ public sealed class IndexModel(
         [Required, StringLength(500)] public string GoodsDescription { get; set; } = "";
         [Required, StringLength(120)] public string CustomsOffice { get; set; } = "";
         [Required, StringLength(100)] public string CountryOfOrigin { get; set; } = "";
-        [Range(typeof(decimal), "0", "9999999999999999")] public decimal DeclaredValue { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal DeclaredValue { get; set; }
         [Required, RegularExpression(@"^[A-Za-z]{3}$")] public string DeclaredValueCurrencyCode { get; set; } = "";
-        [Range(typeof(decimal), "0", "9999999999999999")] public decimal NetWeightKg { get; set; }
-        [Range(typeof(decimal), "0", "9999999999999999")] public decimal GrossWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal NetWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal GrossWeightKg { get; set; }
         [Range(1, int.MaxValue)] public int PackageCount { get; set; } = 1;
         [StringLength(2000)] public string PermitReferences { get; set; } = "";
         [StringLength(2000)] public string Notes { get; set; } = "";
@@ -67,16 +67,16 @@ public sealed class IndexModel(
         [Required, StringLength(120)] public string DestinationPort { get; set; } = "";
         [StringLength(10)] public string PlannedDepartureDateJalali { get; set; } = "";
         [StringLength(10)] public string EstimatedArrivalDateJalali { get; set; } = "";
-        [Range(typeof(decimal), "0", "9999999999999999")] public decimal FreightAmount { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal FreightAmount { get; set; }
         [Required, RegularExpression(@"^[A-Za-z]{3}$")] public string FreightCurrencyCode { get; set; } = "";
-        [Range(typeof(decimal), "0", "9999999999999999")] public decimal InsuranceAmount { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal InsuranceAmount { get; set; }
         [Required, RegularExpression(@"^[A-Za-z]{3}$")] public string InsuranceCurrencyCode { get; set; } = "";
         [Range(1, int.MaxValue)] public int? SalesOrderLineId { get; set; }
         public long? InventoryLotId { get; set; }
-        [Range(typeof(decimal), "0.0001", "9999999999999999")] public decimal Quantity { get; set; }
+        [Range(typeof(decimal), "0.0001", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal Quantity { get; set; }
         [Range(1, int.MaxValue)] public int PackageCount { get; set; } = 1;
-        [Range(typeof(decimal), "0", "9999999999999999")] public decimal NetWeightKg { get; set; }
-        [Range(typeof(decimal), "0", "9999999999999999")] public decimal GrossWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal NetWeightKg { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal GrossWeightKg { get; set; }
         [StringLength(2000)] public string Notes { get; set; } = "";
     }
 
@@ -85,10 +85,10 @@ public sealed class IndexModel(
         [Required, StringLength(60)] public string CommitmentNumber { get; set; } = "";
         [Range(1, int.MaxValue)] public int? ForeignExportOrderId { get; set; }
         [Required, RegularExpression(@"^[A-Za-z]{3}$")] public string CurrencyCode { get; set; } = "";
-        [Range(typeof(decimal), "0.0001", "9999999999999999")] public decimal RequiredAmount { get; set; }
+        [Range(typeof(decimal), "0.0001", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal RequiredAmount { get; set; }
         [StringLength(10)] public string DueDateJalali { get; set; } = "";
         [Required, StringLength(80)] public string ObligationBasis { get; set; } = "Contract";
-        [Range(typeof(decimal), "0.0001", "100")] public decimal? ObligationPercent { get; set; }
+        [Range(typeof(decimal), "0.0001", "100", ParseLimitsInInvariantCulture = true)] public decimal? ObligationPercent { get; set; }
         [StringLength(2000)] public string Notes { get; set; } = "";
     }
 
@@ -96,15 +96,15 @@ public sealed class IndexModel(
     {
         [Range(1, int.MaxValue)] public int CommitmentId { get; set; }
         [Range(1, int.MaxValue)] public int ReceiptDocumentId { get; set; }
-        [Range(typeof(decimal), "0.0001", "9999999999999999")] public decimal AllocatedAmount { get; set; }
-        [Range(typeof(decimal), "0", "9999999999999999")] public decimal BankFeeAmount { get; set; }
+        [Range(typeof(decimal), "0.0001", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal AllocatedAmount { get; set; }
+        [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal BankFeeAmount { get; set; }
         [StringLength(500)] public string Notes { get; set; } = "";
     }
 
     public sealed class ReverseExchangeAllocationInput
     {
         [Range(1, int.MaxValue)] public int AllocationId { get; set; }
-        [Range(typeof(decimal), "0.0001", "9999999999999999")] public decimal ReversedAmount { get; set; }
+        [Range(typeof(decimal), "0.0001", "9999999999999999", ParseLimitsInInvariantCulture = true)] public decimal ReversedAmount { get; set; }
         [Required, StringLength(1000)] public string Reason { get; set; } = "";
     }
 
