@@ -125,6 +125,23 @@ public sealed class MoadianModel(
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostSimulateInvoiceAsync(int salesOrderId, CancellationToken ct)
+    {
+        if (!await CanAccessAsync(ct) || !await CanManageAsync(ct)) return Forbid();
+        if (db.CurrentCompanyId is not int companyId || companyId <= 0) return Forbid();
+        try
+        {
+            var submission = await workflow.SimulateSalesOrderAsync(companyId, salesOrderId, UserId, ct);
+            TempData["MoadianNotice"] = "آزمون داخلی موفق بود. شناسه آزمایشی: " + submission.TaxId +
+                "؛ هیچ درخواستی به سامانه مؤدیان ارسال نشد.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KeyNotFoundException or DbUpdateException)
+        {
+            TempData["MoadianError"] = ex.GetBaseException().Message;
+        }
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostInquiryAsync(int submissionId, CancellationToken ct)
     {
         if (!await CanAccessAsync(ct) || !await CanManageAsync(ct)) return Forbid();

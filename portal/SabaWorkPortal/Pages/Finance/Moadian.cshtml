@@ -101,13 +101,13 @@
                             <td>@item.CurrencyCode</td>
                             <td>@item.Total.ToString("N0")</td>
                             <td>@item.OrderStatus</td>
-                            <td>@(item.SubmissionStatus ?? "ارسال نشده")</td>
+                            <td>@(item.SubmissionStatus == "Simulation" ? "آزمون داخلی" : item.SubmissionStatus ?? "ارسال نشده")</td>
                             <td>
                                 @if (item.CanSend)
                                 {
                                     <form method="post" asp-page-handler="SendInvoice">
                                         <input type="hidden" name="salesOrderId" value="@item.SalesOrderId" />
-                                        <button type="submit" class="moadian-button primary">ارسال صورتحساب</button>
+                                        <button type="submit" class="moadian-button primary">ارسال واقعی صورتحساب</button>
                                     </form>
                                 }
                                 else
@@ -115,6 +115,22 @@
                                     <ul class="moadian-blockers">
                                     @foreach (var blocker in item.Blockers) { <li>@blocker</li> }
                                     </ul>
+                                }
+                                @if (item.CanSimulate)
+                                {
+                                    <form method="post" asp-page-handler="SimulateInvoice" class="mt-2">
+                                        <input type="hidden" name="salesOrderId" value="@item.SalesOrderId" />
+                                        <button type="submit" class="moadian-button secondary">آزمایش داخلی (بدون ارسال واقعی)</button>
+                                    </form>
+                                }
+                                else if (item.SimulationBlockers.Count > 0)
+                                {
+                                    <details class="moadian-blockers">
+                                        <summary>موانع آزمون داخلی</summary>
+                                        <ul>
+                                        @foreach (var blocker in item.SimulationBlockers) { <li>@blocker</li> }
+                                        </ul>
+                                    </details>
                                 }
                             </td>
                         </tr>
@@ -201,7 +217,7 @@
                         <tr>
                             <td>@item.OrderNumber</td>
                             <td dir="ltr">@item.TaxId</td>
-                            <td>@item.Status</td>
+                            <td>@(item.Status == "Simulation" ? "آزمون داخلی (بدون ارسال)" : item.Status)</td>
                             <td>@(item.ExternalStatus ?? "-")</td>
                             <td dir="ltr">@((item.ExternalUid ?? item.ReferenceNumber) ?? "-")</td>
                             <td>@(item.LastErrorMessage ?? "-")</td>
