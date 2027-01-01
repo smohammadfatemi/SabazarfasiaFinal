@@ -102,7 +102,9 @@
 
     <section id="export-order-create" class="export-panel">
         <div class="export-panel-head"><div><span>قرارداد و سفارش خارجی</span><h2>@(Model.EditingOrderId.HasValue ? "ویرایش قرارداد صادراتی" : "ثبت قرارداد صادراتی جدید")</h2><p>قرارداد صادراتی به سفارش فروش متصل می‌شود تا کالا، مشتری و مقدار سفارش از اطلاعات ثبت‌شده انتخاب شود.</p></div></div>
-        <form method="post" asp-page-handler="@(Model.EditingOrderId.HasValue ? "Update" : "Save")" class="export-form">
+        @{ var exportorders = Model.Intelligence.Where(x => x.Target == "#export-orders").ToArray(); }
+<div class="export-section-intelligence" data-create-insight="export-order-create"><div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>هوشمندی ثبت قرارداد صادراتی</strong><small>کنترل مجوز، مقدار و مرجع سفارش</small></div>@if(exportorders.Length == 0){<p>تحلیل با ثبت اطلاعات واقعی فعال می‌شود.</p>}@foreach(var insight in exportorders){<article class="export-section-insight-card @insight.Severity"><span>@insight.Icon</span><div><b>@insight.Title</b><p>@insight.Description</p></div><strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a></article>}</div>
+<form method="post" asp-page-handler="@(Model.EditingOrderId.HasValue ? "Update" : "Save")" class="export-form">
             <input type="hidden" asp-for="EditingOrderId" />
             <div asp-validation-summary="ModelOnly" class="export-validation"></div>
             <div class="export-form-grid">
@@ -125,7 +127,7 @@
     <section id="export-orders" class="export-panel">
         <div class="export-panel-head"><div><span>دفتر سفارش‌های خارجی</span><h2>فهرست قراردادهای صادراتی</h2><p>وضعیت قرارداد و ارتباط آن با سفارش فروش در یک نمای عملیاتی.</p></div></div>
         @{
-            var orderInsights = Model.Intelligence.Where(x => x.Target == "export-orders").ToArray();
+            var orderInsights = Model.Intelligence.Where(x => x.Target == "#export-orders").ToArray();
         }
         <div class="export-section-intelligence" data-section-insight="export-orders">
             <div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>@("\u0647\u0648\u0634\u0645\u0646\u062f\u06cc \u0633\u0641\u0627\u0631\u0634\u200c\u0647\u0627\u06cc \u0635\u0627\u062f\u0631\u0627\u062a\u06cc")</strong><small>@("\u062a\u062d\u0644\u06cc\u0644 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0628\u062e\u0634")</small></div>
@@ -142,12 +144,13 @@
             }
         </div>
         <div class="export-table-wrap"><table class="export-table">
-            <thead><tr><th>قرارداد</th><th>سفارش فروش</th><th>کشور مقصد</th><th>بندر</th><th>مجوز</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <thead><tr><th>ردیف</th><th>قرارداد</th><th>سفارش فروش</th><th>کشور مقصد</th><th>بندر</th><th>مجوز</th><th>وضعیت</th><th>عملیات</th></tr></thead>
             <tbody>
-            @if (Model.Orders.Count == 0){<tr><td colspan="7" class="export-empty">هنوز قرارداد صادراتی ثبت نشده است.</td></tr>}
+            @if (Model.Orders.Count == 0){<tr><td colspan="8" class="export-empty">هنوز قرارداد صادراتی ثبت نشده است.</td></tr>}
+            @{ var orderRowNumber = 0; }
             @foreach (var item in Model.Orders)
             {
-                <tr><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.SalesOrderNumber</bdi></td><td>@item.DestinationCountry</td><td>@item.DestinationPort</td><td><bdi>@item.ExportLicenseNumber</bdi></td><td><span class="export-status">@OrderStatus(item.Status)</span></td><td><a class="export-action-link" asp-page="/ForeignTrade/Index" asp-route-editOrderId="@item.Id">ویرایش قرارداد</a></td></tr>
+                <tr><td class="export-row-number">@(++orderRowNumber)</td><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.SalesOrderNumber</bdi></td><td>@item.DestinationCountry</td><td>@item.DestinationPort</td><td><bdi>@item.ExportLicenseNumber</bdi></td><td><span class="export-status">@OrderStatus(item.Status)</span></td><td><a class="export-action-link" asp-page="/ForeignTrade/Index" asp-route-editOrderId="@item.Id">ویرایش قرارداد</a></td></tr>
             }
             </tbody>
         </table></div>
@@ -156,7 +159,7 @@
     <section id="export-customs" class="export-panel">
         <div class="export-panel-head"><div><span>اظهار و تشریفات گمرکی</span><h2>ثبت پرونده گمرکی</h2><p>شماره اظهارنامه، تعرفه، ارزش، وزن و مجوزها را به قرارداد صادراتی متصل کنید.</p></div></div>
         @{
-            var customsInsights = Model.Intelligence.Where(x => x.Target == "export-customs").ToArray();
+            var customsInsights = Model.Intelligence.Where(x => x.Target == "#export-customs").ToArray();
         }
         <div class="export-section-intelligence" data-section-insight="export-customs">
             <div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>@("\u0647\u0648\u0634\u0645\u0646\u062f\u06cc \u062a\u0634\u0631\u06cc\u0641\u0627\u062a \u06af\u0645\u0631\u06a9\u06cc")</strong><small>@("\u062a\u062d\u0644\u06cc\u0644 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0628\u062e\u0634")</small></div>
@@ -212,12 +215,13 @@
             }
         </div>
         <div class="export-table-wrap"><table class="export-table">
-            <thead><tr><th>اظهارنامه</th><th>سریال</th><th>قرارداد</th><th>کد تعرفه</th><th>شرح کالا</th><th>وضعیت</th><th>تغییر وضعیت</th></tr></thead>
+            <thead><tr><th>ردیف</th><th>اظهارنامه</th><th>سریال</th><th>قرارداد</th><th>کد تعرفه</th><th>شرح کالا</th><th>وضعیت</th><th>تغییر وضعیت</th></tr></thead>
             <tbody>
-            @if (Model.CustomsDeclarations.Count == 0){<tr><td colspan="7" class="export-empty">پرونده گمرکی ثبت نشده است.</td></tr>}
+            @if (Model.CustomsDeclarations.Count == 0){<tr><td colspan="8" class="export-empty">پرونده گمرکی ثبت نشده است.</td></tr>}
+            @{ var customsRowNumber = 0; }
             @foreach (var item in Model.CustomsDeclarations)
             {
-                <tr>
+                <tr><td class="export-row-number">@(++customsRowNumber)</td>
                     <td><bdi>@item.DeclarationNumber</bdi></td><td><bdi>@item.CustomsSerialNumber</bdi></td><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.HsCode</bdi></td><td>@item.GoodsDescription</td><td><span class="export-status">@CustomsStatus(item.Status)</span></td>
                     <td><form method="post" asp-page-handler="ChangeCustomsStatus" class="export-inline-form"><input type="hidden" name="StatusInput.DeclarationId" value="@item.Id" /><select name="StatusInput.NewStatus" required><option value="">وضعیت جدید</option>@foreach(var status in Enum.GetValues<ForeignCustomsDeclarationStatus>()){<option value="@status">@CustomsStatus(status)</option>}</select><input name="StatusInput.Note" maxlength="1000" placeholder="یادداشت تغییر وضعیت" /><button type="submit" class="export-small-button">ثبت</button></form></td>
                 </tr>
@@ -233,7 +237,9 @@
 
     <section id="export-shipment-create" class="export-panel">
         <div class="export-panel-head"><div><span>حمل و لجستیک بین‌المللی</span><h2>ثبت محموله صادراتی</h2><p>حامل، بارنامه، کانتینر، مسیر، هزینه حمل و بیمه و اقلام سفارش را ثبت کنید.</p></div></div>
-        <form method="post" asp-page-handler="CreateShipment" class="export-form">
+        @{ var exportshipments = Model.Intelligence.Where(x => x.Target == "#export-shipments").ToArray(); }
+<div class="export-section-intelligence" data-create-insight="export-shipment-create"><div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>هوشمندی ثبت محموله</strong><small>کنترل اسناد حمل، کانتینر و تاریخ رسیدن</small></div>@if(exportshipments.Length == 0){<p>تحلیل با ثبت اطلاعات واقعی فعال می‌شود.</p>}@foreach(var insight in exportshipments){<article class="export-section-insight-card @insight.Severity"><span>@insight.Icon</span><div><b>@insight.Title</b><p>@insight.Description</p></div><strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a></article>}</div>
+<form method="post" asp-page-handler="CreateShipment" class="export-form">
             <input type="hidden" asp-for="EditingOrderId" />
             <div asp-validation-summary="ModelOnly" class="export-validation"></div>
             <div class="export-form-grid">
@@ -271,7 +277,7 @@
     <section id="export-shipments" class="export-panel">
         <div class="export-panel-head"><div><span>کنترل محموله‌ها</span><h2>فهرست حمل و تحویل</h2></div></div>
         @{
-            var shipmentInsights = Model.Intelligence.Where(x => x.Target == "export-shipments").ToArray();
+            var shipmentInsights = Model.Intelligence.Where(x => x.Target == "#export-shipments").ToArray();
         }
         <div class="export-section-intelligence" data-section-insight="export-shipments">
             <div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>@("\u0647\u0648\u0634\u0645\u0646\u062f\u06cc \u062d\u0645\u0644 \u0648 \u0645\u062d\u0645\u0648\u0644\u0647")</strong><small>@("\u062a\u062d\u0644\u06cc\u0644 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0628\u062e\u0634")</small></div>
@@ -288,12 +294,13 @@
             }
         </div>
         <div class="export-table-wrap"><table class="export-table">
-            <thead><tr><th>محموله</th><th>قرارداد / اظهارنامه</th><th>حامل</th><th>بارنامه / کانتینر</th><th>کالا و مقدار</th><th>بسته</th><th>وضعیت</th><th>تغییر وضعیت</th></tr></thead>
+            <thead><tr><th>ردیف</th><th>محموله</th><th>قرارداد / اظهارنامه</th><th>حامل</th><th>بارنامه / کانتینر</th><th>کالا و مقدار</th><th>بسته</th><th>وضعیت</th><th>تغییر وضعیت</th></tr></thead>
             <tbody>
-            @if (Model.Shipments.Count == 0){<tr><td colspan="8" class="export-empty">محموله‌ای ثبت نشده است.</td></tr>}
+            @if (Model.Shipments.Count == 0){<tr><td colspan="9" class="export-empty">محموله‌ای ثبت نشده است.</td></tr>}
+            @{ var shipmentRowNumber = 0; }
             @foreach(var item in Model.Shipments)
             {
-                <tr><td><bdi>@item.ShipmentNumber</bdi><small>@item.TransportModeTitle</small></td><td><bdi>@item.ContractNumber</bdi><small><bdi>@item.DeclarationNumber</bdi></small></td><td>@item.CarrierName</td><td><bdi>@item.BillOfLadingNumber</bdi><small><bdi>@item.ContainerNumber</bdi></small></td><td>@item.ProductName<small>@item.Quantity.ToString("N3") @item.Unit</small></td><td>@item.PackageCount</td><td><span class="export-status">@ShipmentStatus(item.Status)</span></td>
+                <tr><td class="export-row-number">@(++shipmentRowNumber)</td><td><bdi>@item.ShipmentNumber</bdi><small>@item.TransportModeTitle</small></td><td><bdi>@item.ContractNumber</bdi><small><bdi>@item.DeclarationNumber</bdi></small></td><td>@item.CarrierName</td><td><bdi>@item.BillOfLadingNumber</bdi><small><bdi>@item.ContainerNumber</bdi></small></td><td>@item.ProductName<small>@item.Quantity.ToString("N3") @item.Unit</small></td><td>@item.PackageCount</td><td><span class="export-status">@ShipmentStatus(item.Status)</span></td>
                     <td><form method="post" asp-page-handler="ChangeShipmentStatus" class="export-inline-form"><input type="hidden" name="ShipmentStatusInput.ShipmentId" value="@item.Id" /><select name="ShipmentStatusInput.NewStatus" required><option value="">وضعیت جدید</option>@foreach(var status in Enum.GetValues<ForeignExportShipmentStatus>()){<option value="@status">@ShipmentStatus(status)</option>}</select><select name="ShipmentStatusInput.WarehouseLocationId"><option value="">محل انبار (در صورت نیاز)</option>@foreach(var location in Model.AvailableShipmentLocations){<option value="@location.Value">@location.Text</option>}</select><input name="ShipmentStatusInput.Note" maxlength="1000" placeholder="یادداشت وضعیت" /><button type="submit" class="export-small-button">ثبت</button></form></td>
                 </tr>
             }
@@ -308,7 +315,9 @@
 
     <section id="foreign-exchange-commitments" class="export-panel">
         <div class="export-panel-head"><div><span>تعهد ارزی صادرات</span><h2>ثبت تعهد ارزی</h2><p>مبلغ تعهد، ارز، مبنای ایجاد، درصد تعهد و سررسید را به قرارداد صادراتی متصل کنید.</p></div></div>
-        <form method="post" asp-page-handler="CreateExchangeCommitment" class="export-form">
+        @{ var foreignexchange = Model.Intelligence.Where(x => x.Target == "#foreign-exchange").ToArray(); }
+<div class="export-section-intelligence" data-create-insight="foreign-exchange-commitments"><div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>هوشمندی تعهد ارزی</strong><small>پایش مبلغ، سررسید و وصول</small></div>@if(foreignexchange.Length == 0){<p>تحلیل با ثبت اطلاعات واقعی فعال می‌شود.</p>}@foreach(var insight in foreignexchange){<article class="export-section-insight-card @insight.Severity"><span>@insight.Icon</span><div><b>@insight.Title</b><p>@insight.Description</p></div><strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a></article>}</div>
+<form method="post" asp-page-handler="CreateExchangeCommitment" class="export-form">
             <input type="hidden" asp-for="EditingOrderId" />
             <div asp-validation-summary="ModelOnly" class="export-validation"></div>
             <div class="export-form-grid">
@@ -328,7 +337,7 @@
     <section id="foreign-exchange" class="export-panel">
         <div class="export-panel-head"><div><span>تطبیق وصول و رفع تعهد</span><h2>مانده تعهدات و تخصیص دریافت ارزی</h2><p>دریافت تسویه‌شده را به تعهد مربوط تخصیص دهید؛ اصلاح تخصیص با سند برگشت مستقل و قابل ردیابی انجام می‌شود.</p></div></div>
         @{
-            var fxInsights = Model.Intelligence.Where(x => x.Target == "foreign-exchange").ToArray();
+            var fxInsights = Model.Intelligence.Where(x => x.Target == "#foreign-exchange").ToArray();
         }
         <div class="export-section-intelligence" data-section-insight="foreign-exchange">
             <div class="export-section-intelligence-head"><span class="export-section-pulse"></span><strong>@("\u0647\u0648\u0634\u0645\u0646\u062f\u06cc \u0645\u062d\u0627\u0633\u0628\u0627\u062a \u0648 \u062a\u0639\u0647\u062f\u0627\u062a \u0627\u0631\u0632\u06cc")</strong><small>@("\u062a\u062d\u0644\u06cc\u0644 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0628\u062e\u0634")</small></div>
@@ -345,10 +354,11 @@
             }
         </div>
         <div class="export-table-wrap"><table class="export-table">
-            <thead><tr><th>شماره تعهد</th><th>قرارداد</th><th>ارز</th><th>مبلغ تعهد</th><th>وصول‌شده</th><th>مانده</th><th>سررسید</th><th>وضعیت</th></tr></thead>
+            <thead><tr><th>ردیف</th><th>شماره تعهد</th><th>قرارداد</th><th>ارز</th><th>مبلغ تعهد</th><th>وصول‌شده</th><th>مانده</th><th>سررسید</th><th>وضعیت</th></tr></thead>
             <tbody>
-            @if(Model.ExchangeCommitments.Count == 0){<tr><td colspan="8" class="export-empty">تعهد ارزی ثبت نشده است.</td></tr>}
-            @foreach(var item in Model.ExchangeCommitments){<tr><td><bdi>@item.CommitmentNumber</bdi></td><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.CurrencyCode</bdi></td><td>@item.RequiredAmount.ToString("N2")</td><td>@item.CollectedAmount.ToString("N2")</td><td class="@(item.RemainingAmount > 0 ? "export-risk" : "export-ok")">@item.RemainingAmount.ToString("N2")</td><td>@(item.DueDate?.ToString("yyyy/MM/dd") ?? "—")</td><td><span class="export-status">@CommitmentStatus(item.Status)</span></td></tr>}
+            @if(Model.ExchangeCommitments.Count == 0){<tr><td colspan="9" class="export-empty">تعهد ارزی ثبت نشده است.</td></tr>}
+            @{ var commitmentRowNumber = 0; }
+            @foreach(var item in Model.ExchangeCommitments){<tr><td class="export-row-number">@(++commitmentRowNumber)</td><td><bdi>@item.CommitmentNumber</bdi></td><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.CurrencyCode</bdi></td><td>@item.RequiredAmount.ToString("N2")</td><td>@item.CollectedAmount.ToString("N2")</td><td class="@(item.RemainingAmount > 0 ? "export-risk" : "export-ok")">@item.RemainingAmount.ToString("N2")</td><td>@(item.DueDate?.ToString("yyyy/MM/dd") ?? "—")</td><td><span class="export-status">@CommitmentStatus(item.Status)</span></td></tr>}
             </tbody>
         </table></div>
 
@@ -371,12 +381,13 @@
         <div class="export-subpanel">
             <h3>سوابق تخصیص و برگشت</h3>
             <div class="export-table-wrap"><table class="export-table">
-                <thead><tr><th>تعهد</th><th>سند دریافت</th><th>مبلغ تخصیص</th><th>برگشت</th><th>خالص تخصیص</th><th>کارمزد</th><th>نرخ مبنا</th><th>مبلغ مبنا</th><th>عملیات</th></tr></thead>
+                <thead><tr><th>ردیف</th><th>تعهد</th><th>سند دریافت</th><th>مبلغ تخصیص</th><th>برگشت</th><th>خالص تخصیص</th><th>کارمزد</th><th>نرخ مبنا</th><th>مبلغ مبنا</th><th>عملیات</th></tr></thead>
                 <tbody>
-                @if(Model.ExchangeAllocations.Count == 0){<tr><td colspan="9" class="export-empty">تخصیصی ثبت نشده است.</td></tr>}
-                @foreach(var item in Model.ExchangeAllocations)
+                @if(Model.ExchangeAllocations.Count == 0){<tr><td colspan="10" class="export-empty">تخصیصی ثبت نشده است.</td></tr>}
+                @{ var allocationRowNumber = 0; }
+            @foreach(var item in Model.ExchangeAllocations)
                 {
-                    <tr><td><bdi>@item.CommitmentNumber</bdi></td><td><bdi>@item.ReceiptNumber</bdi></td><td>@item.AllocatedAmount.ToString("N2") @item.CurrencyCode</td><td>@item.ReversedAmount.ToString("N2")</td><td>@item.NetAllocatedAmount.ToString("N2")</td><td>@item.BankFeeAmount.ToString("N2")</td><td>@item.RateToBase.ToString("N6")</td><td>@item.BaseAmount.ToString("N2")</td>
+                    <tr><td class="export-row-number">@(++allocationRowNumber)</td><td><bdi>@item.CommitmentNumber</bdi></td><td><bdi>@item.ReceiptNumber</bdi></td><td>@item.AllocatedAmount.ToString("N2") @item.CurrencyCode</td><td>@item.ReversedAmount.ToString("N2")</td><td>@item.NetAllocatedAmount.ToString("N2")</td><td>@item.BankFeeAmount.ToString("N2")</td><td>@item.RateToBase.ToString("N6")</td><td>@item.BaseAmount.ToString("N2")</td>
                         <td><form method="post" asp-page-handler="ReverseExchangeAllocation" class="export-inline-form"><input type="hidden" name="ExchangeReversalInput.AllocationId" value="@item.Id" /><input name="ExchangeReversalInput.ReversedAmount" type="number" min="0.0001" max="@item.NetAllocatedAmount" step="0.0001" required placeholder="مبلغ برگشت" /><input name="ExchangeReversalInput.Reason" maxlength="1000" required placeholder="دلیل برگشت" /><button type="submit" class="export-small-button">ثبت برگشت</button></form></td>
                     </tr>
                 }
@@ -459,7 +470,7 @@
 .export-validation{color:#842638;font-size:13px;margin:0 0 10px}
 .export-table-wrap{overflow:auto}
 .export-table{width:100%;min-width:950px;border-collapse:collapse}
-.export-table th,.export-table td{padding:11px 10px;border-bottom:1px solid #f0e8eb;text-align:right;vertical-align:middle;font-size:14px;line-height:1.8}
+.export-row-number{width:54px;text-align:center!important;color:#725767;font-variant-numeric:tabular-nums}.export-table th,.export-table td{padding:11px 10px;border-bottom:1px solid #f0e8eb;text-align:right;vertical-align:middle;font-size:14px;line-height:1.8}
 .export-table th{background:#faf6f8;color:#5b1027;font-weight:600}
 .export-table td small{display:block;color:#756970;font-size:12px;margin-top:3px}
 .export-status{display:inline-flex;padding:5px 9px;border-radius:20px;background:#f6eef1;color:#6a3348;font-size:12px}

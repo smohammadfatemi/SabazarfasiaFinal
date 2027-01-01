@@ -79,17 +79,28 @@
             <div><span>کتابخانه کنترل‌شده</span><h2>اسناد و نسخه‌های ثبت‌شده</h2><p>فقط نسخه مصوب و جاری برای کاربران عادی قابل استفاده است.</p></div>
             @if (Model.CanControl) { <span class="eqms-admin-chip">دسترسی کنترل مستندات فعال</span> }
         </div>
-        <div class="eqms-table-wrap">
+        <div class="eqms-submenu-intelligence" data-eqms-intelligence="catalog">
+    <span class="eqms-submenu-pulse"></span>
+    <div><strong>Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ù‡ÙˆØ´Ù…Ù†Ø¯ Ú©ØªØ§Ø¨Ø®Ø§Ù†Ù‡ Ø§Ø³Ù†Ø§Ø¯</strong><p>ÙˆØ¶Ø¹ÛŒØª ØªØ£ÛŒÛŒØ¯ØŒ Ø§Ø¹ØªØ¨Ø§Ø± ÙØ§ÛŒÙ„ Ùˆ Ø§Ø³Ù†Ø§Ø¯ Ù…Ø¹ÙˆÙ‚ Ø¨Ø± Ø§Ø³Ø§Ø³ Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§ÛŒ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡ Ø¨Ø±Ø±Ø³ÛŒ Ù…ÛŒâ€ŒØ´ÙˆØ¯.</p></div>
+    <div class="eqms-submenu-insights">
+        @foreach (var insight in Model.Intelligence.Where(x => x.Target == "#catalog"))
+        {
+            <article class="@insight.Severity"><b>@insight.Title</b><p>@insight.Description</p><strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a></article>
+        }
+    </div>
+</div>
+<div class="eqms-table-wrap">
             <table class="eqms-table">
-                <thead><tr><th>کد سند</th><th>عنوان و فایل</th><th>نوع</th><th>نسخه</th><th>وضعیت</th><th>عملیات</th><th>گردش کار</th></tr></thead>
+                <thead><tr><th class="eqms-row-number-head">ردیف</th><th>کد سند</th><th>عنوان و فایل</th><th>نوع</th><th>نسخه</th><th>وضعیت</th><th>عملیات</th><th>گردش کار</th></tr></thead>
                 <tbody>
                 @if (Model.Documents.Count == 0)
                 {
-                    <tr><td colspan="7" class="eqms-empty">هنوز سندی در کتابخانه ثبت نشده است.</td></tr>
+                    <tr><td colspan="8" class="eqms-empty">هنوز سندی در کتابخانه ثبت نشده است.</td></tr>
                 }
+                @{ var documentRowNumber = 0; }
                 @foreach (var doc in Model.Documents)
                 {
-                    <tr>
+                    <tr><td class="eqms-row-number">@(++documentRowNumber)</td>
                         <td><bdi class="eqms-code">@doc.DocumentCode</bdi></td>
                         <td><strong class="eqms-document-title">@doc.Title</strong><small>@doc.OriginalFileName</small><small>بارگذاری: @doc.UploadedAtUtc.ToLocalTime().ToString("yyyy/MM/dd")</small></td>
                         <td>@TypeName(doc.DocumentType)</td>
@@ -140,7 +151,14 @@
     {
         <section class="eqms-section" id="upload">
             <div class="eqms-section-head"><div><span>ثبت سند جدید</span><h2>ایجاد نسخه اولیه برای بررسی و تأیید</h2><p>سند پس از بارگذاری منتشر نمی‌شود؛ ابتدا باید کنترل و تأیید شود.</p></div></div>
-            <form method="post" enctype="multipart/form-data" asp-page-handler="Upload" class="eqms-upload-form">
+            <div class="eqms-submenu-intelligence" data-eqms-intelligence="upload">
+    <span class="eqms-submenu-pulse"></span>
+    <div><strong>Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ù‡ÙˆØ´Ù…Ù†Ø¯ Ø«Ø¨Øª Ø³Ù†Ø¯</strong><p>Ø³Ù†Ø¯ ØªØ§Ø²Ù‡ Ø§Ø¨ØªØ¯Ø§ Ø¯Ø± Ø§Ù†ØªØ¸Ø§Ø± ØªØ£ÛŒÛŒØ¯ Ù…ÛŒâ€ŒÙ…Ø§Ù†Ø¯ Ùˆ ØªØ§ ØªØµÙˆÛŒØ¨ Ù…Ø³Ø¦ÙˆÙ„ Ù…Ø¬Ø§Ø²ØŒ Ù†Ø³Ø®Ù‡ Ù…Ø¹ØªØ¨Ø± Ø³Ø§Ø²Ù…Ø§Ù† Ù…Ø­Ø³ÙˆØ¨ Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯.</p></div>
+    <div class="eqms-submenu-insights">
+        <article><b>Ú©Ù†ØªØ±Ù„ Ù¾ÛŒØ´ Ø§Ø² Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ</b><p>Ø¹Ù†ÙˆØ§Ù†ØŒ Ù†ÙˆØ¹ Ø³Ù†Ø¯ Ùˆ Ù†Ø³Ø®Ù‡ ÙØ§ÛŒÙ„ Ø±Ø§ Ø¨Ø±Ø±Ø³ÛŒ Ú©Ù†ÛŒØ¯Ø› Ø§Ø² Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ Ù†Ø³Ø®Ù‡ ØªÚ©Ø±Ø§Ø±ÛŒ Ø®ÙˆØ¯Ø¯Ø§Ø±ÛŒ Ú©Ù†ÛŒØ¯.</p><strong>@Model.Documents.Count Ø³Ù†Ø¯ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡</strong><a href="#catalog">Ø¨Ø±Ø±Ø³ÛŒ Ú©ØªØ§Ø¨Ø®Ø§Ù†Ù‡ Ø§Ø³Ù†Ø§Ø¯</a></article>
+    </div>
+</div>
+<form method="post" enctype="multipart/form-data" asp-page-handler="Upload" class="eqms-upload-form">
                 <div class="eqms-form-grid">
                     <label>عنوان سند<input asp-for="Title" maxlength="200" required placeholder="عنوان دقیق و قابل جست‌وجوی سند" /></label>
                     <label>نوع سند
@@ -165,18 +183,29 @@
 
     <section class="eqms-section" id="change-requests">
         <div class="eqms-section-head"><div><span>گردش بازنگری و تأیید</span><h2>درخواست‌های تغییر و وضعیت تصمیم</h2><p>هر درخواست باید به سند مشخص، دلیل تغییر، مسئول کنترل و نتیجه تأیید متصل باشد.</p></div></div>
-        <div class="eqms-table-wrap">
+        <div class="eqms-submenu-intelligence" data-eqms-intelligence="changes">
+    <span class="eqms-submenu-pulse"></span>
+    <div><strong>Ù¾Ø§ÛŒØ´ Ù‡ÙˆØ´Ù…Ù†Ø¯ Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ø²Ù†Ú¯Ø±ÛŒ</strong><p>Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§ÛŒ Ù…Ø¹ÙˆÙ‚ Ùˆ Ù…Ø±Ø§Ø­Ù„ Ø¨Ø¯ÙˆÙ† ØªØµÙ…ÛŒÙ… Ø§Ø² Ø³ÙˆØ§Ø¨Ù‚ Ù‡Ù…ÛŒÙ† Ø´Ø±Ú©Øª Ø´Ù†Ø§Ø³Ø§ÛŒÛŒ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯.</p></div>
+    <div class="eqms-submenu-insights">
+        @foreach (var insight in Model.Intelligence.Where(x => x.Target == "#change-requests"))
+        {
+            <article class="@insight.Severity"><b>@insight.Title</b><p>@insight.Description</p><strong>@insight.Metric</strong><a href="@insight.Target">@insight.Action</a></article>
+        }
+    </div>
+</div>
+<div class="eqms-table-wrap">
             <table class="eqms-table">
-                <thead><tr><th>شناسه</th><th>سند مرجع</th><th>دلیل تغییر</th><th>درخواست‌دهنده</th><th>وضعیت</th><th>اقدام</th></tr></thead>
+                <thead><tr><th class="eqms-row-number-head">ردیف</th><th>شناسه</th><th>سند مرجع</th><th>دلیل تغییر</th><th>درخواست‌دهنده</th><th>وضعیت</th><th>اقدام</th></tr></thead>
                 <tbody>
                 @if (Model.ChangeRequests.Count == 0)
                 {
-                    <tr><td colspan="6" class="eqms-empty">درخواست بازنگری ثبت نشده است.</td></tr>
+                    <tr><td colspan="7" class="eqms-empty">درخواست بازنگری ثبت نشده است.</td></tr>
                 }
+                @{ var changeRowNumber = 0; }
                 @foreach (var request in Model.ChangeRequests)
                 {
                     var doc = Model.Documents.FirstOrDefault(x => x.Id == request.ControlledDocumentId);
-                    <tr>
+                    <tr><td class="eqms-row-number">@(++changeRowNumber)</td>
                         <td><bdi>#@request.Id</bdi></td>
                         <td>@(doc?.DocumentCode ?? "سند مرجع")</td>
                         <td class="eqms-reason">@request.ChangeReason</td>
@@ -226,7 +255,15 @@
 
     <section class="eqms-section eqms-controls" id="quality-controls">
         <div class="eqms-section-head"><div><span>کنترل‌های سیستمی فعال</span><h2>ردیابی، نسخه‌بندی و کنترل انتشار</h2></div></div>
-        <div class="eqms-control-grid">
+        <div class="eqms-submenu-intelligence" data-eqms-intelligence="quality">
+    <span class="eqms-submenu-pulse"></span>
+    <div><strong>Ù¾Ø§ÛŒØ´ Ø³Ù„Ø§Ù…Øª Ú©Ù†ØªØ±Ù„ Ú©ÛŒÙÛŒØª</strong><p>Ø´Ø§Ø®Øµâ€ŒÙ‡Ø§ÛŒ ØµØ­Øª ÙØ§ÛŒÙ„ØŒ Ù†Ø³Ø®Ù‡ Ø¬Ø§Ø±ÛŒ Ùˆ ØªÙÚ©ÛŒÚ© Ø¯Ø³ØªØ±Ø³ÛŒ Ø´Ø±Ú©Øª Ø¯Ø± Ù‡Ù…ÛŒÙ† ØµÙØ­Ù‡ Ú©Ù†ØªØ±Ù„ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯.</p></div>
+    <div class="eqms-submenu-insights">
+        <article><b>ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒ Ù‚Ø§Ø¨Ù„ Ø¨Ø±Ø±Ø³ÛŒ</b><p>ØªØ¹Ø¯Ø§Ø¯ ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒÛŒ Ú©Ù‡ Ø¯Ø± ÙÙ‡Ø±Ø³Øª ÙØ¹Ù„ÛŒ Ø¨Ø±Ø§ÛŒ Ú©Ù†ØªØ±Ù„ Ùˆ Ù¾ÛŒØ´â€ŒÙ†Ù…Ø§ÛŒØ´ Ø¯Ø± Ø¯Ø³ØªØ±Ø³â€ŒØ§Ù†Ø¯.</p><strong>@Model.Documents.Count ÙØ§ÛŒÙ„</strong><a href="#catalog">Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ø§Ø³Ù†Ø§Ø¯</a></article>
+        <article><b>Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ø²</b><p>Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§ÛŒÛŒ Ú©Ù‡ Ù‡Ù†ÙˆØ² Ø¨Ù‡ ØªØµÙ…ÛŒÙ… Ù†Ù‡Ø§ÛŒÛŒ Ù†Ø±Ø³ÛŒØ¯Ù‡â€ŒØ§Ù†Ø¯.</p><strong>@Model.ChangeRequests.Count(x => x.Status == "PendingApproval" || x.Status == "ApprovedForRevision" || x.Status == "RevisionSubmitted") Ù…ÙˆØ±Ø¯</strong><a href="#change-requests">Ù¾ÛŒÚ¯ÛŒØ±ÛŒ Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÙ‡Ø§</a></article>
+    </div>
+</div>
+<div class="eqms-control-grid">
             <article><span class="eqms-control-icon">✓</span><h3>تفکیک سازمانی</h3><p>دسترسی اسناد و درخواست‌ها در محدوده شرکت جاری کنترل می‌شود.</p></article>
             <article><span class="eqms-control-icon">↻</span><h3>نسخه‌بندی</h3><p>نسخه قبلی پس از تأیید نسخه جدید از حالت جاری خارج می‌شود.</p></article>
             <article><span class="eqms-control-icon">⌕</span><h3>صحت فایل</h3><p>برای فایل بارگذاری‌شده اثرانگشت SHA-256 نگهداری می‌شود.</p></article>
@@ -280,13 +317,25 @@
 .eqms-metrics article strong{font-size:24px;color:#5b1027;font-weight:600}
 .eqms-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
 .eqms-tabs a{padding:9px 14px;border:1px solid #e6d8de;border-radius:10px;background:#fff;color:#5b1027;text-decoration:none;font-size:14px}
+.eqms-submenu-intelligence{display:grid;grid-template-columns:12px minmax(180px,1fr);gap:10px;margin:0 0 14px;padding:12px 14px;border:1px solid #eadde2;border-radius:12px;background:linear-gradient(120deg,#fff,#faf6f8);animation:eqmsEnter .4s both}
+.eqms-submenu-pulse{width:9px;height:9px;margin-top:7px;border-radius:50%;background:#7a1835;box-shadow:0 0 0 5px rgba(122,24,53,.08);animation:eqmsPulse 2s infinite}
+.eqms-submenu-intelligence>div:nth-child(2)>strong{color:#5b1027;font-size:14px;font-weight:600}
+.eqms-submenu-intelligence>div:nth-child(2)>p{margin:3px 0 0;color:#6b5c63;font-size:12px;line-height:1.8}
+.eqms-submenu-insights{grid-column:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.eqms-submenu-insights article{padding:10px;border:1px solid #eee2e7;border-radius:9px;background:#fff}
+.eqms-submenu-insights b{font-size:13px;color:#4d1529;font-weight:600}
+.eqms-submenu-insights p{margin:4px 0;color:#65565d;font-size:12px;line-height:1.7}
+.eqms-submenu-insights strong,.eqms-submenu-insights a{font-size:12px;color:#6a233e}
+.eqms-submenu-insights a{margin-inline-start:10px;text-decoration:none}
+@@media(max-width:600px){.eqms-submenu-intelligence{grid-template-columns:10px 1fr}.eqms-submenu-insights{grid-column:2}}
+@@media(prefers-reduced-motion:reduce){.eqms-submenu-intelligence,.eqms-submenu-pulse{animation:none}}
 .eqms-section{background:#fff;border:1px solid #eadde2;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 7px 22px rgba(63,11,28,.045);animation:eqmsEnter .5s ease both;scroll-margin-top:18px}
 .eqms-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .eqms-section-head h2{font-size:19px;line-height:1.7;margin:4px 0;color:#4d1529;font-weight:700}
 .eqms-admin-chip,.eqms-current{display:inline-flex;padding:6px 10px;border-radius:20px;background:#f6eef1;color:#681d36;font-size:12px}
 .eqms-table-wrap{overflow:auto}
 .eqms-table{width:100%;border-collapse:collapse;min-width:900px}
-.eqms-table th,.eqms-table td{padding:12px 11px;border-bottom:1px solid #f0e8eb;text-align:right;font-size:14px;line-height:1.8;vertical-align:middle}
+.eqms-row-number{width:58px;text-align:center!important;color:#725767;font-variant-numeric:tabular-nums}.eqms-row-number-head{text-align:center!important}.eqms-table th,.eqms-table td{padding:12px 11px;border-bottom:1px solid #f0e8eb;text-align:right;font-size:14px;line-height:1.8;vertical-align:middle}
 .eqms-table th{background:#faf6f8;color:#5b1027;font-weight:600}
 .eqms-table td small{display:block;color:#766970;margin-top:4px;font-size:12px}
 .eqms-document-title{font-weight:600;color:#34262c}
