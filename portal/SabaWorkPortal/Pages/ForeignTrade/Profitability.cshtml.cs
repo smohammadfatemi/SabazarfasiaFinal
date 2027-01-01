@@ -68,8 +68,8 @@ public sealed class ProfitabilityModel(PortalDbContext db, ICompanyScope company
             from lot in lotJoin.DefaultIfEmpty()
             where line.CompanyId == companyId && shipmentIds.Contains(line.ShipmentId)
             select new LineData(line.ShipmentId, line.Quantity,
-                line.InventoryLotId == null ? null : (decimal?)lot.UnitCost,
-                line.InventoryLotId == null ? null : lot.CurrencyCode)
+                lot == null ? null : (decimal?)lot.UnitCost,
+                lot == null ? null : lot.CurrencyCode)
             ).ToListAsync(ct);
 
         var bankFeeRows = await (from allocation in db.ForeignExportExchangeAllocations.AsNoTracking()
