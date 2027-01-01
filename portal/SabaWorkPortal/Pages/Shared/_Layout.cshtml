@@ -39,6 +39,7 @@
         : path.StartsWith("/Suggestions", StringComparison.OrdinalIgnoreCase) ? L("نظام پیشنهادها", "Suggestions")
         : path.StartsWith("/KnowledgeBase", StringComparison.OrdinalIgnoreCase) ? L("پایگاه دانش", "Knowledge Base")
         : path.StartsWith("/PhoneDirectory", StringComparison.OrdinalIgnoreCase) ? L("دفتر تلفن", "Phone Directory")
+        : path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? L("مکاتبات سازمانی", "Organizational Correspondence")
         : path.StartsWith("/Communications", StringComparison.OrdinalIgnoreCase) ? L("ارتباطات سازمانی", "Communications")
         : path.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) ? L("پروژه‌ها و وظایف", "Projects & Tasks")
         : path.StartsWith("/Requests", StringComparison.OrdinalIgnoreCase) ? L("درخواست‌ها", "Requests")
@@ -188,6 +189,10 @@
                         </details>
                     </div>
                 </details>
+                }
+                @if (authenticated)
+                {
+                    <a class="side-link @(path.StartsWith("/Correspondence", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="/Correspondence"><span class="side-icon">✉</span><span>@L("مکاتبات سازمانی", "Organizational Correspondence")</span></a>
                 }
                 @if (visibleMenuKeys.Contains("CRM"))
                 {

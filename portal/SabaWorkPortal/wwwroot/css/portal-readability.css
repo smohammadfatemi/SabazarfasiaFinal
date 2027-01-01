@@ -286,3 +286,10 @@ body[data-theme="burgundy"]{--brand:#701632!important;--brand-dark:#4f1025!impor
 .deskcal-note,.deskcal-selected,#dcForm{background:#faf7f8!important;border-color:#e5dfe2!important}
 .home-fx-widget .home-widget-foot a,.home-widget-kicker{color:#701632!important}
 .management-finance-section{border-color:#e5dfe2!important;background:linear-gradient(145deg,#fff,#faf7f8)!important}
+
+/* Correspondence release header readability fixes. */
+.app-topbar .language-switch{background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.36)!important}
+.app-topbar .language-switch a,.app-topbar .language-switch a:visited,.app-topbar .language-switch a:hover,.app-topbar .language-switch a:focus{color:#fff!important;background:transparent!important;border-color:rgba(255,255,255,.28)!important}
+.app-topbar .language-switch a:hover,.app-topbar .language-switch a:focus{background:rgba(255,255,255,.18)!important}
+.app-footer .portal-version{color:#fff!important;background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.28)!important}
+.portal-home-copy h1{margin-top:2em!important}
