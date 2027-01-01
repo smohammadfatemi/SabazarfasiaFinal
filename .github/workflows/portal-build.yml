@@ -56,7 +56,8 @@ jobs:
         shell: bash
         run: |
           for attempt in $(seq 1 30); do
-            if /opt/mssql-tools18/bin/sqlcmd -S localhost,1433 -U sa -P 'SabaPortal_CI_Qa!2026_Strong' -C -d master -Q "IF DB_ID(N'PortalIntegrationTests') IS NULL CREATE DATABASE [PortalIntegrationTests];"; then
+            container_id="$(docker ps --filter ancestor=mcr.microsoft.com/mssql/server:2022-latest --format '{{.ID}}' | head -n1)"
+            if [ -n "$container_id" ] && docker exec "$container_id" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'SabaPortal_CI_Qa!2026_Strong' -C -d master -Q "IF DB_ID(N'PortalIntegrationTests') IS NULL CREATE DATABASE [PortalIntegrationTests];"; then
               exit 0
             fi
             sleep 2
