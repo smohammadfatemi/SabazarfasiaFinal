@@ -672,3 +672,20 @@ body{background:#f6f3f4!important;background-image:none!important}
 .app-shell,.app-main,.app-content,#main-content,.portal-home{background:#f6f3f4!important;background-image:none!important}
 .app-sidebar .side-link.active,.app-sidebar .nav-group[open]>summary{background:linear-gradient(90deg,rgba(112,22,50,.11),rgba(112,22,50,.025))!important;color:#4f1025!important}
 .app-sidebar .side-link.active .side-icon{background:#701632!important;color:#fff!important}
+/* Foreign-trade module: consistent deep-burgundy controls and neutral surfaces. */
+.export-small-button,.export-primary{
+  display:inline-flex;align-items:center;justify-content:center;gap:.35rem;
+  border:1px solid #5b1027;border-radius:9px;padding:8px 13px;
+  background:#5b1027;color:#fff!important;font-size:13px;font-weight:500;
+  text-decoration:none!important;cursor:pointer;white-space:nowrap;
+}
+.export-small-button:hover,.export-primary:hover{background:#741b36;border-color:#741b36;color:#fff!important}
+.foreign-trade-note,.foreign-trade-error,.foreign-trade-insight{
+  border:1px solid #d7c4c9;border-right:4px solid #5b1027;border-radius:9px;
+  background:#fff;color:#343434;padding:12px 16px;margin-bottom:12px;
+}
+.foreign-trade-error,.foreign-trade-insight.critical{border-right-color:#842638}
+.foreign-trade-insight strong{display:block;color:#5b1027;margin-bottom:4px}
+.foreign-trade-insight .small{color:#5b1027}
+.export-data-warning{display:inline-block;border:1px solid #5b1027;border-radius:6px;padding:3px 7px;color:#5b1027;background:#fff}
+.export-data-success{display:inline-block;border:1px solid #5b1027;border-radius:6px;padding:3px 7px;color:#5b1027;background:#fff}

@@ -78,6 +78,7 @@
         <a href="#foreign-exchange">تعهدات و محاسبات ارزی</a>
         <a href="#foreign-intelligence">رادار هوشمند صادرات</a>
     </nav>
+    <div class="d-flex flex-wrap gap-2 my-3"><a class="export-small-button" asp-page="/ForeignTrade/Containers">&#1605;&#1583;&#1740;&#1585;&#1740;&#1578;&#32;&#1705;&#1575;&#1606;&#1578;&#1740;&#1606;&#1585;&#1607;&#1575;</a><a class="export-small-button" asp-page="/ForeignTrade/Documents">&#1605;&#1582;&#1586;&#1606;&#32;&#1575;&#1587;&#1606;&#1575;&#1583;&#32;&#1589;&#1575;&#1583;&#1585;&#1575;&#1578;&#1740;</a><a class="export-small-button" asp-page="/ForeignTrade/Profitability">&#1587;&#1608;&#1583;&#1570;&#1608;&#1585;&#1740;&#32;&#1589;&#1575;&#1583;&#1585;&#1575;&#1578;</a></div>
 
     <section id="foreign-intelligence" class="export-intelligence" aria-labelledby="exportIntelligenceTitle">
         <div class="export-intelligence-head">
@@ -222,7 +223,7 @@
             @foreach (var item in Model.CustomsDeclarations)
             {
                 <tr><td class="export-row-number">@(++customsRowNumber)</td>
-                    <td><bdi>@item.DeclarationNumber</bdi></td><td><bdi>@item.CustomsSerialNumber</bdi></td><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.HsCode</bdi></td><td>@item.GoodsDescription</td><td><span class="export-status">@CustomsStatus(item.Status)</span></td>
+                    <td><bdi>@item.DeclarationNumber</bdi> <a class="export-small-button" asp-page="/ForeignTrade/CustomsLines" asp-route-declarationId="@item.Id">&#1575;&#1602;&#1604;&#1575;&#1605;&#32;&#1575;&#1592;&#1607;&#1575;&#1585;&#1606;&#1575;&#1605;&#1607;</a></td><td><bdi>@item.CustomsSerialNumber</bdi></td><td><bdi>@item.ContractNumber</bdi></td><td><bdi>@item.HsCode</bdi></td><td>@item.GoodsDescription</td><td><span class="export-status">@CustomsStatus(item.Status)</span></td>
                     <td><form method="post" asp-page-handler="ChangeCustomsStatus" class="export-inline-form"><input type="hidden" name="StatusInput.DeclarationId" value="@item.Id" /><select name="StatusInput.NewStatus" required><option value="">وضعیت جدید</option>@foreach(var status in Enum.GetValues<ForeignCustomsDeclarationStatus>()){<option value="@status">@CustomsStatus(status)</option>}</select><input name="StatusInput.Note" maxlength="1000" placeholder="یادداشت تغییر وضعیت" /><button type="submit" class="export-small-button">ثبت</button></form></td>
                 </tr>
             }
@@ -380,7 +381,7 @@
 
         <div class="export-subpanel">
             <h3>سوابق تخصیص و برگشت</h3>
-            <div class="export-table-wrap"><table class="export-table">
+        <div class="export-table-wrap"><table class="export-table">
                 <thead><tr><th>ردیف</th><th>تعهد</th><th>سند دریافت</th><th>مبلغ تخصیص</th><th>برگشت</th><th>خالص تخصیص</th><th>کارمزد</th><th>نرخ مبنا</th><th>مبلغ مبنا</th><th>عملیات</th></tr></thead>
                 <tbody>
                 @if(Model.ExchangeAllocations.Count == 0){<tr><td colspan="10" class="export-empty">تخصیصی ثبت نشده است.</td></tr>}

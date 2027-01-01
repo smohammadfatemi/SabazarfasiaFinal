@@ -58,6 +58,8 @@ public DbSet<CrmContactCustomerLink> CrmContactCustomerLinks => Set<CrmContactCu
     public DbSet<SalesOrderEvent> SalesOrderEvents => Set<SalesOrderEvent>();
     public DbSet<ForeignExportOrder> ForeignExportOrders => Set<ForeignExportOrder>();
     public DbSet<ForeignCustomsDeclaration> ForeignCustomsDeclarations => Set<ForeignCustomsDeclaration>();
+    public DbSet<ForeignCustomsDeclarationLine> ForeignCustomsDeclarationLines => Set<ForeignCustomsDeclarationLine>();
+    public DbSet<ForeignTradeDocument> ForeignTradeDocuments => Set<ForeignTradeDocument>();
     public DbSet<ForeignCustomsStatusEvent> ForeignCustomsStatusEvents => Set<ForeignCustomsStatusEvent>();
     public DbSet<ForeignExportShipment> ForeignExportShipments => Set<ForeignExportShipment>();
     public DbSet<ForeignExportShipmentLine> ForeignExportShipmentLines => Set<ForeignExportShipmentLine>();
@@ -522,6 +524,40 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
             .HasForeignKey(x => new { x.CompanyId, x.ForeignExportOrderId })
             .HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ForeignCustomsDeclaration>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        builder.Entity<ForeignCustomsDeclarationLine>(entity =>
+        {
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.ForeignCustomsDeclarationId, x.LineNumber }).IsUnique();
+            entity.Property(x => x.HsCode).HasMaxLength(12).IsRequired();
+            entity.Property(x => x.GoodsDescription).HasMaxLength(500).IsRequired();
+            entity.Property(x => x.CountryOfOrigin).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Unit).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.PackageCount).HasDefaultValue(1).IsRequired();
+            entity.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+            entity.Property(x => x.Notes).HasMaxLength(1000).IsRequired();
+            entity.HasCheckConstraint("CK_ForeignCustomsDeclarationLines_Quantity", "[Quantity] > 0");
+            entity.HasCheckConstraint("CK_ForeignCustomsDeclarationLines_Packages", "[PackageCount] > 0");
+            entity.HasCheckConstraint("CK_ForeignCustomsDeclarationLines_Weights", "[NetWeightKg] >= 0 AND [GrossWeightKg] >= [NetWeightKg]");
+            entity.HasCheckConstraint("CK_ForeignCustomsDeclarationLines_Value", "[DeclaredValue] >= 0");
+            entity.HasOne(x => x.Declaration).WithMany().HasForeignKey(x => new { x.CompanyId, x.ForeignCustomsDeclarationId }).HasPrincipalKey(x => new { x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+        builder.Entity<ForeignTradeDocument>(entity =>
+        {
+            entity.HasIndex(x => new { x.CompanyId, x.RelatedEntityType, x.RelatedEntityId, x.UploadedAtUtc });
+            entity.HasIndex(x => new { x.CompanyId, x.Sha256 });
+            entity.Property(x => x.RelatedEntityType).HasMaxLength(24).IsRequired();
+            entity.Property(x => x.DocumentCategory).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.OriginalFileName).HasMaxLength(260).IsRequired();
+            entity.Property(x => x.FileExtension).HasMaxLength(12).IsRequired();
+            entity.Property(x => x.ContentType).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.StoredFileName).HasMaxLength(180).IsRequired();
+            entity.Property(x => x.Sha256).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Notes).HasMaxLength(1000).IsRequired();
+            entity.Property(x => x.UploadedByUserId).HasMaxLength(450).IsRequired();
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
         builder.Entity<ForeignCustomsStatusEvent>().Property(x => x.Note).HasMaxLength(1000).IsRequired();
         builder.Entity<ForeignCustomsStatusEvent>().Property(x => x.ChangedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<ForeignCustomsStatusEvent>().HasIndex(x => new { x.CompanyId, x.ForeignCustomsDeclarationId, x.ChangedAtUtc });

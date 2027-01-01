@@ -1,0 +1,54 @@
+@page
+@model SabaWorkPortal.Pages.ForeignTrade.DocumentsModel
+@{
+    ViewData["Title"] = "اسناد صادراتی";
+}
+<section class="container-fluid py-3" dir="rtl">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div><h1 class="h3 mb-1">مخزن اسناد صادراتی</h1><p class="text-muted mb-0">بایگانی امن اسناد قرارداد، گمرک، حمل و کانتینر با کنترل دسترسی شرکتی</p></div>
+        <a class="btn btn-outline-secondary" asp-page="/ForeignTrade/Index">بازگشت به مدیریت صادرات</a>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="foreign-trade-error">@Model.Error</div> }
+    <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">تعداد اسناد ثبت‌شده</div><div class="display-6">@Model.Documents.Count</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">حجم کل فایل‌ها</div><div class="display-6">@((Model.Documents.Sum(x => x.FileSize) / 1024d / 1024d).ToString("N1")) مگابایت</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">اسناد با هش ثبت‌شده</div><div class="display-6">@Model.Documents.Count(x => x.Sha256.Length == 64)</div></div></div></div>
+    </div>
+    <div class="card mb-4"><div class="card-header"><h2 class="h5 mb-0">بارگذاری سند جدید</h2></div><div class="card-body">
+        <form method="post" enctype="multipart/form-data" asp-page-handler="Upload" class="row g-3">
+            <div class="col-md-3"><label asp-for="Input.RelatedEntityType" class="form-label">ارتباط با</label><select asp-for="Input.RelatedEntityType" id="relatedType" class="form-select"><option value="Order">قرارداد صادراتی</option><option value="Customs">اظهارنامه گمرکی</option><option value="Shipment">محموله حمل</option><option value="Container">کانتینر</option></select></div>
+            <div class="col-md-5"><label asp-for="Input.RelatedEntityId" class="form-label">رکورد مرتبط</label><select asp-for="Input.RelatedEntityId" id="relatedId" class="form-select" required>
+                <optgroup label="قراردادها" data-type="Order">@foreach (var x in Model.Orders) { <option value="@x.Id">@x.ExportContractNumber — @x.DestinationCountry</option> }</optgroup>
+                <optgroup label="اظهارنامه‌ها" data-type="Customs">@foreach (var x in Model.Declarations) { <option value="@x.Id">@x.DeclarationNumber</option> }</optgroup>
+                <optgroup label="محموله‌ها" data-type="Shipment">@foreach (var x in Model.Shipments) { <option value="@x.Id">@x.ShipmentNumber</option> }</optgroup>
+                <optgroup label="کانتینرها" data-type="Container">@foreach (var x in Model.Containers) { <option value="@x.Id">@x.ContainerNumber</option> }</optgroup>
+            </select></div>
+            <div class="col-md-4"><label asp-for="Input.DocumentCategory" class="form-label">نوع سند</label><select asp-for="Input.DocumentCategory" class="form-select"><option value="Contract">قرارداد</option><option value="ProformaInvoice">پیش‌فاکتور</option><option value="CommercialInvoice">فاکتور تجاری</option><option value="PackingList">لیست بسته‌بندی</option><option value="CertificateOfOrigin">گواهی مبدأ</option><option value="CustomsDeclaration">اظهارنامه گمرکی</option><option value="BillOfLading">بارنامه</option><option value="Insurance">بیمه‌نامه</option><option value="PaymentEvidence">مدرک دریافت وجه</option><option value="Other">سایر</option></select></div>
+            <div class="col-md-5"><label asp-for="Input.Title" class="form-label">عنوان سند</label><input asp-for="Input.Title" class="form-control" maxlength="200" required /></div>
+            <div class="col-md-4"><label asp-for="UploadFile" class="form-label">فایل (حداکثر ۲۵ مگابایت)</label><input asp-for="UploadFile" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx" required /></div>
+            <div class="col-md-3"><label asp-for="Input.Notes" class="form-label">توضیحات</label><input asp-for="Input.Notes" class="form-control" maxlength="1000" /></div>
+            <div class="col-12"><button class="export-small-button" type="submit">بارگذاری و ثبت هش سند</button></div>
+        </form>
+    </div></div>
+    <div class="card"><div class="card-header"><h2 class="h5 mb-0">فهرست اسناد صادراتی</h2></div><div class="table-responsive"><table class="table table-striped table-hover align-middle mb-0">
+        <thead><tr><th>ردیف</th><th>عنوان</th><th>نوع سند</th><th>مرتبط با</th><th>نام فایل</th><th>حجم</th><th>تاریخ بارگذاری</th><th>SHA-256</th><th>دریافت</th></tr></thead>
+        <tbody>@if (Model.Documents.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-4">هنوز سندی ثبت نشده است.</td></tr> } else { var i=0; @foreach (var d in Model.Documents) { i++; <tr><td>@i</td><td>@d.Title</td><td>@d.DocumentCategory</td><td>@d.RelatedEntityType #@d.RelatedEntityId</td><td>@d.OriginalFileName</td><td>@((d.FileSize/1024d).ToString("N0")) KB</td><td>@d.UploadedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td><td><code>@d.Sha256[..Math.Min(12,d.Sha256.Length)]…</code></td><td><a class="export-small-button" asp-page-handler="Download" asp-route-id="@d.Id">دریافت</a></td></tr> } }</tbody>
+    </table></div></div>
+</section>
+@section Scripts {
+<script>
+(() => {
+  const type = document.getElementById('relatedType');
+  const target = document.getElementById('relatedId');
+  if (!type || !target) return;
+  const groups = [...target.querySelectorAll('optgroup')];
+  function filter() {
+    groups.forEach(g => { g.hidden = g.dataset.type !== type.value; });
+    const group = groups.find(g => g.dataset.type === type.value);
+    if (group && group.querySelector('option')) target.value = group.querySelector('option').value;
+    else target.value = '';
+  }
+  type.addEventListener('change', filter); filter();
+})();
+</script>
+}
