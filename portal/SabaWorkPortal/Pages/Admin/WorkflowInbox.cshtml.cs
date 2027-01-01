@@ -35,7 +35,9 @@ public sealed class WorkflowInboxModel(PortalDbContext db, WorkflowEngine engine
     public async Task<IActionResult> OnGetAsync()
     {
         if (db.CurrentCompanyId is not > 0) return Forbid();
-        await LoadAsync();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+        await LoadAsync(userId, GetActorRoles());
         return Page();
     }
 
@@ -93,16 +95,10 @@ public sealed class WorkflowInboxModel(PortalDbContext db, WorkflowEngine engine
             return RedirectToPage();
         }
 
-        var roles = User.Claims
-            .Where(x => x.Type == ClaimTypes.Role || x.Type == "role" || x.Type == "roles")
-            .Select(x => x.Value)
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
         try
         {
-            await engine.CompleteTaskAsync(companyId, TaskId, userId, roles, ActionKey, DecisionNote);
+            await engine.CompleteTaskAsync(companyId, TaskId, userId,
+                GetActorRoles(), ActionKey, DecisionNote);
             TempData["Success"] = "تصمیم ثبت شد و گردش‌کار به مرحله بعد منتقل شد.";
         }
         catch (DbUpdateConcurrencyException)
@@ -120,7 +116,14 @@ public sealed class WorkflowInboxModel(PortalDbContext db, WorkflowEngine engine
         return RedirectToPage();
     }
 
-    private async Task LoadAsync()
+    private string[] GetActorRoles() => User.Claims
+        .Where(x => x.Type == ClaimTypes.Role || x.Type == "role" || x.Type == "roles")
+        .Select(x => x.Value)
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    private async Task LoadAsync(string userId, string[] roles)
     {
         var companyId = db.CurrentCompanyId!.Value;
         var now = DateTime.UtcNow;
@@ -146,7 +149,9 @@ public sealed class WorkflowInboxModel(PortalDbContext db, WorkflowEngine engine
                            on new { instance.CompanyId, instance.DefinitionId }
                            equals new { definition.CompanyId, DefinitionId = definition.Id }
                          where task.CompanyId == companyId && task.Status == "Pending" &&
-                               instance.Status == "InProgress"
+                               instance.Status == "InProgress" &&
+                               (task.AssignedToUserId == null || task.AssignedToUserId == userId) &&
+                               (task.AssignedRole == null || roles.Contains(task.AssignedRole))
                          orderby task.DueAtUtc
                          select new
                          {
@@ -165,7 +170,8 @@ public sealed class WorkflowInboxModel(PortalDbContext db, WorkflowEngine engine
         List<WorkflowTransition> transitions = stageIds.Count == 0
             ? []
             : await db.WorkflowTransitions.AsNoTracking()
-                .Where(x => x.CompanyId == companyId && stageIds.Contains(x.FromStageId))
+                .Where(x => x.CompanyId == companyId && stageIds.Contains(x.FromStageId) &&
+                    (x.RequiredRole == null || roles.Contains(x.RequiredRole)))
                 .ToListAsync();
 
         Tasks = raw.Select(x => new TaskRow(
