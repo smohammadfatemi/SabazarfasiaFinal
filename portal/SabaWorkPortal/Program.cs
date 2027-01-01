@@ -81,6 +81,10 @@ builder.Services.AddScoped<CompanyIntegrationConnectionTester>();
 builder.Services.AddHttpClient<TadbirSalesBridgeClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<TadbirFinanceReadService>();
 builder.Services.AddScoped<FinanceJournalPostingService>();
+builder.Services.Configure<MoadianOptions>(builder.Configuration.GetSection("Moadian"));
+builder.Services.AddHttpClient<IMoadianConnectionService, MoadianConnectionService>(client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<IMoadianInvoiceWorkflowService, MoadianInvoiceWorkflowService>();
+builder.Services.AddScoped<IMoadianInvoiceSubmissionService, MoadianInvoiceSubmissionService>();
 builder.Services.AddScoped<UmiMomEconomicEvaluationService>();
 builder.Services.AddScoped<UmiMomProjectFeasibilityService>();
 builder.Services.AddScoped<UmiMomInvestmentCaseCalculator>();
@@ -391,4 +395,52 @@ app.MapGet("/api/umi-mom-organization-data/table/{tableKey}", async (
         return Results.BadRequest(new { error = ex.Message });
     }
 }).RequireAuthorization();
+app.MapPost("/api/finance/moadian/invoices/send", async (
+    List<TaxCollectData.Library.Dto.InvoiceDto>? invoices,
+    IMoadianInvoiceSubmissionService submissionService,
+    MenuPermissionService menuPermissions,
+    HttpContext context,
+    CancellationToken cancellationToken) =>
+{
+    if (!await menuPermissions.CanAccessAsync(context.User, "Finance", cancellationToken))
+        return Results.Forbid();
+
+    if (!context.User.IsInRole("SuperAdmin"))
+    {
+        var role = await menuPermissions.GetCurrentRoleAsync(context.User, cancellationToken);
+        if (role is not ("CompanyAdmin" or "FinanceManager"))
+            return Results.Forbid();
+    }
+
+    try
+    {
+        var result = await submissionService.SendAsync(
+            invoices ?? new List<TaxCollectData.Library.Dto.InvoiceDto>(),
+            cancellationToken);
+        return Results.Ok(new { count = result.Count, invoices = result });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Problem(
+            title: "Moadian configuration or certificate is not ready",
+            detail: ex.Message,
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+        return Results.StatusCode(499);
+    }
+    catch
+    {
+        return Results.Problem(
+            title: "Moadian invoice submission failed",
+            statusCode: StatusCodes.Status502BadGateway);
+    }
+})
+.RequireAuthorization()
+.RequireRateLimiting("PortalRequests");
 app.Run();

@@ -56,6 +56,9 @@ public DbSet<CrmContactCustomerLink> CrmContactCustomerLinks => Set<CrmContactCu
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
     public DbSet<SalesOrderEvent> SalesOrderEvents => Set<SalesOrderEvent>();
+    public DbSet<MoadianProductMapping> MoadianProductMappings => Set<MoadianProductMapping>();
+    public DbSet<MoadianInvoiceSubmission> MoadianInvoiceSubmissions => Set<MoadianInvoiceSubmission>();
+    public DbSet<MoadianInvoiceEvent> MoadianInvoiceEvents => Set<MoadianInvoiceEvent>();
     public DbSet<ForeignExportOrder> ForeignExportOrders => Set<ForeignExportOrder>();
     public DbSet<ForeignCustomsDeclaration> ForeignCustomsDeclarations => Set<ForeignCustomsDeclaration>();
     public DbSet<ForeignCustomsDeclarationLine> ForeignCustomsDeclarationLines => Set<ForeignCustomsDeclarationLine>();
@@ -424,6 +427,60 @@ public DbSet<CrmExternalMapping> CrmExternalMappings => Set<CrmExternalMapping>(
         builder.Entity<CompanyUserGroup>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
         builder.Entity<CompanyUserGroupMember>().HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
 
+        builder.Entity<MoadianProductMapping>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.ProductCode).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.StandardProductServiceId).HasMaxLength(13).IsRequired();
+            entity.Property(x => x.MeasurementUnitCode).HasMaxLength(8).IsRequired();
+            entity.Property(x => x.VatRatePercent).HasPrecision(9, 4);
+            entity.Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(x => x.UpdatedByUserId).HasMaxLength(450).IsRequired();
+            entity.HasIndex(x => new { x.CompanyId, x.ProductCode }).IsUnique();
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<MoadianInvoiceSubmission>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.TaxId).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(24).IsRequired();
+            entity.Property(x => x.ExternalUid).HasMaxLength(100);
+            entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
+            entity.Property(x => x.ExternalStatus).HasMaxLength(64);
+            entity.Property(x => x.Article6Status).HasMaxLength(64);
+            entity.Property(x => x.LastErrorCode).HasMaxLength(100);
+            entity.Property(x => x.LastErrorMessage).HasMaxLength(2000);
+            entity.Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+            entity.HasAlternateKey(x => new { x.CompanyId, x.Id });
+            entity.HasIndex(x => new { x.CompanyId, x.SalesOrderId }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.TaxId }).IsUnique();
+            entity.HasIndex(x => new { x.CompanyId, x.Status, x.UpdatedAtUtc });
+            entity.HasOne(x => x.SalesOrder).WithMany()
+                .HasForeignKey(x => new { x.CompanyId, x.SalesOrderId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
+
+        builder.Entity<MoadianInvoiceEvent>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.EventType).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.PreviousStatus).HasMaxLength(24);
+            entity.Property(x => x.NewStatus).HasMaxLength(24).IsRequired();
+            entity.Property(x => x.ExternalUid).HasMaxLength(100);
+            entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
+            entity.Property(x => x.ErrorCode).HasMaxLength(100);
+            entity.Property(x => x.Message).HasMaxLength(2000);
+            entity.Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
+            entity.HasOne(x => x.Submission).WithMany(x => x.Events)
+                .HasForeignKey(x => new { x.CompanyId, x.SubmissionId })
+                .HasPrincipalKey(x => new { x.CompanyId, x.Id })
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(x => new { x.CompanyId, x.SubmissionId, x.OccurredAtUtc });
+            entity.HasQueryFilter(x => CurrentCompanyId != null && x.CompanyId == CurrentCompanyId);
+        });
         builder.Entity<Company>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<ForeignExportOrder>().Property(x => x.ExportContractNumber).HasMaxLength(60).IsRequired();
         builder.Entity<ForeignExportOrder>().Property(x => x.BuyerReference).HasMaxLength(80).IsRequired();
@@ -1546,6 +1603,7 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
             entity.Property(x => x.Zone).HasMaxLength(32);
             entity.Property(x => x.EconomicCode).HasMaxLength(64);
             entity.Property(x => x.RegistrationCode).HasMaxLength(64);
+            entity.Property(x => x.BuyerNationalId).HasMaxLength(12);
             entity.Property(x => x.ManufacturerNumber).HasMaxLength(64);
             entity.Property(x => x.CeoEmail).HasMaxLength(255);
             entity.Property(x => x.FinanceEmail).HasMaxLength(255);
@@ -2245,7 +2303,7 @@ builder.Entity<InventoryValuationLayer>().HasAlternateKey(x => new { x.CompanyId
                 }
             }
 
-            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmContact and not CrmContactGroup and not CrmContactGroupMember and not CrmCustomerProfile and not CrmContactCustomerLink and not CrmExternalMapping and not CrmSyncRun and not CrmSyncItem and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmOpportunityStageEvent and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not ForeignExportOrder and not ForeignCustomsDeclaration and not ForeignCustomsDeclarationLine and not ForeignTradeDocument and not ForeignExportCost and not ForeignCustomsStatusEvent and not ForeignExportShipment and not ForeignExportShipmentLine and not ForeignExportShipmentContainer and not ForeignExportShipmentStatusEvent and not ForeignExportExchangeCommitment and not ForeignExportExchangeAllocation and not ForeignExportExchangeAllocationReversal and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not InventoryValuationLayer and not InventoryValuationAllocation and not InventoryValuationTransferLine and not InventoryValuationTransferReversal and not InventoryCategory and not InventoryUnit and not InventoryUnitConversion and not InventoryBin and not InventoryCount and not InventoryCountLine and not InventoryRequest and not InventoryRequestLine and not InventoryReservation and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceAssetGroup and not FinanceAssetSubGroup and not FinanceAssetDepreciationTable and not FinanceAssetLocation and not FinanceAssetLocationCodeLength and not FinanceAssetPersonnel and not FinanceFixedAssetPart and not FinanceFixedAssetOperation and not FinanceFixedAsset and not FinanceCashbox and not FinanceCashTransaction and not FinanceCheckBook and not FinanceCheck and not FinanceCheckStatusHistory and not FinanceBankStatement and not FinanceBankStatementLine and not FinanceBankReconciliation and not UmiMomMarketIntelligence and not UmiMomOpportunityAssessment and not UmiMomOrderEvaluation and not UmiMomCashFlowProjection and not UmiMomDecisionApproval and not UmiMomInvestmentCase and not UmiMomInvestmentScenario and not UmiMomInvestmentPeriod and not UmiMomSalesHistory and not UmiMomPriceObservation and not ControlledDocument and not DocumentChangeRequest)
+            if (entry.Entity is not ServiceRequest and not WorkProject and not ProjectTask and not ProjectMember and not ProjectPhase and not ProjectMilestone and not ProjectRisk and not ProjectBaseline and not ProjectProgressReport and not CompanyModuleSetting and not PortalNotification and not PortalNote and not PortalDirectMessage and not PortalMessageAttachment and not PortalActivityLog and not PortalActivityLogArchive and not CrmCustomer and not CrmContact and not CrmContactGroup and not CrmContactGroupMember and not CrmCustomerProfile and not CrmContactCustomerLink and not CrmExternalMapping and not CrmSyncRun and not CrmSyncItem and not CrmActivity and not VoipCall and not CrmPriceRequest and not CrmTargetGroup and not CrmOpportunity and not CrmOpportunityStageEvent and not CrmCampaign and not CorrespondenceRegistry and not CorrespondenceLetter and not CorrespondenceRoute and not CorrespondenceAttachment and not SabaWorkPortal.Models.UserEquipment and not ServiceRequestMessage and not ServiceRequestSlaPolicy and not CompanyMenuPermission and not CrmQuotation and not CrmQuotationLine and not CrmQuotationTechnicalSpecification and not CrmQuotationAuditEvent and not CrmQuotationApproval and not SalesOrder and not SalesOrderLine and not SalesOrderEvent and not MoadianProductMapping and not MoadianInvoiceSubmission and not MoadianInvoiceEvent and not ForeignExportOrder and not ForeignCustomsDeclaration and not ForeignCustomsDeclarationLine and not ForeignTradeDocument and not ForeignExportCost and not ForeignCustomsStatusEvent and not ForeignExportShipment and not ForeignExportShipmentLine and not ForeignExportShipmentContainer and not ForeignExportShipmentStatusEvent and not ForeignExportExchangeCommitment and not ForeignExportExchangeAllocation and not ForeignExportExchangeAllocationReversal and not ProcurementSupplier and not PurchaseRequest and not PurchaseRequestLine and not ProcurementRfq and not ProcurementRfqInvitation and not ProcurementQuotation and not ProcurementQuotationLine and not PurchaseOrder and not PurchaseOrderLine and not ProcurementGoodsReceipt and not ProcurementGoodsReceiptLine and not ProcurementServiceAcceptance and not SupplierInvoice and not SupplierInvoiceLine and not SupplierPayment and not SupplierPaymentAllocation and not InventoryItem and not WarehouseLocation and not InventoryMovement and not InventoryLot and not InventoryValuationLayer and not InventoryValuationAllocation and not InventoryValuationTransferLine and not InventoryValuationTransferReversal and not InventoryCategory and not InventoryUnit and not InventoryUnitConversion and not InventoryBin and not InventoryCount and not InventoryCountLine and not InventoryRequest and not InventoryRequestLine and not InventoryReservation and not ManufacturingBom and not ManufacturingBomLine and not ProductionOrder and not ProductionMaterialIssue and not ProductionMaterialReservation and not ProductionOperationEntry and not ProductionOutput and not ProductionCostEntry and not ManufacturingCorrectiveAction and not CompanyCostingPolicy and not ManufacturingCostRate and not ProductionDemand and not ProductionPlanningRun and not ProductionPlanningLine and not ProductionMaterialRequirement and not ProductionWorkCenter and not ProductionRoutingOperation and not ProductionCapacityLoad and not ProductionPlanningCalendarDay and not CompanyUserGroup and not CompanyUserGroupMember and not PersonnelRecord and not PersonnelEmploymentOrder and not PersonnelLeaveRequest and not PortalPayrollPeriod and not PortalPayrollSlip and not PortalPayrollSlipLine and not MaintenanceAsset and not MaintenancePlan and not MaintenanceWorkOrder and not MaintenanceWorkOrderPart and not MaintenanceWorkOrderLaborEntry and not MaintenanceDowntimeEvent and not MaintenanceKpiDefinition and not MaintenanceRootCauseAnalysis and not MaintenanceCapaAction and not MaintenanceReturnToService and not EmployeeSuggestion and not SuggestionEvent and not SuggestionContributor and not SuggestionReviewVote and not CompanySuggestionPolicy and not SuggestionAttachment and not SuggestionEffectivenessReview and not FinanceFiscalPeriod and not FinanceAccount and not FinanceCostCenter and not FinanceJournal and not FinanceJournalLine and not FinanceAuditEvent and not FinanceBankAccount and not FinancePaymentDocument and not FinanceExchangeRate and not FinanceBudget and not FinanceBudgetLine and not FinanceTaxCode and not FinanceAssetGroup and not FinanceAssetSubGroup and not FinanceAssetDepreciationTable and not FinanceAssetLocation and not FinanceAssetLocationCodeLength and not FinanceAssetPersonnel and not FinanceFixedAssetPart and not FinanceFixedAssetOperation and not FinanceFixedAsset and not FinanceCashbox and not FinanceCashTransaction and not FinanceCheckBook and not FinanceCheck and not FinanceCheckStatusHistory and not FinanceBankStatement and not FinanceBankStatementLine and not FinanceBankReconciliation and not UmiMomMarketIntelligence and not UmiMomOpportunityAssessment and not UmiMomOrderEvaluation and not UmiMomCashFlowProjection and not UmiMomDecisionApproval and not UmiMomInvestmentCase and not UmiMomInvestmentScenario and not UmiMomInvestmentPeriod and not UmiMomSalesHistory and not UmiMomPriceObservation and not ControlledDocument and not DocumentChangeRequest)
                 continue;
 
             if (tenantId is null || tenantId <= 0)
