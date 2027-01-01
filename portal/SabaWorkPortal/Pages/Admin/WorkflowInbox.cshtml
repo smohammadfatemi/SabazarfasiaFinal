@@ -1,0 +1,101 @@
+@page
+@model SabaWorkPortal.Pages.Admin.WorkflowInboxModel
+@{
+    ViewData["Title"] = "کارتابل گردش‌کار";
+}
+<section class="page-head">
+    <p class="eyebrow">WORKFLOW INBOX</p>
+    <h1>کارتابل گردش‌کار</h1>
+    <p>شروع فرایندهای مصوب، پیگیری وظایف جاری و ثبت تصمیم‌ها در مسیر تأیید.</p>
+    <a class="btn-link" asp-page="/Admin/Workflows">مدیریت الگوهای گردش‌کار</a>
+</section>
+
+@if (TempData["Success"] is string success) { <div class="notice success" role="status">@success</div> }
+@if (TempData["Error"] is string error) { <div class="notice warning" role="alert">@error</div> }
+
+<section class="crm-metrics">
+    <article><span>فرایندهای در جریان</span><strong>@Model.ActiveCount</strong><small>در شرکت فعال</small></article>
+    <article><span>وظایف سررسیدگذشته</span><strong>@Model.OverdueCount</strong><small>نیازمند پیگیری</small></article>
+    <article><span>الگوهای قابل اجرا</span><strong>@Model.Definitions.Count</strong><small>نسخه‌های منتشرشده</small></article>
+</section>
+
+<section class="form-panel">
+    <h2>شروع فرایند جدید</h2>
+    @if (Model.Definitions.Count == 0)
+    {
+        <div class="empty-state">هنوز الگوی منتشرشده و فعالی برای اجرا وجود ندارد. ابتدا یک الگو را در بخش مدیریت گردش‌کار منتشر کنید.</div>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Start" class="crm-register-grid">
+            <label>الگوی فرایند
+                <select asp-for="DefinitionId" required>
+                    <option value="">انتخاب الگو</option>
+                    @foreach (var item in Model.Definitions)
+                    {
+                        <option value="@item.Id">@item.Name (نسخه @item.Version)</option>
+                    }
+                </select>
+            </label>
+            <label>نوع مرجع
+                <input asp-for="ReferenceType" maxlength="80" required dir="ltr" />
+            </label>
+            <label>شناسه مرجع
+                <input asp-for="ReferenceId" maxlength="120" required dir="ltr" />
+            </label>
+            <label>عنوان فرایند
+                <input asp-for="Title" maxlength="240" required />
+            </label>
+            <button class="btn primary" type="submit">شروع فرایند</button>
+        </form>
+        <p class="form-hint">شناسه مرجع باید شناسه یکتای رکورد مبدأ باشد؛ برای نمونه کد درخواست خرید یا شماره سند.</p>
+    }
+</section>
+
+<section class="form-panel">
+    <div class="section-heading"><h2>وظایف در انتظار اقدام</h2><span>@Model.Tasks.Count وظیفه</span></div>
+    @if (Model.Tasks.Count == 0)
+    {
+        <div class="empty-state">در حال حاضر وظیفه بازی برای اقدام وجود ندارد.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr><th>عنوان</th><th>فرایند</th><th>مرحله جاری</th><th>مسئول</th><th>سررسید</th><th>اقدام</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var task in Model.Tasks)
+                {
+                    <tr>
+                        <td>@task.Title</td>
+                        <td>@task.WorkflowName</td>
+                        <td>@task.StageName</td>
+                        <td dir="ltr">@(task.AssignedToUserId ?? task.AssignedRole ?? "تعیین‌نشده")</td>
+                        <td>@(task.DueAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "بدون مهلت")</td>
+                        <td>
+                            @if (task.Actions.Count == 0)
+                            {
+                                <span>اقدامی تعریف نشده</span>
+                            }
+                            else
+                            {
+                                @foreach (var action in task.Actions)
+                                {
+                                    <form method="post" asp-page-handler="Decide" class="inline-form">
+                                        <input type="hidden" name="TaskId" value="@task.TaskId" />
+                                        <input type="hidden" name="ActionKey" value="@action.ActionKey" />
+                                        <input type="text" name="DecisionNote" maxlength="2000" placeholder="توضیح تصمیم (اختیاری)" />
+                                        <button class="btn secondary" type="submit">@action.Label</button>
+                                    </form>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
